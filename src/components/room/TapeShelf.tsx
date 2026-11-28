@@ -13,7 +13,7 @@ import { loadTapePrograms } from "./tapes/programs";
 const COPY = localized({
   "pt-BR": {
     title: "Estante de fitas",
-    hint: "Escolha uma fita pro videocassete.",
+    hint: "Escolhe uma. A de etiqueta rasgada... melhor não.",
     close: "Fechar a estante",
     inVcr: "No vídeo",
     eject: "Ejetar",
@@ -22,7 +22,7 @@ const COPY = localized({
   },
   en: {
     title: "Tape shelf",
-    hint: "Pick a tape for the VCR.",
+    hint: "Pick one. The one with the torn label... better not.",
     close: "Close the shelf",
     inVcr: "In the VCR",
     eject: "Eject",

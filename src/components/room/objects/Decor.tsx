@@ -479,7 +479,7 @@ export function VhsArt({ missing }: { missing: TapeId[] }) {
             <g key={tape.id}>
               <rect x={x} y="18" width="30" height="100" rx="3" fill={P.ink} stroke={P.ink} strokeWidth="3" />
               <rect x={x + 5} y="26" width="20" height="84" rx="2" fill={tape.sticker} />
-              <text x={x + 19} y="68" textAnchor="middle" fontSize="9" fill={P.ink} style={hand} transform={`rotate(-90 ${x + 19} 68)`}>
+              <text x={x + 19} y="68" textAnchor="middle" fontSize="12" fontWeight="700" fill={P.ink} style={hand} transform={`rotate(-90 ${x + 19} 68)`}>
                 {tape.label.toUpperCase()}
               </text>
             </g>

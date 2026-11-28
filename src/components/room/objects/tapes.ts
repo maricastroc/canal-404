@@ -58,9 +58,9 @@ const TEXT = localized<Record<TapeId, TapeText>>({
     },
     "tape-karaoke": {
       label: "Karaokê",
-      note: "o 404 canta",
+      note: "gravado pela Mila",
       name: "Fita: Karaokê do 404",
-      insertLine: "Ah não, a fita do karaokê. Tá bom, eu canto. Só um pedacinho.",
+      insertLine: "Ah não, a fita do karaokê que a Mila gravou. Tá bom, eu canto. Só um pedacinho.",
       ejectLine: "Obrigado, obrigado. Autógrafos só amanhã.",
     },
     tape: {
@@ -103,9 +103,9 @@ const TEXT = localized<Record<TapeId, TapeText>>({
     },
     "tape-karaoke": {
       label: "Karaoke",
-      note: "404 sings",
+      note: "taped by Mila",
       name: "Tape: 404's Karaoke",
-      insertLine: "Oh no, the karaoke tape. Fine, I'll sing. Just a little bit.",
+      insertLine: "Oh no, the karaoke tape Mila recorded. Fine, I'll sing. Just a little bit.",
       ejectLine: "Thank you, thank you. Autographs tomorrow.",
     },
     tape: {
