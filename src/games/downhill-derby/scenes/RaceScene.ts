@@ -235,6 +235,7 @@ export class RaceScene extends Phaser.Scene {
   private helmetOn = false;
   private surfaceTips = new Set<string>();
   private awningTips = 0;
+  private bounceMissPending = false;
   private dustyOn = false;
   private wet = 0;
   private perfectShouts = 0;
@@ -658,6 +659,7 @@ export class RaceScene extends Phaser.Scene {
   }
 
   restartRace() {
+    this.bounceMissPending = false;
     this.music.stop();
     this.hum.start();
     this.pickRivals();
@@ -933,10 +935,22 @@ export class RaceScene extends Phaser.Scene {
     const events = sim.drain();
     this.hitInStep = events.some((e) => e.type === "hit" && e.penalized && !e.bounced);
     for (const e of events) this.handleEvent(e, speedBefore);
+    if (this.bounceMissPending && sim.bounceGrace === 0) {
+      this.bounceMissPending = false;
+      this.bounceMiss(this.copy.bounceMiss);
+    }
     for (const e of this.world.drain()) this.handleWorld(e);
     if (sim.stats.show !== this.shownShow) {
       this.shownShow = sim.stats.show;
       this.bridge.onShow(this.shownShow);
+    }
+  }
+
+  private bounceMiss(text: string) {
+    this.hud.tag("bounce", text, "#ffb08a");
+    if (this.awningTips < 2) {
+      this.awningTips += 1;
+      this.hud.tip(this.touchActive ? this.copy.tips.awningsTouch : this.copy.tips.awnings);
     }
   }
 
@@ -1149,6 +1163,7 @@ export class RaceScene extends Phaser.Scene {
       }
       case "bounce":
         if (e.rhythm) {
+          this.bounceMissPending = false;
           this.sfx(boing(e.combo));
           this.cart.land(0.55);
           this.fx.impact(s.x, s.y, 0.3, 0xfff1a8);
@@ -1158,11 +1173,8 @@ export class RaceScene extends Phaser.Scene {
         } else {
           this.sfx(DOWNHILL_SFX.bounce);
           this.cart.land(0.35);
-          this.hud.tag("bounce", e.delta > this.bridge.params.okTol ? c.bounceFlop : c.bounceMiss, "#ffb08a");
-          if (this.awningTips < 2) {
-            this.awningTips += 1;
-            this.hud.tip(this.touchActive ? c.tips.awningsTouch : c.tips.awnings);
-          }
+          if (e.delta > this.bridge.params.okTol) this.bounceMiss(c.bounceFlop);
+          else this.bounceMissPending = true;
         }
         break;
       case "loop":
