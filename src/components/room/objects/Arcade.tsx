@@ -7,6 +7,7 @@ import { useCopy } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { P } from "@/lib/palette";
 import { spotStyle, SPOTS, type Spot } from "../layout";
+import { keyboardFocus } from "../RoomObject";
 
 const COPY = localized({
   "pt-BR": {
@@ -195,7 +196,7 @@ export function Arcade({
         onHint(hint, spot);
       }}
       onPointerLeave={(e) => e.pointerType === "mouse" && onHint(null, spot)}
-      onFocus={() => onHint(hint, spot)}
+      onFocus={(e) => keyboardFocus(e) && onHint(hint, spot)}
       onBlur={() => onHint(null, spot)}
       className="group absolute block cursor-pointer rounded-2xl [--focus:var(--color-sun)] [&_.arcade-stick]:hover:[transform:rotate(14deg)]"
       style={{ ...spotStyle(spot), zIndex: 11 }}
