@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink } from "@/components/ui/IntentLink";
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef, type FocusEvent, type ReactNode } from "react";
 import { spotStyle, type Spot } from "./layout";
 
 type CommonProps = {
@@ -34,6 +34,10 @@ const base =
 const art =
   "block h-full w-full transition-[transform,filter] duration-200 ease-out group-hover:-translate-y-1 group-hover:drop-shadow-[0_0_14px_rgba(255,214,120,0.75)] group-focus-visible:-translate-y-1 group-focus-visible:drop-shadow-[0_0_14px_rgba(255,214,120,0.75)] group-active:translate-y-0.5";
 
+export function keyboardFocus(event: FocusEvent<HTMLElement>) {
+  return event.currentTarget.matches(":focus-visible");
+}
+
 export function hitClass(hit: "shape" | "box") {
   return hit === "shape"
     ? "pointer-events-none [&_svg]:pointer-events-none [&_svg>g]:[pointer-events:visiblePainted]"
@@ -61,8 +65,8 @@ export const RoomButton = forwardRef<HTMLButtonElement, ButtonProps>(function Ro
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") onHint?.(null, spot);
       }}
-      onFocus={() => {
-        if (hint) onHint?.(hint, spot);
+      onFocus={(e) => {
+        if (hint && keyboardFocus(e)) onHint?.(hint, spot);
       }}
       onBlur={() => onHint?.(null, spot)}
       className={`${base} ${hitClass(hit)} ${className}`}
@@ -92,8 +96,8 @@ export function RoomLink({ spot, href, label, hint, onHint, onHoverSound, hit = 
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") onHint?.(null, spot);
       }}
-      onFocus={() => {
-        if (hint) onHint?.(hint, spot);
+      onFocus={(e) => {
+        if (hint && keyboardFocus(e)) onHint?.(hint, spot);
       }}
       onBlur={() => onHint?.(null, spot)}
       className={`${base} ${hitClass(hit)} ${className}`}

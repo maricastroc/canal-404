@@ -36,10 +36,16 @@ export function useMascotDirector(idleAfter = 26000) {
   const emoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const speaking = useRef<MascotExpression | null>(null);
   const sleeping = useRef(false);
+  const shownHint = useRef<string | null>(null);
+  const mutedHint = useRef<string | null>(null);
 
   const say = useCallback((next: MascotLine) => {
     if (timer.current) clearTimeout(timer.current);
     if (emoteTimer.current) clearTimeout(emoteTimer.current);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    mutedHint.current = shownHint.current ?? mutedHint.current;
+    shownHint.current = null;
+    setHintState(null);
     sleeping.current = next.expression === "sleepy";
     speaking.current = next.expression ?? "happy";
     setLine(next);
@@ -50,6 +56,7 @@ export function useMascotDirector(idleAfter = 26000) {
     if (duration > 0) {
       timer.current = setTimeout(() => {
         speaking.current = null;
+        mutedHint.current = null;
         setLine(null);
         setExpression(sleeping.current ? "sleepy" : "neutral");
       }, duration);
@@ -66,9 +73,15 @@ export function useMascotDirector(idleAfter = 26000) {
   const setHint = useCallback((text: string | null) => {
     if (hintTimer.current) clearTimeout(hintTimer.current);
     if (text) {
+      if (text === mutedHint.current) return;
+      mutedHint.current = null;
+      shownHint.current = text;
       setHintState(text);
     } else {
-      hintTimer.current = setTimeout(() => setHintState(null), 450);
+      hintTimer.current = setTimeout(() => {
+        shownHint.current = null;
+        setHintState(null);
+      }, 450);
     }
   }, []);
 
