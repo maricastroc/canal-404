@@ -48,6 +48,11 @@ export class ResortHud {
   private vhsText: Phaser.GameObjects.Text;
   private vhsIcon: Phaser.GameObjects.Image;
   private vhsShade: Phaser.GameObjects.Image;
+  private goal: Phaser.GameObjects.Container;
+  private goalBg: Phaser.GameObjects.Graphics;
+  private goalIcon: Phaser.GameObjects.Image;
+  private goalText: Phaser.GameObjects.Text;
+  private goalBox = { x: 30, y: 26, w: 0, h: 0 };
   readonly top: Phaser.GameObjects.Container;
   hidden = false;
 
@@ -79,6 +84,11 @@ export class ResortHud {
     const journal = mk(W - 176, 74, "ui-journal", "J", "journal");
     const map = mk(W - 66, 74, "ui-map", "M", "map");
     this.top = scene.add.container(0, 0, [journal, map]).setDepth(DEPTH).setScrollFactor(0, 0, true);
+
+    this.goalBg = scene.add.graphics();
+    this.goalIcon = scene.add.image(36, 30, "ui-target").setDisplaySize(38, 38);
+    this.goalText = scene.add.text(66, 30, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "25px", fontStyle: "700", color: "#1d1830", wordWrap: { width: 640 }, padding: { x: 2, y: 3 } }).setOrigin(0, 0.5);
+    this.goal = scene.add.container(this.goalBox.x, this.goalBox.y, [this.goalBg, this.goalIcon, this.goalText]).setDepth(DEPTH).setScrollFactor(0, 0, true).setVisible(false);
 
     this.bannerBg = scene.add.graphics();
     this.bannerText = cartoonText(scene, 0, 0, "", { size: 52, color: "#1d1830", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
@@ -122,6 +132,7 @@ export class ResortHud {
   hide(on: boolean) {
     this.hidden = on;
     this.top.setVisible(!on);
+    this.goal.setVisible(!on && this.goalBox.w > 0);
     if (on) {
       this.prompt.setVisible(false);
       this.action.setVisible(false);
@@ -129,8 +140,45 @@ export class ResortHud {
     }
   }
 
+  setObjective(text: string, flash: boolean) {
+    this.goalText.setText(text);
+    const h = Math.max(60, this.goalText.height + 18);
+    const w = this.goalText.width + 88;
+    this.goalText.setPosition(66, h / 2);
+    this.goalIcon.setPosition(36, h / 2);
+    const g = this.goalBg;
+    const r = Math.min(30, h / 2);
+    g.clear();
+    g.fillStyle(INK_HEX, 1);
+    g.fillRoundedRect(5, 6, w, h, r);
+    g.fillStyle(0xfbf5e6, 1);
+    g.fillRoundedRect(0, 0, w, h, r);
+    g.lineStyle(4, INK_HEX, 1);
+    g.strokeRoundedRect(0, 0, w, h, r);
+    this.goalBox = { x: this.goalBox.x, y: this.goalBox.y, w, h };
+    this.goal.setVisible(!this.hidden);
+    if (flash && !this.reduced) {
+      this.scene.tweens.killTweensOf(this.goal);
+      this.goal.setScale(0.9);
+      this.scene.tweens.add({ targets: this.goal, scale: 1, duration: 260, ease: "Back.easeOut" });
+    }
+  }
+
+  fadeGoal(x: number, top: number, bottom: number, dt: number) {
+    const b = this.goalBox;
+    const under = x > b.x - 60 && x < b.x + b.w + 60 && top < b.y + b.h + 30 && bottom > b.y;
+    const goal = under ? 0.3 : 1;
+    this.goal.setAlpha(this.goal.alpha + (goal - this.goal.alpha) * Math.min(1, dt * 8));
+  }
+
+  private toastTop() {
+    return this.goal.visible ? this.goalBox.y + this.goalBox.h + 18 : 40;
+  }
+
   buttonAt(px: number, py: number) {
     if (this.hidden) return null;
+    const box = this.goalBox;
+    if (this.goal.visible && px > box.x && px < box.x + box.w && py > box.y && py < box.y + box.h) return "journal";
     for (const b of this.buttons) if (Math.hypot(px - b.x, py - b.y) < b.r + 8) return b.action;
     return null;
   }
@@ -181,7 +229,7 @@ export class ResortHud {
     g.lineStyle(4, INK_HEX, 1);
     g.strokeCircle(56, h / 2, 38);
     const img = this.scene.add.image(56, h / 2, icon).setDisplaySize(56, 56);
-    const y0 = 40 + this.toasts.reduce((a, t) => a + (t.getData("h") as number) + 14, 0);
+    const y0 = this.toastTop() + this.toasts.reduce((a, t) => a + (t.getData("h") as number) + 14, 0);
     const root = this.scene.add.container(36, y0, [g, img, t1, t2]).setDepth(DEPTH + 5).setScrollFactor(0, 0, true);
     root.setData("h", h);
     this.toasts.push(root);
@@ -198,7 +246,7 @@ export class ResortHud {
         onComplete: () => {
           root.destroy();
           this.toasts = this.toasts.filter((t) => t !== root);
-          let y = 40;
+          let y = this.toastTop();
           for (const t of this.toasts) {
             this.scene.tweens.add({ targets: t, y, duration: 200 });
             y += (t.getData("h") as number) + 14;

@@ -145,8 +145,8 @@ export const SECRET_TEXT = localized<Record<SecretId, ProgressText>>({
       hint: "Nem todo cartucho fica na estante. Alguns preferem a companhia do verde.",
     },
     tape: {
-      title: "Fita Misteriosa",
-      description: "Você colocou a fita proibida no videocassete.",
+      title: "Não Era Pra Ver",
+      description: "Você assistiu à fita que pedia para não ser assistida.",
       hint: "Uma fita na estante pede para não ser assistida. Claro que você vai assistir.",
     },
     poke: {
@@ -187,8 +187,8 @@ export const SECRET_TEXT = localized<Record<SecretId, ProgressText>>({
       hint: "Not every cartridge lives on the shelf. Some prefer the company of green things.",
     },
     tape: {
-      title: "Mystery Tape",
-      description: "You put the forbidden tape in the VCR.",
+      title: "You Weren't Supposed to See That",
+      description: "You watched the tape that asked not to be watched.",
       hint: "A tape on the shelf asks not to be watched. Of course you're going to watch it.",
     },
     poke: {

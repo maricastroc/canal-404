@@ -111,6 +111,19 @@ const repeatLine = (s: State, key: string, lines: string[]) => {
   return lines[n % lines.length];
 };
 
+const canPause = (d: Director, key: string) => d.has("remote") && !d.flag(`pz_${key}`);
+
+type Beat = [Speaker, string, Mood?];
+
+async function pauseGag(d: Director, key: string, paused: Beat[], played: Beat[] = []) {
+  d.set(`pz_${key}`);
+  d.act();
+  await d.action(`pause:${key}`);
+  for (const [who, text, mood] of paused) await d.say(who, text, mood);
+  await d.action(`play:${key}`);
+  for (const [who, text, mood] of played) await d.say(who, text, mood);
+}
+
 async function bump(d: Director, key: string) {
   const n = Object.keys(d.s.flags).filter((k) => k.startsWith(`n_${key}_`)).length;
   d.set(`n_${key}_${n}`);
@@ -194,13 +207,28 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
 
   clock: async (d) => {
-    await d.say("narrator", d.text.lines.clock);
+    const P = d.text.lines.pause;
+    if (canPause(d, "clock")) {
+      await pauseGag(d, "clock", [["narrator", P.clock]]);
+      d.discover("clock");
+      return;
+    }
+    await d.say("narrator", d.flag("pz_clock") ? P.clockAfter : d.text.lines.clock);
     d.discover("clock");
   },
 
   tvLobby: async (d) => {
     const L = d.text.lines.tvLobby;
-    if (d.s.flags.ended && d.s.ending === "on") return d.say("narrator", L.live);
+    const P = d.text.lines.pause;
+    if (d.s.flags.ended) return d.say("narrator", d.s.ending === "on" ? L.live : L.off);
+    if (canPause(d, "tv")) {
+      await pauseGag(d, "tv", [
+        ["narrator", P.tv],
+        ["deco", P.tvDeco, "surprised"],
+      ]);
+      d.discover("tv");
+      return;
+    }
     await d.action("tvFragment");
     const n = Object.keys(d.s.flags).filter((k) => k.startsWith("n_tvLobby_")).length;
     await d.say("narrator", L.clips[n % 4]);
@@ -324,6 +352,14 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   flamingo: async (d) => {
     const L = d.text.lines.flamingo;
     if (d.s.flags.gotWhistle) {
+      const P = d.text.lines.pause;
+      if (canPause(d, "flamingo")) {
+        await pauseGag(d, "flamingo", [
+          ["narrator", P.flamingo],
+          ["marola", P.flamingoMarola, "happy"],
+        ]);
+        return;
+      }
       await d.action("flamingoLook");
       await d.say("narrator", repeatLine(d.s, "flamingo", L.after));
       await bump(d, "flamingo");
@@ -536,6 +572,11 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await bump(d, "placar");
   },
   claw: async (d) => {
+    const P = d.text.lines.pause;
+    if (canPause(d, "claw")) {
+      await pauseGag(d, "claw", [["narrator", P.claw]], [["narrator", P.clawPlay]]);
+      return;
+    }
     d.act();
     await d.say("narrator", d.text.lines.claw);
   },
@@ -644,7 +685,13 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
 
   kiosk: async (d) => {
     const L = d.text.lines.kiosk;
-    const pick = await d.ask("narrator", L.ask, L.options);
+    const P = d.text.lines.pause;
+    const radio = canPause(d, "radio");
+    const pick = await d.ask("narrator", L.ask, radio ? [...L.options, P.radioOption] : L.options);
+    if (pick === 3) {
+      await pauseGag(d, "radio", [["narrator", P.radio]], [["narrator", P.radioPlay]]);
+      return;
+    }
     if (pick === 0) {
       await d.say("narrator", L.menu);
       return;
@@ -858,6 +905,15 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await bump(d, "mush");
   },
   bridge: async (d) => {
+    const P = d.text.lines.pause;
+    if (canPause(d, "stream")) {
+      await pauseGag(d, "stream", [
+        ["narrator", P.stream],
+        ["deco", P.streamDeco, "surprised"],
+      ]);
+      d.discover("bridge");
+      return;
+    }
     await d.action("bridgeBars");
     await d.say("narrator", d.text.lines.bridge);
     d.discover("bridge");
@@ -998,7 +1054,7 @@ export function hasMain(s: State, who: FolkKey) {
     case "marisa":
       return has("remote") && !f.gotOrder && !f.marisaTip ? "!" : null;
     case "psiu":
-      return "?";
+      return !f.metPsiu || ((f.gotOrder || has("remote")) && !f.psiuRiddle) ? "?" : null;
     case "lento":
       return !f.gotKey ? "!" : null;
     case "mascot":

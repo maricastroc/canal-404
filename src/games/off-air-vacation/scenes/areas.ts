@@ -51,6 +51,7 @@ export type SpotDef = {
   hint?: "item" | "secret";
   priority?: boolean;
   at?: () => [number, number];
+  hit?: () => { x: number; y: number; width: number; height: number };
 };
 export type Builder = {
   world: Phaser.Scene;
@@ -101,6 +102,8 @@ export type Builder = {
 };
 
 const INK = 0x1d1830;
+
+const pausable = (st: State, key: string) => st.items.includes("remote") && !st.flags[`pz_${key}`];
 
 export const POOL = {
   center: [1340, 1330] as [number, number],
@@ -218,7 +221,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("lobby-banner", 1200, 74, { origin: [0.5, 0.5], depth: "wall", anim: "swing", amp: 1.2 });
     b.prop("lobby-window-a", 220, 412, { origin: [0.5, 1], depth: "wall" });
     b.glow(260, 600, 360, 160, 0xffe39a, 0.22, 0.4);
-    b.prop("door-404", 470, 432, { origin: [0.5, 1], depth: "wall", key2: (st) => (st.secrets.includes("room404") ? "door-404-open" : "door-404") });
+    const door404 = b.prop("door-404", 470, 432, { origin: [0.5, 1], depth: "wall", key2: (st) => (st.secrets.includes("room404") ? "door-404-open" : "door-404") });
     b.prop("column", 660, 436, { origin: [0.5, 1], depth: "wall" });
     b.prop("column", 1740, 436, { origin: [0.5, 1], depth: "wall" });
     const frameSun = b.prop("frame-sunset", 830, 170, { origin: [0.5, 0.5], angle: -7, depth: "wall" });
@@ -240,9 +243,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       frameTv.clearTint();
     });
     b.prop("key-rack", 1200, 176, { origin: [0.5, 0.5], depth: "wall" });
-    b.prop("clock", 1520, 166, { origin: [0.5, 0.5], depth: "wall" });
-    b.prop("elevator", 1960, 432, { origin: [0.5, 1], depth: "wall" });
-    b.prop("poster-club", 2262, 200, { origin: [0.5, 0.5], depth: "wall" });
+    const clockArt = b.prop("clock", 1520, 166, { origin: [0.5, 0.5], depth: "wall" });
+    const elevatorArt = b.prop("elevator", 1960, 432, { origin: [0.5, 1], depth: "wall" });
+    const posterClub = b.prop("poster-club", 2262, 200, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1200, 660, 1100, 520, 0xffd36b, 0.2, 0.4);
     b.npc("bigodes", 1200, 522, { scale: 0.95, depth: 520, follow: true });
     b.greet("bigodes", b.text.scenery.bigodesGreet, 360);
@@ -297,6 +300,13 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     };
     let tvBlipAt = 9000;
     let tvBusy = false;
+    if (s.flags.ended) {
+      tvBusy = true;
+      if (s.ending === "on") {
+        tv.setAlpha(0.12);
+        tvShow.setTexture("face-marola-happy").setDisplaySize(84, 84).setVisible(true);
+      } else paintBars(true);
+    }
     b.onUpdate((t) => {
       if (!tvBusy) tv.setTilePosition(Math.random() * 200, Math.random() * 200);
       if (b.reduced || tvBusy || t < tvBlipAt) return;
@@ -320,6 +330,17 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       tv.setAlpha(0.9);
       tvBusy = false;
     });
+    b.act("freeze:tv", () => {
+      tvBusy = true;
+      paintBars(false);
+      tvShow.setTexture("face-mascot-normal").setDisplaySize(84, 84).setAlpha(0.6).setVisible(true);
+      tv.setAlpha(0.75);
+    });
+    b.act("thaw:tv", () => {
+      tvShow.setVisible(false).setAlpha(1);
+      tv.setAlpha(0.9);
+      tvBusy = false;
+    });
     b.prop("luggage-cart", 260, 1110, { origin: [0.5, 1], rect: [-100, -50, 200, 50], react: "wobble" });
     b.critter({ frames: ["kitten-a", "kitten-b"], rest: "kitten-sit", x: 900, y: 1060, bounds: [700, 900, 1700, 1160], mode: "walk", react: "follow", r: 240, scale: 0.78, speed: 70, sound: ["meow", 0.35, 1.5], faceLeft: false });
     const bellGlow = b.glow(1360, 430, 130, 110, 0xffe39a, 0, 652);
@@ -335,15 +356,15 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "bigodes", x: 1200, y: 700, r: 200, verb: b.text.verbs.talk, script: "bigodes" });
     b.spot({ id: "bell", x: 1380, y: 700, r: 90, verb: b.text.verbs.ring, script: "bell" });
     b.spot({ id: "guestbook", x: 1040, y: 700, r: 90, verb: b.text.verbs.read, script: "guestbook" });
-    b.spot({ id: "door404", x: 470, y: 500, r: 140, verb: (st) => (st.items.includes("key") ? b.text.verbs.open : b.text.verbs.examine), script: "door404" });
-    b.spot({ id: "frameSunset", x: 830, y: 490, r: 110, verb: b.text.verbs.examine, script: "frameSunset" });
-    b.spot({ id: "frameTv", x: 960, y: 690, r: 90, verb: b.text.verbs.examine, script: "frameTv" });
-    b.spot({ id: "clock", x: 1640, y: 500, r: 120, verb: b.text.verbs.examine, script: "clock" });
-    b.spot({ id: "elevator", x: 1960, y: 500, r: 130, verb: b.text.verbs.examine, script: "elevator" });
-    b.spot({ id: "poster", x: 2262, y: 500, r: 130, verb: b.text.verbs.examine, script: "poster:club", hint: "item" });
+    b.spot({ id: "door404", x: 470, y: 500, r: 140, verb: (st) => (st.items.includes("key") ? b.text.verbs.open : b.text.verbs.examine), script: "door404", hit: () => door404.getBounds() });
+    b.spot({ id: "frameSunset", x: 830, y: 490, r: 110, verb: b.text.verbs.examine, script: "frameSunset", hit: () => frameSun.getBounds() });
+    b.spot({ id: "frameTv", x: 960, y: 690, r: 90, verb: b.text.verbs.examine, script: "frameTv", hit: () => frameTv.getBounds() });
+    b.spot({ id: "clock", x: 1640, y: 500, r: 120, verb: (st) => (pausable(st, "clock") ? b.text.verbs.pause : b.text.verbs.examine), script: "clock", hit: () => clockArt.getBounds() });
+    b.spot({ id: "elevator", x: 1960, y: 500, r: 130, verb: b.text.verbs.examine, script: "elevator", hit: () => elevatorArt.getBounds() });
+    b.spot({ id: "poster", x: 2262, y: 500, r: 130, verb: b.text.verbs.examine, script: "poster:club", hint: "item", hit: () => posterClub.getBounds() });
     b.spot({ id: "sofa", x: 520, y: 930, r: 160, verb: b.text.verbs.examine, script: "sofa" });
     b.spot({ id: "suitcases", x: 1660, y: 870, r: 140, verb: b.text.verbs.examine, script: "suitcases" });
-    b.spot({ id: "tv", x: 1880, y: 760, r: 140, verb: b.text.verbs.examine, script: "tvLobby" });
+    b.spot({ id: "tv", x: 1880, y: 760, r: 140, verb: (st) => (pausable(st, "tv") && !st.flags.ended ? b.text.verbs.pause : b.text.verbs.examine), script: "tvLobby" });
     b.exit(1050, 1210, 300, 60, "pool", "hotel");
     b.block(820, 432, 760, 110);
     b.frame([0, 0, 2400, 720], [0, 470, 2400, 430]);
@@ -498,7 +519,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.fx.sfx("pick", 0.7);
     });
     b.prop("shed", 2480, 1300, { origin: [0.5, 1], rect: [-160, -110, 320, 110], occlude: [0.96, 0.3, 0.46] });
-    b.prop("poster-summer", 2346, 1140, { origin: [0.5, 0.5], scale: 0.4, depth: 1301 });
+    const posterSummer = b.prop("poster-summer", 2346, 1140, { origin: [0.5, 0.5], scale: 0.4, depth: 1301 });
     b.prop("net-pole", 2710, 1300, { origin: [0.5, 1], circle: 12, show: (st) => !st.items.includes("net"), react: "wobble" });
     b.prop("signpost", 560, 1150, { origin: [0.5, 1], circle: 22, shadow: 60, react: "wobble" });
     b.prop("hedge", 200, 890, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
@@ -513,7 +534,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "lento", x: 2300, y: 1840, r: 160, verb: b.text.verbs.talk, script: "lento", show: (st) => Boolean(st.flags.ended) });
     b.circleBlock(2300, 1794, 40, (st) => Boolean(st.flags.ended));
     b.spot({ id: "marola", x: 790, y: 1570, r: 180, verb: b.text.verbs.talk, script: "marola" });
-    b.spot({ id: "flamingo", x: 1420, y: 1610, r: 150, verb: (st) => (st.items.includes("net") && !st.flags.gotWhistle ? b.text.verbs.useNet : b.text.verbs.examine), script: "flamingo", hint: "item" });
+    b.spot({ id: "flamingo", x: 1420, y: 1610, r: 150, verb: (st) => (st.items.includes("net") && !st.flags.gotWhistle ? b.text.verbs.useNet : st.flags.gotWhistle && pausable(st, "flamingo") ? b.text.verbs.pause : b.text.verbs.examine), script: "flamingo", hint: "item", hit: () => flamingo.getBounds() });
     b.spot({ id: "net", x: 2710, y: 1340, r: 120, verb: b.text.verbs.take, script: "net", show: (st) => !st.items.includes("net") && !st.flags.gotWhistle, hint: "item" });
     b.spot({ id: "lounge", x: 1260, y: 1850, r: 120, verb: b.text.verbs.examine, script: "loungeToken", hint: "secret" });
     b.spot({ id: "bike", x: 810, y: 1660, r: 130, verb: b.text.verbs.examine, script: "bike", show: (st) => !st.flags.whistleReturned });
@@ -532,6 +553,14 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       if (!b.reduced) b.world.tweens.add({ targets: flamingo, scaleX: { from: 0.8, to: 0.9 }, scaleY: { from: 1.02, to: 0.9 }, duration: 260, ease: "Back.easeOut" });
       await b.fx.wait(1400);
       flamingo.setTexture(base);
+      b.vars.flamingoBusy = false;
+    });
+    b.act("freeze:flamingo", () => {
+      b.vars.flamingoBusy = true;
+      flamingo.setTexture(`${b.s.flags.gotWhistle ? "flamingo-empty" : "flamingo"}-look`);
+    });
+    b.act("thaw:flamingo", () => {
+      flamingo.setTexture(b.s.flags.gotWhistle ? "flamingo-empty" : "flamingo");
       b.vars.flamingoBusy = false;
     });
     b.act("towelSwan", async () => {
@@ -553,9 +582,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         b.bark("marola", b.s.flags.whistleReturned ? b.text.scenery.marolaRun : b.text.scenery.marolaSlow);
       },
     });
-    b.spot({ id: "poster", x: 2346, y: 1340, r: 120, verb: b.text.verbs.examine, script: "poster:summer", hint: "item" });
+    b.spot({ id: "poster", x: 2346, y: 1340, r: 120, verb: b.text.verbs.examine, script: "poster:summer", hint: "item", hit: () => posterSummer.getBounds() });
     b.spot({ id: "signpost", x: 560, y: 1190, r: 110, verb: b.text.verbs.read, script: "signpost" });
-    b.spot({ id: "duck", x: 1860, y: 1250, r: 110, verb: b.text.verbs.examine, script: "duck" });
+    b.spot({ id: "duck", x: 1860, y: 1250, r: 110, verb: b.text.verbs.examine, script: "duck", hit: () => duck.getBounds() });
     b.exit(1105, 720, 190, 70, "lobby", "door");
     b.exit(2140, 720, 220, 70, "arcade", "door");
     b.exit(0, 1130, 44, 260, "forest", "east");
@@ -593,7 +622,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const neon = b.prop("neon-sign", 1000, 160, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1000, 170, 900, 300, 0xff7ad9, 0.18, 0.6);
     b.onUpdate((t) => neon.setAlpha(b.reduced ? 1 : Math.sin(t / 90) > 0.97 ? 0.6 : 1));
-    b.prop("poster-tilt", 1615, 200, { origin: [0.5, 0.5], scale: 0.9, depth: "wall" });
+    const posterTilt = b.prop("poster-tilt", 1615, 200, { origin: [0.5, 0.5], scale: 0.9, depth: "wall" });
     const cabs: [string, number, string][] = [
       ["cab-a", 190, "cabA"],
       ["cab-b", 390, "cabB"],
@@ -604,7 +633,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const screens = new Map<string, Phaser.GameObjects.Graphics>();
     const bursts = new Map<string, number>();
     cabs.forEach(([key, x, script], idx) => {
-      b.prop(key, x, 530, { origin: [0.5, 1] });
+      const cab = b.prop(key, x, 530, { origin: [0.5, 1] });
       const halo = b.glow(x, 254, 230, 110, colors[idx], 0.22, 0.6);
       b.onUpdate((t) => halo.setAlpha(b.reduced ? 0.22 : 0.16 + Math.max(0, Math.sin(t / 700 + idx * 1.7)) * 0.16));
       const g = b.world.add.graphics().setDepth(531);
@@ -654,7 +683,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
           b.fx.sfx(idx === 3 ? "arcadeBoop" : "arcadeBeep", 0.3, 1.2 + idx * 0.1);
         },
       });
-      b.spot({ id: script, x, y: 610, r: 100, verb: idx === 3 ? b.text.verbs.examine : b.text.verbs.play, script });
+      b.spot({ id: script, x, y: 610, r: 100, verb: idx === 3 ? b.text.verbs.examine : b.text.verbs.screen, script, hit: () => cab.getBounds() });
       b.act(`burst:${script}`, async () => {
         bursts.set(script, b.world.time.now + 500);
         for (let i = 0; i < 3; i += 1) {
@@ -745,8 +774,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         score.setText(row ? row[1] : "").setColor(row === board.deco ? "#9df0dc" : "#ffe39a");
       });
     });
-    void records;
-    b.prop("poster-pijama", 776, 330, { origin: [0.5, 0.5], depth: "wall", scale: 0.68 });
+    const posterPijama = b.prop("poster-pijama", 776, 330, { origin: [0.5, 0.5], depth: "wall", scale: 0.68 });
     const placar = b.npc("placar", 800, 690, { scale: 0.78 });
     b.circleBlock(800, 684, 34);
     b.greet("placar", b.text.scenery.placarGreet, 300);
@@ -757,22 +785,22 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       placar?.setMood("happy", 1500, b.world.time.now);
       await b.fx.wait(700);
     });
-    b.prop("claw", 1410, 530, { origin: [0.5, 1], react: "jingle", reactR: 110 });
-    b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: b.text.verbs.play, script: "claw" });
+    const clawArt = b.prop("claw", 1410, 530, { origin: [0.5, 1], react: "jingle", reactR: 110 });
+    b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: (st) => (pausable(st, "claw") ? b.text.verbs.pause : b.text.verbs.play), script: "claw", hit: () => clawArt.getBounds() });
     b.block(110, 470, 1880, 70);
     b.npc("tilt", 1000, 548, { scale: 0.95, depth: 548, bob: 0.008 });
     b.greet("tilt", b.s.flags.tiltWon ? b.text.scenery.tiltGreetWon : b.text.scenery.tiltGreet, 280);
     const tiltGlow = b.glow(1000, 600, 320, 120, 0x7dffb2, 0.25, 0.6);
     b.onUpdate((t) => tiltGlow.setAlpha(b.reduced || b.s.flags.tiltWon ? 0.25 : 0.22 + Math.max(0, Math.sin(t / 380)) * 0.3));
     b.spot({ id: "tilt", x: 1000, y: 640, r: 170, verb: b.text.verbs.talk, script: "tilt" });
-    b.prop("cab-gold", 1842, 525, { origin: [0.5, 1], depth: 520, show: (st) => Boolean(st.flags.curtainOpen) });
+    const goldArt = b.prop("cab-gold", 1842, 525, { origin: [0.5, 1], depth: 520, show: (st) => Boolean(st.flags.curtainOpen) });
     const gold = b.glow(1842, 360, 260, 340, 0xffe39a, 0.4, 521);
     gold.setVisible(Boolean(b.s.secrets.includes("machine")));
     b.vars.goldGlow = gold;
-    b.prop("curtain", 1842, 532, { origin: [0.5, 1], depth: 532, show: (st) => !st.flags.curtainOpen });
+    const curtainArt = b.prop("curtain", 1842, 532, { origin: [0.5, 1], depth: 532, show: (st) => !st.flags.curtainOpen });
     b.prop("curtain-open", 1842, 532, { origin: [0.5, 1], depth: 532, show: (st) => Boolean(st.flags.curtainOpen) });
-    b.spot({ id: "curtain", x: 1842, y: 610, r: 120, verb: b.text.verbs.examine, script: "curtain", show: (st) => !st.flags.curtainOpen, hint: "secret" });
-    b.spot({ id: "gold", x: 1842, y: 610, r: 120, verb: (st) => (st.tokens.length >= 3 && !st.secrets.includes("machine") ? b.text.verbs.insertTokens : b.text.verbs.examine), script: "goldMachine", show: (st) => Boolean(st.flags.curtainOpen) });
+    b.spot({ id: "curtain", x: 1842, y: 610, r: 120, verb: b.text.verbs.examine, script: "curtain", show: (st) => !st.flags.curtainOpen, hint: "secret", hit: () => curtainArt.getBounds() });
+    b.spot({ id: "gold", x: 1842, y: 610, r: 120, verb: (st) => (st.tokens.length >= 3 && !st.secrets.includes("machine") ? b.text.verbs.insertTokens : b.text.verbs.examine), script: "goldMachine", show: (st) => Boolean(st.flags.curtainOpen), hit: () => goldArt.getBounds() });
     b.prop("prize-counter", 1640, 1010, { origin: [0.5, 1], rect: [-210, -130, 420, 130] });
     b.spot({ id: "prizes", x: 1640, y: 1060, r: 170, verb: b.text.verbs.examine, script: "prizes" });
     b.prop("pinball", 500, 900, { origin: [0.5, 1], rect: [-110, -70, 220, 70], react: "jingle" });
@@ -782,9 +810,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("stool", 300, 760, { origin: [0.5, 1], circle: 18, react: "spin" });
     b.prop("stool", 620, 790, { origin: [0.5, 1], circle: 18, react: "spin" });
     b.prop("stool", 1300, 760, { origin: [0.5, 1], circle: 18, react: "spin" });
-    b.spot({ id: "poster", x: 1615, y: 620, r: 110, verb: b.text.verbs.examine, script: "poster:tilt", hint: "item" });
-    b.spot({ id: "records", x: 300, y: 600, r: 90, verb: b.text.verbs.read, script: "records" });
-    b.spot({ id: "posterPijama", x: 776, y: 594, r: 80, verb: b.text.verbs.examine, script: "posterPijama" });
+    b.spot({ id: "poster", x: 1615, y: 620, r: 110, verb: b.text.verbs.examine, script: "poster:tilt", hint: "item", hit: () => posterTilt.getBounds() });
+    b.spot({ id: "records", x: 300, y: 600, r: 90, verb: b.text.verbs.read, script: "records", hit: () => records.getBounds() });
+    b.spot({ id: "posterPijama", x: 776, y: 594, r: 80, verb: b.text.verbs.examine, script: "posterPijama", hit: () => posterPijama.getBounds() });
     b.spot({ id: "placar", x: 800, y: 750, r: 160, verb: b.text.verbs.talk, script: "placar" });
     b.exit(880, 1216, 240, 40, "pool", "arcade");
     b.frame([0, 0, 2000, 660], [0, 560, 2000, 360]);
@@ -807,7 +835,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.size(3000, 1500, 236, 1478);
     const sky = b.world.add.image(0, 0, "sky-beach").setOrigin(0, 0).setDisplaySize(3000, 180).setDepth(0);
     void sky;
-    b.prop("island", 2150, 174, { origin: [0.5, 1], depth: 0.05, scale: 0.75 });
+    const island = b.prop("island", 2150, 174, { origin: [0.5, 1], depth: 0.05, scale: 0.75 });
     const lamp = b.glow(2150, 35, 110, 110, 0xffc83d, 0, 0.06).setBlendMode(Phaser.BlendModes.NORMAL);
     const lampCore = b.glow(2150, 35, 34, 34, 0xfffaf0, 0, 0.07).setBlendMode(Phaser.BlendModes.NORMAL);
     const beacon = (t: number) => {
@@ -866,22 +894,49 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       if (!paused) sea.setTilePosition(t / 40, Math.sin(t / 1500) * 8);
     };
     b.onUpdate((t) => drawShore(t));
+    const notchEdge = spline([
+      [1030, 634],
+      [1072, 588],
+      [1124, 522],
+      [1192, 472],
+      [1262, 452],
+      [1334, 468],
+      [1398, 516],
+      [1442, 584],
+      [1476, 634],
+    ]);
+    const notchPoly = new Phaser.Geom.Polygon([...notchEdge, new Phaser.Math.Vector2(1476, 664), new Phaser.Math.Vector2(1030, 664)]);
     const paintNotch = (on: boolean) => {
       notch.clear();
       if (!on) return;
       notch.fillStyle(0xd9ad66, 1);
-      notch.fillRoundedRect(1060, 440, 380, 230, 90);
-      notch.fillStyle(0xc99a55, 0.6);
-      for (let i = 0; i < 6; i += 1) notch.fillCircle(1110 + i * 60, 470 + (i % 2) * 40, 8);
-      notch.lineStyle(10, 0xffffff, 0.9);
-      notch.strokeRoundedRect(1060, 440, 380, 230, 90);
+      notch.fillPoints(notchPoly.points, true);
+      notch.fillStyle(0xc99a55, 0.45);
+      notch.fillPoints(
+        notchEdge.map((p) => new Phaser.Math.Vector2(1253 + (p.x - 1253) * 0.82, 664 + (p.y - 664) * 0.78)),
+        true,
+      );
+      notch.fillStyle(0xc0904c, 0.7);
+      for (const [x, y, r] of [
+        [1150, 560, 6],
+        [1210, 512, 5],
+        [1312, 506, 6],
+        [1368, 560, 5],
+        [1190, 610, 4],
+        [1330, 604, 5],
+      ] as [number, number, number][])
+        notch.fillCircle(x, y, r);
+      notch.lineStyle(12, 0xffffff, 0.9);
+      notch.strokePoints(notchEdge, false);
+      notch.fillStyle(0xffffff, 0.75);
+      for (let i = 4; i < notchEdge.length - 4; i += 9) notch.fillCircle(notchEdge[i].x, notchEdge[i].y + 14, 4);
     };
     b.vars.paintNotch = paintNotch;
     const pausedNow = Boolean(s.flags.seaPaused && !s.flags.gotOrder);
     b.vars.seaPaused = pausedNow;
     paintNotch(pausedNow);
     const onPier = (x: number, y: number) => x > 2318 && x < 2482 && y > 230 && y < 790;
-    const inNotch = (x: number, y: number) => Boolean(b.vars.seaPaused) && x > 1090 && x < 1410 && y > 470;
+    const inNotch = (x: number, y: number) => Boolean(b.vars.seaPaused) && Phaser.Geom.Polygon.Contains(notchPoly, x, y - 18);
     const dryFrom = (x: number) => waterline(x, b.world.time.now) + 30;
     b.blocker((x, y) => {
       if (y >= dryFrom(x)) return false;
@@ -918,6 +973,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
       radio.setAngle(0);
     });
+    b.act("freeze:radio", () => {
+      radio.setAngle(-6);
+    });
+    b.act("thaw:radio", () => {
+      radio.setAngle(0);
+    });
     b.act("kioskBell", async () => {
       b.fx.sfx("bell", 0.6, 1.4);
       b.fx.word(b.text.scenery.kioskBell, 1960, 640, "#ffe39a");
@@ -941,9 +1002,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.block(2550, 905, 240, 45);
     b.prop("umbrella-b", 1330, 990, { origin: [0.5, 1], circle: 18, anim: "sway", amp: 1, shadow: 70, react: "rustle", reactR: 90, occlude: [0.98, 0.55, 0.45] });
-    b.prop("deckchair", 1420, 1040, { origin: [0.5, 1], rect: [-70, -40, 140, 40], react: "bounce" });
-    const marisa = b.npc("marisa", 1570, 1030, { scale: 0.85 });
-    b.prop("chips", 1452, 1000, { origin: [0.5, 1], depth: 1042, scale: 0.8 });
+    b.prop("deckchair", 1420, 1040, { origin: [0.5, 1], rect: [-70, -40, 140, 40] });
+    const marisa = b.npc("marisa", 1420, 1021, { scale: 0.85, depth: 1041, noShadow: true, frames: { normal: "sit-normal", look: "sit-look", talk: "sit-talk", happy: "sit-happy", surprised: "sit-talk", sad: "sit-normal" } });
+    b.prop("chips", 1530, 1052, { origin: [0.5, 1], depth: 1052, scale: 0.8 });
     b.greet("marisa", () => {
       const f = b.s.flags;
       if (f.ended) return b.text.scenery.marisaGreetEnded;
@@ -957,7 +1018,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.bark("marisa", b.text.scenery.marisaChips, null);
       if (marisa && !b.reduced) b.world.tweens.add({ targets: marisa.sprite, y: marisa.y - 26, duration: 140, yoyo: true, repeat: 1, ease: "Quad.easeOut" });
     };
-    b.near(1452, 1060, 120, { cooldown: 6000, enter: (t) => void guard(t) });
+    b.near(1530, 1090, 120, { cooldown: 6000, enter: (t) => void guard(t) });
     b.act("marisaGuard", () => guard(b.world.time.now));
     const clique = b.npc("clique", 880, 830, { scale: 0.82 });
     b.circleBlock(880, 824, 34);
@@ -1009,7 +1070,6 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(1600);
       b.world.tweens.add({ targets: card, alpha: 0, y: card.y - 60, duration: b.reduced ? 10 : 400, onComplete: () => card.destroy() });
     });
-    b.circleBlock(1570, 1024, 34);
     b.prop("rock-a", 520, 790, { origin: [0.5, 1], rect: [-100, -60, 200, 60] });
     b.prop("rock-b", 700, 730, { origin: [0.5, 1], rect: [-66, -40, 132, 40] });
     b.prop("rock-a", 2820, 1330, { origin: [0.5, 1], flip: true, rect: [-100, -60, 200, 60] });
@@ -1077,7 +1137,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       });
       b.spot({ id: "lento", x: 2500, y: 1380, r: 170, verb: b.text.verbs.talk, script: "lento", show: (st) => Boolean(st.flags.whistleReturned && !st.flags.ended), at: () => [lento.x, lento.y + 50] });
     }
-    b.spot({ id: "marisa", x: 1570, y: 1080, r: 170, verb: b.text.verbs.talk, script: "marisa" });
+    b.spot({ id: "marisa", x: 1420, y: 1090, r: 170, verb: b.text.verbs.talk, script: "marisa" });
     b.spot({ id: "shore", x: 1250, y: 680, r: 190, verb: (st) => (st.items.includes("remote") && !st.flags.gotOrder && !st.flags.seaPaused ? b.text.verbs.pauseSea : b.text.verbs.examine), script: "shore", show: (st) => !(st.flags.seaPaused && !st.flags.gotOrder) });
     b.spot({ id: "bottle", x: 1250, y: 560, r: 130, verb: b.text.verbs.take, script: "bottle", show: (st) => Boolean(st.flags.seaPaused && !st.flags.gotOrder), hint: "item" });
     b.spot({ id: "shell", x: 650, y: 900, r: 110, verb: b.text.verbs.examine, script: "shellToken", hint: "secret" });
@@ -1085,10 +1145,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "poster", x: 1752, y: 990, r: 110, verb: b.text.verbs.examine, script: "poster:surf", hint: "item" });
     b.spot({ id: "waveSign", x: 1050, y: 760, r: 110, verb: b.text.verbs.read, script: "waveSign" });
     b.spot({ id: "sandcastle", x: 1100, y: 1320, r: 130, verb: b.text.verbs.examine, script: "sandcastle" });
-    b.spot({ id: "pierEnd", x: 2400, y: 260, r: 160, verb: b.text.verbs.look, script: "pierEnd" });
+    b.spot({ id: "pierEnd", x: 2400, y: 260, r: 160, verb: b.text.verbs.look, script: "pierEnd", hit: () => island.getBounds() });
     b.spot({ id: "surf", x: 2670, y: 1000, r: 130, verb: b.text.verbs.examine, script: "surf" });
     b.spot({ id: "clique", x: 880, y: 890, r: 160, verb: b.text.verbs.talk, script: "clique" });
-    b.spot({ id: "chips", x: 1452, y: 1090, r: 100, verb: b.text.verbs.examine, script: "chips" });
+    b.spot({ id: "chips", x: 1530, y: 1100, r: 100, verb: b.text.verbs.examine, script: "chips" });
     b.greet("lento", b.text.scenery.lentoBeachGreet, 260);
     b.exit(0, 1130, 30, 180, "pool", "east");
     b.frame([0, 0, 3000, 680], [0, 640, 3000, 260]);
@@ -1118,6 +1178,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const stream = band(water, [[600, 640], [900, 860], [1120, 1010], [1250, 1250], [1220, 1500], [1300, 1720]], 110, 0x3fa9dc, INK, 0x8fe3ff);
     const foam = b.g(0.26);
     b.onUpdate((t) => {
+      if (b.vars.streamPaused) return;
       foam.clear();
       foam.lineStyle(4, 0xffffff, 0.7);
       for (let i = 0; i < stream.length - 4; i += 6) {
@@ -1191,7 +1252,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       const leaf = b.world.add.image(tx + (Math.random() - 0.5) * 300, ty - 380 + Math.random() * 120, "leaf").setDepth(4650).setAngle(Math.random() * 180);
       b.world.tweens.add({ targets: leaf, y: leaf.y + 260, x: leaf.x + (Math.random() - 0.5) * 140, angle: leaf.angle + 220, alpha: { from: 1, to: 0 }, duration: 3200, ease: "Sine.easeIn", onComplete: () => leaf.destroy() });
     });
-    b.prop("treehouse", 2480, 980, { origin: [0.5, 1], occlude: [0.98, 0.12, 0.4] });
+    const treehouse = b.prop("treehouse", 2480, 980, { origin: [0.5, 1], occlude: [0.98, 0.12, 0.4] });
     b.block(2390, 950, 50, 30);
     b.block(2530, 950, 50, 30);
     b.prop("ruin-arch", 1650, 1062, { origin: [0.5, 1] });
@@ -1211,10 +1272,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const dish = b.prop("dish", 1250, 780, { origin: [0.5, 1], rect: [-70, -30, 140, 30] });
     const tip = b.glow(1250, 486, 46, 46, 0xef4f43, 0.5, 781);
     const waves = b.g(782);
+    const signalOff = Boolean(s.flags.ended && s.ending === "off");
     b.onUpdate((t) => {
-      tip.setAlpha(b.reduced ? 0.5 : Math.sin(t / 260) > 0.2 ? 0.85 : 0.2);
+      tip.setAlpha(signalOff ? 0 : b.reduced ? 0.5 : Math.sin(t / 260) > 0.2 ? 0.85 : 0.2);
       waves.clear();
-      if (b.reduced) return;
+      if (b.reduced || signalOff) return;
       const k = (t % 4200) / 1400;
       for (let i = 0; i < 3; i += 1) {
         const v = k - i * 0.35;
@@ -1237,7 +1299,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.prop("carousel-horse", 1460, 1420, { origin: [0.5, 1], rect: [-50, -24, 100, 24] });
     b.spot({ id: "horse", x: 1460, y: 1460, r: 110, verb: b.text.verbs.examine, script: "horse" });
-    b.prop("ticket-booth", 2270, 1380, { origin: [0.5, 1], rect: [-140, -84, 280, 84], shadow: 300, occlude: [0.96, 0.3, 0.44] });
+    const booth = b.prop("ticket-booth", 2270, 1380, { origin: [0.5, 1], rect: [-140, -84, 280, 84], shadow: 300, occlude: [0.96, 0.3, 0.44] });
     const boothLight = b.glow(2270, 1018, 240, 90, 0xffe39a, 0.3, 1382);
     b.onUpdate((t) => boothLight.setAlpha(b.reduced ? 0.3 : Math.floor(t / 500) % 4 === 0 ? 0.05 : 0.32));
     b.act("ticketPrint", async () => {
@@ -1249,7 +1311,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(900);
       b.world.tweens.add({ targets: tk, alpha: 0, y: 1140, duration: b.reduced ? 10 : 300, onComplete: () => tk.destroy() });
     });
-    b.prop("poster-ghost", 2270, 1184, { origin: [0.5, 0.5], scale: 0.5, depth: 1381 });
+    const posterGhost = b.prop("poster-ghost", 2270, 1184, { origin: [0.5, 0.5], scale: 0.5, depth: 1381 });
     b.prop("log", 2200, 1490, { origin: [0.5, 1], rect: [-110, -50, 220, 50] });
     b.prop("stump", 720, 1010, { origin: [0.5, 1], rect: [-66, -40, 132, 40] });
     b.npc("psiu", 720, 952, { scale: 0.8, depth: 1011, noShadow: true });
@@ -1392,14 +1454,30 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         await b.fx.wait(400);
       });
     }
-    b.act("bridgeBars", async () => {
+    const testBars = () => {
       const g = b.g(0.27);
       const colors = [0xfbf5e6, 0xffc83d, 0x63d6c1, 0x93cf4c, 0xf06ba8, 0xef4f43, 0x5cb9f0];
-      colors.forEach((c, i) => {
-        g.fillStyle(c, 0.75);
-        g.fillRect(1108 + i * 17, 1092, 17, 96);
-      });
-      g.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      const cell = 6;
+      for (let x = 1100; x < 1330; x += cell)
+        for (let y = 1090; y < 1250; y += cell) {
+          if (polyDistance(stream, x + cell / 2, y + cell / 2).d > 44) continue;
+          g.fillStyle(colors[Math.floor((x - 1100) / 30) % colors.length], 0.6);
+          g.fillRect(x, y, cell, cell);
+        }
+      return g;
+    };
+    let stillBars: Phaser.GameObjects.Graphics | null = null;
+    b.act("freeze:stream", () => {
+      b.vars.streamPaused = true;
+      stillBars = testBars();
+    });
+    b.act("thaw:stream", () => {
+      b.vars.streamPaused = false;
+      stillBars?.destroy();
+      stillBars = null;
+    });
+    b.act("bridgeBars", async () => {
+      const g = testBars().setAlpha(0);
       b.fx.sfx("bars", 0.35, 0.9);
       if (b.reduced) g.setAlpha(1);
       else b.world.tweens.add({ targets: g, alpha: 1, duration: 300, yoyo: true, hold: 900 });
@@ -1479,10 +1557,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     }
     b.spot({ id: "psiu", x: 720, y: 1060, r: 170, verb: b.text.verbs.talk, script: "psiu" });
     b.spot({ id: "mushrooms", x: 430, y: 1240, r: 100, verb: b.text.verbs.examine, script: "mushrooms" });
-    b.spot({ id: "bridge", x: 1090, y: 1030, r: 100, verb: b.text.verbs.lookWater, script: "bridge" });
-    b.spot({ id: "fall", x: 560, y: 650, r: 200, verb: (st) => (st.items.includes("remote") ? b.text.verbs.pauseFall : b.text.verbs.examine), script: "fall", show: (st) => !st.flags.fallPaused, hint: "item" });
-    b.spot({ id: "door", x: 560, y: 630, r: 160, verb: b.text.verbs.enter, script: "stationDoor", show: (st) => Boolean(st.flags.fallPaused) });
-    b.spot({ id: "booth", x: 2140, y: 1430, r: 100, verb: b.text.verbs.buyTicket, script: "booth" });
+    b.spot({ id: "bridge", x: 1090, y: 1030, r: 100, verb: (st) => (pausable(st, "stream") ? b.text.verbs.pause : b.text.verbs.lookWater), script: "bridge" });
+    b.spot({ id: "fall", x: 560, y: 650, r: 200, verb: (st) => (st.items.includes("remote") ? b.text.verbs.pauseFall : b.text.verbs.examine), script: "fall", show: (st) => !st.flags.fallPaused, hint: "item", hit: () => fall.getBounds() });
+    b.spot({ id: "door", x: 560, y: 630, r: 160, verb: b.text.verbs.enter, script: "stationDoor", show: (st) => Boolean(st.flags.fallPaused), hit: () => fall.getBounds() });
+    b.spot({ id: "booth", x: 2140, y: 1430, r: 100, verb: b.text.verbs.buyTicket, script: "booth", hit: () => booth.getBounds() });
     const doorGlow = b.glow(560, 450, 240, 320, 0x9df0dc, 0.1, 302.5);
     b.onUpdate((t) => {
       const open = Boolean(b.s.flags.fallPaused);
@@ -1500,9 +1578,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.spot({ id: "placardArch", x: 1500, y: 1195, r: 110, verb: b.text.verbs.read, script: "placardArch" });
     b.spot({ id: "placardStatue", x: 2190, y: 955, r: 110, verb: b.text.verbs.read, script: "placardStatue" });
-    b.spot({ id: "dish", x: 1250, y: 820, r: 130, verb: b.text.verbs.read, script: "placardDish" });
-    b.spot({ id: "treehouse", x: 2480, y: 1010, r: 140, verb: b.text.verbs.examine, script: "treehouse" });
-    b.spot({ id: "poster", x: 2270, y: 1430, r: 120, verb: b.text.verbs.examine, script: "poster:ghost", hint: "item" });
+    b.spot({ id: "dish", x: 1250, y: 820, r: 130, verb: b.text.verbs.read, script: "placardDish", hit: () => dish.getBounds() });
+    b.spot({ id: "treehouse", x: 2480, y: 1010, r: 140, verb: b.text.verbs.examine, script: "treehouse", hit: () => treehouse.getBounds() });
+    b.spot({ id: "poster", x: 2270, y: 1430, r: 120, verb: b.text.verbs.examine, script: "poster:ghost", hint: "item", hit: () => posterGhost.getBounds() });
     b.spot({ id: "log", x: 2200, y: 1530, r: 130, verb: b.text.verbs.examine, script: "logToken", hint: "secret" });
     b.exit(2756, 1000, 44, 300, "pool", "west");
     b.frame([270, 0, 580, 760], [180, 600, 900, 420]);
@@ -1530,11 +1608,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     w.fillRect(0, 530, 1920, 18);
     w.lineStyle(6, INK, 1);
     w.lineBetween(0, 548, 1920, 548);
-    b.prop("station-window", 220, 260, { origin: [0.5, 0.5], depth: "wall" });
-    b.prop("monitor-wall", 1000, 290, { origin: [0.5, 0.5], depth: "wall" });
-    b.prop("calendar", 1720, 300, { origin: [0.5, 0.5], depth: "wall" });
+    const stationWindow = b.prop("station-window", 220, 260, { origin: [0.5, 0.5], depth: "wall" });
+    const monitorWall = b.prop("monitor-wall", 1000, 290, { origin: [0.5, 0.5], depth: "wall" });
+    const calendarArt = b.prop("calendar", 1720, 300, { origin: [0.5, 0.5], depth: "wall" });
     b.prop("console", 1000, 770, { origin: [0.5, 1], rect: [-450, -170, 900, 170] });
-    b.prop("mug", 1300, 548, { origin: [0.5, 1], depth: 771 });
+    const mugArt = b.prop("mug", 1300, 548, { origin: [0.5, 1], depth: 771 });
     b.surface(() => ({ kind: "tile" }));
     const button = b.prop("big-button", 1660, 780, { origin: [0.5, 1], rect: [-110, -90, 220, 90] });
     const buttonGlow = b.glow(1660, 690, 300, 220, 0xef4f43, 0, 781);
@@ -1558,7 +1636,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       const k = Math.min(138 / (src.height - 21), 250 / src.width);
       const face = b.world.add.image(0, 84, "deco-idle-f").setOrigin(0.5, 1 - 11 / src.height).setScale(k);
       const tag = b.world.add.text(-136, -78, b.text.world.here, { fontFamily: b.fonts.display, fontSize: "20px", color: "#1d1830" });
-      const [dot, live] = liveTag(b.world, b.fonts.display, b.text.world.live, 136, -78);
+      const offAir = Boolean(b.s.flags.ended) && b.s.ending === "off";
+      const [dot, live] = liveTag(b.world, b.fonts.display, offAir ? b.text.world.offAir : b.text.world.live, 136, -78);
+      if (offAir) dot.setTint(0x8f88a8);
       const scan = b.world.add.tileSprite(0, 0, 292, 168, "scanlines").setAlpha(0.35);
       const noise = b.world.add.tileSprite(0, 0, 292, 168, "static").setAlpha(0);
       const cont = b.world.add.container(cx, 403, [bg, face, tag, dot, live, scan, noise]).setDepth(2.55).setAlpha(0);
@@ -1584,12 +1664,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("cables", 440, 1000, { origin: [0.5, 0.5], depth: "floor" });
     b.glow(1000, 300, 1200, 600, 0x5cf0ff, 0.12, 0.6);
     b.spot({ id: "console", x: 1000, y: 830, r: 220, verb: (st) => (st.items.includes("order") ? b.text.verbs.deliverOrder : b.text.verbs.examine), script: "console" });
-    b.spot({ id: "button", x: 1660, y: 840, r: 140, verb: b.text.verbs.examine, script: "button" });
-    b.spot({ id: "calendar", x: 1720, y: 840, r: 90, verb: b.text.verbs.examine, script: "calendar" });
-    b.spot({ id: "monitors", x: 760, y: 840, r: 110, verb: b.text.verbs.lookScreens, script: "monitors" });
+    b.spot({ id: "button", x: 1660, y: 840, r: 140, verb: (st) => (st.items.includes("order") ? b.text.verbs.press : b.text.verbs.examine), script: "button", hit: () => button.getBounds() });
+    b.spot({ id: "calendar", x: 1830, y: 860, r: 90, verb: b.text.verbs.examine, script: "calendar", hit: () => calendarArt.getBounds() });
+    b.spot({ id: "monitors", x: 760, y: 840, r: 110, verb: b.text.verbs.lookScreens, script: "monitors", hit: () => monitorWall.getBounds() });
     b.spot({ id: "tape", x: 330, y: 840, r: 150, verb: b.text.verbs.examine, script: "tape" });
-    b.spot({ id: "mug", x: 1320, y: 840, r: 100, verb: b.text.verbs.examine, script: "mug" });
-    b.spot({ id: "window", x: 220, y: 900, r: 90, verb: b.text.verbs.look, script: "stationWindow" });
+    b.spot({ id: "mug", x: 1320, y: 840, r: 100, verb: b.text.verbs.examine, script: "mug", hit: () => mugArt.getBounds() });
+    b.spot({ id: "window", x: 220, y: 900, r: 90, verb: b.text.verbs.look, script: "stationWindow", hit: () => stationWindow.getBounds() });
     b.exit(840, 1040, 240, 40, "forest", "door");
     b.frame([450, 90, 1100, 420], [440, 740, 1120, 190], true);
     b.glow(960, 1080, 460, 140, 0xbff7ff, 0.35, 0.45);
