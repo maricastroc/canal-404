@@ -203,6 +203,34 @@ export function hiss(stage: Stage, bus: AudioNode, time: number, duration: numbe
   src.onended = release([gain, filter]);
 }
 
+export function antenna(stage: Stage, bus: AudioNode, time: number, level = 1) {
+  const { ctx } = stage;
+  const osc = ctx.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(1180, time);
+  osc.frequency.exponentialRampToValueAtTime(620, time + 0.16);
+  const wobble = ctx.createOscillator();
+  wobble.frequency.value = 26;
+  const depth = ctx.createGain();
+  depth.gain.setValueAtTime(90, time);
+  depth.gain.exponentialRampToValueAtTime(8, time + 0.16);
+  wobble.connect(depth);
+  depth.connect(osc.frequency);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(0.3 * level, time + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
+  osc.connect(gain);
+  gain.connect(bus);
+  osc.start(time);
+  wobble.start(time);
+  osc.stop(time + 0.2);
+  wobble.stop(time + 0.2);
+  osc.onended = release([gain, depth, wobble]);
+  thump(stage, bus, time, 260, 120, 0.05, 0.32 * level);
+  noiseHit(stage, bus, time, 0.04, 0.12 * level, "bandpass", 3400, 0.9);
+}
+
 export function shaker(stage: Stage, bus: AudioNode, time: number, level = 1) {
   noiseHit(stage, bus, time, 0.07, 0.3 * level, "highpass", 5200, 0.8);
   noiseHit(stage, bus, time + 0.014, 0.05, 0.14 * level, "bandpass", 8200, 1.2);

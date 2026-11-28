@@ -280,7 +280,7 @@ const STATIC_KITS = {
 
 const STATIC: Song = {
   id: "static",
-  segments: [{ from: 0, bpm: 75, featured: "404", tap: "bucket" }],
+  segments: [{ from: 0, bpm: 75, featured: "404", tap: "antenna" }],
   voices: [
     { wave: "pulse", gain: 0.1, vibrato: 5, notes: bars(...pick(STATIC_LEAD, ...BALLAD)) },
     { wave: "triangle", gain: 0.2, notes: bars(...pick(STATIC_BASS, ...BALLAD)) },
@@ -341,7 +341,7 @@ const MEDLEY: Song = {
     { from: 5, bpm: 76, featured: "lina", tap: "keys", source: "signoff" },
     { from: 10, bpm: 92, swing: 0.18, featured: "mila", tap: "fridge", source: "recess" },
     { from: 15, bpm: 148, featured: "bruno", tap: "shaker", source: "street" },
-    { from: 22, bpm: 75, featured: "404", tap: "bucket", source: "static" },
+    { from: 22, bpm: 75, featured: "404", tap: "antenna", source: "static" },
     { from: 27, bpm: 126, featured: "deco", tap: "bucket", source: "theme" },
   ],
   voices: [

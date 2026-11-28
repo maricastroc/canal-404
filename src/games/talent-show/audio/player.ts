@@ -1,6 +1,6 @@
 import { parseNotes } from "@/lib/audio/tracks";
 import { beatMsAt, STEPS_PER_BAR, timeOf, type ChartNote, type CompiledSong, type Signal, type TapSound } from "../song/notation";
-import { agogo, bucket, click, crowd, fridge, hat, hiss, keysOn, kick, midiToFreq, note, shaker, snare, type Cheer, type Stage } from "./voices";
+import { agogo, antenna, bucket, click, crowd, fridge, hat, hiss, keysOn, kick, midiToFreq, note, shaker, snare, type Cheer, type Stage } from "./voices";
 
 const LOOKAHEAD = 0.2;
 const SIGNAL_CUTOFF: Record<Signal, number> = { clear: 5200, weak: 2000, lost: 1300 };
@@ -12,6 +12,15 @@ const CHEERS: readonly Cheer[] = [
   { mood: "cheer", shouts: 14, claps: 100, seconds: 2.6, whistles: 1, level: 0.95 },
   { mood: "cheer", shouts: 22, claps: 150, seconds: 3.2, whistles: 2, level: 1 },
 ];
+
+const REACTIONS = {
+  combo: { mood: "cheer", shouts: 4, claps: 16, seconds: 1.1, whistles: 0, level: 0.7 },
+  roar: { mood: "cheer", shouts: 7, claps: 26, seconds: 1.4, whistles: 1, level: 0.8 },
+  section: { mood: "cheer", shouts: 3, claps: 34, seconds: 1.4, whistles: 0, level: 0.7 },
+  groan: { mood: "aww", shouts: 7, claps: 0, seconds: 0.95, whistles: 0, level: 0.7 },
+} as const satisfies Record<string, Cheer>;
+
+export type CrowdReaction = keyof typeof REACTIONS;
 
 type Cue = { at: number; play: (time: number) => void; skippable: boolean };
 type Shake = { at: number; gain: GainNode; on: boolean };
@@ -186,6 +195,7 @@ export class SongPlayer {
     if (sound === "fridge") fridge(this.stage, this.sfx, now, freq, 0.9);
     else if (sound === "shaker") shaker(this.stage, this.sfx, now, 1);
     else if (sound === "keys") this.held = keysOn(this.stage, this.sfx, now, freq);
+    else if (sound === "antenna") antenna(this.stage, this.sfx, now, 1);
     else bucket(this.stage, this.sfx, now, 1);
   }
 
@@ -202,6 +212,10 @@ export class SongPlayer {
   sting(notes: number[], stepSeconds: number) {
     const now = this.stage.ctx.currentTime + 0.05;
     notes.forEach((midi, i) => note(this.stage, this.sfx, midiToFreq(midi), now + i * stepSeconds, stepSeconds * 1.6, "triangle", 0.14, 5));
+  }
+
+  react(kind: CrowdReaction) {
+    crowd(this.stage, this.sfx, this.stage.ctx.currentTime + 0.02, REACTIONS[kind]);
   }
 
   cheer(stars: number) {

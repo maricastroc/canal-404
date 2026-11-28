@@ -4,7 +4,7 @@ import type { Wave } from "@/lib/audio/types";
 export type SongId = "theme" | "signoff" | "recess" | "street" | "static" | "medley";
 export type RoundId = "heats" | "semifinal" | "final";
 export type BandMember = "deco" | "lina" | "bruno" | "mila" | "404";
-export type TapSound = "bucket" | "keys" | "fridge" | "shaker";
+export type TapSound = "bucket" | "keys" | "fridge" | "shaker" | "antenna";
 export type Signal = "clear" | "weak" | "lost";
 export type NoteKind = "tap" | "hold" | "call" | "echo";
 
