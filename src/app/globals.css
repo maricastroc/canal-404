@@ -359,6 +359,16 @@ body {
   }
 }
 
+@keyframes peek-bob {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012, 1.03);
+  }
+}
+
 @keyframes float {
   0%,
   100% {

@@ -27,9 +27,12 @@ export const SPOTS = {
   books: { x: 1060, y: 706, w: 100, h: 126 },
   onAir: { x: 1000, y: 40, w: 150, h: 70 },
   skate: { x: 1236, y: 846, w: 168, h: 52 },
+  drawing: { x: 1430, y: 392, w: 134, h: 152 },
 } satisfies Record<string, Spot>;
 
 export type SpotName = keyof typeof SPOTS;
+
+export const PHOTO: Spot = { x: 1484, y: 514, w: 108, h: 100 };
 
 export const SPOT_NAMES = new Map<Spot, SpotName>((Object.entries(SPOTS) as [SpotName, Spot][]).map(([name, spot]) => [spot, name]));
 

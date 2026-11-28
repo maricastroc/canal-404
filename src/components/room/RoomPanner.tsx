@@ -10,7 +10,6 @@ import { SCENE, SPOTS, spotCenter } from "./layout";
 
 const ZONES = [
   { id: "window", spot: SPOTS.window },
-  { id: "radio", spot: SPOTS.radio },
   { id: "tv", spot: SPOTS.tv },
   { id: "arcade", spot: SPOTS.arcade },
 ] as const;
@@ -19,13 +18,13 @@ type ZoneId = (typeof ZONES)[number]["id"];
 
 const COPY = localized({
   "pt-BR": {
-    zones: { window: "Janela", radio: "Rádio", tv: "TV", arcade: "Fliperama" },
+    zones: { window: "Janela", tv: "TV", arcade: "Fliperama" },
     left: "Olhar para a esquerda da sala",
     right: "Olhar para a direita da sala",
     nav: "Ir para um canto da sala",
   },
   en: {
-    zones: { window: "Window", radio: "Radio", tv: "TV", arcade: "Arcade" },
+    zones: { window: "Window", tv: "TV", arcade: "Arcade" },
     left: "Look at the left side of the room",
     right: "Look at the right side of the room",
     nav: "Go to a corner of the room",
