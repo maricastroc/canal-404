@@ -452,16 +452,16 @@ describe("Ladeira Abaixo", () => {
 
   it("replays the run and ranks the fastest time first, then fewer wipeouts, then show points", () => {
     const v = ok(judgeRun("downhill-derby", "arlindo", derby(roof)));
-    expect(v).toMatchObject({ won: true, score: 7225, stars: 2, eligible: true, verification: "replayed", flags: [], minElapsedMs: 35242 });
-    expect(v.rank).toEqual([-35242, -0, 6625]);
-    expect(metricValues("downhill-derby", v.rank)).toEqual([35242, 0, 6625]);
+    expect(v).toMatchObject({ won: true, score: 10150, stars: 3, eligible: true, verification: "replayed", flags: [], minElapsedMs: 34870 });
+    expect(v.rank).toEqual([-34870, -0, 9150]);
+    expect(metricValues("downhill-derby", v.rank)).toEqual([34870, 0, 9150]);
     expect(boardId("downhill-derby", "arlindo")).toBe("downhill-derby/arlindo/v1");
     expect(ok(judgeRun("downhill-derby", "antena", derby(sewer)))).toMatchObject({ won: true, score: 11625, stars: 3, flags: [] });
   });
 
   it("places the run against the rival tapes it raced", () => {
-    expect(ok(judgeRun("downhill-derby", "arlindo", derby(roof, [5, 5, 5])))).toMatchObject({ stars: 3, score: 7625 });
-    expect(judgeRun("downhill-derby", "arlindo", { ...derby(roof, [5, 5, 5]), replay: derby(roof).replay })).toMatchObject({ ok: false, reason: "score_mismatch" });
+    expect(ok(judgeRun("downhill-derby", "arlindo", derby(roof, [14, 0, 0])))).toMatchObject({ stars: 2, score: 9750 });
+    expect(judgeRun("downhill-derby", "arlindo", { ...derby(roof, [14, 0, 0]), replay: derby(roof).replay })).toMatchObject({ ok: false, reason: "score_mismatch" });
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: [99, 0, 0] } }))).toMatchObject({ ok: false, reason: "bad_run" });
   });
 
@@ -470,7 +470,7 @@ describe("Ladeira Abaixo", () => {
     const claim = derby(roof);
     const v = ok(judgeRun("downhill-derby", "arlindo", { ...claim, stats: { ...claim.stats, timeMs: 30000 } }));
     expect(v.flags).toEqual(["stats_mismatch"]);
-    expect(v.rank[0]).toBe(-35242);
+    expect(v.rank[0]).toBe(-34870);
   });
 
   it("rejects missing, malformed and impossible input logs", () => {
