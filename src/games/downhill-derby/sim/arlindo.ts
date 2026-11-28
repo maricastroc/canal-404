@@ -68,14 +68,14 @@ export function buildArlindo(): Course {
   obstacles.push(obstacle(cobbleStart + 1100, "pothole"), obstacle(cobbleStart + 2300, "pothole"));
   b.ease(500, 0.16).line(900);
 
-  const yard = new PathBuilder(plank.x1 + 460, plank.lipY - 330, 0.1);
-  yard.line(900);
+  const yard = new PathBuilder(plank.x1 + 360, plank.lipY - 220, 0.1);
+  yard.line(1100);
   const wheelbarrow = yard.ramp(180, 60, -0.5);
   yard.ease(200, 0.1).line(1500);
   const yardSurface = finishSurface("yard", yard.xs, yard.ys);
   lips.push({ surface: 1, x: wheelbarrow.x1 }, { surface: 1, x: yardSurface.x1 });
   chalk.push({ x: yardSurface.x1 - 70, kind: "jump", surface: 1 });
-  obstacles.push(obstacle(yardSurface.x0 + 520, "gnome", { surface: 1 }), obstacle(wheelbarrow.x1 + 760, "gnome", { surface: 1 }));
+  obstacles.push(obstacle(yardSurface.x0 + 520, "gnome", { surface: 1 }), obstacle(wheelbarrow.x0 - 50, "gold", { surface: 1 }), obstacle(wheelbarrow.x1 + 760, "gnome", { surface: 1 }));
   const fence = yardSurface.x1 + 200;
   obstacles.push(obstacle(fence, "fence", { surface: 1 }));
 
@@ -83,7 +83,6 @@ export function buildArlindo(): Course {
   roof.line(1300);
   const roofSurface = finishSurface("rail", roof.xs, roof.ys);
   lips.push({ surface: 2, x: roofSurface.x1 });
-  obstacles.push(obstacle(roofSurface.x1 - 140, "gold", { surface: 2 }));
 
   section("truck");
   signs.push({ x: b.x + 100, key: "truck" });
