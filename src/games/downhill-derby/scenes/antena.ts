@@ -1,13 +1,13 @@
 import * as Phaser from "phaser";
 import type { RaceCopy } from "../copy";
 import type { AntenaSet, Course } from "../sim/course";
-import { heightAt } from "../sim/track";
+import { heightAt, type Surface } from "../sim/track";
 import { INK } from "./cart";
 import { plaza, stairs, stairsWall } from "./feira";
 import { drawFrontWall, facadeRow, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, LANES, type Builder } from "./terrain";
 
-const NAMES = ["antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "tampa-bueiro", "cano-estourado", "sapo-a", "sapo-b"];
+const NAMES = ["antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "cano-estourado", "sapo-a", "sapo-b"];
 
 export const ANTENA_FILES: [string, string][] = NAMES.map((n) => [`a-${n}`, n]);
 
@@ -198,33 +198,89 @@ function sewer(b: Builder, course: Course) {
   }, 0.05);
 }
 
+const FRONT = 18;
+const BACK_DEPTH = 26;
+const SKEW = 56;
+
+function flat(road: Surface, cx: number, u: number, y: number) {
+  const BACK = LANES.mila - BACK_DEPTH;
+  const x = cx + u + (SKEW * (FRONT - y)) / (FRONT - BACK);
+  return v(x, heightAt(road, x) + y);
+}
+
+function drain(g: Phaser.GameObjects.Graphics, road: Surface, cx: number, half: number, wall: number) {
+  const BACK = LANES.mila - BACK_DEPTH;
+  const quad = (l: number, r: number, t: number, d: number) => [flat(road, cx, l, t), flat(road, cx, r, t), flat(road, cx, r, d), flat(road, cx, l, d)];
+  g.fillStyle(INK, 1);
+  g.fillPoints(quad(-half - 15, half + 15, BACK - 13, FRONT + 11), true);
+  g.fillStyle(0x9aa6b8, 1);
+  g.fillPoints(quad(-half - 10, half + 10, BACK - 8, FRONT + 6), true);
+  g.fillStyle(INK, 1);
+  g.fillPoints(quad(-half, half, BACK, FRONT), true);
+  g.fillStyle(0x140f26, 1);
+  g.fillPoints(quad(-half + 4, half - 4, BACK + 4, FRONT - 3), true);
+  g.fillStyle(wall, 1);
+  g.fillPoints(quad(-half + 4, half - 4, BACK + 4, BACK + 46), true);
+  g.lineStyle(3, INK, 0.55);
+  for (const row of [BACK + 18, BACK + 32]) {
+    const a = flat(road, cx, -half + 4, row);
+    const b = flat(road, cx, half - 4, row);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  for (let u = -half + 22; u < half - 12; u += 30) {
+    for (const [du, y0, y1] of [[0, BACK + 4, BACK + 18], [15, BACK + 18, BACK + 32], [0, BACK + 32, BACK + 46]] as const) {
+      const a = flat(road, cx, u + du, y0);
+      const b = flat(road, cx, u + du, y1);
+      g.lineBetween(a.x, a.y, b.x, b.y);
+    }
+  }
+  g.fillStyle(INK, 0.55);
+  g.fillPoints(quad(-half + 4, half - 4, BACK + 46, BACK + 60), true);
+  g.lineStyle(4, 0x4fb6a8, 0.85);
+  for (const [u0, u1, y] of [[-half + 16, -half + 50, FRONT - 22], [half - 52, half - 24, FRONT - 40], [-10, 14, FRONT - 64]] as const) {
+    const a = flat(road, cx, u0, y);
+    const b = flat(road, cx, u1, y);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  g.lineStyle(3, 0xc9d1dc, 1);
+  const r0 = flat(road, cx, -half - 8, BACK - 6);
+  const r1 = flat(road, cx, half + 8, BACK - 6);
+  g.lineBetween(r0.x, r0.y, r1.x, r1.y);
+}
+
+function grate(g: Phaser.GameObjects.Graphics, road: Surface, cx: number) {
+  const y0 = LANES.lina - 4;
+  const y1 = LANES.mila - 18;
+  const pts = [flat(road, cx, -50, y1), flat(road, cx, 50, y1 - 6), flat(road, cx, 54, y0 - 6), flat(road, cx, -46, y0)];
+  g.fillStyle(INK, 1);
+  g.fillPoints(pts.map((p, i) => v(p.x + [-5, 5, 5, -5][i], p.y + [-5, -5, 5, 5][i])), true);
+  g.fillStyle(0x64708a, 1);
+  g.fillPoints(pts, true);
+  g.lineStyle(5, INK, 1);
+  for (let k = 1; k < 6; k += 1) {
+    const f = k / 6;
+    const ax = pts[0].x + (pts[1].x - pts[0].x) * f;
+    const ay = pts[0].y + (pts[1].y - pts[0].y) * f;
+    const cx2 = pts[3].x + (pts[2].x - pts[3].x) * f;
+    const cy = pts[3].y + (pts[2].y - pts[3].y) * f;
+    g.lineBetween(ax, ay + 3, cx2, cy - 3);
+  }
+  g.lineStyle(3, 0x9aa6b8, 1);
+  g.lineBetween(pts[3].x + 4, pts[3].y - 3, pts[2].x - 4, pts[2].y - 3);
+}
+
 function holes(b: Builder, course: Course, set: AntenaSet) {
   const road = course.surfaces[0];
   const hx = set.hole;
-  const c = b.chunkFor(hx);
-  const g = b.add(c, b.scene.add.graphics());
+  const g = b.add(b.chunkFor(hx), b.scene.add.graphics());
   g.setDepth(0.7);
-  for (const lane of LANE_OFFSETS) {
-    const y = heightAt(road, hx) + lane;
-    g.fillStyle(INK, 1);
-    g.fillEllipse(hx, y - 4, 128, 30);
-    g.fillStyle(0x140f26, 1);
-    g.fillEllipse(hx, y - 3, 112, 20);
-  }
-  const lid = b.add(c, b.scene.add.image(hx + 120, heightAt(road, hx + 120) + LANES.mila + 10, "a-tampa-bueiro"));
-  lid.setOrigin(0.5, 0.5).setScale(0.9 / SAMPLE_RES).setDepth(0.71).setRotation(-0.2);
+  drain(g, road, hx, 60, 0x3f3170);
+  grate(g, road, hx + 175);
   const ex = set.exit;
-  const ec = b.chunkFor(ex);
-  const eg = b.add(ec, b.scene.add.graphics());
+  const eg = b.add(b.chunkFor(ex), b.scene.add.graphics());
   eg.setDepth(0.7);
-  for (const lane of LANE_OFFSETS) {
-    const y = heightAt(road, ex) + lane;
-    eg.fillStyle(INK, 1);
-    eg.fillEllipse(ex, y - 4, 150, 34);
-    eg.fillStyle(0x3f3170, 1);
-    eg.fillEllipse(ex, y - 3, 132, 22);
-  }
-  const pipe = b.add(ec, b.scene.add.image(ex, heightAt(road, ex) + 30, "a-cano-estourado"));
+  drain(eg, road, ex, 70, 0x4a3a80);
+  const pipe = b.add(b.chunkFor(ex), b.scene.add.image(ex, heightAt(road, ex) + 30, "a-cano-estourado"));
   const src = pipe.texture.getSourceImage();
-  pipe.setOrigin(0.5, 1 - (PAD * SAMPLE_RES) / (src.height || 100)).setScale(0.9 / SAMPLE_RES).setDepth(0.08);
+  pipe.setOrigin(0.5, 1 - (PAD * SAMPLE_RES) / (src.height || 100)).setScale(0.9 / SAMPLE_RES).setDepth(0.75);
 }
