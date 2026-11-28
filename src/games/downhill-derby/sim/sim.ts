@@ -20,12 +20,14 @@ const JUMP_RISE = 40;
 const FULL_BONUS_AIR = 0.8;
 const AIR_DRAG = 0.5;
 const RHYTHM_PRE = 14;
-const RHYTHM_GRACE = 9;
+const RHYTHM_GRACE = 30;
 const BOUNCE_KEEP = 0.5;
 const BOUNCE_MIN = 260;
 const RHYTHM_BOOST = 45;
 const ASSIST_MIN = 420;
 const ASSIST_MAX = 1500;
+const ASSIST_TRIES = 20;
+const ASSIST_STEP = 0.03;
 const FLOCK_BONUS = 120;
 const STAIR_RATTLE = 1.6;
 const LOOP_BONUS = 160;
@@ -812,8 +814,25 @@ export class DownhillSim {
       aimX = this.track.awningExit;
       aimY = heightAt(surfaces[0], aimX);
     } else return;
+    const base = (this.vx > 700 ? this.vx : 700) + RHYTHM_BOOST;
+    let [vx, vy] = this.aim(base, aimX, aimY);
+    if (target >= 0) {
+      for (let k = 1; k <= ASSIST_TRIES; k += 1) {
+        const hit = this.flight(this.x, this.y, vx, vy, 480, undefined, 6);
+        if (hit && hit.surface === target) break;
+        [vx, vy] = this.aim(base * (1 + k * ASSIST_STEP), aimX, aimY);
+      }
+    }
+    this.vx = vx;
+    this.vy = vy;
+    this.combo += 1;
+    this.stats.bounces += 1;
+    if (this.combo > this.stats.combo) this.stats.combo = this.combo;
+    this.events.push({ type: "bounce", rhythm: true, combo: this.combo, delta, surface: from, late });
+  }
+
+  private aim(hv: number, aimX: number, aimY: number) {
     const g = this.params.gravity;
-    const hv = (this.vx > 700 ? this.vx : 700) + RHYTHM_BOOST;
     const d = aimX - this.x;
     const a = this.params.drag * 1e-5 * AIR_DRAG * hv * hv;
     const disc = hv * hv - 2 * a * d;
@@ -822,12 +841,7 @@ export class DownhillSim {
     let vy = (aimY - this.y - 0.5 * g * t * t) / t;
     if (vy > -ASSIST_MIN) vy = -ASSIST_MIN;
     if (vy < -ASSIST_MAX) vy = -ASSIST_MAX;
-    this.vx = hv;
-    this.vy = vy;
-    this.combo += 1;
-    this.stats.bounces += 1;
-    if (this.combo > this.stats.combo) this.stats.combo = this.combo;
-    this.events.push({ type: "bounce", rhythm: true, combo: this.combo, delta, surface: from, late });
+    return [hv, vy];
   }
 
   private checkFlocks() {
