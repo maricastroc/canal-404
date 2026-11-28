@@ -839,7 +839,6 @@ export function BroadcastRoom() {
       play("tapeIn");
       setVcrBump((n) => n + 1);
       tuneTo(id, { quiet: true });
-      if (id === "tape") unlockSecret("tape");
       const tape = tapeById(id, locale);
       const mood: MascotExpression = id === "tape" ? "surprised" : id === "tape-resort" ? "confused" : id === "tape-karaoke" ? "wink" : "excited";
       sayOnce(`insert:${id}`, tape.insertLine, mood, 5200);
@@ -934,6 +933,7 @@ export function BroadcastRoom() {
           emote(expression);
         }
       }
+      if (cue.eject && tape === "tape") unlockSecret("tape");
       if (cue.eject) ejectTape(true);
     },
     [ejectTape, emote, locale, play, say, sayOnce],

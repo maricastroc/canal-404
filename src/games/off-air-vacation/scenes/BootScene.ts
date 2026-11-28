@@ -46,7 +46,7 @@ const FOLK_FRAMES: Record<string, string[]> = {
   bigodes: ["normal", "look", "talk", "surprised", "happy", "blink", "gaze-l", "gaze-r", "party", "party-blink"],
   marola: ["sad", "look", "talk", "normal", "talk-w", "happy", "look-w"],
   tilt: ["normal", "look", "talk", "sad", "happy", "surprised", "off", "blink"],
-  marisa: ["normal", "look", "talk", "happy"],
+  marisa: ["normal", "look", "talk", "happy", "sit-normal", "sit-look", "sit-talk", "sit-happy"],
   psiu: ["normal", "look", "talk", "happy", "sad"],
   lento: ["walk-a", "walk-b", "talk", "walk-a-nokey", "walk-b-nokey", "talk-nokey", "happy-nokey"],
   mascot: ["sleep", "surprised", "excited", "happy"],

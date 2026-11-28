@@ -66,7 +66,7 @@ const TEXT = localized<Record<TapeId, TapeText>>({
     tape: {
       label: "Não assista",
       note: "",
-      name: "Fita misteriosa no videocassete",
+      name: "Fita: Não assista",
       insertLine: "Peraí... essa fita não!",
       ejectLine: "Fita ejetada. Vamos fingir que nada aconteceu.",
       torn: "Não assis",
@@ -111,7 +111,7 @@ const TEXT = localized<Record<TapeId, TapeText>>({
     tape: {
       label: "Do not watch",
       note: "",
-      name: "Mystery tape in the VCR",
+      name: "Tape: Do not watch",
       insertLine: "Wait... not that tape!",
       ejectLine: "Tape ejected. Let's pretend nothing happened.",
       torn: "Do not wat",

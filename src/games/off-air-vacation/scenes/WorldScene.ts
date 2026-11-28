@@ -321,7 +321,10 @@ export class WorldScene extends Phaser.Scene implements Builder {
 
   private syncDeck(flash: boolean) {
     const hud = this.hud;
-    if (!(hud instanceof DeckHud)) return;
+    if (!(hud instanceof DeckHud)) {
+      if (this.mode === "play") hud.setObjective(mainObjective(this.s, this.text).text, flash);
+      return;
+    }
     const sc = score(this.s);
     hud.setCounts([sc.posters, ALL_POSTERS.length], [sc.tokens, ALL_TOKENS.length]);
     if (this.mode === "play") hud.setObjective(mainObjective(this.s, this.text).text, flash);
@@ -655,12 +658,51 @@ export class WorldScene extends Phaser.Scene implements Builder {
     }
   }
 
+  private spotAt(wx: number, wy: number) {
+    let hit: SpotDef | null = null;
+    let hitArea = Infinity;
+    for (const sp of this.spots) {
+      if (!this.visible(sp)) continue;
+      const npc = this.npcs.get(sp.id as FolkKey);
+      const r = sp.hit ? sp.hit() : npc && npc.sprite.visible && npc.sprite.alpha > 0.5 ? Phaser.Geom.Rectangle.Inflate(npc.sprite.getBounds(), -npc.sprite.displayWidth * 0.15, -npc.sprite.displayHeight * 0.06) : null;
+      if (!r || wx < r.x || wx > r.x + r.width || wy < r.y || wy > r.y + r.height) continue;
+      const area = r.width * r.height;
+      if (area < hitArea) {
+        hitArea = area;
+        hit = sp;
+      }
+    }
+    if (hit) return hit;
+    let best: SpotDef | null = null;
+    let bestD = Infinity;
+    for (const sp of this.spots) {
+      if (!this.visible(sp)) continue;
+      const [sx, sy] = sp.at ? sp.at() : [sp.x, sp.y];
+      const d = Math.hypot(wx - sx, (wy - (sy - 110)) * 0.8);
+      if (d < 150 && d < bestD) {
+        bestD = d;
+        best = sp;
+      }
+    }
+    return best;
+  }
+
+  private overSpot(p: Phaser.Input.Pointer) {
+    if (TOUCH_UI || this.mode !== "play" || this.busy || this.arcade.active || this.hud.buttonAt(p.x, p.y) !== null) return false;
+    if (this.upright) {
+      const st = this.screen.stage;
+      if (p.y < st.y || p.y > st.y + st.h) return false;
+    }
+    const wp = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    return this.spotAt(wp.x, wp.y) !== null;
+  }
+
   private hoverCursor(p: Phaser.Input.Pointer) {
     const over = this.journal.open
       ? this.journal.overButton(p.x, p.y)
       : this.dialog.open
         ? this.dialog.choiceAt(p.x, p.y) >= 0
-        : this.mode === "play" && !this.busy && !this.arcade.active && this.hud.buttonAt(p.x, p.y) !== null;
+        : this.mode === "play" && !this.busy && !this.arcade.active && (this.hud.buttonAt(p.x, p.y) !== null || this.overSpot(p));
     if (over === this.cursorOver) return;
     this.cursorOver = over;
     this.input.setDefaultCursor(over ? "pointer" : "");
@@ -701,17 +743,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       if (p.y < st.y || p.y > st.y + st.h) return;
     }
     const wp = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    let best: SpotDef | null = null;
-    let bestD = Infinity;
-    for (const sp of this.spots) {
-      if (!this.visible(sp)) continue;
-      const [sx, sy] = sp.at ? sp.at() : [sp.x, sp.y];
-      const d = Math.hypot(wp.x - sx, (wp.y - (sy - 110)) * 0.8);
-      if (d < 150 && d < bestD) {
-        bestD = d;
-        best = sp;
-      }
-    }
+    const best = this.spotAt(wp.x, wp.y);
     if (best) {
       const [sx, sy] = best.at ? best.at() : [best.x, best.y];
       this.walkTo(sx, sy, best);
@@ -1185,6 +1217,21 @@ export class WorldScene extends Phaser.Scene implements Builder {
         return;
       }
       default:
+        if (name.startsWith("pause:")) {
+          this.sfx("pause", 1);
+          this.hud.vhsOn(true, "pause");
+          await this.areaActions.get(`freeze:${name.slice(6)}`)?.();
+          await this.wait(500);
+          return;
+        }
+        if (name.startsWith("play:")) {
+          await this.areaActions.get(`thaw:${name.slice(5)}`)?.();
+          this.sfx("play", 0.9);
+          this.hud.vhsOn(true, "play");
+          await this.wait(700);
+          this.hud.vhsOn(false);
+          return;
+        }
         if (name.startsWith("feed:")) {
           const id = name.slice(5);
           const feeds = (this.vars.feeds as Phaser.GameObjects.Container[] | undefined) ?? [];
@@ -1288,7 +1335,9 @@ export class WorldScene extends Phaser.Scene implements Builder {
       const k = Math.min(138 / (src.height - padB - padT), 250 / src.width);
       const face = this.add.image(0, 84, key).setOrigin(0.5, 1 - padB / src.height).setScale(k);
       const tag = this.add.text(-136, -78, label, { fontFamily: this.ctx.fonts.display, fontSize: "20px", color: "#1d1830" });
-      const [dot, live] = liveTag(this, this.ctx.fonts.display, this.text.world.live, 136, -78);
+      const offAir = idle && Boolean(this.s.flags.ended) && this.s.ending === "off";
+      const [dot, live] = liveTag(this, this.ctx.fonts.display, offAir ? this.text.world.offAir : this.text.world.live, 136, -78);
+      if (offAir) dot.setTint(0x8f88a8);
       const scan = this.add.tileSprite(0, 0, 292, 168, "scanlines").setAlpha(0.35);
       const noise = this.add.tileSprite(0, 0, 292, 168, "static").setAlpha(0);
       const cont = this.add.container(x, y, [bg, face, tag, dot, live, scan, noise]).setDepth(2.5);
@@ -1647,6 +1696,10 @@ export class WorldScene extends Phaser.Scene implements Builder {
     }
     for (const kb of this.kicks) this.updateKick(kb, p, time, dt);
     this.updateCamera(dt);
+    if (this.hud instanceof ResortHud) {
+      const cam = this.cameras.main;
+      this.hud.fadeGoal(p.x - cam.scrollX, p.top - cam.scrollY, p.y - cam.scrollY, dt);
+    }
     this.fadeTall(dt);
     this.updateArrows(dt);
     this.updateGreets(time);
