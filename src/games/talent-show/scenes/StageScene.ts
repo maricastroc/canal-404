@@ -10,7 +10,7 @@ import { getAudio } from "@/lib/audio/engine";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
 import type { Stage } from "../audio/voices";
 import { TALENT_COPY, type CrowdLine, type TalentCopy } from "../copy";
-import { judge, runScore, STARS, type JudgeEvent, type Mark, type TapLog, type Verdict } from "../sim/judge";
+import { judge, runScore, STARS, TAP_OFFSET, type JudgeEvent, type Mark, type TapLog, type Verdict } from "../sim/judge";
 import { barAt, beatMsAt, type BandMember, type ChartNote, type CompiledSong, type Signal, type SongId } from "../song/notation";
 import { compiledSong, roundOf, SONG_ORDER } from "../song/songs";
 import { ART_FILES } from "./artManifest";
@@ -1134,10 +1134,11 @@ export class StageScene extends Phaser.Scene {
   }
 
   private claimed(raw: number) {
-    const events = judge(this.compiled, this.judgeInput(), raw).events;
+    const at = raw - TAP_OFFSET;
+    const events = judge(this.compiled, this.judgeInput(), at).events;
     for (let i = events.length - 1; i >= 0; i -= 1) {
       const e = events[i];
-      if (e.at === raw && e.error !== null && e.note !== null) return this.compiled.notes[e.note];
+      if (e.at === at && e.error !== null && e.note !== null) return this.compiled.notes[e.note];
     }
     return null;
   }
@@ -1158,13 +1159,13 @@ export class StageScene extends Phaser.Scene {
   }
 
   private judgeInput() {
-    return { taps: this.presses.map((p) => p.down), ups: this.presses.map((p) => p.up), offset: 0, assist: false };
+    return { taps: this.presses.map((p) => p.down), ups: this.presses.map((p) => p.up), offset: TAP_OFFSET, assist: false };
   }
 
   private finish() {
     const input = this.judgeInput();
     const verdict = judge(this.compiled, input);
-    const log: TapLog = { kind: "talent-taps", version: 2, song: this.songId, offset: 0, assist: false, taps: input.taps, ups: input.ups };
+    const log: TapLog = { kind: "talent-taps", version: 2, song: this.songId, offset: TAP_OFFSET, assist: false, taps: input.taps, ups: input.ups };
     this.bridge.onRun({ song: this.songId, verdict, log });
     return verdict;
   }
@@ -1289,7 +1290,7 @@ export class StageScene extends Phaser.Scene {
         if (this.bubbleText.text !== String(count + 1)) this.say(String(count + 1), 700);
       }
     }
-    const verdict = judge(this.compiled, this.judgeInput(), shown);
+    const verdict = judge(this.compiled, this.judgeInput(), shown - TAP_OFFSET);
     this.verdict = verdict;
     this.setScore(runScore(verdict));
     this.markNew(verdict);

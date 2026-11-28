@@ -12,6 +12,7 @@ export const POINTS: Record<Mark, number> = { perfect: 3, good: 2, near: 1, miss
 export const CROWD = { start: 70, max: 100, perfect: 4, good: 2, near: 0, miss: -8, held: 2, dropped: -6, noise: -4 } as const;
 export const STARS = { one: 5000, two: 8000, three: 9200 } as const;
 export const MAX_OFFSET = 250;
+export const TAP_OFFSET = -25;
 export const TAPS_MAX = 2000;
 export const INHUMAN_SPREAD = 4;
 export const INHUMAN_MIN_HITS = 30;
