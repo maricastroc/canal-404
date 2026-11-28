@@ -27,7 +27,7 @@ export type GameMeta = {
   starRule?: { label: string; steps: string[] };
   howToIntro?: string;
   levels?: LevelMeta[];
-  levelWord?: "fase" | "arena" | "pista" | "parte" | "música";
+  levelWord?: "fase" | "arena" | "pista" | "etapa" | "música";
   guests?: { id: string; name: string; role: string }[];
   tips?: string[];
   keyTips?: string[];
@@ -38,10 +38,11 @@ export type GameMeta = {
   leanPhoneHeader?: boolean;
   hudScore?: boolean;
   album?: boolean;
+  soundFirst?: boolean;
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "hudScore" | "album"> & { levelIds?: string[]; guestIds?: string[] };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "hudScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[] };
 
 type GameText = Pick<GameMeta, "title" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -69,7 +70,7 @@ const BASE = {
     accent: "sky",
     cast: ["bruno"],
     levelIds: ["doorway", "hallway", "stairs", "kitchen", "pantry", "laundry", "dining", "sofa", "living", "return"],
-    levelWord: "parte",
+    levelWord: "etapa",
     orientation: "any",
   },
   "talent-show": {
@@ -81,6 +82,7 @@ const BASE = {
     levelWord: "música",
     orientation: "any",
     leanPhoneHeader: true,
+    soundFirst: true,
   },
 } satisfies Record<string, GameBase>;
 
@@ -100,7 +102,7 @@ const TEXT = gameText({
     "dead-end-street": {
       title: "Rua Sem Saída",
       tagline: "Engenhocas, física e muita confusão no quintal do vizinho.",
-      description: "Déco e Lina transformaram um carrinho de rolimã numa máquina de lançar objetos. O alvo? Os enfeites do quintal do Seu Arlindo! Acerte os lançamentos, faça a maior bagunça possível e tente bater o recorde antes que a munição acabe.",
+      description: "Déco e Lina transformaram um carrinho de rolimã numa máquina de lançar objetos. O alvo? Os enfeites do quintal do Seu Arlindo! Acerte os lançamentos, faça a maior bagunça possível e guarde munição para ganhar todas as estrelas.",
       tags: ["Ação", "Física", "Engenhocas"],
       objective: "Nove fases no quintal do Seu Arlindo, em três atos. Escolha a munição, observe o quintal e use caixas, baldes, cordas e as engenhocas do vizinho a seu favor.",
       levels: [
@@ -226,10 +228,10 @@ const TEXT = gameText({
       tagline: "A guerra de comida começou. E ninguém vai sair limpo!",
       description: "Tudo começou com uma uva atravessando a cantina. Agora, Déco e Mila precisam defender a mesa deles da turma rival. Revide com lanches, se esconda dos pudins e aguente firme até o sinal tocar!",
       tags: ["Ação", "Arcade", "Comida"],
-      objective: "A guerra de comida começou! Desvie dos lanches até o sinal tocar. Você tem três guardanapos para aguentar os ataques.",
+      objective: "A guerra de comida começou! Desvie dos pudins até o sinal tocar. Você tem três guardanapos para aguentar os ataques.",
       controls: [
         { input: "Tocar ou clicar num aluno", action: "Lançar um lanche nele" },
-        { input: "Segurar ABAIXAR", action: "Abaixar atrás da mesa e recarregar" },
+        { input: "Segurar ABAIXAR ou a toalha da mesa", action: "Abaixar atrás da mesa e recarregar" },
         { input: "Espaço ou Enter", action: "Lançar no aluno mais perigoso" },
         { input: "1 a 5", action: "Lançar na mesa com esse número" },
         { input: "Seta para baixo ou S (segurar)", action: "Abaixar" },
@@ -251,7 +253,7 @@ const TEXT = gameText({
         "Banana que erra vira casca. Quem levantar naquela mesa escorrega.",
         "Uva espirra nos vizinhos de mesa e deixa eles tontos.",
         "O lanche maior em cima da mesa é o próximo a voar.",
-        "Acertar quem vai jogar pudim vale bônus.",
+        "Acertar quem vai jogar pudim quando o ! dele fica vermelho vale bônus: é a hora H.",
         "Na bagunça, cada acerto vale o dobro. Mas fique de olho no pudim perdido.",
         "Acertar a tia da cantina tira pontos. Quando ela para na frente de uma mesa, mire em outra.",
         "A merendeira leva os lanches que estiverem na mesa. Quando ela vier, jogue tudo antes!",
@@ -275,6 +277,7 @@ const TEXT = gameText({
         { input: "Mouse", action: "Mirar", on: "keys" },
         { input: "Clique ou espaço", action: "Jogar travesseiro (segure para continuar jogando)", on: "keys" },
         { input: "Esc ou P", action: "Pausar", on: "keys" },
+        { input: "Tocar no chão", action: "Com o celular em pé, toque onde quer ir e o personagem corre até lá. Segure e arraste para mudar o caminho.", on: "touch" },
         { input: "Controle na tela, à esquerda", action: "Arraste o polegar para andar", on: "touch" },
         { input: "Botão JOGAR, à direita", action: "Toque para jogar no adversário mais perto, na direção em que você anda. Segure para continuar jogando.", on: "touch" },
         { input: "Arrastar do lado direito", action: "Mira para onde você arrastar. Solte para jogar. Dá para fugir e jogar para trás.", on: "touch" },
@@ -475,6 +478,7 @@ const TEXT = gameText({
         "A Mila conhece os atalhos. Fique de olho para onde ela vai.",
         "Chegue na frente da Lina no Dia de Feira para correr com a Turbina da Vovó.",
         "Chegue na frente da Mila no Morro da Antena para correr com a Banheira.",
+        "Vença cada pista com os 4 carrinhos para virar Mestre das Ladeiras e ganhar a flâmula dourada.",
       ],
       keyTips: ["Com o Plano B, segure ↓ e a linha pontilhada mostra onde o pulo vai cair.", "No chão, ← → empinam o carrinho. Equilibre para ganhar pontos."],
       touchTips: ["Com o Plano B, segure AGACHAR e a linha pontilhada mostra onde o pulo vai cair.", "No chão, as setas de girar empinam o carrinho. Equilibre para ganhar pontos."],
@@ -488,20 +492,20 @@ const TEXT = gameText({
     },
     "past-bedtime": {
       title: "Madrugada",
-      tagline: "Três da manhã, a casa inteira dormindo e uma fita para gravar.",
-      description: "O Déco apostou que ninguém tinha coragem de gravar a Sessão Chiado, que o Canal 404 só passa de madrugada. O Bruno topou. Agora ele precisa descer a escada, passar pelo pai, pela Vó, pela Pipoca e pelo Pixel, chegar ao videocassete e voltar para a cama sem ninguém perceber. Cada passo é uma jogada, e a casa inteira se mexe junto com você.",
+      tagline: "Três da manhã. Todo mundo dormindo. E uma missão secreta!",
+      description: "O Déco duvidou que alguém tivesse coragem de gravar a Sessão Chiado, que só passa de madrugada no Canal 404. O Bruno aceitou o desafio! Agora, ele precisa atravessar a casa sem acordar ninguém, chegar ao videocassete e voltar para a cama sem ser descoberto. A cada jogada, os moradores da casa também se movimentam. Observe, planeje seus passos e escolha o momento certo para avançar.",
       tags: ["Puzzle", "Furtividade", "Por turnos"],
-      objective: "Dez partes em quatro atos, da porta do quarto dos pais até o videocassete da sala, e depois de volta para a cama. Termine cada parte dentro da meta de jogadas para ganhar 3 estrelas.",
-      howToIntro: "Leve o Bruno pela casa sem ser visto e sem acordar ninguém. Cada parte é um quebra-cabeça com uma meta de jogadas.",
+      objective: "Ajude o Bruno a completar sua missão em dez etapas: sair do quarto, atravessar a casa, gravar a Sessão Chiado e voltar para a cama sem ser descoberto. Conclua cada etapa dentro da meta de jogadas para conquistar três estrelas.",
+      howToIntro: "Leve o Bruno pela casa sem ser visto e sem acordar ninguém. Cada etapa é um quebra-cabeça com uma meta de jogadas.",
       levels: [
-        { title: "A porta dos pais", goal: "Passe pela porta do quarto sem acordar o pai." },
-        { title: "O corredor", goal: "Chegue à escada sem acordar o pai." },
-        { title: "A escada", goal: "Desça e chegue à porta da cozinha." },
+        { title: "A porta dos pais", goal: "Chegue ao corredor sem acordar o seu pai." },
+        { title: "O corredor", goal: "Chegue à escada sem acordar o seu pai." },
+        { title: "A escada", goal: "Desça a escada e chegue à porta da cozinha." },
         { title: "A cozinha", goal: "Atravesse a cozinha até a porta da sala." },
         { title: "A despensa", goal: "Passe pela Vó e saia pela porta da área." },
         { title: "A área de serviço", goal: "Passe pela Pipoca e chegue à porta." },
-        { title: "A sala de jantar", goal: "Atravesse até a sala de estar." },
-        { title: "O pai no sofá", goal: "Atravesse a sala sem ser visto pelo pai." },
+        { title: "A sala de jantar", goal: "Atravesse a sala de jantar até a sala de estar." },
+        { title: "O pai no sofá", goal: "Atravesse a sala sem ser visto pelo seu pai." },
         { title: "A sala da TV", goal: "Chegue ao videocassete." },
         { title: "A volta", goal: "Volte para o quarto com a fita gravada." },
       ],
@@ -509,8 +513,8 @@ const TEXT = gameText({
         { input: "Setas ou WASD", action: "Ande uma casa. Cada passo é uma jogada.", on: "keys" },
         { input: "Espaço", action: "Espere uma jogada no lugar.", on: "keys" },
         { input: "Z", action: "Desfaça a última jogada, mesmo depois de ser pego.", on: "keys" },
-        { input: "R", action: "Recomece a parte.", on: "keys" },
-        { input: "H", action: "Peça uma dica ao caderno. Com dica, a parte vale no máximo 2 estrelas e fica fora do placar.", on: "keys" },
+        { input: "R", action: "Recomece a etapa.", on: "keys" },
+        { input: "H", action: "Peça uma dica ao caderno. Com dica, a etapa vale no máximo 2 estrelas e fica fora do placar.", on: "keys" },
         { input: "L", action: "Abra as regras e a legenda do caderno.", on: "keys" },
         { input: "V", action: "Veja a casa inteira.", on: "keys" },
         { input: "Esc ou P", action: "Pause ou retome.", on: "keys" },
@@ -518,22 +522,22 @@ const TEXT = gameText({
         { input: "Tocar ao lado do Bruno", action: "Ande até a casa tocada.", on: "touch" },
         { input: "Esperar ou tocar no Bruno", action: "Espere uma jogada no lugar.", on: "touch" },
         { input: "Desfazer", action: "Desfaça a última jogada, mesmo depois de ser pego.", on: "touch" },
-        { input: "Dica, Regras e Plano", action: "Peça uma dica, veja a legenda ou confira suas jogadas. Com dica, a parte vale no máximo 2 estrelas e fica fora do placar.", on: "touch" },
+        { input: "Dica, Regras e Jogadas", action: "Peça uma dica, veja a legenda ou confira suas jogadas. Com dica, a etapa vale no máximo 2 estrelas e fica fora do placar.", on: "touch" },
       ],
       howTo: [
         { title: "Pense antes de andar", text: "Cada passo conta como uma jogada, e a família se mexe junto com você. Veja para onde a luz vai antes de andar." },
         { title: "Não acorde ninguém", text: "O chão range e a casa tem ouvidos. Pise na tábua solta quando o cuco cantar: o canto abafa o rangido." },
-        { title: "Economize jogadas", text: "Termine a parte dentro da meta de jogadas para ganhar 3 estrelas. Foi pego? Desfaça a última jogada e tente outro caminho." },
+        { title: "Economize jogadas", text: "Conclua a etapa dentro da meta de jogadas para ganhar 3 estrelas. Foi pego? Desfaça a última jogada e tente outro caminho." },
       ],
       tips: [
-        "O número no cuco mostra quantas jogadas faltam para ele cantar.",
+        "O número no relógio indica quantas jogadas faltam para o cuco cantar.",
         "Esperar duas vezes ao lado de quem dorme acorda o dorminhoco. Sair de perto zera a conta.",
         "A Pipoca sempre vai conferir de onde veio o barulho. Use isso para tirá-la do caminho.",
         "Cortinas e plantas escondem você da luz. Olho vermelho? A Vó vai espiar o esconderijo.",
         "As pegadas mostram os próximos passos da Vó.",
         "Quando o Pixel derruba alguma coisa, quem ouvir vai conferir o barulho.",
         "Foi pego? Desfaça a última jogada e tente outro caminho.",
-        "A dica mostra a próxima jogada, mas a parte passa a valer no máximo 2 estrelas e fica fora do placar.",
+        "A dica mostra a próxima jogada, mas a etapa passa a valer no máximo 2 estrelas e fica fora do placar.",
       ],
       keyTips: ["Aperte V para ver a casa inteira antes de escolher o caminho.", "Aperte Z para desfazer jogadas. Pode voltar quantas vezes precisar."],
       touchTips: ["Segure uma seta para ver aonde o Bruno vai antes de andar.", "Toque em Regras para ver o que cada símbolo quer dizer."],
@@ -593,7 +597,7 @@ const TEXT = gameText({
     "dead-end-street": {
       title: "Dead End Street",
       tagline: "Gadgets, physics and plenty of chaos in the neighbor's yard.",
-      description: "Déco and Lina turned a soapbox cart into a machine that launches things. The target? Mr. Arlindo's yard ornaments! Nail your launches, make the biggest mess you can and try to beat the record before you run out of ammo.",
+      description: "Déco and Lina turned a soapbox cart into a machine that launches things. The target? Mr. Arlindo's yard ornaments! Nail your launches, make the biggest mess you can and save ammo to earn every star.",
       tags: ["Action", "Physics", "Gadgets"],
       objective: "Nine levels in Mr. Arlindo's yard, in three acts. Pick your ammo, read the yard and turn crates, buckets, ropes and the neighbor's own gadgets against him.",
       levels: [
@@ -719,10 +723,10 @@ const TEXT = gameText({
       tagline: "The food fight is on. Nobody's leaving clean!",
       description: "It all started with a grape flying across the cafeteria. Now Déco and Mila have to defend their table from the rival gang. Fire back with snacks, hide from the puddings and hang on until the bell rings!",
       tags: ["Action", "Arcade", "Food"],
-      objective: "The food fight is on! Dodge the snacks until the bell rings. You have three napkins to survive the attacks.",
+      objective: "The food fight is on! Dodge the puddings until the bell rings. You have three napkins to survive the attacks.",
       controls: [
         { input: "Tap or click a kid", action: "Throw a snack at them" },
-        { input: "Hold DUCK", action: "Duck behind the table and reload" },
+        { input: "Hold DUCK or the tablecloth", action: "Duck behind the table and reload" },
         { input: "Space or Enter", action: "Throw at the most dangerous kid" },
         { input: "1 to 5", action: "Throw at the table with that number" },
         { input: "Down arrow or S (hold)", action: "Duck" },
@@ -744,7 +748,7 @@ const TEXT = gameText({
         "A banana that misses leaves a peel. Whoever pops up at that table slips.",
         "Grapes splash the kids at the next tables and make them dizzy.",
         "The biggest snack on your table is the next one to fly.",
-        "Hitting someone about to throw pudding is worth a bonus.",
+        "Hitting someone about to throw pudding once their ! turns red is worth a bonus: that's just in time.",
         "During the brawl, every hit counts double. Watch out for stray puddings.",
         "Hitting the lunch lady costs points. When she stops in front of a table, aim at another one.",
         "The cook takes any snacks left on the table. When she comes, throw everything first!",
@@ -768,6 +772,7 @@ const TEXT = gameText({
         { input: "Mouse", action: "Aim", on: "keys" },
         { input: "Click or space", action: "Throw a pillow (hold to keep throwing)", on: "keys" },
         { input: "Esc or P", action: "Pause", on: "keys" },
+        { input: "Tap the floor", action: "With the phone upright, tap where you want to go and your character runs there. Hold and drag to change course.", on: "touch" },
         { input: "On-screen stick, on the left", action: "Drag your thumb to move", on: "touch" },
         { input: "THROW button, on the right", action: "Tap to throw at the closest opponent in the direction you're moving. Hold to keep throwing.", on: "touch" },
         { input: "Drag on the right side", action: "Aims wherever you drag. Let go to throw. You can run away and throw back.", on: "touch" },
@@ -968,6 +973,7 @@ const TEXT = gameText({
         "Mila knows the shortcuts. Keep an eye on where she goes.",
         "Beat Lina on Market Day to race with Grandma's Turbo.",
         "Beat Mila on Antenna Hill to race with The Tub.",
+        "Win every track with all 4 carts to become a Hill Master and earn the golden pennant.",
       ],
       keyTips: ["With Plan B, hold ↓ and a dotted line shows where the jump will land.", "On the ground, ← → pop a wheelie. Keep it balanced for points."],
       touchTips: ["With Plan B, hold CROUCH and a dotted line shows where the jump will land.", "On the ground, the spin arrows pop a wheelie. Keep it balanced for points."],
@@ -981,13 +987,13 @@ const TEXT = gameText({
     },
     "past-bedtime": {
       title: "Past Bedtime",
-      tagline: "Three in the morning, the whole house asleep and a show to tape.",
-      description: "Déco bet nobody would dare tape the Static Show, which Canal 404 only airs in the middle of the night. Bruno took the bet. Now he has to sneak downstairs, past Dad, Grandma, Pipoca and Pixel, reach the VCR and get back to bed without anyone noticing. Every step is a move, and the whole house moves with you.",
+      tagline: "Three in the morning. Everyone asleep. And a secret mission!",
+      description: "Déco doubted anyone would dare tape the Static Show, which only airs in the middle of the night on Canal 404. Bruno took the dare! Now he has to cross the house without waking anyone, reach the VCR and get back to bed without getting caught. With every move, the rest of the house moves too. Watch, plan your steps and pick the right moment to go.",
       tags: ["Puzzle", "Stealth", "Turn-based"],
-      objective: "Ten parts in four acts, from Mom and Dad's door to the VCR in the living room, and then back to bed. Finish each part within the move target to earn 3 stars.",
-      howToIntro: "Take Bruno through the house without being seen or waking anyone up. Each part is a puzzle with a move target.",
+      objective: "Help Bruno complete his mission in ten stages: sneak out of the bedroom, cross the house, tape the Static Show and get back to bed without getting caught. Finish each stage within the move target to earn three stars.",
+      howToIntro: "Take Bruno through the house without being seen or waking anyone up. Each stage is a puzzle with a move target.",
       levels: [
-        { title: "Mom and Dad's door", goal: "Get past the bedroom door without waking Dad." },
+        { title: "Mom and Dad's door", goal: "Reach the hallway without waking Dad." },
         { title: "The hallway", goal: "Reach the stairs without waking Dad." },
         { title: "The stairs", goal: "Get down to the kitchen door." },
         { title: "The kitchen", goal: "Cross the kitchen to the living room door." },
@@ -1002,8 +1008,8 @@ const TEXT = gameText({
         { input: "Arrows or WASD", action: "Walk one tile. Every step is a move.", on: "keys" },
         { input: "Space", action: "Wait one move in place.", on: "keys" },
         { input: "Z", action: "Undo the last move, even after being caught.", on: "keys" },
-        { input: "R", action: "Restart the part.", on: "keys" },
-        { input: "H", action: "Ask the notebook for a hint. With a hint, the part is worth 2 stars at most and stays off the board.", on: "keys" },
+        { input: "R", action: "Restart the stage.", on: "keys" },
+        { input: "H", action: "Ask the notebook for a hint. With a hint, the stage is worth 2 stars at most and stays off the board.", on: "keys" },
         { input: "L", action: "Open the notebook's rules and key.", on: "keys" },
         { input: "V", action: "See the whole house.", on: "keys" },
         { input: "Esc or P", action: "Pause or resume.", on: "keys" },
@@ -1011,22 +1017,22 @@ const TEXT = gameText({
         { input: "Tap next to Bruno", action: "Walk to the tile you tapped.", on: "touch" },
         { input: "Wait or tap Bruno", action: "Wait one move in place.", on: "touch" },
         { input: "Undo", action: "Undo the last move, even after getting caught.", on: "touch" },
-        { input: "Hint, Rules and Plan", action: "Ask for a hint, check the key or look over your moves. With a hint, the part is worth 2 stars at most and stays off the board.", on: "touch" },
+        { input: "Hint, Rules and Moves", action: "Ask for a hint, check the key or look over your moves. With a hint, the stage is worth 2 stars at most and stays off the board.", on: "touch" },
       ],
       howTo: [
         { title: "Think before you move", text: "Every step counts as a move, and the family moves with you. Check where the light is headed before you go." },
         { title: "Don't wake anyone", text: "The floor creaks and the house has ears. Step on a creaky board when the cuckoo sings: the song drowns out the creak." },
-        { title: "Save moves", text: "Finish the part within the move target to earn 3 stars. Caught? Undo the last move and try another way." },
+        { title: "Save moves", text: "Finish the stage within the move target to earn 3 stars. Caught? Undo the last move and try another way." },
       ],
       tips: [
-        "The number on the cuckoo clock shows how many moves until it sings.",
+        "The number on the clock shows how many moves until the cuckoo sings.",
         "Waiting twice next to a sleeper wakes them up. Step away and the count resets.",
         "Pipoca always goes to check where a noise came from. Use that to get her out of the way.",
         "Curtains and plants hide you from the light. Red eye? Grandma's going to peek into the hiding spot.",
         "The footprints show Grandma's next steps.",
         "When Pixel knocks something over, whoever hears it goes to check.",
         "Caught? Undo the last move and try another way.",
-        "A hint shows the next move, but the part is then worth 2 stars at most and stays off the board.",
+        "A hint shows the next move, but the stage is then worth 2 stars at most and stays off the board.",
       ],
       keyTips: ["Press V to see the whole house before you pick a path.", "Press Z to undo moves. Go back as many times as you need."],
       touchTips: ["Hold an arrow to see where Bruno will go before he moves.", "Tap Rules to see what each symbol means."],

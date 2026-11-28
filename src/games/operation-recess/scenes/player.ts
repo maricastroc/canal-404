@@ -20,7 +20,8 @@ import {
   STUN_MS,
 } from "../config";
 
-export type HeroInput = { left: boolean; right: boolean; jumpHeld: boolean };
+export type HeroInput = { left: boolean; right: boolean; jumpHeld: boolean; press?: JumpPress };
+export type JumpPress = { now: number; frameMs: number; downAt: number; upAt: number | null };
 type Pose = "idle" | "run-a" | "run-b" | "run-c" | "run-d" | "jump" | "fall" | "attack-a" | "attack-b" | "attack-c" | "hurt" | "cheer";
 
 const RUN_FRAMES: Pose[] = ["run-a", "run-b", "run-c", "run-d"];
@@ -55,6 +56,8 @@ export class Hero {
   private wasGround = true;
   private airSince = 0;
   private stunUntil = 0;
+  private settleUntil = 0;
+  private jumpFrom = 0;
   private recoilUntil = 0;
   private pose: Pose = "idle";
   private runClock = 0;
@@ -160,6 +163,13 @@ export class Hero {
     this.setPose("hurt");
   }
 
+  settle(t: number, ms: number) {
+    this.body.setVelocity(0, 0);
+    this.stunUntil = t + ms;
+    this.settleUntil = t + ms;
+    this.jumping = false;
+  }
+
   recoil(fromX: number, t: number, kx: number, ky: number) {
     const dir = Math.sign(this.x - fromX) || -this.facing;
     this.body.setVelocity(dir * kx, -ky);
@@ -221,6 +231,8 @@ export class Hero {
       this.jumpAt = -9999;
       this.lastGround = -9999;
       this.jumping = true;
+      const p = input.press;
+      this.jumpFrom = p ? (p.now - p.downAt <= p.frameMs ? p.downAt : p.now) : 0;
       b.setVelocityY(-JUMP_V);
       this.airSince = t;
       this.wasGround = false;
@@ -233,8 +245,16 @@ export class Hero {
       }
     }
     if (this.jumping && b.velocity.y < 0 && !input.jumpHeld) {
-      b.setVelocityY(b.velocity.y * JUMP_CUT);
-      this.jumping = false;
+      const up = input.press?.upAt;
+      const cutAt = up == null ? t : this.airSince + Math.max(0, up - this.jumpFrom);
+      if (t >= cutAt) {
+        const late = (t - cutAt) / 1000;
+        const atCut = b.velocity.y - GRAVITY * late;
+        const cut = atCut * JUMP_CUT;
+        b.y += (cut - atCut) * late;
+        b.setVelocityY(cut + GRAVITY * late);
+        this.jumping = false;
+      }
     }
     b.setGravityY(b.velocity.y > 0 ? GRAVITY * (FALL_MULT - 1) : 0);
     if (b.velocity.y >= 0 && b.maxVelocity.y !== MAX_FALL) b.maxVelocity.y = MAX_FALL;
@@ -252,7 +272,7 @@ export class Hero {
     if (this.locked) return;
     const since = t - this.attackAt;
     if (t < this.recoilUntil) this.setPose("attack-a");
-    else if (t < this.stunUntil) this.setPose("hurt");
+    else if (t < this.stunUntil && t >= this.settleUntil) this.setPose("hurt");
     else if (since < ATTACK.windup) this.setPose("attack-a");
     else if (since < ATTACK.windup + ATTACK.active * 0.6) this.setPose("attack-b");
     else if (since < ATTACK.windup + ATTACK.active + 70) this.setPose("attack-c");

@@ -7,11 +7,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { ArrowLeftIcon, MissionIcon, PauseIcon, PhoneIcon, QuestionIcon, RestartIcon } from "@/components/art/Icons";
 import { SoundToggle } from "@/components/layout/SoundToggle";
 import { getAudio } from "@/lib/audio/engine";
-import { useSound } from "@/lib/audio/hooks";
+import { usePressSound, useSound } from "@/lib/audio/hooks";
 import { useTouchScreen } from "@/lib/device";
 import { GAME_LOADERS } from "@/games/loaders";
 import { getGame, type GameMeta } from "@/games/registry";
-import type { GameInstance, GameResult, IntroProgress, LoadStage, StartOptions } from "@/games/types";
+import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LoadStage, StartOptions } from "@/games/types";
 import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber } from "@/i18n/format";
@@ -42,7 +42,7 @@ type Stage = "loading" | "intro" | "playing" | "paused" | "result" | "error";
 
 type LevelWord = NonNullable<GameMeta["levelWord"]>;
 
-const LEVEL: Record<LevelWord, { word: string; Word: string }> = { fase: { word: "level", Word: "Level" }, arena: { word: "arena", Word: "Arena" }, pista: { word: "track", Word: "Track" }, parte: { word: "part", Word: "Part" }, música: { word: "song", Word: "Song" } };
+const LEVEL: Record<LevelWord, { word: string; Word: string }> = { fase: { word: "level", Word: "Level" }, arena: { word: "arena", Word: "Arena" }, pista: { word: "track", Word: "Track" }, etapa: { word: "stage", Word: "Stage" }, música: { word: "song", Word: "Song" } };
 
 const COPY = localized({
   "pt-BR": {
@@ -144,6 +144,7 @@ export function GameShell({ slug }: { slug: string }) {
   const game = getGame(slug, locale)!;
   useCloudCopyOnLeave();
   const { play } = useSound();
+  const pressSound = usePressSound();
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<GameInstance | null>(null);
@@ -161,6 +162,9 @@ export function GameShell({ slug }: { slug: string }) {
   }, [setShowHelp, setShowAlbum]);
   const [progress, setProgress] = useState(0.04);
   const [introProgress, setIntroProgress] = useState<IntroProgress | null>(null);
+  const [levelGoals, setLevelGoals] = useState<LevelGoal[][] | null>(null);
+  const [milestone, setMilestone] = useState<IntroMilestone | null>(null);
+  const [challenges, setChallenges] = useState<IntroChallenges | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [showLoader, setShowLoader] = useState(true);
   const { regions, announce, afterFocus } = useAnnouncer();
@@ -282,6 +286,9 @@ export function GameShell({ slug }: { slug: string }) {
         if (cancelled) return;
         setLeaving(true);
         setIntroProgress(instanceRef.current?.progress?.() ?? null);
+        setLevelGoals(instanceRef.current?.levelGoals?.() ?? null);
+        setMilestone(instanceRef.current?.milestone?.() ?? null);
+        setChallenges(instanceRef.current?.challenges?.() ?? null);
         setStage("intro");
         window.setTimeout(() => !cancelled && setShowLoader(false), reduced ? 0 : 320);
       }, hold);
@@ -634,7 +641,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   return (
-    <div onFocus={afterFocus} className="on-dark flex h-dvh flex-col bg-plum-900" style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
+    <div onFocus={afterFocus} {...pressSound} className="on-dark flex h-dvh flex-col bg-plum-900" style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
       <header className="flex h-14 shrink-0 items-center gap-1.5 border-b-[3px] border-ink bg-plum-800 safe-inline [--pad-inline:0.5rem] max-[359px]:gap-1 max-[359px]:[--pad-inline:0.375rem] sm:gap-3 sm:[--pad-inline:1rem]">
         <Link
           href={`/games/${slug}`}
@@ -726,7 +733,10 @@ export function GameShell({ slug }: { slug: string }) {
               game={game}
               highScore={highScore}
               levels={levelProgress}
+              levelGoals={levelGoals}
               progress={introProgress}
+              milestone={milestone}
+              challenges={challenges}
               showHelp={showHelp}
               onToggleHelp={() => setShowHelp((v) => !v)}
               onPlay={start}
@@ -766,7 +776,15 @@ export function GameShell({ slug }: { slug: string }) {
                   : undefined
               }
               onAlt={result.result.alt && !result.mission?.setup?.character ? alt : undefined}
-              onLevels={game.levels ? () => setStage("intro") : undefined}
+              onLevels={
+                game.levels
+                  ? () => {
+                      setLevelGoals(instanceRef.current?.levelGoals?.() ?? null);
+                      setMilestone(instanceRef.current?.milestone?.() ?? null);
+                      setStage("intro");
+                    }
+                  : undefined
+              }
             />
           )}
           {stage === "error" && (

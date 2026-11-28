@@ -1,8 +1,14 @@
 import { localized } from "@/i18n/copy";
 
-export type LevelText = { title: string; goal: string; target: string; intro: string[]; story: string };
+export type MarkKind = "wake" | "creak";
+
+export type LevelText = { title: string; goal: string; target: string; intro: string[]; story: string; marks?: Partial<Record<MarkKind, string>> };
 
 export type Sleeper = "dad" | "dog";
+
+export type NoteTag = "rule" | "alert" | "tip";
+
+export type LegendKey = "creak" | "marks" | "clock" | "light" | "next" | "nextAny" | "nose" | "dog" | "goal" | "hide" | "cat" | "route" | "toss" | "near" | "nearSeat" | "nearDog" | "nearBoth";
 
 export type NightCopy = {
   notebookTitle: string;
@@ -21,7 +27,8 @@ export type NightCopy = {
   status: { toss: (n: number) => string; sleepsIn: (n: number) => string; looking: (n: number) => string; sniffing: (n: number) => string; going: string; returning: string; knock: (n: number) => string; look: (n: number) => string; peek: (n: number) => string };
   pages: { rules: string; moves: string; back: string; rulesTitle: string; movesTitle: string; empty: string };
   legendTitle: string;
-  legend: { creak: string; marks: string; clock: string; light: string; next: string; dog: string; goal: string; hide: string; cat: string; route: string; toss: string; near: string };
+  legend: Record<LegendKey, string>;
+  tags: Record<NoteTag, string>;
   acts: Record<string, string>;
   actLabel: (n: number, name: string) => string;
   buttons: { wait: string; undo: string; restart: string; hint: string; undoCaught: string };
@@ -30,7 +37,7 @@ export type NightCopy = {
     stepNow: string;
     creakCaught: string;
     masked: string;
-    unheard: string;
+    unheard: (who: Sleeper | null) => string;
     woke: string;
     wokeDog: string;
     stillAwake: (n: number) => string;
@@ -38,7 +45,10 @@ export type NightCopy = {
     holdBreath: (who: Sleeper) => string;
     stirred: (who: Sleeper) => string;
     seen: string;
+    seenDad: string;
+    seenDog: string;
     stripes: string;
+    stripesNose: string;
     calm: string;
     clear: string;
     trapped: string;
@@ -52,6 +62,7 @@ export type NightCopy = {
     dogBack: string;
     dogHome: string;
     hidden: string;
+    hiddenNoPeek: string;
     hiddenSafe: string;
     knockSoon: string;
     knocked: string;
@@ -62,6 +73,7 @@ export type NightCopy = {
     restarted: string;
     failed: string;
     caught: Record<string, string>;
+    cause: { walked: string; light: string; stirDad: string; stirDog: string; dog: string; peek: string; creak: string; noCuckoo: string };
     undoTip: string;
     won: string;
   };
@@ -71,6 +83,7 @@ export type NightCopy = {
   wonWithHint: string;
   wonClose: (extra: number) => string;
   lastLevel: string;
+  ending: { label: string; night: string; morning: string; deco: string; bruno: string; end: string; tap: string; key: string };
   lines: {
     dadSleep: string[];
     dadStir: string[];
@@ -100,131 +113,133 @@ export type NightCopy = {
 export const NIGHT_COPY = localized<NightCopy>({
   "pt-BR": {
     notebookTitle: "Plano do Bruno",
-    mission: "Missão: gravar a Sessão Chiado",
-    level: (n, total) => `Parte ${n} de ${total}`,
+    mission: "Missão: gravar a Sessão Chiado sem ser descoberto",
+    level: (n, total) => `Etapa ${n} de ${total}`,
     levels: {
       doorway: {
         title: "A porta dos pais",
-        goal: "Passar pela porta do quarto sem acordar o pai.",
+        goal: "Chegue ao corredor sem acordar o seu pai.",
         target: "corredor",
         intro: [
-          "A tábua solta range quando alguém pisa nela.",
-          "O número no cuco mostra quantas jogadas faltam para ele cantar.",
-          "Duas esperas ao lado da cama acordam o pai. Sair de perto zera a conta.",
-          "Cuco em 1? Pise na tábua: o canto abafa o rangido.",
+          "Cuidado com a tábua solta! Pisar nela faz barulho e pode acordar seu pai.",
+          "O número no relógio indica quantas jogadas faltam para o cuco cantar.",
+          "Esperar duas vezes perto da cama acorda seu pai. Se você se afastar, a contagem recomeça.",
+          "Quando o relógio marcar 1, pise na tábua na próxima jogada. O canto do cuco vai esconder o barulho dos seus passos.",
         ],
-        story: "Primeira porta: a dos meus pais. O pai tem sono de passarinho…",
+        story: "Lá vamos nós… Preciso chegar ao corredor sem acordar meu pai. Ele acorda com qualquer barulhinho!",
       },
       hallway: {
         title: "O corredor",
-        goal: "Chegar à escada sem acordar o pai.",
+        goal: "Chegue à escada sem acordar o seu pai.",
         target: "escada",
         intro: [
-          "O corredor está cheio de tábuas soltas, e o cuco canta a cada 3 jogadas.",
-          "Nas tábuas ao seu lado: ♪ o cuco abafa, ~ o pai não ouve, ! o pai acorda.",
-          "A plaquinha “vira em…” avisa quando o pai vai se virar e espiar a frente da porta.",
-          "Esperar acerta o ritmo do cuco, mas gasta uma jogada.",
+          "O chão está cheio de tábuas que rangem! Mas o cuco canta a cada 3 jogadas…",
+          "A plaquinha “vira em…” mostra quantas jogadas faltam para seu pai se virar e olhar para o corredor.",
+          "Precisa acertar o tempo do cuco? Use Esperar para passar uma jogada sem sair do lugar.",
         ],
-        story: "Esse corredor range que nem navio velho. E de vez em quando o pai vira na cama…",
+        marks: {
+          wake: "Tábua com ! acorda seu pai. Espere ela virar ♪ para pisar.",
+          creak: "Tábua com ~ range, mas daqui seu pai não ouve.",
+        },
+        story: "Esse corredor range mais que navio velho… E, pra piorar, meu pai vive se virando na cama!",
       },
       stairs: {
         title: "A escada",
-        goal: "Descer e chegar à porta da cozinha.",
+        goal: "Desça a escada e chegue à porta da cozinha.",
         target: "cozinha",
-        intro: ["A Vó faz a ronda no pé da escada: vai por baixo e volta por cima.", "As pegadas mostram os próximos passos dela.", "A lanterna só ilumina a frente. Do lado dela, tá seguro."],
+        intro: ["A Vó faz a ronda no pé da escada: vai por baixo e volta por cima.", "As pegadas mostram os próximos passos dela.", "A lanterna da Vó só ilumina para a frente. Ao lado dela, você está seguro."],
         story: "A Vó levantou pra fazer chá. Justo no pé da escada.",
       },
       kitchen: {
         title: "A cozinha",
-        goal: "Atravessar a cozinha até a porta da sala.",
+        goal: "Atravesse a cozinha até a porta da sala.",
         target: "porta",
         intro: [
           "A Vó dá voltas na mesa, mas não faz sempre o mesmo caminho.",
           "Numa volta, ela confere o lado esquerdo da cozinha. Na outra, o direito.",
-          "O olho “olha em…”: onde e quando a Vó vai olhar.",
+          "O olho com “olha em…” mostra onde e quando a Vó vai olhar.",
         ],
         story: "A Vó tá fazendo ronda na cozinha. E toda volta ela confere um canto diferente.",
       },
       pantry: {
         title: "A despensa",
-        goal: "Passar pela Vó e sair pela porta da área.",
+        goal: "Passe pela Vó e saia pela porta da área.",
         target: "área",
         intro: [
           "O corredor é estreito: não dá para passar pela Vó.",
           "A cortina esconde você da lanterna enquanto ela passa.",
-          "Olho vermelho? A Vó vai espiar atrás da cortina. Saia!",
+          "Olho vermelho? A Vó vai espiar atrás da cortina. Saia daí!",
         ],
         story: "Corredor apertado, Vó vindo… e ela adora conferir a despensa.",
       },
       laundry: {
         title: "A área de serviço",
-        goal: "Passar pela Pipoca e chegar à porta.",
+        goal: "Passe pela Pipoca e chegue à porta.",
         target: "porta",
         intro: [
-          "A Pipoca dorme bem na passagem. Duas esperas ao lado dela e ela acorda.",
+          "A Pipoca dorme bem na passagem. Esperar duas vezes perto dela faz ela acordar.",
           "Qualquer barulho faz a Pipoca correr até lá, farejar e voltar para a caminha.",
-          "Acordada, ela te acha se vocês ficarem lado a lado.",
+          "Acordada, ela encontra você se vocês ficarem lado a lado.",
           "Atraia a Pipoca com barulho e passe enquanto ela fareja.",
         ],
         story: "A Pipoca dormiu na porta. Se me vir, vai querer brincar. Às três da manhã.",
       },
       dining: {
         title: "A sala de jantar",
-        goal: "Atravessar até a sala de estar.",
+        goal: "Atravesse a sala de jantar até a sala de estar.",
         target: "sala",
         intro: [
-          "A Pipoca dorme bem no caminho, e aqui não há tábuas soltas para atraí-la.",
-          "Mas o Pixel derruba alguma coisa de tempos em tempos. A plaquinha “derruba em…” avisa quando.",
+          "O Pixel derruba coisas de tempos em tempos: veja o “derruba em…”.",
           "Quando aparecer “vai derrubar!”, um círculo amarelo marca quem vai ouvir.",
+          "A Pipoca dorme no caminho, e aqui não há tábuas soltas para atraí-la.",
           "O barulho do Pixel tira a Pipoca do caminho… e traz ela direto até você.",
         ],
         story: "Nenhuma tábua pra me ajudar. Mas o Pixel… o Pixel é o caos em forma de gato.",
       },
       sofa: {
         title: "O pai no sofá",
-        goal: "Atravessar a sala sem ser visto pelo pai.",
+        goal: "Atravesse a sala sem ser visto pelo seu pai.",
         target: "TV",
         intro: [
-          "Quando o Pixel derruba alguma coisa, o pai acorda e olha para o barulho.",
+          "Quando o Pixel derruba alguma coisa, seu pai acorda e olha para o barulho.",
           "A plaquinha “dorme em…” mostra quantas jogadas faltam para ele dormir de novo.",
-          "E de vez em quando ele se vira para o lado da TV. Fique de olho no “vira em…”.",
-          "O pai acordou? Fique atrás das plantas: ali ele não te vê.",
+          "A planta esconde você, e os móveis fazem sombra.",
         ],
         story: "O pai cochilou no sofá vendo o jogo. E o Pixel está em cima do rack.",
       },
       living: {
         title: "A sala da TV",
-        goal: "Chegar ao videocassete.",
+        goal: "Chegue ao videocassete.",
         target: "vídeo",
         intro: [
-          "A Pipoca dorme no caminho de novo, e o pai cochila na poltrona.",
-          "Só a tábua perto da poltrona acorda o pai. As outras, só a Pipoca ouve.",
-          "De tempos em tempos, o pai se vira e olha a sala. Fique de olho no “vira em…”.",
+          "A Pipoca dorme no caminho de novo, e seu pai cochila na poltrona.",
+          "Só a tábua perto da poltrona acorda seu pai. As outras, só a Pipoca ouve.",
+          "De tempos em tempos, seu pai se vira e olha a sala. Fique de olho no “vira em…”.",
           "Atraia a Pipoca com uma tábua longe do pai.",
         ],
         story: "O videocassete está logo ali, piscando 12:00. Só falta a Pipoca sair do caminho.",
       },
       return: {
         title: "A volta",
-        goal: "Voltar para o quarto com a fita gravada.",
+        goal: "Volte para o quarto com a fita gravada.",
         target: "quarto",
         intro: [
           "A Vó subiu e faz a ronda no corredor. Em dois pontos, ela vira a lanterna para cima.",
-          "O pai continua se virando na cama de tempos em tempos.",
-          "Pise só em tábua marcada com ♪ ou ~, e fique fora da luz.",
+          "Seu pai continua se virando na cama de tempos em tempos.",
+          "Pise só nas tábuas marcadas com ♪ ou ~ e fique longe da luz.",
         ],
         story: "Fita gravada! Agora é só voltar pro quarto… com a Vó no corredor. Moleza. Só que não.",
       },
     },
     moves: "Jogadas",
     par: "Meta",
-    starsAt: (turns) => `3 estrelas em até ${turns} jogadas`,
+    starsAt: (turns) => `Conquiste 3 estrelas em até ${turns} jogadas.`,
     starsCapped: "Com dica: até 2 estrelas",
     hintsUsed: (n) => (n === 1 ? "1 dica usada" : `${n} dicas usadas`),
     speaker: "Bruno",
     names: { dad: "Pai", grandma: "Vó", dog: "Pipoca", cat: "Pixel", bruno: "Bruno" },
     view: { house: "Ver a casa toda (V)", back: "Voltar para o Bruno (V)" },
-    touch: { house: "Ver a casa", back: "Voltar ao Bruno", rules: "Regras", plan: "Plano", goal: "Objetivo" },
+    touch: { house: "Ver a casa", back: "Voltar ao Bruno", rules: "Regras", plan: "Jogadas", goal: "Objetivo" },
     status: {
       toss: (n) => (n === 1 ? "vai virar!" : `vira em ${n}`),
       sleepsIn: (n) => `dorme em ${n}`,
@@ -236,44 +251,53 @@ export const NIGHT_COPY = localized<NightCopy>({
       look: (n) => (n === 1 ? "vai olhar!" : `olha em ${n}`),
       peek: (n) => (n === 1 ? "vai espiar!" : `espia em ${n}`),
     },
-    pages: { rules: "Regras e legenda", moves: "Plano", back: "Voltar", rulesTitle: "Como funciona", movesTitle: "Plano até agora", empty: "Nenhuma jogada ainda." },
+    pages: { rules: "Regras e legenda", moves: "Histórico de jogadas", back: "Voltar", rulesTitle: "Como funciona", movesTitle: "Suas jogadas até agora", empty: "Nenhuma jogada ainda." },
     legendTitle: "Legenda",
     actLabel: (n, name) => (n === 4 ? "Final" : `Ato ${n} · ${name}`),
     acts: { upstairs: "Lá em cima", grandma: "A Vó acordada", pets: "Pipoca e Pixel", back: "A volta" },
     legend: {
-      creak: "Tábua solta: range",
-      marks: "♪ seguro · ! alguém ouve",
-      clock: "Cuco abafa o rangido",
-      light: "Luz: aqui te veem",
-      next: "Luz na próxima jogada",
-      dog: "Pipoca investiga barulhos",
+      creak: "Tábua solta: faz barulho ao pisar",
+      marks: "♪ Seguro · ~ Ninguém ouve · ! Alguém vai ouvir",
+      clock: "O canto do cuco esconde o barulho",
+      light: "Área iluminada: aqui você é visto",
+      next: "Área iluminada na próxima jogada",
+      nextAny: "Listras: perigo na próxima jogada",
+      nose: "Pata: ali a Pipoca encontra você",
+      dog: "Pata na tábua: a Pipoca vem ver",
       hide: "Esconderijo",
       cat: "Pixel derruba coisas: barulho",
       goal: "Objetivo",
       route: "Próximos passos da Vó",
       toss: "“vira em N”: o pai se vira e olha",
-      near: "Duas esperas ao lado: acorda",
+      near: "Esperar duas vezes perto da cama acorda o pai",
+      nearSeat: "Esperar duas vezes perto do pai faz ele acordar",
+      nearDog: "Esperar duas vezes perto da Pipoca faz ela acordar",
+      nearBoth: "Esperar duas vezes perto de quem dorme acorda o dorminhoco",
     },
+    tags: { rule: "REGRA", alert: "ATENÇÃO", tip: "DICA" },
     buttons: { wait: "Esperar", undo: "Desfazer", restart: "Recomeçar", hint: "Dica", undoCaught: "Desfazer a última jogada" },
     notes: {
-      cuckooSoon: "O cuco canta na próxima jogada.",
-      stepNow: "Cuco em 1! Hora de pisar na tábua.",
-      creakCaught: "Rangeu sem o cuco. Vacilo.",
-      masked: "O cuco abafou o nhéc!",
-      unheard: "Rangeu… mas ninguém ouviu. Ufa.",
-      woke: "O pai acordou! Fique fora da luz.",
+      cuckooSoon: "Na próxima jogada, o cuco vai cantar!",
+      stepNow: "O cuco vai cantar! Pise agora na tábua com ♪ e ninguém vai ouvir.",
+      creakCaught: "Ih! Seu pai ouviu o rangido!",
+      masked: "O cuco abafou o rangido da tábua!",
+      unheard: (who) => (who === "dad" ? "Ufa! Seu pai não ouviu nada." : who === "dog" ? "Ufa! A Pipoca não ouviu nada." : "Rangeu… mas ninguém ouviu. Ufa."),
+      woke: "Ih! Seu pai ouviu o barulho! Fique fora da luz.",
       wokeDog: "A Pipoca ouviu! Lá vem ela.",
       stillAwake: (n) => (n === 1 ? "O pai dorme de novo na próxima jogada." : `O pai dorme de novo em ${n} jogadas.`),
       backToSleep: "O pai dormiu de novo. Ufa.",
-      holdBreath: (who) => (who === "dog" ? "Ao lado da Pipoca: duas esperas e ela acorda." : "Ao lado do pai: duas esperas e ele acorda."),
-      stirred: (who) => (who === "dog" ? "Mais uma espera e a Pipoca acorda!" : "Mais uma espera e o pai acorda!"),
-      seen: "A lanterna vem pra cá! Preciso sair daqui.",
-      stripes: "Listras: onde vai ter luz na próxima jogada.",
+      holdBreath: (who) => (who === "dog" ? "Cuidado! Se você esperar duas vezes perto da Pipoca, ela acorda." : "Cuidado! Se você esperar duas vezes perto do seu pai, ele acorda."),
+      stirred: (who) => (who === "dog" ? "A Pipoca está quase acordando! Saia de perto dela." : "Seu pai está quase acordando! Saia de perto dele."),
+      seen: "A lanterna vem pra cá! Preciso sair das listras.",
+      seenDad: "O pai vai olhar pra cá! Preciso sair das listras.",
+      seenDog: "A Pipoca vem pra cá! Preciso sair do lado dela.",
+      stripes: "As listras mostram onde a luz vai alcançar na próxima jogada.",
+      stripesNose: "Listras: onde a Pipoca te acha na próxima jogada.",
       calm: "Saí de perto. Aqui posso esperar.",
       clear: "Saí do caminho da luz. Aqui posso esperar.",
       trapped: "Não tem saída! Melhor desfazer.",
-      tossed: "O pai se virou! Fique fora da luz.",
-      tossSoon: "Na próxima jogada, o pai se vira.",
+      tossed: "Seu pai se virou! Fique fora da luz.",
+      tossSoon: "Seu pai vai se virar! Fique fora das listras.",
       peekSoon: "A Vó vai espiar o esconderijo!",
       grandmaStopped: "A Vó ouviu e parou para olhar.",
       grandmaBack: "A Vó voltou à ronda.",
@@ -282,6 +306,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       dogBack: "A Pipoca está voltando. Saia da frente!",
       dogHome: "A Pipoca dormiu de novo.",
       hidden: "Escondido. Só me acham se vierem espiar.",
+      hiddenNoPeek: "Escondido. Daqui a luz não me pega.",
       hiddenSafe: "A luz passou direto. Funcionou!",
       knockSoon: "O Pixel está de olho no próximo copo…",
       knocked: "Lá se foi mais um copo.",
@@ -292,6 +317,16 @@ export const NIGHT_COPY = localized<NightCopy>({
       restarted: "Folha nova, plano novo.",
       failed: "PLANO FALHOU",
       caught: { dad: "O pai me pegou no flagra.", grandma: "A lanterna da Vó me achou.", pipoca: "A Pipoca me achou e fez festa." },
+      cause: {
+        walked: "Entrei na luz.",
+        light: "Fiquei numa casa listrada.",
+        stirDad: "Esperei duas vezes do lado dele.",
+        stirDog: "Esperei duas vezes do lado dela.",
+        dog: "Fiquei lado a lado com ela.",
+        peek: "A Vó espiou o esconderijo.",
+        creak: "A Vó ouviu o rangido e virou.",
+        noCuckoo: "Pisei sem o canto do cuco.",
+      },
       undoTip: "Desfaça e tente outro caminho.",
       won: "Deu certo!",
     },
@@ -301,6 +336,16 @@ export const NIGHT_COPY = localized<NightCopy>({
     wonWithHint: "Na meta, mas com dica. Sem ela, seriam 3 estrelas.",
     wonClose: (extra) => (extra === 1 ? "Uma jogada a mais que a meta." : `${extra} jogadas a mais que a meta.`),
     lastLevel: "Bruno voltou para a cama. Fim da madrugada!",
+    ending: {
+      label: "SESSÃO CHIADO",
+      night: "3:58. Fita gravada, ninguém acordou.",
+      morning: "No recreio, no dia seguinte…",
+      deco: "Você gravou MESMO?!",
+      bruno: "Inteirinha. Agora paga!",
+      end: "Fim da madrugada",
+      tap: "Toque para continuar",
+      key: "Enter para continuar",
+    },
     lines: {
       dadSleep: ["…pênalti… foi pênalti…", "…mais cinco minutinhos, chefe…", "…quem comeu o último pão de queijo…", "…rebobina a fita…", "…zzz… gooool…", "…tá na gaveta, amor…"],
       dadStir: ["…hmm… tem alguém aí?…", "…quem tá respirando no meu ouvido…", "…Bruno?… não… é sonho…"],
@@ -343,38 +388,41 @@ export const NIGHT_COPY = localized<NightCopy>({
   },
   en: {
     notebookTitle: "Bruno's Plan",
-    mission: "Mission: tape the Static Show",
-    level: (n, total) => `Part ${n} of ${total}`,
+    mission: "Mission: tape the Static Show without getting caught",
+    level: (n, total) => `Stage ${n} of ${total}`,
     levels: {
       doorway: {
         title: "Mom and Dad's door",
-        goal: "Get past the bedroom door without waking Dad.",
+        goal: "Reach the hallway without waking Dad.",
         target: "hallway",
         intro: [
-          "The creaky board makes noise when someone steps on it.",
-          "The number on the cuckoo clock shows how many moves until it sings.",
-          "Two waits next to the bed wake Dad up. Stepping away resets the count.",
-          "Cuckoo at 1? Step on the board: the song drowns it out.",
+          "Watch out for the creaky board! Stepping on it makes noise and can wake Dad.",
+          "The number on the clock shows how many moves until the cuckoo sings.",
+          "Waiting twice near the bed wakes Dad. Step away and the count starts over.",
+          "When the clock shows 1, step on the board on your next move. The cuckoo's song will cover the sound of your steps.",
         ],
-        story: "First door: my parents'. Dad sleeps lighter than a bird…",
+        story: "Here we go… I need to reach the hallway without waking Dad. The tiniest noise wakes him up!",
       },
       hallway: {
         title: "The hallway",
         goal: "Reach the stairs without waking Dad.",
         target: "stairs",
         intro: [
-          "The hallway is full of creaky boards, and the cuckoo sings every 3 moves.",
-          "On boards next to you: ♪ the cuckoo covers it, ~ Dad won't hear, ! Dad wakes up.",
-          "The “rolls in…” tag tells you when Dad will roll over and peek out his door.",
-          "Waiting matches the cuckoo's rhythm, but costs a move.",
+          "The floor is full of creaky boards! But the cuckoo sings every 3 moves…",
+          "The “rolls in…” tag shows how many moves until Dad rolls over and looks down the hallway.",
+          "Need to match the cuckoo's timing? Use Wait to pass a move without leaving your spot.",
         ],
-        story: "This hallway creaks like an old ship. And every so often Dad rolls over…",
+        marks: {
+          wake: "A board with ! wakes Dad. Wait for it to turn ♪ before you step.",
+          creak: "A board with ~ creaks, but Dad can't hear it from there.",
+        },
+        story: "This hallway creaks worse than an old ship… And to top it off, Dad keeps rolling over in bed!",
       },
       stairs: {
         title: "The stairs",
-        goal: "Get down to the kitchen door.",
+        goal: "Go down the stairs to the kitchen door.",
         target: "kitchen",
-        intro: ["Grandma circles the foot of the stairs: out along the bottom, back along the top.", "The footprints show her next steps.", "Grandma's light only points ahead. Beside her, you're safe."],
+        intro: ["Grandma circles the foot of the stairs: out along the bottom, back along the top.", "The footprints show her next steps.", "Grandma's flashlight only points ahead. Beside her, you're safe."],
         story: "Grandma got up to make tea. Right at the foot of the stairs.",
       },
       kitchen: {
@@ -384,7 +432,7 @@ export const NIGHT_COPY = localized<NightCopy>({
         intro: [
           "Grandma circles the table, but not the same way every time.",
           "One lap she checks the left side of the kitchen, the next lap the right.",
-          "The “looks in…” eye: where and when Grandma will look.",
+          "The eye with “looks in…” shows where and when Grandma will look.",
         ],
         story: "Grandma is doing her rounds in the kitchen. And every lap she checks a different corner.",
       },
@@ -404,7 +452,7 @@ export const NIGHT_COPY = localized<NightCopy>({
         goal: "Get past Pipoca to the door.",
         target: "door",
         intro: [
-          "Pipoca sleeps right in the doorway. Two waits next to her and she wakes up.",
+          "Pipoca sleeps right in the doorway. Waiting twice near her wakes her up.",
           "Any noise sends Pipoca running over to sniff it out. Then she heads back to her bed.",
           "Once she's awake, she finds you if you end up side by side.",
           "Lure Pipoca away with a noise and slip past while she sniffs.",
@@ -413,12 +461,12 @@ export const NIGHT_COPY = localized<NightCopy>({
       },
       dining: {
         title: "The dining room",
-        goal: "Cross over to the living room.",
+        goal: "Cross the dining room to the living room.",
         target: "living room",
         intro: [
-          "Pipoca is asleep right in the way, and there are no creaky boards to lure her.",
-          "But Pixel knocks something over every so often. The “knocks in…” tag tells you when.",
+          "Pixel knocks things over every so often: watch the “knocks in…” tag.",
           "When it says “about to knock!”, a yellow ring marks everyone who'll hear it.",
+          "Pipoca is asleep in the way, and there are no creaky boards to lure her.",
           "Pixel's crash moves Pipoca out of the way… and right toward you.",
         ],
         story: "No boards to help me here. But Pixel… Pixel is chaos shaped like a cat.",
@@ -430,8 +478,7 @@ export const NIGHT_COPY = localized<NightCopy>({
         intro: [
           "Whenever Pixel knocks something over, Dad wakes up and looks toward the noise.",
           "The “asleep in…” tag shows how many moves until he dozes off again.",
-          "And every so often he rolls over toward the TV. Watch the “rolls in…” tag.",
-          "Dad woke up? Get behind the plants: he can't see you there.",
+          "The plant hides you, and the furniture casts shadows.",
         ],
         story: "Dad dozed off on the sofa watching the game. And Pixel is up on the TV stand.",
       },
@@ -461,13 +508,13 @@ export const NIGHT_COPY = localized<NightCopy>({
     },
     moves: "Moves",
     par: "Target",
-    starsAt: (turns) => `3 stars in ${turns} moves or fewer`,
+    starsAt: (turns) => `Earn 3 stars in ${turns} moves or fewer.`,
     starsCapped: "With a hint: 2 stars at most",
     hintsUsed: (n) => (n === 1 ? "1 hint used" : `${n} hints used`),
     speaker: "Bruno",
     names: { dad: "Dad", grandma: "Grandma", dog: "Pipoca", cat: "Pixel", bruno: "Bruno" },
     view: { house: "See the whole house (V)", back: "Back to Bruno (V)" },
-    touch: { house: "See the house", back: "Back to Bruno", rules: "Rules", plan: "Plan", goal: "Goal" },
+    touch: { house: "See the house", back: "Back to Bruno", rules: "Rules", plan: "Moves", goal: "Goal" },
     status: {
       toss: (n) => (n === 1 ? "rolling over!" : `rolls in ${n}`),
       sleepsIn: (n) => `asleep in ${n}`,
@@ -479,44 +526,53 @@ export const NIGHT_COPY = localized<NightCopy>({
       look: (n) => (n === 1 ? "about to look!" : `looks in ${n}`),
       peek: (n) => (n === 1 ? "about to peek!" : `peeks in ${n}`),
     },
-    pages: { rules: "Rules and key", moves: "Plan", back: "Back", rulesTitle: "How it works", movesTitle: "Plan so far", empty: "No moves yet." },
+    pages: { rules: "Rules and key", moves: "Move history", back: "Back", rulesTitle: "How it works", movesTitle: "Your moves so far", empty: "No moves yet." },
     legendTitle: "Key",
     actLabel: (n, name) => (n === 4 ? "Finale" : `Act ${n} · ${name}`),
     acts: { upstairs: "Upstairs", grandma: "Grandma's up", pets: "Pipoca and Pixel", back: "The way back" },
     legend: {
-      creak: "Creaky board",
-      marks: "♪ safe · ! someone hears",
-      clock: "Cuckoo drowns out creaks",
-      light: "Light: you'll be seen",
-      next: "Light on the next move",
-      dog: "Pipoca checks out noises",
+      creak: "Creaky board: noisy to step on",
+      marks: "♪ Safe · ~ Nobody hears · ! Someone will hear",
+      clock: "The cuckoo's song covers the noise",
+      light: "Lit area: you'll be seen here",
+      next: "Lit area on the next move",
+      nextAny: "Stripes: danger on the next move",
+      nose: "Paw: Pipoca finds you here",
+      dog: "Paw on a board: Pipoca comes to check",
       hide: "Hiding spot",
       cat: "Pixel knocks things over: noise",
       goal: "Goal",
       route: "Grandma's next steps",
       toss: "“rolls in N”: Dad turns and looks",
-      near: "Two waits beside them: they wake",
+      near: "Waiting twice near the bed wakes Dad",
+      nearSeat: "Waiting twice near Dad wakes him up",
+      nearDog: "Waiting twice near Pipoca wakes her up",
+      nearBoth: "Waiting twice near a sleeper wakes them up",
     },
+    tags: { rule: "RULE", alert: "WATCH OUT", tip: "TIP" },
     buttons: { wait: "Wait", undo: "Undo", restart: "Restart", hint: "Hint", undoCaught: "Undo the last move" },
     notes: {
-      cuckooSoon: "The cuckoo sings on the next move.",
-      stepNow: "Cuckoo at 1! Time to step on the board.",
-      creakCaught: "Creaked without the cuckoo.",
+      cuckooSoon: "The cuckoo sings on the next move!",
+      stepNow: "The cuckoo's about to sing! Step on the ♪ board now and nobody will hear.",
+      creakCaught: "Uh-oh! Dad heard the creak!",
       masked: "The cuckoo drowned out the creak!",
-      unheard: "It creaked… but nobody heard. Phew.",
-      woke: "Dad woke up! Stay out of the light.",
+      unheard: (who) => (who === "dad" ? "Phew! Dad didn't hear a thing." : who === "dog" ? "Phew! Pipoca didn't hear a thing." : "It creaked… but nobody heard. Phew."),
+      woke: "Uh-oh! Dad heard that! Stay out of the light.",
       wokeDog: "Pipoca heard it! Here she comes.",
       stillAwake: (n) => (n === 1 ? "Dad dozes off again after the next move." : `Dad dozes off again in ${n} moves.`),
       backToSleep: "Dad's asleep again. Phew.",
-      holdBreath: (who) => (who === "dog" ? "Right by Pipoca: two waits and she wakes up." : "Right by Dad: two waits and he wakes up."),
-      stirred: (who) => (who === "dog" ? "One more wait and Pipoca wakes up!" : "One more wait and Dad wakes up!"),
-      seen: "The flashlight's coming this way! I need to get out of here.",
-      stripes: "Stripes: where the light will be next move.",
+      holdBreath: (who) => (who === "dog" ? "Careful! Wait twice near Pipoca and she wakes up." : "Careful! Wait twice near Dad and he wakes up."),
+      stirred: (who) => (who === "dog" ? "Pipoca's about to wake up! Get away from her." : "Dad's about to wake up! Get away from him."),
+      seen: "The flashlight's coming this way! I need to get off the stripes.",
+      seenDad: "Dad's about to look this way! I need to get off the stripes.",
+      seenDog: "Pipoca's coming over here! I need to get away from her.",
+      stripes: "The stripes show where the light will reach on the next move.",
+      stripesNose: "Stripes: where Pipoca finds you next move.",
       calm: "Stepped away. I can wait here.",
       clear: "Out of the light's way. I can wait here.",
       trapped: "No way out! Better undo.",
       tossed: "Dad rolled over! Stay out of the light.",
-      tossSoon: "Dad rolls over on the next move.",
+      tossSoon: "Dad's about to roll over! Stay off the stripes.",
       peekSoon: "Grandma's about to peek into the hiding spot!",
       grandmaStopped: "Grandma heard it and stopped to look.",
       grandmaBack: "Grandma's back on her rounds.",
@@ -525,6 +581,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       dogBack: "Pipoca's heading back. Out of her way!",
       dogHome: "Pipoca's asleep again.",
       hidden: "Hidden. They'd have to peek to find me.",
+      hiddenNoPeek: "Hidden. The light can't get me here.",
       hiddenSafe: "The light went right past me. It worked!",
       knockSoon: "Pixel is eyeing the next cup…",
       knocked: "And there goes another cup.",
@@ -535,6 +592,16 @@ export const NIGHT_COPY = localized<NightCopy>({
       restarted: "New page, new plan.",
       failed: "PLAN FAILED",
       caught: { dad: "Dad caught me red-handed.", grandma: "Grandma's flashlight found me.", pipoca: "Pipoca found me. Party time." },
+      cause: {
+        walked: "I walked into the light.",
+        light: "I stayed on a striped tile.",
+        stirDad: "I waited twice right next to him.",
+        stirDog: "I waited twice right next to her.",
+        dog: "I ended up right next to her.",
+        peek: "Grandma peeked into the hiding spot.",
+        creak: "Grandma heard the creak and turned.",
+        noCuckoo: "I stepped without the cuckoo's song.",
+      },
       undoTip: "Undo and try another way.",
       won: "It worked!",
     },
@@ -544,6 +611,16 @@ export const NIGHT_COPY = localized<NightCopy>({
     wonWithHint: "On target, but with a hint. Without it, 3 stars.",
     wonClose: (extra) => (extra === 1 ? "One move over the target." : `${extra} moves over the target.`),
     lastLevel: "Bruno made it back to bed. Night over!",
+    ending: {
+      label: "STATIC SHOW",
+      night: "3:58. Taped it. Nobody woke up.",
+      morning: "At recess the next day…",
+      deco: "You ACTUALLY taped it?!",
+      bruno: "Every second. Now pay up!",
+      end: "Night over",
+      tap: "Tap to continue",
+      key: "Press Enter to continue",
+    },
     lines: {
       dadSleep: ["…penalty… that was a penalty…", "…five more minutes, boss…", "…who ate the last cheese bread…", "…be kind, rewind…", "…zzz… gooool…", "…it's in the drawer, honey…"],
       dadStir: ["…hmm… someone there?…", "…who's breathing in my ear…", "…Bruno?… nah… just a dream…"],

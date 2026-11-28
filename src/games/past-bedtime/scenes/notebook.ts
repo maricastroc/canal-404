@@ -1,6 +1,7 @@
 import type * as Phaser from "phaser";
-import { glyphOffset, type Fonts } from "@/games/kit/ui";
-import type { NightCopy } from "../copy";
+import { centerGlyphs, glyphOffset, type Fonts } from "@/games/kit/ui";
+import { pressed } from "@/games/kit/press";
+import type { LegendKey, NightCopy, NoteTag } from "../copy";
 import { partStars } from "../sim/score";
 import type { Action } from "../sim/types";
 import { ARROW_ICONS, iconKey, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
@@ -11,6 +12,7 @@ const PENCIL = "#2f2944";
 export const PENCIL_SOFT = "#665e83";
 export const MARKER = 0xffe07a;
 export const COLORS = { info: "#2f2944", good: "#23794b", warn: "#a85d08", bad: "#c4352c" } as const;
+const TAG_FILLS: Record<NoteTag, number> = { rule: 0xcfc4ff, alert: 0xffab96, tip: 0xa8ebc6 };
 const LINE0 = 136;
 const STEP = 38;
 const TALLY_USED = 0x7d74a0;
@@ -22,7 +24,7 @@ export type NoteKind = keyof typeof COLORS;
 
 export type ButtonId = "wait" | "undo" | "restart" | "hint" | "undoCaught";
 
-export type LegendItem = "creak" | "marks" | "clock" | "light" | "next" | "dog" | "goal" | "hide" | "cat" | "route" | "toss" | "near";
+export type LegendItem = LegendKey;
 
 export type PageKind = "rules" | "moves";
 
@@ -31,13 +33,13 @@ export type NotebookMode = "play" | "caught" | "won";
 export interface NotebookView {
   setLevel(index: number, total: number, title: string, goal: string, par: number, progress: number[], legend: LegendItem[], acts?: number[], actLabel?: string): void;
   setStats(turns: number, hints: number): void;
-  intro(lines: string[]): void;
-  note(text: string, kind?: NoteKind): void;
+  intro(lines: string[], tag?: NoteTag): void;
+  note(text: string, kind?: NoteKind, tag?: NoteTag): void;
   showing(text: string): boolean;
   clearNotes(): void;
   setPlan(actions: readonly Action[]): void;
   strikeLast(done: () => void): void;
-  showCaught(reason: string): void;
+  showCaught(reason: string, sub?: string): void;
   clearCaught(): void;
   showWin(turns: number, par: number, stars: number, isLast: boolean, line: string): void;
   clearWin(): void;
@@ -90,6 +92,24 @@ function spotsFor(layout: Layout): Spots {
     buttons,
     lastLine: 21,
   };
+}
+
+export function tagTape(scene: Phaser.Scene, text: string, tag: NoteTag, font: string, size: number, h: number, minW: number) {
+  const label = scene.add.text(0, 0, text, { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size)}px`, color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0.5).setLetterSpacing(Math.round(size * 0.12));
+  centerGlyphs(label);
+  const w = Math.max(minW, label.width + h * 1.3);
+  const tooth = h / 4;
+  const bite = tooth * 0.7;
+  const pts: { x: number; y: number }[] = [{ x: -w / 2, y: -h / 2 }, { x: w / 2, y: -h / 2 }];
+  for (let k = 1; k <= 4; k += 1) pts.push({ x: w / 2 - (k % 2 ? bite : 0), y: -h / 2 + k * tooth });
+  pts.push({ x: -w / 2, y: h / 2 });
+  for (let k = 3; k >= 1; k -= 1) pts.push({ x: -w / 2 + (k % 2 ? bite : 0), y: -h / 2 + k * tooth });
+  const g = scene.add.graphics();
+  g.fillStyle(TAG_FILLS[tag], 0.96);
+  g.fillPoints(pts, true);
+  g.fillStyle(0xffffff, 0.35);
+  g.fillRect(-w / 2 + bite, -h / 2, w - bite * 2, h * 0.28);
+  return scene.add.container(0, 0, [g, label]);
 }
 
 export function starIcon(scene: Phaser.Scene, x: number, y: number, r: number, filled: boolean) {
@@ -163,6 +183,7 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
       g.strokeRect(x - 14, y - 13, 28, 26);
       break;
     case "next":
+    case "nextAny":
       g.fillStyle(0xffe39a, 0.5);
       g.fillRect(x - 14, y - 13, 28, 26);
       g.lineStyle(2.5, 0xd99a1e, 1);
@@ -171,6 +192,14 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
         g.lineBetween(x + ax, y + ay, x + ax + (bx - ax) * 0.35, y + ay + (by - ay) * 0.35);
         g.lineBetween(x + ax + (bx - ax) * 0.65, y + ay + (by - ay) * 0.65, x + bx, y + by);
       }
+      break;
+    case "nose":
+      g.fillStyle(0xffb36b, 0.95);
+      g.fillRect(x - 14, y - 13, 28, 26);
+      g.lineStyle(5, INK, 0.5);
+      g.strokeRect(x - 14, y - 13, 28, 26);
+      g.lineStyle(3, 0xe0782c, 1);
+      g.strokeRect(x - 14, y - 13, 28, 26);
       break;
     case "dog":
       g.fillStyle(0xd89a4e, 1);
@@ -212,6 +241,9 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
       g.strokeRoundedRect(x - 15, y - 12, 30, 24, 8);
       break;
     case "near":
+    case "nearSeat":
+    case "nearDog":
+    case "nearBoth":
       break;
     case "goal":
       g.lineStyle(3, 0x2fa996, 1);
@@ -222,8 +254,12 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
 
 const LEGEND_ICONS: Partial<Record<LegendItem, { icon: NightIcon; size: number; x: number; y: number }>> = {
   light: { icon: "watched", size: 15, x: -4, y: -4 },
+  nose: { icon: "paw", size: 17, x: 0, y: 0 },
   toss: { icon: "toss", size: 17, x: 0, y: 0 },
   near: { icon: "near", size: 31, x: 0, y: 0 },
+  nearSeat: { icon: "near", size: 31, x: 0, y: 0 },
+  nearDog: { icon: "near", size: 31, x: 0, y: 0 },
+  nearBoth: { icon: "near", size: 31, x: 0, y: 0 },
 };
 
 export function legendIcon(scene: Phaser.Scene, item: LegendItem) {
@@ -250,7 +286,8 @@ export class Notebook implements NotebookView {
   private card: Phaser.GameObjects.Container;
   private cardText: Phaser.GameObjects.Text;
   private cardSub: Phaser.GameObjects.Text;
-  private tip: { text: string; kind: NoteKind } | null = null;
+  private tip: { text: string; kind: NoteKind; tag?: NoteTag } | null = null;
+  private cardTag: Phaser.GameObjects.Container;
   private rules: string[] = [];
   private legend: LegendItem[] = [];
   private planActions: Action[] = [];
@@ -283,6 +320,8 @@ export class Notebook implements NotebookView {
     const sp = this.spots;
     this.texts.title = this.raw(sp.title.x, sp.title.y, copy.notebookTitle, 29, PENCIL, undefined, "display");
     this.texts.mission = this.raw(sp.mission.x, sp.mission.y, copy.mission, 22, PENCIL_SOFT);
+    const missionRoom = layout.notebook.w - sp.mission.x - 24;
+    if (this.texts.mission.width > missionRoom) this.texts.mission.setFontSize(Math.floor((parseFloat(String(this.texts.mission.style.fontSize)) * missionRoom) / this.texts.mission.width));
     this.texts.act = this.onLine(sp.act.x, sp.act.line, "", 25, PENCIL_SOFT, undefined, "round", "600", -6);
     this.texts.heading = this.onLine(sp.heading.x, sp.heading.line, "", 48, PENCIL, undefined, "round", "700");
     this.texts.goal = this.onLine(sp.goal.x, sp.goal.line, "", 31, PENCIL, sp.goal.w);
@@ -306,9 +345,10 @@ export class Notebook implements NotebookView {
     cardBg.lineBetween(c.w - 34, c.h, c.w, c.h - 34);
     cardBg.fillStyle(0xffffff, 0.55);
     cardBg.fillRect(c.w / 2 - 44, -10, 88, 22);
+    this.cardTag = scene.add.container(c.w / 2, 1);
     this.cardText = scene.add.text(22, 26, "", { fontFamily: this.round, fontStyle: "600", fontSize: "27px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: c.w - 44 }, lineSpacing: 2 });
     this.cardSub = scene.add.text(22, 0, "", { fontFamily: this.round, fontStyle: "600", fontSize: "21px", color: PENCIL_SOFT, padding: { x: 2, y: 3 }, wordWrap: { width: c.w - 44 } });
-    this.card = scene.add.container(c.x, c.y, [cardBg, this.cardText, this.cardSub]).setAngle(-1.2);
+    this.card = scene.add.container(c.x, c.y, [cardBg, this.cardTag, this.cardText, this.cardSub]).setAngle(-1.2);
     this.container.add(this.card);
   }
 
@@ -500,9 +540,16 @@ export class Notebook implements NotebookView {
       { kind: "moves", label: `${this.copy.pages.moves} · ${this.planActions.length}`, fill: 0xfbe1ec },
     ];
     const gap = 12;
-    const w = (sp.w - gap) / 2;
     const h = sp.h;
+    const labels = items.map((it) => this.scene.add.text(0, 0, it.label, { fontFamily: this.round, fontStyle: "700", fontSize: "21px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0.5));
+    const natural = labels.map((t) => t.width + 24);
+    const total = natural.reduce((a, b) => a + b, 0);
+    const room = sp.w - gap;
+    const widths = total > room ? natural.map((n) => Math.max(room * 0.38, (room * n) / total)) : natural.map(() => room / 2);
+    const fit = Math.min(1, ...labels.map((t, i) => (widths[i] - 24) / t.width));
+    let left = sp.x;
     items.forEach((it, i) => {
+      const w = widths[i];
       const g = this.scene.add.graphics();
       g.fillStyle(INK, 0.8);
       g.fillRoundedRect(2, 3, w, h, 10);
@@ -510,9 +557,10 @@ export class Notebook implements NotebookView {
       g.fillRoundedRect(0, 0, w, h, 10);
       g.lineStyle(2, INK, 0.9);
       g.strokeRoundedRect(0, 0, w, h, 10);
-      const t = this.scene.add.text(w / 2, h / 2, it.label, { fontFamily: this.round, fontStyle: "700", fontSize: "21px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0.5);
-      if (t.width > w - 24) t.setFontSize(Math.floor((21 * (w - 24)) / t.width));
-      const c = this.scene.add.container(sp.x + i * (w + gap), sp.y, [g, t]).setAngle((wobble(i * 5 + 2) - 0.5) * 2);
+      const t = labels[i].setPosition(w / 2, h / 2);
+      if (fit < 1) t.setFontSize(Math.floor(21 * fit));
+      const c = this.scene.add.container(left, sp.y, [g, t]).setAngle((wobble(i * 5 + 2) - 0.5) * 2);
+      left += w + gap;
       this.makeClickable(c, w, h, () => this.openPage(it.kind));
       this.container.add(c);
       this.links.push(c);
@@ -569,21 +617,24 @@ export class Notebook implements NotebookView {
     let y = 80;
     const textW = a.w - 80;
     if (kind === "rules") {
+      const body: Phaser.GameObjects.GameObject[] = [];
       for (const line of this.rules) {
         const t = this.scene.add.text(58, y, `– ${line}`, { fontFamily: this.round, fontStyle: "600", fontSize: "21px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: textW }, lineSpacing: 6 });
-        parts.push(t);
+        body.push(t);
         y += t.height + 10;
       }
       y += 12;
       const sub = this.scene.add.text(58, y, this.copy.legendTitle, { fontFamily: this.fonts.display, fontSize: "22px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } });
-      parts.push(sub);
+      body.push(sub);
       y += 46;
       for (const item of this.legend) {
         const ig = legendIcon(this.scene, item).setPosition(76, y + 16);
-        const t = this.scene.add.text(104, y, this.copy.legend[item], { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 3 } });
-        parts.push(ig, t);
-        y += 40;
+        const t = this.scene.add.text(104, y, this.copy.legend[item], { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: a.w - 124 } });
+        body.push(ig, t);
+        y += Math.max(40, t.height + 12);
       }
+      const fit = Math.min(1, (a.h - 92) / (y - 80));
+      parts.push(this.scene.add.container(58 * (1 - fit), 80 * (1 - fit), body).setScale(fit));
     } else {
       const runs = runsOf(this.planActions);
       if (!runs.length) parts.push(this.scene.add.text(58, y, this.copy.pages.empty, { fontFamily: this.round, fontStyle: "600", fontSize: "21px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } }));
@@ -618,6 +669,8 @@ export class Notebook implements NotebookView {
     this.card.setVisible(this.mode !== "won");
     this.cardText.setText(tip ? tip.text : "").setColor(tip ? COLORS[tip.kind] : PENCIL);
     this.cardSub.setText(sub);
+    this.cardTag.removeAll(true);
+    if (tip?.tag && this.mode === "play") this.cardTag.add(tagTape(this.scene, this.copy.tags[tip.tag], tip.tag, this.round, 15, 24, 88));
     const room = this.spots.card.h - this.cardText.y - 10;
     for (let size = 27; size >= 21; size -= 1) {
       this.cardText.setFontSize(size);
@@ -639,10 +692,10 @@ export class Notebook implements NotebookView {
     });
   }
 
-  note(text: string, kind: NoteKind = "info") {
+  note(text: string, kind: NoteKind = "info", tag?: NoteTag) {
     if (this.mode !== "play") return;
     if (this.tip?.text === text) return;
-    this.tip = { text, kind };
+    this.tip = { text, kind, tag };
     this.renderCard(true);
   }
 
@@ -650,9 +703,9 @@ export class Notebook implements NotebookView {
     return this.mode === "play" && this.tip?.text === text;
   }
 
-  intro(lines: string[]) {
+  intro(lines: string[], tag?: NoteTag) {
     this.rules = lines;
-    this.tip = lines.length ? { text: lines[lines.length - 1], kind: "info" } : null;
+    this.tip = lines.length ? { text: lines[0], kind: "info", tag } : null;
     this.renderCard(true);
   }
 
@@ -682,12 +735,12 @@ export class Notebook implements NotebookView {
     this.stampObjects = [];
   }
 
-  showCaught(reason: string) {
+  showCaught(reason: string, sub = this.copy.notes.undoTip) {
     this.clearStamp();
     this.closePage();
     this.mode = "caught";
     this.tip = { text: reason, kind: "bad" };
-    this.renderCard(false, this.copy.notes.undoTip);
+    this.renderCard(false, sub);
     const c = this.spots.card;
     const stamp = this.scene.add.text(0, 0, this.copy.notes.failed, { fontFamily: this.fonts.display, fontSize: "34px", color: "#c4352c", padding: { x: 10, y: 6 } }).setOrigin(0.5);
     stamp.setFontSize(30);
@@ -702,7 +755,7 @@ export class Notebook implements NotebookView {
     frame.strokeRoundedRect(-sw / 2, -sh / 2, sw, sh, 10);
     frame.lineStyle(2, 0xc4352c, 0.6);
     frame.strokeRoundedRect(-sw / 2 + 5, -sh / 2 + 5, sw - 10, sh - 10, 7);
-    const box = this.scene.add.container(c.x + c.w - sw / 2 - 6, c.y + c.h - 8, [frame, stamp]).setAngle(-5).setAlpha(0).setScale(1.8);
+    const box = this.scene.add.container(c.x + c.w - sw / 2 - 6, c.y + c.h + sh / 2 - 10, [frame, stamp]).setAngle(-5).setAlpha(0).setScale(1.8);
     this.container.add(box);
     this.stampObjects.push(box);
     this.scene.tweens.add({ targets: box, alpha: 1, scale: 1, duration: 220, ease: "Back.easeOut" });
@@ -807,7 +860,7 @@ export class Notebook implements NotebookView {
     zone.on("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
       ev.stopPropagation();
       this.scene.tweens.add({ targets: c, scale: 0.94, duration: 70, yoyo: true });
-      fn();
+      pressed(fn);
     });
     c.add(zone);
   }

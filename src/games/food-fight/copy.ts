@@ -1,6 +1,9 @@
+import type { IntroChallenges, ResultGoal, ResultMark } from "@/games/types";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber, ordinal } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
+import { NEED, readChallenges, type Challenge, type ChallengeBook, type FeatId } from "./challenges";
+import { RIVAL_KINDS, type RivalKind } from "./config";
 
 export const COPY = localized({
   "pt-BR": {
@@ -26,6 +29,7 @@ export const COPY = localized({
       banana: ["PLAFT!", "NA CARA!"],
     },
     gloat: ["HAHA!", "Acertei!"],
+    laughAt: ["HAHA!", "Hihi!", "Bem feito!"],
     sulk: ["Errei!", "Ah, não!"],
     phew: ["Ufa!", "Passou raspando!", "Essa foi perto!"],
     ouch: ["Eca!", "Melecou!", "Que nojo!"],
@@ -35,14 +39,17 @@ export const COPY = localized({
     tutorial: {
       taunt: "Ha!",
       tapSay: "Toque no garoto para jogar um lanche!",
+      clickSay: "Clique no garoto para jogar um lanche!",
       tapAnnounce: "Treino. Um garoto apareceu na mesa 2. Toque nele, ou aperte espaço, para jogar um lanche.",
       duckAnnounce: "Agora ele vai jogar um pudim. Segure a seta para baixo, ou o botão ABAIXAR, até o pudim passar.",
       duckSay: "Lá vem pudim! Segure ABAIXAR!",
+      duckSayTouch: "Lá vem pudim! Segure ABAIXAR ou a toalha da mesa!",
       dodged: "Isso! Agora, um truque...",
       catchIntro: "Dá pra pegar o pudim no ar! Fica de pé e espera o anel ficar verde.",
       catchAnnounce: "Último treino. Quando o pudim chegar perto e o anel ficar verde, toque nele, ou aperte a seta para cima, para pegar e devolver.",
       caught: "Isso! Agora é pra valer!",
       catchMissed: "Quase! Na partida, toque no pudim quando o anel ficar verde.",
+      catchMissedClick: "Quase! Na partida, clique no pudim ou aperte a seta para cima quando o anel ficar verde.",
       catchEarly: "Boa! Mas também dá pra pegar o pudim no ar quando o anel fica verde.",
       hitSay: "Eca! Da próxima vez, segure ABAIXAR.",
       hitAnnounce: "Levou pudim! No treino não conta. Da próxima vez, segure a seta para baixo.",
@@ -71,6 +78,7 @@ export const COPY = localized({
       announce: "Você pegou o pudim no ar e devolveu.",
       lessonTitle: "ANEL VERDE!",
       lessonTap: "Toque no pudim para pegar e devolver",
+      lessonClick: "Clique no pudim para pegar e devolver",
       lessonKeys: "Seta para cima pega o pudim e devolve",
       lessonAnnounce: "O anel do pudim ficou verde. Toque nele ou aperte a seta para cima para pegar e devolver.",
     },
@@ -115,6 +123,8 @@ export const COPY = localized({
       interruptSay: "Bem na hora!",
       interruptAnnounce: "Na hora H! O pudim caiu na cabeça dele.",
       interruptWord: "NA HORA H!",
+      earlySay: "Cedo! O bônus é com o ! vermelho.",
+      earlyAnnounce: "Acertou antes da hora H. O bônus só vale quando o ponto de exclamação dele fica vermelho.",
       hit: "Acertou!",
     },
     cook: {
@@ -160,6 +170,7 @@ export const COPY = localized({
       title: "SINAL!",
       sub: "A mesa resistiu!",
       announce: "Triiim! O sinal tocou. A mesa resistiu!",
+      ladySay: "Sobrou pra eles!",
     },
     lose: {
       title: "MELECADO!",
@@ -178,6 +189,17 @@ export const COPY = localized({
       summary: (hits: number, bestStreak: number, confiscated: number) =>
         `${hits} ${hits === 1 ? "acerto" : "acertos"}. Melhor sequência: ${bestStreak}.${confiscated ? ` ${confiscated} ${confiscated === 1 ? "lanche confiscado" : "lanches confiscados"}.` : ""}`,
       starHint: (missing: number, star: number) => `Faltaram ${formatNumber(missing, "pt-BR")} pontos para a ${star}ª estrela.`,
+    },
+    challenges: {
+      title: "Desafios da cantina",
+      feats: {
+        brawl: `Acertar ${NEED.brawl} na bagunça`,
+        spotless: "3 estrelas sem levar pudim",
+      } satisfies Record<FeatId, string>,
+      sweep: "Devolver o pudim de cada um da turma",
+      sweepMarks: "Pudins devolvidos por aluno",
+      kinds: { cap: "Garoto do boné", speedy: "Pimentinha", big: "Grandão" } satisfies Record<RivalKind, string>,
+      kindSay: (name: string, done: boolean) => `${name}: ${done ? "já levou o pudim de volta" : "falta"}`,
     },
   },
   en: {
@@ -203,6 +225,7 @@ export const COPY = localized({
       banana: ["SMACK!", "IN THE FACE!"],
     },
     gloat: ["HAHA!", "Got you!"],
+    laughAt: ["HAHA!", "Hee hee!", "Serves you right!"],
     sulk: ["Missed!", "Oh no!"],
     phew: ["Phew!", "Missed by a hair!", "That was close!"],
     ouch: ["Ew!", "So sticky!", "Gross!"],
@@ -212,14 +235,17 @@ export const COPY = localized({
     tutorial: {
       taunt: "Ha!",
       tapSay: "Tap the kid to throw a snack!",
+      clickSay: "Click the kid to throw a snack!",
       tapAnnounce: "Practice. A kid popped up at table 2. Tap him, or press Space, to throw a snack.",
       duckAnnounce: "Now he's going to throw a pudding. Hold the down arrow, or the DUCK button, until the pudding goes by.",
       duckSay: "Pudding incoming! Hold DUCK!",
+      duckSayTouch: "Pudding incoming! Hold DUCK or the tablecloth!",
       dodged: "Yes! Now, a trick...",
       catchIntro: "You can catch puddings! Stay up and wait for the ring to turn green.",
       catchAnnounce: "Last practice. When the pudding gets close and its ring turns green, tap it, or press the up arrow, to catch it and throw it back.",
       caught: "Yes! Now it's for real!",
       catchMissed: "Almost! In the round, tap the pudding when its ring turns green.",
+      catchMissedClick: "Almost! In the round, click the pudding or press the up arrow when its ring turns green.",
       catchEarly: "Nice! But you can also catch the pudding when its ring turns green.",
       hitSay: "Ew! Next time, hold DUCK.",
       hitAnnounce: "You got hit with pudding! It doesn't count in practice. Next time, hold the down arrow.",
@@ -248,6 +274,7 @@ export const COPY = localized({
       announce: "You caught the pudding and threw it back.",
       lessonTitle: "GREEN RING!",
       lessonTap: "Tap the pudding to catch it and throw it back",
+      lessonClick: "Click the pudding to catch it and throw it back",
       lessonKeys: "The up arrow catches it and throws it back",
       lessonAnnounce: "The pudding's ring turned green. Tap it or press the up arrow to catch it and throw it back.",
     },
@@ -292,6 +319,8 @@ export const COPY = localized({
       interruptSay: "Perfect timing!",
       interruptAnnounce: "Just in time! The pudding fell on his head.",
       interruptWord: "JUST IN TIME!",
+      earlySay: "Too early! Wait for the red !",
+      earlyAnnounce: "That hit came before the right moment. The bonus only counts when his exclamation mark turns red.",
       hit: "Hit!",
     },
     cook: {
@@ -337,6 +366,7 @@ export const COPY = localized({
       title: "SAVED BY THE BELL!",
       sub: "The table held out!",
       announce: "Riiing! The bell rang. The table held out!",
+      ladySay: "They're in trouble now!",
     },
     lose: {
       title: "SPLAT!",
@@ -356,7 +386,44 @@ export const COPY = localized({
         `${countOf(hits, ["hit", "hits"], "en")}. Best streak: ${formatNumber(bestStreak, "en")}.${confiscated ? ` ${countOf(confiscated, ["snack", "snacks"], "en")} confiscated.` : ""}`,
       starHint: (missing: number, star: number) => `${formatNumber(missing, "en")} points short of the ${ordinal(star, "en")} star.`,
     },
+    challenges: {
+      title: "Cafeteria challenges",
+      feats: {
+        brawl: `Land ${NEED.brawl} hits in the brawl`,
+        spotless: "3 stars without a pudding hit",
+      } satisfies Record<FeatId, string>,
+      sweep: "Send a pudding back to every kind of kid",
+      sweepMarks: "Puddings sent back by kid",
+      kinds: { cap: "Cap kid", speedy: "Firecracker", big: "Big kid" } satisfies Record<RivalKind, string>,
+      kindSay: (name: string, done: boolean) => `${name}: ${done ? "already got a pudding back" : "not yet"}`,
+    },
   },
 });
 
 export type FoodFightCopy = (typeof COPY)[Locale];
+
+const KIND_COLOR: Record<RivalKind, string> = { cap: "#93cf4c", speedy: "#f06ba8", big: "#7b62c4" };
+
+function kindMark(kind: RivalKind, c: Challenge, locale: Locale): ResultMark {
+  const t = COPY[locale].challenges;
+  const done = c.kinds.includes(kind);
+  return { label: t.kinds[kind], say: t.kindSay(t.kinds[kind], done), avatar: `/assets/food-fight/rival-${kind}-1-${done ? "oops" : "up"}.svg`, color: KIND_COLOR[kind], done, fresh: c.newKinds.includes(kind) };
+}
+
+export function challengeGoals(list: Challenge[], locale: Locale): { goalsTitle: string; goals: ResultGoal[] } {
+  const t = COPY[locale].challenges;
+  return {
+    goalsTitle: t.title,
+    goals: list.map((c) => ({
+      label: c.feat ? t.feats[c.feat] : t.sweep,
+      done: c.done,
+      fresh: c.fresh,
+      ...(c.feat ? {} : { marks: RIVAL_KINDS.map((kind) => kindMark(kind, c, locale)), marksLabel: t.sweepMarks }),
+    })),
+  };
+}
+
+export function introChallenges(book: ChallengeBook, locale: Locale): IntroChallenges {
+  const { goalsTitle, goals } = challengeGoals(readChallenges(book), locale);
+  return { title: goalsTitle, goals };
+}

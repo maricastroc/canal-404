@@ -1,10 +1,10 @@
 import * as Phaser from "phaser";
-import type { GameHostContext, GameResult } from "@/games/types";
+import type { GameHostContext, GameResult, LevelRecord } from "@/games/types";
 import { ARENA_GROW, ARENA_ZOOM, EXTRAS_CAP, FLOOR_Y, GRAVITY, H, HEARTS, HIT_STOP_MS, INVULN_MS, JUMP_V, KID_SCALE, KNOCK_X, KNOCK_Y, SCORE, TILE, W, ZOOM } from "../config";
 import { notifyAlbum, STICKER_IDS, STICKER_NAMES, type StickerId } from "../album";
-import { COPY, levelCopy, type LevelCopy, type RecessCopy } from "../copy";
+import { COPY, levelCopy, type Blame, type LevelCopy, type RecessCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
-import { LEVELS, type LevelDef, type Theme } from "../levels";
+import { LEVELS, type EnemyStyle, type LevelDef, type Theme } from "../levels";
 import { recessStarHint, recessStars } from "../score";
 import { RecessMusic } from "../music";
 import { addSticker, loadSave, writeSave, type RecessSave } from "../save";
@@ -16,19 +16,19 @@ import { coarsePointer, isTouchPointer } from "../../kit/touch";
 import { Inspector } from "./boss";
 import { FrameCamera, type Focus, type High } from "./camera";
 import { TouchDeck } from "./deck";
-import { makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type StageApi } from "./enemies";
+import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type StageApi } from "./enemies";
 import { Ball, BallSpawner, Bell, Cart, Item } from "./hazards";
 import { currentFrame, watchFrame } from "./frame";
 import { BookTower } from "./bookTower";
 import { Locker, makeGadgetTextures, Pad, Rope, Searchlight, Watcher, WobblyShelf, type HeroState } from "./gadgets";
 import { RecessHud } from "./hud";
 import { EdgeMarkers, type Mark } from "./markers";
-import { Hero } from "./player";
+import { Hero, type JumpPress } from "./player";
 import { Scenery } from "./scenery";
 import { buildWorld, cx, cy, type World } from "./world";
 
 type Mode = "attract" | "play" | "ko" | "won";
-type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker";
+type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return";
 type Anchor = () => { x: number; y: number } | null;
 type Chip = { box: Phaser.GameObjects.Container; half: number; lift: number; dx: number; leaving: boolean; anchor?: Anchor; tip?: Phaser.GameObjects.Graphics; at?: { x: number; y: number } };
 type Hint = { lesson: Lesson; anchor: Anchor; past: number };
@@ -46,6 +46,15 @@ const FULL_RISE = (JUMP_V * JUMP_V) / (2 * GRAVITY);
 const LESSON_GAP = 800;
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
+const SAFE_MARGIN = 200;
+const TITLE_HOLD_MS = 1300;
+const WORDS = { max: 2, reach: 240 };
+const LAUNCH_AT_MS = 1000;
+const INPUT_EVENTS = ["keydown", "pointerdown", "keyup", "pointerup", "pointercancel"] as const;
+const DOWN_EVENTS = new Set<string>(["keydown", "pointerdown"]);
+const STOMP = { half: 62, above: 50, below: 45, fall: 150, bounce: 900 };
+const BIG_RETURN_REACH = 170;
+const RESPAWN_HOLD_MS = 450;
 const DOOR_KID: Record<Theme, string> = { corridor: "deco", yard: "lina", library: "mila", office: "lina" };
 const learned = new Set<Lesson>();
 
@@ -104,7 +113,14 @@ export class StageScene extends Phaser.Scene {
   private lessonPast = Infinity;
   private hintsAt = 0;
   private shown = new Set<Lesson>();
+  private called = false;
+  private upAt = -1e9;
+  private downAt = -1e9;
+  private heldBefore = false;
+  private press: JumpPress | null = null;
+  private blamed = new Map<Blame, number>();
   private chips: Chip[] = [];
+  private words: Phaser.GameObjects.Text[] = [];
   private exitZone: Phaser.Geom.Rectangle | null = null;
   private lastSound = new Map<string, number>();
   private api!: StageApi;
@@ -169,7 +185,10 @@ export class StageScene extends Phaser.Scene {
     this.lessonPast = Infinity;
     this.hintsAt = 0;
     this.shown = new Set();
+    this.called = false;
+    this.blamed = new Map();
     this.chips = [];
+    this.words = [];
     this.exitZone = null;
     this.lastSound = new Map();
     this.warnings = [];
@@ -221,6 +240,7 @@ export class StageScene extends Phaser.Scene {
       impact: (x, power) => this.scenery.impact(x, power),
       say: (text, anchor) => this.say(text, anchor),
       orderClear: (self) => this.orderClear(self),
+      summon: (x, style) => this.summon(x, style),
       ordered: (self) => this.ordered(self),
     };
 
@@ -329,9 +349,19 @@ export class StageScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.PAUSE, this.onPause, this);
     this.music = new RecessMusic();
     watchFrame(this, (frame) => this.applyFrame(frame));
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.music.destroy());
+    const stamp = (e: Event) => {
+      if (DOWN_EVENTS.has(e.type)) this.downAt = e.timeStamp;
+      else this.upAt = e.timeStamp;
+    };
+    for (const type of INPUT_EVENTS) window.addEventListener(type, stamp, true);
+    const unlisten = () => INPUT_EVENTS.forEach((type) => window.removeEventListener(type, stamp, true));
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      this.music.destroy();
+      unlisten();
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.music.destroy();
+      unlisten();
       this.events.off(Phaser.Scenes.Events.RESUME, this.onResume, this);
       this.events.off(Phaser.Scenes.Events.PAUSE, this.onPause, this);
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncVisual, this);
@@ -417,8 +447,8 @@ export class StageScene extends Phaser.Scene {
       this.announce(this.copy.say.resumed);
       return;
     }
-    this.hud.flash(this.text.title.toUpperCase(), "#ffc83d", 1300, this.text.intro);
-    this.hintsAt = this.t + 900;
+    this.hud.flash(this.text.title.toUpperCase(), "#ffc83d", TITLE_HOLD_MS, this.text.intro);
+    this.hintsAt = this.t + TITLE_HOLD_MS + 400;
     this.announce(this.copy.say.levelStart(this.levelIndex + 1, LEVELS.length, this.text.title, this.text.intro));
     if (this.levelIndex === 0 && !TUTORIAL.every((l) => learned.has(l))) {
       this.tutorialOn = true;
@@ -504,7 +534,22 @@ export class StageScene extends Phaser.Scene {
   }
 
   private word(text: string, x: number, y: number, color: string, size = 48) {
+    this.words = this.words.filter((w) => w.active);
+    const near = this.words.filter((w) => Math.abs(w.x - x) < WORDS.reach && Math.abs(w.y - y) < WORDS.reach * 0.6);
+    for (const old of near.slice(0, Math.max(0, near.length - WORDS.max + 1))) {
+      this.words = this.words.filter((w) => w !== old);
+      this.tweens.killTweensOf(old);
+      this.tweens.add({ targets: old, alpha: 0, duration: 90, onComplete: () => old.destroy() });
+    }
     const t = cartoonText(this, x, y, text, { size, color, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(40);
+    for (const other of this.words) {
+      if (Math.abs(other.x - x) > (other.width + t.width) / 2 || Math.abs(other.y - y) > (other.height + t.height) / 2) continue;
+      this.tweens.killTweensOf(other);
+      other.setScale(1);
+      this.tweens.add({ targets: other, y: y - (other.height + t.height) / 2 - 4, duration: 90, ease: "Quad.easeOut" });
+      this.tweens.add({ targets: other, alpha: 0, delay: 260, duration: 240, onComplete: () => other.destroy() });
+    }
+    this.words.push(t);
     if (this.ctx.reducedMotion) {
       this.time.delayedCall(700, () => t.destroy());
       return;
@@ -835,8 +880,9 @@ export class StageScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "score", score: this.score });
   }
 
-  private hurt(fromX: number, cause?: { word: string; say: (hearts: number) => string }) {
+  private hurt(fromX: number, cause?: { word: string; say: (hearts: number) => string }, blame: Blame = "monitor") {
     if (this.t < this.invulnUntil || this.mode !== "play") return;
+    this.blamed.set(blame, (this.blamed.get(blame) ?? 0) + 1);
     this.hearts -= 1;
     this.hits += 1;
     this.trace.hit(this.t);
@@ -856,6 +902,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private fell() {
+    this.blamed.set("pit", (this.blamed.get("pit") ?? 0) + 1);
     this.hearts -= 1;
     this.hits += 1;
     this.trace.hit(this.t);
@@ -866,6 +913,8 @@ export class StageScene extends Phaser.Scene {
       return;
     }
     this.hero.body.reset(this.safe.x, this.safe.y);
+    this.hero.settle(this.t, RESPAWN_HOLD_MS);
+    for (const sh of this.shelves) sh.restore();
     this.invulnUntil = this.t + INVULN_MS;
     this.word(this.copy.words.oops, this.safe.x, FLOOR_Y - 240, "#fbf5e6", 54);
     this.announce(this.copy.say.fell);
@@ -912,11 +961,21 @@ export class StageScene extends Phaser.Scene {
       stats: this.resultStats(false),
       replay: this.trace.toReplay(),
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
-      copy: { title: lose.loseTitle, text: cp ? lose.loseFromBell : lose.loseText },
+      copy: { title: lose.loseTitle, text: [cp ? lose.loseFromBell : lose.loseText, this.blameLine()].filter(Boolean).join(" ") },
       ...(cp ? { restartLabel: lose.restartFromBell } : {}),
       summary: `${lose.loseSummary(this.kills, this.stickers)} ${lose.album(this.album.stickers.length, STICKER_IDS.length)}`,
     };
     this.time.delayedCall(1500, () => this.ctx.onEvent({ type: "finished", result }));
+  }
+
+  private campaignStars(stars: number) {
+    const records = (this.registry.get("records") as LevelRecord[] | undefined) ?? [];
+    return LEVELS.reduce((sum, _l, i) => sum + (i === this.levelIndex ? Math.max(stars, records[i]?.stars ?? 0) : (records[i]?.stars ?? 0)), 0);
+  }
+
+  private blameLine() {
+    const top = [...this.blamed.entries()].sort((a, b) => b[1] - a[1])[0];
+    return top ? this.copy.result.caughtBy(top[0], top[1]) : "";
   }
 
   private breakdown(won: boolean) {
@@ -979,7 +1038,7 @@ export class StageScene extends Phaser.Scene {
       replay: this.trace.toReplay(),
       achievements,
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
-      copy: last ? { title: this.copy.result.finalTitle, text: this.copy.result.finalText } : { title: this.copy.result.passedTitle, text: this.copy.result.passedText(this.text.win) },
+      copy: last ? { title: this.copy.result.finalTitle, text: `${this.copy.result.finalText} ${this.copy.result.campaign(this.campaignStars(stars), LEVELS.length * 3)}` } : { title: this.copy.result.passedTitle, text: this.copy.result.passedText(this.text.win) },
       summary: `${this.copy.result.winSummary(this.kills, this.hits)} ${this.copy.result.album(this.album.stickers.length, STICKER_IDS.length)}`,
       ...(starHint ? { starHint } : {}),
     };
@@ -1021,6 +1080,13 @@ export class StageScene extends Phaser.Scene {
     this.time.delayedCall(700, () => this.music.finale("recess"));
     this.hud.flash(this.copy.banner.recess, "#93cf4c", 2800, this.copy.banner.recessSub);
     this.announce(this.copy.say.recess);
+    const boss = this.boss;
+    if (boss)
+      this.time.delayedCall(LAUNCH_AT_MS, () => {
+        boss.launch(Math.sign(boss.x - this.hero.x) || 1);
+        this.scenery.papers(boss.x, FLOOR_Y - 260, 6);
+        if (!reduced) this.cameras.main.shake(180, 0.006);
+      });
     const left = this.arena.left;
     const view = this.cameras.main.worldView;
     const spread = this.compact ? this.cheerSpots(view) : null;
@@ -1258,6 +1324,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    this.trackJump(time, delta);
     if (this.mode === "attract") return;
     if (time < this.hitStopUntil) {
       if (!this.physics.world.isPaused) this.physics.world.pause();
@@ -1272,6 +1339,16 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
+  private trackJump(time: number, delta: number) {
+    const held = this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump;
+    const frameMs = Math.min(delta, FRAME_MAX_MS);
+    const at = (stamp: number) => (stamp <= time && time - stamp <= frameMs ? stamp : time);
+    if (held && !this.heldBefore) this.press = { now: time, frameMs, downAt: at(this.downAt), upAt: null };
+    else if (this.press) this.press = { ...this.press, now: time, frameMs };
+    if (!held && this.heldBefore && this.press) this.press.upAt = at(this.upAt);
+    this.heldBefore = held;
+  }
+
   private step(dt: number) {
     this.lastDt = dt;
     this.t += dt * 1000;
@@ -1283,6 +1360,7 @@ export class StageScene extends Phaser.Scene {
           left: this.keys.left.isDown || this.keys.a.isDown || this.hud.touch.left,
           right: this.keys.right.isDown || this.keys.d.isDown || this.hud.touch.right,
           jumpHeld: this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump,
+          press: this.press ?? undefined,
         }
       : { left: false, right: false, jumpHeld: false };
     const hx = this.hero.x;
@@ -1310,21 +1388,36 @@ export class StageScene extends Phaser.Scene {
     if (atk) this.resolveAttack(atk, t);
     const hr = this.heroRect();
     for (const e of this.enemies) {
+      if (this.stompable(e)) {
+        this.stompOn(e);
+        continue;
+      }
       const box = e.attackBox();
       if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(e.x);
+      const body = e.contactBox();
+      if (body && this.t >= this.invulnUntil && this.mode === "play" && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) {
+        e.gloat();
+        this.hurt(e.x, { word: this.copy.words.bumped, say: this.copy.say.bumped });
+      }
     }
     if (this.boss) {
       const box = this.boss.attackBox();
-      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(this.boss.x);
+      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(this.boss.x, undefined, "boss");
+      const body = this.boss.contactBox();
+      if (body && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) this.hurt(this.boss.x, { word: this.copy.words.bumped, say: this.copy.say.bumpedBoss }, "boss");
     }
     for (const w of this.waves) {
+      if (w.alive && w.friendly) {
+        this.waveStrike(w);
+        continue;
+      }
       if (w.alive && Phaser.Geom.Intersects.RectangleToRectangle(hr, w.box())) {
-        this.hurt(w.img.x);
+        this.hurt(w.img.x, undefined, !w.big ? "wave" : this.arena.entered ? "boss" : "watcher");
         if (!w.big) w.kill();
       }
     }
     for (const b of this.balls) if (b.harmful && Phaser.Geom.Intersects.RectangleToRectangle(hr, b.box())) {
-      this.hurt(b.img.x);
+      this.hurt(b.img.x, undefined, "ball");
       b.kill();
     }
     this.waves = this.waves.filter((w) => w.alive);
@@ -1374,7 +1467,7 @@ export class StageScene extends Phaser.Scene {
       this.fell();
       return;
     }
-    if (this.hero.body.blocked.down && this.world.groundAt(view.x - 70) && this.world.groundAt(view.x + 70) && t > this.invulnUntil) {
+    if (this.hero.body.blocked.down && this.world.groundAt(view.x - SAFE_MARGIN) && this.world.groundAt(view.x + SAFE_MARGIN) && t > this.invulnUntil) {
       this.safe = { x: this.hero.rect.x, y: this.hero.rect.y };
     }
     if (this.lesson && (this.t > this.lessonUntil || this.hero.x > this.lessonPast)) this.endLesson();
@@ -1397,7 +1490,7 @@ export class StageScene extends Phaser.Scene {
     for (const l of this.lockers) {
       l.update(t, h);
       const box = l.hitBox(t);
-      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(l.hinge);
+      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(l.hinge, undefined, "locker");
     }
     for (const w of this.watchers) w.update(t, h);
     for (const r of this.ropes) if (r.update(t, h)) this.trip();
@@ -1407,7 +1500,7 @@ export class StageScene extends Phaser.Scene {
       p.boing();
       this.word("BOING!", p.x, p.top - 60, "#5cb9f0", 40);
     }
-    for (const l of this.spotlights) if (l.update(t, dt, h, t < this.invulnUntil)) this.hurt(l.spotX);
+    for (const l of this.spotlights) if (l.update(t, dt, h, t < this.invulnUntil)) this.hurt(l.spotX, undefined, "light");
     for (const s of this.shelves) s.update(t, h);
     if (this.mode === "play") for (const tw of this.towers) tw.update(h);
   }
@@ -1433,7 +1526,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private trip() {
-    this.hurt(this.hero.x + this.hero.facing * 10, { word: this.copy.words.tripped, say: this.copy.say.tripped });
+    this.hurt(this.hero.x + this.hero.facing * 10, { word: this.copy.words.tripped, say: this.copy.say.tripped }, "rope");
   }
 
   private nextHint(x: number): Hint | null {
@@ -1459,6 +1552,15 @@ export class StageScene extends Phaser.Scene {
     if (shield && fresh("shield")) return { lesson: "shield", anchor: follow(shield), past: Infinity };
     const shelf = this.shelves.find((s) => s.near(x) && seen(s.x0 + s.w / 2));
     if (shelf && fresh("wobbly")) return { lesson: "wobbly", anchor: fixed(shelf.x0 + shelf.w / 2, shelf.y - 150), past: shelf.x0 + shelf.w };
+    const common = (style: EnemyStyle) => this.enemies.find((e) => !e.dead && !e.summoned && e instanceof CommonMonitor && e.style === style && seen(e.x) && x < e.x);
+    const guard = common("guard");
+    if (guard && fresh("guard")) return { lesson: "guard", anchor: follow(guard), past: Infinity };
+    const patrol = common("patrol");
+    if (patrol && fresh("stomp")) return { lesson: "stomp", anchor: follow(patrol), past: Infinity };
+    const runner = common("rush");
+    if (runner && fresh("rush")) return { lesson: "rush", anchor: follow(runner), past: Infinity };
+    const whistle = this.enemies.find((e) => !e.dead && e instanceof WhistleMonitor && !e.mixed && seen(e.x) && Math.abs(e.x - x) < 900);
+    if (whistle && fresh("return")) return { lesson: "return", anchor: follow(whistle), past: Infinity };
     const high = this.enemies.find((e) => !e.dead && e instanceof WhistleMonitor && e.mixed && seen(e.x) && Math.abs(e.x - x) < 900);
     if (high && fresh("high")) return { lesson: "high", anchor: follow(high), past: Infinity };
     const sticker = this.items.find((it) => it.kind === "sticker" && !it.taken && !it.owned && seen(it.img.x) && it.img.x > x + 120);
@@ -1517,12 +1619,13 @@ export class StageScene extends Phaser.Scene {
     const prop = this.scenery.hitReactive(atk, id);
     if (prop) this.sfx(prop === "locker" || prop === "metal" ? "block" : prop === "bin" ? "boing" : "swing", 0.35);
     for (const w of this.waves) {
-      if (w.alive && !w.big && Phaser.Geom.Intersects.RectangleToRectangle(atk, w.box())) {
-        w.kill();
-        this.sfx("pop", 0.8);
-        this.addExtra();
-        this.word(this.copy.words.wavePop, w.img.x, w.img.y - 40, "#9df0dc", 32);
-      }
+      if (!w.alive || w.friendly || w.heading === dir || !Phaser.Geom.Intersects.RectangleToRectangle(atk, w.box())) continue;
+      if (w.big && Math.abs(w.img.x - this.hero.x) > BIG_RETURN_REACH) continue;
+      w.reflect();
+      this.sfx("pop", 0.8);
+      this.addExtra();
+      this.hitStopUntil = this.time.now + HIT_STOP_MS;
+      this.word(this.copy.words.wavePop, w.img.x, w.big ? w.img.y - 170 : w.img.y - 40, "#9df0dc", w.big ? 44 : 32);
     }
     for (const b of this.balls) {
       if (b.harmful && Phaser.Geom.Intersects.RectangleToRectangle(atk, b.box())) {
@@ -1533,7 +1636,68 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
+  private stompable(e: Enemy) {
+    const hb = this.hero.body;
+    if (this.mode !== "play" || hb.velocity.y < STOMP.fall || !e.canStomp(this.t)) return false;
+    const top = e.body.top;
+    return Math.abs(this.hero.x - e.x) < STOMP.half && hb.bottom >= top - STOMP.above && hb.bottom <= top + STOMP.below;
+  }
+
+  private stompOn(e: Enemy) {
+    e.stomp(this.t);
+    this.hero.bounce(STOMP.bounce);
+    this.sfx("boing", 0.9);
+    this.hitStopUntil = this.time.now + HIT_STOP_MS;
+    this.dust(e.x, e.body.top, 0);
+    this.word(this.copy.words.stomped, e.x, e.body.top - 90, "#ffc83d", 44);
+  }
+
+  private waveStrike(w: Wave) {
+    const box = w.box();
+    const fromX = w.img.x - w.heading * 40;
+    for (const e of this.enemies) {
+      if (e.dead || !Phaser.Geom.Intersects.RectangleToRectangle(box, e.bounds())) continue;
+      const res = e.hitBy(w.hitId, fromX, this.t);
+      if (!res || res === "dodge") continue;
+      if (res === "block") {
+        w.kill();
+        return;
+      }
+      const top = e.body.top;
+      this.onEnemyHit(e.x, top, e.body.bottom, res === "kill");
+      if (res === "kill") this.countKill(e, this.t, top);
+      if (!w.big) {
+        w.kill();
+        return;
+      }
+    }
+    const boss = this.boss;
+    if (!boss) return;
+    const b = boss.body;
+    if (!Phaser.Geom.Intersects.RectangleToRectangle(box, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height))) return;
+    w.kill();
+    const res = boss.stagger(w.hitId, fromX, this.t);
+    if (!res || res === "block") return;
+    this.onEnemyHit(boss.x, b.top, b.bottom, res === "kill", true);
+    this.hud.setBoss(boss.hp, boss.maxHp);
+    if (res === "kill") this.bossDown();
+  }
+
+  private summon(x: number, style: EnemyStyle) {
+    const enemy = makeEnemy(this.api, "common", x, FLOOR_Y, style);
+    enemy.summoned = true;
+    this.physics.add.collider(enemy.rect, this.world.solids);
+    this.enemies.push(enemy);
+    this.dust(x, FLOOR_Y, 0);
+    this.burst(x, FLOOR_Y - 120, 4);
+    if (!this.called) {
+      this.called = true;
+      this.announce(this.copy.say.bossCall);
+    }
+  }
+
   private countKill(e: Enemy, t: number, top: number) {
+    if (e.summoned) return;
     this.stir(e);
     this.kills += 1;
     this.trace.kill(t, this.enemyIndex.get(e) ?? -1);
@@ -1607,6 +1771,7 @@ export class StageScene extends Phaser.Scene {
       this.tweens.add({ targets: this.boss!.sprite, angle: -14, y: this.boss!.sprite.y + 10, duration: 500, ease: "Bounce.easeOut" });
     }
     this.hud.hideTop();
+    for (const e of this.enemies) if (e.summoned) e.leave();
     this.clearShots();
     this.word(this.copy.words.silenceBroken, this.boss!.x, FLOOR_Y - 380, "#fbf5e6", 44);
     this.time.delayedCall(600, () => this.win());

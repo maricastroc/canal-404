@@ -261,7 +261,7 @@ function maxComboPoints(hits: number, bestStreak: number) {
 const foodFight: GameRule = {
   game: "food-fight",
   replay: null,
-  version: 2,
+  version: 3,
   levels: null,
   stats: ["hits", "hitPoints", "interrupts", "interruptPoints", "comboPoints", "lives", "hitsTaken", "lunchLadyHits", "bestStreak", "throws", "timeMs"],
   judge(_level, claim) {
@@ -331,7 +331,7 @@ function killSums(kinds: (keyof typeof KILL_POINTS)[], kills: number) {
 const operationRecess: GameRule = {
   game: "operation-recess",
   replay: "recess-trace",
-  version: 4,
+  version: 6,
   levels: RECESS_LEVELS.map((l) => l.id),
   stats: ["kills", "killPoints", "stickers", "extras", "hits", "hearts", "resumed", "boss", "timeMs"],
   judge(level, claim) {
@@ -390,7 +390,7 @@ const PAJAMA_SLACK = 0.95;
 const pajamaWar: GameRule = {
   game: "pajama-war",
   replay: null,
-  version: 1,
+  version: 2,
   levels: ARENAS.map((a) => a.id),
   stats: ["hits", "kos", "throws", "hp", "damageTaken", "place", "timeMs", "kid"],
   judge(level, claim) {
@@ -488,11 +488,11 @@ const NIGHT_STATS = ["turns", "wakes", "creaks", "covered"] as const;
 const pastBedtime: GameRule = {
   game: "past-bedtime",
   replay: "bedtime-moves",
-  version: 2,
+  version: 3,
   levels: NIGHT_LEVELS.map((l) => l.id),
   stats: [...NIGHT_STATS, "hints"],
   judge(level, claim) {
-    if (!isNightLevel(level)) return reject("unknown_level", "parte desconhecida");
+    if (!isNightLevel(level)) return reject("unknown_level", "etapa desconhecida");
     const r = read(claim.stats, { turns: [1, 400], hints: [0, 400], wakes: [0, 400], creaks: [0, 400], covered: [0, 400] });
     if (!r.ok) return reject("bad_stats", r.detail);
     const log = claim.replay;

@@ -24,6 +24,7 @@ class AudioEngine {
   private sfxEnabled = true;
   private unlocked = false;
   private lastPlayed = new Map<SoundRecipe, number>();
+  private requests = 0;
   private current: ScheduledTrack | null = null;
   private step = 0;
   private nextTime = 0;
@@ -41,6 +42,10 @@ class AudioEngine {
 
   get currentTrackId() {
     return this.current?.track.id ?? null;
+  }
+
+  get playRequests() {
+    return this.requests;
   }
 
   subscribe(listener: Listener) {
@@ -154,6 +159,7 @@ class AudioEngine {
   }
 
   play(recipe: SoundRecipe, options: { volume?: number; pitch?: number; throttle?: number } = {}) {
+    this.requests += 1;
     if (!this.sfxEnabled || !this.unlocked || !this.ctx || !this.sfxBus) return;
     const now = this.ctx.currentTime;
     if (options.throttle) {
@@ -338,11 +344,10 @@ class AudioEngine {
     voice(current.lead[step], track.lead.wave, track.lead.gain, track.lead.vibrato);
     voice(current.bass[step], track.bass.wave, track.bass.gain);
     if (track.pad) voice(current.pad[step], track.pad.wave, track.pad.gain, 3);
-    const d = step % 16;
-    const dg = track.drums.gain;
-    if (track.drums.kick[d] === "x") this.kick(time, dg);
-    if (track.drums.snare[d] === "x") this.snare(time, dg);
-    if (track.drums.hat[d] === "x") this.hat(time, dg);
+    const { kick, snare, hat, gain: dg } = track.drums;
+    if (kick[step % kick.length] === "x") this.kick(time, dg);
+    if (snare[step % snare.length] === "x") this.snare(time, dg);
+    if (hat[step % hat.length] === "x") this.hat(time, dg);
   }
 
   private musicNote(

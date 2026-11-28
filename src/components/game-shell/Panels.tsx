@@ -6,22 +6,23 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { StarBadge } from "@/components/art/Badges";
 import { canResume } from "@/games/resume";
 import { GAME_CAST } from "@/components/art/GameCast";
-import { ArrowLeftIcon, HouseIcon, MissionIcon, PlayIcon, QuestionIcon, RatingStar, RestartIcon, TrophyIcon, UsersIcon } from "@/components/art/Icons";
+import { ArrowLeftIcon, HouseIcon, MissionIcon, PlayIcon, QuestionIcon, RatingStar, RestartIcon, SpeakerIcon, TrophyIcon, UsersIcon } from "@/components/art/Icons";
 import { GAME_LOGOS } from "@/components/art/GameLogos";
-import { CheckIcon, ControllerIcon, LevelsIcon, LockIcon, ShareIcon } from "@/components/art/Icons";
+import { CheckIcon, ControllerIcon, LevelsIcon, LockIcon, PennantIcon, ShareIcon } from "@/components/art/Icons";
 import { NextProgram } from "@/components/catalog/NextProgram";
 import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import { KeyText } from "@/components/ui/KeyText";
 import { InkButton, InkLink } from "@/components/ui/Primitives";
 import type { GameMeta } from "@/games/registry";
-import type { GameResult, IntroProgress, ResultFact, ResultGoal, ResultStanding } from "@/games/types";
+import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, ResultFact, ResultGoal, ResultStanding } from "@/games/types";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber, ordinal } from "@/i18n/format";
 import { localePath } from "@/i18n/locales";
 import { SITE_URL } from "@/lib/site";
 import { useSound } from "@/lib/audio/hooks";
+import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { scrollMotion } from "@/lib/device";
 import { useNarrowScreen, useTouchScreen } from "@/lib/device";
 import type { JoinOutcome } from "@/lib/competition/client";
@@ -29,6 +30,7 @@ import { missionOverridesStars } from "@/lib/missions/goals";
 import type { MissionState, MissionView } from "@/lib/missions/types";
 import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
+import { RosterMarks } from "./RosterMarks";
 
 const EDGE_FADE = 36;
 
@@ -81,21 +83,24 @@ export type IntroMission = { view: MissionView; state: MissionState | null };
 
 type LevelWord = NonNullable<GameMeta["levelWord"]>;
 
-const LEVEL: Record<LevelWord, string> = { fase: "level", arena: "arena", pista: "track", parte: "part", música: "song" };
+const LEVEL: Record<LevelWord, string> = { fase: "level", arena: "arena", pista: "track", etapa: "stage", música: "song" };
 
-const PICK: Record<LevelWord, string> = { fase: "Pick your level", arena: "Pick your arena", pista: "Pick your track", parte: "Pick your part", música: "Pick your song" };
+const PICK: Record<LevelWord, string> = { fase: "Pick your level", arena: "Pick your arena", pista: "Pick your track", etapa: "Pick a stage", música: "Pick your song" };
 
 const COPY = localized({
   "pt-BR": {
     stars: (count: number, total: number) => `${count} de ${total} estrelas`,
     introLabel: (title: string) => `${title}: tela de apresentação`,
     howTo: "Como jogar",
+    soundHint: "Melhor com som: confira se o celular não está no silencioso.",
+    soundFirstTitle: "Jogue com som!",
+    soundFirstText: "É um jogo de ritmo. Confira se o celular não está no silencioso.",
     missionLink: "Ver a missão de hoje",
     tuning: "Sintonizando a missão…",
-    chooseLevel: (word: LevelWord) => `Escolha sua ${word}`,
+    chooseLevel: (word: LevelWord) => (word === "etapa" ? "Escolha uma etapa" : `Escolha sua ${word}`),
     starsTotal: (count: number, total: number) => `${count} de ${total} estrelas`,
     upNext: "A seguir",
-    locked: (word: LevelWord): string => (word === "arena" ? "Vença a arena anterior" : word === "pista" ? "Chegue ao pódio na pista anterior para desbloquear." : word === "parte" ? "Termine a parte anterior" : word === "música" ? "Conclua a música anterior para desbloquear." : "Termine a fase anterior"),
+    locked: (word: LevelWord): string => (word === "arena" ? "Vença a arena anterior" : word === "pista" ? "Chegue ao pódio na pista anterior para desbloquear." : word === "etapa" ? "Conclua a etapa anterior" : word === "música" ? "Conclua a música anterior para desbloquear." : "Termine a fase anterior"),
     noStars: "Sem estrelas",
     saved: "Sua aventura está salva. Continue de onde parou.",
     adventure: "Sua aventura",
@@ -138,6 +143,7 @@ const COPY = localized({
     goals: "Desafios da pista",
     goalDone: "Cumprido",
     goalNew: "Novo!",
+    goalsCount: (count: number, total: number) => `${count} de ${total} feitos`,
     levelOf: (word: LevelWord, n: number, total: number, title: string) => `${word[0].toUpperCase() + word.slice(1)} ${n} de ${total} · ${title}`,
     total: "Total",
     retryMission: "Tentar a missão de novo",
@@ -162,12 +168,15 @@ const COPY = localized({
     stars: (count: number, total: number) => `${count} of ${total} stars`,
     introLabel: (title: string) => `${title}: title screen`,
     howTo: "How to play",
+    soundHint: "Best with sound: check your phone isn't on silent.",
+    soundFirstTitle: "Play with sound on!",
+    soundFirstText: "It's a rhythm game. Check your phone isn't on silent.",
     missionLink: "See today's mission",
     tuning: "Tuning in the mission…",
     chooseLevel: (word: LevelWord) => PICK[word],
     starsTotal: (count: number, total: number) => `${count} of ${total} stars`,
     upNext: "Up next",
-    locked: (word: LevelWord) => (word === "arena" ? "Win the previous arena" : word === "pista" ? "Make the podium on the previous track to unlock." : word === "parte" ? "Finish the previous part" : word === "música" ? "Finish the previous song to unlock." : "Finish the previous level"),
+    locked: (word: LevelWord) => (word === "arena" ? "Win the previous arena" : word === "pista" ? "Make the podium on the previous track to unlock." : word === "etapa" ? "Finish the previous stage" : word === "música" ? "Finish the previous song to unlock." : "Finish the previous level"),
     noStars: "No stars",
     saved: "Your adventure is saved. Pick up where you left off.",
     adventure: "Your adventure",
@@ -210,6 +219,7 @@ const COPY = localized({
     goals: "Track challenges",
     goalDone: "Done",
     goalNew: "New!",
+    goalsCount: (count: number, total: number) => `${count} of ${total} done`,
     levelOf: (word: LevelWord, n: number, total: number, title: string) => `${LEVEL[word][0].toUpperCase() + LEVEL[word].slice(1)} ${n} of ${total} · ${title}`,
     total: "Total",
     retryMission: "Try the mission again",
@@ -356,6 +366,48 @@ function MiniStars({ count, total = 3 }: { count: number; total?: number }) {
   );
 }
 
+function MilestoneLine({ milestone }: { milestone: IntroMilestone }) {
+  return (
+    <p className={`mt-3 flex items-start gap-2 rounded-lg border-2 px-3 py-2 ${milestone.done ? "border-ink bg-mint" : "border-dashed border-ink/25"}`}>
+      <PennantIcon className={`mt-0.5 size-4 ${milestone.done ? "text-ink" : "text-ink-soft"}`} />
+      <span className="min-w-0 text-xs leading-snug text-ink-soft">
+        <span className="font-display text-sm uppercase tracking-wide text-ink">{milestone.title}</span>{" "}
+        <span className="font-display text-sm tabular-nums text-ink">{milestone.count}</span>
+        <span aria-hidden> · </span>
+        {milestone.note}
+      </span>
+    </p>
+  );
+}
+
+function ChallengeList({ challenges }: { challenges: IntroChallenges }) {
+  const copy = useCopy(COPY);
+  const count = challenges.goals.filter((goal) => goal.done).length;
+  return (
+    <section className="mt-5 shorter:mt-3">
+      <PickHeader title={challenges.title} meta={copy.goalsCount(count, challenges.goals.length)} />
+      <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+        {challenges.goals.map((goal) => (
+          <li key={goal.label} className={`flex items-start gap-2 rounded-xl border-[3px] px-3 py-2.5 ${goal.done ? "border-ink bg-mint" : "border-dashed border-ink/30"}`}>
+            <span aria-hidden className={`mt-px grid size-5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-cream text-ink" : "border-ink/30"}`}>
+              {goal.done ? <CheckIcon className="size-3" /> : null}
+            </span>
+            <span className={`min-w-0 text-sm font-bold leading-tight ${goal.done ? "text-ink" : "text-ink-soft"}`}>
+              {goal.label}
+              {goal.done ? <span className="sr-only">{` · ${copy.goalDone}`}</span> : null}
+              {goal.marks ? (
+                <span className="mt-1.5 block">
+                  <RosterMarks marks={goal.marks} label={goal.marksLabel} size="md" />
+                </span>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function StarRule({ rule }: { rule: NonNullable<GameMeta["starRule"]> }) {
   const copy = useCopy(COPY);
   return (
@@ -373,6 +425,32 @@ function StarRule({ rule }: { rule: NonNullable<GameMeta["starRule"]> }) {
           </span>
         ))}
       </span>
+    </p>
+  );
+}
+
+function SoundHint({ game }: { game: GameMeta }) {
+  const copy = useCopy(COPY);
+  const touch = useTouchScreen();
+  const hydrated = useHydrated();
+  const progress = useProgress();
+  if (!touch || !hydrated) return null;
+  if (game.soundFirst) {
+    return (
+      <p className="mt-3 flex items-center gap-2.5 rounded-lg border-[3px] border-ink bg-sun px-3 py-2 leading-snug text-ink shorter:mt-2 shorter:py-1.5 [@media(max-height:540px)]:mt-1.5 [@media(max-height:540px)]:py-1 [@media(max-height:540px)]:text-sm">
+        <SpeakerIcon className="size-7 shrink-0 [@media(max-height:540px)]:size-5" />
+        <span>
+          <span className="block font-display uppercase tracking-wide">{copy.soundFirstTitle}</span>{" "}
+          <span className="block font-semibold">{copy.soundFirstText}</span>
+        </span>
+      </p>
+    );
+  }
+  if (!progress.settings.sfx) return null;
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold leading-snug text-ink-soft shorter:mt-1.5 max-sm:mt-2.5 [@media(max-height:540px)]:mt-1 [@media(max-height:540px)]:text-xs">
+      <SpeakerIcon className="size-5 shrink-0 [@media(max-height:540px)]:size-4" />
+      <span>{copy.soundHint}</span>
     </p>
   );
 }
@@ -395,6 +473,8 @@ function PickCard({
   locked = false,
   done = false,
   footer,
+  goals,
+  goalDone,
   onClick,
 }: {
   badge: ReactNode;
@@ -405,6 +485,8 @@ function PickCard({
   locked?: boolean;
   done?: boolean;
   footer?: ReactNode;
+  goals?: LevelGoal[];
+  goalDone?: string;
   onClick: () => void;
 }) {
   return (
@@ -439,6 +521,26 @@ function PickCard({
           <span className="block text-balance font-display text-base uppercase leading-tight text-ink">{title}</span>
           <span className="mt-0.5 block text-xs leading-snug text-ink-soft">{text}</span>
           {footer ? <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1.5">{footer}</span> : null}
+          {goals?.length ? (
+            <span className="mt-1.5 grid gap-1 border-t-2 border-dashed border-ink/15 pt-1.5">
+              {goals.map((goal) => (
+                <span key={goal.label} className="flex items-start gap-1.5">
+                  <span aria-hidden className={`mt-px grid size-3.5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-mint text-ink" : "border-ink/30"}`}>
+                    {goal.done ? <CheckIcon className="size-2" /> : null}
+                  </span>
+                  <span className={`min-w-0 text-[11px] font-bold leading-tight ${goal.done ? "text-ink" : "text-ink-soft"}`}>
+                    {goal.label}
+                    {goal.done && goalDone ? <span className="sr-only">{` · ${goalDone}`}</span> : null}
+                    {goal.marks ? (
+                      <span className="mt-1 block">
+                        <RosterMarks marks={goal.marks} label={goal.marksLabel} size="md" />
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+              ))}
+            </span>
+          ) : null}
         </span>
       </button>
     </>
@@ -564,7 +666,10 @@ export function IntroPanel({
   game,
   highScore,
   levels,
+  levelGoals = null,
   progress = null,
+  milestone = null,
+  challenges = null,
   showHelp,
   onToggleHelp,
   onPlay,
@@ -578,7 +683,10 @@ export function IntroPanel({
   game: GameMeta;
   highScore: number;
   levels?: LevelProgress;
+  levelGoals?: LevelGoal[][] | null;
   progress?: IntroProgress | null;
+  milestone?: IntroMilestone | null;
+  challenges?: IntroChallenges | null;
   showHelp: boolean;
   onToggleHelp: () => void;
   onPlay: (level?: number) => void;
@@ -667,6 +775,7 @@ export function IntroPanel({
           <div className="[@media(max-height:540px)]:min-w-0">
             <p className="mt-2 text-lg font-semibold leading-snug text-ink shorter:mt-1 shorter:text-base max-sm:mt-3 max-sm:text-base [@media(max-height:540px)]:mt-0 [@media(max-height:540px)]:text-sm">{game.objective}</p>
             {game.starRule ? <StarRule rule={game.starRule} /> : null}
+            <SoundHint game={game} />
           </div>
         </div>
         <div className="hidden sm:block [@media(max-height:540px)]:hidden">{Cast ? <Cast mood="intro" locale={locale} /> : <CastPair game={game} />}</div>
@@ -704,6 +813,7 @@ export function IntroPanel({
             <ControlsList game={game} />
           </div>
         ) : null}
+        {challenges && challenges.goals.length > 0 && !picking && !adventure && !mission && !missionPending ? <ChallengeList challenges={challenges} /> : null}
         {adventure && !showHelp ? (
           <div className="mt-5 shorter:mt-3">
             <PickHeader title={copy.adventure} meta={recordText} />
@@ -749,6 +859,8 @@ export function IntroPanel({
                       current={current}
                       locked={locked}
                       done={done}
+                      goals={locked ? undefined : levelGoals?.[i]}
+                      goalDone={copy.goalDone}
                       footer={
                         locked ? null : (
                           <>
@@ -763,6 +875,7 @@ export function IntroPanel({
                 );
               })}
             </ol>
+            {milestone ? <MilestoneLine milestone={milestone} /> : null}
           </div>
         )}
         {resume && !adventure && <p className="mt-4 font-hand text-xl leading-snug text-ink-soft">{copy.saved}</p>}
@@ -1068,6 +1181,7 @@ export function ResultPanel({
     />
   );
   const text = result.copy?.text ?? (result.won ? game.copy?.winText : game.copy?.loseText) ?? "";
+  const showScore = result.won || result.score !== 0;
   return (
     <OverlayFrame label={result.won ? copy.winLabel(title) : copy.loseLabel(title)} className="max-w-2xl p-5 sm:p-7 wideshort:max-w-5xl wideshort:p-5">
       {isRecord && (
@@ -1121,37 +1235,40 @@ export function ResultPanel({
         <div className="wideshort:mt-4">
           {result.standings?.length ? <Standings rows={result.standings} label={copy.standings} /> : null}
           {result.facts?.length ? <Facts facts={result.facts} label={copy.facts} /> : null}
-          {result.goals?.length ? <Goals goals={result.goals} label={copy.goals} done={copy.goalDone} fresh={copy.goalNew} /> : null}
-          <dl className="mt-5 rounded-xl border-[3px] border-ink bg-cream-2 px-4 pt-1 max-sm:mt-3 max-sm:px-3 wideshort:mt-3">
-            {result.breakdown.map((row, i) => (
-              <motion.div
-                key={row.label}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3 + i * 0.12 }}
-                className={`flex items-baseline justify-between gap-4 py-2 max-sm:py-1.5 wideshort:py-1.5 ${i ? "border-t-2 border-dashed border-ink/20" : ""}`}
-              >
-                <dt className="copy min-w-0 text-ink-soft">{row.label}</dt>
-                <dd className={`shrink-0 text-right font-display text-xl leading-none tabular-nums ${row.value < 0 ? "text-tomato-deep" : "text-ink"}`}>
-                  {row.value < 0 ? "−" : "+"}
-                  {formatNumber(Math.abs(row.value), locale)}
+          {result.goals?.length ? <Goals goals={result.goals} label={result.goalsTitle ?? copy.goals} done={copy.goalDone} fresh={copy.goalNew} /> : null}
+          {showScore ? (
+            <dl className="mt-5 rounded-xl border-[3px] border-ink bg-cream-2 px-4 pt-1 max-sm:mt-3 max-sm:px-3 wideshort:mt-3">
+              {result.breakdown.map((row, i) => (
+                <motion.div
+                  key={row.label}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3 + i * 0.12 }}
+                  className={`flex items-baseline justify-between gap-4 py-2 max-sm:py-1.5 wideshort:py-1.5 ${i ? "border-t-2 border-dashed border-ink/20" : ""}`}
+                >
+                  <dt className="copy min-w-0 text-ink-soft">{row.label}</dt>
+                  <dd className={`shrink-0 text-right font-display text-xl leading-none tabular-nums ${row.value < 0 ? "text-tomato-deep" : "text-ink"}`}>
+                    {row.value < 0 ? "−" : "+"}
+                    {formatNumber(Math.abs(row.value), locale)}
+                  </dd>
+                </motion.div>
+              ))}
+              <div className="-mx-4 flex items-baseline justify-between gap-4 rounded-b-[9px] border-t-[3px] border-ink bg-cream px-4 py-2.5 max-sm:-mx-3 max-sm:px-3">
+                <dt className="font-display text-xl uppercase tracking-wide text-ink">{copy.total}</dt>
+                <dd className="shrink-0 font-display text-4xl leading-none tabular-nums text-ink max-sm:text-3xl">
+                  <CountUp value={result.score} delay={0.3 + result.breakdown.length * 0.12} />
                 </dd>
-              </motion.div>
-            ))}
-            <div className="-mx-4 flex items-baseline justify-between gap-4 rounded-b-[9px] border-t-[3px] border-ink bg-cream px-4 py-2.5 max-sm:-mx-3 max-sm:px-3">
-              <dt className="font-display text-xl uppercase tracking-wide text-ink">{copy.total}</dt>
-              <dd className="shrink-0 font-display text-4xl leading-none tabular-nums text-ink max-sm:text-3xl">
-                <CountUp value={result.score} delay={0.3 + result.breakdown.length * 0.12} />
-              </dd>
-            </div>
-          </dl>
+              </div>
+            </dl>
+          ) : null}
           {recordNote && <p className="copy-sm mt-2 text-ink-soft">{recordNote}</p>}
         </div>
         <div className="wideshort:mt-4 wideshort:[&>*:first-child]:mt-0">
           {mission ? <MissionLine view={mission} board={board ?? null} /> : null}
           {board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} /> : null}
+          {!narrow && !result.won ? actions : null}
           {!onNext && <NextProgram current={game.slug} />}
-          {narrow ? null : actions}
+          {narrow || !result.won ? null : actions}
         </div>
       </div>
       {narrow ? actions : null}
@@ -1208,15 +1325,18 @@ function Goals({ goals, label, done, fresh }: { goals: ResultGoal[]; label: stri
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7 + i * 0.08 }}
-            className={`relative flex min-w-0 items-center gap-1.5 rounded-lg border-2 px-2 py-1.5 ${goal.fresh ? "border-ink bg-sun" : goal.done ? "border-ink bg-mint" : "border-dashed border-ink/25"}`}
+            className={`relative flex min-w-0 gap-1.5 rounded-lg border-2 px-2 py-1.5 ${goal.marks ? "flex-col justify-center gap-1 max-sm:px-1.5" : "items-center"} ${goal.fresh ? "border-ink bg-sun" : goal.done ? "border-ink bg-mint" : "border-dashed border-ink/25"}`}
           >
-            <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-cream text-ink" : "border-ink/30"}`}>
-              {goal.done ? <CheckIcon className="size-3" /> : null}
-            </span>
+            {goal.marks ? null : (
+              <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-cream text-ink" : "border-ink/30"}`}>
+                {goal.done ? <CheckIcon className="size-3" /> : null}
+              </span>
+            )}
             <span className={`min-w-0 text-[11px] font-bold leading-tight sm:text-xs ${goal.done ? "text-ink" : "text-ink-soft"}`}>
               {goal.label}
               {goal.done ? <span className="sr-only">{` · ${done}`}</span> : null}
             </span>
+            {goal.marks ? <RosterMarks marks={goal.marks} label={goal.marksLabel} delay={0.8 + i * 0.08} /> : null}
             {goal.fresh ? (
               <span className="absolute -right-1.5 -top-2.5 rotate-6 rounded-md border-2 border-ink bg-bubblegum px-1 font-display text-[11px] uppercase leading-tight text-ink">{fresh}</span>
             ) : null}

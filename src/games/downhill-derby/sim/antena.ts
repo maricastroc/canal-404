@@ -87,6 +87,7 @@ export function buildAntena(): Course {
   section("manhole");
   b.line(500);
   const holeX = b.x;
+  signs.push({ x: holeX - 600, key: "manhole" });
   b.line(700);
   obstacles.push(obstacle(b.x, "pothole"));
   b.line(1200);

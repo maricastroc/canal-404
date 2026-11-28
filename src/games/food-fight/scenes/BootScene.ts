@@ -3,7 +3,7 @@ import { ArrowBigDown, Ban, Pointer, Star } from "lucide";
 import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
-import { RIVAL_KINDS, RIVAL_LOOKS } from "../config";
+import { RIVAL_KINDS, RIVAL_LOOKS, RIVAL_POSES } from "../config";
 
 const BASE = "/assets/food-fight/";
 
@@ -12,18 +12,17 @@ const ASSETS: [key: string, file: string, width: number, height: number][] = [
   ["cafeteria-top", "cafeteria-top.svg", 1920, 110],
   ["our-table", "our-table.svg", 680, 210],
   ["rival-table", "rival-table.svg", 380, 170],
-  ["deco-idle", "deco-idle.svg", 260, 330],
-  ["deco-throw", "deco-throw.svg", 260, 330],
-  ["deco-splat", "deco-splat.svg", 260, 330],
-  ["deco-cheer", "deco-cheer.svg", 260, 330],
-  ["mila-peek", "mila-peek.svg", 220, 240],
-  ["mila-shout", "mila-shout.svg", 220, 240],
-  ["mila-cheer", "mila-cheer.svg", 220, 240],
+  ["deco-idle", "deco-idle.svg", 260, 380],
+  ["deco-throw", "deco-throw.svg", 260, 380],
+  ["deco-splat", "deco-splat.svg", 260, 380],
+  ["deco-cheer", "deco-cheer.svg", 260, 380],
+  ["mila-peek", "mila-peek.svg", 220, 290],
+  ["mila-shout", "mila-shout.svg", 220, 290],
+  ["mila-cheer", "mila-cheer.svg", 220, 290],
   ...RIVAL_KINDS.flatMap((kind) =>
-    RIVAL_LOOKS.flatMap((look): [string, string, number, number][] => [
-      [`rival-${kind}-${look}-up`, `rival-${kind}-${look}-up.svg`, 200, 250],
-      [`rival-${kind}-${look}-windup`, `rival-${kind}-${look}-windup.svg`, 200, 250],
-    ]),
+    RIVAL_LOOKS.flatMap((look) =>
+      RIVAL_POSES.map((pose): [string, string, number, number] => [`rival-${kind}-${look}-${pose}`, `rival-${kind}-${look}-${pose}.svg`, 200, 250]),
+    ),
   ),
   ...[0, 1, 2, 3].flatMap((i): [string, string, number, number][] => [
     [`lady-walk-${i}`, `lady-walk-${i}.svg`, 220, 520],

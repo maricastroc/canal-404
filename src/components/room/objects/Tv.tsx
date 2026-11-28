@@ -7,6 +7,7 @@ import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { missionCta, missionHint, useMissionOnAir } from "../MissionOnAir";
 import { spotStyle, SPOTS, type Spot } from "../layout";
+import { keyboardFocus } from "../RoomObject";
 import { useBroadcast, useTimeline } from "../tapes/broadcast";
 import { useTapeProgram } from "../tapes/programs";
 import { isTape } from "./tapes";
@@ -152,7 +153,7 @@ export function TvScreen({ channel, badge, next = null, switching, osd, flash, r
           onPointerLeave={(e) => {
             if (e.pointerType === "mouse") onHint?.(null, spot);
           }}
-          onFocus={() => screenHint && onHint?.(screenHint, spot)}
+          onFocus={(e) => screenHint && keyboardFocus(e) && onHint?.(screenHint, spot)}
           onBlur={() => onHint?.(null, spot)}
           className={
             fullCta
@@ -287,7 +288,7 @@ export function Tv({ knobAngle, zoomed, onKnob, onZoom, screenRef, zoomButtonRef
           onHint?.(knobHint, spot);
         }}
         onPointerLeave={(e) => e.pointerType === "mouse" && onHint?.(null, spot)}
-        onFocus={() => onHint?.(knobHint, spot)}
+        onFocus={(e) => keyboardFocus(e) && onHint?.(knobHint, spot)}
         onBlur={() => onHint?.(null, spot)}
         className="absolute z-10 cursor-pointer rounded-full [--focus:var(--color-sun)] transition-transform duration-150 before:absolute before:-inset-1.5 before:content-[''] hover:scale-110 active:scale-95"
         style={knobStyle}
@@ -306,7 +307,7 @@ export function Tv({ knobAngle, zoomed, onKnob, onZoom, screenRef, zoomButtonRef
           onHint?.(zoomHint, spot);
         }}
         onPointerLeave={(e) => e.pointerType === "mouse" && onHint?.(null, spot)}
-        onFocus={() => onHint?.(zoomHint, spot)}
+        onFocus={(e) => keyboardFocus(e) && onHint?.(zoomHint, spot)}
         onBlur={() => onHint?.(null, spot)}
         className="absolute z-10 grid cursor-zoom-in place-items-center rounded-full border-[2.5px] border-ink bg-cream text-ink shadow-[0_2px_0_0_var(--color-ink)] [--focus:var(--color-sun)] transition-transform duration-150 before:absolute before:-inset-x-2.5 before:-bottom-2.5 before:-top-1 before:content-[''] hover:scale-110 active:scale-95"
         style={zoomStyle}

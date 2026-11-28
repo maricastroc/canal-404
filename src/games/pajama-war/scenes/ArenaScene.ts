@@ -3,11 +3,12 @@ import type { GameHostContext, GameResult } from "@/games/types";
 import type { Locale } from "@/i18n/locales";
 import { getGameRecord } from "@/lib/progress/store";
 import { ARENAS } from "../arenas";
-import { BODY, ESCALATE, FORT, H, HP, KID_INFO, KIDS, PILLOW, SCORE, W, type KidId } from "../config";
-import { COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
+import { freshFeats, settleChallenges, type MatchFeats } from "../challenges";
+import { BODY, ESCALATE, FORT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, SCORE, W, type KidId } from "../config";
+import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
-import { firstTallHit, FLOOR_Y, pointOnTrace, resolveBody, separateBodies, traceShot, type Box, type Point } from "../nav";
+import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBodies, traceShot, type Box, type Point, type SteerOut } from "../nav";
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { SPECIAL, SpecialSpawner } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
@@ -76,6 +77,7 @@ export class ArenaScene extends Phaser.Scene {
   private freezeUntil = 0;
   private heatStage = 0;
   private damageTaken = 0;
+  private feats: MatchFeats = freshFeats();
   private guide!: Phaser.GameObjects.Graphics;
   private aimMarks!: Record<AimMark, Phaser.GameObjects.Image>;
   private youTag: Phaser.GameObjects.Container | null = null;
@@ -98,6 +100,13 @@ export class ArenaScene extends Phaser.Scene {
   private offscreen: Offscreen[] = [];
   private ceilingY = 0;
   private tutorial: { moved: boolean; threw: boolean; step: "basics" | "aim" } | null = null;
+  private walk: Navigator | null = null;
+  private walkSeq = 0;
+  private walkOut: SteerOut = { x: 0, y: 0, arrived: false };
+  private walkDir = { x: 0, y: 0 };
+  private walkMark: Phaser.GameObjects.Container | null = null;
+  private walkRing: Phaser.GameObjects.Graphics | null = null;
+  private walkShown = false;
 
   constructor() {
     super("arena");
@@ -118,6 +127,7 @@ export class ArenaScene extends Phaser.Scene {
     this.freezeUntil = 0;
     this.heatStage = 0;
     this.damageTaken = 0;
+    this.feats = freshFeats();
     this.mouseAt = -99999;
     this.mouseDown = false;
     this.throwQueued = -99999;
@@ -143,6 +153,12 @@ export class ArenaScene extends Phaser.Scene {
     this.mechanicDelay = 700;
     this.vignette = null;
     this.tutorial = null;
+    this.walk = null;
+    this.walkSeq = 0;
+    this.walkDir = { x: 0, y: 0 };
+    this.walkMark = null;
+    this.walkRing = null;
+    this.walkShown = false;
   }
 
   get attract() {
@@ -186,6 +202,10 @@ export class ArenaScene extends Phaser.Scene {
       }
       this.fighters.push(f);
     });
+    if (this.player) {
+      this.walk = new Navigator(this.room.nav);
+      this.walkMark = this.drawWalkMark();
+    }
     this.guide = this.add.graphics().setDepth(1200);
     const mark = (key: string, depth: number) => this.add.image(0, 0, key).setDepth(depth).setVisible(false);
     this.aimMarks = {
@@ -222,6 +242,94 @@ export class ArenaScene extends Phaser.Scene {
       this.ctx.onReady();
     }
     if (!this.attract) this.countdown();
+  }
+
+  private drawWalkMark() {
+    const ring = this.add.graphics();
+    ring.lineStyle(8, 0x1d1830, 0.85);
+    ring.strokeEllipse(0, 0, 104, 38);
+    ring.lineStyle(5, 0xffc83d, 1);
+    ring.strokeEllipse(0, 0, 104, 38);
+    const dot = this.add.graphics();
+    dot.fillStyle(0x1d1830, 0.9);
+    dot.fillEllipse(0, 0, 40, 17);
+    dot.fillStyle(0xffc83d, 1);
+    dot.fillEllipse(0, -1, 30, 11);
+    this.walkRing = ring;
+    return this.add.container(0, 0, [ring, dot]).setDepth(31).setVisible(false);
+  }
+
+  private pulseWalkRing() {
+    const ring = this.walkRing;
+    if (!ring) return;
+    this.tweens.killTweensOf(ring);
+    if (this.ctx.reducedMotion) {
+      ring.setScale(1).setAlpha(1);
+      return;
+    }
+    ring.setScale(0.45).setAlpha(1);
+    this.tweens.add({ targets: ring, scale: 1.1, alpha: 0.1, duration: 700, ease: "Sine.easeOut", repeat: -1 });
+  }
+
+  private walkTo(sx: number, sy: number, t: number, fresh: boolean) {
+    const walk = this.walk;
+    const mark = this.walkMark;
+    if (!walk || !mark || this.frame.kind !== "tall") return;
+    const z = this.frame.zoom;
+    const b = ARENAS[this.levelIndex].bounds;
+    let x = Phaser.Math.Clamp(this.camAt.x + sx / z, b.x0, b.x1);
+    let y = Phaser.Math.Clamp(this.camAt.y + sy / z, b.y0, b.y1);
+    const nav = this.room.nav;
+    if (!nav.clearAt(x, y, 4)) {
+      const i = nav.nearest(x, y);
+      if (i < 0) return;
+      x = nav.centerX(i);
+      y = nav.centerY(i);
+    }
+    walk.setGoal(x, y, t, fresh ? 0 : 20);
+    if (!walk.goal) return;
+    const at = walk.goal;
+    mark.setPosition(at.x, at.y);
+    if (!fresh && this.walkShown) return;
+    this.tweens.killTweensOf(mark);
+    mark.setVisible(true).setAlpha(1).setScale(1);
+    this.walkShown = true;
+    this.pulseWalkRing();
+  }
+
+  private stopWalk() {
+    this.walk?.clear();
+    this.walkDir.x = 0;
+    this.walkDir.y = 0;
+    const mark = this.walkMark;
+    if (!mark || !this.walkShown) return;
+    this.walkShown = false;
+    this.tweens.killTweensOf(mark);
+    if (this.walkRing) this.tweens.killTweensOf(this.walkRing);
+    if (this.ctx.reducedMotion) mark.setVisible(false);
+    else this.tweens.add({ targets: mark, alpha: 0, scale: 0.6, duration: 160, onComplete: () => mark.setVisible(false) });
+  }
+
+  private steerWalk(p: Fighter, t: number, manual: boolean) {
+    const walk = this.walk;
+    if (!walk) return null;
+    const goal = this.hud?.touch.walk;
+    if (goal && goal.seq !== this.walkSeq) {
+      this.walkSeq = goal.seq;
+      if (!manual) this.walkTo(goal.x, goal.y, t, goal.fresh);
+    }
+    if (manual || !walk.goal) {
+      if (walk.goal || this.walkShown) this.stopWalk();
+      return null;
+    }
+    const mag = walk.steer(p, t, this.walkOut);
+    if (this.walkOut.arrived || !walk.goal) {
+      this.stopWalk();
+      return null;
+    }
+    this.walkDir.x = this.walkOut.x;
+    this.walkDir.y = this.walkOut.y;
+    return { x: this.walkOut.x * mag, y: this.walkOut.y * mag };
   }
 
   private onResume() {
@@ -311,8 +419,17 @@ export class ArenaScene extends Phaser.Scene {
     sx = Phaser.Math.Clamp(sx, anchor.x - (fd.right - margin), anchor.x - (fd.left + margin));
     sx = fd.vw >= W ? (W - fd.vw) / 2 : Phaser.Math.Clamp(sx, 0, W - fd.vw);
     const minTop = f.kind === "tall" ? Math.max(-WALL_EXT, this.ceilingY) : 0;
-    const maxBottom = f.kind === "tall" ? LIP + f.deck / z : H;
-    const fh = fd.bottom - fd.top;
+    let maxBottom = f.kind === "tall" ? LIP + f.deck / z : H;
+    let bottom = fd.bottom;
+    if (p && f.kind === "band" && this.hud) {
+      const at = (anchor.x - sx) * z;
+      for (const zone of this.hud.thumbZones()) {
+        if (at < zone.x0 || at > zone.x1) continue;
+        bottom = Math.min(bottom, zone.top / z);
+        maxBottom = Math.max(maxBottom, H + (f.height - zone.top) / z);
+      }
+    }
+    const fh = bottom - fd.top;
     const fixed = this.fixedHeight(f);
     let sy: number;
     if (fixed) sy = f.top;
@@ -321,7 +438,7 @@ export class ArenaScene extends Phaser.Scene {
       const feet = anchor.y + 36;
       const wantY = focus ? (head + feet) / 2 + ((focus.y - anchor.y) * 0.5) : (head + feet) / 2;
       sy = wantY - (fd.top + fh / 2);
-      sy = Phaser.Math.Clamp(sy, feet - fd.bottom, Math.max(feet - fd.bottom, head - fd.top));
+      sy = Phaser.Math.Clamp(sy, feet - bottom, Math.max(feet - bottom, head - fd.top));
       sy = Phaser.Math.Clamp(sy, minTop, Math.max(minTop, maxBottom - fd.vh));
     }
     const k = snap || this.ctx.reducedMotion ? 1 : 1 - Math.exp(-dt * 4.5);
@@ -698,7 +815,11 @@ export class ArenaScene extends Phaser.Scene {
     return { angle, target: null, x: p.x + Math.cos(angle) * reach, y: p.y + Math.sin(angle) * reach * 0.86, free: true };
   }
 
-  private computeAim(p: Fighter): Aim {
+  private holdingThrow() {
+    return this.keys.space.isDown || this.mouseDown || Boolean(this.hud?.touch.throwing);
+  }
+
+  private computeAim(p: Fighter, lead = true): Aim {
     const touchAim = this.hud?.touch.aim;
     if (touchAim !== null && touchAim !== undefined) return this.manualAim(p, touchAim);
     if (this.aimMode === "mouse") {
@@ -719,7 +840,7 @@ export class ArenaScene extends Phaser.Scene {
         }
       }
       if (best) {
-        const q = this.led(p, best);
+        const q = lead ? this.led(p, best) : best;
         return { angle: this.angleTo(p, q.x, q.y), target: best, x: best.x, y: best.y, free: false };
       }
       return { angle: raw, target: null, x: gx, y: gy, free: true };
@@ -729,19 +850,19 @@ export class ArenaScene extends Phaser.Scene {
     const keep = this.lock && this.lock.alive && Math.hypot(this.lock.x - p.x, this.lock.y - p.y) < PILLOW.range * 1.05 ? this.lock : null;
     if (keep && target && keep !== target && (found.scores.get(keep) ?? Infinity) < found.score * 1.3) target = keep;
     if (target) {
-      const q = this.led(p, target);
+      const q = lead ? this.led(p, target) : target;
       return { angle: this.angleTo(p, q.x, q.y), target, x: target.x, y: target.y, free: false };
     }
     const k = this.keys;
     const tx = this.hud?.touch;
-    const mx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) + (tx?.x ?? 0);
-    const my = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) + (tx?.y ?? 0);
+    const mx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) + (tx?.x ?? 0) + this.walkDir.x;
+    const my = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) + (tx?.y ?? 0) + this.walkDir.y;
     const angle = mx || my ? Math.atan2(my, mx) : p.facing > 0 ? 0 : Math.PI;
     return { angle, target: null, x: p.x + Math.cos(angle) * 400, y: p.y + Math.sin(angle) * 400 * 0.86, free: true };
   }
 
-  private aimAngle(p: Fighter) {
-    return this.computeAim(p).angle;
+  private aimAngle(p: Fighter, lead = true) {
+    return this.computeAim(p, lead).angle;
   }
 
   private assistTarget(p: Fighter) {
@@ -750,8 +871,8 @@ export class ArenaScene extends Phaser.Scene {
     const scores = new Map<Fighter, number>();
     const k = this.keys;
     const tx = this.hud?.touch;
-    let fx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) + (tx?.x ?? 0);
-    let fy = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) + (tx?.y ?? 0);
+    let fx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) + (tx?.x ?? 0) + this.walkDir.x;
+    let fy = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) + (tx?.y ?? 0) + this.walkDir.y;
     if (!fx && !fy) {
       fx = p.facing;
       fy = 0;
@@ -806,6 +927,7 @@ export class ArenaScene extends Phaser.Scene {
       const p = this.player;
       this.hud.setCooldown(p.canThrow(t) ? 1 : Phaser.Math.Clamp(1 - (p.readyAt - t) / p.stats.cooldown, 0, 0.99), p.special);
     }
+    if (this.walkShown && (this.mode !== "play" || !this.player?.alive)) this.stopWalk();
     this.trackOffscreen(t);
     if (this.drop && this.spawner?.spot) this.drop.update(t, this.matchTime - this.spawner.spawnedAt);
     this.sweat(t);
@@ -855,14 +977,19 @@ export class ArenaScene extends Phaser.Scene {
               mx = touch.x;
               my = touch.y;
             }
-            if (this.tutorial && touch) this.learn(touch.active && Math.hypot(touch.x, touch.y) > 0.3, false);
+            const walking = this.steerWalk(f, t, mx !== 0 || my !== 0 || Boolean(touch?.active));
+            if (walking) {
+              mx = walking.x;
+              my = walking.y;
+            }
+            if (this.tutorial && touch) this.learn((touch.active && Math.hypot(touch.x, touch.y) > 0.3) || walking !== null, false);
             const shotWindow = touch?.shot != null ? 320 : 180;
             const tapped = this.time.now - (touch?.tapAt ?? -99999) < shotWindow;
             const queued = this.time.now - this.throwQueued < 180 || tapped;
             const wants = k.space.isDown || this.mouseDown || Boolean(touch?.throwing) || queued;
             if (wants && f.canThrow(t)) {
               const manual = touch && tapped && touch.shot !== null ? this.manualAim(f, touch.shot).angle : null;
-              f.requestThrow(t, manual ?? this.aimAngle(f), PILLOW.windup + (f.special ? SPECIAL.windup : 0));
+              f.requestThrow(t, manual ?? this.aimAngle(f, queued), PILLOW.windup + (f.special ? SPECIAL.windup : 0));
               if (this.tutorial) this.learn(false, true, manual !== null);
               this.throwQueued = -99999;
               if (touch) {
@@ -911,7 +1038,7 @@ export class ArenaScene extends Phaser.Scene {
       this.aimNow = null;
       return;
     }
-    const aim = this.computeAim(p);
+    const aim = this.computeAim(p, !this.holdingThrow());
     this.aimNow = aim;
     this.lock = aim.target;
     const ready = p.canThrow(t);
@@ -1038,6 +1165,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const f = ev.by as Fighter;
+    if (f.isPlayer) this.feats.grabs += 1;
     this.drop?.grab(f.x, f.top + 40);
     this.drop = null;
     this.sfx("powerup", f.isPlayer ? 0.9 : 0.55);
@@ -1111,6 +1239,7 @@ export class ArenaScene extends Phaser.Scene {
         this.room.impact(p.x, p.y, 0.4, (n, v) => this.sfx(n, v, 120));
         if (p.special && !this.attract) this.wave(p.x, p.y, p.owner, null);
         this.missed(p);
+        this.landed(p);
         continue;
       }
       let hit = false;
@@ -1165,6 +1294,7 @@ export class ArenaScene extends Phaser.Scene {
           this.room.impact(bx, by, 0.7, (n, v) => this.sfx(n, v, 120));
           p.stop(bx, by, p.z);
           this.missed(p);
+          this.landed(p);
           continue;
         }
       }
@@ -1175,10 +1305,12 @@ export class ArenaScene extends Phaser.Scene {
         if (p.special && !this.attract) this.wave(p.x, arena.bounds.y0, p.owner, null);
         p.stop(p.x, p.y, p.z);
         this.missed(p);
+        this.landed(p);
         continue;
       }
       if (p.x < 20 || p.x > W - 20 || p.y > H + 30) {
         this.missed(p);
+        this.landed(p);
         p.kill();
       }
     }
@@ -1208,12 +1340,12 @@ export class ArenaScene extends Phaser.Scene {
     const view = this.room.forts.find((f) => f.box === box)?.view;
     const dir = Math.sign(p.vx) || 1;
     const sfx = (n: PajamaSfx, v?: number) => this.sfx(n, (v ?? 1) * (p.owner.isPlayer ? 1 : 0.7), 60);
-    if (fort.hp <= 0) this.caveIn(box, dir);
+    if (fort.hp <= 0) this.caveIn(box, dir, p.owner);
     else if (fortStage(fort) !== before) view?.sag(dir, sfx);
     else view?.hit(dir, sfx);
   }
 
-  private caveIn(box: Box, dir = 1) {
+  private caveIn(box: Box, dir: number, by: Fighter) {
     box.tall = false;
     const cx = (box.x0 + box.x1) / 2;
     const cy = box.y1;
@@ -1221,15 +1353,23 @@ export class ArenaScene extends Phaser.Scene {
     this.word(this.text.caveIn, cx, cy - 170, "#ffc83d", 44);
     this.room.impact(cx, cy, 0.9, (n, v) => this.sfx(n, v, 120));
     let playerTripped = false;
+    const tripped: Fighter[] = [];
     for (const f of this.fighters) {
       if (!f.alive) continue;
       const dx = Math.max(box.x0 - f.x, 0, f.x - box.x1) / FORT.reachX;
       const dy = Math.max(box.y0 - f.y, 0, f.y - box.y1) / FORT.reachY;
       if (dx * dx + dy * dy > 1) continue;
       if (!f.trip(this.t, FORT.trip)) continue;
+      tripped.push(f);
       this.word(this.text.tripped, f.x, f.top - 20, f.isPlayer ? "#fbf5e6" : KID_INFO[f.kid].css, 32);
       this.sfx("trip", f.isPlayer ? 0.9 : 0.5);
       if (f.isPlayer) playerTripped = true;
+    }
+    if (by.isPlayer && this.mode === "play" && tripped.some((f) => !f.isPlayer)) this.feats.caveIns += 1;
+    if (tripped.length && this.mode === "play") {
+      const near = (f: Fighter) => Math.hypot(f.x - cx, f.y - cy);
+      const laugher = this.fighters.filter((f) => f.alive && !f.isPlayer && !tripped.includes(f) && near(f) < GLOAT.reach).sort((a, b) => near(a) - near(b))[0];
+      laugher?.gloat(this.t, GLOAT.laugh);
     }
     if (playerTripped && !this.ctx.reducedMotion) this.cameras.main.shake(110, 0.0035);
     this.ctx.onEvent({ type: "announce", message: playerTripped ? this.text.youTripped : this.text.fortDown, transient: !playerTripped });
@@ -1240,6 +1380,10 @@ export class ArenaScene extends Phaser.Scene {
     if (p.hitSomeone || this.mode !== "play") return;
     const now = this.time.now;
     const pl = this.player;
+    if (p.nearPlayer && pl?.alive) {
+      this.feats.dodges += 1;
+      this.feats.bestDodges = Math.max(this.feats.bestDodges, this.feats.dodges);
+    }
     if (p.nearPlayer && pl && pl.alive && now - this.lastUfa > 1400) {
       this.lastUfa = now;
       this.word(this.text.phew, pl.x + 40, pl.top - 30, "#9df0dc", 34);
@@ -1248,9 +1392,13 @@ export class ArenaScene extends Phaser.Scene {
       const foe = p.nearFoe;
       if (now - this.lastTaunt > 5000 && Math.random() < 0.4) {
         this.lastTaunt = now;
-        this.word(Phaser.Utils.Array.GetRandom(this.text.taunts) as string, foe.x, foe.top - 30, foe.isPlayer ? "#fbf5e6" : KID_INFO[foe.kid].css, 32);
+        this.word(Phaser.Utils.Array.GetRandom(this.text.taunts[foe.kid]) as string, foe.x, foe.top - 30, foe.isPlayer ? "#fbf5e6" : KID_INFO[foe.kid].css, 32);
       } else this.word(this.text.close, foe.x, foe.top - 30, "#fbf5e6", 32);
     }
+  }
+
+  private landed(p: Pillow) {
+    if (p.owner.isPlayer && !p.hitSomeone) this.feats.streak = 0;
   }
 
   private telegraph(f: Fighter, t: number) {
@@ -1268,10 +1416,15 @@ export class ArenaScene extends Phaser.Scene {
     const owner = p.owner;
     owner.hits += 1;
     if (owner.isPlayer) this.engagedAt = this.t;
+    if (owner.isPlayer && this.mode === "play") this.countHit(p, f);
     p.hitSomeone = true;
     if (f.isPlayer) this.playerSafeUntil = Math.max(this.playerSafeUntil, this.t + 1000);
     const playerInvolved = f.isPlayer || owner.isPlayer;
-    if (f.isPlayer) this.damageTaken += 1;
+    const ending = !this.attract && this.mode === "play" && !f.alive && (f.isPlayer || this.fighters.every((o) => o === f || o.isPlayer || !o.alive));
+    if (f.isPlayer) {
+      this.damageTaken += 1;
+      this.feats.dodges = 0;
+    }
     const y = f.y - 120;
     this.impact(p.img.x, p.img.y, f.y + 4, !f.alive);
     this.heartPop(f);
@@ -1280,24 +1433,31 @@ export class ArenaScene extends Phaser.Scene {
       this.hurtFlash.setAlpha(0.45);
       this.tweens.add({ targets: this.hurtFlash, alpha: 0, duration: 420, ease: "Quad.easeOut" });
     }
-    this.feathers(f.x, y, f.alive ? 7 : 16, f.alive ? 80 : 140);
+    this.feathers(f.x, y, f.alive ? 7 : ending ? 26 : 16, f.alive ? 80 : ending ? 190 : 140);
     this.word(Phaser.Utils.Array.GetRandom(this.text.hitWords) as string, f.x + Phaser.Math.Between(-20, 20), f.top - 20, "#ffc83d", f.alive ? 46 : 56);
     this.sfx("hit", playerInvolved ? 0.95 : 0.55);
     if (f.isPlayer && this.time.now - this.lastOuch > 300) {
       this.lastOuch = this.time.now;
       this.sfx("ouch", 0.8);
     }
-    if (playerInvolved && !this.ctx.reducedMotion) {
-      this.freezeUntil = this.time.now + (f.alive ? 45 : 90);
-      if (f.isPlayer || !f.alive) this.cameras.main.shake(f.alive ? 90 : 120, f.alive ? 0.0035 : 0.004);
+    if ((playerInvolved || ending) && !this.ctx.reducedMotion) {
+      this.freezeUntil = this.time.now + (f.alive ? 45 : ending ? 260 : 90);
+      if (ending) this.cameras.main.shake(220, 0.006);
+      else if (f.isPlayer || !f.alive) this.cameras.main.shake(f.alive ? 90 : 120, f.alive ? 0.0035 : 0.004);
     }
     this.room.impact(f.x, f.y, 0.7, (n, v) => this.sfx(n, v, 120));
     p.stop(p.x, p.y, p.z, true);
     if (p.special) {
       this.word(this.text.thump, f.x, f.top - 80, "#ffc83d", 64);
       this.wave(f.x, f.y, owner, f);
+      if (f.alive && !this.attract) {
+        f.daze(this.t, SPECIAL.daze);
+        this.dropPillow(f);
+        this.dazeStars(f, SPECIAL.daze);
+      }
     }
     if (!this.attract && owner.alive) this.hud?.cheerFace(owner.kid);
+    if (!this.attract && this.mode === "play" && !owner.isPlayer && owner.alive && owner !== f && Math.random() < GLOAT.chance[owner.kid] + (f.alive ? 0 : 0.35)) owner.gloat(this.t, GLOAT.ms);
     if (this.attract) {
       if (f.hp < 4) f.hp = HP;
       return;
@@ -1306,6 +1466,16 @@ export class ArenaScene extends Phaser.Scene {
     if (f.isPlayer && f.alive) this.ctx.onEvent({ type: "announce", message: this.text.hit(this.text.hearts(f.hp)) });
     if (owner.isPlayer) this.ctx.onEvent({ type: "score", score: owner.hits * SCORE.hit + owner.kos * SCORE.ko });
     if (!f.alive) this.onKo(f, owner);
+  }
+
+  private countHit(p: Pillow, f: Fighter) {
+    const m = this.feats;
+    m.streak += 1;
+    m.bestStreak = Math.max(m.bestStreak, m.streak);
+    if (p.bounces > 0) m.banks += 1;
+    if (f.alive) return;
+    if (p.bounces > 0) m.bankKos += 1;
+    if (p.special) m.giantKos += 1;
   }
 
   private onKo(f: Fighter, by: Fighter) {
@@ -1319,6 +1489,36 @@ export class ArenaScene extends Phaser.Scene {
     const name = KID_INFO[f.kid].name;
     this.ctx.onEvent({ type: "announce", message: f.isPlayer ? this.text.youOut : this.text.kidOut(name) });
     this.checkEnd();
+  }
+
+  private dropPillow(f: Fighter) {
+    const hand = f.hand();
+    const img = this.add.image(hand.x, hand.y - 20, "pillow").setScale(0.62 / 1.25).setTint(KID_INFO[f.kid].tint).setDepth(f.y + 1);
+    const x = hand.x - f.facing * 70;
+    const y = f.y - 8;
+    if (this.ctx.reducedMotion) {
+      img.setPosition(x, y).setAngle(f.facing * 80);
+      this.tweens.add({ targets: img, alpha: 0, delay: 500, duration: 300, onComplete: () => img.destroy() });
+      return;
+    }
+    this.tweens.add({ targets: img, x, y, angle: -f.facing * 220, duration: 380, ease: "Quad.easeIn", onComplete: () => {
+      img.setDepth(y + 1).setTint(0xb8aec8);
+      this.tweens.add({ targets: img, scaleY: img.scaleY * 0.7, duration: 120, yoyo: true });
+      this.tweens.add({ targets: img, alpha: 0, delay: 450, duration: 300, onComplete: () => img.destroy() });
+    } });
+  }
+
+  private dazeStars(f: Fighter, ms: number) {
+    if (this.ctx.reducedMotion) return;
+    const stars = [0, 1].map(() => this.add.image(f.x, f.top, "star").setScale(0.5).setDepth(1440));
+    const state = { a: 0 };
+    this.tweens.add({
+      targets: state,
+      a: Math.PI * 4,
+      duration: ms,
+      onUpdate: () => stars.forEach((s, i) => s.setPosition(f.x + Math.cos(state.a + i * Math.PI) * 42, f.top + 4 + Math.sin(state.a + i * Math.PI) * 11)),
+      onComplete: () => stars.forEach((s) => s.destroy()),
+    });
   }
 
   private orbitStars(f: Fighter) {
@@ -1338,9 +1538,22 @@ export class ArenaScene extends Phaser.Scene {
     if (this.heatStage === 0 && this.matchTime >= ESCALATE.heat) {
       this.heatStage = 1;
       for (const f of this.fighters) f.regenScale = 1.7;
-      this.hud?.flash(this.text.heat, "#ff8a3d", 1500, { sub: this.text.heatSub, at: "event" });
-      this.sfx("alarm", 0.8);
-      this.ctx.onEvent({ type: "announce", message: this.text.heatSay });
+      const line = this.text.adult[this.levelIndex] ?? this.text.adult[0];
+      this.hud?.voice(line, ARENAS[this.levelIndex].call, 1500);
+      this.sfx("call", 0.9);
+      this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
+      this.time.delayedCall(450, () => {
+        if (this.mode !== "play") return;
+        let laughed = false;
+        for (const f of this.fighters) if (!f.isPlayer && f.alive && f.gloat(this.t, GLOAT.laugh)) laughed = true;
+        if (laughed) this.sfx("giggle", 0.7);
+      });
+      this.time.delayedCall(1100, () => {
+        if (this.mode !== "play") return;
+        this.hud?.flash(this.text.heat, "#ff8a3d", 1500, { sub: this.text.heatSub, at: "event" });
+        this.sfx("alarm", 0.8);
+        this.ctx.onEvent({ type: "announce", message: this.text.heatSay });
+      });
     } else if (this.heatStage === 1 && this.matchTime >= ESCALATE.final) {
       this.heatStage = 2;
       for (const f of this.fighters) f.regenScale = 0;
@@ -1413,12 +1626,14 @@ export class ArenaScene extends Phaser.Scene {
       stats.wins[p.kid] += 1;
       if (!stats.bestTime || this.matchTime < stats.bestTime) stats.bestTime = Math.round(this.matchTime);
     }
+    const arena = ARENAS[this.levelIndex];
+    this.feats.fortsLeft = this.room.forts.filter((f) => (f.box.fort?.hp ?? 0) > 0).length;
+    const challenges = settleChallenges(stats, arena.id, arena.feats, p.kid, won, this.feats);
     saveStats(stats);
     const achievements: string[] = [];
     if (won) achievements.push("pajama-first");
     if (won && this.damageTaken === 0) achievements.push("pajama-flawless");
     if (won && KIDS.every((k) => stats.wins[k] > 0)) achievements.push("pajama-trio");
-    const arena = ARENAS[this.levelIndex];
     const record = getGameRecord("pajama-war");
     const copy = resultCopy({
       arena: this.levelIndex,
@@ -1451,6 +1666,7 @@ export class ArenaScene extends Phaser.Scene {
       ...(won && stars < 3 ? { starHint: this.text.starHint(stars) } : {}),
       alt: this.text.alt,
       featured: p.kid,
+      ...challengeGoals(challenges, this.locale),
     };
     this.ctx.onEvent({ type: "score", score });
     this.pending = result;

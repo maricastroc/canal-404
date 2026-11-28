@@ -1,6 +1,8 @@
+import type { ResultGoal, ResultMark } from "@/games/types";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
-import { KID_INFO, type KidId } from "./config";
+import { NEED, type Challenge, type FeatId } from "./challenges";
+import { KID_INFO, KIDS, type KidId } from "./config";
 
 export type ResultContext = {
   arena: number;
@@ -39,10 +41,10 @@ export const COPY = localized({
     },
     arena: {
       hitWords: ["POF!", "PAF!", "FLOF!", "TUF!"],
-      taunts: ["ERROU!", "NEM PERTO!", "HA!"],
+      taunts: { lia: ["PEGA EU!", "TÔ AQUI!"], nico: ["NEM PERTO!", "ERROU!"], bia: ["HA!", "ERROU FEIO!"] } as Record<KidId, string[]>,
       hints: {
         ricochet: { title: "RICOCHETE!", body: "Jogue nos móveis com mola." },
-        special: { title: "TRAVESSEIRO ESPECIAL!", body: "Pegue antes dos outros!" },
+        special: { title: "TRAVESSEIRO ESPECIAL!", body: "Pegue antes dos outros!\nQuem leva fica tonto." },
         fort: { title: "CABANINHAS!", body: "Elas seguram travesseiradas,\nmas desabam depois de muitos acertos!" },
       },
       controlsTouch: "Arraste o polegar na esquerda para andar. Toque na direita para jogar.",
@@ -80,6 +82,8 @@ export const COPY = localized({
       knockout: "NOCAUTE!",
       youOut: "Você foi nocauteado!",
       kidOut: (name: string) => `${name} está fora!`,
+      adult: ["Crianças, menos bagunça!", "Cuidado com o sofá!", "Pra dentro, já!", "Que barulho é esse aí em cima?"],
+      adultSay: (line: string) => `Uma voz de adulto: “${line}”`,
       heat: "ESQUENTOU!",
       heatSub: "A energia volta mais devagar.",
       heatSay: "A guerra esquentou! A energia volta mais devagar.",
@@ -104,6 +108,8 @@ export const COPY = localized({
       start: "COMEÇAR",
       intro: "Escolha seu personagem: Lia, a veloz. Nico, o atirador. Bia, a resistente. Use as setas e aperte Enter.",
       picked: (name: string, role: string) => `${name}, ${role.toLowerCase()}.`,
+      wonHere: "VENCEU AQUI",
+      wonHereSay: "Já venceu nesta arena.",
     },
     hud: {
       you: "VOCÊ",
@@ -111,6 +117,7 @@ export const COPY = localized({
       throw: "JOGAR",
       move: "ANDAR",
       moveHelp: "ARRASTE PARA ANDAR",
+      walkHelp: "TOQUE NO CHÃO PARA ANDAR",
       throwHelp: "TOQUE PARA JOGAR",
       aimHelp: "ARRASTE PARA MIRAR",
     },
@@ -118,6 +125,20 @@ export const COPY = localized({
       onAir: "NO AR",
       cartoon: "FOGUETE 404",
       forecast: "PREVISÃO",
+    },
+    challenges: {
+      title: "Desafios da arena",
+      feats: {
+        dodges: `${NEED.dodges} desvios seguidos`,
+        streak: `${NEED.streak} acertos seguidos`,
+        bank: `Acertar ${NEED.banks} ricochetes`,
+        bankKo: "Nocaute de ricochete",
+        grabs: `Pegar ${NEED.grabs} travesseirões`,
+        giantKo: "Nocaute com o travesseirão",
+        caveIn: "Derrubar cabaninha em alguém",
+        standing: `Vencer com ${NEED.forts} cabaninhas de pé`,
+      } satisfies Record<FeatId, string>,
+      trio: "Vencer com os três",
     },
   },
   en: {
@@ -146,10 +167,10 @@ export const COPY = localized({
     },
     arena: {
       hitWords: ["POW!", "WHAP!", "FLUMP!", "WHUMP!"],
-      taunts: ["MISSED!", "NOT EVEN CLOSE!", "HA!"],
+      taunts: { lia: ["CATCH ME!", "OVER HERE!"], nico: ["NOT EVEN CLOSE!", "MISSED!"], bia: ["HA!", "WAY OFF!"] } as Record<KidId, string[]>,
       hints: {
         ricochet: { title: "BOUNCE!", body: "Throw at the furniture with springs." },
-        special: { title: "SPECIAL PILLOW!", body: "Grab it before the others!" },
+        special: { title: "SPECIAL PILLOW!", body: "Grab it before the others!\nWhoever gets hit gets dizzy." },
         fort: { title: "BLANKET FORTS!", body: "They stop pillows,\nbut they cave in after too many hits!" },
       },
       controlsTouch: "Drag your left thumb to move. Tap on the right to throw.",
@@ -187,6 +208,8 @@ export const COPY = localized({
       knockout: "KNOCKOUT!",
       youOut: "You got knocked out!",
       kidOut: (name: string) => `${name} is out!`,
+      adult: ["Kids, less mess!", "Careful with the sofa!", "Inside, now!", "What's all that noise up there?"],
+      adultSay: (line: string) => `An adult calls out: “${line}”`,
       heat: "HEATING UP!",
       heatSub: "Energy comes back slower.",
       heatSay: "The war is heating up! Energy comes back slower.",
@@ -211,6 +234,8 @@ export const COPY = localized({
       start: "START",
       intro: "Pick your character: Lia, the fast one. Nico, the thrower. Bia, the tough one. Use the arrows and press Enter.",
       picked: (name: string, role: string) => `${name}, ${role.toLowerCase()}.`,
+      wonHere: "WON HERE",
+      wonHereSay: "Already won in this arena.",
     },
     hud: {
       you: "YOU",
@@ -218,6 +243,7 @@ export const COPY = localized({
       throw: "THROW",
       move: "MOVE",
       moveHelp: "DRAG TO MOVE",
+      walkHelp: "TAP THE FLOOR TO MOVE",
       throwHelp: "TAP TO THROW",
       aimHelp: "DRAG TO AIM",
     },
@@ -225,6 +251,20 @@ export const COPY = localized({
       onAir: "ON AIR",
       cartoon: "ROCKET 404",
       forecast: "FORECAST",
+    },
+    challenges: {
+      title: "Arena challenges",
+      feats: {
+        dodges: `${NEED.dodges} dodges in a row`,
+        streak: `${NEED.streak} hits in a row`,
+        bank: `Land ${NEED.banks} bounce shots`,
+        bankKo: "Bounce-shot knockout",
+        grabs: `Grab ${NEED.grabs} giant pillows`,
+        giantKo: "Giant-pillow knockout",
+        caveIn: "Cave a fort in on someone",
+        standing: `Win with ${NEED.forts} forts standing`,
+      } satisfies Record<FeatId, string>,
+      trio: "Win with all three",
     },
   },
 });
@@ -253,4 +293,22 @@ export function resultCopy(c: ResultContext, locale: Locale) {
     return { title: t.almost, text: t.second(name, t.losePlace[c.arena] ?? t.loseFallback) };
   }
   return { title: t.out, text: t.firstOut(c.kid) };
+}
+
+function kidMark(kid: KidId, c: Challenge): ResultMark {
+  const won = c.kids.includes(kid);
+  return { label: KID_INFO[kid].name, avatar: `/assets/pajama-war/face-${kid}-${won ? "happy" : "normal"}.svg`, color: KID_INFO[kid].css, done: won, fresh: c.newKid === kid };
+}
+
+export function challengeGoals(list: Challenge[], locale: Locale): { goalsTitle: string; goals: ResultGoal[] } {
+  const t = COPY[locale].challenges;
+  return {
+    goalsTitle: t.title,
+    goals: list.map((c) => ({
+      label: c.feat ? t.feats[c.feat] : t.trio,
+      done: c.done,
+      fresh: c.fresh,
+      ...(c.feat ? {} : { marks: KIDS.map((kid) => kidMark(kid, c)) }),
+    })),
+  };
 }
