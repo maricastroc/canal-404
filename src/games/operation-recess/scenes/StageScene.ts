@@ -23,7 +23,7 @@ import { BookTower } from "./bookTower";
 import { Locker, makeGadgetTextures, Pad, Rope, Searchlight, Watcher, WobblyShelf, type HeroState } from "./gadgets";
 import { RecessHud } from "./hud";
 import { EdgeMarkers, type Mark } from "./markers";
-import { Hero } from "./player";
+import { Hero, type JumpPress } from "./player";
 import { Scenery } from "./scenery";
 import { buildWorld, cx, cy, type World } from "./world";
 
@@ -49,6 +49,9 @@ const SAY_GAP = 700;
 const SAFE_MARGIN = 200;
 const TITLE_HOLD_MS = 1300;
 const WORDS = { max: 2, reach: 240 };
+const LAUNCH_AT_MS = 1000;
+const INPUT_EVENTS = ["keydown", "pointerdown", "keyup", "pointerup", "pointercancel"] as const;
+const DOWN_EVENTS = new Set<string>(["keydown", "pointerdown"]);
 const STOMP = { half: 62, above: 50, below: 45, fall: 150, bounce: 900 };
 const BIG_RETURN_REACH = 170;
 const RESPAWN_HOLD_MS = 450;
@@ -111,6 +114,10 @@ export class StageScene extends Phaser.Scene {
   private hintsAt = 0;
   private shown = new Set<Lesson>();
   private called = false;
+  private upAt = -1e9;
+  private downAt = -1e9;
+  private heldBefore = false;
+  private press: JumpPress | null = null;
   private blamed = new Map<Blame, number>();
   private chips: Chip[] = [];
   private words: Phaser.GameObjects.Text[] = [];
@@ -342,9 +349,19 @@ export class StageScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.PAUSE, this.onPause, this);
     this.music = new RecessMusic();
     watchFrame(this, (frame) => this.applyFrame(frame));
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.music.destroy());
+    const stamp = (e: Event) => {
+      if (DOWN_EVENTS.has(e.type)) this.downAt = e.timeStamp;
+      else this.upAt = e.timeStamp;
+    };
+    for (const type of INPUT_EVENTS) window.addEventListener(type, stamp, true);
+    const unlisten = () => INPUT_EVENTS.forEach((type) => window.removeEventListener(type, stamp, true));
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      this.music.destroy();
+      unlisten();
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.music.destroy();
+      unlisten();
       this.events.off(Phaser.Scenes.Events.RESUME, this.onResume, this);
       this.events.off(Phaser.Scenes.Events.PAUSE, this.onPause, this);
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncVisual, this);
@@ -1063,6 +1080,13 @@ export class StageScene extends Phaser.Scene {
     this.time.delayedCall(700, () => this.music.finale("recess"));
     this.hud.flash(this.copy.banner.recess, "#93cf4c", 2800, this.copy.banner.recessSub);
     this.announce(this.copy.say.recess);
+    const boss = this.boss;
+    if (boss)
+      this.time.delayedCall(LAUNCH_AT_MS, () => {
+        boss.launch(Math.sign(boss.x - this.hero.x) || 1);
+        this.scenery.papers(boss.x, FLOOR_Y - 260, 6);
+        if (!reduced) this.cameras.main.shake(180, 0.006);
+      });
     const left = this.arena.left;
     const view = this.cameras.main.worldView;
     const spread = this.compact ? this.cheerSpots(view) : null;
@@ -1300,6 +1324,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    this.trackJump(time, delta);
     if (this.mode === "attract") return;
     if (time < this.hitStopUntil) {
       if (!this.physics.world.isPaused) this.physics.world.pause();
@@ -1314,6 +1339,16 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
+  private trackJump(time: number, delta: number) {
+    const held = this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump;
+    const frameMs = Math.min(delta, FRAME_MAX_MS);
+    const at = (stamp: number) => (stamp <= time && time - stamp <= frameMs ? stamp : time);
+    if (held && !this.heldBefore) this.press = { now: time, frameMs, downAt: at(this.downAt), upAt: null };
+    else if (this.press) this.press = { ...this.press, now: time, frameMs };
+    if (!held && this.heldBefore && this.press) this.press.upAt = at(this.upAt);
+    this.heldBefore = held;
+  }
+
   private step(dt: number) {
     this.lastDt = dt;
     this.t += dt * 1000;
@@ -1325,6 +1360,7 @@ export class StageScene extends Phaser.Scene {
           left: this.keys.left.isDown || this.keys.a.isDown || this.hud.touch.left,
           right: this.keys.right.isDown || this.keys.d.isDown || this.hud.touch.right,
           jumpHeld: this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump,
+          press: this.press ?? undefined,
         }
       : { left: false, right: false, jumpHeld: false };
     const hx = this.hero.x;
