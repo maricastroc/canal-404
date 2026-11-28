@@ -7,7 +7,7 @@ import { pressed } from "@/games/kit/press";
 import { cartoonText } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
-import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq } from "../audio/player";
+import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
 import type { Stage } from "../audio/voices";
 import { TALENT_COPY, type CrowdLine, type TalentCopy } from "../copy";
 import { judge, runScore, STARS, type JudgeEvent, type Mark, type TapLog, type Verdict } from "../sim/judge";
@@ -70,6 +70,15 @@ const APPLAUSE_MS = 150;
 const PLATE_GAP_MS = 450;
 const FINALE_TALK_MS = 3600;
 const SKIP_AFTER_MS = 700;
+const HOST_HIT_MS = 150;
+const CROWD_SOUND_GAP_MS = 2500;
+const GROOVE_HIT_BEATS = 0.22;
+const GROOVE: Record<Kid, { every: number; at: number }> = {
+  deco: { every: 2, at: 1 },
+  lina: { every: 2, at: 0 },
+  bruno: { every: 1, at: 0.5 },
+  mila: { every: 4, at: 2 },
+};
 
 type Pop = { born: number; x: number; color: number; tint: number; strength: PopStrength };
 type Chip = { text: string; color: number; heard: boolean };
@@ -139,6 +148,7 @@ export class StageScene extends Phaser.Scene {
   private lastNoteEnd = 0;
   private noteGap: number[] = [];
   private applauded = false;
+  private crowdSoundAt = -Infinity;
   private lastFrame = 0;
   private bubble!: Phaser.GameObjects.Container;
   private bubbleBg!: Phaser.GameObjects.Graphics;
@@ -804,6 +814,7 @@ export class StageScene extends Phaser.Scene {
     this.segment = 0;
     this.lastSongMs = -this.compiled.barStart[1];
     this.missAt.clear();
+    this.crowdSoundAt = -Infinity;
     this.streak.setVisible(false);
     this.streakShown = 0;
     this.buildTurns();
@@ -1288,6 +1299,7 @@ export class StageScene extends Phaser.Scene {
       const base = Math.round((10 * Math.max(0, s.points)) / s.max);
       this.jury.plates(base, 1800);
       this.crowd.section(base, beatMsAt(this.compiled, shown));
+      if (base >= 9) this.crowdSound("section", shown);
       const beat = this.beatPos(shown);
       if (base >= 6) this.stageLights.cue("chase", beat, 4);
       this.stageLights.cue("pulse", beat, 2);
@@ -1424,6 +1436,7 @@ export class StageScene extends Phaser.Scene {
       this.crowd.noise();
     } else if (mark === "miss" || mark === "dropped") {
       this.missRun += 1;
+      if (this.missRun === 3) this.crowdSound("groan", at);
       this.jury.miss(this.missRun);
       this.crowd.miss(this.missRun);
       this.kidFlash(this.featured(), "wow", 600);
@@ -1433,8 +1446,18 @@ export class StageScene extends Phaser.Scene {
       this.jury.hit(mark, streak);
       this.crowd.hit(mark, streak, beatMsAt(this.compiled, at));
       if ((mark === "held" || (streak > 0 && streak % 8 === 0)) && streak >= 16) this.hostFlash("excited", 700);
-      if (hit && streak > 0 && streak % 20 === 0) this.stageLights.cue("chase", this.beatPos(at), 4);
+      if (hit && streak > 0 && streak % 20 === 0) {
+        this.stageLights.cue("chase", this.beatPos(at), 4);
+        this.crowdSound(streak % 40 === 0 ? "roar" : "combo", at);
+      }
     }
+  }
+
+  private crowdSound(kind: CrowdReaction, at: number) {
+    const now = performance.now();
+    if (this.mode !== "playing" || now - this.crowdSoundAt < CROWD_SOUND_GAP_MS || this.listening(at)) return;
+    this.crowdSoundAt = now;
+    this.player?.react(kind);
   }
 
   private floatNote() {
@@ -1501,15 +1524,28 @@ export class StageScene extends Phaser.Scene {
   }
 
   private kidFlash(id: BandMember, face: KidFace, ms: number) {
-    const view = this.kids.get(id === "404" ? "deco" : id);
+    if (id === "404") return;
+    const view = this.kids.get(id);
     if (!view) return;
     view.flash = face;
     view.faceUntil = performance.now() + ms;
   }
 
   private kidHit(id: BandMember, ms = 120) {
-    const view = this.kids.get(id === "404" ? "deco" : id);
+    if (id === "404") {
+      this.hostHit();
+      return;
+    }
+    const view = this.kids.get(id);
     if (view) view.poseUntil = performance.now() + ms;
+  }
+
+  private hostHit() {
+    if (this.hostOverride !== "surprised" || performance.now() >= this.hostUntil) this.hostFlash("excited", HOST_HIT_MS);
+    if (this.bridge.reducedMotion || this.tweens.isTweening(this.host)) return;
+    const scale = this.hostSpot.scale / 2;
+    this.host.setScale(scale * 1.06, scale * 0.95);
+    this.tweens.add({ targets: this.host, scaleX: scale, scaleY: scale, duration: HOST_HIT_MS, ease: "Back.easeOut" });
   }
 
   private setKidFaces(face: KidFace) {
@@ -1525,12 +1561,16 @@ export class StageScene extends Phaser.Scene {
     const bob = pulse * 8;
     const streak = this.verdict?.streak ?? 0;
     const holding = moving && this.active.size > 0;
+    const grooving = this.mode === "playing" && shown >= 0 && !this.bridge.reducedMotion;
+    const beat = this.beatPos(shown);
     this.kids.forEach((view, id) => {
-      const lead = id === featured || (featured === "404" && id === "deco");
-      const performer = id === featured;
+      const lead = id === featured;
       view.head.y = -FEET + bob * (lead ? 1 : 0.6);
-      if (!this.tweens.isTweening(view.root)) view.root.y = view.spot.y - (performer ? bob * 0.6 : 0);
-      const pose: Pose = now < view.poseUntil || (lead && holding) ? "hit" : "ready";
+      if (!this.tweens.isTweening(view.root)) view.root.y = view.spot.y - (lead ? bob * 0.6 : 0);
+      const groove = GROOVE[id];
+      const phase = (((beat - groove.at) % groove.every) + groove.every) % groove.every;
+      const backline = !lead && grooving && phase < GROOVE_HIT_BEATS;
+      const pose: Pose = now < view.poseUntil || (lead && holding) || backline ? "hit" : "ready";
       if (pose !== view.pose) {
         view.pose = pose;
         view.body.setTexture(`body-${id}-${pose}`);
