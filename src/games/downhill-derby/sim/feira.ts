@@ -104,7 +104,7 @@ export function buildFeira(): Course {
   section("plaza");
   const p0 = b.x;
   b.line(2600);
-  const flock = { x0: p0 + 80, x1: p0 + 640 };
+  const flock = { x0: p0 + 280, x1: p0 + 840 };
   const finish = b.x + 600;
   signs.push({ x: finish - 900, key: "finish" });
   b.line(3200);
