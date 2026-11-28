@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/art/Icons";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
+import { useTouchScreen } from "@/lib/device";
 import { knobLabel, TvScreen } from "./objects/Tv";
 import { TV_BOX, TV_KNOB, TvKnob, TvSet } from "./objects/TvSet";
 
@@ -17,8 +18,18 @@ type Props = Omit<ComponentProps<typeof TvScreen>, "onZoom" | "next" | "screenRe
 };
 
 const COPY = localized({
-  "pt-BR": { dialog: "TV de perto", back: "Voltar pra sala", help: "Aperte Esc ou clique fora da TV para voltar à sala." },
-  en: { dialog: "TV up close", back: "Back to the room", help: "Press Esc or click outside the TV to go back to the room." },
+  "pt-BR": {
+    dialog: "TV de perto",
+    back: "Voltar pra sala",
+    help: "Aperte Esc ou clique fora da TV para voltar à sala.",
+    touchHelp: "Toque fora da TV para voltar à sala.",
+  },
+  en: {
+    dialog: "TV up close",
+    back: "Back to the room",
+    help: "Press Esc or click outside the TV to go back to the room.",
+    touchHelp: "Tap outside the TV to go back to the room.",
+  },
 });
 
 const OPEN = { duration: 420, easing: "cubic-bezier(.2,.9,.3,1.12)" };
@@ -28,6 +39,7 @@ export function TvZoom({ getOrigin, onClose, knobAngle, onKnob, ...screen }: Pro
   const reduced = useReducedMotion();
   const copy = useCopy(COPY);
   const locale = useLocale();
+  const touch = useTouchScreen();
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const screenEl = useRef<HTMLDivElement>(null);
@@ -166,7 +178,7 @@ export function TvZoom({ getOrigin, onClose, knobAngle, onKnob, ...screen }: Pro
           className="inset-[4%] tvset:inset-auto tvset:left-[10.417%] tvset:top-[14.5%] tvset:h-[61.5%] tvset:w-[61.25%]"
         />
       </div>
-      <p className="pointer-events-none absolute inset-x-4 bottom-3 text-center copy-sm text-cream-2 sm:bottom-5">{copy.help}</p>
+      <p className="pointer-events-none absolute inset-x-4 bottom-3 text-center copy-sm text-cream-2 sm:bottom-5">{touch ? copy.touchHelp : copy.help}</p>
     </div>,
     document.body,
   );

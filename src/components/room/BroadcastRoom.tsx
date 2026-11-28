@@ -14,12 +14,13 @@ import { useMusicState, useSound } from "@/lib/audio/hooks";
 import { KARAOKE_SONG, TRACKS, trackText } from "@/lib/audio/tracks";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { setSetting, unlockAchievement, unlockSecret } from "@/lib/progress/store";
-import { SCENE, SPOTS, spotCenter, spotStyle, type Spot, type SpotName } from "./layout";
+import { PHOTO, SCENE, SPOTS, spotCenter, spotStyle, type Spot, type SpotName } from "./layout";
 import { Arcade } from "./objects/Arcade";
 import {
   BooksArt,
   CartridgesArt,
   CatArt,
+  DrawingArt,
   CeilingLampArt,
   ControllersArt,
   HiddenCartArt,
@@ -30,6 +31,7 @@ import {
   PizzaArt,
   PlaneArt,
   PosterChaosArt,
+  PhotoArt,
   PosterDreamArt,
   RadioArt,
   SkateArt,
@@ -121,7 +123,7 @@ const COPY = localized({
       dusk: "O sol tá indo embora. A transmissão, não.",
       night: "Já é noite! Hora de dormir... ou de só mais uma partida.",
     } as Record<SkyPeriod, string>,
-    greetNew: "Ei! Visitante novo! Pode mexer em tudo da sala. Quase tudo faz alguma coisa.",
+    greetNew: (games: number) => `Ei! Visitante novo! Esta sala tem ${games} jogos na programação, e quase tudo aqui faz alguma coisa. Mexe à vontade!`,
     greetUnplayed: (title: string) => `Ei! Você voltou! Ainda tem programa inédito pra você: ${title}. Tá passando agora na TV!`,
     greetBest: (title: string) => `Ei! Você voltou! Já viu todos os programas. Seu melhor recorde é em ${title}. Dá pra bater?`,
     greetBack: "Ei! Você voltou! Bora jogar alguma coisa?",
@@ -147,7 +149,7 @@ const COPY = localized({
     catPurr: "O Pixel tá ronronando! Ele só faz isso com gente muito especial. Ou com quem tem atum.",
     catFirst: "Esse é o Pixel. O verdadeiro dono da sala. Cuidado.",
     catAgain: "Ele tá te avaliando. Continua...",
-    pizzaOpen: "ESSA PIZZA É DE 2004. NÃO COMA. Nem cheire. Fecha isso!",
+    pizzaOpen: ["ESSA PIZZA É DE 2004. NÃO COMA. Nem cheire. Fecha isso!", "Ela continua lá. Ela sempre vai estar lá.", "Você abriu de novo. Agora é a pizza que tá te avaliando."],
     pizzaClosed: "Ufa. Melhor assim.",
     dizzy: "Para... tá tudo... girando... eu vejo... chiado colorido...",
     windowLabel: "Janela: ver como está o céu lá fora",
@@ -161,6 +163,9 @@ const COPY = localized({
     dreamLabel: "Pôster: Sonhe, jogue, invente, repita",
     dreamHint: "Sonhe. Jogue. Invente. Repita. Nessa ordem. Ou não.",
     dreamLine: "Sonhe, jogue, invente, repita. A Lina pintou isso com tinta de parede. Da parede.",
+    drawingLabel: "Desenho da Lina colado na parede",
+    drawingHint: "Um desenho da Lina, de quando ela tinha 8 anos.",
+    drawingLine: "A Lina diz que esse desenho sou eu. Eu digo que é uma geladeira feliz. Mas guardo com carinho.",
     signDoneLabel: (title: string) => `Placa NO AR: Missão 404 de hoje cumprida, ${title}. Ver na TV`,
     signLabel: (title: string) => `Placa NO AR: ver a Missão 404 de hoje na TV, ${title}`,
     signDoneHint: "Missão de hoje cumprida. Clica pra ver na TV.",
@@ -179,7 +184,7 @@ const COPY = localized({
     stationButton: "Estação",
     lavaLabel: "Lâmpada de lava: trocar de cor",
     lavaHint: "Lâmpada de lava. Hipnotizante. Não olhe por mais de 3 horas.",
-    lavaLine: "Nova cor! Essa lâmpada muda de humor mais do que eu.",
+    lavaLines: ["Nova cor! Essa lâmpada muda de humor mais do que eu.", "Dizem que a lâmpada de lava foi o primeiro protetor de tela.", "Agora tá da cor do meu chiado."],
     shelfLabel: "Estante de fitas VHS: escolher uma fita",
     shelfPlayingHint: (label: string) => `Tá passando: ${label}. Quer trocar de fita?`,
     shelfHint: "Uma das fitas diz NÃO ASSISTA. Hmm.",
@@ -190,7 +195,7 @@ const COPY = localized({
     looseTapeLabel: (label: string) => `Fita do Bruno em cima do videocassete, ${label}: colocar pra tocar`,
     looseTapeHint: "Uma fita que nunca chegou na estante. O Bruno deixou em cima do vídeo.",
     mascotLabel: "404, o mascote do canal",
-    hiddenLabel: "Cantinho escuro perto do pufe",
+    hiddenLabel: "Cantinho escuro entre a planta e o pufe",
     hiddenLine: "Um cartucho dourado escondido! Escrito '404'. Eu nem sabia que eu tinha um jogo!",
     catLabel: "Pixel, o gato, dormindo no pufe: fazer carinho",
     catHint: "Shhh. O Pixel tá dormindo. Ou fingindo.",
@@ -199,14 +204,14 @@ const COPY = localized({
     pizzaHint: "Uma caixa de pizza. Há quanto tempo ela tá aí?",
     controllersLabel: "Controles de videogame",
     controllersHint: "Dois controles. O do player 2 tem um botão grudento.",
-    controllersLine: "Player 2 sempre perde. É a regra da casa.",
+    controllersLines: ["Player 2 sempre perde. É a regra da casa.", "O botão grudento é suco de uva de 2004."],
     cartridgesLabel: "Cartuchos de jogos espalhados",
     cartridgesHint: "Cartuchos! Clica num deles e a TV muda pro jogo.",
     skateLabel: "Skate do Déco",
     skateHint: "O skate do Déco. Tem mais adesivo que rodinha.",
     skateLines: ["Esse skate já desceu a Rua Sem Saída 47 vezes. Subiu 0.", "Tá aposentado desde que o Déco montou o Relâmpago de Madeira."],
     booksLabel: "Pilha de livros: Manual de Engenhocas",
-    booksHint: "Manual de Engenhocas, vol. 3. Cheio de dicas pro jogo.",
+    booksHint: "Manual de Engenhocas, vol. 3. Cheio de dicas pra Rua Sem Saída.",
     wall: "O CANAL NUNCA SAIU DO AR",
     tips: {
       cartridges: "Psiu: os cartuchos no tapete põem qualquer jogo na TV. Experimenta um!",
@@ -254,7 +259,7 @@ const COPY = localized({
       dusk: "The sun is going down. The broadcast isn't.",
       night: "It's already night! Time for bed... or just one more game.",
     },
-    greetNew: "Hey! A new visitor! You can mess with everything in the room. Almost everything does something.",
+    greetNew: (games: number) => `Hey! A new visitor! This room has ${games} games on the schedule, and almost everything here does something. Go ahead, mess with it!`,
     greetUnplayed: (title: string) => `Hey! You're back! There's still a brand-new show for you: ${title}. It's on TV right now!`,
     greetBest: (title: string) => `Hey! You're back! You've seen every show. Your best record is in ${title}. Can you beat it?`,
     greetBack: "Hey! You're back! Want to play something?",
@@ -280,7 +285,7 @@ const COPY = localized({
     catPurr: "Pixel is purring! He only does that for very special people. Or people with tuna.",
     catFirst: "This is Pixel. The real owner of the room. Careful.",
     catAgain: "He's sizing you up. Keep going...",
-    pizzaOpen: "THIS PIZZA IS FROM 2004. DON'T EAT IT. Don't even sniff it. Close that!",
+    pizzaOpen: ["THIS PIZZA IS FROM 2004. DON'T EAT IT. Don't even sniff it. Close that!", "It's still there. It will always be there.", "You opened it again. Now the pizza is sizing you up."],
     pizzaClosed: "Phew. Much better.",
     dizzy: "Stop... everything's... spinning... I see... colorful static...",
     windowLabel: "Window: see what the sky looks like outside",
@@ -294,6 +299,9 @@ const COPY = localized({
     dreamLabel: "Poster: Dream, play, invent, repeat",
     dreamHint: "Dream. Play. Invent. Repeat. In that order. Or not.",
     dreamLine: "Dream, play, invent, repeat. Lina painted this with wall paint. From the wall.",
+    drawingLabel: "Lina's drawing taped to the wall",
+    drawingHint: "A drawing Lina made when she was 8.",
+    drawingLine: "Lina says this drawing is me. I say it's a happy fridge. But I keep it anyway.",
     signDoneLabel: (title: string) => `ON AIR sign: today's Mission 404 is complete, ${title}. See it on TV`,
     signLabel: (title: string) => `ON AIR sign: see today's Mission 404 on TV, ${title}`,
     signDoneHint: "Today's mission is complete. Click to see it on TV.",
@@ -312,7 +320,7 @@ const COPY = localized({
     stationButton: "Station",
     lavaLabel: "Lava lamp: change color",
     lavaHint: "Lava lamp. Hypnotic. Don't stare for more than 3 hours.",
-    lavaLine: "New color! This lamp changes moods more than I do.",
+    lavaLines: ["New color! This lamp changes moods more than I do.", "They say the lava lamp was the first screensaver.", "Now it's the color of my static."],
     shelfLabel: "VHS tape shelf: pick a tape",
     shelfPlayingHint: (label: string) => `Now playing: ${label}. Want to switch tapes?`,
     shelfHint: "One of the tapes says DO NOT WATCH. Hmm.",
@@ -323,7 +331,7 @@ const COPY = localized({
     looseTapeLabel: (label: string) => `Bruno's tape on top of the VCR, ${label}: play it`,
     looseTapeHint: "A tape that never made it to the shelf. Bruno left it on the VCR.",
     mascotLabel: "404, the channel's mascot",
-    hiddenLabel: "Dark corner by the beanbag",
+    hiddenLabel: "Dark corner between the plant and the beanbag",
     hiddenLine: "A hidden golden cartridge! It says '404'. I didn't even know I had a game!",
     catLabel: "Pixel the cat, asleep on the beanbag: pet him",
     catHint: "Shhh. Pixel is sleeping. Or pretending.",
@@ -332,14 +340,14 @@ const COPY = localized({
     pizzaHint: "A pizza box. How long has that been there?",
     controllersLabel: "Video game controllers",
     controllersHint: "Two controllers. Player 2's has a sticky button.",
-    controllersLine: "Player 2 always loses. House rules.",
+    controllersLines: ["Player 2 always loses. House rules.", "The sticky button is grape juice from 2004."],
     cartridgesLabel: "Scattered game cartridges",
     cartridgesHint: "Cartridges! Click one and the TV switches to that game.",
     skateLabel: "Déco's skateboard",
     skateHint: "Déco's skateboard. More stickers than wheels.",
     skateLines: ["This skateboard has gone down Dead End Street 47 times. And up it 0 times.", "It's been retired ever since Déco built the Wooden Lightning."],
     booksLabel: "Stack of books: Gadget Manual",
-    booksHint: "Gadget Manual, vol. 3. Full of tips for the game.",
+    booksHint: "Gadget Manual, vol. 3. Full of tips for Dead End Street.",
     wall: "THE CHANNEL NEVER WENT OFF THE AIR",
     tips: {
       cartridges: "Psst: the cartridges on the rug put any game on the TV. Try one!",
@@ -457,7 +465,7 @@ export function BroadcastRoom() {
   const [cartsShuffle, setCartsShuffle] = useState(0);
   const [hiddenFound, setHiddenFound] = useState(false);
   const [skating, setSkating] = useState(0);
-  const counters = useRef({ joke: 0, book: 0, cart: 0, skate: 0 });
+  const counters = useRef({ joke: 0, book: 0, cart: 0, skate: 0, lava: 0, controllers: 0, pizza: 0 });
   const [period, setPeriod] = useState<SkyPeriod>("afternoon");
   const greeted = useRef(false);
 
@@ -495,7 +503,7 @@ export function BroadcastRoom() {
     const unplayed = unplayedGames(progress, locale);
     const best = bestRecord(progress, locale);
     const text = !returning
-      ? copy.greetNew
+      ? copy.greetNew(PLAYABLE.length)
       : unplayed.length > 0 && unplayed.length < PLAYABLE.length
         ? copy.greetUnplayed((schedule.next()?.game ?? unplayed[0]).title)
         : unplayed.length === 0 && best
@@ -859,7 +867,7 @@ export function BroadcastRoom() {
     if (next) {
       window.setTimeout(() => play("fly"), 300);
       unlockSecret("pizza");
-      say({ text: copy.pizzaOpen, expression: "sad", duration: 5000 });
+      say({ text: copy.pizzaOpen[counters.current.pizza++ % copy.pizzaOpen.length], expression: "sad", duration: 5000 });
     } else {
       say({ text: copy.pizzaClosed, expression: "happy", duration: 2400 });
     }
@@ -1145,19 +1153,6 @@ export function BroadcastRoom() {
         </RoomButton>
 
         <RoomButton
-          spot={SPOTS.plane}
-          label={copy.planeLabel}
-          hint={copy.planeHint}
-          onHint={onHint}
-          onHoverSound={hover}
-          onActivate={handlePlane}
-          className={flying ? "[animation:plane-loop_3.2s_ease-in-out_both]" : ""}
-          z={flying ? 45 : 14}
-        >
-          <PlaneArt flying={flying} />
-        </RoomButton>
-
-        <RoomButton
           spot={SPOTS.posterChaos}
           label={copy.chaosLabel}
           hint={copy.chaosHint}
@@ -1173,47 +1168,17 @@ export function BroadcastRoom() {
         </RoomButton>
 
         <RoomButton
-          spot={SPOTS.posterDream}
-          label={copy.dreamLabel}
-          hint={copy.dreamHint}
+          spot={SPOTS.plane}
+          label={copy.planeLabel}
+          hint={copy.planeHint}
           onHint={onHint}
           onHoverSound={hover}
-          onActivate={() => say2(copy.dreamLine, "happy", "page")}
-          z={6}
+          onActivate={handlePlane}
+          className={flying ? "[animation:plane-loop_3.2s_ease-in-out_both]" : ""}
+          z={flying ? 45 : 14}
         >
-          <PosterDreamArt />
+          <PlaneArt flying={flying} />
         </RoomButton>
-
-        {onAir ? (
-          <RoomButton
-            spot={SPOTS.onAir}
-            label={onAir.state === "completed" ? copy.signDoneLabel(missionText(onAir.view, locale).title) : copy.signLabel(missionText(onAir.view, locale).title)}
-            hint={onAir.state === "completed" ? copy.signDoneHint : copy.signHint}
-            onHint={onHint}
-            onHoverSound={hover}
-            onActivate={handleSign}
-            z={7}
-          >
-            <OnAirSign lit={radioOn || onAir.state !== "completed"} mission={onAir.state === "completed" ? "done" : "live"} />
-          </RoomButton>
-        ) : (
-          <div aria-hidden className="pointer-events-none absolute z-[6]" style={spotStyle(SPOTS.onAir)}>
-            <OnAirSign lit={radioOn} />
-          </div>
-        )}
-
-        <RoomLink
-          spot={SPOTS.trophy}
-          href="/records"
-          label={copy.trophyLabel}
-          hint={copy.trophyHint}
-          onHint={onHint}
-          onHoverSound={hover}
-          onActivate={handleTrophy}
-          z={7}
-        >
-          <TrophyArt shine={shine} record={Boolean(records)} />
-        </RoomLink>
 
         <RoomButton
           spot={SPOTS.lamp}
@@ -1240,6 +1205,7 @@ export function BroadcastRoom() {
         >
           <RadioArt on={radioOn} />
         </RoomButton>
+
         {radioOn && (
           <>
             <div
@@ -1296,13 +1262,84 @@ export function BroadcastRoom() {
           onHoverSound={hover}
           onActivate={() => {
             setLava((v) => v + 1);
-            say2(copy.lavaLine, "happy", "pop");
+            say2(copy.lavaLines[counters.current.lava++ % copy.lavaLines.length], "happy", "pop");
           }}
           z={15}
           className={lightsOn ? "" : "drop-shadow-[0_0_24px_var(--lava-glow)]"}
         >
           <span className="block h-full w-full" style={{ ["--lava-glow" as string]: LAVA_PALETTES[lava % LAVA_PALETTES.length].glow }}>
             <LavaArt palette={lava} />
+          </span>
+        </RoomButton>
+
+        <RoomButton
+          spot={SPOTS.hiddenCart}
+          label={copy.hiddenLabel}
+          onHint={onHint}
+          onHoverSound={hover}
+          onActivate={() => {
+            setHiddenFound(true);
+            unlockSecret("cartridge");
+            say2(copy.hiddenLine, "excited", "coin");
+          }}
+          z={17}
+          className={hiddenFound ? "[&_svg]:-translate-y-2" : ""}
+        >
+          <HiddenCartArt />
+        </RoomButton>
+
+        <RoomButton
+          spot={SPOTS.cat}
+          label={copy.catLabel}
+          hint={copy.catHint}
+          onHint={onHint}
+          onHoverSound={hover}
+          onActivate={handleCat}
+          z={18}
+        >
+          <CatArt mood={catMood} />
+        </RoomButton>
+
+        {catMood === "sleep" && (
+          <div aria-hidden className="pointer-events-none absolute z-[19]" style={spotStyle({ x: SPOTS.cat.x + 150, y: SPOTS.cat.y - 10, w: 60, h: 60 })}>
+            {["z", "Z", "z"].map((z, i) => (
+              <span
+                key={i}
+                className="absolute font-display text-[clamp(12px,1.3vw,22px)] text-cream"
+                style={{ left: `${i * 22}%`, bottom: `${i * 12}%`, animation: `zzz 3s ease-out ${i}s infinite`, textShadow: "2px 2px 0 #1d1830" }}
+              >
+                {z}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {catMood === "purr" && (
+          <div aria-hidden className="pointer-events-none absolute z-[19]" style={spotStyle({ x: SPOTS.cat.x + 70, y: SPOTS.cat.y - 30, w: 80, h: 60 })}>
+            {[0, 1, 2].map((i) => (
+              <span
+                key={i}
+                className="absolute bottom-0 text-tomato"
+                style={{ left: `${i * 34}%`, animation: `heart-up 1.6s ease-out ${i * 0.4}s infinite` }}
+              >
+                <HeartIcon className="size-[clamp(12px,1.4vw,24px)] drop-shadow-[2px_2px_0_#1d1830]" />
+              </span>
+            ))}
+          </div>
+        )}
+
+        <RoomButton
+          spot={SPOTS.mascot}
+          label={copy.mascotLabel}
+          onHint={onHint}
+          onHoverSound={hover}
+          onActivate={handleMascot}
+          z={20}
+          hit="box"
+          className="[&>span]:!translate-y-0 [&>span]:!drop-shadow-none"
+        >
+          <span className="block h-full w-full" style={{ animation: "peek-bob 5s ease-in-out infinite", transformOrigin: "50% 91%" }}>
+            <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} className="h-full w-full" />
           </span>
         </RoomButton>
 
@@ -1328,20 +1365,6 @@ export function BroadcastRoom() {
           onHint={onHint}
           onHoverSound={hover}
         />
-
-        <RoomButton
-          ref={shelfButton}
-          spot={SPOTS.vhs}
-          label={copy.shelfLabel}
-          hasPopup="dialog"
-          hint={playing ? copy.shelfPlayingHint(tapeById(playing, locale).label) : copy.shelfHint}
-          onHint={onHint}
-          onHoverSound={hover}
-          onActivate={openShelf}
-          z={13}
-        >
-          <VhsArt missing={[...(playing ? [playing] : []), ...away]} />
-        </RoomButton>
 
         <RoomButton
           spot={SPOTS.vcr}
@@ -1374,75 +1397,18 @@ export function BroadcastRoom() {
         )}
 
         <RoomButton
-          spot={SPOTS.mascot}
-          label={copy.mascotLabel}
+          ref={shelfButton}
+          spot={SPOTS.vhs}
+          label={copy.shelfLabel}
+          hasPopup="dialog"
+          hint={playing ? copy.shelfPlayingHint(tapeById(playing, locale).label) : copy.shelfHint}
           onHint={onHint}
           onHoverSound={hover}
-          onActivate={handleMascot}
-          z={20}
-          hit="box"
-          className="[&>span]:!translate-y-0 [&>span]:!drop-shadow-none"
+          onActivate={openShelf}
+          z={13}
         >
-          <span className="block h-full w-full" style={{ animation: "float 5s ease-in-out infinite" }}>
-            <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} className="h-full w-full" />
-          </span>
+          <VhsArt missing={[...(playing ? [playing] : []), ...away]} />
         </RoomButton>
-
-        <Arcade active={arcadeActive} onActivate={handleArcade} onHint={onHint} onHoverSound={hover} />
-
-        <RoomButton
-          spot={SPOTS.hiddenCart}
-          label={copy.hiddenLabel}
-          onHint={onHint}
-          onHoverSound={hover}
-          onActivate={() => {
-            setHiddenFound(true);
-            unlockSecret("cartridge");
-            say2(copy.hiddenLine, "excited", "coin");
-          }}
-          z={17}
-          className={hiddenFound ? "[&_svg]:-translate-y-2" : ""}
-        >
-          <HiddenCartArt />
-        </RoomButton>
-
-        <RoomButton
-          spot={SPOTS.cat}
-          label={copy.catLabel}
-          hint={copy.catHint}
-          onHint={onHint}
-          onHoverSound={hover}
-          onActivate={handleCat}
-          z={18}
-        >
-          <CatArt mood={catMood} />
-        </RoomButton>
-        {catMood === "sleep" && (
-          <div aria-hidden className="pointer-events-none absolute z-[19]" style={spotStyle({ x: SPOTS.cat.x + 150, y: SPOTS.cat.y - 10, w: 60, h: 60 })}>
-            {["z", "Z", "z"].map((z, i) => (
-              <span
-                key={i}
-                className="absolute font-display text-[clamp(12px,1.3vw,22px)] text-cream"
-                style={{ left: `${i * 22}%`, bottom: `${i * 12}%`, animation: `zzz 3s ease-out ${i}s infinite`, textShadow: "2px 2px 0 #1d1830" }}
-              >
-                {z}
-              </span>
-            ))}
-          </div>
-        )}
-        {catMood === "purr" && (
-          <div aria-hidden className="pointer-events-none absolute z-[19]" style={spotStyle({ x: SPOTS.cat.x + 70, y: SPOTS.cat.y - 30, w: 80, h: 60 })}>
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="absolute bottom-0 text-tomato"
-                style={{ left: `${i * 34}%`, animation: `heart-up 1.6s ease-out ${i * 0.4}s infinite` }}
-              >
-                <HeartIcon className="size-[clamp(12px,1.4vw,24px)] drop-shadow-[2px_2px_0_#1d1830]" />
-              </span>
-            ))}
-          </div>
-        )}
 
         <RoomButton
           spot={SPOTS.pizza}
@@ -1466,7 +1432,7 @@ export function BroadcastRoom() {
           onActivate={() => {
             setRumble(true);
             window.setTimeout(() => setRumble(false), 500);
-            say2(copy.controllersLine, "wink", "rumble");
+            say2(copy.controllersLines[counters.current.controllers++ % copy.controllersLines.length], "wink", "rumble");
           }}
           z={19}
           className={rumble ? "[&>span]:[animation:shake_0.25s_linear_2]" : ""}
@@ -1498,6 +1464,78 @@ export function BroadcastRoom() {
         </RoomButton>
 
         <RoomButton
+          spot={SPOTS.books}
+          label={copy.booksLabel}
+          hint={copy.booksHint}
+          onHint={onHint}
+          onHoverSound={hover}
+          onActivate={() => say2(copy.bookTips[counters.current.book++ % copy.bookTips.length], "happy", "page")}
+          z={18}
+        >
+          <BooksArt />
+        </RoomButton>
+
+        {onAir ? (
+          <RoomButton
+            spot={SPOTS.onAir}
+            label={onAir.state === "completed" ? copy.signDoneLabel(missionText(onAir.view, locale).title) : copy.signLabel(missionText(onAir.view, locale).title)}
+            hint={onAir.state === "completed" ? copy.signDoneHint : copy.signHint}
+            onHint={onHint}
+            onHoverSound={hover}
+            onActivate={handleSign}
+            z={7}
+          >
+            <OnAirSign lit={radioOn || onAir.state !== "completed"} mission={onAir.state === "completed" ? "done" : "live"} />
+          </RoomButton>
+        ) : (
+          <div aria-hidden className="pointer-events-none absolute z-[6]" style={spotStyle(SPOTS.onAir)}>
+            <OnAirSign lit={radioOn} />
+          </div>
+        )}
+
+        <RoomLink
+          spot={SPOTS.trophy}
+          href="/records"
+          label={copy.trophyLabel}
+          hint={copy.trophyHint}
+          onHint={onHint}
+          onHoverSound={hover}
+          onActivate={handleTrophy}
+          z={7}
+        >
+          <TrophyArt shine={shine} record={Boolean(records)} />
+        </RoomLink>
+
+        <Arcade active={arcadeActive} onActivate={handleArcade} onHint={onHint} onHoverSound={hover} />
+
+        <RoomButton
+          spot={SPOTS.posterDream}
+          label={copy.dreamLabel}
+          hint={copy.dreamHint}
+          onHint={onHint}
+          onHoverSound={hover}
+          onActivate={() => say2(copy.dreamLine, "happy", "page")}
+          z={6}
+        >
+          <PosterDreamArt />
+        </RoomButton>
+
+        <RoomButton
+          spot={SPOTS.drawing}
+          label={copy.drawingLabel}
+          hint={copy.drawingHint}
+          onHint={onHint}
+          onHoverSound={hover}
+          onActivate={() => say2(copy.drawingLine, "love", "page")}
+          z={6}
+        >
+          <DrawingArt />
+        </RoomButton>
+        <div aria-hidden className="pointer-events-none absolute z-[7]" style={spotStyle(PHOTO)}>
+          <PhotoArt />
+        </div>
+
+        <RoomButton
           spot={SPOTS.skate}
           label={copy.skateLabel}
           hint={copy.skateHint}
@@ -1512,18 +1550,6 @@ export function BroadcastRoom() {
           <span key={skating} className="block h-full w-full" style={{ animation: skating ? "skate-roll 0.9s cubic-bezier(.3,.7,.4,1)" : undefined }}>
             <SkateArt />
           </span>
-        </RoomButton>
-
-        <RoomButton
-          spot={SPOTS.books}
-          label={copy.booksLabel}
-          hint={copy.booksHint}
-          onHint={onHint}
-          onHoverSound={hover}
-          onActivate={() => say2(copy.bookTips[counters.current.book++ % copy.bookTips.length], "happy", "page")}
-          z={18}
-        >
-          <BooksArt />
         </RoomButton>
 
         <div
@@ -1633,7 +1659,7 @@ export function BroadcastRoom() {
 
       <TapeShelf
         open={shelfOpen}
-        tapes={shelfTapes}
+        tapes={shelfTapes.filter((tape) => !tape.loose)}
         inserted={playing}
         away={away}
         origin={shelfOrigin}

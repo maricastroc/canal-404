@@ -17,6 +17,7 @@ const COPY = localized({
     onAir: "NO AR",
     missionDone: "CUMPRIDA",
     missionLive: "MISSÃO!",
+    drawingBy: "por: Lina, 8 anos",
   },
   en: {
     radio: "RADIO 404",
@@ -28,6 +29,7 @@ const COPY = localized({
     onAir: "ON AIR",
     missionDone: "COMPLETE",
     missionLive: "MISSION!",
+    drawingBy: "by: Lina, age 8",
   },
 });
 
@@ -36,6 +38,39 @@ const thin = { stroke: P.ink, strokeWidth: 3.5, strokeLinejoin: "round" as const
 const display = { fontFamily: "var(--font-luckiest)" };
 const hand = { fontFamily: "var(--font-patrick)" };
 const noHit = { pointerEvents: "none" as const };
+
+export function DrawingArt() {
+  const copy = useCopy(COPY);
+  return (
+    <svg viewBox="1430 392 134 152" className="h-full w-full" overflow="visible" aria-hidden>
+      <g transform="translate(1112 214) rotate(-6 384 252)">
+        <rect x="330" y="190" width="110" height="128" fill={P.paper} {...ink} strokeWidth={4} />
+        <path d="M352 236 Q360 214 384 214 Q410 214 414 238 L414 282 Q414 300 394 300 L370 300 Q350 300 350 280 Z" fill={P.screen} stroke={P.ink} strokeWidth="3.5" />
+        <circle cx="372" cy="250" r="5" fill={P.ink} />
+        <circle cx="394" cy="250" r="5" fill={P.ink} />
+        <path d="M370 270 Q382 282 396 270" stroke={P.ink} strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <path d="M376 214 L366 198 M392 214 L402 198" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
+        <text x="352" y="312" fontSize="12" fill={P.tomato} style={{ fontFamily: "var(--font-patrick)" }}>
+          {copy.drawingBy}
+        </text>
+        <circle cx="385" cy="196" r="6" fill={P.tomato} stroke={P.ink} strokeWidth="3" />
+      </g>
+    </svg>
+  );
+}
+
+export function PhotoArt() {
+  return (
+    <svg viewBox="1484 514 108 100" className="h-full w-full" overflow="visible" aria-hidden>
+      <g transform="translate(1066 230) rotate(5 470 340)">
+        <rect x="430" y="300" width="84" height="70" fill={P.sunPale} {...ink} strokeWidth={4} />
+        <path d="M444 352 L466 322 L480 342 L490 330 L504 352 Z" fill={P.lime} stroke={P.ink} strokeWidth="3" strokeLinejoin="round" />
+        <circle cx="494" cy="318" r="8" fill={P.tangerine} stroke={P.ink} strokeWidth="3" />
+        <circle cx="472" cy="304" r="5" fill={P.sky} stroke={P.ink} strokeWidth="3" />
+      </g>
+    </svg>
+  );
+}
 
 export function RadioArt({ on }: { on: boolean }) {
   const copy = useCopy(COPY);
