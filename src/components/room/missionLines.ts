@@ -18,7 +18,8 @@ const LINES = localized({
     done: "Missão de hoje cumprida! Amanhã tem outra.",
     hurry: (title: string, left: string) => `Corre! A missão “${title}” sai do ar em ${left}.`,
     started: (title: string) => `A missão “${title}” ainda tá valendo. Mais uma tentativa?`,
-    fresh: (title: string, game: string) => `Plantão! A Missão 404 de hoje é “${title}”, no ${game}. Clica na placa NO AR.`,
+    fresh: (title: string, game: string, onTv: boolean) =>
+      `Plantão! A Missão 404 de hoje é “${title}”, no jogo ${game}. ${onTv ? "Tá passando agora na TV!" : "Clica na placa NO AR."}`,
     signDone: "Essa você já cumpriu! Mas dá pra subir no placar do dia.",
     sign: (title: string) => `No ar: “${title}”. Clica na tela pra jogar!`,
     channelDone: (number: string) => `Canal ${number}: plantão da Missão 404. Essa já tá no seu boletim!`,
@@ -32,7 +33,8 @@ const LINES = localized({
     done: "Today's mission is done! There's another one tomorrow.",
     hurry: (title: string, left: string) => `Hurry! The mission “${title}” goes off the air in ${left}.`,
     started: (title: string) => `The mission “${title}” is still on. One more try?`,
-    fresh: (title: string, game: string) => `Breaking news! Today's Mission 404 is “${title}”, in ${game}. Click the ON AIR sign.`,
+    fresh: (title: string, game: string, onTv: boolean) =>
+      `Breaking news! Today's Mission 404 is “${title}”, in ${game}. ${onTv ? "It's on TV right now!" : "Click the ON AIR sign."}`,
     signDone: "You already did this one! But you can still climb today's board.",
     sign: (title: string) => `On air: “${title}”. Click the screen to play!`,
     channelDone: (number: string) => `Channel ${number}: Mission 404 bulletin. This one's already on your report card!`,
@@ -41,7 +43,7 @@ const LINES = localized({
   },
 });
 
-export function missionGreeting(m: MissionMoment, locale: Locale): MissionLine {
+export function missionGreeting(m: MissionMoment, locale: Locale, onTv: boolean): MissionLine {
   const lines = LINES[locale];
   if (m.state === "completed") {
     if (m.minutesLeft <= LAST_HOUR_MINUTES) return { text: lines.doneSoon, expression: "happy" };
@@ -49,7 +51,7 @@ export function missionGreeting(m: MissionMoment, locale: Locale): MissionLine {
   }
   if (m.minutesLeft <= LAST_HOUR_MINUTES) return { text: lines.hurry(m.title, lines.minutes(m.minutesLeft)), expression: "surprised" };
   if (m.state === "started") return { text: lines.started(m.title), expression: "wink" };
-  return { text: lines.fresh(m.title, m.game), expression: "excited" };
+  return { text: lines.fresh(m.title, m.game, onTv), expression: "excited" };
 }
 
 export function missionSignLine(m: MissionMoment, locale: Locale): MissionLine {

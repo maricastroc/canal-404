@@ -55,8 +55,8 @@ import { useSchedule } from "@/components/catalog/useSchedule";
 import { missionPlace } from "@/components/missions/parts";
 import { useMissionToday } from "@/lib/missions/hooks";
 import { missionText } from "@/lib/missions/text";
-import { PLAYABLE, playableIn, type GameMeta, type GameSlug } from "@/games/registry";
-import { bestRecord, plays, unplayedGames } from "@/lib/schedule";
+import { PLAYABLE, type GameSlug } from "@/games/registry";
+import { bestRecord, plays, programOrder, unplayedGames } from "@/lib/schedule";
 import { RoomBackdrop } from "./RoomBackdrop";
 import { RoomButton, RoomLink } from "./RoomObject";
 import { useMascotDirector } from "./useMascotDirector";
@@ -184,7 +184,7 @@ const COPY = localized({
     controllersHint: "Dois controles. O do player 2 tem um botão grudento.",
     controllersLine: "Player 2 sempre perde. É a regra da casa.",
     cartridgesLabel: "Cartuchos de jogos espalhados",
-    cartridgesHint: "Cartuchos! Cada um é um jogo do canal.",
+    cartridgesHint: "Cartuchos! Clica num deles e a TV muda pro jogo.",
     skateLabel: "Skate do Déco",
     skateHint: "O skate do Déco. Tem mais adesivo que rodinha.",
     skateLines: ["Esse skate já desceu a Rua Sem Saída 47 vezes. Subiu 0.", "Tá aposentado desde que o Déco montou o Relâmpago de Madeira."],
@@ -308,7 +308,7 @@ const COPY = localized({
     controllersHint: "Two controllers. Player 2's has a sticky button.",
     controllersLine: "Player 2 always loses. House rules.",
     cartridgesLabel: "Scattered game cartridges",
-    cartridgesHint: "Cartridges! Each one is a game from the channel.",
+    cartridgesHint: "Cartridges! Click one and the TV switches to that game.",
     skateLabel: "Déco's skateboard",
     skateHint: "Déco's skateboard. More stickers than wheels.",
     skateLines: ["This skateboard has gone down Dead End Street 47 times. And up it 0 times.", "It's been retired ever since Déco built the Wooden Lightning."],
@@ -391,6 +391,21 @@ export function BroadcastRoom() {
   const [flash, setFlash] = useState(false);
   const turns = useRef(0);
   const zaps = useRef<number[]>([]);
+  const [seen, setSeen] = useState<string[]>([]);
+  const onTv = useRef<ChannelId>(channel);
+
+  useEffect(() => {
+    onTv.current = channel;
+  }, [channel]);
+
+  const markSeen = useCallback(
+    (id: ChannelId) => {
+      const slug = channels[id]?.game?.slug;
+      if (!slug) return;
+      setSeen((list) => (list.includes(slug) ? list : list.length + 1 >= PLAYABLE.length ? [slug] : [...list, slug]));
+    },
+    [channels],
+  );
 
   const [lightsOn, setLightsOn] = useState(true);
   const [lava, setLava] = useState(0);
@@ -423,7 +438,8 @@ export function BroadcastRoom() {
     const start = onAir && onAir.state !== "completed" ? MISSION_CHANNEL : (schedule.next()?.game.slug ?? PLAYABLE[0].slug);
     setChannel(start);
     setLastRegular(start);
-  }, [schedule, missionSettled, onAir]);
+    markSeen(start);
+  }, [schedule, missionSettled, onAir, markSeen]);
 
   useEffect(() => {
     const wait = window.setTimeout(() => setMissionWaitOver(true), 2500);
@@ -444,19 +460,19 @@ export function BroadcastRoom() {
     const text = !returning
       ? copy.greetNew
       : unplayed.length > 0 && unplayed.length < PLAYABLE.length
-        ? copy.greetUnplayed(unplayed[0].title)
+        ? copy.greetUnplayed((schedule.next()?.game ?? unplayed[0]).title)
         : unplayed.length === 0 && best
           ? copy.greetBest(best.game.title)
           : copy.greetBack;
     greetTimers.current.push(
       window.setTimeout(() => {
-        if (returning && mission) say({ ...missionGreeting(mission, locale), duration: 9000, announce: false });
+        if (returning && mission) say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 9000, announce: false });
         else say({ text, expression: returning ? "happy" : "excited", duration: 9000, announce: false });
         poke();
       }, 450),
     );
-    if (!returning && mission) greetTimers.current.push(window.setTimeout(() => say({ ...missionGreeting(mission, locale), duration: 7000, announce: false }), 9700));
-  }, [copy, hydrated, locale, missionSettled, momentOf, progress, say, poke]);
+    if (!returning && mission) greetTimers.current.push(window.setTimeout(() => say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 7000, announce: false }), 9700));
+  }, [copy, hydrated, locale, missionSettled, momentOf, progress, schedule, say, poke]);
 
   useEffect(() => {
     if (!onAir) return;
@@ -474,7 +490,7 @@ export function BroadcastRoom() {
     if (wait <= 0 || wait > 2 ** 31 - 1) return;
     const id = window.setTimeout(() => {
       const moment = momentOf();
-      if (moment && moment.state !== "completed") say({ ...missionGreeting(moment, locale), duration: 7000 });
+      if (moment && moment.state !== "completed") say({ ...missionGreeting(moment, locale, onTv.current === MISSION_CHANNEL), duration: 7000 });
     }, wait);
     return () => window.clearTimeout(id);
   }, [locale, onAir, momentOf, say]);
@@ -541,13 +557,14 @@ export function BroadcastRoom() {
       if (!opts.quiet) play("static");
       window.setTimeout(() => {
         setChannel(next);
+        markSeen(next);
         setSince(performance.now());
         setTake(0);
         setSwitching(false);
       }, reduced ? 0 : 280);
       window.setTimeout(() => setOsd(false), 1800);
     },
-    [play, reduced],
+    [markSeen, play, reduced],
   );
 
   const badgeFor = useCallback(
@@ -624,8 +641,10 @@ export function BroadcastRoom() {
 
   const suggestion = useMemo(() => {
     const current = channel === MISSION_CHANNEL ? onAir?.view.game : channels[channel]?.game?.slug;
-    return schedule.next(current ? [current] : []);
-  }, [channel, channels, onAir, schedule]);
+    const skip = current ? [current] : [];
+    const fresh = schedule.next([...skip, ...seen]);
+    return fresh && !skip.includes(fresh.game.slug) && !seen.includes(fresh.game.slug) ? fresh : schedule.next(skip);
+  }, [channel, channels, onAir, schedule, seen]);
 
   const tuneSuggestion = useCallback(() => {
     if (!suggestion) return;
@@ -641,16 +660,17 @@ export function BroadcastRoom() {
     () => (hydrated ? [...CART_TAGS.map((slug) => plays(progress, slug) > 0), unplayedGames(progress, locale).length === 0] : [false, false, false]),
     [hydrated, locale, progress],
   );
-  const cartridgeLine = useCallback(() => {
-    const games: GameMeta[] = playableIn(locale);
-    const index = counters.current.cart++ % (games.length + 1);
+  const nextCartridge = useCallback((): { line: string; slug: GameSlug | null } => {
+    const games = programOrder(progress, locale);
+    let index = counters.current.cart++ % (games.length + 1);
+    if (index < games.length && games[index].slug === channel) index = counters.current.cart++ % (games.length + 1);
     if (index === games.length) {
-      return playedCarts[2] ? copy.mysteryWarm : copy.mysteryCold;
+      return { line: playedCarts[2] ? copy.mysteryWarm : copy.mysteryCold, slug: null };
     }
-    const game = games[index];
-    const line = copy.cartridges[game.slug as GameSlug];
-    return hydrated && plays(progress, game.slug) === 0 ? copy.cartridgeUnplayed(line) : line;
-  }, [copy, hydrated, locale, playedCarts, progress]);
+    const slug = games[index].slug as GameSlug;
+    const line = copy.cartridges[slug];
+    return { line: hydrated && plays(progress, slug) === 0 ? copy.cartridgeUnplayed(line) : line, slug };
+  }, [channel, copy, hydrated, locale, playedCarts, progress]);
 
   useEffect(() => {
     let buffer = "";
@@ -1364,7 +1384,13 @@ export function BroadcastRoom() {
           onHoverSound={hover}
           onActivate={() => {
             setCartsShuffle((n) => n + 1);
-            say2(cartridgeLine(), "happy", "click");
+            const cart = nextCartridge();
+            say2(cart.line, "happy", "click");
+            if (cart.slug && !playing) {
+              setKnobAngle((a) => a + 45);
+              setLastRegular(cart.slug);
+              tuneTo(cart.slug);
+            }
           }}
           z={19}
         >
@@ -1458,7 +1484,7 @@ export function BroadcastRoom() {
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.85 }}
               transition={{ type: "spring", stiffness: 500, damping: 28 }}
-              className="pointer-events-none absolute z-[70] hidden origin-left xl:block"
+              className="pointer-events-none absolute z-[70] hidden origin-left flat:block xl:block"
               style={{
                 left: `${((SPOTS.mascot.x + SPOTS.mascot.w + 6) / SCENE.w) * 100}%`,
                 top: `${((SPOTS.mascot.y + 4) / SCENE.h) * 100}%`,

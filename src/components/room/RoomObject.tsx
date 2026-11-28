@@ -40,7 +40,7 @@ export function keyboardFocus(event: FocusEvent<HTMLElement>) {
 
 export function hitClass(hit: "shape" | "box") {
   return hit === "shape"
-    ? "pointer-events-none [&_svg]:pointer-events-none [&_svg>g]:[pointer-events:visiblePainted]"
+    ? "pointer-events-none hover:pointer-events-auto [&_svg]:pointer-events-none [&_svg>g]:[pointer-events:visiblePainted]"
     : "";
 }
 

@@ -113,12 +113,12 @@ export function MissionScreen() {
       <div aria-hidden className="absolute inset-0 opacity-70" style={{ backgroundImage: "repeating-linear-gradient(135deg, #2b2150 0 10cqw, #33275e 10cqw 20cqw)" }} />
       <div className="relative flex shrink-0 items-center gap-[0.45em] border-b-[2px] border-ink bg-tomato px-[6%] py-[2.2%]">
         <span
-          className="rounded-[3px] bg-ink px-[0.4em] font-display text-[max(7px,4.6cqw)] uppercase leading-[1.4] text-sun"
+          className="shrink-0 rounded-[3px] bg-ink px-[0.4em] font-display text-[max(7px,4.6cqw)] uppercase leading-[1.4] text-sun @max-[150px]:hidden"
           style={m.state === "completed" ? undefined : { animation: "rec-blink 1.4s steps(1) infinite" }}
         >
           {copy.bulletin}
         </span>
-        <span className="font-display text-[max(7px,5cqw)] uppercase tracking-wide text-ink">{copy.show}</span>
+        <span className="min-w-0 truncate font-display text-[max(7px,5cqw)] uppercase tracking-wide text-ink">{copy.show}</span>
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col justify-center px-[7%] pt-[1%] [&>*]:shrink-0" style={{ paddingBottom: CTA_ROOM }}>
         <p className="truncate font-display text-[max(7px,4.4cqw)] uppercase leading-tight tracking-wide text-plum-300">
@@ -130,7 +130,7 @@ export function MissionScreen() {
         >
           {title}
         </p>
-        <div className="mt-[3%] flex">
+        <div className="mt-[3%] flex @max-[130px]:hidden">
           <Status m={m} />
         </div>
       </div>
