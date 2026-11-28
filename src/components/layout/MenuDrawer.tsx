@@ -59,7 +59,7 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 top-[4.5rem] z-40 bg-plum-950/70 md:hidden"
+            className="fixed inset-0 top-[4.5rem] z-40 bg-plum-950/70 flat:top-14 min-[56rem]:hidden"
             onClick={onClose}
             aria-hidden
           />
@@ -74,7 +74,7 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
             animate={{ y: 0, opacity: 1, rotate: 0 }}
             exit={{ y: -20, opacity: 0 }}
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
-            className="paper fixed inset-x-3 top-[5.2rem] z-50 max-h-[calc(100svh-6rem)] overflow-y-auto border-[3px] border-ink p-4 shadow-[var(--shadow-ink-lg)] wobbly md:hidden"
+            className="paper fixed inset-x-3 top-[5.2rem] z-50 max-h-[calc(100svh-6rem)] overflow-y-auto flat:top-[4.2rem] flat:max-h-[calc(100svh-5rem)] border-[3px] border-ink p-4 shadow-[var(--shadow-ink-lg)] wobbly min-[56rem]:hidden"
           >
             <ul className="flex flex-col gap-3">
               {items.map((item, i) => {

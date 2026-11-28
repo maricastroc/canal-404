@@ -138,7 +138,7 @@ export function RoomPanner({ children }: { children: React.ReactNode }) {
           </span>
         </button>
       </div>
-      <nav aria-label={copy.nav} className="on-dark absolute inset-x-0 bottom-0 z-[75] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] xl:hidden">
+      <nav aria-label={copy.nav} className="on-dark absolute inset-x-0 bottom-0 z-[75] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flat:hidden xl:hidden">
         <div className="relative w-[min(100%,22rem)]">
           <div id="mascot-dock" className="absolute inset-x-3 bottom-[calc(100%-0.6rem)] z-10" />
           <ul className="relative flex gap-1 rounded-full border-[3px] border-ink bg-plum-800 p-1 shadow-[var(--shadow-ink)]">

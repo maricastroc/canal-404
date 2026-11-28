@@ -31,3 +31,15 @@ function subscribeNarrow(onChange: () => void) {
 export function useNarrowScreen() {
   return useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
 }
+
+const WIDE = "(min-width: 80rem)";
+
+function subscribeWide(onChange: () => void) {
+  const media = window.matchMedia(WIDE);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+export function useWideScreen() {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+}
