@@ -35,10 +35,12 @@ export function unplayedGames(progress: ProgressState | undefined, locale: Local
 }
 
 export function bestRecord(progress: ProgressState | undefined, locale: Locale) {
-  let best: { game: GameMeta; score: number } | null = null;
-  for (const game of playableIn(locale)) {
-    const score = progress?.games[game.slug]?.highScore ?? 0;
-    if (score > 0 && (!best || score > best.score)) best = { game, score };
-  }
-  return best;
+  const ranked = playableIn(locale)
+    .flatMap((game) => {
+      const record = progress?.games[game.slug];
+      if (!record || record.highScore <= 0) return [];
+      return [{ game, score: record.highScore, share: record.bestStars / (3 * (game.levels?.length ?? 1)), stars: record.bestStars, plays: record.plays }];
+    })
+    .sort((a, b) => b.share - a.share || b.stars - a.stars || b.plays - a.plays);
+  return ranked[0] ? { game: ranked[0].game, score: ranked[0].score } : null;
 }
