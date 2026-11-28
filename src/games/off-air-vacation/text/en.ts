@@ -106,6 +106,8 @@ export const TEXT: VacationText = {
     mug: "Mug",
     window: "Window",
     cartridge: "Cartridge",
+    minibar: "Minibar",
+    fan: "Fan",
   },
   found: {
     clock: "The lobby clock stopped at 4:04.",
@@ -309,6 +311,7 @@ export const TEXT: VacationText = {
     psiuGreet: ["Psst.", "...psst?"],
     cavucaGreet: ["This way! No. That way.", "I've mapped this tree three times already."],
     mumbles: ["...just five more years...", "zzz... canal 404... zzz", "...don't change the channel...", "...nobody press the button..."],
+    onAir: "ON AIR",
   },
   poster: (title: string) => `${title}. This one's already in your journal.`,
   lines: {
@@ -652,5 +655,7 @@ export const TEXT: VacationText = {
       deco: "Huh. It's this game.",
     },
     tv404: "Static. But cozy static, the hotel-room kind.",
+    minibar: "The room's minibar. Twelve 2004 mango juices, all ice-cold. Best before: 'when the channel comes back.'",
+    fan: "Hotel fan. Turns this way, turns that way. Nobody has found the off switch since 2004.",
   },
 };

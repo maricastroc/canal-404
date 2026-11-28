@@ -104,6 +104,8 @@ export const TEXT = {
     mug: "Caneca",
     window: "Janela",
     cartridge: "Cartucho",
+    minibar: "Frigobar",
+    fan: "Ventilador",
   },
   found: {
     clock: "O relógio da recepção parou às 4:04.",
@@ -307,6 +309,7 @@ export const TEXT = {
     psiuGreet: ["Psiu.", "...psiu?"],
     cavucaGreet: ["Por aqui! Não. Por ali.", "Já mapeei esta árvore três vezes."],
     mumbles: ["...só mais cinco anos...", "zzz... canal 404... zzz", "...não troca de canal...", "...ninguém aperta o botão..."],
+    onAir: "NO AR",
   },
   poster: (title: string) => `${title}. Esse já está no seu diário.`,
   lines: {
@@ -650,6 +653,8 @@ export const TEXT = {
       deco: "Ué. É este jogo.",
     },
     tv404: "Chuvisco. Mas um chuvisco aconchegante, de quarto de hotel.",
+    minibar: "Frigobar do quarto. Doze sucos de manga 2004, todos geladinhos. Validade: 'quando o canal voltar'.",
+    fan: "Ventilador de hotel. Vira pra lá, vira pra cá. Desde 2004 ninguém acha o botão de desligar.",
   },
 };
 
