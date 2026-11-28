@@ -189,6 +189,7 @@ export function Arcade({
   return (
     <IntentLink
       href="/games"
+      data-spot="arcade"
       onClick={handleClick}
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;

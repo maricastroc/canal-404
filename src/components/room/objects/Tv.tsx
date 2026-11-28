@@ -5,6 +5,7 @@ import { ChevronRightIcon, PlayIcon, RewindIcon, ZoomIcon } from "@/components/a
 import { IntentLink } from "@/components/ui/IntentLink";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
+import type { Locale } from "@/i18n/locales";
 import { missionCta, missionHint, useMissionOnAir } from "../MissionOnAir";
 import { spotStyle, SPOTS, type Spot } from "../layout";
 import { keyboardFocus } from "../RoomObject";
@@ -46,6 +47,11 @@ const COPY = localized({
     zoomLabel: "See the TV up close",
   },
 });
+
+export function knobLabel(channel: ChannelId, locale: Locale) {
+  const info = CHANNELS[locale][channel];
+  return COPY[locale].knobLabel(info.number, info.name);
+}
 
 export const SCREEN_RADIUS = `${(34 / TV_SCREEN.w) * 100}% / ${(34 / TV_SCREEN.h) * 100}%`;
 
@@ -249,7 +255,6 @@ export function Tv({ knobAngle, zoomed, onKnob, onZoom, screenRef, zoomButtonRef
   const spot = SPOTS.tv;
   const locale = useLocale();
   const copy = useCopy(COPY);
-  const info = CHANNELS[locale][screen.channel];
   const { onHint, onHoverSound } = screen;
   const screenStyle = {
     left: pct(TV_SCREEN.x, TV_BOX.w),
@@ -273,7 +278,7 @@ export function Tv({ knobAngle, zoomed, onKnob, onZoom, screenRef, zoomButtonRef
   const zoomHint = copy.zoomHint;
 
   return (
-    <div className="absolute" style={{ ...spotStyle(spot), zIndex: 12 }}>
+    <div data-spot="tv" className="absolute" style={{ ...spotStyle(spot), zIndex: 12 }}>
       <div className="pointer-events-none absolute inset-0">
         <TvSet glow />
       </div>
@@ -281,7 +286,7 @@ export function Tv({ knobAngle, zoomed, onKnob, onZoom, screenRef, zoomButtonRef
       <button
         type="button"
         onClick={onKnob}
-        aria-label={copy.knobLabel(info.number, info.name)}
+        aria-label={knobLabel(screen.channel, locale)}
         onPointerEnter={(e) => {
           if (e.pointerType !== "mouse") return;
           onHoverSound?.();

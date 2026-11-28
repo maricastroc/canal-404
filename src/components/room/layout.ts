@@ -31,6 +31,8 @@ export const SPOTS = {
 
 export type SpotName = keyof typeof SPOTS;
 
+export const SPOT_NAMES = new Map<Spot, SpotName>((Object.entries(SPOTS) as [SpotName, Spot][]).map(([name, spot]) => [spot, name]));
+
 export function spotStyle(spot: Spot): CSSProperties {
   return {
     left: `${(spot.x / SCENE.w) * 100}%`,

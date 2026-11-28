@@ -4,15 +4,16 @@ import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/art/Icons";
-import { useCopy } from "@/i18n/client";
+import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
-import { TvScreen } from "./objects/Tv";
+import { knobLabel, TvScreen } from "./objects/Tv";
 import { TV_BOX, TV_KNOB, TvKnob, TvSet } from "./objects/TvSet";
 
 type Props = Omit<ComponentProps<typeof TvScreen>, "onZoom" | "next" | "screenRef" | "className" | "style" | "onHint"> & {
   getOrigin: () => DOMRect | null;
   onClose: () => void;
   knobAngle: number;
+  onKnob: () => void;
 };
 
 const COPY = localized({
@@ -23,9 +24,10 @@ const COPY = localized({
 const OPEN = { duration: 420, easing: "cubic-bezier(.2,.9,.3,1.12)" };
 const CLOSE = { duration: 300, easing: "cubic-bezier(.5,0,.75,0)" };
 
-export function TvZoom({ getOrigin, onClose, knobAngle, ...screen }: Props) {
+export function TvZoom({ getOrigin, onClose, knobAngle, onKnob, ...screen }: Props) {
   const reduced = useReducedMotion();
   const copy = useCopy(COPY);
+  const locale = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const screenEl = useRef<HTMLDivElement>(null);
@@ -142,18 +144,22 @@ export function TvZoom({ getOrigin, onClose, knobAngle, ...screen }: Props) {
       >
         <div aria-hidden className="pointer-events-none absolute inset-0 hidden tvset:block">
           <TvSet glow />
-          <div
-            className="absolute"
-            style={{
-              left: `${((TV_KNOB.cx - TV_KNOB.r) / TV_BOX.w) * 100}%`,
-              top: `${((TV_KNOB.cy - TV_KNOB.r) / TV_BOX.h) * 100}%`,
-              width: `${((TV_KNOB.r * 2) / TV_BOX.w) * 100}%`,
-              height: `${((TV_KNOB.r * 2) / TV_BOX.h) * 100}%`,
-            }}
-          >
-            <TvKnob angle={knobAngle} />
-          </div>
         </div>
+        <button
+          type="button"
+          onClick={onKnob}
+          onPointerEnter={(e) => e.pointerType === "mouse" && screen.onHoverSound?.()}
+          aria-label={knobLabel(screen.channel, locale)}
+          className="absolute z-10 hidden cursor-pointer rounded-full [--focus:var(--color-sun)] transition-transform duration-150 hover:scale-110 active:scale-95 tvset:block"
+          style={{
+            left: `${((TV_KNOB.cx - TV_KNOB.r) / TV_BOX.w) * 100}%`,
+            top: `${((TV_KNOB.cy - TV_KNOB.r) / TV_BOX.h) * 100}%`,
+            width: `${((TV_KNOB.r * 2) / TV_BOX.w) * 100}%`,
+            height: `${((TV_KNOB.r * 2) / TV_BOX.h) * 100}%`,
+          }}
+        >
+          <TvKnob angle={knobAngle} />
+        </button>
         <TvScreen
           {...screen}
           screenRef={screenEl}

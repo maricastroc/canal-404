@@ -188,7 +188,7 @@ function GameScreen({ game }: { game: GameMeta }) {
   return (
     <div className="absolute inset-0 bg-plum-900">
       {Cover && (
-        <div className="absolute inset-0">
+        <div className="absolute inset-0 will-change-transform" style={{ animation: "cover-drift 18s ease-in-out infinite alternate" }}>
           <Cover decorative locale={locale} />
         </div>
       )}

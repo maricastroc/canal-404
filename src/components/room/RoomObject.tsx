@@ -2,7 +2,7 @@
 
 import { IntentLink } from "@/components/ui/IntentLink";
 import { forwardRef, type FocusEvent, type ReactNode } from "react";
-import { spotStyle, type Spot } from "./layout";
+import { SPOT_NAMES, spotStyle, type Spot } from "./layout";
 
 type CommonProps = {
   spot: Spot;
@@ -55,6 +55,7 @@ export const RoomButton = forwardRef<HTMLButtonElement, ButtonProps>(function Ro
       aria-pressed={pressed}
       aria-haspopup={hasPopup}
       aria-describedby={describedBy}
+      data-spot={SPOT_NAMES.get(spot)}
       onClick={onActivate}
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") {
@@ -82,6 +83,7 @@ export function RoomLink({ spot, href, label, hint, onHint, onHoverSound, hit = 
   return (
     <IntentLink
       href={href}
+      data-spot={SPOT_NAMES.get(spot)}
       onClick={(event) => {
         if (!onActivate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();

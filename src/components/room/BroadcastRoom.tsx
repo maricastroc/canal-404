@@ -14,7 +14,7 @@ import { useMusicState, useSound } from "@/lib/audio/hooks";
 import { KARAOKE_SONG, TRACKS, trackText } from "@/lib/audio/tracks";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { setSetting, unlockAchievement, unlockSecret } from "@/lib/progress/store";
-import { SCENE, SPOTS, spotCenter, spotStyle, type Spot } from "./layout";
+import { SCENE, SPOTS, spotCenter, spotStyle, type Spot, type SpotName } from "./layout";
 import { Arcade } from "./objects/Arcade";
 import {
   BooksArt,
@@ -66,6 +66,24 @@ import { unlockedTracks } from "@/lib/audio/unlocks";
 const JOKE_FACES: ("happy" | "wink" | "excited" | "confused" | "surprised")[] = ["happy", "wink", "confused", "excited", "surprised"];
 
 const CART_TAGS = ["dead-end-street", "bad-ideas-lab"];
+
+type TipId = "cartridges" | "tv" | "shelf" | "lamp" | "cat" | "plane" | "radio" | "pizza";
+
+const TIPS: { id: TipId; spots: SpotName[] }[] = [
+  { id: "cartridges", spots: ["cartridges"] },
+  { id: "tv", spots: ["tv"] },
+  { id: "shelf", spots: ["vhs", "vcr", "looseTape"] },
+  { id: "lamp", spots: ["lamp"] },
+  { id: "cat", spots: ["cat"] },
+  { id: "plane", spots: ["plane"] },
+  { id: "radio", spots: ["radio"] },
+  { id: "pizza", spots: ["pizza"] },
+];
+
+const FIRST_TIP_MS = 20000;
+const TIP_GAP_MS = 16000;
+const TIP_LIMIT = 4;
+const KARAOKE_MS = 22000;
 
 const COPY = localized({
   "pt-BR": {
@@ -132,7 +150,6 @@ const COPY = localized({
     pizzaOpen: "ESSA PIZZA É DE 2004. NÃO COMA. Nem cheire. Fecha isso!",
     pizzaClosed: "Ufa. Melhor assim.",
     dizzy: "Para... tá tudo... girando... eu vejo... chiado colorido...",
-    shelf: "Ooh, a estante! Escolhe uma. A de etiqueta rasgada... melhor não.",
     windowLabel: "Janela: ver como está o céu lá fora",
     windowHint: "A janela segue o seu relógio. Se aí é noite, aqui também é.",
     planeLabel: "Aviãozinho pendurado no teto",
@@ -191,6 +208,16 @@ const COPY = localized({
     booksLabel: "Pilha de livros: Manual de Engenhocas",
     booksHint: "Manual de Engenhocas, vol. 3. Cheio de dicas pro jogo.",
     wall: "O CANAL NUNCA SAIU DO AR",
+    tips: {
+      cartridges: "Psiu: os cartuchos no tapete põem qualquer jogo na TV. Experimenta um!",
+      tv: "Sabia que o botão redondo da TV muda de canal? Tem um canal ali que nem eu conheço.",
+      shelf: "A estante de fitas embaixo da TV tem uma fita que diz NÃO ASSISTA. Só tô avisando.",
+      lamp: "Aquela cordinha da luminária... ninguém nunca puxou. Ninguém.",
+      cat: "O Pixel tá dormindo no pufe. Dizem que ele adora carinho. Muito carinho.",
+      plane: "O aviãozinho pendurado no teto ainda voa. Eu acho.",
+      radio: "O rádio em cima da cômoda toca a trilha do canal. Pode ligar!",
+      pizza: "Tem uma caixa de pizza no chão. Eu não abriria. Mas eu não sou você.",
+    } as Record<TipId, string>,
   },
   en: {
     jokes: [
@@ -256,7 +283,6 @@ const COPY = localized({
     pizzaOpen: "THIS PIZZA IS FROM 2004. DON'T EAT IT. Don't even sniff it. Close that!",
     pizzaClosed: "Phew. Much better.",
     dizzy: "Stop... everything's... spinning... I see... colorful static...",
-    shelf: "Ooh, the shelf! Pick one. The one with the torn label... better not.",
     windowLabel: "Window: see what the sky looks like outside",
     windowHint: "The window follows your clock. If it's night where you are, it's night here too.",
     planeLabel: "Little plane hanging from the ceiling",
@@ -315,6 +341,16 @@ const COPY = localized({
     booksLabel: "Stack of books: Gadget Manual",
     booksHint: "Gadget Manual, vol. 3. Full of tips for the game.",
     wall: "THE CHANNEL NEVER WENT OFF THE AIR",
+    tips: {
+      cartridges: "Psst: the cartridges on the rug put any game on the TV. Try one!",
+      tv: "Did you know the round knob on the TV changes the channel? There's a channel in there even I don't know.",
+      shelf: "The tape shelf under the TV has a tape that says DO NOT WATCH. Just saying.",
+      lamp: "That lamp cord... nobody has ever pulled it. Nobody.",
+      cat: "Pixel is asleep on the beanbag. Word is he loves pets. Lots of pets.",
+      plane: "The little plane hanging from the ceiling still flies. I think.",
+      radio: "The radio on the dresser plays the channel's soundtrack. Go ahead, turn it on!",
+      pizza: "There's a pizza box on the floor. I wouldn't open it. But I'm not you.",
+    },
   },
 });
 
@@ -342,7 +378,7 @@ export function BroadcastRoom() {
   const radioOn = music.playing && music.trackId !== KARAOKE_SONG.id;
   const director = useMascotDirector();
   const dockTarget = hydrated ? document.getElementById("mascot-dock") : null;
-  const { say, emote, setHint, poke } = director;
+  const { say, emote, setHint, poke, skip, quiet } = director;
 
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -435,11 +471,12 @@ export function BroadcastRoom() {
   useEffect(() => {
     if (!schedule.hydrated || !missionSettled || tuned.current) return;
     tuned.current = true;
-    const start = onAir && onAir.state !== "completed" ? MISSION_CHANNEL : (schedule.next()?.game.slug ?? PLAYABLE[0].slug);
+    const best = !onAir && progress.visits > 1 && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
+    const start = onAir && onAir.state !== "completed" ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug);
     setChannel(start);
     setLastRegular(start);
     markSeen(start);
-  }, [schedule, missionSettled, onAir, markSeen]);
+  }, [schedule, missionSettled, onAir, markSeen, progress, locale]);
 
   useEffect(() => {
     const wait = window.setTimeout(() => setMissionWaitOver(true), 2500);
@@ -466,12 +503,12 @@ export function BroadcastRoom() {
           : copy.greetBack;
     greetTimers.current.push(
       window.setTimeout(() => {
-        if (returning && mission) say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 9000, announce: false });
-        else say({ text, expression: returning ? "happy" : "excited", duration: 9000, announce: false });
+        if (returning && mission) say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 9000, announce: false, skippable: true });
+        else say({ text, expression: returning ? "happy" : "excited", duration: 9000, announce: false, skippable: true });
         poke();
       }, 450),
     );
-    if (!returning && mission) greetTimers.current.push(window.setTimeout(() => say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 7000, announce: false }), 9700));
+    if (!returning && mission) greetTimers.current.push(window.setTimeout(() => say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 7000, announce: false, skippable: true }), 9700));
   }, [copy, hydrated, locale, missionSettled, momentOf, progress, schedule, say, poke]);
 
   useEffect(() => {
@@ -540,14 +577,18 @@ export function BroadcastRoom() {
       });
       poke();
     };
+    const onDown = (event: PointerEvent) => {
+      skip();
+      onMove(event);
+    };
     stage.addEventListener("pointermove", onMove);
-    stage.addEventListener("pointerdown", onMove);
+    stage.addEventListener("pointerdown", onDown);
     return () => {
       stage.removeEventListener("pointermove", onMove);
-      stage.removeEventListener("pointerdown", onMove);
+      stage.removeEventListener("pointerdown", onDown);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [look, poke]);
+  }, [look, poke, skip]);
 
   const tuneTo = useCallback(
     (next: ChannelId, opts: { quiet?: boolean } = {}) => {
@@ -724,6 +765,13 @@ export function BroadcastRoom() {
 
   const tracks = useMemo(() => unlockedTracks(progress), [progress]);
 
+  const rouseCat = useCallback((ms: number | null) => {
+    if (catTimer.current) clearTimeout(catTimer.current);
+    catTimer.current = null;
+    setCatMood((mood) => (mood === "purr" ? mood : "awake"));
+    if (ms !== null) catTimer.current = setTimeout(() => setCatMood("sleep"), ms);
+  }, []);
+
   const toggleRadio = useCallback(() => {
     poke();
     const engine = getAudio();
@@ -736,10 +784,11 @@ export function BroadcastRoom() {
     const id = tracks.some((t) => t.id === progress.settings.track) ? progress.settings.track : "theme";
     play("toggleOn");
     engine.startMusic(id);
+    rouseCat(2600);
     unlockAchievement("radio-on");
     const track = TRACKS.find((t) => t.id === id);
     say({ text: copy.radioOn(track ? trackText(track.id, locale).title : ""), expression: "happy", duration: 4200 });
-  }, [copy, locale, radioOn, play, poke, progress.settings.track, say, tracks]);
+  }, [copy, locale, radioOn, play, poke, progress.settings.track, rouseCat, say, tracks]);
 
   const nextStation = useCallback(() => {
     poke();
@@ -761,13 +810,14 @@ export function BroadcastRoom() {
     play("chain");
     const next = !lightsOn;
     setLightsOn(next);
+    rouseCat(next ? 1600 : null);
     if (!next) {
       unlockSecret("blackout");
       say({ text: copy.lightsOff, expression: "surprised", duration: 6200 });
     } else {
       say({ text: copy.lightsOn, expression: "happy", duration: 2600 });
     }
-  }, [copy, lightsOn, play, poke, say]);
+  }, [copy, lightsOn, play, poke, rouseCat, say]);
 
   const handlePlane = useCallback(() => {
     poke();
@@ -848,6 +898,53 @@ export function BroadcastRoom() {
     [emote, say],
   );
 
+  const touched = useRef(new Set<string>());
+  const tipped = useRef(new Set<TipId>());
+  const tipTimer = useRef(0);
+  const tipBlocked = useRef(false);
+  const giveTip = useRef(() => {});
+
+  useEffect(() => {
+    tipBlocked.current = shelfOpen || zoomed || Boolean(playing);
+  }, [shelfOpen, zoomed, playing]);
+
+  const scheduleTip = useCallback((wait: number) => {
+    window.clearTimeout(tipTimer.current);
+    tipTimer.current = window.setTimeout(() => giveTip.current(), wait);
+  }, []);
+
+  useEffect(() => {
+    giveTip.current = () => {
+      if (tipped.current.size >= TIP_LIMIT) return;
+      if (tipBlocked.current || !quiet()) {
+        scheduleTip(6000);
+        return;
+      }
+      const tip = TIPS.find((t) => !tipped.current.has(t.id) && !t.spots.some((spot) => touched.current.has(spot)));
+      if (!tip) return;
+      tipped.current.add(tip.id);
+      lookAtSpot(SPOTS[tip.spots[0]]);
+      say({ text: copy.tips[tip.id], expression: "wink", duration: 6500, skippable: true });
+      scheduleTip(TIP_GAP_MS);
+    };
+  }, [copy, lookAtSpot, quiet, say, scheduleTip]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onClick = (event: MouseEvent) => {
+      const name = (event.target as Element | null)?.closest?.("[data-spot]")?.getAttribute("data-spot");
+      if (name) touched.current.add(name);
+      scheduleTip(TIP_GAP_MS);
+    };
+    stage.addEventListener("click", onClick, true);
+    scheduleTip(FIRST_TIP_MS);
+    return () => {
+      stage.removeEventListener("click", onClick, true);
+      window.clearTimeout(tipTimer.current);
+    };
+  }, [scheduleTip]);
+
   const flyTape = useCallback((tape: TapeId, to: Flight["to"], delay = 0) => {
     flightId.current += 1;
     const flight = { id: flightId.current, tape, to, delay };
@@ -859,11 +956,12 @@ export function BroadcastRoom() {
       play("tapeIn");
       setVcrBump((n) => n + 1);
       tuneTo(id, { quiet: true });
+      if (id === "tape-karaoke") rouseCat(KARAOKE_MS);
       const tape = tapeById(id, locale);
       const mood: MascotExpression = id === "tape" ? "surprised" : id === "tape-resort" ? "confused" : id === "tape-karaoke" ? "wink" : "excited";
       sayOnce(`insert:${id}`, tape.insertLine, mood, 5200);
     },
-    [locale, play, sayOnce, tuneTo],
+    [locale, play, rouseCat, sayOnce, tuneTo],
   );
 
   const landTape = useCallback(
@@ -880,8 +978,7 @@ export function BroadcastRoom() {
     play("whoosh", { volume: 0.35 });
     setShelfOrigin(shelfButton.current?.getBoundingClientRect() ?? null);
     setShelfOpen(true);
-    sayOnce("shelf", copy.shelf, "excited", 4200);
-  }, [copy, play, poke, sayOnce]);
+  }, [play, poke]);
 
   const closeShelf = useCallback(() => {
     setShelfOpen(false);
@@ -1015,6 +1112,7 @@ export function BroadcastRoom() {
       [SPOTS.tv.x + 200, SPOTS.tv.y + 180, 300],
       [SPOTS.arcade.x + 140, SPOTS.arcade.y + 170, 230],
       [SPOTS.lava.x + 28, SPOTS.lava.y + 80, 150],
+      [SPOTS.cat.x + 96, SPOTS.cat.y + 66, 70],
       [SPOTS.radio.x + 120, SPOTS.radio.y + 60, radioOn ? 130 : 0],
       [SPOTS.onAir.x + 75, SPOTS.onAir.y + 36, radioOn ? 110 : 0],
     ].filter(([, , r]) => r > 0);
@@ -1217,7 +1315,7 @@ export function BroadcastRoom() {
           channel={channel}
           badge={badgeFor(channel)}
           next={
-            !playing && suggestion && channels[suggestion.game.slug]
+            !playing && suggestion && channels[suggestion.game.slug] && (channels[channel]?.game || channel === MISSION_CHANNEL)
               ? { number: channels[suggestion.game.slug].number, name: channels[suggestion.game.slug].name, onTune: tuneSuggestion }
               : null
           }
@@ -1559,6 +1657,7 @@ export function BroadcastRoom() {
           onLaunch={launch}
           onHoverSound={hover}
           knobAngle={knobAngle}
+          onKnob={handleKnob}
           getOrigin={tvOrigin}
           onClose={closeZoom}
         />

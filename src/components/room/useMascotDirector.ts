@@ -21,6 +21,7 @@ export type MascotLine = {
   expression?: MascotExpression;
   duration?: number;
   announce?: boolean;
+  skippable?: boolean;
 };
 
 export function useMascotDirector(idleAfter = 26000) {
@@ -38,6 +39,7 @@ export function useMascotDirector(idleAfter = 26000) {
   const sleeping = useRef(false);
   const shownHint = useRef<string | null>(null);
   const mutedHint = useRef<string | null>(null);
+  const skippable = useRef(false);
 
   const say = useCallback((next: MascotLine) => {
     if (timer.current) clearTimeout(timer.current);
@@ -48,6 +50,7 @@ export function useMascotDirector(idleAfter = 26000) {
     setHintState(null);
     sleeping.current = next.expression === "sleepy";
     speaking.current = next.expression ?? "happy";
+    skippable.current = Boolean(next.skippable);
     setLine(next);
     setLineKey((k) => k + 1);
     setExpression(next.expression ?? "happy");
@@ -62,6 +65,18 @@ export function useMascotDirector(idleAfter = 26000) {
       }, duration);
     }
   }, []);
+
+  const skip = useCallback(() => {
+    if (!skippable.current || !speaking.current) return;
+    if (timer.current) clearTimeout(timer.current);
+    skippable.current = false;
+    speaking.current = null;
+    mutedHint.current = null;
+    setLine(null);
+    setExpression("neutral");
+  }, []);
+
+  const quiet = useCallback(() => !speaking.current && !shownHint.current && !sleeping.current, []);
 
   const emote = useCallback((next: MascotExpression, duration = 2600) => {
     if (emoteTimer.current) clearTimeout(emoteTimer.current);
@@ -102,5 +117,5 @@ export function useMascotDirector(idleAfter = 26000) {
     };
   }, []);
 
-  return { line, lineKey, expression, hint, announcement, say, emote, setHint, poke };
+  return { line, lineKey, expression, hint, announcement, say, emote, setHint, poke, skip, quiet };
 }
