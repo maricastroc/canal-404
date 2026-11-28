@@ -111,6 +111,8 @@ class DemoLane {
   private hand: Phaser.GameObjects.Image;
   private ear: Phaser.GameObjects.Container;
   private popup: Phaser.GameObjects.Text;
+  private popupBg: Phaser.GameObjects.Graphics;
+  private popupBox: Phaser.GameObjects.Container;
   private tags: Phaser.GameObjects.Text[] = [];
   private noise: Phaser.GameObjects.TileSprite;
   private kind: DemoKind = "tap";
@@ -137,9 +139,11 @@ class DemoLane {
     this.front = scene.add.graphics();
     this.hand = scene.add.image(0, 0, "icon-pointer").setOrigin(0.5, 0).setRotation(upright);
     this.ear = scene.add.container(0, 0, [scene.add.image(0, 0, "icon-ear-ink"), scene.add.image(0, 0, "icon-ear")]).setVisible(false).setRotation(upright);
-    this.popup = cartoonText(scene, 0, 0, "", { size: Math.round(tagSize * 1.5), color: "#ffc83d", font: fonts.display, stroke: 0.22, shadow: false }).setOrigin(0.5).setRotation(upright);
+    this.popup = cartoonText(scene, 0, 0, "", { size: Math.round(tagSize * 1.3), color: "#ffc83d", font: fonts.display, stroke: 0.22, shadow: false }).setOrigin(0.5);
+    this.popupBg = scene.add.graphics();
+    this.popupBox = scene.add.container(0, 0, [this.popupBg, this.popup]).setRotation(upright).setVisible(false);
     for (let i = 0; i < 3; i += 1) this.tags.push(cartoonText(scene, 0, 0, "", { size: tagSize, color: "#f7ecd4", font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0, 0.5).setVisible(false));
-    this.root = scene.add.container(0, 0, [this.g, this.noise, this.ghostG, this.front, this.ear, ...this.tags, this.popup, this.hand]).setRotation(-upright);
+    this.root = scene.add.container(0, 0, [this.g, this.noise, this.ghostG, this.front, this.ear, ...this.tags, this.popupBox, this.hand]).setRotation(-upright);
     this.icons = new IconPool(() => {
       const icon = scene.add.image(0, 0, "icon-note").setRotation(upright);
       this.root.addAt(icon, this.root.getIndex(this.noise));
@@ -174,7 +178,7 @@ class DemoLane {
     this.t0 = performance.now() - BEAT_MS * 1.6;
     this.last = -Infinity;
     this.sparks = [];
-    this.popup.setVisible(false);
+    this.popupBox.setVisible(false);
   }
 
   update(now: number) {
@@ -309,10 +313,12 @@ class DemoLane {
     const age = (now - this.popupBorn) / 620;
     const rise = this.reduced ? 0 : age * 16;
     if (age >= 0 && age < 1) {
-      if (this.vertical) this.popup.setPosition(hitX - r * 0.4 + rise, h + 30 + this.popup.width / 2);
-      else this.popup.setPosition(hitX, -10 - rise);
-      this.popup.setVisible(true).setAlpha(1 - age * age);
-    } else this.popup.setVisible(false);
+      const pw = this.popup.width + 28;
+      const ph = this.popup.height + 6;
+      if (this.vertical) this.popupBox.setPosition(hitX + rise, h + 16 + pw / 2);
+      else this.popupBox.setPosition(hitX, -ph / 2 - 6 - rise);
+      this.popupBox.setVisible(true).setAlpha(1 - age * age);
+    } else this.popupBox.setVisible(false);
     this.last = beat;
   }
 
@@ -341,6 +347,12 @@ class DemoLane {
     this.sparks.push({ born: now, color: hold ? color : C.sun, seed: now % 7 });
     if (mark) {
       this.popup.setText(this.copy.marks[mark]);
+      const pw = this.popup.width + 28;
+      const ph = this.popup.height + 6;
+      this.popupBg.clear();
+      this.popupBg.fillStyle(INK_HEX, 1).fillRoundedRect(-pw / 2 + 3, -ph / 2 + 4, pw, ph, ph / 2);
+      this.popupBg.fillStyle(C.plum800, 1).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+      this.popupBg.lineStyle(4, INK_HEX, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
       this.popupBorn = now;
     }
   }

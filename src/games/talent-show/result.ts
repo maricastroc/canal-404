@@ -12,6 +12,10 @@ export const REPLAY_KIND = "talent-taps";
 
 type Tier = 0 | 1 | 2 | 3;
 type Remark = { judge: JuryId; line: string };
+
+const ON_TIME_MS = 20;
+const DRIFT_MS = 40;
+const DRIFT_MIN_HITS = 16;
 type Remarks = Record<SongId, Record<Tier, Remark>>;
 
 const remark = (judge: JuryId, line: string): Remark => ({ judge, line });
@@ -69,6 +73,8 @@ const COPY = localized({
       2: "Chegue a 92% de precisão para a terceira estrela.",
     } as Record<0 | 1 | 2, string>,
     cutHint: "Erros e barulho espantam a plateia. Chegue ao fim da música para ganhar estrelas.",
+    lateHint: "Seus toques estão saindo um pouco atrasados. Toque quando a nota chegar ao círculo, sem esperar o som.",
+    earlyHint: "Seus toques estão saindo um pouco adiantados. Espere a nota chegar ao círculo.",
   },
   en: {
     again: "Play again",
@@ -122,6 +128,8 @@ const COPY = localized({
       2: "Reach 92% accuracy for the third star.",
     } as Record<0 | 1 | 2, string>,
     cutHint: "Misses and noise drive the crowd away. Make it to the end of the song to earn stars.",
+    lateHint: "Your taps are landing a little late. Tap when the note reaches the circle, without waiting for the sound.",
+    earlyHint: "Your taps are landing a little early. Wait for the note to reach the circle.",
   },
 });
 
@@ -136,7 +144,9 @@ export function songResult(report: RunReport, locale: Locale): GameResult {
   const breakdown = parts.map((mark) => ({ label: game.markNames[mark], value: v.counts[mark] * POINTS[mark] * SCORE_PER_POINT }));
   if (v.counts.noise > 0) breakdown.push({ label: game.markNames.noise, value: v.counts.noise * POINTS.noise * SCORE_PER_POINT });
   const late = v.timing.mean > 0;
-  const timing = Math.abs(v.timing.mean) < 5 ? copy.onTime : copy.off(Math.round(Math.abs(v.timing.mean)), late);
+  const drift = Math.abs(v.timing.mean);
+  const timing = drift < ON_TIME_MS ? copy.onTime : copy.off(Math.round(drift), late);
+  const driftHint = v.timing.hits >= DRIFT_MIN_HITS && drift >= DRIFT_MS ? (late ? copy.lateHint : copy.earlyHint) : undefined;
   const facts = [
     { label: game.precision, value: pct },
     { label: game.bestStreak, value: String(v.bestStreak) },
@@ -161,7 +171,7 @@ export function songResult(report: RunReport, locale: Locale): GameResult {
     level: { index, id: report.song, title: game.songs[report.song].title, total: SONG_ORDER.length },
     copy: text,
     summary: `${game.precision}: ${pct}`,
-    starHint: cut ? copy.cutHint : v.stars < 3 ? copy.hints[v.stars as 0 | 1 | 2] : undefined,
+    starHint: cut ? copy.cutHint : (driftHint ?? (v.stars < 3 ? copy.hints[v.stars as 0 | 1 | 2] : undefined)),
     restartLabel: copy.again,
     facts,
     achievements,
