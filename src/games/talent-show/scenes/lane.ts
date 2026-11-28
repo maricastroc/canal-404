@@ -33,6 +33,18 @@ export type Spark = { born: number; color: number; seed: number; x?: number };
 
 export const RING_GAP = 16;
 
+const DENSE_MIN = 0.6;
+const DENSE_GAP = 8;
+
+export function noteGaps(spans: readonly { from: number; to: number }[]) {
+  return spans.map((s, i) => Math.min(i > 0 ? s.from - spans[i - 1].to : Infinity, i + 1 < spans.length ? spans[i + 1].from - s.to : Infinity));
+}
+
+export function denseRadius(r: number, gapBeats: number, pxPerBeat: number) {
+  if (!Number.isFinite(gapBeats)) return r;
+  return r * Math.max(DENSE_MIN, Math.min(1, (gapBeats * pxPerBeat - DENSE_GAP) / (2 * r)));
+}
+
 const GHOST: Record<Exclude<Signal, "clear">, number> = { weak: 0.55, lost: 0.42 };
 const LOST_HIDDEN_BEATS = 1;
 const LOST_FADE_BEATS = 0.75;

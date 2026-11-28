@@ -19,7 +19,7 @@ import { AMP, FIGURE, FEET, HOST_BOX } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury } from "./jury";
 import { StageLights, type LightMode } from "./lights";
-import { C, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
+import { C, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, denseRadius, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
 import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout";
 
 const NOTE_GLYPH: IconNode = Music2.map(([tag, attrs]): IconNode[number] => [tag, tag === "circle" ? { ...attrs, fill: "#1d1830" } : attrs]);
@@ -137,6 +137,7 @@ export class StageScene extends Phaser.Scene {
   private ampScale = 1;
   private missRun = 0;
   private lastNoteEnd = 0;
+  private noteGap: number[] = [];
   private applauded = false;
   private lastFrame = 0;
   private bubble!: Phaser.GameObjects.Container;
@@ -153,6 +154,7 @@ export class StageScene extends Phaser.Scene {
   private nameTag!: Phaser.GameObjects.Container;
   private nameTagBg!: Phaser.GameObjects.Graphics;
   private nameTagText!: Phaser.GameObjects.Text;
+  private nameTagW = 0;
   private streak!: Phaser.GameObjects.Container;
   private streakBg!: Phaser.GameObjects.Graphics;
   private streakText!: Phaser.GameObjects.Text;
@@ -423,6 +425,7 @@ export class StageScene extends Phaser.Scene {
   private setNameTag(text: string) {
     this.nameTagText.setText(text.toUpperCase());
     const w = this.nameTagText.width + 48;
+    this.nameTagW = w;
     const h = this.L.text.tag * 1.6;
     const g = this.nameTagBg;
     g.clear();
@@ -753,7 +756,10 @@ export class StageScene extends Phaser.Scene {
     }
     this.wordText.setPosition(0, wordY);
     const width = Math.max(chipW, wordW);
-    this.readoutFit = Math.min(1, R.max / Math.max(1, width));
+    const tagLeft = this.nameTag.x - this.nameTagW / 2 - 18;
+    const beside = R.x < tagLeft && Math.abs(R.y - this.nameTag.y) < chipH + wordH;
+    const room = beside ? Math.min(R.max, tagLeft - R.x) : R.max;
+    this.readoutFit = Math.min(1, room / Math.max(1, width));
     this.readoutBorn = performance.now();
     this.readoutUntil = this.readoutBorn + READOUT_MS;
     this.readout.setVisible(true).setAlpha(1).setScale(this.readoutFit);
@@ -782,6 +788,10 @@ export class StageScene extends Phaser.Scene {
     this.songId = id;
     this.compiled = compiledSong(id);
     this.lastNoteEnd = this.compiled.notes.reduce((end, n) => Math.max(end, n.end), 0);
+    const drawn = this.compiled.notes.filter((n) => n.kind === "tap" || n.kind === "hold");
+    const gaps = noteGaps(drawn.map((n) => ({ from: this.beatPos(n.at), to: this.beatPos(n.end) })));
+    this.noteGap = this.compiled.notes.map(() => Infinity);
+    drawn.forEach((n, i) => (this.noteGap[n.index] = gaps[i]));
     const text = this.copy.songs[id];
     this.titleText.setText(text.title);
     this.subtitleText.setText(`${this.copy.rounds[roundOf(id)]} · ${text.idea}`);
@@ -1609,10 +1619,12 @@ export class StageScene extends Phaser.Scene {
     let holding = false;
     let progress = 0;
     let near = 0;
-    for (const note of compiled.notes) {
+    for (let n = compiled.notes.length - 1; n >= 0; n -= 1) {
+      const note = compiled.notes[n];
       const x = xOf(note.at);
       const xEnd = note.kind === "hold" ? xOf(note.end) : x;
       if (xEnd < left - r * 2 || x > right + r) continue;
+      const nr = denseRadius(r, this.noteGap[note.index], LN.pxPerBeat);
       const grade = verdict?.grades[note.index] ?? null;
       const tail = verdict?.tails[note.index] ?? null;
       const signal = compiled.signal[note.bar];
@@ -1633,29 +1645,29 @@ export class StageScene extends Phaser.Scene {
       if (note.kind === "hold") {
         const held = grade !== null && grade !== "miss" && tail === null;
         if (grade === null) {
-          drawTail(layer, x, xEnd, laneY, r, color, 0.6 * signalAlpha, left, right);
-          drawNote(layer, icons, x, laneY, r, color, signalAlpha, false);
+          drawTail(layer, x, xEnd, laneY, nr, color, 0.6 * signalAlpha, left, right);
+          drawNote(layer, icons, x, laneY, nr, color, signalAlpha, false);
         } else if (grade === "miss") {
-          drawTail(g, x, xEnd, laneY, r, C.gray, 0.55 * fade(xEnd), left, right);
-          this.drawMissed(g, x, laneY, r, fall, fade(x));
+          drawTail(g, x, xEnd, laneY, nr, C.gray, 0.55 * fade(xEnd), left, right);
+          this.drawMissed(g, x, laneY, nr, fall, fade(x));
         } else if (held) {
           holding = true;
           progress = Math.max(progress, (shown - note.at) / (note.end - note.at));
-          if (xEnd > hitX) drawTail(g, hitX, xEnd, laneY, r, color, 0.95, left, right);
-          drawNote(g, this.noteIcons, hitX, laneY, r, color, 1, false);
+          if (xEnd > hitX) drawTail(g, hitX, xEnd, laneY, nr, color, 0.95, left, right);
+          drawNote(g, this.noteIcons, hitX, laneY, nr, color, 1, false);
         } else if (tail === "dropped") {
           const release = verdict?.releases[note.index];
           const from = release !== null && release !== undefined ? xOf(release) : x;
-          drawTail(g, from, xEnd, laneY, r, C.gray, 0.6 * fade(xEnd), left, right);
+          drawTail(g, from, xEnd, laneY, nr, C.gray, 0.6 * fade(xEnd), left, right);
         }
         continue;
       }
       if (grade === "miss") {
-        this.drawMissed(g, x, laneY, r, fall, fade(x));
+        this.drawMissed(g, x, laneY, nr, fall, fade(x));
         continue;
       }
       if (grade !== null) continue;
-      drawNote(layer, icons, x, laneY, r, color, signalAlpha);
+      drawNote(layer, icons, x, laneY, nr, color, signalAlpha, nr === r);
     }
     this.noteIcons.end();
     this.missIcons.end();
