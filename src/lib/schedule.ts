@@ -8,14 +8,19 @@ export function plays(progress: ProgressState | undefined, slug: string) {
 
 export type Pick = { game: GameMeta; reason: "unplayed" | "least" };
 
-export function nextPick(progress: ProgressState | undefined, { exclude = [] }: { exclude?: string[] }, locale: Locale): Pick {
+export function programOrder(progress: ProgressState | undefined, locale: Locale): GameMeta[] {
   const games = playableIn(locale);
-  const candidates = games.filter((g) => !exclude.includes(g.slug));
-  const pool = candidates.length ? candidates : games;
-  const unplayed = pool.find((g) => plays(progress, g.slug) === 0);
-  if (unplayed) return { game: unplayed, reason: "unplayed" };
-  const least = pool.reduce((best, g) => (plays(progress, g.slug) < plays(progress, best.slug) ? g : best), pool[0]);
-  return { game: least, reason: "least" };
+  const shift = progress ? (progress.visitorNumber + progress.visits) % games.length : 0;
+  const rotated = [...games.slice(shift), ...games.slice(0, shift)];
+  const unplayed = rotated.filter((g) => plays(progress, g.slug) === 0);
+  const played = rotated.filter((g) => plays(progress, g.slug) > 0).sort((a, b) => plays(progress, a.slug) - plays(progress, b.slug));
+  return [...unplayed, ...played];
+}
+
+export function nextPick(progress: ProgressState | undefined, { exclude = [] }: { exclude?: string[] }, locale: Locale): Pick {
+  const order = programOrder(progress, locale);
+  const game = order.find((g) => !exclude.includes(g.slug)) ?? order[0];
+  return { game, reason: plays(progress, game.slug) === 0 ? "unplayed" : "least" };
 }
 
 export type ProgramState = "unplayed" | "rerun" | "saved";

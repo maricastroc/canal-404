@@ -100,6 +100,12 @@ body {
   --scene-h: clamp(16rem, min(var(--room-fit), max(150cqw, calc(var(--room-fit) - 6rem))), 60rem);
 }
 
+@media (min-width: 640px) and (max-height: 540px) {
+  .room-stage {
+    --room-nav: 0px;
+  }
+}
+
 .room-scene {
   aspect-ratio: 16 / 9;
   height: var(--scene-h);
