@@ -1610,23 +1610,69 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.size(1920, 1080, 760, 1062);
     b.tiles("room-wall", 0, 0, 1920, 500, 0);
     b.tiles("room-floor", 0, 500, 1920, 580, 0.2);
+    b.tiles("room-wainscot", 0, 356, 1920, 130, 0.1);
+    b.tiles("room-frieze", 0, 0, 1920, 46, 0.1);
     const w = b.g(0.5);
     w.fillStyle(0x9c5f37, 1);
     w.fillRect(0, 484, 1920, 22);
     w.lineStyle(6, INK, 1);
     w.lineBetween(0, 506, 1920, 506);
+    const sun = b.g(0.3);
+    sun.fillStyle(0xfff6dc, 0.2);
+    sun.fillPoints([new Phaser.Math.Vector2(262, 509), new Phaser.Math.Vector2(325, 509), new Phaser.Math.Vector2(284, 650), new Phaser.Math.Vector2(206, 650)], true);
+    sun.fillPoints([new Phaser.Math.Vector2(335, 509), new Phaser.Math.Vector2(398, 509), new Phaser.Math.Vector2(372, 650), new Phaser.Math.Vector2(296, 650)], true);
     b.prop("lobby-window-b", 330, 470, { origin: [0.5, 1], depth: "wall" });
-    b.prop("frame-cat", 1520, 220, { origin: [0.5, 0.5], depth: "wall", angle: 5 });
-    b.prop("frame-sunset", 1130, 210, { origin: [0.5, 0.5], depth: "wall", angle: -4 });
+    b.prop("room-hooks", 110, 196, { origin: [0.5, 0], depth: "wall" });
+    b.prop("frame-sunset", 640, 236, { origin: [0.5, 0.5], depth: "wall", angle: -4 });
+    b.prop("frame-cat", 1160, 240, { origin: [0.5, 0.5], depth: "wall", angle: 5 });
+    const onAirGlow = b.glow(900, 200, 520, 260, 0xff5a4a, 0, 2.01);
+    const onAir = b.prop("on-air", 900, 196, { origin: [0.5, 0.5], depth: 2.02 });
+    const onAirWord = b.world.add.text(900, 200, b.text.scenery.onAir, { fontFamily: b.fonts.display, fontSize: "52px", color: "#a4506c" }).setOrigin(0.5).setDepth(2.03);
+    b.prop("room-shelf", 1680, 330, { origin: [0.5, 1], depth: "wall" });
     b.prop("rug-lobby", 960, 960, { origin: [0.5, 0.5], depth: "floor", scale: 0.62 });
+    b.prop("slippers", 556, 906, { origin: [0.5, 0.5], depth: "floor" });
+    b.prop("plant-tall", 92, 772, { origin: [0.5, 1], scale: 0.62, rect: [-50, -24, 100, 24], react: "rustle" });
+    b.prop("minibar", 500, 774, { origin: [0.5, 1], rect: [-60, -24, 120, 24], react: "jingle" });
     b.prop("bed", 900, 840, { origin: [0.5, 1], rect: [-280, -330, 560, 330] });
-    b.prop("nightstand", 1340, 800, { origin: [0.5, 1], rect: [-74, -50, 148, 50], react: "wobble" });
-    b.prop("cartridge", 1340, 664, { origin: [0.5, 1], depth: 801, show: (st) => !st.items.includes("cartridge") });
+    const stand = b.prop("nightstand", 1340, 800, { origin: [0.5, 1], rect: [-74, -50, 148, 50], react: "wobble" });
+    const lamp = b.prop("lamp-bedside", 1298, 713, { origin: [0.5, 1], depth: 801 });
+    const cart = b.prop("cartridge", 1364, 714, { origin: [0.5, 1], scale: 0.66, depth: 801.1, show: (st) => !st.items.includes("cartridge") });
+    b.glow(1298, 626, 280, 230, 0xfff1c0, 0.3, 2.5);
+    const onStand = [lamp, cart].map((img) => ({ img, x: img.x, y: img.y }));
+    b.onUpdate(() => {
+      const c = Math.cos(stand.rotation);
+      const s = Math.sin(stand.rotation);
+      for (const o of onStand) o.img.setPosition(stand.x + (o.x - stand.x) * c - (o.y - stand.y) * s, stand.y + (o.x - stand.x) * s + (o.y - stand.y) * c).setRotation(stand.rotation);
+    });
+    b.prop("fan-stand", 1490, 806, { origin: [0.5, 1], rect: [-46, -22, 92, 22] });
+    const blades = b.world.add.image(0, 0, "fan-blades");
+    const fanHead = b.world.add.container(1490, 632, [b.world.add.image(0, 0, "fan-back"), blades, b.world.add.image(0, 0, "fan-cage")]).setDepth(806.5);
+    let fanSpin = 1;
+    if (!b.reduced) {
+      b.world.tweens.add({ targets: fanHead, scaleX: 0.8, x: 1484, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      b.onUpdate((_t, dt) => blades.setAngle(blades.angle + dt * 600 * fanSpin));
+    }
+    b.act("fanGust", async () => {
+      b.fx.sfx("rustle", 0.5);
+      fanSpin = 3.2;
+      await b.fx.wait(1400);
+      fanSpin = 1;
+    });
     b.prop("tv-lobby", 1680, 800, { origin: [0.5, 1], rect: [-110, -70, 220, 70] });
     const tv = b.world.add.tileSprite(1680 - 120 + 50, 800 - 250 + 48, 112, 94, "static").setOrigin(0, 0).setDepth(801).setAlpha(0.9);
     b.onUpdate(() => tv.setTilePosition(Math.random() * 200, Math.random() * 200));
     b.prop("suitcases", 230, 860, { origin: [0.5, 1], rect: [-96, -70, 192, 70], react: "jingle" });
+    b.kickable("beachball", 1580, 990);
     const sleeper = b.npc("mascot", 700, 640, { scale: 0.48, depth: 841, noShadow: true, frames: { normal: "sleep", look: "sleep", talk: "sleep" } });
+    let flickUntil = 0;
+    b.onUpdate((t) => {
+      const awake = Boolean(sleeper && !sleeper.sprite.visible);
+      const lit = b.s.ending === "on" || awake || (t < flickUntil && Math.floor(t / 70) % 2 === 0);
+      if (onAir.texture.key === (lit ? "on-air-lit" : "on-air")) return;
+      onAir.setTexture(lit ? "on-air-lit" : "on-air");
+      onAirWord.setColor(lit ? "#fff4e0" : "#a4506c");
+      onAirGlow.setAlpha(lit ? 0.45 : 0);
+    });
     b.vars.sleeper = sleeper;
     const zz = b.world.add.text(760, 560, "z", { fontFamily: b.fonts.display, fontSize: "44px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 6 }).setDepth(842);
     b.vars.zz = zz;
@@ -1640,9 +1686,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         if (!m || m !== sleeper || !m.sprite.visible) return;
         mumble = (mumble + 1) % mumbles.length;
         b.bark("mascot", mumbles[mumble], "snore");
-        if (!b.reduced) b.world.tweens.add({ targets: m.sprite, angle: { from: -3, to: 3 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => m.sprite.setAngle(0) });
+        if (!b.reduced) {
+          b.world.tweens.add({ targets: m.sprite, angle: { from: -3, to: 3 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => m.sprite.setAngle(0) });
+          flickUntil = t + 420;
+        }
         zz.setAlpha(0);
-        void t;
       },
     });
     b.blocker((x, y) => {
@@ -1656,11 +1704,21 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "mascot", x: 760, y: 900, r: 200, verb: b.text.verbs.talk, script: "mascot" });
     b.spot({ id: "cartridge", x: 1340, y: 860, r: 120, verb: b.text.verbs.take, script: "cartridge", show: (st) => !st.items.includes("cartridge"), hint: "secret" });
     b.spot({ id: "tv", x: 1680, y: 860, r: 120, verb: b.text.verbs.examine, script: "tv404" });
+    b.spot({ id: "minibar", x: 500, y: 830, r: 110, verb: b.text.verbs.examine, script: "minibar" });
+    b.spot({ id: "fan", x: 1490, y: 860, r: 90, verb: b.text.verbs.examine, script: "fan" });
     b.exit(840, 1040, 240, 40, "lobby", "door404");
     b.glow(960, 1080, 460, 140, 0xfff1c0, 0.35, 0.45);
     b.prop("doormat", 960, 1082, { origin: [0.5, 1], depth: "floor", scale: 0.8 });
     b.arrow(960, 1030, 90);
     b.spawn("door", 960, 990, "k");
-    b.ambient([["snore", 0.6]], 2400, 3600);
+    b.ambient(
+      [
+        ["snore", 0.6],
+        ["snore", 0.6],
+        ["hum", 0.25],
+      ],
+      2400,
+      3600,
+    );
   },
 };

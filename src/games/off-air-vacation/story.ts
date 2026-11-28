@@ -963,6 +963,16 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
 
   tv404: async (d) => d.say("narrator", d.text.lines.tv404),
+
+  minibar: async (d) => {
+    d.sfx("open", 0.6);
+    await d.say("narrator", d.text.lines.minibar);
+  },
+
+  fan: async (d) => {
+    await d.action("fanGust");
+    await d.say("narrator", d.text.lines.fan);
+  },
 };
 
 export const POSTER_SCRIPT = (id: PosterId) => async (d: Director) => {
