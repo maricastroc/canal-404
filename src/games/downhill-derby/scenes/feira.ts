@@ -30,6 +30,14 @@ const NAMES = [
   "banco-praca",
   "chafariz",
   "poste-praca",
+  "sobrado-tecidos",
+  "sobrado-calcados",
+  "sobrado-utilidades",
+  "farmacia",
+  "bazar-a",
+  "bazar-b",
+  "igreja-matriz",
+  "bg-centro",
 ];
 
 export const FEIRA_FILES: [string, string][] = NAMES.map((n) => [`f-${n}`, n]);
@@ -38,7 +46,7 @@ export const CIDINHA: Extra = { id: "cidinha", kind: "full", idle: "f-dona-cidin
 
 const STALL_SCALE = 0.84;
 const STALLS = ["banca-frutas", "banca-verduras", "banca-pastel", "banca-flores"] as const;
-const MARKET_STREET = ["facade-mercadinho-pessego", "facade-sobrado-agua", "facade-puxadinho-ceu", "facade-terrea-lilas", "facade-mercadinho-pessego", "facade-sobrado-rosa", "facade-terrea-amarelo"];
+const MARKET_STREET = ["f-sobrado-tecidos", "f-bazar-a", "facade-mercadinho-pessego", "f-farmacia", "f-sobrado-calcados", "f-bazar-b", "facade-sobrado-rosa", "f-sobrado-utilidades"];
 
 export type StreetStop = { x: number; vendor: 0 | 1 | null; trolley: boolean };
 
@@ -274,7 +282,10 @@ export function plaza(b: Builder, course: Course, area: { x0: number; x1: number
   const fountain = x0 + 1900;
   placed(b, "f-chafariz", fountain, 0.9, -9, "center", 6);
   b.taken.push([fountain - 190, fountain + 190]);
-  for (const bx of [x0 + 1200, fountain + 600, course.finish + 900]) {
+  const church = course.finish + 950;
+  placed(b, "f-igreja-matriz", church, 0.74, -20.5, "center", 6);
+  b.taken.push([church - 200, church + 200]);
+  for (const bx of [x0 + 1200, fountain + 600, course.finish + 1750]) {
     placed(b, "f-banco-praca", bx, 0.8, -7.6, "center", 6);
     b.taken.push([bx - 130, bx + 130]);
   }

@@ -80,7 +80,7 @@ export type SceneBridge = {
 export const COURSE_FILES: Record<CourseId, [string, string][]> = {
   arlindo: [],
   feira: FEIRA_FILES.map(([key, file]): [string, string] => [key, `feira/${file}`]),
-  antena: [...FEIRA_FILES.map(([key, file]): [string, string] => [key, `feira/${file}`]), ...ANTENA_FILES.map(([key, file]): [string, string] => [key, `antena/${file}`])],
+  antena: ANTENA_FILES.map(([key, file]): [string, string] => [key, `antena/${file}`]),
 };
 
 type Slot = RivalSlot;
@@ -507,20 +507,21 @@ export class RaceScene extends Phaser.Scene {
     const sample = true;
     this.sampleFadeX = Infinity;
     const hill = this.track.id === "antena";
+    const town = this.track.id === "feira";
     const layers: [string, number, number, number, number, number][] = [
       ["dd-clouds", 0.015, 40, 260, 0.15, 0],
       ["dd-far", 0.05, 250, 420, 0.4, sample ? -1 : 0],
       [hill ? BACKDROP.city : "s-bg-morro", 0.06, 200, 420, 0.42, 1],
       ...(hill ? [[BACKDROP.cityLights, 0.06, 200, 420, 0.42, 2] as [string, number, number, number, number, number]] : []),
       ["dd-mid", 0.14, 330, 380, 0.6, sample ? -1 : 0],
-      [hill ? BACKDROP.hill : "s-bg-telhados", 0.22, 400, 360, 0.7, 1],
+      [hill ? BACKDROP.hill : town ? "f-bg-centro" : "s-bg-telhados", 0.22, 400, 360, 0.7, 1],
       ...(hill ? [[BACKDROP.hillLights, 0.22, 400, 360, 0.7, 2] as [string, number, number, number, number, number]] : []),
       ["dd-near", 0.32, 420, 300, 0.8, sample ? -1 : 0],
     ];
     for (const [key, factor, y, h, drift, fade] of layers) {
       if (fade >= 1 && !sample) continue;
       const sprite = this.add.tileSprite(0, y, W, h, key).setOrigin(0, 0);
-      if (key.startsWith("s-") || key.startsWith("a-")) sprite.setTileScale(1 / SAMPLE_RES);
+      if (/^[saf]-/.test(key)) sprite.setTileScale(1 / SAMPLE_RES);
       const tint = fade === 2 ? undefined : key === "dd-clouds" ? sky.clouds : sky.layers;
       if (tint !== undefined) sprite.setTint(tint);
       this.bgLayer.add(sprite);
@@ -605,10 +606,7 @@ export class RaceScene extends Phaser.Scene {
       this.track.set?.kind === "antena"
         ? [["dd-lm-crane", this.track.set.works.x0 + 2500, 0.9]]
         : this.track.set?.kind === "feira"
-        ? [
-            ["dd-lm-tower", this.track.start + 14000, 1.05],
-            ["dd-lm-church", this.track.set.plaza.x0 + 600, 1.05],
-          ]
+        ? [["dd-lm-tower", this.track.start + 14000, 1.05]]
         : this.track.id === "arlindo"
         ? [
             ["dd-lm-church", this.track.start + 9000, 0.95],
