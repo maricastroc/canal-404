@@ -1,14 +1,14 @@
 import { framed, ink, P, r1, seeded, type Sheet } from "./kit";
 
-const CONCRETE = "#cfc7d6";
-const CONCRETE_SHADE = "#b7adc3";
+export const CONCRETE = "#cfc7d6";
+export const CONCRETE_SHADE = "#b7adc3";
 const BRICK = "#c9764f";
 const MORTAR = "#a85f3d";
-const GLASS = "#9fd0f0";
-const DARK = "#3a3157";
-const METAL = "#9aa6b8";
+export const GLASS = "#9fd0f0";
+export const DARK = "#3a3157";
+export const METAL = "#9aa6b8";
 
-type Plaster = { wall: string; shade: string; trim: string };
+export type Plaster = { wall: string; shade: string; trim: string };
 
 export const PLASTERS: Record<string, Plaster> = {
   amarelo: { wall: "#f6e2a6", shade: "#e6cb82", trim: "#fff3cf" },
@@ -19,11 +19,11 @@ export const PLASTERS: Record<string, Plaster> = {
   ceu: { wall: "#c9dcf5", shade: "#a9c3e8", trim: "#e6f0fc" },
 };
 
-function plaster(x: number, y: number, w: number, h: number, c: Plaster) {
+export function plaster(x: number, y: number, w: number, h: number, c: Plaster) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.wall}"/><rect x="${x + w - Math.round(w * 0.07)}" y="${y}" width="${Math.round(w * 0.07)}" height="${h}" fill="${c.shade}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" ${ink(5)}/>`;
 }
 
-function bricks(x: number, y: number, w: number, h: number, seed: number) {
+export function bricks(x: number, y: number, w: number, h: number, seed: number) {
   const rnd = seeded(seed);
   const out = [`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${BRICK}"/>`];
   const rows: string[] = [];
@@ -41,11 +41,11 @@ function bricks(x: number, y: number, w: number, h: number, seed: number) {
   return out.join("");
 }
 
-function slab(x: number, y: number, w: number, h = 18) {
+export function slab(x: number, y: number, w: number, h = 18) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${CONCRETE}" ${ink(5)}/><rect x="${x + 3}" y="${y + h - 6}" width="${w - 6}" height="4" fill="${CONCRETE_SHADE}"/>`;
 }
 
-function windowBox(x: number, y: number, w: number, h: number, trim: string, grille = false, curtain?: string) {
+export function windowBox(x: number, y: number, w: number, h: number, trim: string, grille = false, curtain?: string) {
   let o = `<rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 12}" rx="3" fill="${trim}" ${ink(4)}/>`;
   o += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${GLASS}" ${ink(3.5)}/>`;
   o += `<path d="M${x + 8} ${y + h - 10} L${x + w * 0.45} ${y + 8}" stroke="${P.white}" stroke-width="4" stroke-linecap="round" opacity="0.7"/>`;
@@ -60,7 +60,7 @@ function windowBox(x: number, y: number, w: number, h: number, trim: string, gri
   return o;
 }
 
-function door(x: number, y: number, w: number, h: number, fill: string, metal = false) {
+export function door(x: number, y: number, w: number, h: number, fill: string, metal = false) {
   let o = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${ink(4.5)}/>`;
   if (metal) {
     const lines: string[] = [];
@@ -97,7 +97,7 @@ function clothesline(x0: number, x1: number, y: number, colors: string[]) {
   return o;
 }
 
-function can(x: number, y: number, label: string, leaves: string) {
+export function can(x: number, y: number, label: string, leaves: string) {
   return (
     `<path d="M${x - 12} ${y - 22} Q${x - 18} ${y - 44} ${x - 6} ${y - 50} M${x} ${y - 22} Q${x + 2} ${y - 50} ${x + 4} ${y - 56} M${x + 10} ${y - 22} Q${x + 20} ${y - 40} ${x + 14} ${y - 50}" stroke="${leaves}" stroke-width="7" stroke-linecap="round" fill="none"/>` +
     `<rect x="${x - 16}" y="${y - 26}" width="32" height="26" rx="3" fill="#e6e9ef" ${ink(3.5)}/>` +

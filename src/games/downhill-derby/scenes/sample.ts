@@ -44,7 +44,7 @@ export function placed(b: Builder, key: string, x: number, scale: number, depth:
 }
 
 export function facadeRow(b: Builder, x0: number, x1: number, blocked: [number, number][], sequence: readonly string[] = SEQUENCE) {
-  const keyOf = (name: string) => (name.startsWith("a-") ? name : `s-${name}`);
+  const keyOf = (name: string) => (/^[a-z]-/.test(name) ? name : `s-${name}`);
   let x = x0;
   let i = 0;
   let seed = 977;
