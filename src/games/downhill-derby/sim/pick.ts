@@ -1,5 +1,6 @@
 import type { CartId } from "./carts";
 import type { CourseId } from "./course";
+import { RACE_SLOTS } from "./score";
 import type { RivalFita, RivalSlot } from "./tapes";
 
 export const FORM_RUNS = 5;
@@ -38,24 +39,44 @@ function nearest(fitas: readonly RivalFita[], target: number, allow: (time: numb
   return index;
 }
 
-export function pickFitas(course: CourseId, cart: CartId, ladders: Readonly<Record<RivalSlot, readonly RivalFita[]>>, targets: Readonly<Record<RivalSlot, number>>) {
-  const any = () => true;
+type Ladders = Readonly<Record<RivalSlot, readonly RivalFita[]>>;
+
+function rivalBounds(course: CourseId, cart: CartId) {
   const floor = RIVAL_FLOOR[course][cart];
-  let mila = nearest(ladders.mila, targets.mila, (t) => t <= floor - RIVAL_SPREAD);
+  const top = LINA_TOP[course][cart];
+  return {
+    lina: (t: number) => t >= top && t <= floor - 2 * RIVAL_SPREAD,
+    bruno: (t: number) => t <= floor,
+    mila: (t: number) => t <= floor - RIVAL_SPREAD,
+  } satisfies Record<RivalSlot, (time: number) => boolean>;
+}
+
+export function pickFitas(course: CourseId, cart: CartId, ladders: Ladders, targets: Readonly<Record<RivalSlot, number>>) {
+  const any = () => true;
+  const bounds = rivalBounds(course, cart);
+  let mila = nearest(ladders.mila, targets.mila, bounds.mila);
   if (mila < 0) mila = Math.max(0, nearest(ladders.mila, targets.mila, any));
   const milaTime = ladders.mila[mila].time;
-  const inRange = (t: number) => t >= LINA_TOP[course][cart] && t <= floor - 2 * RIVAL_SPREAD;
-  let lina = nearest(ladders.lina, targets.lina, inRange);
+  let lina = nearest(ladders.lina, targets.lina, bounds.lina);
   if (lina < 0) lina = nearest(ladders.lina, targets.lina, any);
   if (ladders.lina[lina].time > milaTime - RIVAL_SPREAD) {
-    const ahead = nearest(ladders.lina, targets.lina, (t) => inRange(t) && t <= milaTime - RIVAL_SPREAD);
+    const ahead = nearest(ladders.lina, targets.lina, (t) => bounds.lina(t) && t <= milaTime - RIVAL_SPREAD);
     if (ahead >= 0) lina = ahead;
   }
-  let bruno = nearest(ladders.bruno, targets.bruno, (t) => t <= floor);
+  let bruno = nearest(ladders.bruno, targets.bruno, bounds.bruno);
   if (bruno < 0) bruno = nearest(ladders.bruno, targets.bruno, any);
   if (ladders.bruno[bruno].time < milaTime + RIVAL_SPREAD) {
-    const behind = nearest(ladders.bruno, targets.bruno, (t) => t >= milaTime + RIVAL_SPREAD && t <= floor);
+    const behind = nearest(ladders.bruno, targets.bruno, (t) => t >= milaTime + RIVAL_SPREAD && bounds.bruno(t));
     if (behind >= 0) bruno = behind;
   }
   return { lina, bruno, mila } satisfies Record<RivalSlot, number>;
+}
+
+export function picksAllowed(course: CourseId, cart: CartId, ladders: Ladders, picks: Readonly<Record<RivalSlot, number>>) {
+  const bounds = rivalBounds(course, cart);
+  return RACE_SLOTS.every((slot) => {
+    const fitas = ladders[slot];
+    const fita = fitas[picks[slot]];
+    return !!fita && (bounds[slot](fita.time) || !fitas.some((f) => bounds[slot](f.time)));
+  });
 }
