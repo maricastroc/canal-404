@@ -28,7 +28,9 @@ type Aim = { angle: number; target: Fighter | null; x: number; y: number; free: 
 type AimMark = "blockInk" | "block" | "lock" | "reticleInk" | "reticle";
 
 const TOUCH_UI = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
-const SKIP_AFTER = 450;
+const SKIP_AFTER = 900;
+const SKIP_CALM = 450;
+const CHEER_ZOOM = 1.18;
 
 const fmt = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -88,6 +90,8 @@ export class ArenaScene extends Phaser.Scene {
   private sweatAt = new Map<Fighter, number>();
   private trail: Point = { x: 0, y: 0 };
   private endAt = 0;
+  private lastInputAt = -99999;
+  private breathTaught = false;
   private pending: GameResult | null = null;
   private resultTimer: Phaser.Time.TimerEvent | null = null;
   private lastTaunt = -9999;
@@ -145,6 +149,8 @@ export class ArenaScene extends Phaser.Scene {
     this.drop = null;
     this.sweatAt = new Map();
     this.endAt = 0;
+    this.lastInputAt = -99999;
+    this.breathTaught = false;
     this.pending = null;
     this.resultTimer = null;
     this.lastTaunt = -9999;
@@ -194,6 +200,7 @@ export class ArenaScene extends Phaser.Scene {
         regen: (who) => this.onRegen(who),
       }, reduced);
       f.facing = x < W / 2 ? 1 : -1;
+      f.rest = this.attract ? 0 : arena.rest;
       if (isPlayer) {
         f.facing = 1;
         this.player = f;
@@ -241,6 +248,7 @@ export class ArenaScene extends Phaser.Scene {
       this.registry.set("readySent", true);
       this.ctx.onReady();
     }
+    this.breathTaught = this.attract || loadStats().hints.includes("breath");
     if (!this.attract) this.countdown();
   }
 
@@ -593,6 +601,18 @@ export class ArenaScene extends Phaser.Scene {
     });
   }
 
+  private teachBreath(t: number) {
+    const p = this.player;
+    if (this.breathTaught || !p || !p.alive || this.heatStage >= 2 || this.matchTime < 9000 || p.hp >= HP - 1 || this.hud?.busy) return;
+    if (Math.abs(this.matchTime - ESCALATE.heat - 300) < 4000) return;
+    if (t - p.lastHurtAt <= p.stats.regenDelay * p.regenScale || t - p.lastThrowAt >= p.rest) return;
+    this.breathTaught = true;
+    if (!markHint("breath")) return;
+    const hint = this.text.hints.breath;
+    this.hud?.hint(hint);
+    this.ctx.onEvent({ type: "announce", message: `${hint.title} ${hint.body}` });
+  }
+
   private showYou() {
     const p = this.player;
     if (!p) return;
@@ -627,17 +647,22 @@ export class ArenaScene extends Phaser.Scene {
     kb.on("keydown", eachKeyOnce((event) => {
       const key = event.key.toLowerCase();
       if (this.mode === "over") {
-        if (!event.repeat && (key === " " || key === "enter")) this.skipCelebration();
+        if (!event.repeat && (key === " " || key === "enter")) this.press(true);
         return;
       }
       if (key === "escape" || key === "p") this.ctx.onEvent({ type: "pause-request" });
       if (key === " " && this.time.now - this.mouseAt > 1500) this.aimMode = "assist";
-      if (key === " " && !event.repeat) this.throwQueued = this.time.now;
+      if (key === " " && !event.repeat) {
+        this.throwQueued = this.time.now;
+        this.press(false);
+      }
     }));
-    if (this.attract) return;
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
-      if (this.mode === "over") this.skipCelebration();
+    kb.on("keyup", (event: KeyboardEvent) => {
+      if (event.key === " " || event.key === "Enter") this.press(false);
     });
+    if (this.attract) return;
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => this.press(true));
+    this.input.on(Phaser.Input.Events.POINTER_UP, () => this.press(false));
     this.input.setDefaultCursor("crosshair");
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
       if (p.wasTouch || (p.event as PointerEvent | undefined)?.pointerType === "touch") return;
@@ -1015,7 +1040,10 @@ export class ArenaScene extends Phaser.Scene {
       this.separate();
       for (const f of this.fighters) if (f.alive) this.resolve(f);
       this.updatePillows(t, dt);
-      if (this.mode === "play") this.updateSpecial();
+      if (this.mode === "play") {
+        this.updateSpecial();
+        this.teachBreath(t);
+      }
     }
     if (this.mode === "play" || this.mode === "intro" || (this.mode === "attract" && this.compact)) this.frameCamera(dt);
     this.room.update(t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.sfx(n, v, 120));
@@ -1677,8 +1705,10 @@ export class ArenaScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const f = this.frame;
     if (f.kind === "full") {
-      cam.pan(Phaser.Math.Clamp(winner.x, W / 2 - 300, W / 2 + 300), Phaser.Math.Clamp(winner.y - 150, H / 2 - 160, H / 2 + 160), 900, "Sine.easeInOut");
-      cam.zoomTo(1.18, 900, "Sine.easeInOut");
+      const hw = W / CHEER_ZOOM / 2;
+      const hh = H / CHEER_ZOOM / 2;
+      cam.pan(Phaser.Math.Clamp(winner.x, hw, W - hw), Phaser.Math.Clamp(winner.y - 150, hh, H - hh), 900, "Sine.easeInOut");
+      cam.zoomTo(CHEER_ZOOM, 900, "Sine.easeInOut");
       return;
     }
     const z = f.zoom * 1.12;
@@ -1700,6 +1730,13 @@ export class ArenaScene extends Phaser.Scene {
     this.resultTimer?.remove();
     this.resultTimer = null;
     this.ctx.onEvent({ type: "finished", result });
+  }
+
+  private press(skip: boolean) {
+    const now = this.time.now;
+    const calm = now - this.lastInputAt >= SKIP_CALM;
+    this.lastInputAt = now;
+    if (skip && calm && this.mode === "over") this.skipCelebration();
   }
 
   private skipCelebration() {

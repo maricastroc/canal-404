@@ -3,7 +3,7 @@ import { KIDS, type KidId } from "./config";
 export const FEATS = ["dodges", "streak", "bank", "bankKo", "grabs", "giantKo", "caveIn", "standing"] as const;
 export type FeatId = (typeof FEATS)[number];
 
-export const NEED = { dodges: 6, streak: 5, banks: 3, grabs: 2, forts: 2 };
+export const NEED = { dodges: 6, streak: 5, banks: 3, grabs: 2, forts: 4 };
 
 export type MatchFeats = { dodges: number; bestDodges: number; streak: number; bestStreak: number; banks: number; bankKos: number; grabs: number; giantKos: number; caveIns: number; fortsLeft: number };
 

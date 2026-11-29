@@ -390,7 +390,7 @@ export class Brain {
 
     const hp = me.hp;
     if (!this.retreating && hp <= this.style.retreatAt && v.heat < 0.9 && me.regenScale > 0) this.retreating = true;
-    if (this.retreating && (hp >= Math.min(HP, this.style.retreatAt + 4) || v.heat >= 0.9)) this.retreating = false;
+    if (this.retreating && (hp >= Math.min(HP, this.style.retreatAt + 2) || v.heat >= 0.9)) this.retreating = false;
 
     const tg = this.target;
     if (tg && !v.hider) {
@@ -545,8 +545,7 @@ export class Brain {
     if (tg.isPlayer && t < v.playerSafeUntil) {
       victim = v.hider ? null : (v.fighters.find((o) => o !== me && o.alive && !o.isPlayer && Math.hypot(o.x - me.x, o.y - me.y) < PILLOW.range * 0.8) ?? null);
     }
-    const keen = this.retreating ? 0.35 : 1;
-    if (!victim || rng() >= keen) {
+    if (!victim || this.retreating) {
       this.hesitateUntil = t + 160;
       return;
     }
