@@ -5,7 +5,7 @@ import { KIDS, type KidId } from "./config";
 
 const KEY = "canal404:pajama-war:v1";
 
-export const HINTS = ["ricochet", "special", "fort"] as const;
+export const HINTS = ["ricochet", "special", "fort", "breath"] as const;
 export type HintId = (typeof HINTS)[number];
 
 export type PajamaStats = ChallengeBook & { wins: Record<KidId, number>; matches: number; bestTime: number; lastKid: KidId | null; hints: HintId[] };

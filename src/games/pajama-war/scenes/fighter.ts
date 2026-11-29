@@ -41,6 +41,8 @@ export class Fighter {
   invulnUntil = 0;
   readyAt = 0;
   regenScale = 1;
+  rest = 0;
+  lastThrowAt = -99999;
   koAt = 0;
   special = false;
   private heldSpecial = false;
@@ -282,6 +284,7 @@ export class Fighter {
       this.readyAt = t + this.stats.cooldown;
       this.throwPoseUntil = t + 170;
       this.throws += 1;
+      this.lastThrowAt = t;
       this.wasReady = false;
       this.fx.release(this, this.aim);
       this.fx.sfx("throw", this.isPlayer ? 0.9 : 0.55);
@@ -306,7 +309,7 @@ export class Fighter {
     } else coast(this, dt);
     move(this, dt);
 
-    if (this.hp < HP && this.regenScale > 0 && t - this.lastHurtAt > this.stats.regenDelay * this.regenScale && t >= this.regenAt) {
+    if (this.hp < HP && this.regenScale > 0 && t - this.lastHurtAt > this.stats.regenDelay * this.regenScale && t - this.lastThrowAt >= this.rest && t >= this.regenAt) {
       this.hp += 1;
       this.regenAt = t + this.stats.regenEvery * this.regenScale;
       this.fx.regen(this);

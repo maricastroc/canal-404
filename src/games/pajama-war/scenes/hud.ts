@@ -923,6 +923,10 @@ export class PajamaHud {
     this.aimKnob.setVisible(false).setPosition(0, 0);
   }
 
+  get busy() {
+    return this.banner.visible || this.tip.visible || this.call.visible;
+  }
+
   get aiming() {
     return this.fire?.mode === "aim";
   }

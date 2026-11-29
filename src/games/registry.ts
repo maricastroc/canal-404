@@ -285,7 +285,7 @@ const TEXT = gameText({
       howTo: [
         { title: "Escolha", text: "Lia corre mais, Nico joga mais rápido e Bia recupera energia mais rápido." },
         { title: "Acerte", text: "Mire nos outros dois e jogue travesseiros. Um ! avisa quando alguém vai jogar em você." },
-        { title: "Fique de pé", text: "Desvie, recupere energia longe da bagunça e seja o último de pé." },
+        { title: "Fique de pé", text: "Desvie, pare de jogar um pouco para recuperar energia e seja o último de pé." },
       ],
       levels: [
         { title: "Quarto", goal: "Aprenda a mirar e desviar." },
@@ -302,7 +302,7 @@ const TEXT = gameText({
         "A Lia é rápida. Fuja, respire e volte.",
         "O Nico joga travesseiros quase sem parar.",
         "A Bia recupera energia mais rápido.",
-        "Fique um tempo sem ser atingido para recuperar energia.",
+        "Para recuperar energia, fique um tempo sem jogar e sem ser atingido.",
         "Os outros dois também brigam entre si. Aproveite!",
         "Viu um ! em cima de alguém? Ele vai jogar em você. Saia da frente!",
         "Quem acabou de jogar fica sem travesseiro por um instante. É a sua chance.",
@@ -780,7 +780,7 @@ const TEXT = gameText({
       howTo: [
         { title: "Pick", text: "Lia runs faster, Nico throws faster and Bia gets her energy back faster." },
         { title: "Hit", text: "Aim at the other two and throw pillows. A ! warns you when someone is about to throw at you." },
-        { title: "Stay up", text: "Dodge, get your energy back away from the chaos and be the last one standing." },
+        { title: "Stay up", text: "Dodge, stop throwing for a moment to get your energy back and be the last one standing." },
       ],
       levels: [
         { title: "Bedroom", goal: "Learn to aim and dodge." },
@@ -797,7 +797,7 @@ const TEXT = gameText({
         "Lia is fast. Run, catch your breath and come back.",
         "Nico throws pillows almost nonstop.",
         "Bia gets her energy back faster.",
-        "Go a while without getting hit to get your energy back.",
+        "To get your energy back, go a while without throwing and without getting hit.",
         "The other two fight each other too. Take advantage!",
         "See a ! over someone? They're about to throw at you. Get out of the way!",
         "Whoever just threw is out of pillows for a moment. That's your chance.",

@@ -36,6 +36,7 @@ export type ArenaDef = {
   props: PropDef[];
   floorPillows: [number, number, number, number][];
   ai: number;
+  rest: number;
   lights: { y: number; sag: number; from: number; to: number; segments: number }[];
   cat?: [number, number, number][];
   cushions?: { key: string; x: number; y: number; angle: number }[];
@@ -63,6 +64,7 @@ export const ARENAS: ArenaDef[] = [
       [1360, 640],
     ],
     ai: 0.3,
+    rest: 1500,
     lights: [{ y: 128, sag: 46, from: 110, to: 1810, segments: 5 }],
     props: [
       { key: "poster-rocket", x: 610, y: 320, layer: "wall", scale: 0.92, react: "flap" },
@@ -104,6 +106,7 @@ export const ARENAS: ArenaDef[] = [
       [1450, 620],
     ],
     ai: 0.45,
+    rest: 2500,
     mechanic: "ricochet",
     lights: [],
     props: [
@@ -153,6 +156,7 @@ export const ARENAS: ArenaDef[] = [
       [1400, 720],
     ],
     ai: 0.62,
+    rest: 2500,
     mechanic: "special",
     specialSpots: [
       [960, 700],
@@ -205,6 +209,7 @@ export const ARENAS: ArenaDef[] = [
       [1590, 650],
     ],
     ai: 0.76,
+    rest: 2500,
     mechanic: "fort",
     lights: [],
     props: [
@@ -215,10 +220,10 @@ export const ARENAS: ArenaDef[] = [
       { key: "dress-form", x: 500, y: 470, layer: "sort", scale: 0.95, block: { w: 70, h: 24 }, react: "wobble", depth: 427.5 },
       { key: "coat-rack", x: 1430, y: 470, layer: "sort", scale: 0.95, block: { w: 64, h: 24 }, react: "wobble", depth: 427.5 },
       { key: "box-stack", x: 1620, y: 510, layer: "sort", scale: 0.9, block: { w: 170, h: 50 }, react: "wobble", depth: 441.5 },
-      { key: "fort-tipi", x: 760, y: 610, layer: "sort", block: { w: 170, h: 50, tall: true, shot: 110 }, fort: 6, depth: 541.5 },
-      { key: "fort-box", x: 1180, y: 610, layer: "sort", block: { w: 170, h: 50, tall: true }, fort: 6, depth: 541.5 },
-      { key: "fort-chairs", x: 520, y: 860, layer: "sort", block: { w: 250, h: 60, tall: true }, fort: 7, depth: 781.5 },
-      { key: "fort-table", x: 1400, y: 860, layer: "sort", block: { w: 220, h: 60, tall: true }, fort: 7, depth: 781.5 },
+      { key: "fort-tipi", x: 760, y: 610, layer: "sort", block: { w: 170, h: 50, tall: true, shot: 110 }, fort: 10, depth: 541.5 },
+      { key: "fort-box", x: 1180, y: 610, layer: "sort", block: { w: 170, h: 50, tall: true }, fort: 10, depth: 541.5 },
+      { key: "fort-chairs", x: 520, y: 860, layer: "sort", block: { w: 250, h: 60, tall: true }, fort: 11, depth: 781.5 },
+      { key: "fort-table", x: 1400, y: 860, layer: "sort", block: { w: 220, h: 60, tall: true }, fort: 11, depth: 781.5 },
       { key: "suitcases", x: 216, y: 1008, layer: "sort", scale: 0.85, block: { w: 160, h: 44 }, react: "bounce", depth: 945.5 },
       { key: "rocking-horse", x: 1680, y: 975, layer: "sort", scale: 0.9, block: { w: 186, h: 40 }, react: "wobble", depth: 916.5 },
     ],
