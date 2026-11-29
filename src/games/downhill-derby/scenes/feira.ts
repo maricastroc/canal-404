@@ -5,7 +5,7 @@ import { AWNING } from "../sim/feira";
 import { heightAt, type Obstacle } from "../sim/track";
 import { INK } from "./cart";
 import type { Extra } from "./cast";
-import { drawFrontWall, facadeRow, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
+import { drawFrontWall, facadeRow, finishSign, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots, type SignSpec } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, STREET, type Builder } from "./terrain";
 
 const NAMES = [
@@ -38,6 +38,8 @@ const NAMES = [
   "bazar-b",
   "igreja-matriz",
   "bg-centro",
+  "cartaz",
+  ...["feirante-banana", "feirante-abacaxi", "moco-pastel", "menina-melancia"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]),
 ];
 
 export const FEIRA_FILES: [string, string][] = NAMES.map((n) => [`f-${n}`, n]);
@@ -112,7 +114,33 @@ export function dressFeira(b: Builder, course: Course, copy: RaceCopy): SampleSp
   stairsWall(b, course, set.stairs.x0 - 200, set.stairs.x1 + 600);
   plaza(b, course, set.plaza, copy);
   for (const [a, c] of gaps) b.taken.push([a + 40, c - 40]);
-  return { neighbors: [], kite: null };
+  return { neighbors: finishCrowd(b, course, copy), kite: null };
+}
+
+const CARTAZ: SignSpec = { key: "f-cartaz", scale: 0.8, w: 300, h: 400, text: { x: 152, y: 100, w: 206, h: 96, rot: -0.07, color: "#1d1830", wrap: 230 }, depth: -7.5 };
+const CRATE_H = 60;
+
+function finishCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["neighbors"] {
+  const f = course.finish;
+  finishSign(b, CARTAZ, f - 1120, copy.finishSigns.feira);
+  const crate = (key: string, x: number) => placed(b, key, x, 0.8, -7.3, "center", 4);
+  crate("f-caixote-laranja", f - 1045);
+  crate("f-caixote", f - 945);
+  crate("f-caixote-laranja", f - 845);
+  crate("f-caixote", f - 745);
+  for (const dx of [-30, 22]) {
+    const mx = f - 945 + dx;
+    const img = b.add(b.chunkFor(mx), b.scene.add.image(mx, b.floorY(mx - 30, mx + 30) + 2 - CRATE_H, "f-melancia"));
+    const h = img.texture.getSourceImage().height || 108;
+    img.setOrigin(0.5, 1 - (6 * SAMPLE_RES) / h).setScale(46 / (h - 12 * SAMPLE_RES)).setDepth(-7.29);
+  }
+  b.taken.push([f - 1140, f - 500]);
+  return [
+    { who: "banana", x: f - 935, depth: -7.4 },
+    { who: "abacaxi", x: f - 835, depth: -7.4 },
+    { who: "melancia", x: f - 745, depth: -7.25, lift: CRATE_H },
+    { who: "pastel", x: f - 610 },
+  ];
 }
 
 function sidewalkStall(b: Builder, stop: StreetStop) {
@@ -285,7 +313,7 @@ export function plaza(b: Builder, course: Course, area: { x0: number; x1: number
   const church = course.finish + 950;
   placed(b, "f-igreja-matriz", church, 0.74, -20.5, "center", 6);
   b.taken.push([church - 200, church + 200]);
-  for (const bx of [x0 + 1200, fountain + 600, course.finish + 1750]) {
+  for (const bx of [x0 + 1200, course.finish + 1750]) {
     placed(b, "f-banco-praca", bx, 0.8, -7.6, "center", 6);
     b.taken.push([bx - 130, bx + 130]);
   }
