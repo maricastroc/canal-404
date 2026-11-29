@@ -116,6 +116,7 @@ export type RaceCopy = {
     ghostLater: string;
     keys: string;
     touch: string;
+    fresh: { tag: string; announce: (cart: string, rider: string, trait: string) => string };
   };
   touch: { crouch: string; jump: string; spin: string };
   rivalNames: Record<CartId, string>;
@@ -299,6 +300,7 @@ export const RACE_COPY = localized<RaceCopy>({
       ghostLater: "Disponível após sua primeira corrida",
       keys: "← → Trocar de carrinho · Enter ou Espaço: correr · G: mostrar/ocultar fantasma",
       touch: "Toque num carrinho e depois em CORRER!",
+      fresh: { tag: "NOVO!", announce: (cart, rider, trait) => `Carrinho novo na garagem: ${cart}, da ${rider}. ${trait}` },
     },
     touch: { crouch: "AGACHAR", jump: "PULAR", spin: "GIRAR" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
@@ -481,6 +483,7 @@ export const RACE_COPY = localized<RaceCopy>({
       ghostLater: "Available after your first race",
       keys: "← → Switch cart · Enter or Space: race · G: show/hide ghost",
       touch: "Tap a cart, then RACE!",
+      fresh: { tag: "NEW!", announce: (cart, rider, trait) => `New cart in the garage: ${cart}, ${rider}'s ride. ${trait}` },
     },
     touch: { crouch: "CROUCH", jump: "JUMP", spin: "SPIN" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },

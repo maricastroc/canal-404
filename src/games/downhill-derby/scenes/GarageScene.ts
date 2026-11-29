@@ -9,6 +9,7 @@ import { DOWNHILL_SFX } from "../sounds";
 import type { Frame } from "../layout";
 import { CartView, INK } from "./cart";
 import { currentFrame, watchFrame } from "./frame";
+import { star } from "./fx";
 import { H, W } from "./hud";
 import { keyArrows } from "../../kit/keyArrows";
 
@@ -21,7 +22,7 @@ export type GarageHost = {
   announce: (message: string) => void;
 };
 
-export type GarageData = { attract: boolean; course: CourseId; index: number; cart: CartId; ghost: boolean; ghosts: readonly CartId[]; unlocked: readonly CartId[]; wins: TrackWins; pennant: boolean };
+export type GarageData = { attract: boolean; course: CourseId; index: number; cart: CartId; ghost: boolean; ghosts: readonly CartId[]; unlocked: readonly CartId[]; wins: TrackWins; pennant: boolean; fresh: { cart: CartId; played: boolean } | null };
 
 const CW = 400;
 const CH = 560;
@@ -42,12 +43,20 @@ const LOCKED = 0xd8d2ea;
 const MINT = 0x7fe0c4;
 const TRACK_OFF = 0xc4bbd8;
 const TRACK_RATIO = 1.8;
+const BUBBLEGUM = 0xf06ba8;
+const SPARKS = [SUN, MINT, BUBBLEGUM, CREAM];
+const POP = 1;
+const HOP = 0.42;
+const REVEAL_END = POP + 0.9;
+const REVEAL_SKIP = new Set(["ArrowLeft", "KeyA", "ArrowRight", "KeyD", "ArrowDown", "KeyS", "ArrowUp", "KeyW", "Space", "Enter", "NumpadEnter", "KeyG"]);
 
 type Badge = { g: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; count: Phaser.GameObjects.Text };
 
 type Card = { cart: CartId; x: number; g: Phaser.GameObjects.Graphics; view: CartView; name: Phaser.GameObjects.Text; rider: Phaser.GameObjects.Text; trait: Phaser.GameObjects.Text; lock: Phaser.GameObjects.Graphics | null; badge: Badge | null; shake: number };
 
 type Box = { x: number; y: number; w: number; h: number };
+
+type Reveal = { cart: CartId; t: number; popped: boolean; landed: boolean; sticker: Phaser.GameObjects.Container | null; spot: { x: number; y: number; s: number }; fx: Phaser.GameObjects.Graphics | null; flyer: Phaser.GameObjects.Graphics | null; from: { x: number; y: number; s: number } };
 
 type Focus = "cart" | "ghost" | "go";
 
@@ -94,13 +103,14 @@ export class GarageScene extends Phaser.Scene {
   private ox = 0;
   private oy = 0;
   private tall: Tall | null = null;
+  private reveal: Reveal | null = null;
 
   constructor() {
     super("garage");
   }
 
   init(data: GarageData) {
-    this.data0 = { attract: data.attract ?? true, course: data.course ?? "arlindo", index: data.index ?? 0, cart: data.cart ?? "deco", ghost: data.ghost ?? false, ghosts: data.ghosts ?? [], unlocked: data.unlocked ?? [], wins: data.wins ?? {}, pennant: data.pennant ?? false };
+    this.data0 = { attract: data.attract ?? true, course: data.course ?? "arlindo", index: data.index ?? 0, cart: data.cart ?? "deco", ghost: data.ghost ?? false, ghosts: data.ghosts ?? [], unlocked: data.unlocked ?? [], wins: data.wins ?? {}, pennant: data.pennant ?? false, fresh: data.fresh ?? null };
     this.cards = [];
     this.row = null;
     this.focus = "cart";
@@ -109,6 +119,7 @@ export class GarageScene extends Phaser.Scene {
     this.hover = false;
     this.t = 0;
     this.tall = null;
+    this.reveal = null;
   }
 
   create() {
@@ -117,6 +128,11 @@ export class GarageScene extends Phaser.Scene {
     const d = this.data0;
     this.ghost = d.ghost;
     this.selected = Math.max(0, CART_IDS.indexOf(d.cart));
+    const fresh = d.attract ? null : d.fresh;
+    if (fresh) {
+      this.selected = CART_IDS.indexOf(fresh.cart);
+      this.reveal = { cart: fresh.cart, t: 0, popped: false, landed: false, sticker: null, spot: { x: 0, y: 0, s: 1 }, fx: null, flyer: null, from: { x: 0, y: 0, s: 0 } };
+    }
     this.knob = this.ghostState() === "on" ? 1 : 0;
     let first = true;
     watchFrame(this, () => {
@@ -124,7 +140,8 @@ export class GarageScene extends Phaser.Scene {
         first = false;
         return;
       }
-      this.scene.restart({ ...this.data0, cart: CART_IDS[this.selected] });
+      const played = this.reveal ? { cart: this.reveal.cart, played: true } : this.data0.fresh;
+      this.scene.restart({ ...this.data0, cart: CART_IDS[this.selected], fresh: played });
     });
     this.frame = currentFrame(this);
     this.ox = this.frame.view.x;
@@ -139,6 +156,7 @@ export class GarageScene extends Phaser.Scene {
     });
     if (this.frame.kind === "tall") {
       this.createTall();
+      this.startReveal();
       return;
     }
     const display = (size: number, color = "#fbf5e6", stroke = 0) => ({ fontFamily: this.host.fonts.display, fontSize: `${size}px`, color, ...(stroke ? { stroke: "#1d1830", strokeThickness: stroke } : {}) });
@@ -158,7 +176,7 @@ export class GarageScene extends Phaser.Scene {
       const x = X0 + i * (CW + GAP);
       const g = this.add.graphics();
       const view = new CartView(this, layer, cart, { scale: 1.12 });
-      const locked = !this.unlocked(cart);
+      const locked = this.looksLocked(cart);
       view.setPennant(d.pennant);
       const name = this.add.text(x + CW / 2, Y0 + 372, this.copy.carts[cart].toUpperCase(), display(32, "#1d1830")).setOrigin(0.5, 0).setDepth(3);
       const rider = this.add.text(x + CW / 2, Y0 + 416, this.copy.rivalNames[cart], body(26, "#6a6385")).setOrigin(0.5, 0).setDepth(3);
@@ -185,6 +203,7 @@ export class GarageScene extends Phaser.Scene {
     this.input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.pointer(p, false));
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.hoverAt(p));
     this.redraw();
+    this.startReveal();
   }
 
   private createTall() {
@@ -264,7 +283,7 @@ export class GarageScene extends Phaser.Scene {
       const x = left + i * (tw + gap);
       const g = this.add.graphics().setDepth(1);
       const head = this.add.image(x + tw / 2, tilesY + tileH * 0.5 + 4 * u, `${cart}-head-normal`).setOrigin(0.5, 0.62).setScale((50 * u * k) / 190).setDepth(2);
-      const locked = !this.unlocked(cart);
+      const locked = this.looksLocked(cart);
       if (locked) head.setAlpha(0.45);
       const tl = locked ? this.drawLock().setScale(0.42 * u * k).setPosition(x + tw - 15 * u, tilesY + 17 * u) : null;
       return { cart, x, y: tilesY, w: tw, h: tileH, g, head, lock: tl, badge: this.makeBadge(cart, 3) };
@@ -285,7 +304,7 @@ export class GarageScene extends Phaser.Scene {
   private redrawTall(t: Tall) {
     const attract = this.data0.attract;
     const cart = CART_IDS[this.selected];
-    const locked = !this.unlocked(cart);
+    const locked = this.looksLocked(cart);
     const u = t.u;
     const c = t.card;
     const dx = t.shake > 0 ? Math.sin(t.shake * 60) * 8 * u * t.shake : 0;
@@ -320,9 +339,14 @@ export class GarageScene extends Phaser.Scene {
     g.fillStyle(0x000000, 0.08);
     g.fillEllipse(t.art.x - 20 * t.art.scale + dx, t.art.y + 4 * u, 300 * t.art.scale, 26 * t.art.scale);
     t.lock.setVisible(locked).setX(c.x + c.w - 34 * u + dx);
+    if (this.reveal?.sticker) {
+      this.reveal.sticker.setVisible(cart === this.reveal.cart);
+      this.reveal.spot = { x: c.x + 46 * u + dx, y: c.y + 14 * u, s: this.reveal.spot.s };
+      this.placeSticker();
+    }
     for (const tile of t.tiles) {
       const on = tile.cart === cart && !attract;
-      const off = !this.unlocked(tile.cart);
+      const off = this.looksLocked(tile.cart);
       const lift = on ? -5 * u : 0;
       const tg = tile.g;
       tg.clear();
@@ -364,6 +388,10 @@ export class GarageScene extends Phaser.Scene {
     const t = this.tall;
     if (!t || this.data0.attract) return;
     const inBox = (b: Box, pad = 0) => this.inside(p.x, p.y, b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
+    if (down && this.revealing()) {
+      this.finishReveal();
+      return;
+    }
     if (down) {
       this.pointerFocus();
       if (inBox(t.go, 4 * t.u)) {
@@ -449,6 +477,156 @@ export class GarageScene extends Phaser.Scene {
     return !UNLOCKS[cart] || this.data0.unlocked.includes(cart);
   }
 
+  private looksLocked(cart: CartId) {
+    return !this.unlocked(cart) || (this.reveal?.cart === cart && !this.reveal.popped);
+  }
+
+  private revealing() {
+    return !!this.reveal && this.reveal.t < REVEAL_END;
+  }
+
+  private startReveal() {
+    const r = this.reveal;
+    if (!r) return;
+    r.sticker = this.makeSticker();
+    r.spot.s = this.tall ? (20 * this.tall.u * Phaser.Math.Clamp(this.frame.css.w / 390, 0.86, 1.14)) / 44 : 1;
+    r.fx = this.add.graphics().setDepth(7);
+    this.redraw();
+    if (this.data0.fresh?.played || this.host.reducedMotion) {
+      this.popReveal(this.data0.fresh?.played === true);
+      this.finishReveal();
+    }
+  }
+
+  private makeSticker() {
+    const text = this.add.text(0, 0, this.copy.garage.fresh.tag, { fontFamily: this.host.fonts.display, fontSize: "44px", color: "#1d1830" }).setOrigin(0.5);
+    const w = text.width + 36;
+    const h = text.height + 8;
+    const g = this.add.graphics();
+    g.fillStyle(INK, 1);
+    g.fillRoundedRect(-w / 2 - 5, -h / 2 + 3, w + 10, h + 10, 16);
+    g.fillRoundedRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, 16);
+    g.fillStyle(BUBBLEGUM, 1);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+    g.fillStyle(0xffffff, 0.3);
+    g.fillRoundedRect(-w / 2 + 12, -h / 2 + 6, w - 24, 8, 4);
+    return this.add.container(0, 0, [g, text]).setDepth(7).setRotation(-0.14).setScale(0);
+  }
+
+  private placeSticker() {
+    const r = this.reveal;
+    if (!r?.sticker) return;
+    const grow = r.popped ? Phaser.Math.Easing.Back.Out(Phaser.Math.Clamp((r.t - POP - 0.1) / 0.3, 0, 1)) : 0;
+    r.sticker.setPosition(r.spot.x, r.spot.y).setScale(r.spot.s * grow);
+  }
+
+  private revealView(cart: CartId) {
+    return this.cards.find((c) => c.cart === cart)?.view ?? this.tall?.views.get(cart) ?? null;
+  }
+
+  private revealLocks(r: Reveal) {
+    const big = this.tall && CART_IDS[this.selected] === r.cart ? this.tall.lock : null;
+    return [this.cards.find((c) => c.cart === r.cart)?.lock, this.tall?.tiles.find((x) => x.cart === r.cart)?.lock, big].filter((g): g is Phaser.GameObjects.Graphics => !!g);
+  }
+
+  private popReveal(silent: boolean) {
+    const r = this.reveal;
+    if (!r || r.popped) return;
+    const cart = r.cart;
+    const card = this.cards.find((c) => c.cart === cart);
+    const t = this.tall;
+    const tile = t?.tiles.find((x) => x.cart === cart);
+    const lock = card?.lock ?? (t && CART_IDS[this.selected] === cart ? t.lock : null);
+    if (lock && !silent && !this.host.reducedMotion) {
+      r.from = { x: lock.x, y: lock.y, s: lock.scaleX };
+      r.flyer = this.drawLock().setDepth(8).setPosition(lock.x, lock.y).setScale(lock.scaleX);
+    }
+    r.popped = true;
+    if (card) {
+      card.lock?.destroy();
+      card.lock = null;
+      card.view.setAlpha(1);
+      card.trait.setText(this.copy.garage.traits[cart]).setColor("#3d3554");
+    }
+    t?.lock.setRotation(0);
+    if (tile) {
+      tile.lock?.destroy();
+      tile.lock = null;
+      tile.head.setAlpha(1);
+    }
+    if (!silent) {
+      getAudio().play(DOWNHILL_SFX.unlock);
+      this.host.announce(this.copy.garage.fresh.announce(this.copy.carts[cart], this.copy.rivalNames[cart], this.copy.garage.traits[cart]));
+      if (!this.host.reducedMotion) this.revealView(cart)?.takeoff(0.5);
+    }
+    this.redraw();
+  }
+
+  private landReveal(r: Reveal) {
+    r.landed = true;
+    const view = this.revealView(r.cart);
+    view?.land(0.8);
+    view?.react("go");
+  }
+
+  private finishReveal() {
+    const r = this.reveal;
+    if (!r) return;
+    if (!r.popped) this.popReveal(false);
+    r.t = REVEAL_END;
+    if (!r.landed) this.landReveal(r);
+    r.flyer?.destroy();
+    r.flyer = null;
+    r.fx?.clear();
+    this.placeSticker();
+  }
+
+  private tickReveal(dt: number) {
+    const r = this.reveal;
+    if (!r || r.t >= REVEAL_END) return;
+    r.t = Math.min(REVEAL_END, r.t + dt);
+    if (!r.popped && r.t >= POP) this.popReveal(false);
+    if (!r.popped) {
+      const wiggle = Math.sin(r.t * 40) * 0.22 * Phaser.Math.Clamp((r.t - 0.55) / 0.2, 0, 1);
+      for (const lock of this.revealLocks(r)) lock.setRotation(wiggle);
+    }
+    if (r.popped && !r.landed && r.t - POP >= HOP) this.landReveal(r);
+    this.drawSparks(r);
+    this.placeSticker();
+    if (r.t >= REVEAL_END) this.finishReveal();
+  }
+
+  private drawSparks(r: Reveal) {
+    const g = r.fx;
+    if (!g) return;
+    g.clear();
+    if (!r.popped) return;
+    const e = r.t - POP;
+    const f = r.from;
+    if (r.flyer) {
+      const k = Phaser.Math.Clamp(e / 0.45, 0, 1);
+      r.flyer.setPosition(f.x + 60 * f.s * k, f.y - 90 * f.s * k + 150 * f.s * k * k).setRotation(1.6 * k).setScale(f.s * (1 + 0.3 * k)).setAlpha(1 - k);
+      if (k >= 1) {
+        r.flyer.destroy();
+        r.flyer = null;
+      }
+    }
+    const k = e / 0.7;
+    if (f.s <= 0 || k >= 1) return;
+    const out = Phaser.Math.Easing.Cubic.Out(k);
+    for (let i = 0; i < 12; i += 1) {
+      const a = (i / 12) * Math.PI * 2 + 0.3;
+      const d = (34 + 150 * out) * f.s;
+      star(g, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 15 * f.s * (1 - k * 0.6), k * 4 + i, SPARKS[i % SPARKS.length], 1 - k * k);
+    }
+  }
+
+  private hop(cart: CartId) {
+    const r = this.reveal;
+    if (!r || r.cart !== cart || !r.popped || r.landed) return 0;
+    return Math.sin(Math.PI * Phaser.Math.Clamp((r.t - POP) / HOP, 0, 1));
+  }
+
   private drawBackdrop() {
     const g = this.add.graphics();
     g.fillGradientStyle(0x8fd4f7, 0x8fd4f7, 0xd6f0fb, 0xd6f0fb, 1);
@@ -478,7 +656,8 @@ export class GarageScene extends Phaser.Scene {
     const attract = this.data0.attract;
     this.cards.forEach((c, i) => {
       const on = i === this.selected && !attract;
-      const locked = !this.unlocked(c.cart);
+      const locked = this.looksLocked(c.cart);
+      const sealed = locked && this.unlocked(c.cart);
       const lift = on ? -14 : 0;
       const dx = c.shake > 0 ? Math.sin(c.shake * 60) * 10 * c.shake : 0;
       const x = c.x + dx;
@@ -488,7 +667,7 @@ export class GarageScene extends Phaser.Scene {
       g.fillStyle(INK, 1);
       g.fillRoundedRect(x - 6, y - 6 + 12, CW + 12, CH + 12, 30);
       g.fillRoundedRect(x - 6, y - 6, CW + 12, CH + 12, 30);
-      g.fillStyle(on ? SUN : locked ? LOCKED : CREAM, 1);
+      g.fillStyle(sealed ? LOCKED : on ? SUN : locked ? LOCKED : CREAM, 1);
       g.fillRoundedRect(x, y, CW, CH, 24);
       g.fillStyle(0xffffff, on ? 0.35 : 0.22);
       g.fillRoundedRect(x + 16, y + 12, CW - 32, 16, 8);
@@ -501,9 +680,13 @@ export class GarageScene extends Phaser.Scene {
       c.trait.setPosition(x + CW / 2, y + 458);
       c.lock?.setPosition(x + CW - 44, y + 46);
       if (c.badge) this.placeBadge(c.badge, x + CW - 22, y + 24, 48, on ? CREAM : SUN);
+      if (this.reveal?.sticker && this.reveal.cart === c.cart) {
+        this.reveal.spot = { x: x + 92, y: y + 16, s: 1 };
+        this.placeSticker();
+      }
     });
     if (!attract) {
-      const ready = this.unlocked(CART_IDS[this.selected]);
+      const ready = !this.looksLocked(CART_IDS[this.selected]);
       const go = this.goBox;
       const g = this.goG;
       const x = go.x;
@@ -701,6 +884,10 @@ export class GarageScene extends Phaser.Scene {
 
   key(code: string) {
     if (this.data0.attract) return false;
+    if (this.revealing() && REVEAL_SKIP.has(code)) {
+      this.finishReveal();
+      return true;
+    }
     if (code === "ArrowLeft" || code === "KeyA") this.move(-1);
     else if (code === "ArrowRight" || code === "KeyD") this.move(1);
     else if (code === "ArrowDown" || code === "KeyS") this.stepFocus(1);
@@ -735,6 +922,10 @@ export class GarageScene extends Phaser.Scene {
     if (this.data0.attract) return;
     const go = this.goBox;
     const overGo = this.inside(p.x, p.y, go.x, go.y, go.w, go.h);
+    if (down && this.revealing()) {
+      this.finishReveal();
+      return;
+    }
     if (down) {
       this.pointerFocus();
       if (overGo) {
@@ -767,12 +958,14 @@ export class GarageScene extends Phaser.Scene {
     const dt = Math.min(deltaMs, 100) / 1000;
     this.t += dt;
     this.tickGhost(dt);
+    this.tickReveal(dt);
     const t = this.tall;
     if (t) {
       const view = t.views.get(CART_IDS[this.selected]);
       const bob = this.data0.attract ? 0 : Math.sin(this.t * 5) * 3 * t.u;
       const dx = t.shake > 0 ? Math.sin(t.shake * 60) * 8 * t.u * t.shake : 0;
-      view?.update({ x: t.art.x + dx, y: t.art.y + bob, angle: Math.sin(this.t * 3) * 0.02, speed: 0, crouch: false, charge: 0, air: false, spin: 0, accel: 0, bigAir: false, brace: false, paddling: false, distance: this.t * 120, crash: 0, time: this.t, countdown: true }, dt);
+      const h = this.hop(CART_IDS[this.selected]);
+      view?.update({ x: t.art.x + dx, y: t.art.y + bob - h * 84 * t.art.scale, angle: Math.sin(this.t * 3) * 0.02 - h * 0.08, speed: 0, crouch: false, charge: 0, air: h > 0, spin: 0, accel: 0, bigAir: false, brace: false, paddling: false, distance: this.t * 120, crash: 0, time: this.t, countdown: true }, dt);
       if (t.shake > 0) {
         t.shake = Math.max(0, t.shake - dt);
         this.redraw();
@@ -783,8 +976,9 @@ export class GarageScene extends Phaser.Scene {
     this.cards.forEach((c, i) => {
       const on = i === this.selected && !this.data0.attract;
       const x = c.x + CW / 2;
-      const y = Y0 + 318 + (on ? -14 : 0) + (on ? Math.sin(this.t * 5) * 4 : 0);
-      c.view.update({ x, y, angle: on ? Math.sin(this.t * 3) * 0.02 : 0, speed: 0, crouch: false, charge: 0, air: false, spin: 0, accel: 0, bigAir: false, brace: false, paddling: false, distance: on ? this.t * 120 : 0, crash: 0, time: this.t, countdown: true }, dt);
+      const h = this.hop(c.cart);
+      const y = Y0 + 318 + (on ? -14 : 0) + (on ? Math.sin(this.t * 5) * 4 : 0) - h * 96;
+      c.view.update({ x, y, angle: (on ? Math.sin(this.t * 3) * 0.02 : 0) - h * 0.08, speed: 0, crouch: false, charge: 0, air: h > 0, spin: 0, accel: 0, bigAir: false, brace: false, paddling: false, distance: on ? this.t * 120 : 0, crash: 0, time: this.t, countdown: true }, dt);
       if (c.shake > 0) {
         c.shake = Math.max(0, c.shake - dt);
         shaking = true;

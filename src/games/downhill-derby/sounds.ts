@@ -81,6 +81,16 @@ export const DOWNHILL_SFX = {
       { kind: "tone", wave: "square", from: 1320, duration: 0.14, delay: 0.16, gain: 0.05, filter: { type: "lowpass", frequency: 2600 } },
     ],
   },
+  unlock: {
+    layers: [
+      { kind: "noise", duration: 0.07, gain: 0.07, filter: { type: "bandpass", from: 3200, to: 1800, q: 1.6 } },
+      { kind: "tone", wave: "square", from: 523, duration: 0.09, delay: 0.05, gain: 0.05, filter: { type: "lowpass", frequency: 2600 } },
+      { kind: "tone", wave: "square", from: 659, duration: 0.09, delay: 0.13, gain: 0.05, filter: { type: "lowpass", frequency: 2600 } },
+      { kind: "tone", wave: "square", from: 784, duration: 0.09, delay: 0.21, gain: 0.05, filter: { type: "lowpass", frequency: 2600 } },
+      { kind: "tone", wave: "square", from: 1047, duration: 0.26, delay: 0.29, gain: 0.05, filter: { type: "lowpass", frequency: 2600 } },
+      { kind: "tone", wave: "triangle", from: 2093, duration: 0.3, delay: 0.29, gain: 0.025 },
+    ],
+  },
   vroom: {
     layers: [
       { kind: "tone", wave: "sawtooth", from: 110, to: 300, duration: 0.7, gain: 0.11, attack: 0.04, vibrato: { rate: 30, depth: 14 }, filter: { type: "lowpass", frequency: 2400, q: 2 } },
