@@ -5,7 +5,7 @@ const backups = () => Object.keys(window.localStorage).filter((k) => k.startsWit
 
 describe("Ladeira Abaixo save", () => {
   it("saves and loads the garage, the track records, the wins and the track goals", () => {
-    const save = { cart: "lina" as const, ghost: true, unlocked: ["lina" as const], tracks: { feira: { time: 36.5, show: 8200, splits: [3.1, 4.2, Number.NaN] } }, wins: { feira: { deco: 3, lina: 1 } }, feats: { feira: ["awnings" as const] }, champions: { arlindo: ["deco" as const, "lina" as const] } };
+    const save = { cart: "lina" as const, ghost: true, unlocked: ["lina" as const], reveal: "lina" as const, tracks: { feira: { time: 36.5, show: 8200, splits: [3.1, 4.2, Number.NaN] } }, wins: { feira: { deco: 3, lina: 1 } }, feats: { feira: ["awnings" as const] }, champions: { arlindo: ["deco" as const, "lina" as const] } };
     writeSave(save);
     expect(loadSave()).toEqual(save);
   });
