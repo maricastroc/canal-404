@@ -479,6 +479,7 @@ const downhillDerby: GameRule = {
       { won: t.won, score: t.score, stars: t.stars, rank: [-t.timeMs, -t.stats.crashes, t.stats.show], minElapsedMs: t.timeMs },
       undefined,
       { verification: "replayed", flags },
+      { raceMs: t.timeMs, crashes: t.stats.crashes, knocks: t.stats.hits, gnome: t.stats.secret ? 1 : 0, pigeons: t.stats.flock ? 1 : 0, loops: t.stats.loops, show: t.stats.show },
     );
   },
 };

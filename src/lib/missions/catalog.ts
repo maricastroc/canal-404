@@ -22,7 +22,8 @@ export type Rotation = { from: string | null; games: readonly MissionGame[] };
 
 export const ROTATIONS: readonly Rotation[] = [
   { from: null, games: ["bad-ideas-lab", "food-fight"] },
-  { from: "2026-11-16", games: MISSION_GAMES },
+  { from: "2026-11-16", games: ["bad-ideas-lab", "dead-end-street", "food-fight", "operation-recess", "pajama-war"] },
+  { from: "2026-12-01", games: MISSION_GAMES },
 ];
 
 export const CATALOG: readonly MissionDef[] = [
@@ -395,6 +396,65 @@ export const CATALOG: readonly MissionDef[] = [
     ],
     ranked: true,
     setup: { character: "nico" },
+  },
+  {
+    key: "derby-arlindo-fast",
+    version: 1,
+    game: "downhill-derby",
+    level: "arlindo",
+    title: "Ladeira expressa",
+    objective: "Desça a Ladeira do Seu Arlindo em até 40 segundos. Agache nas descidas e pouse reto para não perder embalo.",
+    goal: [{ stat: "raceMs", op: "max", value: 40_000 }],
+    ranked: true,
+  },
+  {
+    key: "derby-arlindo-gnome",
+    version: 1,
+    game: "downhill-derby",
+    level: "arlindo",
+    title: "Anão sem arranhão",
+    objective: "Pegue o anão dourado na Ladeira do Seu Arlindo e chegue sem capotar nenhuma vez.",
+    goal: [
+      { stat: "gnome", op: "min", value: 1 },
+      { stat: "crashes", op: "max", value: 0 },
+    ],
+    ranked: true,
+  },
+  {
+    key: "derby-feira-pigeons",
+    version: 1,
+    game: "downhill-derby",
+    level: "feira",
+    title: "Revoada caprichada",
+    objective: "No Dia de Feira, passe voando por cima dos pombos da praça e trombe em no máximo uma coisa no caminho.",
+    goal: [
+      { stat: "pigeons", op: "min", value: 1 },
+      { stat: "knocks", op: "max", value: 1 },
+    ],
+    ranked: true,
+  },
+  {
+    key: "derby-antena-loop",
+    version: 1,
+    game: "downhill-derby",
+    level: "antena",
+    title: "Looping sem tombo",
+    objective: "Feche o looping do Morro da Antena e chegue ao campinho sem capotar nenhuma vez.",
+    goal: [
+      { stat: "loops", op: "min", value: 1 },
+      { stat: "crashes", op: "max", value: 0 },
+    ],
+    ranked: true,
+  },
+  {
+    key: "derby-antena-show",
+    version: 1,
+    game: "downhill-derby",
+    level: "antena",
+    title: "Show no morro",
+    objective: "Faça pelo menos 12.000 pontos de show no Morro da Antena. No ar, segure o pulo para fazer pose e solte antes de pousar.",
+    goal: [{ stat: "show", op: "min", value: 12_000 }],
+    ranked: true,
   },
 ];
 
