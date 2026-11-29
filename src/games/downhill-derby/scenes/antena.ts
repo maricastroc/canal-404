@@ -3,15 +3,14 @@ import type { RaceCopy } from "../copy";
 import type { AntenaSet, Course } from "../sim/course";
 import { heightAt, type Surface } from "../sim/track";
 import { INK } from "./cart";
-import { plaza, stairs, stairsWall } from "./feira";
-import { drawFrontWall, facadeRow, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
+import { BACKDROP_NAMES, CAMPINHO_NAMES, dressCampinho, MORRO_NAMES, MORRO_SEQUENCE } from "./campinho";
+import { stairs, stairsWall } from "./feira";
+import { drawFrontWall, facadeRow, kiteFor, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, LANES, type Builder } from "./terrain";
 
-const NAMES = ["antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "cano-estourado", "sapo-a", "sapo-b"];
+const NAMES = ["antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "cano-estourado", "sapo-a", "sapo-b", ...CAMPINHO_NAMES, ...BACKDROP_NAMES, ...MORRO_NAMES];
 
 export const ANTENA_FILES: [string, string][] = NAMES.map((n) => [`a-${n}`, n]);
-
-const HILLSIDE = ["facade-puxadinho-ceu", "muro-agua", "facade-terrea-lilas", "facade-puxadinho-ceu", "muro-rosa", "facade-sobrado-agua", "facade-terrea-amarelo"];
 
 export const TUNNEL = 330;
 export const MIXER_X = 1500;
@@ -36,7 +35,7 @@ export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleS
     [set.hole - 300, set.hole + 300],
     [set.exit - 300, set.exit + 300],
   ];
-  facadeRow(b, road.x0 + 400, stairs0, blocked, HILLSIDE);
+  facadeRow(b, road.x0 + 400, stairs0, blocked, MORRO_SEQUENCE);
   poleLine(b, course.start + 2000, set.works.x0 - 300);
   poleLine(b, set.works.x1 + 1400, stairs0 - 200);
   for (const tx of [course.start + 4200, set.works.x1 + 2600, set.exit + 2600]) if (!blocked.some(([a, c]) => tx + 140 > a && tx - 140 < c)) placed(b, "s-ipe", tx, 0.72, -7.4, "center", 6);
@@ -44,16 +43,17 @@ export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleS
   drawFrontWall(b, road.x0, road.x1);
   works(b, set);
   rebuild(b, set);
-  stairsWall(b, course, set.stairs[0].x0 - 200, set.stairs[set.stairs.length - 1].x1 + 500);
-  plaza(b, course, set.plaza, copy);
+  stairsWall(b, course, set.stairs[0].x0 - 200, set.stairs[set.stairs.length - 1].x1 + 500, "morro");
+  const floodlights = dressCampinho(b, course, copy);
   loopSign(b, course, copy);
   return {
     neighbors: [
-      { who: "tonho", x: set.works.x0 - 500 },
-      { who: "zeze", x: set.exit + 1400 },
-      { who: "juninho", x: course.start + 3000 },
+      { who: "obreiro", x: set.works.x0 - 500 },
+      { who: "neide", x: set.exit + 1400 },
+      { who: "pipa", x: course.start + 3000 },
     ],
-    kite: null,
+    kite: kiteFor(b, course.start + 3000, 158, { x: 45, y: 134 }, "a-pipa-morro"),
+    floodlights,
   };
 }
 
@@ -103,7 +103,7 @@ function loopSign(b: Builder, course: Course, copy: RaceCopy) {
 
 export function drawAntena(b: Builder, course: Course) {
   const set = course.set as AntenaSet;
-  stairs(b, course);
+  stairs(b, course, "morro");
   loopRing(b, course);
   sewer(b, course);
   holes(b, course, set);

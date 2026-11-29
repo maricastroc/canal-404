@@ -34,6 +34,7 @@ import { PhoneHud } from "./phoneHud";
 import { portraitClamp, portraitSnap, portraitTarget, type PortraitHost } from "./portrait";
 import { Ambient } from "./ambient";
 import { ANTENA_FILES } from "./antena";
+import { BACKDROP } from "./campinho";
 import { paintSky, paintSun, SKIES } from "./sky";
 import { FEIRA_FILES } from "./feira";
 import { dressGaps } from "./props";
@@ -505,19 +506,22 @@ export class RaceScene extends Phaser.Scene {
     this.bgLayer.add(this.sun);
     const sample = true;
     this.sampleFadeX = Infinity;
+    const hill = this.track.id === "antena";
     const layers: [string, number, number, number, number, number][] = [
       ["dd-clouds", 0.015, 40, 260, 0.15, 0],
       ["dd-far", 0.05, 250, 420, 0.4, sample ? -1 : 0],
-      ["s-bg-morro", 0.06, 200, 420, 0.42, 1],
+      [hill ? BACKDROP.city : "s-bg-morro", 0.06, 200, 420, 0.42, 1],
+      ...(hill ? [[BACKDROP.cityLights, 0.06, 200, 420, 0.42, 2] as [string, number, number, number, number, number]] : []),
       ["dd-mid", 0.14, 330, 380, 0.6, sample ? -1 : 0],
-      ["s-bg-telhados", 0.22, 400, 360, 0.7, 1],
+      [hill ? BACKDROP.hill : "s-bg-telhados", 0.22, 400, 360, 0.7, 1],
+      ...(hill ? [[BACKDROP.hillLights, 0.22, 400, 360, 0.7, 2] as [string, number, number, number, number, number]] : []),
       ["dd-near", 0.32, 420, 300, 0.8, sample ? -1 : 0],
     ];
     for (const [key, factor, y, h, drift, fade] of layers) {
-      if (fade === 1 && !sample) continue;
+      if (fade >= 1 && !sample) continue;
       const sprite = this.add.tileSprite(0, y, W, h, key).setOrigin(0, 0);
-      if (key.startsWith("s-")) sprite.setTileScale(1 / SAMPLE_RES);
-      const tint = key === "dd-clouds" ? sky.clouds : sky.layers;
+      if (key.startsWith("s-") || key.startsWith("a-")) sprite.setTileScale(1 / SAMPLE_RES);
+      const tint = fade === 2 ? undefined : key === "dd-clouds" ? sky.clouds : sky.layers;
       if (tint !== undefined) sprite.setTint(tint);
       this.bgLayer.add(sprite);
       this.parallax.push({ sprite, factor, y, drift, fade });
@@ -599,10 +603,7 @@ export class RaceScene extends Phaser.Scene {
     const factor = 0.14;
     const items: [string, number, number][] =
       this.track.set?.kind === "antena"
-        ? [
-            ["dd-lm-crane", this.track.set.works.x0 + 2500, 0.9],
-            ["dd-lm-church", this.track.set.plaza.x0 + 600, 1.05],
-          ]
+        ? [["dd-lm-crane", this.track.set.works.x0 + 2500, 0.9]]
         : this.track.set?.kind === "feira"
         ? [
             ["dd-lm-tower", this.track.start + 14000, 1.05],
@@ -2004,10 +2005,13 @@ export class RaceScene extends Phaser.Scene {
     const roadScreen = ((this.groundBelow(this.cam.x) - (this.cam.y + this.cam.dip)) * z + this.vh / 2) / this.bgZoom;
     const delta = Math.max(-500, Math.min(1400, roadScreen - this.bridge.camera.roadLine * H));
     const f = Math.max(0, Math.min(1, (this.sampleFadeX + 300 - this.cam.x) / 1800));
+    const run = Math.max(0, Math.min(1, ((this.cam.x - this.track.start) / (this.track.finish - this.track.start) - 0.25) / 0.65));
+    const dusk = 0.08 + 0.92 * run * run * (3 - 2 * run);
     for (const l of this.parallax) {
-      l.sprite.tilePositionX = (this.cam.x * l.factor) / (l.fade === 1 ? 1 / SAMPLE_RES : 1);
+      l.sprite.tilePositionX = (this.cam.x * l.factor) / (l.fade >= 1 ? 1 / SAMPLE_RES : 1);
       l.sprite.y = l.y + delta * l.drift;
-      if (l.fade !== 0) l.sprite.setAlpha(l.fade === 1 ? f : 1 - f);
+      if (l.fade === 2) l.sprite.setAlpha(dusk);
+      else if (l.fade !== 0) l.sprite.setAlpha(l.fade === 1 ? f : 1 - f);
     }
     for (const l of this.landmarks) {
       const x = l.base - this.cam.x * l.factor;

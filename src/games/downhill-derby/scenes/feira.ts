@@ -187,7 +187,12 @@ function gate(b: Builder, x: number, text: string, color: number) {
   b.taken.push([x - w / 2 - 20, x + w / 2 + 20]);
 }
 
-export function stairsWall(b: Builder, course: Course, x0: number, x1: number) {
+export type StairStyle = "feira" | "morro";
+
+const MORRO_PAINT = [0xf7a1c6, 0xffd97a, 0x9fe3d4, 0x9fd0f0, 0xffb27a, 0xcbbcf5];
+
+export function stairsWall(b: Builder, course: Course, x0: number, x1: number, style: StairStyle = "feira") {
+  const morro = style === "morro";
   const road = course.surfaces[0];
   const g = b.add(b.chunkFor((x0 + x1) / 2), b.scene.add.graphics());
   g.setDepth(-8);
@@ -198,24 +203,41 @@ export function stairsWall(b: Builder, course: Course, x0: number, x1: number) {
   for (let x = x1; x >= x0; x -= 90) base.push(v(x, top(x) + 8));
   g.fillStyle(INK, 1);
   g.fillPoints([...pts.map((p) => v(p.x, p.y - 6)), ...base], true);
-  g.fillStyle(0xe7d5b8, 1);
+  g.fillStyle(morro ? 0xd9d1e3 : 0xe7d5b8, 1);
   g.fillPoints([...pts, ...base], true);
-  g.lineStyle(3, 0xc9ad7a, 1);
+  if (morro) {
+    for (let x = x0 + 250; x < x1 - 160; x += 260) {
+      const w = 120 + ((x * 7) % 50);
+      const color = MORRO_PAINT[Math.floor(x / 260) % MORRO_PAINT.length];
+      g.fillStyle(color, 1);
+      g.fillPoints([v(x - w / 2, top(x - w / 2) - 96), v(x + w / 2, top(x + w / 2) - 96), v(x + w / 2, top(x + w / 2) - 8), v(x - w / 2, top(x - w / 2) - 8)], true);
+    }
+  }
+  g.lineStyle(3, morro ? 0xbcb1cc : 0xc9ad7a, 1);
   for (let row = 1; row < 4; row += 1) {
     g.beginPath();
     pts.forEach((p, k) => (k === 0 ? g.moveTo(p.x, p.y + row * 32) : g.lineTo(p.x, p.y + row * 32)));
     g.strokePath();
   }
-  g.fillStyle(0xd4bf98, 1);
+  g.fillStyle(morro ? 0xc9bfd8 : 0xd4bf98, 1);
   g.fillPoints([...pts.map((p) => v(p.x, p.y - 4)), ...pts.slice().reverse().map((p) => v(p.x, p.y + 12))], true);
   g.lineStyle(5, INK, 1);
   g.strokePoints(pts.map((p) => v(p.x, p.y - 4)), false);
   for (let x = x0 + 120; x < x1 - 60; x += 260) {
     const y = top(x) - 124;
-    g.fillStyle(INK, 1);
-    g.fillRoundedRect(x - 34, y - 6, 68, 34, 6);
-    g.fillStyle(0xff8a3d, 1);
-    g.fillRoundedRect(x - 29, y - 1, 58, 24, 4);
+    if (morro) {
+      g.fillStyle(INK, 1);
+      g.fillRoundedRect(x - 26, y - 6, 52, 36, 6);
+      g.fillStyle(0xe6e9ef, 1);
+      g.fillRoundedRect(x - 21, y - 1, 42, 26, 3);
+      g.fillStyle(MORRO_PAINT[Math.floor(x / 260 + 2) % MORRO_PAINT.length], 1);
+      g.fillRect(x - 21, y + 6, 42, 10);
+    } else {
+      g.fillStyle(INK, 1);
+      g.fillRoundedRect(x - 34, y - 6, 68, 34, 6);
+      g.fillStyle(0xff8a3d, 1);
+      g.fillRoundedRect(x - 29, y - 1, 58, 24, 4);
+    }
     for (let k = 0; k < 4; k += 1) {
       g.fillStyle(INK, 1);
       g.fillCircle(x - 21 + k * 14, y - 12 - (k % 2) * 8, 13);
@@ -350,11 +372,11 @@ function awning(b: Builder, s: Course["surfaces"][number], cloth: [number, numbe
   g.strokePoints(front.map((p) => v(p.x, p.y - 6)), false);
 }
 
-export function stairs(b: Builder, course: Course) {
-  for (const zone of course.cobbles) if (zone.stairs) stairRun(b, course, zone);
+export function stairs(b: Builder, course: Course, style: StairStyle = "feira") {
+  for (const zone of course.cobbles) if (zone.stairs) stairRun(b, course, zone, style);
 }
 
-function stairRun(b: Builder, course: Course, zone: { x0: number; x1: number }) {
+function stairRun(b: Builder, course: Course, zone: { x0: number; x1: number }, style: StairStyle) {
   const road = course.surfaces[0];
   const tread = 46;
   for (let c0 = zone.x0; c0 < zone.x1; c0 += 1800) {
@@ -366,6 +388,16 @@ function stairRun(b: Builder, course: Course, zone: { x0: number; x1: number }) 
     xs.push(c1);
     g.fillStyle(0xe7dccb, 1);
     g.fillPoints([...xs.map((x) => v(x, heightAt(road, x) - STREET)), ...xs.slice().reverse().map((x) => v(x, heightAt(road, x) + 6))], true);
+    if (style === "morro") {
+      for (let x = c0; x < c1; x += tread) {
+        const xb = Math.min(c1, x + tread);
+        const ya = heightAt(road, x);
+        g.fillStyle(MORRO_PAINT[Math.floor(x / tread) % MORRO_PAINT.length], 1);
+        g.fillPoints([v(x, ya - STREET), v(xb, ya - STREET), v(xb, ya), v(x, ya)], true);
+        g.fillStyle(0xffffff, 0.25);
+        g.fillPoints([v(x, ya - STREET), v(xb, ya - STREET), v(xb, ya - STREET + 16), v(x, ya - STREET + 16)], true);
+      }
+    }
     g.lineStyle(4, INK, 0.85);
     g.beginPath();
     for (let x = c0; x < c1; x += tread) {
