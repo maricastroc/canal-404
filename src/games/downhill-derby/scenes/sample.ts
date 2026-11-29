@@ -15,14 +15,14 @@ const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) 
 
 export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
 
-const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156, tiao: 186, cida: 182, pai: 190, panela: 150, banana: 190, abacaxi: 184, pastel: 188, melancia: 150 };
+const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156, tiao: 186, cida: 182, pai: 190, panela: 150, banana: 190, abacaxi: 184, pastel: 188, melancia: 150, bandeira: 160, balde: 156, corneta: 160, cacula: 138 };
 
 const CALCADA_PEOPLE = ["seu-tiao", "dona-cida", "pai-cafe", "menino-panela"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]);
 
 export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senhora-pao-idle", "senhora-pao-cheer", "menino-pao-idle", "menino-pao-cheer", "bg-bairro", "bg-quintais", "lencol", ...CALCADA_PEOPLE];
 export const ARLINDO_FILES: [string, string][] = ARLINDO_NAMES.map((n) => [`r-${n}`, n]);
 
-export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino" | "tiao" | "cida" | "pai" | "panela" | "banana" | "abacaxi" | "pastel" | "melancia", Extra> = {
+export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino" | "tiao" | "cida" | "pai" | "panela" | "banana" | "abacaxi" | "pastel" | "melancia" | "bandeira" | "balde" | "corneta" | "cacula", Extra> = {
   zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 280) / 249 },
   tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 316) / 224 },
   juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 246) / 183 },
@@ -40,6 +40,10 @@ export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide
   abacaxi: { id: "abacaxi", kind: "full", idle: "f-feirante-abacaxi-idle", cheer: "f-feirante-abacaxi-cheer", height: (FIGURE.abacaxi * 316) / 230 },
   pastel: { id: "pastel", kind: "full", idle: "f-moco-pastel-idle", cheer: "f-moco-pastel-cheer", height: (FIGURE.pastel * 316) / 230 },
   melancia: { id: "melancia", kind: "full", idle: "f-menina-melancia-idle", cheer: "f-menina-melancia-cheer", height: (FIGURE.melancia * 246) / 180 },
+  bandeira: { id: "bandeira", kind: "full", idle: "a-menino-bandeira-idle", cheer: "a-menino-bandeira-cheer", height: (FIGURE.bandeira * 336) / 180 },
+  balde: { id: "balde", kind: "full", idle: "a-menina-balde-idle", cheer: "a-menina-balde-cheer", height: (FIGURE.balde * 246) / 180 },
+  corneta: { id: "corneta", kind: "full", idle: "a-menino-corneta-idle", cheer: "a-menino-corneta-cheer", height: (FIGURE.corneta * 246) / 180 },
+  cacula: { id: "cacula", kind: "full", idle: "a-cacula-idle", cheer: "a-cacula-cheer", height: (FIGURE.cacula * 246) / 180 },
 };
 
 export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number; depth?: number; lift?: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };

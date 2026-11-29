@@ -3,7 +3,7 @@ import type { RaceCopy } from "../copy";
 import type { AntenaSet, Course } from "../sim/course";
 import { heightAt, type Surface } from "../sim/track";
 import { INK } from "./cart";
-import { BACKDROP_NAMES, CAMPINHO_NAMES, dressCampinho, MORRO_NAMES, MORRO_SEQUENCE } from "./campinho";
+import { BACKDROP_NAMES, CAMPINHO_NAMES, dressCampinho, MORRO_NAMES, MORRO_SEQUENCE, terraceCrowd } from "./campinho";
 import { stairs, stairsWall } from "./feira";
 import { drawFrontWall, facadeRow, kiteFor, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, LANES, type Builder } from "./terrain";
@@ -51,6 +51,7 @@ export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleS
       { who: "obreiro", x: set.works.x0 - 500 },
       { who: "neide", x: set.exit + 1400 },
       { who: "pipa", x: course.start + 3000 },
+      ...terraceCrowd(b, course, copy),
     ],
     kite: kiteFor(b, course.start + 3000, 158, { x: 45, y: 134 }, "a-pipa-morro"),
     floodlights,
