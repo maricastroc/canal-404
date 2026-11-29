@@ -6,6 +6,7 @@ import { backdropSheet } from "./backdrop";
 import { calcadaSheet } from "./calcada";
 import { campinhoSheet } from "./campinho";
 import { feiraSheet } from "./feira";
+import { feirantesSheet } from "./feirantes";
 import { kidsSheet } from "./kids";
 import { morroSheet } from "./morro";
 import { peopleSheet } from "./people";
@@ -15,7 +16,7 @@ const assets = join(here, "..", "..", "public", "assets", "downhill-derby");
 
 const folders = {
   antena: { ...campinhoSheet(), ...kidsSheet(), ...backdropSheet(), ...morroSheet(), ...peopleSheet() },
-  feira: feiraSheet(),
+  feira: { ...feiraSheet(), ...feirantesSheet() },
   arlindo: { ...arlindoSheet(), ...calcadaSheet() },
 };
 
