@@ -6,7 +6,7 @@ import { STREET, STREET_SPOTS, type Builder, type Zone } from "./terrain";
 
 export const SAMPLE_RES = 1.5;
 export const PAD = 8;
-const SIDE = PAD + 36;
+export const SIDE = PAD + 36;
 
 const FACADES = ["facade-sobrado-rosa", "facade-sobrado-agua", "facade-terrea-amarelo", "facade-terrea-lilas", "facade-mercadinho-pessego", "facade-puxadinho-ceu"];
 const PROPS = ["muro-rosa", "muro-agua", "poste", "ipe", "orelhao", "lixeira", "pipa", "facade-arlindo", "bg-morro", "bg-telhados", "caminhao", "caminhao-luz", "lixeirao", "garagem", "cerca", "caixas", "lata"];
@@ -14,15 +14,18 @@ const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) 
 
 export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
 
-const FIGURE = { zeze: 180, tonho: 190, juninho: 160 };
+const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158 };
 
-export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho", Extra> = {
+export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa", Extra> = {
   zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 280) / 249 },
   tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 316) / 224 },
   juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 246) / 183 },
+  obreiro: { id: "obreiro", kind: "full", idle: "a-obreiro-idle", cheer: "a-obreiro-cheer", height: (FIGURE.obreiro * 316) / 230 },
+  neide: { id: "neide", kind: "full", idle: "a-vizinha-neide-idle", cheer: "a-vizinha-neide-cheer", height: (FIGURE.neide * 316) / 230 },
+  pipa: { id: "pipa", kind: "full", idle: "a-menina-pipa-idle", cheer: "a-menina-pipa-cheer", height: (FIGURE.pipa * 246) / 180 },
 };
 
-export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number }[]; kite: { x: number; y: number; handX: number; handY: number } | null };
+export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
 
 const FACADE_SCALE = 0.72;
 const SEQUENCE = ["facade-sobrado-rosa", "muro-rosa", "facade-terrea-amarelo", "facade-mercadinho-pessego", "facade-puxadinho-ceu", "muro-agua", "facade-sobrado-agua", "facade-terrea-lilas"];
@@ -41,6 +44,7 @@ export function placed(b: Builder, key: string, x: number, scale: number, depth:
 }
 
 export function facadeRow(b: Builder, x0: number, x1: number, blocked: [number, number][], sequence: readonly string[] = SEQUENCE) {
+  const keyOf = (name: string) => (name.startsWith("a-") ? name : `s-${name}`);
   let x = x0;
   let i = 0;
   let seed = 977;
@@ -49,7 +53,7 @@ export function facadeRow(b: Builder, x0: number, x1: number, blocked: [number, 
     return seed / 4294967296;
   };
   while (x < x1) {
-    const key = `s-${sequence[i % sequence.length]}`;
+    const key = keyOf(sequence[i % sequence.length]);
     const src = b.scene.textures.get(key).getSourceImage();
     const w = ((src.width || 300) / SAMPLE_RES - SIDE * 2) * FACADE_SCALE;
     const hit = blocked.find(([a, c]) => x + w + 30 > a && x - 30 < c);
@@ -90,6 +94,12 @@ export function poleLine(b: Builder, x0: number, x1: number) {
       curve.draw(g, 24);
     });
   }
+}
+
+export function kiteFor(b: Builder, kid: number, figure: number, hand: { x: number; y: number }, key: string) {
+  const k = figure / 180;
+  const handY = b.backY(kid) + 8 - hand.y * k;
+  return { x: kid + 330, y: handY - 230, handX: kid + hand.x * k, handY, key };
 }
 
 function kiteSpots(b: Builder, kid: number) {

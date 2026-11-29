@@ -7,6 +7,7 @@ import { INK } from "./cart";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
+import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
 
@@ -57,6 +58,7 @@ export class Ambient {
       this.hill(track, track.set);
       if (b.sampleSpots) this.neighbors(b.sampleSpots);
       this.finish(track);
+      this.campinho(track, b.sampleSpots);
       for (const x of this.b.bleachers) this.bleacher(x);
       this.start(track);
       return;
@@ -680,7 +682,7 @@ export class Ambient {
     }
     const k = spots.kite;
     if (!k) return;
-    const kite = this.add(s.add.image(k.x, k.y, "s-pipa").setScale(0.62 / SAMPLE_RES).setDepth(-4.2));
+    const kite = this.add(s.add.image(k.x, k.y, k.key ?? "s-pipa").setScale(0.62 / SAMPLE_RES).setDepth(-4.2));
     const string = this.add(s.add.graphics());
     string.setDepth(-4.1);
     string.lineStyle(2.5, INK, 0.8);
@@ -1076,7 +1078,52 @@ export class Ambient {
     this.add(s.add.ellipse(x, y + 20, 96, 16, INK, 0.28)).setDepth(-3.01);
     this.finishMascot = this.add(s.add.image(x, y + 20, "mascot-cheer").setOrigin(0.5, 1).setScale(0.5));
     this.finishMascot.setDepth(-3);
-    this.crowd(track.finish - 520, 3);
+    if (track.set?.kind !== "antena") this.crowd(track.finish - 520, 3);
+  }
+
+  private campinho(track: Course, spots: SampleSpots | null) {
+    const s = this.b.scene;
+    const at = campinhoSpots(track);
+    this.fan(at.keeper, this.b.backY(at.keeper) + 8, FIELD_KIDS.keeper, -4);
+    this.fan(at.striker, this.b.backY(at.striker) + 8, FIELD_KIDS.striker, -4);
+    const towers = spots?.floodlights ?? [];
+    if (!towers.length) return;
+    const lights = towers.map((p, i) => floodlight(s, p.x, p.y, i === 0 ? 1 : -1, i === 0 ? 0.28 : 0));
+    for (const l of lights) {
+      this.add(l.lit);
+      this.add(l.beam);
+      this.add(l.pool);
+    }
+    const root = this.add(s.add.container(0, 0));
+    const trigger = track.finish - 180;
+    let since = -1;
+    const show = (t: number) => {
+      for (const l of lights) {
+        const local = t - l.delay;
+        const glow = Math.max(0, Math.min(1, local / 0.5));
+        l.lit.setVisible(local >= 0);
+        l.beam.setAlpha(glow * 0.8);
+        l.pool.setAlpha(glow);
+      }
+    };
+    this.actors.push({
+      x: at.field,
+      root,
+      reset: () => {
+        since = -1;
+        for (const l of lights) {
+          l.lit.setVisible(false);
+          l.beam.setAlpha(0);
+          l.pool.setAlpha(0);
+        }
+      },
+      update: (dt, _t, px) => {
+        if (since < 0 && px >= trigger) since = 0;
+        if (since < 0) return;
+        since += dt;
+        show(since);
+      },
+    });
   }
 
   private drawLights() {
