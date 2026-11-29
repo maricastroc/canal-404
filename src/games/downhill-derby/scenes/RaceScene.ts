@@ -38,7 +38,7 @@ import { BACKDROP } from "./campinho";
 import { paintSky, paintSun, SKIES } from "./sky";
 import { FEIRA_FILES } from "./feira";
 import { dressGaps } from "./props";
-import { SAMPLE_RES } from "./sample";
+import { ARLINDO_FILES, SAMPLE_RES } from "./sample";
 import { LANE_OFFSETS, LANES, buildTerrain, zonesOf, type Chunk, type LipView, type ObstacleView, type SignView } from "./terrain";
 import { RivalVoice } from "./voice";
 
@@ -78,7 +78,7 @@ export type SceneBridge = {
 };
 
 export const COURSE_FILES: Record<CourseId, [string, string][]> = {
-  arlindo: [],
+  arlindo: ARLINDO_FILES.map(([key, file]): [string, string] => [key, `arlindo/${file}`]),
   feira: FEIRA_FILES.map(([key, file]): [string, string] => [key, `feira/${file}`]),
   antena: ANTENA_FILES.map(([key, file]): [string, string] => [key, `antena/${file}`]),
 };
@@ -508,20 +508,21 @@ export class RaceScene extends Phaser.Scene {
     this.sampleFadeX = Infinity;
     const hill = this.track.id === "antena";
     const town = this.track.id === "feira";
+    const home = this.track.id === "arlindo";
     const layers: [string, number, number, number, number, number][] = [
       ["dd-clouds", 0.015, 40, 260, 0.15, 0],
       ["dd-far", 0.05, 250, 420, 0.4, sample ? -1 : 0],
-      [hill ? BACKDROP.city : "s-bg-morro", 0.06, 200, 420, 0.42, 1],
+      [hill ? BACKDROP.city : home ? "r-bg-bairro" : "s-bg-morro", 0.06, 200, 420, 0.42, 1],
       ...(hill ? [[BACKDROP.cityLights, 0.06, 200, 420, 0.42, 2] as [string, number, number, number, number, number]] : []),
       ["dd-mid", 0.14, 330, 380, 0.6, sample ? -1 : 0],
-      [hill ? BACKDROP.hill : town ? "f-bg-centro" : "s-bg-telhados", 0.22, 400, 360, 0.7, 1],
+      [hill ? BACKDROP.hill : town ? "f-bg-centro" : home ? "r-bg-quintais" : "s-bg-telhados", 0.22, 400, 360, 0.7, 1],
       ...(hill ? [[BACKDROP.hillLights, 0.22, 400, 360, 0.7, 2] as [string, number, number, number, number, number]] : []),
       ["dd-near", 0.32, 420, 300, 0.8, sample ? -1 : 0],
     ];
     for (const [key, factor, y, h, drift, fade] of layers) {
       if (fade >= 1 && !sample) continue;
       const sprite = this.add.tileSprite(0, y, W, h, key).setOrigin(0, 0);
-      if (/^[saf]-/.test(key)) sprite.setTileScale(1 / SAMPLE_RES);
+      if (/^[safr]-/.test(key)) sprite.setTileScale(1 / SAMPLE_RES);
       const tint = fade === 2 ? undefined : key === "dd-clouds" ? sky.clouds : sky.layers;
       if (tint !== undefined) sprite.setTint(tint);
       this.bgLayer.add(sprite);
@@ -608,10 +609,7 @@ export class RaceScene extends Phaser.Scene {
         : this.track.set?.kind === "feira"
         ? [["dd-lm-tower", this.track.start + 14000, 1.05]]
         : this.track.id === "arlindo"
-        ? [
-            ["dd-lm-church", this.track.start + 9000, 0.95],
-            ["dd-lm-tower", this.track.finish - 4000, 1.05],
-          ]
+        ? [["dd-lm-tower", this.track.finish - 4000, 0.62]]
         : [
             ["dd-lm-church", (at("street") ?? 0) + 1500, 0.95],
             ["dd-lm-crane", at("works") ?? 0, 1],

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { arlindoSheet } from "./arlindo";
 import { backdropSheet } from "./backdrop";
 import { campinhoSheet } from "./campinho";
 import { feiraSheet } from "./feira";
@@ -14,6 +15,7 @@ const assets = join(here, "..", "..", "public", "assets", "downhill-derby");
 const folders = {
   antena: { ...campinhoSheet(), ...kidsSheet(), ...backdropSheet(), ...morroSheet(), ...peopleSheet() },
   feira: feiraSheet(),
+  arlindo: arlindoSheet(),
 };
 
 for (const [folder, sheet] of Object.entries(folders)) {

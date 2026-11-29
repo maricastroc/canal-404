@@ -14,15 +14,21 @@ const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) 
 
 export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
 
-const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158 };
+const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156 };
 
-export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa", Extra> = {
+export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senhora-pao-idle", "senhora-pao-cheer", "menino-pao-idle", "menino-pao-cheer", "bg-bairro", "bg-quintais"];
+export const ARLINDO_FILES: [string, string][] = ARLINDO_NAMES.map((n) => [`r-${n}`, n]);
+
+export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino", Extra> = {
   zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 280) / 249 },
   tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 316) / 224 },
   juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 246) / 183 },
   obreiro: { id: "obreiro", kind: "full", idle: "a-obreiro-idle", cheer: "a-obreiro-cheer", height: (FIGURE.obreiro * 316) / 230 },
   neide: { id: "neide", kind: "full", idle: "a-vizinha-neide-idle", cheer: "a-vizinha-neide-cheer", height: (FIGURE.neide * 316) / 230 },
   pipa: { id: "pipa", kind: "full", idle: "a-menina-pipa-idle", cheer: "a-menina-pipa-cheer", height: (FIGURE.pipa * 246) / 180 },
+  padeiro: { id: "padeiro", kind: "full", idle: "r-padeiro-idle", cheer: "r-padeiro-cheer", height: (FIGURE.padeiro * 316) / 230 },
+  senhora: { id: "senhora", kind: "full", idle: "r-senhora-pao-idle", cheer: "r-senhora-pao-cheer", height: (FIGURE.senhora * 316) / 230 },
+  menino: { id: "menino", kind: "full", idle: "r-menino-pao-idle", cheer: "r-menino-pao-cheer", height: (FIGURE.menino * 246) / 180 },
 };
 
 export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
@@ -135,9 +141,13 @@ export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
     [set.house - 300, set.fence + 260],
     [set.cat - 190, set.cat + 190],
     [course.finish - 760, course.finish + 520],
+    [course.finish + 520, course.finish + 980],
     [set.boxes - 320, set.boxes + 320],
   ];
   facadeRow(b, road.x0 + 600, road.x1 - 400, blocked);
+  const bakery = course.finish + 760;
+  placed(b, "r-padaria", bakery, 0.72, -20, "center", 6);
+  b.taken.push([bakery - 160, bakery + 160]);
   poleLine(b, road.x0 + 1500, road.x1 - 300);
   const trees = [course.start + 3300, course.start + 11800, set.fence + 1500, course.finish - 2600];
   for (const tx of trees) if (!blocked.some(([a, c]) => tx + 140 > a && tx - 140 < c)) placed(b, "s-ipe", tx, 0.72, -7.4, "center", 6);
@@ -150,6 +160,9 @@ export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
       { who: "zeze", x: course.start + 2000 },
       { who: "juninho", x: kiteKid },
       { who: "tonho", x: set.cat + 900 },
+      { who: "menino", x: bakery - 300 },
+      { who: "senhora", x: bakery - 170 },
+      { who: "padeiro", x: bakery + 80 },
     ],
     kite: kiteSpots(b, kiteKid),
   };
