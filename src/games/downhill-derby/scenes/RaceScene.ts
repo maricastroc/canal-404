@@ -102,6 +102,7 @@ const PERFECT_HOLD = 0.5;
 const EDGE_GAP = 64;
 const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 41, bruno: 48, mila: 44.5 }, feira: { lina: 43.5, bruno: 51, mila: 47 }, antena: { lina: 47.5, bruno: 55, mila: 51 } };
 const PACE: Record<Slot, number> = { lina: -1.2, bruno: 0.8, mila: -0.3 };
+const RECORD_PACE = 1;
 
 function tierOf(speed: number) {
   let t = 0;
@@ -420,7 +421,8 @@ export class RaceScene extends Phaser.Scene {
 
   private pickRivals() {
     const form = this.bridge.form;
-    const pace = form.recent.length > 0 ? formPace(form.recent) : null;
+    const record = form.recent.length > 0 ? null : this.bridge.records.load(this.track.id);
+    const pace = form.recent.length > 0 ? formPace(form.recent) : record ? record.time + RECORD_PACE : null;
     const lina = this.rivals.find((r) => r.slot === "lina");
     const bruno = this.rivals.find((r) => r.slot === "bruno");
     const mila = this.rivals.find((r) => r.slot === "mila");
@@ -1744,14 +1746,15 @@ export class RaceScene extends Phaser.Scene {
       g.fillCircle(land.x, land.y - 8, 9);
     }
     if (!land || this.predictedAir < 0.6) return;
-    if (awning && Math.abs(wrap(sim.angle - land.slope)) * (180 / Math.PI) <= p.perfectTol) return;
+    const perfectTol = p.perfectTol + sim.rules.perfectTol;
+    if (awning && Math.abs(wrap(sim.angle - land.slope)) * (180 / Math.PI) <= perfectTol) return;
     if (!this.flightTip && this.alignLessons < 3) {
       this.flightTip = true;
       this.alignTip();
     }
     const diff = wrap(sim.angle - land.slope);
     const deg = Math.abs(diff) * (180 / Math.PI);
-    const quality = deg <= p.perfectTol ? 0 : deg <= p.okTol ? 1 : 2;
+    const quality = deg <= perfectTol ? 0 : deg <= p.okTol ? 1 : 2;
     const color = [0x7fe0c4, 0xffcf3f, 0xff5a4a][quality];
     const lx = land.x;
     const ly = land.y;
@@ -1762,7 +1765,7 @@ export class RaceScene extends Phaser.Scene {
       g.fillStyle(0xffffff, 0.18 + k * 0.35);
       g.fillCircle(path[i], path[i + 1] - 30, 5);
     }
-    const perfect = (p.perfectTol * Math.PI) / 180;
+    const perfect = (perfectTol * Math.PI) / 180;
     const ok = (p.okTol * Math.PI) / 180;
     const R = 150;
     const fan = (from: number, to: number, fill: number, alpha: number) => {
@@ -1857,7 +1860,7 @@ export class RaceScene extends Phaser.Scene {
     const plan = this.coachPlan;
     const sim = this.sim;
     const live = !!plan && this.phase === "race" && !sim.finished;
-    const beat = live && plan ? plan.tick(dt * plan.scale, dt, { mode: sim.tumbling ? "crash" : sim.mode, surface: sim.surface, x: sim.x, speed: sim.speed, crouch: sim.crouch, angle: sim.angle, land, air: this.predictedAir, perfectTol: this.bridge.params.perfectTol }) : null;
+    const beat = live && plan ? plan.tick(dt * plan.scale, dt, { mode: sim.tumbling ? "crash" : sim.mode, surface: sim.surface, x: sim.x, speed: sim.speed, crouch: sim.crouch, angle: sim.angle, land, air: this.predictedAir, perfectTol: this.bridge.params.perfectTol + sim.rules.perfectTol }) : null;
     if (plan && !live) plan.scale = 1;
     const touch = this.touchActive;
     this.hud.coach(touch ? coachButton(beat) : null, dt);

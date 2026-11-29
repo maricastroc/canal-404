@@ -2,13 +2,14 @@ import { CART_IDS, type CartId } from "./carts";
 import type { CourseId } from "./course";
 import { buildCourse } from "./courses";
 import { DEFAULT_PARAMS, cloneParams } from "./params";
+import { picksAllowed } from "./pick";
 import { bitsInput, type InputLog } from "./replay";
 import { RIVALS as ANTENA } from "./rivals-antena";
 import { RIVALS as ARLINDO } from "./rivals-arlindo";
 import { RIVALS as FEIRA } from "./rivals-feira";
 import { placeOf, placeStars, raceMs, raceScore, RACE_COURSES, RACE_SLOTS, slotDef } from "./score";
 import { DownhillSim, STEP_HZ, type SimStats } from "./sim";
-import type { RivalDef } from "./tapes";
+import type { RivalDef, RivalFita, RivalSlot } from "./tapes";
 
 export const MAX_RACE_STEPS = STEP_HZ * 240;
 
@@ -87,14 +88,19 @@ export function isCart(value: unknown): value is CartId {
 
 export function rivalTimes(course: CourseId, cart: CartId, picks: readonly number[]) {
   if (picks.length !== RACE_SLOTS.length) return null;
+  const ladders = {} as Record<RivalSlot, readonly RivalFita[]>;
+  const chosen = {} as Record<RivalSlot, number>;
   const times: number[] = [];
   for (let i = 0; i < RACE_SLOTS.length; i += 1) {
-    const def = slotDef(RIVALS[course], RACE_SLOTS[i], cart);
+    const slot = RACE_SLOTS[i];
+    const def = slotDef(RIVALS[course], slot, cart);
     const fita = def && Number.isInteger(picks[i]) ? def.fitas[picks[i]] : undefined;
-    if (!fita) return null;
+    if (!def || !fita) return null;
+    ladders[slot] = def.fitas;
+    chosen[slot] = picks[i];
     times.push(fita.time);
   }
-  return times;
+  return picksAllowed(course, cart, ladders, chosen) ? times : null;
 }
 
 export function replayDownhill(course: CourseId, cart: CartId, tape: string, picks: readonly number[]): DownhillReplay {

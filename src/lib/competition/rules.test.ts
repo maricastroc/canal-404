@@ -10,7 +10,13 @@ import { recessStars } from "@/games/operation-recess/score";
 import { STEP_MS, type ProjectileId } from "@/games/dead-end-street/config";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
 import { replayStreet, StreetSim, type Launch } from "@/games/dead-end-street/sim";
-import { replayDownhill } from "@/games/downhill-derby/sim/judge";
+import { CART_IDS } from "@/games/downhill-derby/sim/carts";
+import { replayDownhill, rivalTimes } from "@/games/downhill-derby/sim/judge";
+import { pickFitas } from "@/games/downhill-derby/sim/pick";
+import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
+import { RIVALS as ARLINDO_RIVALS } from "@/games/downhill-derby/sim/rivals-arlindo";
+import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
+import { RACE_COURSES, RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { KNOWN_RUNS, type KnownRun } from "@/games/downhill-derby/sim/solutions";
 import { encodeTape, decodeTape } from "@/games/downhill-derby/sim/tapes";
 import { encodeMoves, replayNight } from "@/games/past-bedtime/sim/judge";
@@ -463,6 +469,25 @@ describe("Ladeira Abaixo", () => {
     expect(ok(judgeRun("downhill-derby", "arlindo", derby(roof, [14, 0, 0])))).toMatchObject({ stars: 2, score: 9750 });
     expect(judgeRun("downhill-derby", "arlindo", { ...derby(roof, [14, 0, 0]), replay: derby(roof).replay })).toMatchObject({ ok: false, reason: "score_mismatch" });
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: [99, 0, 0] } }))).toMatchObject({ ok: false, reason: "bad_run" });
+  });
+
+  it("accepts every rival pick a race can make and refuses slower rivals picked by hand", () => {
+    const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS };
+    for (const course of RACE_COURSES) {
+      for (const cart of CART_IDS) {
+        const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals[course], slot, cart)!.fitas;
+        const ladders = { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") };
+        for (let pace = 25; pace <= 70; pace += 0.1) {
+          const picks = pickFitas(course, cart, ladders, { lina: pace - 1.2, bruno: pace + 0.8, mila: pace - 0.3 });
+          expect(rivalTimes(course, cart, [picks.lina, picks.bruno, picks.mila])).not.toBeNull();
+        }
+      }
+    }
+    const slowest = RACE_SLOTS.map((slot) => {
+      const fitas = slotDef(ARLINDO_RIVALS, slot, "bruno")!.fitas;
+      return fitas.reduce((best, f, i) => (f.time > fitas[best].time ? i : best), 0);
+    });
+    expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: slowest } }))).toMatchObject({ ok: false, reason: "bad_run" });
   });
 
   it("rejects a score the run did not make and flags stats that do not match", () => {
