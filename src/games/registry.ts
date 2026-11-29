@@ -297,7 +297,7 @@ const TEXT = gameText({
       guests: [
         { name: "Lia", role: "A veloz" },
         { name: "Nico", role: "O atirador" },
-        { name: "Bia", role: "A resistente" },
+        { name: "Bia", role: "A incansável" },
       ],
       tips: [
         "A Lia é rápida. Fuja, respire e volte.",
@@ -793,7 +793,7 @@ const TEXT = gameText({
       guests: [
         { name: "Lia", role: "The fast one" },
         { name: "Nico", role: "The thrower" },
-        { name: "Bia", role: "The tough one" },
+        { name: "Bia", role: "The tireless one" },
       ],
       tips: [
         "Lia is fast. Run, catch your breath and come back.",
