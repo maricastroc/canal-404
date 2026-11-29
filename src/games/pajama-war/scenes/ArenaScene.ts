@@ -117,6 +117,7 @@ export class ArenaScene extends Phaser.Scene {
   private pickedAt = -99999;
   private floorHint: Phaser.GameObjects.Text | null = null;
   private music: PajamaMusic | null = null;
+  private winner: Fighter | null = null;
 
   constructor() {
     super("arena");
@@ -176,6 +177,7 @@ export class ArenaScene extends Phaser.Scene {
     this.pickedAt = -99999;
     this.floorHint = null;
     this.music = null;
+    this.winner = null;
   }
 
   get attract() {
@@ -621,8 +623,8 @@ export class ArenaScene extends Phaser.Scene {
         this.tutorial = { moved: false, threw: false, step: "basics" };
         if (this.frame.kind === "tall") this.floorHint = cartoonText(this, p.x, Math.min(p.y + 62, H - 26), COPY[this.locale].hud.walkHelp, { size: 40, color: "#ffc83d", font: this.ctx.fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(1450);
       } else {
-        hud.hint({ body: hud.hasTouch ? this.text.controlsTouch : this.text.controlsKeys }, 4200);
-        this.mechanicDelay = 3400;
+        this.time.delayedCall(700, () => hud.hint({ body: hud.hasTouch ? this.text.controlsTouch : this.text.controlsKeys }, 4200));
+        this.mechanicDelay = 4000;
       }
     }
     this.sfx("beep", 0.8);
@@ -1020,6 +1022,7 @@ export class ArenaScene extends Phaser.Scene {
       this.hud.setCooldown(p.canThrow(t) ? 1 : Phaser.Math.Clamp(1 - (p.readyAt - t) / p.stats.cooldown, 0, 0.99), p.special);
     }
     if (this.walkShown && (this.mode !== "play" || !this.player?.alive)) this.stopWalk();
+    if (this.winner) this.liftWinner(this.winner);
     this.trackOffscreen(t);
     if (this.drop && this.spawner?.spot) this.drop.update(t, this.matchTime - this.spawner.spawnedAt);
     this.sweat(t);
@@ -1307,7 +1310,7 @@ export class ArenaScene extends Phaser.Scene {
     if (prop?.def.key === "sofa") this.room.hopCushions();
     this.feathers(x, y - p.z, 3, 40);
     const last = this.lastSound.get("boing-word") ?? -9999;
-    if ((p.owner.isPlayer || this.time.now - last > 900) && !this.attract) {
+    if ((p.owner.isPlayer || this.time.now - last > 900) && !this.attract && this.mode !== "over") {
       this.lastSound.set("boing-word", this.time.now);
       this.word("BOING!", x, y - p.z - 30, "#ffc83d", p.owner.isPlayer ? 34 : 28);
     }
@@ -1686,6 +1689,7 @@ export class ArenaScene extends Phaser.Scene {
     this.time.delayedCall(won ? 900 : 1500, () => this.music?.finale(won));
     const placement = won ? 1 : others.length === 1 ? 2 : 3;
     const winner = won ? p : others.length === 1 ? others[0] : null;
+    this.winner = winner;
     this.endAt = this.time.now;
     this.hud?.hideHint();
     this.drop?.vanish();
@@ -1724,7 +1728,6 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.registry.get("forcedKid")) stats.lastKid = p.kid;
     if (won) {
       stats.wins[p.kid] += 1;
-      if (!stats.bestTime || this.matchTime < stats.bestTime) stats.bestTime = Math.round(this.matchTime);
     }
     const arena = ARENAS[this.levelIndex];
     this.feats.fortsLeft = this.room.forts.filter((f) => (f.box.fort?.hp ?? 0) > 0).length;
@@ -1771,6 +1774,15 @@ export class ArenaScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "score", score });
     this.pending = result;
     this.resultTimer = this.time.delayedCall(won ? 2600 : 2400, () => this.sendResult());
+  }
+
+  private liftWinner(w: Fighter) {
+    let floor = -Infinity;
+    for (const f of this.fighters) {
+      if (f.alive || f === w || Math.abs(f.x - w.x) > 120 || f.y <= w.y || f.y - w.y > 150) continue;
+      floor = Math.max(floor, f.y + 3);
+    }
+    w.depthFloor = floor;
   }
 
   private celebrateCamera(winner: Fighter) {

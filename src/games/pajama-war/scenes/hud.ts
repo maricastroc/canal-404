@@ -331,7 +331,7 @@ export class PajamaHud {
     const h = this.tipH * this.tipScale;
     const f = this.frame;
     if (f.kind === "full") {
-      this.tip.setPosition(f.width / 2, (this.k === 1 ? 156 : 120 * this.k) + h / 2 - 30);
+      this.tip.setPosition(f.width / 2, 146 * this.k + h / 2);
       return;
     }
     this.tip.setPosition(f.width / 2, f.hud + h / 2 + 6 * f.unit);

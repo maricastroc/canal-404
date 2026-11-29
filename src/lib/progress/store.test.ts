@@ -240,7 +240,7 @@ describe("progress store", () => {
       const { applySnapshot } = await import("./snapshot");
       applySnapshot({ version: 1, keys: { [PAJAMA]: old } }, ls);
       const { loadStats } = await import("@/games/pajama-war/storage");
-      expect(loadStats()).toMatchObject({ wins: { lia: 2, nico: 0, bia: 0 }, matches: 3, bestTime: 41 });
+      expect(loadStats()).toMatchObject({ wins: { lia: 2, nico: 0, bia: 0 }, matches: 3 });
       expect(JSON.parse(ls.getItem(PAJAMA)!)).toMatchObject({ version: 1, matches: 3 });
       expect(Object.keys(ls).some((k) => k.startsWith(`${PAJAMA}:backup:v0:`))).toBe(true);
     });

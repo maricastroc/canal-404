@@ -42,6 +42,7 @@ export class Fighter {
   readyAt = 0;
   regenScale = 1;
   rest = 0;
+  depthFloor = -Infinity;
   lastThrowAt = -99999;
   koAt = 0;
   special = false;
@@ -365,7 +366,8 @@ export class Fighter {
     this.sprite.setFlipX(this.facing < 0);
     const hop = running && !this.reduced ? Math.abs(Math.sin((this.runClock / 68) * Math.PI)) * 3 : 0;
     if (this.alive && !this.locked && !this.scene.tweens.isTweening(this.sprite)) this.sprite.setAngle(this.reduced ? 0 : this.lean);
-    this.sprite.setPosition(this.x, this.y - this.lift - hop).setDepth(this.y);
+    const depth = Math.max(this.y, this.depthFloor);
+    this.sprite.setPosition(this.x, this.y - this.lift - hop).setDepth(depth);
     this.sprite.setAlpha(this.alive && t < this.invulnUntil && t > this.stunUntil ? (Math.floor(t / 70) % 2 ? 0.55 : 1) : 1);
     const lift = Phaser.Math.Clamp(this.lift / 160, 0, 1);
     const lying = this.pose === "ko";
@@ -388,7 +390,7 @@ export class Fighter {
         .setPosition(this.x + anchor.x * k * this.facing, this.y - this.lift - hop + anchor.y * k)
         .setAngle(anchor.angle * this.facing)
         .setFlipX(this.facing < 0)
-        .setDepth(this.y + (anchor.layer === "front" ? 0.5 : -0.5));
+        .setDepth(depth + (anchor.layer === "front" ? 0.5 : -0.5));
     }
   }
 
