@@ -117,6 +117,7 @@ export type SimStats = {
   combo: number;
   flock: boolean;
   loops: number;
+  jetFlip: boolean;
   show: number;
   bestSeq: number;
   tricks: number;
@@ -171,6 +172,7 @@ export class DownhillSim {
   private railScored = false;
   private readonly nearMissed = new Set<number>();
   private landedAt = -SEQ_WINDOW - 1;
+  private jetFlight = false;
   step = 0;
   mode: SimMode = "ground";
   surface = 0;
@@ -212,7 +214,7 @@ export class DownhillSim {
   loopTheta = 0;
   private loopC = 1;
   private loopS = 0;
-  readonly stats: SimStats = { perfect: 0, ok: 0, crashes: 0, hits: 0, flips: 0, pops: 0, lipPops: 0, maxSpeed: 0, airTime: 0, shortcut: false, secret: false, bounces: 0, combo: 0, flock: false, loops: 0, show: 0, bestSeq: 0, tricks: 0 };
+  readonly stats: SimStats = { perfect: 0, ok: 0, crashes: 0, hits: 0, flips: 0, pops: 0, lipPops: 0, maxSpeed: 0, airTime: 0, shortcut: false, secret: false, bounces: 0, combo: 0, flock: false, loops: 0, jetFlip: false, show: 0, bestSeq: 0, tricks: 0 };
   readonly events: SimEvent[] = [];
   readonly removed = new Set<number>();
   private readonly dynamic: number[];
@@ -564,6 +566,7 @@ export class DownhillSim {
       const depth = y1 - heightAt(road, x1);
       this.vy = -Math.sqrt(2 * this.params.gravity * (depth + JET_APEX));
       this.surface = 0;
+      this.jetFlight = true;
       this.events.push({ type: "jet" });
       return;
     }
@@ -595,6 +598,8 @@ export class DownhillSim {
     const airTime = this.airSteps * DT;
     this.stats.airTime += airTime;
     const delta = Math.abs(wrapAngle(this.angle - slope)) / DEG;
+    const fromJet = this.jetFlight;
+    this.jetFlight = false;
     if (surfaceIndex !== 0 && !this.stats.shortcut) {
       this.stats.shortcut = true;
       this.events.push({ type: "shortcut" });
@@ -636,6 +641,7 @@ export class DownhillSim {
       this.mode = "ground";
       this.stats.perfect += 1;
       this.stats.flips += flips;
+      if (fromJet && flips > 0) this.stats.jetFlip = true;
       this.events.push({ type: "land", quality: "perfect", delta, flips, before, after: this.v, air: airTime, rise: this.rise, surface: surfaceIndex });
       this.landedAt = this.step;
       if (flips > 0) this.trick("flip", flipPoints(flips));
@@ -646,6 +652,7 @@ export class DownhillSim {
       this.mode = "ground";
       this.stats.ok += 1;
       this.stats.flips += flips;
+      if (fromJet && flips > 0) this.stats.jetFlip = true;
       this.events.push({ type: "land", quality: "ok", delta, flips, before, after: this.v, air: airTime, rise: this.rise, surface: surfaceIndex });
       if (flips > 0) this.trick("flip", flipPoints(flips), false);
       this.bank();
