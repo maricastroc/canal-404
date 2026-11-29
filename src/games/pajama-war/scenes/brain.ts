@@ -58,6 +58,7 @@ export type BrainOut = { mx: number; my: number; angle: number | null; target: B
 export type BrainMode = "engage" | "cover" | "grab" | "hunt" | "roam";
 
 const HIDER_PULL = 3.4;
+const LEADER_PULL = 0.8;
 const CANDIDATES = 34;
 const RING = 8;
 const DUEL = { quick: 60, run: 800, floor: 500, three: 0.45, longest: 3, turn: 1.2, reach: 300, flip: 0.35, plant: 0.55 };
@@ -72,6 +73,7 @@ export class Brain {
   fortShots = 0;
   fort: FortStyle;
   private fortArena: boolean;
+  private leader: number;
   private wreckStreak = 0;
   private beat: Beat = "steady";
   private beatRun = 0;
@@ -113,6 +115,7 @@ export class Brain {
     this.style = STYLE[me.kid];
     this.fort = FORT_STYLE[me.kid];
     this.fortArena = world.def.mechanic === "fort";
+    this.leader = Math.max(0, world.def.ai - 0.3) * LEADER_PULL;
     this.nav = new Navigator(world.nav);
     this.hesitateUntil = 900 + rng() * 700;
     this.strafe = rng() < 0.5 ? -1 : 1;
@@ -147,12 +150,15 @@ export class Brain {
     const me = this.me;
     let best: BrainBody | null = null;
     let bestScore = -Infinity;
+    let lowest = Infinity;
+    for (const o of v.fighters) if (o.alive) lowest = Math.min(lowest, o.hp);
     for (const o of v.fighters) {
       if (o === me || !o.alive) continue;
       const dist = Math.hypot(o.x - me.x, o.y - me.y);
       let score = 900 / (dist + 250);
       if (o === me.hurtBy && t - me.lastHurtAt < 4000) score += o.isPlayer ? 0.55 : 0.9;
       if (o.hp > me.hp + 2) score += 0.2;
+      score += (this.leader * (o.hp - lowest)) / 2;
       if (o === v.hider) score += HIDER_PULL;
       if (this.clearShot(me.x, me.y, o.x, o.y, v)) score += 0.25;
       let piled = 0;

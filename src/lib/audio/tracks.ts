@@ -2,7 +2,7 @@ import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import type { Wave } from "./types";
 
-export type TrackId = "theme" | "recess" | "street" | "sign-off" | "karaoke" | "live" | "downhill" | "lunch" | "inspector" | "street-finale" | "bedtime-finale";
+export type TrackId = "theme" | "recess" | "street" | "sign-off" | "karaoke" | "live" | "downhill" | "lunch" | "inspector" | "street-finale" | "bedtime-finale" | "pajama";
 
 export type TrackUnlock =
   | { type: "default" }
@@ -72,6 +72,11 @@ export const TRACK_TEXT = localized<Record<TrackId, TrackText>>({
       mood: "Uma canção de ninar que vira manhã. Termina com o cuco, claro.",
       unlock: "",
     },
+    pajama: {
+      title: "Guerra do Pijama (Travesseirada)",
+      mood: "A trilha da guerra de travesseiros. Esquenta junto com a briga e termina em festa (ou em bico).",
+      unlock: "",
+    },
   },
   en: {
     theme: {
@@ -127,6 +132,11 @@ export const TRACK_TEXT = localized<Record<TrackId, TrackText>>({
     "bedtime-finale": {
       title: "Past Bedtime (Mission Accomplished)",
       mood: "A lullaby that turns into morning. It ends with the cuckoo, of course.",
+      unlock: "",
+    },
+    pajama: {
+      title: "Pajama War (Pillow Fight)",
+      mood: "The pillow war's soundtrack. It heats up with the fight and ends in a party (or a pout).",
       unlock: "",
     },
   },
