@@ -145,7 +145,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
   const finishStand = track.finish - 600 - BLEACHER_W;
   for (let i = b.bleachers.length - 1; i >= 0; i -= 1) if (Math.abs(b.bleachers[i] - finishStand) < BLEACHER_W + 700) b.bleachers.splice(i, 1);
   for (let i = b.crowds.length - 1; i >= 0; i -= 1) if (Math.abs(b.crowds[i] - finishStand) < 900) b.crowds.splice(i, 1);
-  b.bleachers.push(finishStand);
+  if (track.set?.kind !== "arlindo") b.bleachers.push(finishStand);
   for (const bx of b.bleachers) b.taken.push([bx - 30, bx + BLEACHER_W + 30]);
   for (const cx of b.crowds) b.taken.push([cx - 70, cx + 300]);
   b.taken.push([track.start - 700, track.start + 900], [track.finish - 760, track.finish + 520]);
@@ -778,7 +778,7 @@ function drawBleachers(b: Builder) {
 function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, track: Course) {
   const { scene, chunkFor, add, backY, floorY } = b;
   if (zone.key === "neighborhood") {
-    b.sampleSpots = dressNeighborhood(b, track);
+    b.sampleSpots = dressNeighborhood(b, track, copy);
     return;
   }
   if (zone.key === "feira") {

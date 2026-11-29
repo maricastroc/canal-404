@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { INK } from "./cart";
+import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
 import { STREET, STREET_SPOTS, type Builder, type Zone } from "./terrain";
@@ -14,12 +15,14 @@ const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) 
 
 export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
 
-const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156 };
+const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156, tiao: 186, cida: 182, pai: 190, panela: 150 };
 
-export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senhora-pao-idle", "senhora-pao-cheer", "menino-pao-idle", "menino-pao-cheer", "bg-bairro", "bg-quintais"];
+const CALCADA_PEOPLE = ["seu-tiao", "dona-cida", "pai-cafe", "menino-panela"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]);
+
+export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senhora-pao-idle", "senhora-pao-cheer", "menino-pao-idle", "menino-pao-cheer", "bg-bairro", "bg-quintais", "lencol", ...CALCADA_PEOPLE];
 export const ARLINDO_FILES: [string, string][] = ARLINDO_NAMES.map((n) => [`r-${n}`, n]);
 
-export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino", Extra> = {
+export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino" | "tiao" | "cida" | "pai" | "panela", Extra> = {
   zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 280) / 249 },
   tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 316) / 224 },
   juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 246) / 183 },
@@ -29,6 +32,10 @@ export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide
   padeiro: { id: "padeiro", kind: "full", idle: "r-padeiro-idle", cheer: "r-padeiro-cheer", height: (FIGURE.padeiro * 316) / 230 },
   senhora: { id: "senhora", kind: "full", idle: "r-senhora-pao-idle", cheer: "r-senhora-pao-cheer", height: (FIGURE.senhora * 316) / 230 },
   menino: { id: "menino", kind: "full", idle: "r-menino-pao-idle", cheer: "r-menino-pao-cheer", height: (FIGURE.menino * 246) / 180 },
+  tiao: { id: "tiao", kind: "full", idle: "r-seu-tiao-idle", cheer: "r-seu-tiao-cheer", height: (FIGURE.tiao * 316) / 230 },
+  cida: { id: "cida", kind: "full", idle: "r-dona-cida-idle", cheer: "r-dona-cida-cheer", height: (FIGURE.cida * 316) / 230 },
+  pai: { id: "pai", kind: "full", idle: "r-pai-cafe-idle", cheer: "r-pai-cafe-cheer", height: (FIGURE.pai * 316) / 230 },
+  panela: { id: "panela", kind: "full", idle: "r-menino-panela-idle", cheer: "r-menino-panela-cheer", height: (FIGURE.panela * 246) / 180 },
 };
 
 export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
@@ -133,7 +140,17 @@ export function sampleStreet(b: Builder, zone: Zone, startX: number): SampleSpot
   };
 }
 
-export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
+const SHEET = { scale: 0.8, w: 400, h: 400, textX: 200, textY: 118 };
+
+function finishSheet(b: Builder, x0: number, text: string) {
+  const { y } = placed(b, "r-lencol", x0, SHEET.scale, -6.4, "left", 6);
+  const label = b.add(b.chunkFor(x0 + 160), b.scene.add.text(x0 + SHEET.textX * SHEET.scale, y - (SHEET.h - SHEET.textY) * SHEET.scale, text, { fontFamily: b.fonts.display, fontSize: "40px", color: "#ef4f43", align: "center", wordWrap: { width: 250 } }));
+  label.setOrigin(0.5).setDepth(-6.3).setRotation(-0.03);
+  label.setScale(Math.min(1, 240 / Math.max(1, label.width), 92 / Math.max(1, label.height)));
+  b.taken.push([x0 - 20, x0 + SHEET.w * SHEET.scale + 20]);
+}
+
+export function dressNeighborhood(b: Builder, course: Course, copy: RaceCopy): SampleSpots {
   const set = course.set as ArlindoSet;
   const road = course.surfaces[0];
   const blocked: [number, number][] = [
@@ -148,6 +165,8 @@ export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
   const bakery = course.finish + 760;
   placed(b, "r-padaria", bakery, 0.72, -20, "center", 6);
   b.taken.push([bakery - 160, bakery + 160]);
+  const stand = course.finish - 1030;
+  finishSheet(b, stand, copy.finishSheet);
   poleLine(b, road.x0 + 1500, road.x1 - 300);
   const trees = [course.start + 3300, course.start + 11800, set.fence + 1500, course.finish - 2600];
   for (const tx of trees) if (!blocked.some(([a, c]) => tx + 140 > a && tx - 140 < c)) placed(b, "s-ipe", tx, 0.72, -7.4, "center", 6);
@@ -163,6 +182,10 @@ export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
       { who: "menino", x: bakery - 300 },
       { who: "senhora", x: bakery - 170 },
       { who: "padeiro", x: bakery + 80 },
+      { who: "tiao", x: stand + 95 },
+      { who: "cida", x: stand + 225 },
+      { who: "pai", x: stand + 372 },
+      { who: "panela", x: stand + 470 },
     ],
     kite: kiteSpots(b, kiteKid),
   };
