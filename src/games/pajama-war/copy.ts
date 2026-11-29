@@ -41,7 +41,7 @@ export const COPY = localized({
     },
     arena: {
       hitWords: ["POF!", "PAF!", "FLOF!", "TUF!"],
-      taunts: { lia: ["PEGA EU!", "TÔ AQUI!"], nico: ["NEM PERTO!", "ERROU!"], bia: ["HA!", "ERROU FEIO!"] } as Record<KidId, string[]>,
+      taunts: { lia: ["PEGA EU!", "TÔ AQUI!", "MUITO LENTO!", "ZUUUM!"], nico: ["NEM PERTO!", "ERROU!", "PREVISÍVEL!", "CALCULADO!"], bia: ["HA!", "ERROU FEIO!", "SÓ ISSO?", "TENTA DE NOVO!"] } as Record<KidId, string[]>,
       hints: {
         ricochet: { title: "RICOCHETE!", body: "Jogue nos móveis com mola." },
         special: { title: "TRAVESSEIRO ESPECIAL!", body: "Pegue antes dos outros!\nQuem leva fica tonto." },
@@ -83,7 +83,12 @@ export const COPY = localized({
       knockout: "NOCAUTE!",
       youOut: "Você foi nocauteado!",
       kidOut: (name: string) => `${name} está fora!`,
-      adult: ["Crianças, menos bagunça!", "Cuidado com o sofá!", "Pra dentro, já!", "Que barulho é esse aí em cima?"],
+      adult: [
+        ["Crianças, menos bagunça!", "Já pra cama, hein!", "Que barulheira é essa?"],
+        ["Cuidado com o sofá!", "Olha o abajur!", "Quem derrubou a almofada?"],
+        ["Pra dentro, já!", "Cuidado com a churrasqueira!", "Olha a hora!"],
+        ["Que barulho é esse aí em cima?", "Não mexam nas caixas da vó!", "Vou subir aí, hein!"],
+      ],
       adultSay: (line: string) => `Uma voz de adulto: “${line}”`,
       heat: "ESQUENTOU!",
       heatSub: "A energia volta mais devagar.",
@@ -119,6 +124,7 @@ export const COPY = localized({
       move: "ANDAR",
       moveHelp: "ARRASTE PARA ANDAR",
       walkHelp: "TOQUE NO CHÃO PARA ANDAR",
+      stickHelp: "OU ARRASTE AQUI",
       throwHelp: "TOQUE PARA JOGAR",
       aimHelp: "ARRASTE PARA MIRAR",
     },
@@ -168,7 +174,7 @@ export const COPY = localized({
     },
     arena: {
       hitWords: ["POW!", "WHAP!", "FLUMP!", "WHUMP!"],
-      taunts: { lia: ["CATCH ME!", "OVER HERE!"], nico: ["NOT EVEN CLOSE!", "MISSED!"], bia: ["HA!", "WAY OFF!"] } as Record<KidId, string[]>,
+      taunts: { lia: ["CATCH ME!", "OVER HERE!", "TOO SLOW!", "ZOOOM!"], nico: ["NOT EVEN CLOSE!", "MISSED!", "PREDICTABLE!", "CALCULATED!"], bia: ["HA!", "WAY OFF!", "THAT'S IT?", "TRY AGAIN!"] } as Record<KidId, string[]>,
       hints: {
         ricochet: { title: "BOUNCE!", body: "Throw at the furniture with springs." },
         special: { title: "SPECIAL PILLOW!", body: "Grab it before the others!\nWhoever gets hit gets dizzy." },
@@ -210,7 +216,12 @@ export const COPY = localized({
       knockout: "KNOCKOUT!",
       youOut: "You got knocked out!",
       kidOut: (name: string) => `${name} is out!`,
-      adult: ["Kids, less mess!", "Careful with the sofa!", "Inside, now!", "What's all that noise up there?"],
+      adult: [
+        ["Kids, less mess!", "Bedtime, you hear me?", "What's all that racket?"],
+        ["Careful with the sofa!", "Watch the lamp!", "Who knocked the cushion off?"],
+        ["Inside, now!", "Careful with the grill!", "Look at the time!"],
+        ["What's all that noise up there?", "Don't touch Grandma's boxes!", "I'm coming up there, okay?"],
+      ],
       adultSay: (line: string) => `An adult calls out: “${line}”`,
       heat: "HEATING UP!",
       heatSub: "Energy comes back slower.",
@@ -246,6 +257,7 @@ export const COPY = localized({
       move: "MOVE",
       moveHelp: "DRAG TO MOVE",
       walkHelp: "TAP THE FLOOR TO MOVE",
+      stickHelp: "OR DRAG HERE",
       throwHelp: "TAP TO THROW",
       aimHelp: "DRAG TO AIM",
     },
