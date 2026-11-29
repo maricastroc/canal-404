@@ -1078,7 +1078,7 @@ export class Ambient {
     this.add(s.add.ellipse(x, y + 20, 96, 16, INK, 0.28)).setDepth(-3.01);
     this.finishMascot = this.add(s.add.image(x, y + 20, "mascot-cheer").setOrigin(0.5, 1).setScale(0.5));
     this.finishMascot.setDepth(-3);
-    if (track.set?.kind !== "antena") this.crowd(track.finish - 520, 3);
+    if (track.set?.kind !== "antena" && track.set?.kind !== "arlindo") this.crowd(track.finish - 520, 3);
   }
 
   private campinho(track: Course, spots: SampleSpots | null) {
