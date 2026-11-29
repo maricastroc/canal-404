@@ -58,7 +58,7 @@ export type RaceCopy = {
   loopDone: string;
   loopSign: string;
   fieldSign: string;
-  finishSigns: { arlindo: string; feira: string };
+  finishSigns: { arlindo: string; feira: string; antena: string };
   manhole: string;
   jet: string;
   dusty: string;
@@ -188,7 +188,7 @@ export const RACE_COPY = localized<RaceCopy>({
     loopDone: "LOOPING!",
     loopSign: "VELOCIDADE MÍNIMA: VOANDO BAIXO",
     fieldSign: "CAMPINHO DO MORRO",
-    finishSigns: { arlindo: "VAI, MOLECADA!", feira: "CHEGA MAIS, FREGUÊS!" },
+    finishSigns: { arlindo: "VAI, MOLECADA!", feira: "CHEGA MAIS, FREGUÊS!", antena: "TORCIDA DO MORRO" },
     manhole: "Bueiro!",
     jet: "CANO ESTOURADO!",
     dusty: "Branco de cimento!",
@@ -372,7 +372,7 @@ export const RACE_COPY = localized<RaceCopy>({
     loopDone: "LOOP!",
     loopSign: "MINIMUM SPEED: FLYING LOW",
     fieldSign: "HILLTOP PITCH",
-    finishSigns: { arlindo: "GO, KIDS!", feira: "COME ON DOWN!" },
+    finishSigns: { arlindo: "GO, KIDS!", feira: "COME ON DOWN!", antena: "HILLTOP FANS" },
     manhole: "Manhole!",
     jet: "BURST PIPE!",
     dusty: "Covered in cement!",

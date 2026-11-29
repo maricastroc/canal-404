@@ -59,7 +59,6 @@ export class Ambient {
       if (b.sampleSpots) this.neighbors(b.sampleSpots);
       this.finish(track);
       this.campinho(track, b.sampleSpots);
-      for (const x of this.b.bleachers) this.bleacher(x);
       this.start(track);
       return;
     }
@@ -67,7 +66,6 @@ export class Ambient {
       this.market(track, track.set);
       if (b.sampleSpots) this.neighbors(b.sampleSpots);
       this.finish(track);
-      for (const x of this.b.bleachers) this.bleacher(x);
       this.start(track);
       return;
     }
@@ -81,7 +79,6 @@ export class Ambient {
       this.truck(track, set);
       if (b.sampleSpots) this.neighbors(b.sampleSpots);
       this.finish(track);
-      for (const x of this.b.bleachers) this.bleacher(x);
       this.start(track);
       return;
     }

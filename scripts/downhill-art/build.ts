@@ -10,12 +10,13 @@ import { feirantesSheet } from "./feirantes";
 import { kidsSheet } from "./kids";
 import { morroSheet } from "./morro";
 import { peopleSheet } from "./people";
+import { torcidaSheet } from "./torcida";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const assets = join(here, "..", "..", "public", "assets", "downhill-derby");
 
 const folders = {
-  antena: { ...campinhoSheet(), ...kidsSheet(), ...backdropSheet(), ...morroSheet(), ...peopleSheet() },
+  antena: { ...campinhoSheet(), ...kidsSheet(), ...backdropSheet(), ...morroSheet(), ...peopleSheet(), ...torcidaSheet() },
   feira: { ...feiraSheet(), ...feirantesSheet() },
   arlindo: { ...arlindoSheet(), ...calcadaSheet() },
 };
