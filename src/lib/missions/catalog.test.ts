@@ -8,6 +8,8 @@ import { traceFor } from "@/games/operation-recess/testing";
 import { KIDS } from "@/games/pajama-war/config";
 import { simulateLab } from "@/games/bad-ideas-lab/sim";
 import { replayStreet, type Launch } from "@/games/dead-end-street/sim";
+import { replayDownhill } from "@/games/downhill-derby/sim/judge";
+import { MISSION_TAPES } from "@/games/downhill-derby/sim/mission-tapes";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
 import { hasLevel, judgeRun, type RunClaim } from "@/lib/competition/rules";
 import { CATALOG, MISSION_GAMES, type MissionDef } from "./catalog";
@@ -70,6 +72,22 @@ const STREET_PROOFS: Record<string, Launch[]> = {
   "street-giant-two": STREET["grand-mess"],
 };
 
+function derbyClaim(key: string): RunClaim {
+  const proof = MISSION_TAPES[key];
+  const rivals = [0, 0, 0];
+  const replay = replayDownhill(proof.course, proof.cart, proof.tape, rivals);
+  if (!replay.ok) throw new Error(`${key}: ${replay.problem}`);
+  const t = replay.tally;
+  const s = t.stats;
+  return {
+    won: t.won,
+    score: t.score,
+    stars: t.stars,
+    stats: { place: t.place, crashes: s.crashes, show: s.show, hits: s.hits, perfect: s.perfect, bestSeq: s.bestSeq, timeMs: t.timeMs },
+    replay: { kind: "downhill-run", version: 1, cart: proof.cart, tape: proof.tape, rivals },
+  };
+}
+
 const LIVE = CATALOG.filter((m) => !m.retired);
 
 function recess(level: string, stats: Record<string, number>, won = true): RunClaim {
@@ -111,6 +129,7 @@ function proofOf(mission: MissionDef) {
     return proof && { ...proof, replay: traceFor(mission.level!, proof.stats, proof.won) };
   }
   if (mission.game === "pajama-war") return PAJAMA_PROOFS[mission.key];
+  if (mission.game === "downhill-derby") return derbyClaim(mission.key);
   return LUNCH_PROOFS[mission.key];
 }
 

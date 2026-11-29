@@ -4,6 +4,26 @@ import { CATALOG } from "./catalog";
 type MissionText = { title: string; objective: string };
 
 const EN: Record<string, MissionText> = {
+  "derby-arlindo-fast": {
+    title: "Express hill",
+    objective: "Get down Mr. Arlindo's Hill in 40 seconds or less. Crouch on the slopes and land straight to keep your speed.",
+  },
+  "derby-arlindo-gnome": {
+    title: "Gnome without a scratch",
+    objective: "Grab the golden gnome on Mr. Arlindo's Hill and reach the finish without a single crash.",
+  },
+  "derby-feira-pigeons": {
+    title: "Neat flyover",
+    objective: "On Market Day, fly over the pigeons in the square and bump into no more than one thing on the way.",
+  },
+  "derby-antena-loop": {
+    title: "Loop without a tumble",
+    objective: "Make it round the loop on Antenna Hill and reach the pitch without a single crash.",
+  },
+  "derby-antena-show": {
+    title: "Hilltop show",
+    objective: "Score at least 12,000 show points on Antenna Hill. In the air, hold jump to strike a pose and let go before you land.",
+  },
   "lab-finale-every-part": {
     title: "The full machine",
     objective: "In “The worst idea of all”, use all 5 parts in the box. The ball has to go through every one of them before it rings the bell.",

@@ -4,7 +4,7 @@ import type { Locale } from "@/i18n/locales";
 import { KID_INFO, KIDS, type KidId } from "@/games/pajama-war/config";
 import { LEVELS, starsFor } from "@/games/bad-ideas-lab/levels";
 import type { GameSlug } from "@/lib/competition/boards";
-import { machineSeconds } from "@/lib/competition/format";
+import { machineSeconds, raceSeconds } from "@/lib/competition/format";
 
 export type GoalStat =
   | "parts"
@@ -27,7 +27,14 @@ export type GoalStat =
   | "damageTaken"
   | "kos"
   | "hp"
-  | "kid";
+  | "kid"
+  | "raceMs"
+  | "crashes"
+  | "knocks"
+  | "gnome"
+  | "pigeons"
+  | "loops"
+  | "show";
 
 export type Condition = { stat: GoalStat; op: "min" | "max"; value: number };
 
@@ -57,6 +64,13 @@ export const GOAL_STATS: readonly GoalStat[] = [
   "kos",
   "hp",
   "kid",
+  "raceMs",
+  "crashes",
+  "knocks",
+  "gnome",
+  "pigeons",
+  "loops",
+  "show",
 ];
 
 export function isCondition(value: unknown): value is Condition {
@@ -179,6 +193,20 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return `você terminou com ${pt(actual, "ponto", "pontos")} de energia`;
       case "kid":
         return `você jogou com ${kidName(actual, "pt-BR")}`;
+      case "raceMs":
+        return `você desceu em ${raceSeconds(actual, "pt-BR")}`;
+      case "crashes":
+        return `você capotou ${pt(actual, "vez", "vezes")}`;
+      case "knocks":
+        return `você trombou em ${pt(actual, "coisa", "coisas")}`;
+      case "gnome":
+        return "o anão dourado ficou para trás";
+      case "pigeons":
+        return "você não passou voando por cima dos pombos";
+      case "loops":
+        return "você não fechou o looping";
+      case "show":
+        return `você fez ${pt(actual, "ponto", "pontos")} de show`;
     }
   },
   en: (stat, actual, game) => {
@@ -225,6 +253,20 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return `you finished with ${en(actual, "energy point", "energy points")}`;
       case "kid":
         return `you played as ${kidName(actual, "en")}`;
+      case "raceMs":
+        return `you got down in ${raceSeconds(actual, "en")}`;
+      case "crashes":
+        return `you crashed ${en(actual, "time", "times")}`;
+      case "knocks":
+        return `you bumped into ${en(actual, "thing", "things")}`;
+      case "gnome":
+        return "the golden gnome was left behind";
+      case "pigeons":
+        return "you didn't fly over the pigeons";
+      case "loops":
+        return "you didn't make it round the loop";
+      case "show":
+        return `you scored ${en(actual, "show point", "show points")}`;
     }
   },
 });
@@ -266,6 +308,14 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return op === "min" ? `a missão pede ${pt(value, "ponto", "pontos")}` : null;
       case "kid":
         return `a missão pede ${kidName(value, "pt-BR")}`;
+      case "raceMs":
+        return op === "max" ? `a missão pede até ${raceSeconds(value, "pt-BR")}` : null;
+      case "crashes":
+        return op === "max" && value === 0 ? "na missão não pode capotar nenhuma vez" : `a missão aceita ${bound(op, value, "capotada", "capotadas", "nenhuma")}`;
+      case "knocks":
+        return op === "max" && value === 0 ? "na missão não pode trombar em nada" : `a missão aceita ${bound(op, value, "trombada", "trombadas", "nenhuma")}`;
+      case "show":
+        return op === "min" ? `a missão pede ${pt(value, "ponto", "pontos")}` : null;
       default:
         return null;
     }
@@ -306,6 +356,14 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return op === "min" ? `the mission asks for ${en(value, "point", "points")}` : null;
       case "kid":
         return `the mission asks for ${kidName(value, "en")}`;
+      case "raceMs":
+        return op === "max" ? `the mission asks for ${raceSeconds(value, "en")} or less` : null;
+      case "crashes":
+        return op === "max" && value === 0 ? "the mission doesn't allow a single crash" : `the mission allows ${boundEn(op, value, "crash", "crashes")}`;
+      case "knocks":
+        return op === "max" && value === 0 ? "the mission doesn't allow bumping into anything" : `the mission allows ${boundEn(op, value, "bump", "bumps")}`;
+      case "show":
+        return op === "min" ? `the mission asks for ${en(value, "point", "points")}` : null;
       default:
         return null;
     }
@@ -347,12 +405,14 @@ const NOTES = localized({
     parts: (parts: number, stars: number) =>
       `Esta missão pede ${pt(parts, "peça", "peças")}, então a fase rende no máximo ${pt(stars, "estrela", "estrelas")}. Tudo bem: para a missão, o que conta é concluir o desafio.`,
     recess: "Na missão, toda tentativa começa do início da fase. Os sinos tocam, mas não salvam o progresso.",
+    derby: "Na missão, a posição na corrida não conta: vale só a meta. Use o carrinho que quiser.",
     kid: (name: string) => `Nesta missão, você joga com ${name}. Sua criança favorita continua a mesma fora dela.`,
   },
   en: {
     parts: (parts: number, stars: number) =>
       `This mission asks for ${en(parts, "part", "parts")}, so the level gives ${en(stars, "star", "stars")} at most. That's fine: for the mission, what counts is beating the challenge.`,
     recess: "In the mission, every attempt starts from the beginning of the level. The bells ring, but they don't save your progress.",
+    derby: "In the mission, your place in the race doesn't count: only the goal does. Pick any cart you like.",
     kid: (name: string) => `In this mission, you play as ${name}. Your favorite kid stays the same outside of it.`,
   },
 });
@@ -367,6 +427,7 @@ export function missionNotes(mission: { game: GameSlug; level?: string | null; g
     if (stars < 3) notes.push(text.parts(parts.value, stars));
   }
   if (mission.game === "operation-recess") notes.push(text.recess);
+  if (mission.game === "downhill-derby") notes.push(text.derby);
   const kid = mission.setup?.character;
   if (mission.game === "pajama-war" && kid) {
     const index = KIDS.indexOf(kid as KidId);
