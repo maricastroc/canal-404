@@ -8,11 +8,11 @@ export type PublicPlayer = { id: string; nickname: string; tag: string; createdA
 
 export type BestView = { score: number; stars: number; metrics: number[]; achievedAt: string };
 
-export type BoardEntry = BestView & { position: number; nickname: string; tag: string; you: boolean; verified: boolean };
+export type BoardEntry = BestView & { position: number; nickname: string; tag: string; you: boolean; verified: boolean; variant?: string };
 
 export type Leader = { nickname: string; tag: string; metrics: number[]; you: boolean };
 
-export type Standing = { position: number; total: number; best: BestView; verified: boolean };
+export type Standing = { position: number; total: number; best: BestView; verified: boolean; variant?: string };
 
 export type BoardResult =
   | (Standing & { id: string; improved: boolean; previous: BestView | null; leader: Leader | null })

@@ -1,4 +1,4 @@
-import { CART_IDS, type CartId } from "./carts";
+import type { CartId } from "./carts";
 import type { CourseId } from "./course";
 import { buildCourse } from "./courses";
 import { DEFAULT_PARAMS, cloneParams } from "./params";
@@ -82,9 +82,7 @@ export function isRaceCourse(value: string | null): value is CourseId {
   return value !== null && (RACE_COURSES as readonly string[]).includes(value);
 }
 
-export function isCart(value: unknown): value is CartId {
-  return typeof value === "string" && (CART_IDS as readonly string[]).includes(value);
-}
+export { isCart } from "./carts";
 
 export function rivalTimes(course: CourseId, cart: CartId, picks: readonly number[]) {
   if (picks.length !== RACE_SLOTS.length) return null;
