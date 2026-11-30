@@ -3,6 +3,7 @@ import type { GameHostContext, GameInstance, GameModule, StartOptions } from "@/
 import { songResult } from "./result";
 import { sameShape, shapeFor, type Shape } from "./scenes/layout";
 import { StageScene, type Carry, type TalentBridge } from "./scenes/StageScene";
+import type { RoundId } from "./song/notation";
 import { SONG_ORDER } from "./song/songs";
 import { destroyGame } from "../kit/game";
 
@@ -12,7 +13,8 @@ const OLD_ASSIST_KEY = "canal404:talent-show:assist:v1";
 const FINALE_ACHIEVEMENT = "talent-finale";
 const RESULT_HOLD_MS = 1800;
 const SHOW_HOLD_MS = 2800;
-const FINALE_HOLD_MS = 4200;
+const FINALE_HOLD_MS = 5200;
+const CUT_HOLD_MS = 4400;
 const IGNORED_KEYS = new Set(["Tab", "MetaLeft", "MetaRight", "AltLeft", "AltRight", "ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight", "CapsLock", "F5", "F12"]);
 
 function read(key: string) {
@@ -69,6 +71,7 @@ function mount(ctx: GameHostContext): GameInstance {
   let carried: Carry | null = null;
   let afterRestore: "resume" | "restart" | null = null;
   const pointers = new Set<number>();
+  const opened = new Set<RoundId>();
 
   const scene = () => (game && game.scene.isActive("stage") ? (game.scene.getScene("stage") as StageScene) : null);
 
@@ -88,6 +91,7 @@ function mount(ctx: GameHostContext): GameInstance {
       inlineScore: inlineScore(ctx.parent),
       reducedMotion: ctx.reducedMotion,
       tutorial: { seen: tutorialSeen, done: () => write(TUTORIAL_KEY, "1") },
+      rounds: { due: (round) => !opened.has(round), done: (round) => opened.add(round) },
       onLoad: (value) => {
         if (!ready) ctx.onProgress(value, "art");
       },
@@ -122,7 +126,8 @@ function mount(ctx: GameHostContext): GameInstance {
           ctx.onEvent({ type: "finished", result });
         };
         reveal = show;
-        pending = window.setTimeout(show, ctx.reducedMotion ? 400 : finale ? FINALE_HOLD_MS : result.won ? SHOW_HOLD_MS : RESULT_HOLD_MS);
+        const cut = report.verdict.cutAt !== null;
+        pending = window.setTimeout(show, ctx.reducedMotion ? 400 : finale ? FINALE_HOLD_MS : cut ? CUT_HOLD_MS : result.won ? SHOW_HOLD_MS : RESULT_HOLD_MS);
       },
       onSkip: () => reveal?.(),
       onPauseRequest: () => ctx.onEvent({ type: "pause-request" }),

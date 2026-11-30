@@ -56,6 +56,7 @@ const THEME_KITS = {
 
 const THEME: Song = {
   id: "theme",
+  mix: 2,
   segments: [{ from: 0, bpm: 126, featured: "deco", tap: "bucket" }],
   voices: [
     {
@@ -109,6 +110,7 @@ const signoffHarmony = (list: string[], final: string) => bars(list[0], ...list,
 
 const SIGNOFF: Song = {
   id: "signoff",
+  mix: -2.5,
   segments: [{ from: 0, bpm: 76, featured: "lina", tap: "keys" }],
   voices: [
     { wave: "sine", gain: 0.17, vibrato: 6, notes: bars(REST, ...SIGNOFF_LEAD, ...SIGNOFF_LEAD, ...times(REST, 4), ...SIGNOFF_LEAD, ...SIGNOFF_BRIDGE, ...times(REST, 4), SIGNOFF_LEAD[0], SIGNOFF_LEAD[1], "C5 - - - - - - - - - - - - - - -") },
@@ -176,6 +178,7 @@ const recessChords = (part: "bass" | "pad", form: string) => [...form].map((chor
 
 const RECESS: Song = {
   id: "recess",
+  mix: -1.5,
   segments: [{ from: 0, bpm: 92, swing: 0.18, featured: "mila", tap: "fridge" }],
   voices: [
     { wave: "sine", gain: 0, guide: true, notes: recessLine("guide") },
@@ -219,6 +222,7 @@ const STREET_KITS = {
 
 const STREET: Song = {
   id: "street",
+  mix: 4,
   segments: [{ from: 0, bpm: 148, featured: "bruno", tap: "shaker" }],
   voices: [
     { wave: "square", gain: 0.075, notes: bars(REST, REST, ...STREET_LEAD, ...STREET_LEAD, ...times(REST, 4), ...STREET_LEAD, ...STREET_LEAD, ...times(REST, 4), ...STREET_LEAD, STREET_LEAD[7], "A4 - - - - - - - . . . . . . . .") },
@@ -280,6 +284,7 @@ const STATIC_KITS = {
 
 const STATIC: Song = {
   id: "static",
+  mix: -1,
   segments: [{ from: 0, bpm: 75, featured: "404", tap: "antenna" }],
   voices: [
     { wave: "pulse", gain: 0.1, vibrato: 5, notes: bars(...pick(STATIC_LEAD, ...BALLAD)) },

@@ -8,14 +8,15 @@ import { cartoonText } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
-import { Studio } from "../audio/studio";
+import { Studio, type Tune } from "../audio/studio";
 import type { Stage } from "../audio/voices";
 import { TALENT_COPY, type CrowdLine, type TalentCopy } from "../copy";
 import { judge, runScore, STARS, TAP_OFFSET, type JudgeEvent, type Mark, type TapLog, type Verdict } from "../sim/judge";
-import { barAt, beatMsAt, type BandMember, type ChartNote, type CompiledSong, type Signal, type SongId } from "../song/notation";
-import { compiledSong, roundOf, SONG_ORDER } from "../song/songs";
+import { barAt, beatMsAt, type BandMember, type ChartNote, type CompiledSong, type RoundId, type Signal, type SongId } from "../song/notation";
+import { compiledSong, roundOf, ROUNDS, SONG_ORDER } from "../song/songs";
 import { ART_FILES } from "./artManifest";
 import { DEMO_OF, ShowCard, type CardButtonId, type CardContent } from "./card";
+import { CommercialBreak, RoundBumper } from "./interstitials";
 import { AMP, FIGURE, FEET, HOST_BOX } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury } from "./jury";
@@ -36,6 +37,7 @@ export type TalentBridge = {
   inlineScore: boolean;
   reducedMotion: boolean;
   tutorial: { seen: () => boolean; done: () => void };
+  rounds: { due: (round: RoundId) => boolean; done: (round: RoundId) => void };
   onLoad: (value: number) => void;
   onError: (error: unknown) => void;
   onReady: () => void;
@@ -45,7 +47,7 @@ export type TalentBridge = {
   onSkip: () => void;
 };
 
-type Mode = "idle" | "intro" | "tutorial" | "countin" | "playing" | "paused" | "resuming" | "cut" | "results";
+type Mode = "idle" | "bumper" | "intro" | "tutorial" | "countin" | "playing" | "paused" | "resuming" | "cut" | "results";
 type HostMood = "neutral" | "happy" | "excited" | "surprised" | "sad" | "static" | "wave";
 type Pose = "ready" | "hit";
 type KidFace = "normal" | "happy" | "wow";
@@ -57,7 +59,8 @@ const MARK_TINT: Record<Mark, number> = { perfect: C.sun, good: C.mint, near: C.
 const SONG_FACE: Record<SongId, string | null> = { theme: "head-deco-happy", signoff: "head-lina-happy", recess: "head-mila-happy", street: "head-bruno-happy", static: "host-happy", medley: null };
 const CUT_STING = [69, 72, 76, 74, 72, 69];
 const CARD_MODES: Mode[] = ["intro", "tutorial"];
-const OFFSTAGE: Mode[] = ["idle", "intro", "tutorial"];
+const OFFSTAGE: Mode[] = ["idle", "bumper", "intro", "tutorial"];
+const WAITING: Mode[] = ["bumper", "intro", "tutorial"];
 const MISS_FALL_MS = 480;
 const SPARK_MS = 380;
 const TALK_MS = 2600;
@@ -71,6 +74,46 @@ const READOUT_FADE_MS = 140;
 const APPLAUSE_MS = 150;
 const PLATE_GAP_MS = 450;
 const FINALE_TALK_MS = 3600;
+const BUMPER_SKIP_MS = 350;
+const AD_DELAY_MS = 950;
+const BOW_DELAY_MS = 600;
+const BOW_ORDER: BandMember[] = ["deco", "lina", "404", "bruno", "mila"];
+const FANFARE: Record<RoundId, Tune> = {
+  heats: [
+    [72, 0, 0.14],
+    [76, 0.14, 0.14],
+    [79, 0.28, 0.14],
+    [84, 0.42, 0.7],
+    [76, 0.42, 0.7],
+  ],
+  semifinal: [
+    [67, 0, 0.12],
+    [72, 0.12, 0.12],
+    [76, 0.24, 0.12],
+    [79, 0.36, 0.12],
+    [76, 0.48, 0.12],
+    [84, 0.6, 0.8],
+    [79, 0.6, 0.8],
+  ],
+  final: [
+    [72, 0, 0.11],
+    [76, 0.11, 0.11],
+    [79, 0.22, 0.11],
+    [84, 0.33, 0.11],
+    [88, 0.44, 0.11],
+    [91, 0.6, 1],
+    [84, 0.6, 1],
+    [79, 0.6, 1],
+  ],
+};
+const AD_JINGLE: Tune = [
+  [76, 0, 0.1],
+  [79, 0.12, 0.1],
+  [81, 0.24, 0.1],
+  [79, 0.36, 0.1],
+  [84, 0.5, 0.45],
+];
+const BUMPER_CHEER = { mood: "cheer", shouts: 6, claps: 45, seconds: 1.8, whistles: 1, level: 0.6 } as const;
 const SKIP_AFTER_MS = 700;
 const HOST_HIT_MS = 150;
 const CROWD_SOUND_GAP_MS = 2500;
@@ -120,6 +163,12 @@ export class StageScene extends Phaser.Scene {
   private clock: AudibleClock | null = null;
   private player: SongPlayer | null = null;
   private studio: Studio | null = null;
+  private bumper!: RoundBumper;
+  private commercial!: CommercialBreak;
+  private adAt = 0;
+  private bowAt = 0;
+  private bowed = false;
+  private confetti: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private t0 = 0;
   private tutorialSeen = false;
   private presses: { down: number; up: number | null }[] = [];
@@ -280,6 +329,9 @@ export class StageScene extends Phaser.Scene {
       kind === "phone" ? "phone" : kind === "portrait" ? "stacked" : "row",
       this.bridge.reducedMotion,
     );
+    this.bumper = new RoundBumper(this, this.L, this.bridge.fonts, this.bridge.reducedMotion);
+    this.commercial = new CommercialBreak(this, this.L, this.bridge.fonts, this.bridge.reducedMotion);
+    this.makeConfettiTexture();
     this.setSong("theme");
     this.setMode("idle");
     this.events.once(Phaser.Scenes.Events.CREATE, () => this.bridge.onReady());
@@ -320,6 +372,14 @@ export class StageScene extends Phaser.Scene {
     ctx.putImageData(img, 0, 0);
     tex.refresh();
     tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  }
+
+  private makeConfettiTexture() {
+    if (this.textures.exists("confetti")) return;
+    const g = this.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xffffff, 1).fillRect(0, 0, 16, 9);
+    g.generateTexture("confetti", 16, 9);
+    g.destroy();
   }
 
   private makeNoteTexture() {
@@ -601,6 +661,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private placeBand(animate: boolean) {
+    this.bowed = false;
     const featured = this.featured();
     const L = this.L;
     const performer: Spot = { x: L.performer.x, y: L.performer.y, scale: L.performer.scale };
@@ -657,7 +718,8 @@ export class StageScene extends Phaser.Scene {
     const streak = this.verdict?.streak ?? 0;
     const source = this.compiled.song.segments[this.segment].source ?? this.songId;
     const mood = crowd < 40 ? lines.cold : streak >= 10 ? lines.hot : null;
-    const pool = mood && Math.random() < 0.5 ? mood : Math.random() < 0.5 ? lines.songs[source] : lines.any;
+    const roll = Math.random();
+    const pool = mood && Math.random() < 0.5 ? mood : roll < 1 / 3 ? lines.songs[source] : roll < 2 / 3 ? lines.band[this.featured()] : lines.any;
     const fresh = pool.filter((line) => !this.talkRecent.includes(line.text));
     const choices = fresh.length > 0 ? fresh : pool;
     return choices[Math.floor(Math.random() * choices.length)];
@@ -975,9 +1037,15 @@ export class StageScene extends Phaser.Scene {
   private setMode(mode: Mode) {
     const was = this.mode;
     this.mode = mode;
-    if (mode === "intro" || mode === "tutorial") {
-      if (was !== "intro" && was !== "tutorial") this.studio?.murmur(WAIT_MURMUR.level, WAIT_MURMUR.fade, WAIT_MURMUR.hold);
+    if (WAITING.includes(mode)) {
+      if (!WAITING.includes(was)) this.studio?.murmur(WAIT_MURMUR.level, WAIT_MURMUR.fade, WAIT_MURMUR.hold);
     } else if (mode !== "results" && mode !== "playing") this.studio?.murmur(0, mode === "countin" ? 0.5 : 0.25);
+    if (mode !== "bumper") this.bumper.hide();
+    if (mode !== "cut") {
+      this.adAt = 0;
+      this.commercial.hide();
+    }
+    if (mode !== "results") this.endFinale();
     this.count(null);
     this.modeSince = performance.now();
     this.pressedButton = null;
@@ -1030,6 +1098,10 @@ export class StageScene extends Phaser.Scene {
       this.skip();
       return;
     }
+    if (this.mode === "bumper") {
+      this.skipBumper();
+      return;
+    }
     if (!this.carded()) return;
     const held = this.pressedButton;
     this.pressedButton = null;
@@ -1052,7 +1124,11 @@ export class StageScene extends Phaser.Scene {
       this.skip();
       return;
     }
-    if (!this.carded()) return;
+    if (!pauseKey && this.mode === "bumper") {
+      this.skipBumper();
+      return;
+    }
+    if (!this.carded() && this.mode !== "bumper") return;
     if (pauseKey) this.bridge.onPauseRequest();
     else this.advance(false);
   }
@@ -1070,9 +1146,27 @@ export class StageScene extends Phaser.Scene {
     this.stopPlayer();
     this.ensureStage();
     this.setSong(id);
+    const round = ROUNDS.find((r) => r.songs[0] === id);
+    if (round && this.bridge.rounds.due(round.id)) {
+      this.bridge.rounds.done(round.id);
+      this.setMode("bumper");
+      this.bumper.show(this.copy.title, this.copy.rounds[round.id], this.copy.bumperSongs(SONG_ORDER.indexOf(id) + 1));
+      this.studio?.tune(FANFARE[round.id], 0.11);
+      this.studio?.applause(0.15, BUMPER_CHEER);
+      return;
+    }
     this.modeSince = 0;
     this.setMode(this.tutorialSeen ? "intro" : "tutorial");
     this.modeSince = performance.now() - 450;
+  }
+
+  private skipBumper() {
+    if (performance.now() - this.modeSince > BUMPER_SKIP_MS) this.endBumper();
+  }
+
+  private endBumper() {
+    this.bumper.hide();
+    this.setMode(this.tutorialSeen ? "intro" : "tutorial");
   }
 
   restartSong() {
@@ -1130,7 +1224,7 @@ export class StageScene extends Phaser.Scene {
     this.clock?.sample();
     this.presses = [];
     this.resetShow();
-    if (this.segment !== 0) {
+    if (this.segment !== 0 || this.bowed) {
       this.segment = 0;
       this.placeBand(true);
     }
@@ -1323,6 +1417,7 @@ export class StageScene extends Phaser.Scene {
       this.say(this.copy.host.champions, FINALE_TALK_MS);
       this.crowdSay(performance.now(), this.copy.encore);
       this.talkUntil = performance.now() + FINALE_TALK_MS;
+      this.bowAt = performance.now() + gap * 3 + BOW_DELAY_MS;
     }
     const beat = this.beatPos(this.lastSongMs);
     if (verdict.stars >= 2) this.stageLights.cue("chase", beat, 8, verdict.stars >= 3 ? 4 : 2);
@@ -1337,6 +1432,77 @@ export class StageScene extends Phaser.Scene {
     this.setKidFaces("wow");
     this.jury.cut();
     this.stageLights.clear();
+    this.adAt = performance.now() + AD_DELAY_MS;
+  }
+
+  private showCommercial() {
+    this.adAt = 0;
+    const id = this.commercial.next();
+    this.commercial.show(id, this.copy.ads[id], this.copy.adTag, this.copy.adBack);
+    this.studio?.tune(AD_JINGLE, 0.1);
+  }
+
+  private bow() {
+    this.bowAt = 0;
+    this.bowed = true;
+    const L = this.L;
+    const s = L.performer.scale * 0.72;
+    const spacing = Math.min(262 * s, (L.W - 120) / BOW_ORDER.length);
+    const x0 = L.performer.x - spacing * ((BOW_ORDER.length - 1) / 2);
+    const still = this.bridge.reducedMotion;
+    this.setKidFaces("happy");
+    this.setNameTag(this.copy.songs.medley.who);
+    BOW_ORDER.forEach((id, i) => {
+      const x = x0 + spacing * i;
+      const y = L.performer.y;
+      const target = id === "404" ? this.host : this.kids.get(id)?.root;
+      if (!target) return;
+      const scale = id === "404" ? (s * 1.12) / 2 : s;
+      if (id === "404") this.hostSpot = { x, y, scale: s * 1.12 };
+      else {
+        const view = this.kids.get(id);
+        if (view) {
+          view.spot = { x, y, scale: s };
+          view.body.setTint(0xffffff);
+          view.head.setTint(0xffffff);
+        }
+      }
+      target.setDepth(8);
+      this.tweens.killTweensOf(target);
+      if (still) {
+        target.setPosition(x, y).setScale(scale);
+        return;
+      }
+      this.tweens.add({ targets: target, x, y, scale, duration: 520, delay: i * 50, ease: "Sine.easeInOut" });
+      this.tweens.add({ targets: target, y: y + 20 * s, duration: 230, delay: 700 + i * 80, yoyo: true, repeat: 1, ease: "Sine.easeInOut" });
+    });
+    this.jury.ovation();
+    if (this.bubble.visible) this.say(this.copy.host.champions, Math.max(900, this.bubbleUntil - performance.now()));
+    if (!still) {
+      this.confetti = this.add
+        .particles(0, 0, "confetti", {
+          x: { min: 0, max: L.W },
+          y: -20,
+          speedY: { min: 160, max: 320 },
+          speedX: { min: -90, max: 90 },
+          gravityY: 120,
+          lifespan: { min: 2600, max: 3800 },
+          rotate: { min: 0, max: 360 },
+          scale: { min: 0.7, max: 1.4 },
+          tint: [C.sun, C.bubblegum, C.mint, C.sky, C.tangerine, C.plum300],
+          quantity: 4,
+          frequency: 45,
+        })
+        .setDepth(17);
+      const confetti = this.confetti;
+      this.time.delayedCall(1800, () => confetti.stop());
+    }
+  }
+
+  private endFinale() {
+    this.bowAt = 0;
+    this.confetti?.destroy();
+    this.confetti = null;
   }
 
   update() {
@@ -1344,6 +1510,11 @@ export class StageScene extends Phaser.Scene {
     this.clock?.sample();
     this.updateTransient(now);
     this.card.update(now);
+    this.bumper.update(now);
+    this.commercial.update();
+    if (this.mode === "bumper" && this.bumper.done(now)) this.endBumper();
+    if (this.mode === "cut" && this.adAt > 0 && now >= this.adAt) this.showCommercial();
+    if (this.mode === "results" && this.bowAt > 0 && now >= this.bowAt) this.bow();
     this.updateTalk(now);
     let shown: number;
     if (this.mode === "countin" || this.mode === "playing") {
@@ -1474,8 +1645,8 @@ export class StageScene extends Phaser.Scene {
     else if (shown >= this.lastNoteEnd + APPLAUSE_MS) this.applaud(this.starsOf(verdict.precision));
   }
 
-  private line(kind: string, lines: readonly string[]) {
-    const turn = this.lineTurns.get(kind) ?? 0;
+  private line(kind: string, lines: readonly string[], shuffled = false) {
+    const turn = this.lineTurns.get(kind) ?? (shuffled ? Math.floor(Math.random() * lines.length) : 0);
     this.lineTurns.set(kind, turn + 1);
     return lines[turn % lines.length];
   }
@@ -1490,7 +1661,7 @@ export class StageScene extends Phaser.Scene {
     const host = this.copy.host;
     const lines = hot ? (featured === "404" ? host.hotSelf : host.hot(this.copy.band[featured])) : host.cold;
     this.commentAt = now;
-    this.say(this.line(hot ? "hot" : "cold", lines), 1600);
+    this.say(this.line(hot ? "hot" : "cold", lines, true), 1600);
     this.hostFlash(hot ? "excited" : "happy", 900);
   }
 

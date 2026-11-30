@@ -66,7 +66,7 @@ export class SongPlayer {
     this.filter.type = "lowpass";
     this.filter.frequency.value = SIGNAL_CUTOFF.clear;
     this.music = ctx.createGain();
-    this.music.gain.value = 0.75;
+    this.music.gain.value = 0.75 * Math.pow(10, (compiled.song.mix ?? 0) / 20);
     this.music.connect(this.filter);
     this.filter.connect(stage.out);
     this.sfx = ctx.createGain();

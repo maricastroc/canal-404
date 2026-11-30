@@ -1,4 +1,6 @@
-import { crowd, type Cheer, type Stage } from "./voices";
+import { crowd, midiToFreq, note, type Cheer, type Stage } from "./voices";
+
+export type Tune = readonly (readonly [midi: number, at: number, length: number])[];
 
 const LOOKAHEAD = 0.3;
 const TICK_MS = 100;
@@ -63,8 +65,13 @@ export class Studio {
     }
   }
 
-  applause(delay: number) {
-    crowd(this.stage, this.clap, this.stage.ctx.currentTime + delay, TAIL);
+  applause(delay: number, cheer: Cheer = TAIL) {
+    crowd(this.stage, this.clap, this.stage.ctx.currentTime + delay, cheer);
+  }
+
+  tune(notes: Tune, level = 0.12) {
+    const start = this.stage.ctx.currentTime + 0.05;
+    for (const [midi, at, length] of notes) note(this.stage, this.clap, midiToFreq(midi), start + at, length, "triangle", level, 4);
   }
 
   dispose() {
