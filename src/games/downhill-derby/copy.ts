@@ -75,6 +75,7 @@ export type RaceCopy = {
   beep: string;
   courses: { arlindo: string; feira: string; antena: string };
   sections: Record<"arlindo" | "feira" | "antena", Record<string, string>>;
+  sectionsShort: Record<"arlindo" | "feira" | "antena", Record<string, string>>;
   split: string;
   cobbles: string;
   paddle: string;
@@ -218,6 +219,11 @@ export const RACE_COPY = localized<RaceCopy>({
       arlindo: { start: "Largada", descent: "Descida", crests: "Lombadas", obstacles: "Obstáculos", arlindo: "Casa do Seu Arlindo", truck: "Caminhão do lixo", clothes: "Varal", final: "Descida final" },
       feira: { start: "Largada", descent: "Descida", fruit: "Frutas rolando", market: "Feira", descent2: "Segunda descida", stairs: "Escadaria", plaza: "Praça" },
       antena: { start: "Largada", descent: "Descida", works: "Obra", loop: "Looping", manhole: "Bueiro", final: "Escadarias", plaza: "Campinho" },
+    },
+    sectionsShort: {
+      arlindo: { arlindo: "Seu Arlindo", truck: "Caminhão" },
+      feira: { fruit: "Frutas", descent2: "2ª descida" },
+      antena: {},
     },
     split: "Parcial",
     cobbles: "Paralelepípedo: agache para chacoalhar menos",
@@ -407,6 +413,11 @@ export const RACE_COPY = localized<RaceCopy>({
       arlindo: { start: "Start", descent: "Descent", crests: "Bumps", obstacles: "Obstacles", arlindo: "Mr. Arlindo's house", truck: "Garbage truck", clothes: "Clothesline", final: "Final descent" },
       feira: { start: "Start", descent: "Descent", fruit: "Rolling fruit", market: "Market", descent2: "Second descent", stairs: "Stairway", plaza: "Square" },
       antena: { start: "Start", descent: "Descent", works: "Roadworks", loop: "Loop", manhole: "Manhole", final: "Stairways", plaza: "Pitch" },
+    },
+    sectionsShort: {
+      arlindo: { arlindo: "Arlindo's", truck: "Truck" },
+      feira: { descent2: "Descent 2" },
+      antena: {},
     },
     split: "Split",
     cobbles: "Cobblestones: crouch to rattle less",

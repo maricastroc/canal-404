@@ -123,7 +123,7 @@ const CRATE_H = 60;
 
 function finishCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["neighbors"] {
   const f = course.finish;
-  finishSign(b, CARTAZ, f - 1120, copy.finishSigns.feira);
+  finishSign(b, CARTAZ, f - 1190, copy.finishSigns.feira);
   const crate = (key: string, x: number) => placed(b, key, x, 0.8, -7.3, "center", 4);
   crate("f-caixote-laranja", f - 1045);
   crate("f-caixote", f - 945);
@@ -135,7 +135,7 @@ function finishCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["n
     const h = img.texture.getSourceImage().height || 108;
     img.setOrigin(0.5, 1 - (6 * SAMPLE_RES) / h).setScale(46 / (h - 12 * SAMPLE_RES)).setDepth(-7.29);
   }
-  b.taken.push([f - 1140, f - 500]);
+  b.taken.push([f - 1210, f - 500]);
   return [
     { who: "banana", x: f - 935, depth: -7.4 },
     { who: "abacaxi", x: f - 835, depth: -7.4 },
