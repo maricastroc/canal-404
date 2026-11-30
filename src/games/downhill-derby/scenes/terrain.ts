@@ -3,6 +3,7 @@ import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course, Zone, ZoneKey } from "../sim/course";
 import { heightAt, type Obstacle, type Surface } from "../sim/track";
 import { INK } from "./cart";
+import { fillOval, fillStrip } from "./tris";
 import { drawAntena, dressAntena } from "./antena";
 import { drawFeira, dressFeira, feiraObstacle } from "./feira";
 import { dressNeighborhood, SAMPLE_RES, sampleStreet, type SampleSpots } from "./sample";
@@ -164,18 +165,18 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     const front: Phaser.Math.Vector2[] = [];
     for (let i = start; i <= end; i += 1) front.push(v(road.xs[i], vy[i]));
     const coarse = front.filter((_, k) => k % 3 === 0 || k === front.length - 1);
-    const band = (top: number, bot: number) => [...coarse.map((p) => v(p.x, p.y + top)), ...coarse.slice().reverse().map((p) => v(p.x, p.y + bot))];
+    const band = (top: number, bot: number) => fillStrip(g, coarse.map((p) => v(p.x, p.y + top)), coarse.map((p) => v(p.x, p.y + bot)));
     if (!walled) {
       g.fillStyle(EARTH, 1);
-      g.fillPoints([...coarse.map((p) => v(p.x, p.y + 40)), v(road.xs[end], bottom), v(road.xs[start], bottom)], true);
+      fillStrip(g, coarse.map((p) => v(p.x, p.y + 40)), coarse.map((p) => v(p.x, bottom)));
       g.fillStyle(0x684a30, 1);
-      g.fillPoints(band(210, 2600), true);
+      band(210, 2600);
       g.fillStyle(GRASS, 1);
-      g.fillPoints(band(60, 170), true);
+      band(60, 170);
       g.fillStyle(0x4c9a43, 1);
-      g.fillPoints(band(150, 186), true);
+      band(150, 186);
       g.fillStyle(0xcfc6e0, 1);
-      g.fillPoints(band(52, 66), true);
+      band(52, 66);
       g.lineStyle(4, INK, 0.8);
       g.strokePoints(coarse.map((p) => v(p.x, p.y + 66)), false);
     }
@@ -185,31 +186,31 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       const kind = (i * 7) % 4;
       if (kind === 0) {
         g.fillStyle(0x2f6e35, 1);
-        g.fillCircle(fx, fy, 26);
-        g.fillCircle(fx + 26, fy + 6, 20);
+        fillOval(g, fx, fy, 52, 52, 24);
+        fillOval(g, fx + 26, fy + 6, 40, 40, 22);
         g.fillStyle(0x4c9a43, 1);
-        g.fillCircle(fx - 4, fy - 4, 18);
+        fillOval(g, fx - 4, fy - 4, 36, 36, 20);
       } else if (kind === 1) {
         for (let k = 0; k < 3; k += 1) {
           g.fillStyle(INK, 1);
-          g.fillCircle(fx + k * 16, fy - (k % 2) * 8, 8);
+          fillOval(g, fx + k * 16, fy - (k % 2) * 8, 16, 16, 12);
           g.fillStyle([0xffc83d, 0xf06ba8, 0xfffaf0][k], 1);
-          g.fillCircle(fx + k * 16, fy - (k % 2) * 8, 5);
+          fillOval(g, fx + k * 16, fy - (k % 2) * 8, 10, 10, 10);
         }
       } else if (kind === 2) {
         g.fillStyle(0x8a6a4e, 1);
-        g.fillEllipse(fx, fy + 70, 30, 18);
-        g.fillEllipse(fx + 60, fy + 110, 22, 14);
+        fillOval(g, fx, fy + 70, 30, 18);
+        fillOval(g, fx + 60, fy + 110, 22, 14);
       }
     }
     g.fillStyle(SIDEWALK, 1);
-    g.fillPoints(band(-STREET - 26, -STREET), true);
+    band(-STREET - 26, -STREET);
     g.fillStyle(ASPHALT_FAR, 1);
-    g.fillPoints(band(-STREET, -STREET * 0.5), true);
+    band(-STREET, -STREET * 0.5);
     g.fillStyle(ASPHALT_TOP, 1);
-    g.fillPoints(band(-STREET * 0.5, 0), true);
+    band(-STREET * 0.5, 0);
     g.fillStyle(ASPHALT, 1);
-    g.fillPoints(band(0, 54), true);
+    band(0, 54);
     g.lineStyle(6, INK, 1);
     g.strokePoints(coarse.map((p) => v(p.x, p.y - STREET - 26)), false);
     g.lineStyle(4, INK, 0.6);
@@ -488,11 +489,11 @@ function drawDeck(b: Builder, deck: Surface, road: Surface) {
     g.setDepth(1);
     const front: Phaser.Math.Vector2[] = [];
     for (let i = start; i <= end; i += 1) front.push(v(deck.xs[i], deck.ys[i]));
-    const band = (t: number, bt: number) => [...front.map((p) => v(p.x, p.y + t)), ...front.slice().reverse().map((p) => v(p.x, p.y + bt))];
+    const band = (t: number, bt: number) => fillStrip(g, front.map((p) => v(p.x, p.y + t)), front.map((p) => v(p.x, p.y + bt)));
     g.fillStyle(0x8f87ae, 1);
-    g.fillPoints(band(-STREET, 0), true);
+    band(-STREET, 0);
     g.fillStyle(0xa79fc4, 1);
-    g.fillPoints(band(0, 44), true);
+    band(0, 44);
     g.lineStyle(6, INK, 1);
     g.strokePoints(front, false);
     g.strokePoints(front.map((p) => v(p.x, p.y + 44)), false);
