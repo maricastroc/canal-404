@@ -20,7 +20,7 @@ import { CommercialBreak, RoundBumper } from "./interstitials";
 import { AMP, FIGURE, FEET, HOST_BOX } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury, plateBase } from "./jury";
-import { StageLights, type LightMode } from "./lights";
+import { medleyLook, SONG_LOOKS, StageLights, type LightMode } from "./lights";
 import { C, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, denseRadius, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
 import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout";
 
@@ -665,8 +665,14 @@ export class StageScene extends Phaser.Scene {
     for (let i = 0; i < 6; i += 1) this.floaters.push({ img: this.add.image(0, 0, "note-glyph").setDepth(9).setVisible(false), born: -Infinity, x: 0, y: 0, drift: 0 });
   }
 
+  private lookNow() {
+    const source = this.compiled.song.segments[this.segment]?.source;
+    return source ? medleyLook(source) : SONG_LOOKS[this.songId];
+  }
+
   private placeBand(animate: boolean) {
     this.bowed = false;
+    this.stageLights.setLook(this.lookNow());
     const featured = this.featured();
     const L = this.L;
     const performer: Spot = { x: L.performer.x, y: L.performer.y, scale: L.performer.scale };
@@ -961,7 +967,6 @@ export class StageScene extends Phaser.Scene {
     const text = this.copy.songs[id];
     this.titleText.setText(text.title);
     this.subtitleText.setText(`${this.copy.rounds[roundOf(id)]} · ${text.idea}`);
-    this.stageLights.setRound(roundOf(id));
     this.crowd.setRound(roundOf(id));
     this.verdict = null;
     this.setScore(0);
@@ -1561,7 +1566,7 @@ export class StageScene extends Phaser.Scene {
     this.liveDot.setAlpha(this.bridge.reducedMotion || Math.floor(now / 600) % 2 === 0 ? 1 : 0.25);
     const live = this.mode === "playing" || this.mode === "countin" || this.mode === "resuming";
     const signal = live && shown >= 0 ? (this.compiled.signal[barAt(this.compiled, shown)] ?? "clear") : "clear";
-    this.updateShow(shown, now, moving, signal === "lost");
+    this.updateShow(shown, now, moving, signal);
     this.updateHint(shown);
     this.updateHost(now, signal, pulse * 10);
   }
@@ -1572,7 +1577,7 @@ export class StageScene extends Phaser.Scene {
     return Math.max(0, Math.min(1, (level - 0.3) / 0.6)) * 0.7 + Math.min(0.3, (this.verdict?.streak ?? 0) / 50);
   }
 
-  private updateShow(shown: number, now: number, moving: boolean, lost: boolean) {
+  private updateShow(shown: number, now: number, moving: boolean, signal: Signal) {
     const dt = Math.min(100, Math.max(0, now - this.lastFrame));
     this.lastFrame = now;
     const ended = this.mode === "results";
@@ -1583,7 +1588,7 @@ export class StageScene extends Phaser.Scene {
     const lightMode: LightMode = this.mode === "cut" ? "cut" : ended ? (stars >= 2 ? "finale" : "rest") : onAir ? "live" : "rest";
     const crowdMode: CrowdMode = this.mode === "cut" ? "cut" : ended ? "finale" : onAir ? "live" : "rest";
     const level = this.mode === "cut" ? 0 : Math.max(0, Math.min(100, this.displayCrowd)) / 100;
-    this.stageLights.update({ dt, beat, moving: moving || (ended && stars >= 2), mode: lightMode, mood, lost, featured: this.featured() });
+    this.stageLights.update({ dt, beat, moving: moving || (ended && stars >= 2), mode: lightMode, mood, signal, featured: this.featured() });
     this.crowd.update(now, beat, crowdMode, level, mood);
     this.jury.update(now, beat, moving, mood, this.verdict?.streak ?? 0);
     const phase = ((beat % 1) + 1) % 1;
@@ -1636,6 +1641,7 @@ export class StageScene extends Phaser.Scene {
       if (segment !== this.segment) {
         this.segment = segment;
         this.placeBand(true);
+        this.stageLights.cue("chase", this.beatPos(shown), 4);
         const source = this.compiled.song.segments[segment].source;
         if (source) this.say(copy.host.now(copy.songs[source].title), 1800);
       }

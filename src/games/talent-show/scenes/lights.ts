@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { BandMember, RoundId } from "../song/notation";
+import type { BandMember, Signal, SongId } from "../song/notation";
 import { FEET } from "./figure";
 import { C, MEMBER_COLOR } from "./lane";
 import type { Layout } from "./layout";
@@ -12,17 +12,47 @@ export type LightFrame = {
   moving: boolean;
   mode: LightMode;
   mood: number;
-  lost: boolean;
+  signal: Signal;
   featured: BandMember;
 };
 
-type Look = { colors: number[]; beams: number; sweep: number; beam: number; wall: number; halo: number; bulbs: number; sign: number; breathe: boolean };
-
-const LOOKS: Record<RoundId, Look> = {
-  heats: { colors: [C.sunPale, C.cream], beams: 2, sweep: 0.05, beam: 0.08, wall: 0.07, halo: 0.16, bulbs: 0.82, sign: 0.14, breathe: false },
-  semifinal: { colors: [C.bubblegum, C.sky, C.sunPale], beams: 4, sweep: 0.1, beam: 0.12, wall: 0.13, halo: 0.2, bulbs: 0.9, sign: 0.26, breathe: false },
-  final: { colors: [C.sun, C.bubblegum, C.sky, C.mint, C.tangerine], beams: 6, sweep: 0.15, beam: 0.17, wall: 0.2, halo: 0.28, bulbs: 1, sign: 0.42, breathe: true },
+type SignMode = "steady" | "march" | "swap" | "breathe" | "chase" | "flicker";
+export type Look = {
+  colors: number[];
+  beams: number;
+  sweep: number;
+  sweepBeats: number;
+  phraseBeats: number;
+  beam: number;
+  wall: number;
+  halo: number;
+  bulbs: number;
+  sign: number;
+  signTint: number;
+  signMode: SignMode;
+  flicker: boolean;
 };
+
+export const SONG_LOOKS: Record<SongId, Look> = {
+  theme: { colors: [C.sunPale, C.sun, C.cream], beams: 3, sweep: 0.06, sweepBeats: 16, phraseBeats: 16, beam: 0.11, wall: 0.11, halo: 0.16, bulbs: 0.85, sign: 0.18, signTint: C.sun, signMode: "march", flicker: false },
+  signoff: { colors: [C.sky, C.plum300, C.plum500], beams: 2, sweep: 0.03, sweepBeats: 32, phraseBeats: 32, beam: 0.11, wall: 0.17, halo: 0.18, bulbs: 0.62, sign: 0.14, signTint: C.sky, signMode: "breathe", flicker: false },
+  recess: { colors: [C.bubblegum, C.mint, C.sunPale], beams: 4, sweep: 0.1, sweepBeats: 8, phraseBeats: 8, beam: 0.14, wall: 0.17, halo: 0.2, bulbs: 0.9, sign: 0.26, signTint: C.bubblegum, signMode: "swap", flicker: false },
+  street: { colors: [C.mint, C.tangerine, C.sky], beams: 4, sweep: 0.13, sweepBeats: 4, phraseBeats: 8, beam: 0.15, wall: 0.15, halo: 0.2, bulbs: 0.92, sign: 0.26, signTint: C.mint, signMode: "chase", flicker: false },
+  static: { colors: [C.cream, C.sky, C.plum300], beams: 6, sweep: 0.08, sweepBeats: 16, phraseBeats: 16, beam: 0.16, wall: 0.18, halo: 0.26, bulbs: 1, sign: 0.34, signTint: C.cream, signMode: "flicker", flicker: true },
+  medley: { colors: [C.sun, C.bubblegum, C.sky, C.mint, C.tangerine], beams: 6, sweep: 0.15, sweepBeats: 16, phraseBeats: 16, beam: 0.17, wall: 0.2, halo: 0.28, bulbs: 1, sign: 0.42, signTint: C.sun, signMode: "march", flicker: false },
+};
+
+export function medleyLook(source: SongId): Look {
+  const from = SONG_LOOKS[source];
+  return { ...SONG_LOOKS.medley, colors: from.colors, sweepBeats: from.sweepBeats, phraseBeats: from.phraseBeats, signTint: from.signTint, signMode: from.signMode, flicker: from.flicker };
+}
+
+function noise(slot: number, i: number) {
+  const v = Math.sin(slot * 12.9898 + i * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+const FLICKER_MS = 80;
 
 const BEAM_KEY = "stage-beam";
 const GLOW_KEY = "stage-glow";
@@ -131,12 +161,12 @@ function wallSpots(L: Layout) {
 }
 
 export class StageLights {
-  private look: Look = LOOKS.heats;
+  private look: Look = SONG_LOOKS.theme;
   private readonly beams: Beam[] = [];
   private readonly walls: Glow[] = [];
   private readonly halo: Glow;
   private readonly haloAt: { x: number; y: number; r: number };
-  private readonly sign: { g: Phaser.GameObjects.Graphics; glow: Phaser.GameObjects.Image; bulbs: { x: number; y: number }[]; r: number } | null = null;
+  private readonly sign: { g: Phaser.GameObjects.Graphics; glow: Phaser.GameObjects.Image; bulbs: { x: number; y: number }[]; r: number; rgb: [number, number, number] } | null = null;
   private level = LEVEL.rest;
   private signLevel = 0;
   private bulbLevel = 1;
@@ -182,12 +212,12 @@ export class StageLights {
       for (let by = y + inset + step; by <= y + h - inset - step / 2 + 0.01; by += step) side.push(by);
       const bulbs = [...top, ...side.map((by) => ({ x: x + w - inset, y: by })), ...top.map((b) => ({ x: b.x, y: y + h - inset })).reverse(), ...side.map((by) => ({ x: x + inset, y: by })).reverse()];
       const glow = scene.add.image(cx, cy, GLOW_KEY).setDisplaySize(w * 1.1, h * 1.2).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.48).setAlpha(0).setTint(C.sun);
-      this.sign = { g: scene.add.graphics().setDepth(0.5), glow, bulbs, r: 7 * k };
+      this.sign = { g: scene.add.graphics().setDepth(0.5), glow, bulbs, r: 7 * k, rgb: rgbOf(C.sun) };
     }
   }
 
-  setRound(round: RoundId) {
-    this.look = LOOKS[round];
+  setLook(look: Look) {
+    this.look = look;
   }
 
   cue(kind: Cue["kind"], from: number, beats: number, laps = 1) {
@@ -206,17 +236,20 @@ export class StageLights {
     const motion = !this.still && f.moving;
     const phase = ((f.beat % 1) + 1) % 1;
     const kick = motion ? Math.max(0, 1 - phase * 3) : 0;
-    const phrase = Math.floor(Math.max(0, f.beat) / 16);
+    const phrase = Math.floor(Math.max(0, f.beat) / look.phraseBeats);
     const colors = look.colors;
     const sweepT = this.still ? 0 : f.beat;
+    const slot = Math.floor(performance.now() / FLICKER_MS);
+    const shaky = look.flicker && !this.still && f.signal !== "clear" && f.mode === "live";
+    const flick = (i: number) => (!shaky ? 1 : f.signal === "lost" ? (noise(slot, i) < 0.22 ? 0.9 : 0.12) : 0.55 + 0.45 * noise(slot, i));
     this.beamMix += ((f.mode === "cut" ? 0 : 1) - this.beamMix) * k;
     this.beams.forEach((beam, i) => {
       const on = i < look.beams;
       const target = colors[(i + phrase) % colors.length];
       const tint = ease(beam.rgb, f.mode === "cut" ? C.gray : target, 1 - Math.exp(-f.dt / 600));
       const finale = f.mode === "finale" && !this.still ? 1.6 : 1;
-      const angle = beam.rig.base + look.sweep * finale * Math.sin((sweepT / 16) * Math.PI * 2 * finale + beam.phase);
-      const alpha = on ? look.beam * this.level * this.beamMix * (1 + 0.22 * kick) : 0;
+      const angle = beam.rig.base + look.sweep * finale * Math.sin((sweepT / look.sweepBeats) * Math.PI * 2 * finale + beam.phase);
+      const alpha = on ? look.beam * this.level * this.beamMix * (1 + 0.22 * kick) * flick(i) : 0;
       const shown = beam.img.alpha + (alpha - beam.img.alpha) * k;
       beam.img.setRotation(angle).setTint(tint).setAlpha(shown).setVisible(shown > 0.004);
     });
@@ -224,8 +257,8 @@ export class StageLights {
       const target = colors[(j + phrase + 1) % colors.length];
       const tint = ease(wall.rgb, f.mode === "cut" ? C.gray : target, 1 - Math.exp(-f.dt / 900));
       const breathe = this.still ? 1 : 0.85 + 0.15 * Math.sin((f.beat / 8) * Math.PI + j * Math.PI);
-      const alpha = look.wall * this.level * breathe;
-      wall.img.setTint(tint).setAlpha(wall.img.alpha + (alpha - wall.img.alpha) * k);
+      const alpha = look.wall * this.level * breathe * (shaky ? 0.5 + 0.5 * flick(10 + j) : 1);
+      wall.img.setTint(tint).setAlpha(shaky ? alpha : wall.img.alpha + (alpha - wall.img.alpha) * k);
     });
     const member = mix(MEMBER_COLOR[f.featured], 0xffffff, 0.45);
     const haloTint = ease(this.halo.rgb, member, 1 - Math.exp(-f.dt / 400));
@@ -253,17 +286,30 @@ export class StageLights {
         chaseHead = t * n * c.laps;
       }
     }
-    const dark = f.mode === "cut" ? 0.12 : f.lost ? 0.45 : 1;
+    const lost = f.signal === "lost";
+    const dark = f.mode === "cut" ? 0.12 : lost ? 0.45 : 1;
     this.bulbLevel += (dark - this.bulbLevel) * k;
-    const signTarget = (f.mode === "cut" || f.lost ? 0 : look.sign * this.level) + 0.55 * pulse;
+    const signTarget = (f.mode === "cut" || lost ? 0 : look.sign * this.level) + 0.55 * pulse;
     this.signLevel += (signTarget - this.signLevel) * (pulse > 0 ? 0.5 : k);
-    sign.glow.setAlpha(Math.max(0, this.signLevel));
+    const tint = ease(sign.rgb, look.signTint, 1 - Math.exp(-f.dt / 500));
+    const slot = Math.floor(performance.now() / FLICKER_MS);
+    const animate = !this.still && f.moving;
+    const shaky = look.signMode === "flicker" && animate && f.signal !== "clear";
+    sign.glow.setTint(tint).setAlpha(Math.max(0, this.signLevel * (shaky ? 0.4 + 0.6 * noise(slot, 99) : 1)));
     const g = sign.g;
     g.clear();
-    const breathe = look.breathe && !this.still && f.moving;
+    const beat = f.beat;
     for (let i = 0; i < n; i += 1) {
       let b = look.bulbs;
-      if (breathe) b *= 0.78 + 0.22 * Math.cos(Math.PI * (f.beat + (i % 2)));
+      if (animate) {
+        if (look.signMode === "march") b *= 0.7 + 0.3 * Math.cos(Math.PI * (beat + (i % 2)));
+        else if (look.signMode === "swap") b *= (Math.floor(beat / 2) + (i < n / 2 ? 0 : 1)) % 2 === 0 ? 1 : 0.5;
+        else if (look.signMode === "breathe") b *= 0.6 + 0.4 * (0.5 + 0.5 * Math.sin((beat / 4) * Math.PI));
+        else if (look.signMode === "chase") {
+          const d = ((((beat / 4) * n - i) % n) + n) % n;
+          b = Math.max(b * 0.4, d < 4 ? 1 - d * 0.2 : 0);
+        } else if (shaky && noise(slot, i) < (lost ? 0.6 : 0.3)) b *= 0.15;
+      }
       if (chaseOn) {
         const half = n / 2;
         const d = (((chaseHead - i) % half) + half) % half;
