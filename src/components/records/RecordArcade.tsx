@@ -244,7 +244,7 @@ function Row({ game, entry, metrics, verified }: { game: GameSlug; entry: Pick<B
         </span>
       </td>
       <td className="px-1 py-1.5">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5">
           <Rider game={game} variant={entry.variant} className="hidden size-8 sm:block" />
           <Name nickname={entry.nickname} tag={entry.tag} you={entry.you} verified={entry.verified ? verified : undefined} badge={<Rider game={game} variant={entry.variant} className="size-6 sm:hidden" />} />
         </span>
