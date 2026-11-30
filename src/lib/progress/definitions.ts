@@ -273,8 +273,8 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "fight-clean": {
       title: "Roupa Limpinha",
-      description: "Você venceu a Guerra de Lanche sem nenhuma mancha de pudim.",
-      hint: "Vença a Guerra de Lanche sem levar nenhum pudim.",
+      description: "Você venceu a Guerra de Lanche sem nenhuma mancha de pudim e com pelo menos 20 acertos.",
+      hint: "Vença a Guerra de Lanche com pelo menos 20 acertos, sem levar nenhum pudim.",
     },
     "fight-sharpshooter": {
       title: "Mira de Cantina",
@@ -450,8 +450,8 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "fight-clean": {
       title: "Squeaky Clean",
-      description: "You won Food Fight without a single pudding stain.",
-      hint: "Win Food Fight without getting hit by any pudding.",
+      description: "You won Food Fight without a single pudding stain and with at least 20 hits.",
+      hint: "Win Food Fight with at least 20 hits, without getting hit by any pudding.",
     },
     "fight-sharpshooter": {
       title: "Cafeteria Sharpshooter",

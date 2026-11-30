@@ -211,7 +211,14 @@ export class LunchHud {
         }
         n.setTint(0xb5652e);
       }
-      if (keep) n.clearTint().setAlpha(1).setAngle(0).setScale(0.95);
+      if (!keep) return;
+      const back = n.alpha < 1;
+      this.scene.tweens.killTweensOf(n);
+      n.clearTint().setAlpha(1).setAngle(0).setScale(0.95);
+      if (back && !this.reduced) {
+        n.setScale(0.3);
+        this.scene.tweens.add({ targets: n, scale: 0.95, duration: 280, ease: "Back.easeOut" });
+      }
     });
   }
 

@@ -177,6 +177,8 @@ export class LunchScene extends Phaser.Scene {
   private menuDim?: Phaser.Time.TimerEvent;
   private touch = false;
   private feats: RoundFeats = freshFeats();
+  private napkinsFound = 0;
+  private duckTries = 0;
 
   constructor() {
     super("lunch");
@@ -249,6 +251,8 @@ export class LunchScene extends Phaser.Scene {
     this.slowShot = null;
     this.catchLesson = false;
     this.feats = freshFeats();
+    this.napkinsFound = 0;
+    this.duckTries = 0;
   }
 
   create() {
@@ -487,6 +491,19 @@ export class LunchScene extends Phaser.Scene {
     });
   }
 
+  private restoreNapkin(i: number) {
+    const n = this.napkins[i];
+    if (!n || n.getData("seated")) return;
+    this.tweens.killTweensOf(n);
+    n.setData("seated", true).setVisible(true).setAlpha(1).setPosition(TABLE_PROPS.napkins[i], TABLE_PROPS.y - 20 + this.frame.drop).setAngle(-16 + i * 14);
+    if (this.ctx.reducedMotion) {
+      n.setScale(0.62);
+      return;
+    }
+    n.setScale(0.1);
+    this.tweens.add({ targets: n, scale: 0.62, duration: 220, ease: "Back.easeOut" });
+  }
+
   private useNapkin(left: number) {
     const n = this.napkins[left];
     if (!n?.getData("seated")) return;
@@ -692,9 +709,11 @@ export class LunchScene extends Phaser.Scene {
 
   private tutorialDuck() {
     this.tutorial = "duck";
-    const r = this.rivals[2];
+    this.duckTries += 1;
+    const retry = this.duckTries > 1;
+    const r = this.rivals[retry ? 4 : 2];
     this.tutorialRival = r;
-    r.rise("cap", 3, this.t, 400);
+    r.rise("cap", retry ? 4 : 3, this.t, 400);
     this.announce(this.copy.tutorial.duckAnnounce);
   }
 
@@ -880,6 +899,19 @@ export class LunchScene extends Phaser.Scene {
     if (!this.lunchLady.active) this.startLunchLady();
     this.milaSay(this.copy.brawl.endSay, 2000, "shout", true);
     this.announce(this.copy.brawl.endAnnounce);
+    if (this.lives < LIVES) this.time.delayedCall(EVENTS.napkinAfter, () => this.findNapkin());
+  }
+
+  private findNapkin() {
+    if (this.mode !== "playing" || this.lives >= LIVES || this.napkinsFound > 0) return;
+    this.restoreNapkin(this.lives);
+    this.lives += 1;
+    this.napkinsFound += 1;
+    this.hud.setLives(this.lives);
+    this.sfx("catch", 0.8, 0.9);
+    this.burst(TABLE_PROPS.holder.x, TABLE_PROPS.y - 40 + this.frame.drop, 5, "spark");
+    this.milaSay(this.copy.napkin.say, 2000, "cheer", true);
+    this.announce(this.copy.napkin.announce(this.lives));
   }
 
   private updateRivals() {
@@ -1076,17 +1108,29 @@ export class LunchScene extends Phaser.Scene {
     this.announce(this.copy.catch.announce, "catch", 2000);
     const img = p.img;
     const from = { x: img.x, y: img.y };
-    const to = thrower.face();
+    const target = this.returnTarget(thrower);
+    const to = target.face();
     const dist = Phaser.Math.Distance.Between(from.x, from.y, to.x, to.y);
-    this.launch(img, from, to, 260 + dist * 0.12, 120, thrower.slot.row === "back" ? 0.6 : 0.8, () => this.returnArrives(img, thrower, to));
+    const dur = 260 + dist * 0.12;
+    if (target.state === "after" || target.state === "stunned") target.until = Math.max(target.until, this.t + dur + 80);
+    this.launch(img, from, to, dur, 120, target.slot.row === "back" ? 0.6 : 0.8, () => this.returnArrives(img, target, to));
+  }
+
+  private returnTarget(thrower: Rival) {
+    if (thrower.targetable || thrower.state === "stunned") return thrower;
+    let best: Rival | null = null;
+    for (const r of this.rivals) {
+      if (r === thrower || !r.targetable) continue;
+      if (!best || Math.abs(r.x - thrower.x) < Math.abs(best.x - thrower.x)) best = r;
+    }
+    return best ?? thrower;
   }
 
   private returnArrives(img: Phaser.GameObjects.Image, r: Rival, to: Pt) {
     img.destroy();
     if (this.mode === "ending" || this.mode === "over") return;
-    if (r.targetable) {
-      if (this.behindLady(r, to)) this.lunchLadyHit();
-      else this.rivalHit(r, "pudding");
+    if (r.targetable || r.state === "stunned") {
+      this.rivalHit(r, "pudding");
       return;
     }
     this.sfx("splat", 0.4);
@@ -1120,7 +1164,7 @@ export class LunchScene extends Phaser.Scene {
         this.sfx("laugh", 0.7);
       }
       this.takeHit(big, tut);
-      if (tut) this.time.delayedCall(1900, () => this.tutorialCatch());
+      if (tut) this.time.delayedCall(1900, () => (this.duckTries < 2 ? this.tutorialDuck() : this.tutorialCatch()));
       return;
     }
     if (this.ducking) {
@@ -1170,7 +1214,7 @@ export class LunchScene extends Phaser.Scene {
     this.tweens.add({ targets: o, alpha: 0, delay: this.ctx.reducedMotion ? 250 : 420, duration: this.ctx.reducedMotion ? 350 : 550, onComplete: () => o.setVisible(false) });
     if (!this.ctx.reducedMotion) this.cameras.main.shake(140, 0.006);
     if (tut) {
-      this.milaSay(this.copy.tutorial.hitSay, 2400, "shout", true);
+      this.milaSay(this.duckTries < 2 ? this.copy.tutorial.hitRetry : this.copy.tutorial.hitSay, 2400, "shout", true);
       this.announce(this.copy.tutorial.hitAnnounce);
       return;
     }
@@ -1192,6 +1236,7 @@ export class LunchScene extends Phaser.Scene {
     let score = 0;
     for (const r of this.rivals) {
       if (!r.targetable || this.behindLady(r, r.face(), 30)) continue;
+      if (!this.tutorial && r.state !== "windup") continue;
       const u = r.urgency(this.t);
       if (u > score) {
         score = u;
@@ -1503,7 +1548,7 @@ export class LunchScene extends Phaser.Scene {
     if (this.mode === "playing") this.countHit(r, food);
     this.streak += 1;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
-    const combo = this.streak >= 2 ? SCORE.comboStep * (this.streak - 1) : 0;
+    const combo = this.streak >= 2 ? SCORE.comboStep * (Math.min(this.streak, SCORE.comboCap) - 1) : 0;
     const points = r.def.points * (r.brawl ? SCORE.brawlMultiplier : 1);
     const bonus = out.interrupted ? SCORE.interruptBonus : 0;
     this.hitScore += points;
@@ -1537,9 +1582,11 @@ export class LunchScene extends Phaser.Scene {
       this.time.delayedCall(1100, () => this.tutorialDuck());
     } else if (this.tutorial === "duck" && r === this.tutorialRival) {
       this.hud.pulseDuck(false);
-      this.milaSay(this.copy.tutorial.early, 2200, "cheer", true);
-      this.announce(this.copy.tutorial.early);
-      this.time.delayedCall(1500, () => this.tutorialCatch());
+      const retry = this.duckTries < 2;
+      const line = retry ? this.copy.tutorial.earlyRetry : this.copy.tutorial.early;
+      this.milaSay(line, 2200, "cheer", true);
+      this.announce(line);
+      this.time.delayedCall(retry ? 1700 : 1500, () => (retry ? this.tutorialDuck() : this.tutorialCatch()));
     } else if (this.tutorial === "catch" && r === this.tutorialRival) {
       const caught = food === "pudding";
       const line = caught ? this.copy.tutorial.caught : this.copy.tutorial.catchEarly;
@@ -1656,7 +1703,7 @@ export class LunchScene extends Phaser.Scene {
     } else {
       this.reloadAcc = Math.min(this.reloadAcc, RELOAD_MS * 0.5);
     }
-    const danger = this.incoming > 0 && this.t >= this.invulnerableUntil && !this.slowShot;
+    const danger = this.incoming > 0 && this.t >= this.invulnerableUntil && !this.slowShot && this.tutorial !== "catch";
     this.hud.setDuck(this.ducking ? "down" : danger && canAct ? "danger" : "idle");
   }
 
@@ -1793,7 +1840,8 @@ export class LunchScene extends Phaser.Scene {
   private finish(won: boolean) {
     this.mode = "over";
     const lifeBonus = won ? this.lives * SCORE.lifeBonus : 0;
-    const clean = won && this.hitsTaken === 0 ? SCORE.cleanBonus : 0;
+    const spotless = won && this.hitsTaken === 0 && this.hits >= SCORE.cleanHits;
+    const clean = spotless ? SCORE.cleanBonus : 0;
     const text = this.copy.result;
     const breakdown = [
       { label: text.hits(this.hits), value: this.hitScore },
@@ -1808,7 +1856,7 @@ export class LunchScene extends Phaser.Scene {
     const stars = won ? (score >= SCORE.threeStars ? 3 : score >= SCORE.twoStars ? 2 : 1) : 0;
     const achievements: string[] = [];
     if (won) achievements.push("fight-win");
-    if (won && this.hitsTaken === 0) achievements.push("fight-clean");
+    if (spotless) achievements.push("fight-clean");
     if (this.bestStreak >= 10) achievements.push("fight-sharpshooter");
     this.feats.hitsTaken = this.hitsTaken;
     this.feats.stars = stars;
@@ -1829,6 +1877,7 @@ export class LunchScene extends Phaser.Scene {
         comboPoints: this.comboScore,
         lives: this.lives,
         hitsTaken: this.hitsTaken,
+        napkins: this.napkinsFound,
         lunchLadyHits: Math.round(this.lunchLadyPenalty / SCORE.lunchLadyPenalty),
         bestStreak: this.bestStreak,
         throws: this.throws,

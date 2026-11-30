@@ -52,9 +52,11 @@ export const COPY = localized({
       catchMissedClick: "Quase! Na partida, clique no pudim ou aperte a seta para cima quando o anel ficar verde.",
       catchEarly: "Boa! Mas também dá pra pegar o pudim no ar quando o anel fica verde.",
       hitSay: "Eca! Da próxima vez, segure ABAIXAR.",
+      hitRetry: "Eca! Mais uma: segure ABAIXAR até o pudim passar.",
       hitAnnounce: "Levou pudim! No treino não conta. Da próxima vez, segure a seta para baixo.",
       thrown: "Boa! Agora cuidado...",
       early: "Boa! Acertar antes dele jogar também vale.",
+      earlyRetry: "Boa! Acertar antes também vale. Agora treina o ABAIXAR!",
     },
     countdown: {
       title: "PREPARE-SE!",
@@ -108,13 +110,17 @@ export const COPY = localized({
       endSay: "Xiii, a tia! Não acerte ela.",
       endAnnounce: "A tia da cantina apitou e está passando. Não acerte ela!",
     },
+    napkin: {
+      say: "Achei um guardanapo limpinho!",
+      announce: (lives: number) => `A Mila achou um guardanapo. Agora você tem ${lives} guardanapos.`,
+    },
     pudding: {
       incoming: (table: number) => `Pudim vindo da mesa ${table}!`,
       phew: "UFA!",
       hit: (lives: number) => `Levou pudim! ${lives === 1 ? "Resta 1 guardanapo." : `Restam ${lives} guardanapos.`}`,
     },
     throwing: {
-      nobody: "Ninguém de pé agora.",
+      nobody: "Ninguém vai jogar pudim agora.",
       releaseDuck: "Solte ABAIXAR para jogar!",
       empty: "Acabou o lanche! Abaixe para pegar mais.",
       overLady: "O lanche passou por cima e acertou a tia!",
@@ -248,9 +254,11 @@ export const COPY = localized({
       catchMissedClick: "Almost! In the round, click the pudding or press the up arrow when its ring turns green.",
       catchEarly: "Nice! But you can also catch the pudding when its ring turns green.",
       hitSay: "Ew! Next time, hold DUCK.",
+      hitRetry: "Ew! One more: hold DUCK until the pudding goes by.",
       hitAnnounce: "You got hit with pudding! It doesn't count in practice. Next time, hold the down arrow.",
       thrown: "Nice! Now watch out...",
       early: "Nice! Hitting him before he throws works too.",
+      earlyRetry: "Nice! Hitting first works too. Now practice DUCK!",
     },
     countdown: {
       title: "GET READY!",
@@ -304,13 +312,17 @@ export const COPY = localized({
       endSay: "Uh-oh, lunch lady! Don't hit her.",
       endAnnounce: "The lunch lady blew her whistle and is walking by. Don't hit her!",
     },
+    napkin: {
+      say: "Found a clean napkin!",
+      announce: (lives: number) => `Mila found a napkin. You have ${countOf(lives, ["napkin", "napkins"], "en")} now.`,
+    },
     pudding: {
       incoming: (table: number) => `Pudding coming from table ${table}!`,
       phew: "PHEW!",
       hit: (lives: number) => `Hit by pudding! ${countOf(lives, ["napkin", "napkins"], "en")} left.`,
     },
     throwing: {
-      nobody: "Nobody's up right now.",
+      nobody: "Nobody's about to throw right now.",
       releaseDuck: "Let go of DUCK to throw!",
       empty: "Out of snacks! Duck to get more.",
       overLady: "The snack flew over and hit the lunch lady!",

@@ -74,18 +74,20 @@ export const LUNCH_LADY = { times: [7000, 17000, 27500, 60000, 70000], speed: 0.
 
 export const COOK = { times: [23000, 37500, 65000], warnMs: 1800, take: 3, grabMs: 1300, enterX: -170, standX: 140, exitX: -200, enterSpeed: 0.32, exitSpeed: 0.38, y: 846, scale: 0.88 };
 
-export const EVENTS = { trayFrom: 19000, trayChance: 0.3, brawlAt: 43000, brawlMs: 6500, brawlers: 4, strayChance: 0.22, strayWindup: 750 };
+export const EVENTS = { trayFrom: 19000, trayChance: 0.3, brawlAt: 43000, brawlMs: 6500, brawlers: 4, strayChance: 0.22, strayWindup: 750, napkinAfter: 2100 };
 
 export const SCORE = {
   bigHurt: 50,
   comboStep: 20,
+  comboCap: 8,
   lifeBonus: 300,
   cleanBonus: 500,
+  cleanHits: 20,
   lunchLadyPenalty: 200,
   interruptBonus: 200,
   brawlMultiplier: 2,
   twoStars: 7500,
-  threeStars: 11500,
+  threeStars: 12500,
 };
 
 export const WINDUP_RED = 0.66;
