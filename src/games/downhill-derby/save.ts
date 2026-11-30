@@ -9,12 +9,12 @@ export type TrackRecord = { time: number; show: number; splits: number[] };
 
 export type TrackWins = Partial<Record<CartId, number>>;
 
-export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "loop" | "pipe";
+export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "jetFlip";
 
 export const FEATS: Readonly<Record<CourseId, readonly FeatId[]>> = {
   arlindo: ["gnome", "clean"],
   feira: ["awnings", "pigeons"],
-  antena: ["loop", "pipe"],
+  antena: ["jetFlip", "clean"],
 };
 
 export type GoalBook = { feats: Partial<Record<CourseId, FeatId[]>>; champions: Partial<Record<CourseId, CartId[]>> };
