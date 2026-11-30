@@ -17,6 +17,24 @@ export function loadKeyArrows(scene: Phaser.Scene) {
   if (glyphs.length) loadIcons(scene, glyphs.map((glyph) => ({ key: KEYS[glyph], icon: ARROWS[glyph], size: TEXTURE, color: "#ffffff", strokeWidth: 2.8 })));
 }
 
+function painted(scene: Phaser.Scene, glyph: Glyph, color: number) {
+  const base = KEYS[glyph];
+  if (color === 0xffffff || !scene.textures.exists(base)) return base;
+  const hex = color.toString(16).padStart(6, "0");
+  const key = `${base}-${hex}`;
+  if (scene.textures.exists(key)) return key;
+  const source = scene.textures.get(base).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+  const texture = scene.textures.createCanvas(key, source.width, source.height);
+  if (!texture) return base;
+  const context = texture.getContext();
+  context.drawImage(source, 0, 0);
+  context.globalCompositeOperation = "source-in";
+  context.fillStyle = `#${hex}`;
+  context.fillRect(0, 0, source.width, source.height);
+  texture.refresh();
+  return key;
+}
+
 export function keyArrows(text: Phaser.GameObjects.Text) {
   const scene = text.scene;
   const images: Phaser.GameObjects.Image[] = [];
@@ -65,10 +83,9 @@ export function keyArrows(text: Phaser.GameObjects.Text) {
         const ly = (text.padding.top ?? 0) + stroke / 2 + row * lineHeight + metrics.ascent - cap / 2;
         if (container && image.parentContainer !== container) container.addAt(image, container.getIndex(text) + 1);
         image
-          .setTexture(KEYS[glyphs[n]])
+          .setTexture(painted(scene, glyphs[n], tint))
           .setDisplaySize(size, size)
           .setPosition(left + lx * text.scaleX, top + ly * text.scaleY)
-          .setTint(tint)
           .setAlpha(text.alpha)
           .setVisible(text.visible)
           .setScrollFactor(text.scrollFactorX, text.scrollFactorY)
