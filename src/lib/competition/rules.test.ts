@@ -98,8 +98,8 @@ function lunch(overrides: Partial<Record<string, number>> = {}): RunClaim {
     ...overrides,
   } as Record<string, number>;
   const won = s.lives > 0;
-  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 ? 500 : 0) - s.lunchLadyHits * 200);
-  return { won, score, stars: won ? (score >= 11500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
+  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 && s.hits >= 20 ? 500 : 0) - s.lunchLadyHits * 200);
+  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
 }
 
 function recess(level: string, overrides: Partial<Record<string, number>> = {}, won = true): RunClaim {
@@ -278,6 +278,8 @@ describe("Guerra de Lanche", () => {
     expect(compare(clean.rank, messy.rank)).toBeLessThan(0);
     const streak = ok(judgeRun("food-fight", null, lunch({ bestStreak: 10 })));
     expect(compare(streak.rank, v.rank)).toBeLessThan(0);
+    const ducked = { hits: 0, hitPoints: 0, interrupts: 0, interruptPoints: 0, comboPoints: 0, bestStreak: 0, throws: 0, lives: 3, hitsTaken: 0 };
+    expect(ok(judgeRun("food-fight", null, lunch(ducked))).score).toBe(900);
   });
 
   it("subtracts the lunch lady and never goes below zero", () => {
@@ -295,8 +297,8 @@ describe("Guerra de Lanche", () => {
   });
 
   it("refuses a best streak that its combo points could not pay for", () => {
-    expect(judgeRun("food-fight", null, lunch({ bestStreak: 12 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    expect(ok(judgeRun("food-fight", null, lunch({ bestStreak: 11 }))).evidence).toMatchObject({ bestStreak: 11 });
+    expect(judgeRun("food-fight", null, lunch({ bestStreak: 13 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    expect(ok(judgeRun("food-fight", null, lunch({ bestStreak: 12 }))).evidence).toMatchObject({ bestStreak: 12 });
   });
 
   it("hands the mission evidence from the checked stats", () => {
@@ -304,11 +306,12 @@ describe("Guerra de Lanche", () => {
   });
 
   it("accepts a real bot round and rejects what its limits cannot produce", () => {
-    const real = { hits: 51, hitPoints: 7400, interrupts: 6, interruptPoints: 1200, comboPoints: 14_160, lives: 3, hitsTaken: 0, lunchLadyHits: 1, bestStreak: 37, throws: 60, timeMs: 75_017 };
-    expect(ok(judgeRun("food-fight", null, lunch(real))).score).toBe(23_960);
-    expect(judgeRun("food-fight", null, lunch({ ...real, lives: 2 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    const real = { hits: 49, hitPoints: 7150, interrupts: 4, interruptPoints: 800, comboPoints: 1860, lives: 1, hitsTaken: 3, napkins: 1, lunchLadyHits: 2, bestStreak: 7, throws: 67, timeMs: 75_015 };
+    expect(ok(judgeRun("food-fight", null, lunch(real))).score).toBe(9710);
+    expect(judgeRun("food-fight", null, lunch({ ...real, napkins: 0 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    expect(judgeRun("food-fight", null, lunch({ ...real, napkins: 2 }))).toMatchObject({ ok: false, reason: "bad_stats" });
     expect(judgeRun("food-fight", null, lunch({ ...real, throws: 400 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    expect(judgeRun("food-fight", null, lunch({ ...real, comboPoints: 15_160 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    expect(judgeRun("food-fight", null, lunch({ ...real, comboPoints: 3000 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...real, hits: 200, hitPoints: 20_000, throws: 300 }))).toMatchObject({ ok: false, reason: "inconsistent" });
   });
 
@@ -316,7 +319,8 @@ describe("Guerra de Lanche", () => {
     const lost = { hits: 11, hitPoints: 1100, interrupts: 7, interruptPoints: 1400, comboPoints: 0, lives: 0, hitsTaken: 3, lunchLadyHits: 1, bestStreak: 1, throws: 29, timeMs: 23_349 };
     expect(ok(judgeRun("food-fight", null, lunch(lost))).score).toBe(2300);
     expect(judgeRun("food-fight", null, lunch({ ...lost, hitPoints: 1700 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    const early = { hits: 6, hitPoints: 600, interrupts: 2, interruptPoints: 400, comboPoints: 60, lives: 0, hitsTaken: 3, lunchLadyHits: 0, bestStreak: 3, throws: 12, timeMs: 6_000 };
+    expect(judgeRun("food-fight", null, lunch({ ...lost, napkins: 1, hitsTaken: 4 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    const early = { hits: 6, hitPoints: 600, interrupts: 2, interruptPoints: 400, comboPoints: 60, lives: 0, hitsTaken: 3, lunchLadyHits: 0, bestStreak: 3, throws: 12, timeMs: 4_500 };
     ok(judgeRun("food-fight", null, lunch(early)));
     expect(judgeRun("food-fight", null, lunch({ ...early, hitPoints: 650 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...early, lunchLadyHits: 1, throws: 13 }))).toMatchObject({ ok: false, reason: "inconsistent" });

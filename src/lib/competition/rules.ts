@@ -13,7 +13,7 @@ import { compiledSong, SONG_ORDER } from "@/games/talent-show/song/songs";
 import { STEP_MS as STREET_STEP_MS } from "@/games/dead-end-street/config";
 import { ammoTotal, PHASE_IDS, phaseById } from "@/games/dead-end-street/phases";
 import { replayStreet } from "@/games/dead-end-street/sim";
-import { AMMO_MAX, COUNTDOWN_MS, EVENTS, LIVES as LUNCH_LIVES, LUNCH_LADY, PHASES, RELOAD_MS, RIVALS, ROUND_MS, SCORE as LUNCH_SCORE, THROW_GAP_MS, type RivalKind } from "@/games/food-fight/config";
+import { AMMO_MAX, COUNTDOWN_MS, EVENTS, LIVES as LUNCH_LIVES, LUNCH_LADY, MENU_SHIFT, PHASES, RELOAD_MS, RIVALS, ROUND_MS, SCORE as LUNCH_SCORE, THROW_GAP_MS, type RivalKind } from "@/games/food-fight/config";
 import { resortResult } from "@/games/off-air-vacation/config";
 import { EXTRAS_CAP, HEARTS, RUN, SCORE as RECESS_SCORE, TILE } from "@/games/operation-recess/config";
 import { LEVELS as RECESS_LEVELS } from "@/games/operation-recess/levels";
@@ -247,15 +247,24 @@ function lunchLimits(timeMs: number) {
     top: Math.max(...[...kinds].map((k) => RIVALS[k].points)),
     hurts: kinds.has("big"),
     throws: AMMO_MAX + Math.floor((timeMs + COUNTDOWN_MS) / RELOAD_MS) + 1,
-    lady: timeMs >= LUNCH_LADY.times[0],
+    lady: timeMs >= LUNCH_LADY.times[0] - MENU_SHIFT.max,
   };
+}
+
+function runComboPoints(streak: number) {
+  const cap = LUNCH_SCORE.comboCap;
+  const steps = streak <= cap ? (streak * (streak - 1)) / 2 : (cap * (cap - 1)) / 2 + (streak - cap) * (cap - 1);
+  return LUNCH_SCORE.comboStep * Math.max(0, steps);
 }
 
 function maxComboPoints(hits: number, bestStreak: number) {
   if (bestStreak < 2) return 0;
-  const full = Math.floor(hits / bestStreak);
-  const rest = hits % bestStreak;
-  return (LUNCH_SCORE.comboStep * (full * bestStreak * (bestStreak - 1) + rest * (rest - 1))) / 2;
+  return Math.floor(hits / bestStreak) * runComboPoints(bestStreak) + runComboPoints(hits % bestStreak);
+}
+
+function napkinsFound(stats: GameStats) {
+  const value = stats.napkins ?? 0;
+  return Number.isInteger(value) && value >= 0 && value <= 1 ? value : null;
 }
 
 const foodFight: GameRule = {
@@ -263,7 +272,7 @@ const foodFight: GameRule = {
   replay: null,
   version: 3,
   levels: null,
-  stats: ["hits", "hitPoints", "interrupts", "interruptPoints", "comboPoints", "lives", "hitsTaken", "lunchLadyHits", "bestStreak", "throws", "timeMs"],
+  stats: ["hits", "hitPoints", "interrupts", "interruptPoints", "comboPoints", "lives", "hitsTaken", "napkins", "lunchLadyHits", "bestStreak", "throws", "timeMs"],
   judge(_level, claim) {
     const r = read(claim.stats, {
       hits: [0, 400],
@@ -272,7 +281,7 @@ const foodFight: GameRule = {
       interruptPoints: [0, 400 * LUNCH_SCORE.interruptBonus],
       comboPoints: [0, LUNCH_SCORE.comboStep * 400 * 400],
       lives: [0, LUNCH_LIVES],
-      hitsTaken: [0, LUNCH_LIVES],
+      hitsTaken: [0, LUNCH_LIVES + 1],
       lunchLadyHits: [0, 400],
       bestStreak: [0, 400],
       throws: [0, 4000],
@@ -280,14 +289,17 @@ const foodFight: GameRule = {
     });
     if (!r.ok) return reject("bad_stats", r.detail);
     const s = r.values;
+    const napkins = napkinsFound(claim.stats);
+    if (napkins === null) return reject("bad_stats", "napkins fora do intervalo");
     const won = s.lives > 0;
     const limit = lunchLimits(s.timeMs);
     if (won && s.timeMs < ROUND_MS - 500) return reject("inconsistent", "o sinal tocou cedo demais");
-    if (s.hitsTaken !== LUNCH_LIVES - s.lives) return reject("inconsistent", "guardanapos não conferem");
+    if (s.hitsTaken !== LUNCH_LIVES + napkins - s.lives) return reject("inconsistent", "guardanapos não conferem");
+    if (napkins > 0 && s.timeMs < EVENTS.brawlAt + EVENTS.brawlMs) return reject("inconsistent", "a bagunça ainda não tinha acabado");
     if (s.throws < s.hits + s.lunchLadyHits) return reject("inconsistent", "acertos sem lanches");
     if (s.throws > limit.throws) return reject("inconsistent", "lanches demais para o tempo da rodada");
     if (s.hits > limit.hits) return reject("inconsistent", "colegas demais para o tempo da rodada");
-    if (!limit.lady && s.lunchLadyHits > 0) return reject("inconsistent", "a merendeira ainda não tinha passado");
+    if (!limit.lady && s.lunchLadyHits > 0) return reject("inconsistent", "a tia da cantina ainda não tinha passado");
     if (s.interrupts > s.hits || s.bestStreak > s.hits) return reject("inconsistent", "acertos não conferem");
     if (s.interruptPoints !== s.interrupts * LUNCH_SCORE.interruptBonus) return reject("inconsistent", "bônus na hora H não confere");
     const softHits = limit.hurts ? s.throws - s.hits - s.lunchLadyHits : 0;
@@ -298,14 +310,14 @@ const foodFight: GameRule = {
     if (s.comboPoints % LUNCH_SCORE.comboStep !== 0 || s.comboPoints > maxComboPoints(s.hits, s.bestStreak)) {
       return reject("inconsistent", "sequências impossíveis");
     }
-    if (s.comboPoints < (LUNCH_SCORE.comboStep * s.bestStreak * Math.max(0, s.bestStreak - 1)) / 2) return reject("inconsistent", "sequência maior que os pontos de sequência");
+    if (s.comboPoints < runComboPoints(s.bestStreak)) return reject("inconsistent", "sequência maior que os pontos de sequência");
     const score = Math.max(
       0,
       s.hitPoints +
         s.interruptPoints +
         s.comboPoints +
         (won ? s.lives * LUNCH_SCORE.lifeBonus : 0) +
-        (won && s.hitsTaken === 0 ? LUNCH_SCORE.cleanBonus : 0) -
+        (won && s.hitsTaken === 0 && s.hits >= LUNCH_SCORE.cleanHits ? LUNCH_SCORE.cleanBonus : 0) -
         s.lunchLadyHits * LUNCH_SCORE.lunchLadyPenalty,
     );
     const stars = won ? (score >= LUNCH_SCORE.threeStars ? 3 : score >= LUNCH_SCORE.twoStars ? 2 : 1) : 0;
