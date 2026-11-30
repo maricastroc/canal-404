@@ -70,6 +70,13 @@ function derby(run: KnownRun, rivals = [0, 0, 0], tape = run.tape, claim: Partia
   return { won: t.won, score: t.score, stars: t.stars, stats: { timeMs: t.timeMs, place: t.place, crashes, show, hits, perfect, bestSeq }, replay: { kind: "downhill-run", version: 1, cart: run.cart, tape, rivals }, ...claim };
 }
 
+function racedAt(course: KnownRun["course"], cart: KnownRun["cart"], pace: number) {
+  const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS }[course];
+  const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals, slot, cart)!.fitas;
+  const picks = pickFitas(course, cart, { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") }, { lina: pace - 1.2, bruno: pace + 0.8, mila: pace - 0.3 });
+  return [picks.lina, picks.bruno, picks.mila];
+}
+
 function lab(level: string, parts: { type: string; x: number; y: number; rot: number }[], steps: number, runs = 2): RunClaim {
   const def = LAB_LEVELS.find((l) => l.id === level)!;
   const inventory = Object.values(def.inventory).reduce((a, b) => a + (b ?? 0), 0);
@@ -466,7 +473,7 @@ describe("Ladeira Abaixo", () => {
     expect(v.rank).toEqual([-34870, -0, 9150]);
     expect(metricValues("downhill-derby", v.rank)).toEqual([34870, 0, 9150]);
     expect(boardId("downhill-derby", "arlindo")).toBe("downhill-derby/arlindo/v1");
-    expect(ok(judgeRun("downhill-derby", "antena", derby(sewer)))).toMatchObject({ won: true, score: 11625, stars: 3, flags: [] });
+    expect(ok(judgeRun("downhill-derby", "antena", derby(sewer, racedAt("antena", "mila", 45))))).toMatchObject({ won: true, score: 22375, stars: 3, flags: [] });
   });
 
   it("places the run against the rival tapes it raced", () => {

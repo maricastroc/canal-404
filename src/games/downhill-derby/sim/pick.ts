@@ -16,7 +16,7 @@ export const RIVAL_FLOOR: Readonly<Record<CourseId, Readonly<Record<CartId, numb
 export const LINA_TOP: Readonly<Record<CourseId, Readonly<Record<CartId, number>>>> = {
   arlindo: { deco: 33.918, bruno: 33.997, lina: 32.324, mila: 31.523 },
   feira: { deco: 35.486, bruno: 36.305, lina: 35.475, mila: 34.813 },
-  antena: { deco: 40.145, bruno: 40.923, lina: 40.414, mila: 40.145 },
+  antena: { deco: 40.133, bruno: 40.698, lina: 40.199, mila: 39.781 },
 };
 
 export function formPace(recent: readonly number[]) {
