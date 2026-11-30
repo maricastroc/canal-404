@@ -99,6 +99,7 @@ export class PhoneHud implements RaceHud {
   private shownMood = "";
   private splitLife = 0;
   private splitColor = "#3d3554";
+  private splitShort: string | null = null;
   private shownTotal = -1;
   private shownSeq = "";
   private seqAlpha = 0;
@@ -376,6 +377,11 @@ export class PhoneHud implements RaceHud {
     name.setScale(this.s(8.5));
     const nameRoom = room - dw - 4 * u;
     if (name.width * name.scaleX > nameRoom) name.setScale(Math.max(0, nameRoom) / Math.max(1, name.width));
+    if (name.scaleX < this.s(SPLIT_MIN) && this.splitShort) {
+      name.setText(this.splitShort).setScale(this.s(8.5));
+      this.splitShort = null;
+      if (name.width * name.scaleX > nameRoom) name.setScale(Math.max(0, nameRoom) / Math.max(1, name.width));
+    }
     const fits = name.scaleX >= this.s(SPLIT_MIN);
     name.setVisible(fits);
     const nw = fits ? name.width * name.scaleX : 0;
@@ -589,8 +595,9 @@ export class PhoneHud implements RaceHud {
     this.showSeq.setAlpha(this.seqAlpha * (1 - trick));
   }
 
-  split(name: string, value: string, color: string) {
+  split(name: string, value: string, color: string, short?: string) {
     this.splitName.setText(name.toUpperCase());
+    this.splitShort = short ? short.toUpperCase() : null;
     this.splitDelta.setText(value);
     this.splitColor = ON_CREAM[color] ?? "#3d3554";
     this.splitLife = 3;

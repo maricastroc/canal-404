@@ -1,5 +1,7 @@
 import * as Phaser from "phaser";
 import { INK } from "./cart";
+import { fillOval, fillRound, fillStrip } from "./tris";
+import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
 import { STREET, STREET_SPOTS, type Builder, type Zone } from "./terrain";
@@ -14,12 +16,14 @@ const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) 
 
 export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
 
-const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156 };
+const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156, tiao: 186, cida: 182, pai: 190, panela: 150, banana: 190, abacaxi: 184, pastel: 188, melancia: 150, bandeira: 160, balde: 156, corneta: 160, cacula: 138 };
 
-export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senhora-pao-idle", "senhora-pao-cheer", "menino-pao-idle", "menino-pao-cheer", "bg-bairro", "bg-quintais"];
+const CALCADA_PEOPLE = ["seu-tiao", "dona-cida", "pai-cafe", "menino-panela"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]);
+
+export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senhora-pao-idle", "senhora-pao-cheer", "menino-pao-idle", "menino-pao-cheer", "bg-bairro", "bg-quintais", "lencol", ...CALCADA_PEOPLE];
 export const ARLINDO_FILES: [string, string][] = ARLINDO_NAMES.map((n) => [`r-${n}`, n]);
 
-export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino", Extra> = {
+export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino" | "tiao" | "cida" | "pai" | "panela" | "banana" | "abacaxi" | "pastel" | "melancia" | "bandeira" | "balde" | "corneta" | "cacula", Extra> = {
   zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 280) / 249 },
   tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 316) / 224 },
   juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 246) / 183 },
@@ -29,9 +33,21 @@ export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide
   padeiro: { id: "padeiro", kind: "full", idle: "r-padeiro-idle", cheer: "r-padeiro-cheer", height: (FIGURE.padeiro * 316) / 230 },
   senhora: { id: "senhora", kind: "full", idle: "r-senhora-pao-idle", cheer: "r-senhora-pao-cheer", height: (FIGURE.senhora * 316) / 230 },
   menino: { id: "menino", kind: "full", idle: "r-menino-pao-idle", cheer: "r-menino-pao-cheer", height: (FIGURE.menino * 246) / 180 },
+  tiao: { id: "tiao", kind: "full", idle: "r-seu-tiao-idle", cheer: "r-seu-tiao-cheer", height: (FIGURE.tiao * 316) / 230 },
+  cida: { id: "cida", kind: "full", idle: "r-dona-cida-idle", cheer: "r-dona-cida-cheer", height: (FIGURE.cida * 316) / 230 },
+  pai: { id: "pai", kind: "full", idle: "r-pai-cafe-idle", cheer: "r-pai-cafe-cheer", height: (FIGURE.pai * 316) / 230 },
+  panela: { id: "panela", kind: "full", idle: "r-menino-panela-idle", cheer: "r-menino-panela-cheer", height: (FIGURE.panela * 246) / 180 },
+  banana: { id: "banana", kind: "full", idle: "f-feirante-banana-idle", cheer: "f-feirante-banana-cheer", height: (FIGURE.banana * 316) / 230 },
+  abacaxi: { id: "abacaxi", kind: "full", idle: "f-feirante-abacaxi-idle", cheer: "f-feirante-abacaxi-cheer", height: (FIGURE.abacaxi * 316) / 230 },
+  pastel: { id: "pastel", kind: "full", idle: "f-moco-pastel-idle", cheer: "f-moco-pastel-cheer", height: (FIGURE.pastel * 316) / 230 },
+  melancia: { id: "melancia", kind: "full", idle: "f-menina-melancia-idle", cheer: "f-menina-melancia-cheer", height: (FIGURE.melancia * 246) / 180 },
+  bandeira: { id: "bandeira", kind: "full", idle: "a-menino-bandeira-idle", cheer: "a-menino-bandeira-cheer", height: (FIGURE.bandeira * 336) / 180 },
+  balde: { id: "balde", kind: "full", idle: "a-menina-balde-idle", cheer: "a-menina-balde-cheer", height: (FIGURE.balde * 246) / 180 },
+  corneta: { id: "corneta", kind: "full", idle: "a-menino-corneta-idle", cheer: "a-menino-corneta-cheer", height: (FIGURE.corneta * 246) / 180 },
+  cacula: { id: "cacula", kind: "full", idle: "a-cacula-idle", cheer: "a-cacula-cheer", height: (FIGURE.cacula * 246) / 180 },
 };
 
-export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
+export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number; depth?: number; lift?: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
 
 const FACADE_SCALE = 0.72;
 const SEQUENCE = ["facade-sobrado-rosa", "muro-rosa", "facade-terrea-amarelo", "facade-mercadinho-pessego", "facade-puxadinho-ceu", "muro-agua", "facade-sobrado-agua", "facade-terrea-lilas"];
@@ -133,7 +149,20 @@ export function sampleStreet(b: Builder, zone: Zone, startX: number): SampleSpot
   };
 }
 
-export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
+export type SignSpec = { key: string; scale: number; w: number; h: number; text: { x: number; y: number; w: number; h: number; rot: number; color: string; wrap: number }; depth: number };
+
+const SHEET: SignSpec = { key: "r-lencol", scale: 0.8, w: 400, h: 400, text: { x: 200, y: 118, w: 240, h: 92, rot: -0.03, color: "#ef4f43", wrap: 250 }, depth: -6.4 };
+
+export function finishSign(b: Builder, spec: SignSpec, x0: number, text: string) {
+  const { y } = placed(b, spec.key, x0, spec.scale, spec.depth, "left", 6);
+  const t = spec.text;
+  const label = b.add(b.chunkFor(x0 + (spec.w * spec.scale) / 2), b.scene.add.text(x0 + t.x * spec.scale, y - (spec.h - t.y) * spec.scale, text, { fontFamily: b.fonts.display, fontSize: "40px", color: t.color, align: "center", wordWrap: { width: t.wrap } }));
+  label.setOrigin(0.5).setDepth(spec.depth + 0.1).setRotation(t.rot);
+  label.setScale(Math.min(1, t.w / Math.max(1, label.width), t.h / Math.max(1, label.height)));
+  b.taken.push([x0 - 20, x0 + spec.w * spec.scale + 20]);
+}
+
+export function dressNeighborhood(b: Builder, course: Course, copy: RaceCopy): SampleSpots {
   const set = course.set as ArlindoSet;
   const road = course.surfaces[0];
   const blocked: [number, number][] = [
@@ -148,6 +177,8 @@ export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
   const bakery = course.finish + 760;
   placed(b, "r-padaria", bakery, 0.72, -20, "center", 6);
   b.taken.push([bakery - 160, bakery + 160]);
+  const stand = course.finish - 1030;
+  finishSign(b, SHEET, stand, copy.finishSigns.arlindo);
   poleLine(b, road.x0 + 1500, road.x1 - 300);
   const trees = [course.start + 3300, course.start + 11800, set.fence + 1500, course.finish - 2600];
   for (const tx of trees) if (!blocked.some(([a, c]) => tx + 140 > a && tx - 140 < c)) placed(b, "s-ipe", tx, 0.72, -7.4, "center", 6);
@@ -163,6 +194,10 @@ export function dressNeighborhood(b: Builder, course: Course): SampleSpots {
       { who: "menino", x: bakery - 300 },
       { who: "senhora", x: bakery - 170 },
       { who: "padeiro", x: bakery + 80 },
+      { who: "tiao", x: stand + 95 },
+      { who: "cida", x: stand + 225 },
+      { who: "pai", x: stand + 372 },
+      { who: "panela", x: stand + 470 },
     ],
     kite: kiteSpots(b, kiteKid),
   };
@@ -177,14 +212,14 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
     const xs: number[] = [];
     for (let x = c0; x <= c1; x += 90) xs.push(x);
     if (xs[xs.length - 1] !== c1) xs.push(c1);
-    const band = (a: number, z: number) => [...xs.map((x) => new Phaser.Math.Vector2(x, top(x) + a)), ...xs.slice().reverse().map((x) => new Phaser.Math.Vector2(x, top(x) + z))];
+    const band = (a: number, z: number) => fillStrip(g, xs.map((x) => ({ x, y: top(x) + a })), xs.map((x) => ({ x, y: top(x) + z })));
     g.fillStyle(0xecd9b2, 1);
-    g.fillPoints(band(54, 92), true);
+    band(54, 92);
     g.fillStyle(0xdcc394, 1);
-    g.fillPoints(band(92, 1900), true);
+    band(92, 1900);
     g.fillStyle(0xc9ad7a, 1);
-    g.fillPoints(band(92, 104), true);
-    const quad = (xa: number, xb: number, off: number) => [new Phaser.Math.Vector2(xa, top(xa) + off), new Phaser.Math.Vector2(xb, top(xb) + off), new Phaser.Math.Vector2(xb, top(xb) + off + 36), new Phaser.Math.Vector2(xa, top(xa) + off + 36)];
+    band(92, 104);
+    const quad = (xa: number, xb: number, off: number) => fillStrip(g, [{ x: xa, y: top(xa) + off }, { x: xb, y: top(xb) + off }], [{ x: xa, y: top(xa) + off + 36 }, { x: xb, y: top(xb) + off + 36 }]);
     for (let row = 0; row < 18; row += 1) {
       const off = 104 + row * 36;
       const shift = row % 2 === 0 ? 0 : 40;
@@ -193,11 +228,11 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
         const pick = h % 7;
         if (pick > 2) continue;
         g.fillStyle([0xe6d2a9, 0xd1b784, 0xe0c99a][pick], 1);
-        g.fillPoints(quad(Math.max(c0, x), Math.min(c1, x + 80), off), true);
+        quad(Math.max(c0, x), Math.min(c1, x + 80), off);
       }
     }
     g.fillStyle(INK, 0.13);
-    g.fillPoints(band(104, 132), true);
+    band(104, 132);
     g.lineStyle(3, 0xb89d6c, 1);
     for (let row = 1; row < 19; row += 1) {
       const off = 104 + row * 36;
@@ -229,24 +264,24 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
     for (let x = Math.ceil(c0 / 520) * 520 + 260; x < c1 - 40; x += 520) {
       const y = top(x);
       g.fillStyle(INK, 1);
-      g.fillCircle(x, y + 220, 13);
+      fillOval(g, x, y + 220, 26, 26, 14);
       g.fillStyle(0x3a3157, 1);
-      g.fillCircle(x, y + 220, 9);
+      fillOval(g, x, y + 220, 18, 18, 12);
       g.fillStyle(0x7f9a6a, 0.35);
       g.fillRect(x - 6, y + 230, 12, 70);
     }
     for (let x = Math.ceil(c0 / 900) * 900 + 450; x < c1 - 80; x += 900) {
       const y = top(x) + 92;
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 46, y - 2, 92, 24, 6);
+      fillRound(g, x - 46, y - 2, 92, 24, 6);
       g.fillStyle(0x4c9a43, 1);
       for (let k = 0; k < 7; k += 1) {
         const lx = x - 40 + k * 13;
         const ll = 30 + ((k * 37) % 44);
         g.fillStyle(INK, 1);
-        g.fillEllipse(lx, y + ll / 2, 14, ll + 6);
+        fillOval(g, lx, y + ll / 2, 14, ll + 6, 14);
         g.fillStyle(k % 2 ? 0x4c9a43 : 0x2f6e35, 1);
-        g.fillEllipse(lx, y + ll / 2, 9, ll);
+        fillOval(g, lx, y + ll / 2, 9, ll, 14);
       }
     }
     for (let x = Math.ceil(c0 / 640) * 640 + 180; x < c1 - 60; x += 640) {
@@ -261,17 +296,17 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
         const lx = x + Math.sin(k * 1.3) * 12 + (k % 2 ? 10 : -10);
         const ly = y + (len * k) / 8 - 6;
         g.fillStyle(INK, 1);
-        g.fillEllipse(lx, ly, 20, 14);
+        fillOval(g, lx, ly, 20, 14, 12);
         g.fillStyle(k % 3 === 0 ? 0x93cf4c : 0x4c9a43, 1);
-        g.fillEllipse(lx, ly, 15, 9);
+        fillOval(g, lx, ly, 15, 9, 12);
       }
     }
     for (let x = Math.ceil(c0 / 1100) * 1100 + 700; x < c1 - 60; x += 1100) {
       const y = top(x) + 56;
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 30, y - 2, 60, 18, 4);
+      fillRound(g, x - 30, y - 2, 60, 18, 4);
       g.fillStyle(0x64708a, 1);
-      g.fillRoundedRect(x - 26, y + 1, 52, 12, 3);
+      fillRound(g, x - 26, y + 1, 52, 12, 3);
       g.lineStyle(3, INK, 0.8);
       g.beginPath();
       for (let k = -18; k <= 18; k += 9) {

@@ -5,6 +5,7 @@ import type { RaceCopy } from "../copy";
 import { H, W } from "../layout";
 import { INK } from "./cart";
 import { keyArrows } from "../../kit/keyArrows";
+import { fillOval, fillRound } from "./tris";
 
 export { H, W };
 const SPX = 1774;
@@ -51,7 +52,7 @@ export interface RaceHud {
   flashSpeed(delta: number): void;
   update(dt: number, data: HudData): void;
   showMeter(dt: number, m: ShowMeter): void;
-  split(name: string, value: string, color: string): void;
+  split(name: string, value: string, color: string, short?: string): void;
   showTrickText(text: string, color?: string): void;
   showBank(points: number, label: string): void;
   showDrop(text: string): void;
@@ -203,6 +204,11 @@ export class Hud implements RaceHud {
     this.tipText.setOrigin(0.5, 0.5).setAlpha(0);
     this.countText = this.add(scene.add.text(W / 2, 420, "", { fontFamily: fonts.display, fontSize: "170px", color: "#ffcf3f", stroke: "#1d1830", strokeThickness: 20 }));
     this.countText.setOrigin(0.5);
+    const showPanel = this.add(scene.add.graphics());
+    showPanel.fillStyle(INK, 0.86);
+    fillRound(showPanel, SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
+    showPanel.lineStyle(3, 0xfbf5e6, 0.18);
+    showPanel.strokeRoundedRect(SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
     this.showG = this.add(scene.add.graphics());
     this.add(scene.add.text(SHOW_X - SHOW_W / 2 + 22, SHOW_Y + 8, copy.show.label.toUpperCase(), display(17, "#ffcf3f")));
     this.showTotal = this.add(scene.add.text(SHOW_X - SHOW_W / 2 + 22, SHOW_Y + 24, "0", display(30)));
@@ -234,7 +240,7 @@ export class Hud implements RaceHud {
     const g = this.panel;
     g.clear();
     g.fillStyle(INK, 0.9);
-    g.fillRoundedRect(20, 16, 376, PANEL_H, 18);
+    fillRound(g, 20, 16, 376, PANEL_H, 18);
     g.lineStyle(4, 0xfbf5e6, 0.2);
     g.strokeRoundedRect(20, 16, 376, PANEL_H, 18);
     g.lineStyle(3, 0xfbf5e6, 0.16);
@@ -243,11 +249,11 @@ export class Hud implements RaceHud {
     g.lineTo(380, 102);
     g.strokePath();
     g.fillStyle(INK, 0.9);
-    g.fillRoundedRect(SPX - 120, 16, 240, 150, 18);
+    fillRound(g, SPX - 120, 16, 240, 150, 18);
     g.lineStyle(4, 0xfbf5e6, 0.2);
     g.strokeRoundedRect(SPX - 120, 16, 240, 150, 18);
     g.fillStyle(INK, 0.62);
-    g.fillRoundedRect(BAR_X - 30, 22, BAR_W + 80, 48, 24);
+    fillRound(g, BAR_X - 30, 22, BAR_W + 80, 48, 24);
   }
 
   setTouch(touch: boolean) {
@@ -354,10 +360,10 @@ export class Hud implements RaceHud {
       const y = 124 + i * 30;
       if (row.flash > 0) {
         g.fillStyle(row.you ? 0xffcf3f : row.color, 0.35 * row.flash);
-        g.fillRoundedRect(32, y - 15, 356, 30, 10);
+        fillRound(g, 32, y - 15, 356, 30, 10);
       }
       g.fillStyle(row.color, 1);
-      g.fillCircle(56, y, 14);
+      fillOval(g, 56, y, 28, 28);
       const mood = row.flash > 0 ? (row.you ? "smug" : "wow") : i === 0 ? "happy" : "normal";
       this.rowHeads[i].setTexture(`${row.who}-head-${mood}`);
       name.setText(`${ordinal(i + 1, this.locale)} ${row.name}`);
@@ -385,7 +391,7 @@ export class Hud implements RaceHud {
     const frac = Math.min(1, data.speed / 2600);
     if (this.speedFlash > 0) {
       g.fillStyle(this.speedFlashColor, 0.35 * this.speedFlash);
-      g.fillRoundedRect(SPX - 120, 16, 240, 150, 18);
+      fillRound(g, SPX - 120, 16, 240, 150, 18);
     }
     g.lineStyle(11, 0x3a3358, 1);
     g.beginPath();
@@ -423,9 +429,9 @@ export class Hud implements RaceHud {
       const mx = bx + bw * u;
       const r = m.ghost ? 8 : m.you ? 15 : 13;
       g.fillStyle(INK, m.ghost ? 0.4 : 1);
-      g.fillCircle(mx, by, r + 4);
+      fillOval(g, mx, by, (r + 4) * 2, (r + 4) * 2, 22);
       g.fillStyle(m.color, m.ghost ? 0.55 : 1);
-      g.fillCircle(mx, by, r);
+      fillOval(g, mx, by, r * 2, r * 2, 22);
       if (m.you) {
         g.fillStyle(m.color, 1);
         g.fillTriangle(mx - 7, by + 18, mx + 7, by + 18, mx, by + 27);
@@ -448,9 +454,9 @@ export class Hud implements RaceHud {
       const x = e.side === "right" ? W - 40 - w / 2 : 40 + w / 2;
       t.setPosition(x + (e.side === "right" ? -8 : 8), e.y);
       g.fillStyle(INK, 0.85);
-      g.fillRoundedRect(x - w / 2 - 3, e.y - 22, w + 6, 44, 20);
+      fillRound(g, x - w / 2 - 3, e.y - 22, w + 6, 44, 20);
       g.fillStyle(e.color, 1);
-      g.fillRoundedRect(x - w / 2, e.y - 19, w, 38, 17);
+      fillRound(g, x - w / 2, e.y - 19, w, 38, 17);
       icon.setTexture(e.side === "right" ? "dd-ico-edge-right" : "dd-ico-edge-left").setPosition(e.side === "right" ? x + w / 2 - 17 : x - w / 2 + 17, e.y);
     }
     const target = data.showHint ? 1 : 0;
@@ -466,7 +472,7 @@ export class Hud implements RaceHud {
     if (boxAlpha > 0.01) {
       const w = box.width + 50;
       this.hintBg.fillStyle(0xfbf5e6, 0.86 * boxAlpha);
-      this.hintBg.fillRoundedRect(W / 2 - w / 2, 1004, w, 54, 27);
+      fillRound(this.hintBg, W / 2 - w / 2, 1004, w, 54, 27);
       this.hintBg.lineStyle(4, INK, boxAlpha);
       this.hintBg.strokeRoundedRect(W / 2 - w / 2, 1004, w, 54, 27);
     }
@@ -498,17 +504,13 @@ export class Hud implements RaceHud {
     this.showSeq.x = SHOW_X + SHOW_W / 2 - 20 + (this.seqDrop > 0 ? Math.sin(this.seqDrop * 60) * 6 : 0);
     const g = this.showG;
     g.clear();
-    g.fillStyle(INK, 0.86);
-    g.fillRoundedRect(SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
-    g.lineStyle(3, 0xfbf5e6, 0.18);
-    g.strokeRoundedRect(SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
     if (this.seqAlpha > 0.02 && m.active) {
       const w = 150;
       const x0 = SHOW_X + SHOW_W / 2 - 20 - w;
       g.fillStyle(0x3a3358, this.seqAlpha);
-      g.fillRoundedRect(x0, SHOW_Y + SHOW_H - 12, w, 6, 3);
+      fillRound(g, x0, SHOW_Y + SHOW_H - 12, w, 6, 3);
       g.fillStyle(m.timer > 0.3 ? 0x7fe0c4 : 0xffcf3f, this.seqAlpha);
-      g.fillRoundedRect(x0, SHOW_Y + SHOW_H - 12, Math.max(6, w * Math.min(1, m.timer)), 6, 3);
+      fillRound(g, x0, SHOW_Y + SHOW_H - 12, Math.max(6, w * Math.min(1, m.timer)), 6, 3);
     }
     this.trickLife = Math.max(0, this.trickLife - dt);
     this.showTrick.setAlpha(Math.min(1, this.trickLife * 3));
@@ -702,9 +704,9 @@ export class Hud implements RaceHud {
       const y = this.touchOn ? 290 : 836;
       const g = s.add.graphics();
       g.fillStyle(INK, 0.92);
-      g.fillRoundedRect(x, y, cw, 112, 20);
+      fillRound(g, x, y, cw, 112, 20);
       g.fillStyle(e.color, 1);
-      g.fillRoundedRect(x + 8, y + 8, 96, 96, 16);
+      fillRound(g, x + 8, y + 8, 96, 96, 16);
       c.add(g);
       c.add(s.add.image(x + 56, y + 64, `${e.who}-head-${i === 0 ? "strain" : e.who === "lina" ? "smug" : "normal"}`).setScale(0.4).setOrigin(0.5, 0.62));
       c.add(s.add.text(x + 118, y + 22, e.name.toUpperCase(), { fontFamily: this.fonts.display, fontSize: "28px", color: "#fbf5e6" }));

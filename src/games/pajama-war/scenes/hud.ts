@@ -331,7 +331,7 @@ export class PajamaHud {
     const h = this.tipH * this.tipScale;
     const f = this.frame;
     if (f.kind === "full") {
-      this.tip.setPosition(f.width / 2, (this.k === 1 ? 156 : 120 * this.k) + h / 2 - 30);
+      this.tip.setPosition(f.width / 2, 146 * this.k + h / 2);
       return;
     }
     this.tip.setPosition(f.width / 2, f.hud + h / 2 + 6 * f.unit);
@@ -581,6 +581,7 @@ export class PajamaHud {
     this.displayWidth = displayWidth;
     if (frame.kind === "full") this.layoutFull(displayWidth);
     else this.layoutCompact(frame);
+    this.labelStick();
     this.placeControls();
     if (this.tip.visible) {
       this.tip.setScale(this.tipScale);
@@ -723,10 +724,15 @@ export class PajamaHud {
     this.stickLabel.setPosition(Math.max(x, this.frame.safe.left + this.stickLabel.displayWidth / 2 + 6 * u), y - r - 12 * u);
   }
 
+  private labelStick() {
+    const basics = this.tutorialStep === "basics";
+    this.stickLabel.setText(basics ? (this.frame.kind === "tall" ? this.text.stickHelp : this.text.moveHelp) : this.text.move).setColor(basics ? "#ffc83d" : "#fbf5e6");
+  }
+
   setTutorial(step: "off" | "basics" | "aim") {
     if (step === this.tutorialStep) return;
     this.tutorialStep = step;
-    this.stickLabel.setText(step === "basics" ? (this.frame.kind === "tall" ? this.text.walkHelp : this.text.moveHelp) : this.text.move).setColor(step === "basics" ? "#ffc83d" : "#fbf5e6");
+    this.labelStick();
     this.throwLabel.setText(step === "aim" ? this.text.aimHelp : this.text.throwHelp);
     if (this.stickId === null) this.restStick();
     this.placeControls();
@@ -787,6 +793,7 @@ export class PajamaHud {
     }
     const f = this.frame;
     if (f.kind === "tall" && p.y < f.height - f.deck) {
+      if (p.y <= f.hud) return;
       this.walkId = p.id;
       this.setWalk(p, true);
       return;
@@ -921,6 +928,10 @@ export class PajamaHud {
     this.touch.aim = null;
     this.throwPress.setVisible(false);
     this.aimKnob.setVisible(false).setPosition(0, 0);
+  }
+
+  get busy() {
+    return this.banner.visible || this.tip.visible || this.call.visible;
   }
 
   get aiming() {

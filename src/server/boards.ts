@@ -16,6 +16,18 @@ export function bestView(game: GameSlug, row: BestRow): BestView {
   return { score: row.score, stars: row.stars, metrics: metricValues(game, rankOf(row)), achievedAt: row.achievedAt.toISOString() };
 }
 
+const VARIANT_KEY: Partial<Record<GameSlug, string>> = { "downhill-derby": "cart" };
+
+async function runVariants(db: Db | Tx, game: GameSlug, runIds: string[]) {
+  const variants = new Map<string, string>();
+  const key = VARIANT_KEY[game];
+  if (!key || runIds.length === 0) return variants;
+  const rows = await db.$queryRaw<{ id: string; variant: string | null }[]>`
+    SELECT id::text AS id, replay->>${key} AS variant FROM runs WHERE id = ANY(${runIds}::uuid[])`;
+  for (const row of rows) if (row.variant) variants.set(row.id, row.variant);
+  return variants;
+}
+
 const ORDER = [{ rank1: "desc" }, { rank2: "desc" }, { rank3: "desc" }, { achievedAt: "asc" }, { runId: "asc" }] as const;
 const LATEST_FIRST = [{ achievedAt: "desc" }, { runId: "asc" }] as const;
 
@@ -26,7 +38,7 @@ export async function standing(db: Db | Tx, game: GameSlug, board: string, playe
   });
   if (!mine) return null;
   const [r1, r2, r3] = rankOf(mine);
-  const [ahead, visible] = await Promise.all([
+  const [ahead, visible, variants] = await Promise.all([
     db.personalBest.count({
       where: {
         board,
@@ -44,9 +56,11 @@ export async function standing(db: Db | Tx, game: GameSlug, board: string, playe
       },
     }),
     db.personalBest.count({ where: { board, player: { status: "active" } } }),
+    runVariants(db, game, [mine.runId]),
   ]);
   const total = visible + (mine.player.status === "active" ? 0 : 1);
-  return { position: ahead + 1, total, best: bestView(game, mine), verified: mine.run.verification === "replayed" };
+  const variant = variants.get(mine.runId);
+  return { position: ahead + 1, total, best: bestView(game, mine), verified: mine.run.verification === "replayed", ...(variant ? { variant } : {}) };
 }
 
 export async function topOfBoard(db: Db | Tx, game: GameSlug, board: string, limit: number, playerId: string | null, offset = 0): Promise<{ entries: BoardEntry[]; total: number }> {
@@ -60,6 +74,7 @@ export async function topOfBoard(db: Db | Tx, game: GameSlug, board: string, lim
     }),
     db.personalBest.count({ where: { board, player: { status: "active" } } }),
   ]);
+  const variants = await runVariants(db, game, rows.map((row) => row.runId));
   const entries = rows.map((row, i) => ({
     ...bestView(game, row),
     position: offset + i + 1,
@@ -67,6 +82,7 @@ export async function topOfBoard(db: Db | Tx, game: GameSlug, board: string, lim
     tag: row.player.tag,
     you: row.playerId === playerId,
     verified: row.run.verification === "replayed",
+    ...(variants.has(row.runId) ? { variant: variants.get(row.runId) } : {}),
   }));
   return { entries, total };
 }

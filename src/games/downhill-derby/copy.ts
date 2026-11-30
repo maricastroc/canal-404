@@ -1,4 +1,5 @@
 import { localized } from "@/i18n/copy";
+import { CART_NAMES } from "./cartNames";
 import type { SignKey } from "./sim/track";
 import type { FeatId } from "./save";
 import type { CartId } from "./sim/carts";
@@ -58,6 +59,8 @@ export type RaceCopy = {
   loopDone: string;
   loopSign: string;
   fieldSign: string;
+  finishSigns: { arlindo: string; feira: string; antena: string };
+  finishCalls: Record<"arlindo" | "feira" | "antena", { win: string; lose: string }>;
   manhole: string;
   jet: string;
   dusty: string;
@@ -72,6 +75,7 @@ export type RaceCopy = {
   beep: string;
   courses: { arlindo: string; feira: string; antena: string };
   sections: Record<"arlindo" | "feira" | "antena", Record<string, string>>;
+  sectionsShort: Record<"arlindo" | "feira" | "antena", Record<string, string>>;
   split: string;
   cobbles: string;
   paddle: string;
@@ -116,6 +120,7 @@ export type RaceCopy = {
     ghostLater: string;
     keys: string;
     touch: string;
+    fresh: { tag: string; announce: (cart: string, rider: string, trait: string) => string };
   };
   touch: { crouch: string; jump: string; spin: string };
   rivalNames: Record<CartId, string>;
@@ -186,6 +191,12 @@ export const RACE_COPY = localized<RaceCopy>({
     loopDone: "LOOPING!",
     loopSign: "VELOCIDADE MÍNIMA: VOANDO BAIXO",
     fieldSign: "CAMPINHO DO MORRO",
+    finishSigns: { arlindo: "VAI, MOLECADA!", feira: "CHEGA MAIS, FREGUÊS!", antena: "TORCIDA DO MORRO" },
+    finishCalls: {
+      arlindo: { win: "O PÃO É POR CONTA DA CASA!", lose: "FICA PRA PRÓXIMA FORNADA!" },
+      feira: { win: "LEVOU A FEIRA INTEIRA!", lose: "FICOU PRA XEPA!" },
+      antena: { win: "GOLAÇO!", lose: "NA TRAVE!" },
+    },
     manhole: "Bueiro!",
     jet: "CANO ESTOURADO!",
     dusty: "Branco de cimento!",
@@ -208,6 +219,11 @@ export const RACE_COPY = localized<RaceCopy>({
       arlindo: { start: "Largada", descent: "Descida", crests: "Lombadas", obstacles: "Obstáculos", arlindo: "Casa do Seu Arlindo", truck: "Caminhão do lixo", clothes: "Varal", final: "Descida final" },
       feira: { start: "Largada", descent: "Descida", fruit: "Frutas rolando", market: "Feira", descent2: "Segunda descida", stairs: "Escadaria", plaza: "Praça" },
       antena: { start: "Largada", descent: "Descida", works: "Obra", loop: "Looping", manhole: "Bueiro", final: "Escadarias", plaza: "Campinho" },
+    },
+    sectionsShort: {
+      arlindo: { arlindo: "Seu Arlindo", truck: "Caminhão" },
+      feira: { fruit: "Frutas", descent2: "2ª descida" },
+      antena: {},
     },
     split: "Parcial",
     cobbles: "Paralelepípedo: agache para chacoalhar menos",
@@ -251,7 +267,7 @@ export const RACE_COPY = localized<RaceCopy>({
       pigeons: "POMBOS: PASSE POR CIMA",
       trolley: "CARRINHO ↑ VOLTE AOS TOLDOS",
       loop: "LOOPING: AGACHE NA DESCIDA",
-      bag: "SACO BALANÇANDO: AGACHE",
+      bag: "SACO BALANÇANDO: PULE",
       seesaw: "GANGORRA: PULE NA PONTA",
       works: "OBRA: CUIDADO",
       manhole: "ATALHO ↓ AGACHE NO BUEIRO",
@@ -272,7 +288,7 @@ export const RACE_COPY = localized<RaceCopy>({
       headline: { win: "Ninguém segurou você!", close: "Quase!", second: "Dá pra buscar!", third: "Terceiro, mas inteiro!", fourth: "Quarto. Próxima é sua!" },
       record: (time) => `Recorde: ${time}`,
       facts: { perfect: "Pousos perfeitos", crashes: "Capotadas", combo: "Melhor combo", hits: "Trombadas" },
-      goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", loop: "Fechar o looping", pipe: "Atalho do bueiro" },
+      goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", jetFlip: "Dar um mortal no cano estourado" },
       allCarts: "Vencer com os 4 carrinhos",
       master: { text: "Agora você é Mestre das Ladeiras!", hint: "A flâmula dourada vai com você em todas as corridas." },
       newRecord: "Novo recorde da pista!",
@@ -289,7 +305,7 @@ export const RACE_COPY = localized<RaceCopy>({
       traits: {
         deco: "Fácil de controlar e bom de equilíbrio. Se capotar, volta rapidinho à corrida!",
         bruno: "Mostra onde você vai pousar e aguenta aterrissagens tortas. Velocidade? Nem tanto.",
-        lina: "O ventilador empurra no plano e na subida. Pesado, gira devagar no ar.",
+        lina: "O ventilador empurra no plano e na subida, e trombar freia menos. Gira devagar no ar.",
         mila: "Leve, gira rápido e acelera nas poças. O pouso tem que ser certeiro.",
       },
       locked: { lina: "Termine à frente da Lina em Dia de Feira para desbloquear.", mila: "Termine à frente da Mila em Morro da Antena para desbloquear." },
@@ -299,6 +315,7 @@ export const RACE_COPY = localized<RaceCopy>({
       ghostLater: "Disponível após sua primeira corrida",
       keys: "← → Trocar de carrinho · Enter ou Espaço: correr · G: mostrar/ocultar fantasma",
       touch: "Toque num carrinho e depois em CORRER!",
+      fresh: { tag: "NOVO!", announce: (cart, rider, trait) => `Carrinho novo na garagem: ${cart}, da ${rider}. ${trait}` },
     },
     touch: { crouch: "AGACHAR", jump: "PULAR", spin: "GIRAR" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
@@ -368,6 +385,12 @@ export const RACE_COPY = localized<RaceCopy>({
     loopDone: "LOOP!",
     loopSign: "MINIMUM SPEED: FLYING LOW",
     fieldSign: "HILLTOP PITCH",
+    finishSigns: { arlindo: "GO, KIDS!", feira: "COME ON DOWN!", antena: "HILLTOP FANS" },
+    finishCalls: {
+      arlindo: { win: "BREAD'S ON THE HOUSE!", lose: "NEXT BATCH IS YOURS!" },
+      feira: { win: "YOU TOOK THE WHOLE MARKET!", lose: "JUST IN TIME FOR LAST CALL!" },
+      antena: { win: "WHAT A GOAL!", lose: "OFF THE POST!" },
+    },
     manhole: "Manhole!",
     jet: "BURST PIPE!",
     dusty: "Covered in cement!",
@@ -390,6 +413,11 @@ export const RACE_COPY = localized<RaceCopy>({
       arlindo: { start: "Start", descent: "Descent", crests: "Bumps", obstacles: "Obstacles", arlindo: "Mr. Arlindo's house", truck: "Garbage truck", clothes: "Clothesline", final: "Final descent" },
       feira: { start: "Start", descent: "Descent", fruit: "Rolling fruit", market: "Market", descent2: "Second descent", stairs: "Stairway", plaza: "Square" },
       antena: { start: "Start", descent: "Descent", works: "Roadworks", loop: "Loop", manhole: "Manhole", final: "Stairways", plaza: "Pitch" },
+    },
+    sectionsShort: {
+      arlindo: { arlindo: "Arlindo's", truck: "Truck" },
+      feira: { descent2: "Descent 2" },
+      antena: {},
     },
     split: "Split",
     cobbles: "Cobblestones: crouch to rattle less",
@@ -433,7 +461,7 @@ export const RACE_COPY = localized<RaceCopy>({
       pigeons: "PIGEONS: GO OVER THEM",
       trolley: "TROLLEY ↑ BACK TO THE AWNINGS",
       loop: "LOOP: CROUCH ON THE WAY DOWN",
-      bag: "SWINGING BAG: CROUCH",
+      bag: "SWINGING BAG: JUMP",
       seesaw: "SEESAW: JUMP AT THE TIP",
       works: "WORK ZONE: CAREFUL",
       manhole: "SHORTCUT ↓ CROUCH INTO THE MANHOLE",
@@ -455,7 +483,7 @@ export const RACE_COPY = localized<RaceCopy>({
       record: (time) => `Best: ${time}`,
       newRecord: "New track record!",
       facts: { perfect: "Perfect landings", crashes: "Crashes", combo: "Best combo", hits: "Bumps" },
-      goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", loop: "Make it round the loop", pipe: "Sewer shortcut" },
+      goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", jetFlip: "Flip out of the burst pipe" },
       allCarts: "Win with all 4 carts",
       master: { text: "You're a Hill Master now!", hint: "The golden pennant rides with you in every race." },
       again: "Race again",
@@ -471,7 +499,7 @@ export const RACE_COPY = localized<RaceCopy>({
       traits: {
         deco: "Easy to handle and well balanced. Wipe out and you're back in the race in no time!",
         bruno: "Shows where you'll land and takes crooked landings in stride. Speed? Not so much.",
-        lina: "The fan pushes on flats and uphill. Heavy, spins slowly in the air.",
+        lina: "The fan pushes on flats and uphill, and bumps slow it down less. Spins slowly in the air.",
         mila: "Light, spins fast and speeds up in puddles. Landings must be spot on.",
       },
       locked: { lina: "Finish ahead of Lina on Market Day to unlock.", mila: "Finish ahead of Mila on Antenna Hill to unlock." },
@@ -481,6 +509,7 @@ export const RACE_COPY = localized<RaceCopy>({
       ghostLater: "Available after your first race",
       keys: "← → Switch cart · Enter or Space: race · G: show/hide ghost",
       touch: "Tap a cart, then RACE!",
+      fresh: { tag: "NEW!", announce: (cart, rider, trait) => `New cart in the garage: ${cart}, ${rider}'s ride. ${trait}` },
     },
     touch: { crouch: "CROUCH", jump: "JUMP", spin: "SPIN" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },

@@ -3,7 +3,7 @@ import { localized } from "@/i18n/copy";
 import { countOf, formatNumber, ordinal } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { NEED, readChallenges, type Challenge, type ChallengeBook, type FeatId } from "./challenges";
-import { RIVAL_KINDS, type RivalKind } from "./config";
+import { RIVAL_KINDS, type MenuId, type RivalKind } from "./config";
 
 export const COPY = localized({
   "pt-BR": {
@@ -40,7 +40,7 @@ export const COPY = localized({
       taunt: "Ha!",
       tapSay: "Toque no garoto para jogar um lanche!",
       clickSay: "Clique no garoto para jogar um lanche!",
-      tapAnnounce: "Treino. Um garoto apareceu na mesa 2. Toque nele, ou aperte espaço, para jogar um lanche.",
+      tapAnnounce: "Treino. Um garoto apareceu na mesa 2. Toque nele, ou aperte 2, para jogar um lanche.",
       duckAnnounce: "Agora ele vai jogar um pudim. Segure a seta para baixo, ou o botão ABAIXAR, até o pudim passar.",
       duckSay: "Lá vem pudim! Segure ABAIXAR!",
       duckSayTouch: "Lá vem pudim! Segure ABAIXAR ou a toalha da mesa!",
@@ -52,9 +52,11 @@ export const COPY = localized({
       catchMissedClick: "Quase! Na partida, clique no pudim ou aperte a seta para cima quando o anel ficar verde.",
       catchEarly: "Boa! Mas também dá pra pegar o pudim no ar quando o anel fica verde.",
       hitSay: "Eca! Da próxima vez, segure ABAIXAR.",
+      hitRetry: "Eca! Mais uma: segure ABAIXAR até o pudim passar.",
       hitAnnounce: "Levou pudim! No treino não conta. Da próxima vez, segure a seta para baixo.",
       thrown: "Boa! Agora cuidado...",
       early: "Boa! Acertar antes dele jogar também vale.",
+      earlyRetry: "Boa! Acertar antes também vale. Agora treina o ABAIXAR!",
     },
     countdown: {
       title: "PREPARE-SE!",
@@ -69,6 +71,8 @@ export const COPY = localized({
       word: "TÓIM!",
       hitSay: "Bateu na bandeja! Espere baixar.",
       hitAnnounce: "Bateu na bandeja. Espere a bandeja baixar.",
+      rushSay: "Bandejas pra todo lado! Espera baixar ou manda maçã.",
+      rushAnnounce: "Agora muita gente levanta com bandeja. Espere a bandeja baixar ou jogue uma maçã.",
     },
     feint: "Hehe!",
     catch: {
@@ -81,6 +85,8 @@ export const COPY = localized({
       lessonClick: "Clique no pudim para pegar e devolver",
       lessonKeys: "Seta para cima pega o pudim e devolve",
       lessonAnnounce: "O anel do pudim ficou verde. Toque nele ou aperte a seta para cima para pegar e devolver.",
+      early: "CEDO!",
+      earlyAnnounce: "Cedo demais. Só dá para pegar o pudim quando o anel ficar verde.",
     },
     food: {
       peelSay: "Virou casca! Quem levantar ali escorrega.",
@@ -108,13 +114,17 @@ export const COPY = localized({
       endSay: "Xiii, a tia! Não acerte ela.",
       endAnnounce: "A tia da cantina apitou e está passando. Não acerte ela!",
     },
+    napkin: {
+      say: "Achei um guardanapo limpinho!",
+      announce: (lives: number) => `A Mila achou um guardanapo. Agora você tem ${lives} guardanapos.`,
+    },
     pudding: {
       incoming: (table: number) => `Pudim vindo da mesa ${table}!`,
       phew: "UFA!",
       hit: (lives: number) => `Levou pudim! ${lives === 1 ? "Resta 1 guardanapo." : `Restam ${lives} guardanapos.`}`,
     },
     throwing: {
-      nobody: "Ninguém de pé agora.",
+      keysHint: "Aperte 1 a 5 para jogar na mesa com esse número!",
       releaseDuck: "Solte ABAIXAR para jogar!",
       empty: "Acabou o lanche! Abaixe para pegar mais.",
       overLady: "O lanche passou por cima e acertou a tia!",
@@ -132,7 +142,7 @@ export const COPY = localized({
       announce: "A merendeira está vindo pegar os lanches da mesa! Jogue antes que ela chegue.",
       took: "CONFISCADO!",
       tookSay: (n: number) => (n === 1 ? "Ei! Ela levou um lanche!" : `Ei! Ela levou ${n} lanches!`),
-      tookAnnounce: (n: number) => `A merendeira confiscou ${n === 1 ? "1 lanche" : `${n} lanches`}. Abaixe depois que ela sair para pegar mais.`,
+      tookAnnounce: (n: number) => `A merendeira confiscou ${n === 1 ? "1 lanche" : `${n} lanches`}. Abaixe para pegar mais.`,
       nothing: "NADA?!",
       nothingSay: "Ha! Não sobrou nada pra ela!",
       nothingAnnounce: "A mesa estava vazia. A merendeira saiu sem nada.",
@@ -155,7 +165,8 @@ export const COPY = localized({
     },
     menu: {
       title: "CARDÁPIO",
-      special: "Pudim do dia!",
+      specials: { classic: "Pudim do dia!", banana: "Dia da banana!", apple: "Dia da maçã!", grapes: "Dia da uva!" } satisfies Record<MenuId, string>,
+      say: { classic: "", banana: "Hoje é dia de banana! Errou, vira casca.", apple: "Hoje tem maçã de sobra! Derruba grandão e bandeja.", grapes: "Hoje é dia de uva! Espirra nos vizinhos." } satisfies Record<MenuId, string>,
       prices: [
         ["Sanduíche", "2 figurinhas"],
         ["Suco", "5 tampinhas"],
@@ -236,7 +247,7 @@ export const COPY = localized({
       taunt: "Ha!",
       tapSay: "Tap the kid to throw a snack!",
       clickSay: "Click the kid to throw a snack!",
-      tapAnnounce: "Practice. A kid popped up at table 2. Tap him, or press Space, to throw a snack.",
+      tapAnnounce: "Practice. A kid popped up at table 2. Tap him, or press 2, to throw a snack.",
       duckAnnounce: "Now he's going to throw a pudding. Hold the down arrow, or the DUCK button, until the pudding goes by.",
       duckSay: "Pudding incoming! Hold DUCK!",
       duckSayTouch: "Pudding incoming! Hold DUCK or the tablecloth!",
@@ -248,9 +259,11 @@ export const COPY = localized({
       catchMissedClick: "Almost! In the round, click the pudding or press the up arrow when its ring turns green.",
       catchEarly: "Nice! But you can also catch the pudding when its ring turns green.",
       hitSay: "Ew! Next time, hold DUCK.",
+      hitRetry: "Ew! One more: hold DUCK until the pudding goes by.",
       hitAnnounce: "You got hit with pudding! It doesn't count in practice. Next time, hold the down arrow.",
       thrown: "Nice! Now watch out...",
       early: "Nice! Hitting him before he throws works too.",
+      earlyRetry: "Nice! Hitting first works too. Now practice DUCK!",
     },
     countdown: {
       title: "GET READY!",
@@ -265,6 +278,8 @@ export const COPY = localized({
       word: "CLANG!",
       hitSay: "It hit the tray! Wait for it to drop.",
       hitAnnounce: "It hit the tray. Wait for the tray to come down.",
+      rushSay: "Trays everywhere! Wait for them to drop or throw an apple.",
+      rushAnnounce: "Lots of kids pop up with trays now. Wait for the tray to come down or throw an apple.",
     },
     feint: "Hehe!",
     catch: {
@@ -277,6 +292,8 @@ export const COPY = localized({
       lessonClick: "Click the pudding to catch it and throw it back",
       lessonKeys: "The up arrow catches it and throws it back",
       lessonAnnounce: "The pudding's ring turned green. Tap it or press the up arrow to catch it and throw it back.",
+      early: "TOO EARLY!",
+      earlyAnnounce: "Too early. You can only catch the pudding once its ring turns green.",
     },
     food: {
       peelSay: "Banana peel! Whoever pops up there will slip.",
@@ -304,13 +321,17 @@ export const COPY = localized({
       endSay: "Uh-oh, lunch lady! Don't hit her.",
       endAnnounce: "The lunch lady blew her whistle and is walking by. Don't hit her!",
     },
+    napkin: {
+      say: "Found a clean napkin!",
+      announce: (lives: number) => `Mila found a napkin. You have ${countOf(lives, ["napkin", "napkins"], "en")} now.`,
+    },
     pudding: {
       incoming: (table: number) => `Pudding coming from table ${table}!`,
       phew: "PHEW!",
       hit: (lives: number) => `Hit by pudding! ${countOf(lives, ["napkin", "napkins"], "en")} left.`,
     },
     throwing: {
-      nobody: "Nobody's up right now.",
+      keysHint: "Press 1 to 5 to throw at that table!",
       releaseDuck: "Let go of DUCK to throw!",
       empty: "Out of snacks! Duck to get more.",
       overLady: "The snack flew over and hit the lunch lady!",
@@ -328,7 +349,7 @@ export const COPY = localized({
       announce: "The cook is coming to take the snacks off your table! Throw them before she gets here.",
       took: "CONFISCATED!",
       tookSay: (n: number) => (n === 1 ? "Hey! She took a snack!" : `Hey! She took ${n} snacks!`),
-      tookAnnounce: (n: number) => `The cook took ${countOf(n, ["snack", "snacks"], "en")}. Duck after she leaves to get more.`,
+      tookAnnounce: (n: number) => `The cook took ${countOf(n, ["snack", "snacks"], "en")}. Duck to get more.`,
       nothing: "NOTHING?!",
       nothingSay: "Ha! Nothing left for her!",
       nothingAnnounce: "The table was empty. The cook left with nothing.",
@@ -351,7 +372,8 @@ export const COPY = localized({
     },
     menu: {
       title: "MENU",
-      special: "Pudding of the day!",
+      specials: { classic: "Pudding of the day!", banana: "Banana day!", apple: "Apple day!", grapes: "Grape day!" } satisfies Record<MenuId, string>,
+      say: { classic: "", banana: "It's banana day! Miss and it's a peel.", apple: "Apples galore today! They drop big kids and trays.", grapes: "It's grape day! They splash the next tables." } satisfies Record<MenuId, string>,
       prices: [
         ["Sandwich", "2 stickers"],
         ["Juice", "5 bottle caps"],

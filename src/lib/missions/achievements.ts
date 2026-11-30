@@ -40,8 +40,8 @@ const ACHIEVEMENT_TEXT = localized<Record<MissionAchievementId, AchievementText>
     },
     "mission-full-grid": {
       title: "Grade Completa",
-      description: "Você cumpriu missões nos cinco jogos da grade do canal.",
-      hint: "Cumpra pelo menos uma missão em cada um dos cinco jogos da grade.",
+      description: "Você cumpriu missões nos seis jogos da grade do canal.",
+      hint: "Cumpra pelo menos uma missão em cada um dos seis jogos da grade.",
     },
     "mission-champion": {
       title: "Campeão do Dia",
@@ -72,8 +72,8 @@ const ACHIEVEMENT_TEXT = localized<Record<MissionAchievementId, AchievementText>
     },
     "mission-full-grid": {
       title: "Full Lineup",
-      description: "You completed missions in all five games on the channel's lineup.",
-      hint: "Complete at least one mission in each of the five games on the lineup.",
+      description: "You completed missions in all six games on the channel's lineup.",
+      hint: "Complete at least one mission in each of the six games on the lineup.",
     },
     "mission-champion": {
       title: "Champion of the Day",

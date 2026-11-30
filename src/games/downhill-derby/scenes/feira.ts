@@ -5,7 +5,8 @@ import { AWNING } from "../sim/feira";
 import { heightAt, type Obstacle } from "../sim/track";
 import { INK } from "./cart";
 import type { Extra } from "./cast";
-import { drawFrontWall, facadeRow, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
+import { fillOval, fillRound, fillStrip } from "./tris";
+import { drawFrontWall, facadeRow, finishSign, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots, type SignSpec } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, STREET, type Builder } from "./terrain";
 
 const NAMES = [
@@ -38,6 +39,8 @@ const NAMES = [
   "bazar-b",
   "igreja-matriz",
   "bg-centro",
+  "cartaz",
+  ...["feirante-banana", "feirante-abacaxi", "moco-pastel", "menina-melancia"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]),
 ];
 
 export const FEIRA_FILES: [string, string][] = NAMES.map((n) => [`f-${n}`, n]);
@@ -112,7 +115,33 @@ export function dressFeira(b: Builder, course: Course, copy: RaceCopy): SampleSp
   stairsWall(b, course, set.stairs.x0 - 200, set.stairs.x1 + 600);
   plaza(b, course, set.plaza, copy);
   for (const [a, c] of gaps) b.taken.push([a + 40, c - 40]);
-  return { neighbors: [], kite: null };
+  return { neighbors: finishCrowd(b, course, copy), kite: null };
+}
+
+const CARTAZ: SignSpec = { key: "f-cartaz", scale: 0.8, w: 300, h: 400, text: { x: 152, y: 100, w: 206, h: 96, rot: -0.07, color: "#1d1830", wrap: 230 }, depth: -7.5 };
+const CRATE_H = 60;
+
+function finishCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["neighbors"] {
+  const f = course.finish;
+  finishSign(b, CARTAZ, f - 1190, copy.finishSigns.feira);
+  const crate = (key: string, x: number) => placed(b, key, x, 0.8, -7.3, "center", 4);
+  crate("f-caixote-laranja", f - 1045);
+  crate("f-caixote", f - 945);
+  crate("f-caixote-laranja", f - 845);
+  crate("f-caixote", f - 745);
+  for (const dx of [-30, 22]) {
+    const mx = f - 945 + dx;
+    const img = b.add(b.chunkFor(mx), b.scene.add.image(mx, b.floorY(mx - 30, mx + 30) + 2 - CRATE_H, "f-melancia"));
+    const h = img.texture.getSourceImage().height || 108;
+    img.setOrigin(0.5, 1 - (6 * SAMPLE_RES) / h).setScale(46 / (h - 12 * SAMPLE_RES)).setDepth(-7.29);
+  }
+  b.taken.push([f - 1210, f - 500]);
+  return [
+    { who: "banana", x: f - 935, depth: -7.4 },
+    { who: "abacaxi", x: f - 835, depth: -7.4 },
+    { who: "melancia", x: f - 745, depth: -7.25, lift: CRATE_H },
+    { who: "pastel", x: f - 610 },
+  ];
 }
 
 function sidewalkStall(b: Builder, stop: StreetStop) {
@@ -209,16 +238,17 @@ export function stairsWall(b: Builder, course: Course, x0: number, x1: number, s
   for (let x = x0; x <= x1; x += 90) pts.push(v(x, top(x) - 120));
   const base: Phaser.Math.Vector2[] = [];
   for (let x = x1; x >= x0; x -= 90) base.push(v(x, top(x) + 8));
+  const under = base.slice().reverse();
   g.fillStyle(INK, 1);
-  g.fillPoints([...pts.map((p) => v(p.x, p.y - 6)), ...base], true);
+  fillStrip(g, pts.map((p) => v(p.x, p.y - 6)), under);
   g.fillStyle(morro ? 0xd9d1e3 : 0xe7d5b8, 1);
-  g.fillPoints([...pts, ...base], true);
+  fillStrip(g, pts, under);
   if (morro) {
     for (let x = x0 + 250; x < x1 - 160; x += 260) {
       const w = 120 + ((x * 7) % 50);
       const color = MORRO_PAINT[Math.floor(x / 260) % MORRO_PAINT.length];
       g.fillStyle(color, 1);
-      g.fillPoints([v(x - w / 2, top(x - w / 2) - 96), v(x + w / 2, top(x + w / 2) - 96), v(x + w / 2, top(x + w / 2) - 8), v(x - w / 2, top(x - w / 2) - 8)], true);
+      fillStrip(g, [v(x - w / 2, top(x - w / 2) - 96), v(x + w / 2, top(x + w / 2) - 96)], [v(x - w / 2, top(x - w / 2) - 8), v(x + w / 2, top(x + w / 2) - 8)]);
     }
   }
   g.lineStyle(3, morro ? 0xbcb1cc : 0xc9ad7a, 1);
@@ -228,34 +258,34 @@ export function stairsWall(b: Builder, course: Course, x0: number, x1: number, s
     g.strokePath();
   }
   g.fillStyle(morro ? 0xc9bfd8 : 0xd4bf98, 1);
-  g.fillPoints([...pts.map((p) => v(p.x, p.y - 4)), ...pts.slice().reverse().map((p) => v(p.x, p.y + 12))], true);
+  fillStrip(g, pts.map((p) => v(p.x, p.y - 4)), pts.map((p) => v(p.x, p.y + 12)));
   g.lineStyle(5, INK, 1);
   g.strokePoints(pts.map((p) => v(p.x, p.y - 4)), false);
   for (let x = x0 + 120; x < x1 - 60; x += 260) {
     const y = top(x) - 124;
     if (morro) {
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 26, y - 6, 52, 36, 6);
+      fillRound(g, x - 26, y - 6, 52, 36, 6);
       g.fillStyle(0xe6e9ef, 1);
-      g.fillRoundedRect(x - 21, y - 1, 42, 26, 3);
+      fillRound(g, x - 21, y - 1, 42, 26, 3);
       g.fillStyle(MORRO_PAINT[Math.floor(x / 260 + 2) % MORRO_PAINT.length], 1);
       g.fillRect(x - 21, y + 6, 42, 10);
     } else {
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 34, y - 6, 68, 34, 6);
+      fillRound(g, x - 34, y - 6, 68, 34, 6);
       g.fillStyle(0xff8a3d, 1);
-      g.fillRoundedRect(x - 29, y - 1, 58, 24, 4);
+      fillRound(g, x - 29, y - 1, 58, 24, 4);
     }
     for (let k = 0; k < 4; k += 1) {
       g.fillStyle(INK, 1);
-      g.fillCircle(x - 21 + k * 14, y - 12 - (k % 2) * 8, 13);
+      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 26, 26, 14);
       g.fillStyle(k % 2 ? 0x4c9a43 : 0x2f6e35, 1);
-      g.fillCircle(x - 21 + k * 14, y - 12 - (k % 2) * 8, 9);
+      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 18, 18, 12);
     }
     g.fillStyle(INK, 1);
-    g.fillCircle(x - 6, y - 26, 7);
+    fillOval(g, x - 6, y - 26, 14, 14, 10);
     g.fillStyle([0xf06ba8, 0xffc83d, 0xef4f43][Math.floor(x / 260) % 3], 1);
-    g.fillCircle(x - 6, y - 26, 4);
+    fillOval(g, x - 6, y - 26, 8, 8, 8);
   }
   b.taken.push([x0, x1]);
 }
@@ -285,7 +315,7 @@ export function plaza(b: Builder, course: Course, area: { x0: number; x1: number
   const church = course.finish + 950;
   placed(b, "f-igreja-matriz", church, 0.74, -20.5, "center", 6);
   b.taken.push([church - 200, church + 200]);
-  for (const bx of [x0 + 1200, fountain + 600, course.finish + 1750]) {
+  for (const bx of [x0 + 1200, course.finish + 1750]) {
     placed(b, "f-banco-praca", bx, 0.8, -7.6, "center", 6);
     b.taken.push([bx - 130, bx + 130]);
   }

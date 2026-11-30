@@ -2,10 +2,10 @@ import * as Phaser from "phaser";
 import type { RaceCopy } from "../copy";
 import type { AntenaSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
-import { PAD, placed, SAMPLE_RES, SIDE } from "./sample";
+import { finishSign, PAD, placed, SAMPLE_RES, SIDE, type SampleSpots, type SignSpec } from "./sample";
 import type { Builder } from "./terrain";
 
-export const CAMPINHO_NAMES = ["alambrado-a", "alambrado-b", "campinho", "refletor", "refletor-luz", "refletor-facho", "muro-campinho", "goleira-idle", "goleira-cheer", "craque-idle", "craque-cheer"];
+export const CAMPINHO_NAMES = ["alambrado-a", "alambrado-b", "campinho", "refletor", "refletor-luz", "refletor-facho", "muro-campinho", "goleira-idle", "goleira-cheer", "craque-idle", "craque-cheer", "arquibancada", "mureta", ...["menino-bandeira", "menina-balde", "menino-corneta", "cacula"].flatMap((p) => [`${p}-idle`, `${p}-cheer`])];
 
 export const BACKDROP = { city: "a-bg-cidade", cityLights: "a-bg-cidade-luzes", hill: "a-bg-encosta", hillLights: "a-bg-encosta-luzes" } as const;
 export const BACKDROP_NAMES = ["bg-cidade", "bg-cidade-luzes", "bg-encosta", "bg-encosta-luzes"];
@@ -59,6 +59,23 @@ export function dressCampinho(b: Builder, course: Course, copy: RaceCopy) {
   }
   b.taken.push([s.area.x0, s.area.x1]);
   return lights;
+}
+
+const TERRACE = { scale: 0.8, front: 80, back: 160, flagShift: 18 };
+const MURETA: SignSpec = { key: "a-mureta", scale: 0.8, w: 480, h: 124, text: { x: 240, y: 64, w: 280, h: 50, rot: 0, color: "#2f6e35", wrap: 900 }, depth: -16.4 };
+
+export function terraceCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["neighbors"] {
+  const x0 = course.finish - 1010;
+  placed(b, "a-arquibancada", x0, TERRACE.scale, -17, "left", 6);
+  finishSign(b, MURETA, x0, copy.finishSigns.antena);
+  const front = TERRACE.front * TERRACE.scale;
+  const back = TERRACE.back * TERRACE.scale;
+  return [
+    { who: "bandeira", x: x0 + 70 + TERRACE.flagShift, depth: -16.7, lift: back },
+    { who: "cacula", x: x0 + 322, depth: -16.7, lift: back },
+    { who: "balde", x: x0 + 168, depth: -16.5, lift: front },
+    { who: "corneta", x: x0 + 262, depth: -16.5, lift: front },
+  ];
 }
 
 export type Floodlight = { lit: Phaser.GameObjects.Image; beam: Phaser.GameObjects.Image; pool: Phaser.GameObjects.Graphics; delay: number };

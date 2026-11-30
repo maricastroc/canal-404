@@ -6,6 +6,7 @@ import { ARENAS } from "../arenas";
 import { freshFeats, settleChallenges, type MatchFeats } from "../challenges";
 import { BODY, ESCALATE, FORT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
+import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
 import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBodies, traceShot, type Box, type Point, type SteerOut } from "../nav";
@@ -28,7 +29,9 @@ type Aim = { angle: number; target: Fighter | null; x: number; y: number; free: 
 type AimMark = "blockInk" | "block" | "lock" | "reticleInk" | "reticle";
 
 const TOUCH_UI = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
-const SKIP_AFTER = 450;
+const SKIP_AFTER = 900;
+const SKIP_CALM = 450;
+const CHEER_ZOOM = 1.18;
 
 const fmt = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -88,6 +91,8 @@ export class ArenaScene extends Phaser.Scene {
   private sweatAt = new Map<Fighter, number>();
   private trail: Point = { x: 0, y: 0 };
   private endAt = 0;
+  private lastInputAt = -99999;
+  private breathTaught = false;
   private pending: GameResult | null = null;
   private resultTimer: Phaser.Time.TimerEvent | null = null;
   private lastTaunt = -9999;
@@ -107,6 +112,12 @@ export class ArenaScene extends Phaser.Scene {
   private walkMark: Phaser.GameObjects.Container | null = null;
   private walkRing: Phaser.GameObjects.Graphics | null = null;
   private walkShown = false;
+  private walkPicked = false;
+  private picked: Fighter | null = null;
+  private pickedAt = -99999;
+  private floorHint: Phaser.GameObjects.Text | null = null;
+  private music: PajamaMusic | null = null;
+  private winner: Fighter | null = null;
 
   constructor() {
     super("arena");
@@ -145,6 +156,8 @@ export class ArenaScene extends Phaser.Scene {
     this.drop = null;
     this.sweatAt = new Map();
     this.endAt = 0;
+    this.lastInputAt = -99999;
+    this.breathTaught = false;
     this.pending = null;
     this.resultTimer = null;
     this.lastTaunt = -9999;
@@ -159,6 +172,12 @@ export class ArenaScene extends Phaser.Scene {
     this.walkMark = null;
     this.walkRing = null;
     this.walkShown = false;
+    this.walkPicked = false;
+    this.picked = null;
+    this.pickedAt = -99999;
+    this.floorHint = null;
+    this.music = null;
+    this.winner = null;
   }
 
   get attract() {
@@ -194,6 +213,7 @@ export class ArenaScene extends Phaser.Scene {
         regen: (who) => this.onRegen(who),
       }, reduced);
       f.facing = x < W / 2 ? 1 : -1;
+      f.rest = this.attract ? 0 : arena.rest;
       if (isPlayer) {
         f.facing = 1;
         this.player = f;
@@ -230,10 +250,15 @@ export class ArenaScene extends Phaser.Scene {
     for (const f of this.fighters) f.sync(0);
     watchFrame(this, (frame) => this.applyFrame(frame));
     this.events.on(Phaser.Scenes.Events.RESUME, this.onResume, this);
+    this.events.on(Phaser.Scenes.Events.PAUSE, this.onPause, this);
+    if (!this.attract) this.music = new PajamaMusic();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.route, this);
       this.events.off(Phaser.Scenes.Events.RESUME, this.onResume, this);
+      this.events.off(Phaser.Scenes.Events.PAUSE, this.onPause, this);
+      this.music?.destroy();
+      this.music = null;
       this.uiCam = null;
     });
 
@@ -241,6 +266,7 @@ export class ArenaScene extends Phaser.Scene {
       this.registry.set("readySent", true);
       this.ctx.onReady();
     }
+    this.breathTaught = this.attract || loadStats().hints.includes("breath");
     if (!this.attract) this.countdown();
   }
 
@@ -297,6 +323,42 @@ export class ArenaScene extends Phaser.Scene {
     this.pulseWalkRing();
   }
 
+  private tryPick(sx: number, sy: number) {
+    if (this.frame.kind !== "tall" || this.mode !== "play") return false;
+    const z = this.frame.zoom;
+    const x = this.camAt.x + sx / z;
+    const y = this.camAt.y + sy / z;
+    let best: Fighter | null = null;
+    let bestD = Infinity;
+    for (const f of this.fighters) {
+      if (f.isPlayer || !f.alive || Math.abs(x - f.x) > 80 || y < f.top - 30 || y > f.y + 36) continue;
+      const d = Math.abs(x - f.x) + Math.abs(y - (f.y + f.top) / 2) * 0.5;
+      if (d < bestD) {
+        bestD = d;
+        best = f;
+      }
+    }
+    if (!best) return false;
+    this.picked = best;
+    this.pickedAt = this.time.now;
+    this.throwQueued = this.time.now;
+    return true;
+  }
+
+  private placeFloorHint() {
+    const hint = this.floorHint;
+    if (!hint) return;
+    const p = this.player;
+    const tut = this.tutorial;
+    if (!p || !p.alive || !tut || tut.moved || this.frame.kind !== "tall" || (this.mode !== "play" && this.mode !== "intro")) {
+      this.floorHint = null;
+      if (this.ctx.reducedMotion) hint.destroy();
+      else this.tweens.add({ targets: hint, alpha: 0, duration: 200, onComplete: () => hint.destroy() });
+      return;
+    }
+    hint.setPosition(p.x, Math.min(p.y + 62, H - 26));
+  }
+
   private stopWalk() {
     this.walk?.clear();
     this.walkDir.x = 0;
@@ -316,7 +378,8 @@ export class ArenaScene extends Phaser.Scene {
     const goal = this.hud?.touch.walk;
     if (goal && goal.seq !== this.walkSeq) {
       this.walkSeq = goal.seq;
-      if (!manual) this.walkTo(goal.x, goal.y, t, goal.fresh);
+      if (goal.fresh) this.walkPicked = this.tryPick(goal.x, goal.y);
+      if (!manual && !this.walkPicked) this.walkTo(goal.x, goal.y, t, goal.fresh);
     }
     if (manual || !walk.goal) {
       if (walk.goal || this.walkShown) this.stopWalk();
@@ -334,6 +397,11 @@ export class ArenaScene extends Phaser.Scene {
 
   private onResume() {
     this.hud?.release();
+    this.music?.release();
+  }
+
+  private onPause() {
+    this.music?.hold();
   }
 
   private applyFrame(frame: Frame) {
@@ -553,9 +621,10 @@ export class ArenaScene extends Phaser.Scene {
       if (hud.hasTouch && this.compact) {
         hud.setTutorial("basics");
         this.tutorial = { moved: false, threw: false, step: "basics" };
+        if (this.frame.kind === "tall") this.floorHint = cartoonText(this, p.x, Math.min(p.y + 62, H - 26), COPY[this.locale].hud.walkHelp, { size: 40, color: "#ffc83d", font: this.ctx.fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(1450);
       } else {
-        hud.hint({ body: hud.hasTouch ? this.text.controlsTouch : this.text.controlsKeys }, 4200);
-        this.mechanicDelay = 3400;
+        this.time.delayedCall(700, () => hud.hint({ body: hud.hasTouch ? this.text.controlsTouch : this.text.controlsKeys }, 4200));
+        this.mechanicDelay = 4000;
       }
     }
     this.sfx("beep", 0.8);
@@ -566,6 +635,7 @@ export class ArenaScene extends Phaser.Scene {
       this.engagedAt = this.t;
       hud.flash(this.text.go, "#ffc83d", 380, { at: "start" });
       this.sfx("go", 0.9);
+      this.music?.play("calm");
       this.showYou();
       this.introduceMechanic();
     });
@@ -591,6 +661,18 @@ export class ArenaScene extends Phaser.Scene {
       this.hud?.hint(hint);
       this.ctx.onEvent({ type: "announce", message: `${hint.title} ${hint.body}` });
     });
+  }
+
+  private teachBreath(t: number) {
+    const p = this.player;
+    if (this.breathTaught || !p || !p.alive || this.heatStage >= 2 || this.matchTime < 9000 || p.hp >= HP - 1 || this.hud?.busy) return;
+    if (Math.abs(this.matchTime - ESCALATE.heat - 300) < 4000) return;
+    if (t - p.lastHurtAt <= p.stats.regenDelay * p.regenScale || t - p.lastThrowAt >= p.rest) return;
+    this.breathTaught = true;
+    if (!markHint("breath")) return;
+    const hint = this.text.hints.breath;
+    this.hud?.hint(hint);
+    this.ctx.onEvent({ type: "announce", message: `${hint.title} ${hint.body}` });
   }
 
   private showYou() {
@@ -627,17 +709,22 @@ export class ArenaScene extends Phaser.Scene {
     kb.on("keydown", eachKeyOnce((event) => {
       const key = event.key.toLowerCase();
       if (this.mode === "over") {
-        if (!event.repeat && (key === " " || key === "enter")) this.skipCelebration();
+        if (!event.repeat && (key === " " || key === "enter")) this.press(true);
         return;
       }
       if (key === "escape" || key === "p") this.ctx.onEvent({ type: "pause-request" });
       if (key === " " && this.time.now - this.mouseAt > 1500) this.aimMode = "assist";
-      if (key === " " && !event.repeat) this.throwQueued = this.time.now;
+      if (key === " " && !event.repeat) {
+        this.throwQueued = this.time.now;
+        this.press(false);
+      }
     }));
-    if (this.attract) return;
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
-      if (this.mode === "over") this.skipCelebration();
+    kb.on("keyup", (event: KeyboardEvent) => {
+      if (event.key === " " || event.key === "Enter") this.press(false);
     });
+    if (this.attract) return;
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => this.press(true));
+    this.input.on(Phaser.Input.Events.POINTER_UP, () => this.press(false));
     this.input.setDefaultCursor("crosshair");
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
       if (p.wasTouch || (p.event as PointerEvent | undefined)?.pointerType === "touch") return;
@@ -822,6 +909,12 @@ export class ArenaScene extends Phaser.Scene {
   private computeAim(p: Fighter, lead = true): Aim {
     const touchAim = this.hud?.touch.aim;
     if (touchAim !== null && touchAim !== undefined) return this.manualAim(p, touchAim);
+    const picked = this.picked;
+    if (picked && !picked.alive) this.picked = null;
+    else if (picked && Math.hypot(picked.x - p.x, picked.y - p.y) < PILLOW.range * 1.05) {
+      const q = lead ? this.led(p, picked) : picked;
+      return { angle: this.angleTo(p, q.x, q.y), target: picked, x: picked.x, y: picked.y, free: false };
+    }
     if (this.aimMode === "mouse") {
       const gx = this.aim.x;
       const gy = this.aim.y + PILLOW.lift;
@@ -914,6 +1007,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const f of this.fighters) f.sync(t);
     this.drawGuide(t);
     if (this.youTag && this.player) this.youTag.setPosition(this.player.x, this.player.top - 46);
+    this.placeFloorHint();
     if (this.alerts.length) {
       for (const a of this.alerts) {
         if (t >= a.until || !a.f.alive || this.mode === "over") a.img.destroy();
@@ -928,6 +1022,7 @@ export class ArenaScene extends Phaser.Scene {
       this.hud.setCooldown(p.canThrow(t) ? 1 : Phaser.Math.Clamp(1 - (p.readyAt - t) / p.stats.cooldown, 0, 0.99), p.special);
     }
     if (this.walkShown && (this.mode !== "play" || !this.player?.alive)) this.stopWalk();
+    if (this.winner) this.liftWinner(this.winner);
     this.trackOffscreen(t);
     if (this.drop && this.spawner?.spot) this.drop.update(t, this.matchTime - this.spawner.spawnedAt);
     this.sweat(t);
@@ -1015,7 +1110,10 @@ export class ArenaScene extends Phaser.Scene {
       this.separate();
       for (const f of this.fighters) if (f.alive) this.resolve(f);
       this.updatePillows(t, dt);
-      if (this.mode === "play") this.updateSpecial();
+      if (this.mode === "play") {
+        this.updateSpecial();
+        this.teachBreath(t);
+      }
     }
     if (this.mode === "play" || this.mode === "intro" || (this.mode === "attract" && this.compact)) this.frameCamera(dt);
     this.room.update(t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.sfx(n, v, 120));
@@ -1114,7 +1212,8 @@ export class ArenaScene extends Phaser.Scene {
       g.strokeEllipse(o.x, o.y + 2, 136 * pulse, 46 * pulse);
       g.lineStyle(5, 0xffc83d, a);
       g.strokeEllipse(o.x, o.y + 2, 136 * pulse, 46 * pulse);
-      marks.lock.setPosition(o.x, o.top - 32).setAlpha(a).setVisible(true);
+      const pop = o === this.picked && !this.ctx.reducedMotion ? 1 + Math.max(0, 1 - (this.time.now - this.pickedAt) / 260) * 0.6 : 1;
+      marks.lock.setPosition(o.x, o.top - 32).setAlpha(a).setScale(pop).setVisible(true);
     } else if (this.aimMode === "mouse" || this.hud?.aiming) {
       const end = Math.min(1, (PILLOW.range * 0.98) / Math.max(1, Math.hypot(aim.x - ox, aim.y - oy)));
       const rx = ox + (aim.x - ox) * end;
@@ -1211,7 +1310,7 @@ export class ArenaScene extends Phaser.Scene {
     if (prop?.def.key === "sofa") this.room.hopCushions();
     this.feathers(x, y - p.z, 3, 40);
     const last = this.lastSound.get("boing-word") ?? -9999;
-    if ((p.owner.isPlayer || this.time.now - last > 900) && !this.attract) {
+    if ((p.owner.isPlayer || this.time.now - last > 900) && !this.attract && this.mode !== "over") {
       this.lastSound.set("boing-word", this.time.now);
       this.word("BOING!", x, y - p.z - 30, "#ffc83d", p.owner.isPlayer ? 34 : 28);
     }
@@ -1538,7 +1637,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.heatStage === 0 && this.matchTime >= ESCALATE.heat) {
       this.heatStage = 1;
       for (const f of this.fighters) f.regenScale = 1.7;
-      const line = this.text.adult[this.levelIndex] ?? this.text.adult[0];
+      const line = Phaser.Utils.Array.GetRandom(this.text.adult[this.levelIndex] ?? this.text.adult[0]) as string;
       this.hud?.voice(line, ARENAS[this.levelIndex].call, 1500);
       this.sfx("call", 0.9);
       this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
@@ -1552,6 +1651,7 @@ export class ArenaScene extends Phaser.Scene {
         if (this.mode !== "play") return;
         this.hud?.flash(this.text.heat, "#ff8a3d", 1500, { sub: this.text.heatSub, at: "event" });
         this.sfx("alarm", 0.8);
+        this.music?.play("heat");
         this.ctx.onEvent({ type: "announce", message: this.text.heatSay });
       });
     } else if (this.heatStage === 1 && this.matchTime >= ESCALATE.final) {
@@ -1559,6 +1659,7 @@ export class ArenaScene extends Phaser.Scene {
       for (const f of this.fighters) f.regenScale = 0;
       this.hud?.flash(this.text.final, "#ef4f43", 1600, { sub: this.text.finalSub, at: "event" });
       this.sfx("alarm", 1);
+      this.music?.play("final");
       this.ctx.onEvent({ type: "announce", message: this.text.finalSay });
     }
   }
@@ -1584,8 +1685,11 @@ export class ArenaScene extends Phaser.Scene {
       f.vy = 0;
       f.cancelThrow();
     }
+    this.music?.quiet();
+    this.time.delayedCall(won ? 900 : 1500, () => this.music?.finale(won));
     const placement = won ? 1 : others.length === 1 ? 2 : 3;
     const winner = won ? p : others.length === 1 ? others[0] : null;
+    this.winner = winner;
     this.endAt = this.time.now;
     this.hud?.hideHint();
     this.drop?.vanish();
@@ -1624,7 +1728,6 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.registry.get("forcedKid")) stats.lastKid = p.kid;
     if (won) {
       stats.wins[p.kid] += 1;
-      if (!stats.bestTime || this.matchTime < stats.bestTime) stats.bestTime = Math.round(this.matchTime);
     }
     const arena = ARENAS[this.levelIndex];
     this.feats.fortsLeft = this.room.forts.filter((f) => (f.box.fort?.hp ?? 0) > 0).length;
@@ -1673,12 +1776,23 @@ export class ArenaScene extends Phaser.Scene {
     this.resultTimer = this.time.delayedCall(won ? 2600 : 2400, () => this.sendResult());
   }
 
+  private liftWinner(w: Fighter) {
+    let floor = -Infinity;
+    for (const f of this.fighters) {
+      if (f.alive || f === w || Math.abs(f.x - w.x) > 120 || f.y <= w.y || f.y - w.y > 150) continue;
+      floor = Math.max(floor, f.y + 3);
+    }
+    w.depthFloor = floor;
+  }
+
   private celebrateCamera(winner: Fighter) {
     const cam = this.cameras.main;
     const f = this.frame;
     if (f.kind === "full") {
-      cam.pan(Phaser.Math.Clamp(winner.x, W / 2 - 300, W / 2 + 300), Phaser.Math.Clamp(winner.y - 150, H / 2 - 160, H / 2 + 160), 900, "Sine.easeInOut");
-      cam.zoomTo(1.18, 900, "Sine.easeInOut");
+      const hw = W / CHEER_ZOOM / 2;
+      const hh = H / CHEER_ZOOM / 2;
+      cam.pan(Phaser.Math.Clamp(winner.x, hw, W - hw), Phaser.Math.Clamp(winner.y - 150, hh, H - hh), 900, "Sine.easeInOut");
+      cam.zoomTo(CHEER_ZOOM, 900, "Sine.easeInOut");
       return;
     }
     const z = f.zoom * 1.12;
@@ -1700,6 +1814,13 @@ export class ArenaScene extends Phaser.Scene {
     this.resultTimer?.remove();
     this.resultTimer = null;
     this.ctx.onEvent({ type: "finished", result });
+  }
+
+  private press(skip: boolean) {
+    const now = this.time.now;
+    const calm = now - this.lastInputAt >= SKIP_CALM;
+    this.lastInputAt = now;
+    if (skip && calm && this.mode === "over") this.skipCelebration();
   }
 
   private skipCelebration() {

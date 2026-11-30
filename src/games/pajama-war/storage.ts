@@ -5,20 +5,19 @@ import { KIDS, type KidId } from "./config";
 
 const KEY = "canal404:pajama-war:v1";
 
-export const HINTS = ["ricochet", "special", "fort"] as const;
+export const HINTS = ["ricochet", "special", "fort", "breath"] as const;
 export type HintId = (typeof HINTS)[number];
 
-export type PajamaStats = ChallengeBook & { wins: Record<KidId, number>; matches: number; bestTime: number; lastKid: KidId | null; hints: HintId[] };
+export type PajamaStats = ChallengeBook & { wins: Record<KidId, number>; matches: number; lastKid: KidId | null; hints: HintId[] };
 
 function empty(): PajamaStats {
-  return { wins: { lia: 0, nico: 0, bia: 0 }, matches: 0, bestTime: 0, lastKid: null, hints: [], feats: {}, wonWith: {} };
+  return { wins: { lia: 0, nico: 0, bia: 0 }, matches: 0, lastKid: null, hints: [], feats: {}, wonWith: {} };
 }
 
 function normalizeStats(value: Json): PajamaStats {
   const stats = empty();
   if (isRecord(value.wins)) for (const kid of KIDS) stats.wins[kid] = Math.max(0, finite(value.wins[kid], 0));
   stats.matches = Math.max(0, finite(value.matches, 0));
-  stats.bestTime = Math.max(0, finite(value.bestTime, 0));
   stats.lastKid = KIDS.includes(value.lastKid as KidId) ? (value.lastKid as KidId) : null;
   if (Array.isArray(value.hints)) stats.hints = HINTS.filter((h) => (value.hints as unknown[]).includes(h));
   for (const arena of ARENAS) {
@@ -44,8 +43,8 @@ const copyLists = <T>(lists: Partial<Record<string, T[]>>) => Object.fromEntries
 export function loadStats(): PajamaStats {
   const loaded = readVersioned(KEY, STATS_SPEC);
   if (loaded.status !== "ok") return empty();
-  const { wins, matches, bestTime, lastKid, hints, feats, wonWith } = loaded.value;
-  return { wins: { ...wins }, matches, bestTime, lastKid, hints: [...hints], feats: copyLists(feats), wonWith: copyLists(wonWith) };
+  const { wins, matches, lastKid, hints, feats, wonWith } = loaded.value;
+  return { wins: { ...wins }, matches, lastKid, hints: [...hints], feats: copyLists(feats), wonWith: copyLists(wonWith) };
 }
 
 export function saveStats(stats: PajamaStats) {

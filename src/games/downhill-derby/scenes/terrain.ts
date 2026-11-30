@@ -3,6 +3,7 @@ import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course, Zone, ZoneKey } from "../sim/course";
 import { heightAt, type Obstacle, type Surface } from "../sim/track";
 import { INK } from "./cart";
+import { fillOval, fillStrip } from "./tris";
 import { drawAntena, dressAntena } from "./antena";
 import { drawFeira, dressFeira, feiraObstacle } from "./feira";
 import { dressNeighborhood, SAMPLE_RES, sampleStreet, type SampleSpots } from "./sample";
@@ -51,6 +52,74 @@ const CHUNK = 1800;
 
 function v(x: number, y: number) {
   return new Phaser.Math.Vector2(x, y);
+}
+
+const HOLE_FRONT = 14;
+const HOLE_BACK = LANES.mila - 22;
+const HOLE_SKEW = 56;
+const HOLE_HALF = 48;
+const HOLE_EDGE: readonly (readonly [number, number])[] = [
+  [-1, 0],
+  [-0.55, -0.05],
+  [-0.2, 0.06],
+  [0.25, -0.04],
+  [0.6, 0.05],
+  [1, 0],
+  [1.12, 0.3],
+  [0.92, 0.55],
+  [1.08, 0.8],
+  [1, 1],
+  [0.5, 1.05],
+  [0.1, 0.95],
+  [-0.35, 1.06],
+  [-0.7, 0.96],
+  [-1, 1],
+  [-0.9, 0.75],
+  [-1.1, 0.5],
+  [-0.88, 0.22],
+];
+
+function potholeView(scene: Phaser.Scene, road: Surface, cx: number) {
+  const g = scene.add.graphics();
+  const base = heightAt(road, cx);
+  const span = HOLE_FRONT - HOLE_BACK;
+  const at = (u: number, depth: number) => {
+    const x = cx + u + (HOLE_SKEW * (HOLE_FRONT - depth)) / span;
+    return v(x - cx, heightAt(road, x) + depth - base);
+  };
+  const shape = (grow: number, inset = 0) => HOLE_EDGE.map(([k, t]) => at(k * (HOLE_HALF + grow), HOLE_BACK - inset + t * (span + 2 * inset)));
+  g.fillStyle(0x8f89ab, 1);
+  g.fillPoints(shape(14, 8), true);
+  g.fillStyle(INK, 1);
+  g.fillPoints(shape(5, 3), true);
+  g.fillStyle(0x2b2150, 1);
+  g.fillPoints(shape(0), true);
+  g.fillStyle(0x45385f, 1);
+  g.fillPoints([at(-HOLE_HALF + 4, HOLE_BACK + 6), at(HOLE_HALF - 4, HOLE_BACK + 6), at(HOLE_HALF - 2, HOLE_BACK + 34), at(-HOLE_HALF + 2, HOLE_BACK + 34)], true);
+  g.lineStyle(3, INK, 0.45);
+  for (let u = -HOLE_HALF + 16; u < HOLE_HALF - 8; u += 22) {
+    const a = at(u, HOLE_BACK + 8);
+    const b = at(u + 4, HOLE_BACK + 32);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  g.lineStyle(4, 0x4fb6a8, 0.75);
+  for (const [u0, u1, d] of [[-30, -4, HOLE_FRONT - 26], [8, 30, HOLE_FRONT - 52], [-14, 6, HOLE_FRONT - 84]] as const) {
+    const a = at(u0, d);
+    const b = at(u1, d);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  g.lineStyle(3, INK, 0.7);
+  for (const [u0, d0, u1, d1] of [[-HOLE_HALF - 12, HOLE_BACK + 30, -HOLE_HALF - 34, HOLE_BACK + 14], [HOLE_HALF + 14, HOLE_FRONT - 40, HOLE_HALF + 38, HOLE_FRONT - 28], [-HOLE_HALF - 10, HOLE_FRONT - 20, -HOLE_HALF - 30, HOLE_FRONT + 2]] as const) {
+    const a = at(u0, d0);
+    const b = at(u1, d1);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  g.fillStyle(0x8f89ab, 1);
+  for (const [u, d] of [[-HOLE_HALF - 26, HOLE_BACK + 60], [HOLE_HALF + 24, HOLE_BACK + 24], [HOLE_HALF + 30, HOLE_FRONT - 8], [-HOLE_HALF - 22, HOLE_FRONT - 4]] as const) {
+    const q = at(u, d);
+    g.fillRect(q.x - 5, q.y - 3, 10, 6);
+  }
+  return g;
 }
 
 function rand(seed: number) {
@@ -145,7 +214,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
   const finishStand = track.finish - 600 - BLEACHER_W;
   for (let i = b.bleachers.length - 1; i >= 0; i -= 1) if (Math.abs(b.bleachers[i] - finishStand) < BLEACHER_W + 700) b.bleachers.splice(i, 1);
   for (let i = b.crowds.length - 1; i >= 0; i -= 1) if (Math.abs(b.crowds[i] - finishStand) < 900) b.crowds.splice(i, 1);
-  b.bleachers.push(finishStand);
+  if (!track.set) b.bleachers.push(finishStand);
   for (const bx of b.bleachers) b.taken.push([bx - 30, bx + BLEACHER_W + 30]);
   for (const cx of b.crowds) b.taken.push([cx - 70, cx + 300]);
   b.taken.push([track.start - 700, track.start + 900], [track.finish - 760, track.finish + 520]);
@@ -164,18 +233,18 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     const front: Phaser.Math.Vector2[] = [];
     for (let i = start; i <= end; i += 1) front.push(v(road.xs[i], vy[i]));
     const coarse = front.filter((_, k) => k % 3 === 0 || k === front.length - 1);
-    const band = (top: number, bot: number) => [...coarse.map((p) => v(p.x, p.y + top)), ...coarse.slice().reverse().map((p) => v(p.x, p.y + bot))];
+    const band = (top: number, bot: number) => fillStrip(g, coarse.map((p) => v(p.x, p.y + top)), coarse.map((p) => v(p.x, p.y + bot)));
     if (!walled) {
       g.fillStyle(EARTH, 1);
-      g.fillPoints([...coarse.map((p) => v(p.x, p.y + 40)), v(road.xs[end], bottom), v(road.xs[start], bottom)], true);
+      fillStrip(g, coarse.map((p) => v(p.x, p.y + 40)), coarse.map((p) => v(p.x, bottom)));
       g.fillStyle(0x684a30, 1);
-      g.fillPoints(band(210, 2600), true);
+      band(210, 2600);
       g.fillStyle(GRASS, 1);
-      g.fillPoints(band(60, 170), true);
+      band(60, 170);
       g.fillStyle(0x4c9a43, 1);
-      g.fillPoints(band(150, 186), true);
+      band(150, 186);
       g.fillStyle(0xcfc6e0, 1);
-      g.fillPoints(band(52, 66), true);
+      band(52, 66);
       g.lineStyle(4, INK, 0.8);
       g.strokePoints(coarse.map((p) => v(p.x, p.y + 66)), false);
     }
@@ -185,31 +254,31 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       const kind = (i * 7) % 4;
       if (kind === 0) {
         g.fillStyle(0x2f6e35, 1);
-        g.fillCircle(fx, fy, 26);
-        g.fillCircle(fx + 26, fy + 6, 20);
+        fillOval(g, fx, fy, 52, 52, 24);
+        fillOval(g, fx + 26, fy + 6, 40, 40, 22);
         g.fillStyle(0x4c9a43, 1);
-        g.fillCircle(fx - 4, fy - 4, 18);
+        fillOval(g, fx - 4, fy - 4, 36, 36, 20);
       } else if (kind === 1) {
         for (let k = 0; k < 3; k += 1) {
           g.fillStyle(INK, 1);
-          g.fillCircle(fx + k * 16, fy - (k % 2) * 8, 8);
+          fillOval(g, fx + k * 16, fy - (k % 2) * 8, 16, 16, 12);
           g.fillStyle([0xffc83d, 0xf06ba8, 0xfffaf0][k], 1);
-          g.fillCircle(fx + k * 16, fy - (k % 2) * 8, 5);
+          fillOval(g, fx + k * 16, fy - (k % 2) * 8, 10, 10, 10);
         }
       } else if (kind === 2) {
         g.fillStyle(0x8a6a4e, 1);
-        g.fillEllipse(fx, fy + 70, 30, 18);
-        g.fillEllipse(fx + 60, fy + 110, 22, 14);
+        fillOval(g, fx, fy + 70, 30, 18);
+        fillOval(g, fx + 60, fy + 110, 22, 14);
       }
     }
     g.fillStyle(SIDEWALK, 1);
-    g.fillPoints(band(-STREET - 26, -STREET), true);
+    band(-STREET - 26, -STREET);
     g.fillStyle(ASPHALT_FAR, 1);
-    g.fillPoints(band(-STREET, -STREET * 0.5), true);
+    band(-STREET, -STREET * 0.5);
     g.fillStyle(ASPHALT_TOP, 1);
-    g.fillPoints(band(-STREET * 0.5, 0), true);
+    band(-STREET * 0.5, 0);
     g.fillStyle(ASPHALT, 1);
-    g.fillPoints(band(0, 54), true);
+    band(0, 54);
     g.lineStyle(6, INK, 1);
     g.strokePoints(coarse.map((p) => v(p.x, p.y - STREET - 26)), false);
     g.lineStyle(4, INK, 0.6);
@@ -374,13 +443,14 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
   const obstacles: ObstacleView[] = [];
   track.obstacles.forEach((o, index) => {
     if (o.kind === "truck" || o.kind === "hose" || o.kind === "fence" || o.kind === "bag") return;
-    const lanes = o.kind === "line" || o.surface !== 0 ? [0] : [0, 1, 2, 3];
+    const pothole = o.kind === "pothole";
+    const lanes = o.kind === "line" || o.surface !== 0 || pothole ? [0] : [0, 1, 2, 3];
     for (const lane of lanes) {
       const c = chunkFor(o.x);
       const y = heightAt(track.surfaces[o.surface], o.x) + LANE_OFFSETS[lane];
       const view = add(c, scene.add.container(o.x, y));
-      view.setDepth(o.kind === "line" ? 9.5 : o.surface !== 0 ? 7.6 : LANE_DEPTHS[lane]);
-      view.add(feiraObstacle(scene, o) ?? drawObstacle(scene, o));
+      view.setDepth(o.kind === "line" ? 9.5 : pothole ? 0.7 : o.surface !== 0 ? 7.6 : LANE_DEPTHS[lane]);
+      view.add(pothole ? potholeView(scene, track.surfaces[o.surface], o.x) : (feiraObstacle(scene, o) ?? drawObstacle(scene, o)));
       if (lane > 0) view.setScale(0.96);
       if (lane === 0 && o.kind !== "line" && o.kind !== "pothole" && o.surface === 0 && !o.roll) {
         const pad = add(c, scene.add.graphics());
@@ -488,11 +558,11 @@ function drawDeck(b: Builder, deck: Surface, road: Surface) {
     g.setDepth(1);
     const front: Phaser.Math.Vector2[] = [];
     for (let i = start; i <= end; i += 1) front.push(v(deck.xs[i], deck.ys[i]));
-    const band = (t: number, bt: number) => [...front.map((p) => v(p.x, p.y + t)), ...front.slice().reverse().map((p) => v(p.x, p.y + bt))];
+    const band = (t: number, bt: number) => fillStrip(g, front.map((p) => v(p.x, p.y + t)), front.map((p) => v(p.x, p.y + bt)));
     g.fillStyle(0x8f87ae, 1);
-    g.fillPoints(band(-STREET, 0), true);
+    band(-STREET, 0);
     g.fillStyle(0xa79fc4, 1);
-    g.fillPoints(band(0, 44), true);
+    band(0, 44);
     g.lineStyle(6, INK, 1);
     g.strokePoints(front, false);
     g.strokePoints(front.map((p) => v(p.x, p.y + 44)), false);
@@ -778,7 +848,7 @@ function drawBleachers(b: Builder) {
 function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, track: Course) {
   const { scene, chunkFor, add, backY, floorY } = b;
   if (zone.key === "neighborhood") {
-    b.sampleSpots = dressNeighborhood(b, track);
+    b.sampleSpots = dressNeighborhood(b, track, copy);
     return;
   }
   if (zone.key === "feira") {
@@ -1032,13 +1102,6 @@ function drawObstacle(scene: Phaser.Scene, o: Obstacle): Phaser.GameObjects.Game
       g.fillStyle(i % 2 === 0 ? 0xe8433a : 0xffffff, 1);
       g.fillRect(-64 + i * 21.3, -106, 21.3, 54);
     }
-  } else if (o.kind === "pothole") {
-    g.fillStyle(INK, 1);
-    g.fillEllipse(0, 8, 104, 26);
-    g.fillStyle(0x2b2150, 1);
-    g.fillEllipse(0, 9, 92, 18);
-    g.fillStyle(0x5b5577, 1);
-    g.fillEllipse(-14, 14, 40, 6);
   } else {
     g.fillStyle(INK, 1);
     g.fillRect(-260, -260 - STREET, 12, 262 + STREET);

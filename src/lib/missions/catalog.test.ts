@@ -8,6 +8,13 @@ import { traceFor } from "@/games/operation-recess/testing";
 import { KIDS } from "@/games/pajama-war/config";
 import { simulateLab } from "@/games/bad-ideas-lab/sim";
 import { replayStreet, type Launch } from "@/games/dead-end-street/sim";
+import { replayDownhill } from "@/games/downhill-derby/sim/judge";
+import { MISSION_TAPES } from "@/games/downhill-derby/sim/mission-tapes";
+import { pickFitas } from "@/games/downhill-derby/sim/pick";
+import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
+import { RIVALS as ARLINDO_RIVALS } from "@/games/downhill-derby/sim/rivals-arlindo";
+import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
+import { RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
 import { hasLevel, judgeRun, type RunClaim } from "@/lib/competition/rules";
 import { CATALOG, MISSION_GAMES, type MissionDef } from "./catalog";
@@ -44,14 +51,14 @@ function labClaim(level: string, parts: PlacedPart[]): RunClaim {
 function lunch(overrides: Record<string, number> = {}): RunClaim {
   const s = { hits: 30, hitPoints: 4800, interrupts: 2, interruptPoints: 400, comboPoints: 900, lives: 1, hitsTaken: 2, lunchLadyHits: 1, bestStreak: 6, throws: 44, timeMs: 75_000, ...overrides };
   const won = s.lives > 0;
-  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 ? 500 : 0) - s.lunchLadyHits * 200);
-  return { won, score, stars: won ? (score >= 11500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
+  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 && s.hits >= 20 ? 500 : 0) - s.lunchLadyHits * 200);
+  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 9500 ? 2 : 1) : 0, stats: s };
 }
 
 const LUNCH_PROOFS: Record<string, RunClaim> = {
   "food-streak-eight": lunch({ bestStreak: 8, comboPoints: 1200 }),
   "food-spotless": lunch({ lives: 3, hitsTaken: 0 }),
-  "food-two-stars": lunch({ hits: 40, hitPoints: 6400, comboPoints: 1400, throws: 52 }),
+  "food-two-stars": lunch({ hits: 48, hitPoints: 7800, comboPoints: 1600, throws: 60 }),
   "food-lunch-lady": lunch({ lunchLadyHits: 0 }),
   "food-right-on-time": lunch({ interrupts: 12, interruptPoints: 2400 }),
 };
@@ -69,6 +76,26 @@ const STREET_PROOFS: Record<string, Launch[]> = {
   "street-path-three": STREET["blocked-path"],
   "street-giant-two": STREET["grand-mess"],
 };
+
+const RIVALS = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS };
+
+function derbyClaim(key: string): RunClaim {
+  const proof = MISSION_TAPES[key];
+  const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(RIVALS[proof.course], slot, proof.cart)!.fitas;
+  const picks = pickFitas(proof.course, proof.cart, { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") }, { lina: 50, bruno: 52, mila: 51 });
+  const rivals = [picks.lina, picks.bruno, picks.mila];
+  const replay = replayDownhill(proof.course, proof.cart, proof.tape, rivals);
+  if (!replay.ok) throw new Error(`${key}: ${replay.problem}`);
+  const t = replay.tally;
+  const s = t.stats;
+  return {
+    won: t.won,
+    score: t.score,
+    stars: t.stars,
+    stats: { place: t.place, crashes: s.crashes, show: s.show, hits: s.hits, perfect: s.perfect, bestSeq: s.bestSeq, timeMs: t.timeMs },
+    replay: { kind: "downhill-run", version: 1, cart: proof.cart, tape: proof.tape, rivals },
+  };
+}
 
 const LIVE = CATALOG.filter((m) => !m.retired);
 
@@ -111,6 +138,7 @@ function proofOf(mission: MissionDef) {
     return proof && { ...proof, replay: traceFor(mission.level!, proof.stats, proof.won) };
   }
   if (mission.game === "pajama-war") return PAJAMA_PROOFS[mission.key];
+  if (mission.game === "downhill-derby") return derbyClaim(mission.key);
   return LUNCH_PROOFS[mission.key];
 }
 

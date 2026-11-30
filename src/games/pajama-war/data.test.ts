@@ -5,7 +5,7 @@ const KEY = "canal404:pajama-war:v1";
 
 describe("Guerra do Pijama stats", () => {
   it("save and load wins per kid and arena challenges", () => {
-    const stats = { wins: { lia: 2, nico: 0, bia: 1 }, matches: 5, bestTime: 61000, lastKid: "bia" as const, hints: ["ricochet" as const], feats: { living: ["bank" as const] }, wonWith: { bedroom: ["lia" as const, "bia" as const] } };
+    const stats = { wins: { lia: 2, nico: 0, bia: 1 }, matches: 5, lastKid: "bia" as const, hints: ["ricochet" as const], feats: { living: ["bank" as const] }, wonWith: { bedroom: ["lia" as const, "bia" as const] } };
     saveStats(stats);
     expect(loadStats()).toEqual(stats);
   });
@@ -19,13 +19,13 @@ describe("Guerra do Pijama stats", () => {
 
   it("fill missing fields from older saves", () => {
     window.localStorage.setItem(KEY, JSON.stringify({ wins: { nico: 3 } }));
-    expect(loadStats()).toEqual({ wins: { lia: 0, nico: 3, bia: 0 }, matches: 0, bestTime: 0, lastKid: null, hints: [], feats: {}, wonWith: {} });
+    expect(loadStats()).toEqual({ wins: { lia: 0, nico: 3, bia: 0 }, matches: 0, lastKid: null, hints: [], feats: {}, wonWith: {} });
   });
 
   it("upgrade a save written before versions existed", () => {
     const old = JSON.stringify({ wins: { lia: 4 }, matches: 6, lastKid: "lia" });
     window.localStorage.setItem(KEY, old);
-    expect(loadStats()).toEqual({ wins: { lia: 4, nico: 0, bia: 0 }, matches: 6, bestTime: 0, lastKid: "lia", hints: [], feats: {}, wonWith: {} });
+    expect(loadStats()).toEqual({ wins: { lia: 4, nico: 0, bia: 0 }, matches: 6, lastKid: "lia", hints: [], feats: {}, wonWith: {} });
     expect(JSON.parse(window.localStorage.getItem(KEY)!)).toMatchObject({ version: 1, matches: 6 });
     const backups = Object.keys(window.localStorage).filter((k) => k.startsWith(`${KEY}:backup:v0:`));
     expect(backups.map((k) => window.localStorage.getItem(k))).toEqual([old]);

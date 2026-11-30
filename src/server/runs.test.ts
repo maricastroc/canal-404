@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { replayDownhill } from "@/games/downhill-derby/sim/judge";
+import { MISSION_TAPES } from "@/games/downhill-derby/sim/mission-tapes";
 import { resortResult } from "@/games/off-air-vacation/config";
+import type { RunClaim } from "@/lib/competition/rules";
 import { standing, topOfBoard } from "./boards";
 import { cleanup } from "./cleanup";
 import { HttpError } from "./http";
@@ -136,6 +139,30 @@ describe.skipIf(!hasTestDb)("run submissions", () => {
     const top = await topOfBoard(db, "off-air-vacation", vacation, 10, null);
     expect(top.entries.map((e) => e.nickname)).toEqual(["Segunda", "Primeira"]);
     expect(await standing(db, "off-air-vacation", vacation, a.player.id)).toMatchObject({ position: 2, total: 2 });
+  });
+
+  it("shows which cart set each Ladeira record", async () => {
+    const proof = MISSION_TAPES["derby-arlindo-fast"];
+    const replay = replayDownhill(proof.course, proof.cart, proof.tape, [0, 0, 0]);
+    if (!replay.ok) throw new Error(replay.problem);
+    const t = replay.tally;
+    const s = t.stats;
+    const claim: RunClaim = {
+      won: t.won,
+      score: t.score,
+      stars: t.stars,
+      stats: { place: t.place, crashes: s.crashes, show: s.show, hits: s.hits, perfect: s.perfect, bestSeq: s.bestSeq, timeMs: t.timeMs },
+      replay: { kind: "downhill-run", version: 1, cart: proof.cart, tape: proof.tape, rivals: [0, 0, 0] },
+    };
+    const racer = await makePlayer(db, "Piloto");
+    const { ticket } = ticketFor("downhill-derby", proof.course, racer.player.id, START);
+    await submitRun(db, { player: racer.player, ticket, claim, now: new Date(START + 60_000) });
+    const board = boardOf("downhill-derby", proof.course);
+    const top = await topOfBoard(db, "downhill-derby", board, 10, null);
+    expect(top.entries.map((e) => e.variant)).toEqual([proof.cart]);
+    expect(await standing(db, "downhill-derby", board, racer.player.id)).toMatchObject({ position: 1, variant: proof.cart });
+    await submitLunch(racer.player.id, 2, START, racer.player);
+    expect((await topOfBoard(db, "food-fight", BOARD, 10, null)).entries[0].variant).toBeUndefined();
   });
 
   it("hides hidden players from everyone else but still shows them their place", async () => {

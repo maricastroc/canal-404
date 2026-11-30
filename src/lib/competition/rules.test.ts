@@ -10,7 +10,13 @@ import { recessStars } from "@/games/operation-recess/score";
 import { STEP_MS, type ProjectileId } from "@/games/dead-end-street/config";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
 import { replayStreet, StreetSim, type Launch } from "@/games/dead-end-street/sim";
-import { replayDownhill } from "@/games/downhill-derby/sim/judge";
+import { CART_IDS } from "@/games/downhill-derby/sim/carts";
+import { replayDownhill, rivalTimes } from "@/games/downhill-derby/sim/judge";
+import { pickFitas } from "@/games/downhill-derby/sim/pick";
+import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
+import { RIVALS as ARLINDO_RIVALS } from "@/games/downhill-derby/sim/rivals-arlindo";
+import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
+import { RACE_COURSES, RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { KNOWN_RUNS, type KnownRun } from "@/games/downhill-derby/sim/solutions";
 import { encodeTape, decodeTape } from "@/games/downhill-derby/sim/tapes";
 import { encodeMoves, replayNight } from "@/games/past-bedtime/sim/judge";
@@ -64,6 +70,13 @@ function derby(run: KnownRun, rivals = [0, 0, 0], tape = run.tape, claim: Partia
   return { won: t.won, score: t.score, stars: t.stars, stats: { timeMs: t.timeMs, place: t.place, crashes, show, hits, perfect, bestSeq }, replay: { kind: "downhill-run", version: 1, cart: run.cart, tape, rivals }, ...claim };
 }
 
+function racedAt(course: KnownRun["course"], cart: KnownRun["cart"], pace: number) {
+  const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS }[course];
+  const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals, slot, cart)!.fitas;
+  const picks = pickFitas(course, cart, { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") }, { lina: pace - 1.2, bruno: pace + 0.8, mila: pace - 0.3 });
+  return [picks.lina, picks.bruno, picks.mila];
+}
+
 function lab(level: string, parts: { type: string; x: number; y: number; rot: number }[], steps: number, runs = 2): RunClaim {
   const def = LAB_LEVELS.find((l) => l.id === level)!;
   const inventory = Object.values(def.inventory).reduce((a, b) => a + (b ?? 0), 0);
@@ -92,8 +105,8 @@ function lunch(overrides: Partial<Record<string, number>> = {}): RunClaim {
     ...overrides,
   } as Record<string, number>;
   const won = s.lives > 0;
-  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 ? 500 : 0) - s.lunchLadyHits * 200);
-  return { won, score, stars: won ? (score >= 11500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
+  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 && s.hits >= 20 ? 500 : 0) - s.lunchLadyHits * 200);
+  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 9500 ? 2 : 1) : 0, stats: s };
 }
 
 function recess(level: string, overrides: Partial<Record<string, number>> = {}, won = true): RunClaim {
@@ -272,6 +285,8 @@ describe("Guerra de Lanche", () => {
     expect(compare(clean.rank, messy.rank)).toBeLessThan(0);
     const streak = ok(judgeRun("food-fight", null, lunch({ bestStreak: 10 })));
     expect(compare(streak.rank, v.rank)).toBeLessThan(0);
+    const ducked = { hits: 0, hitPoints: 0, interrupts: 0, interruptPoints: 0, comboPoints: 0, bestStreak: 0, throws: 0, lives: 3, hitsTaken: 0 };
+    expect(ok(judgeRun("food-fight", null, lunch(ducked))).score).toBe(900);
   });
 
   it("subtracts the lunch lady and never goes below zero", () => {
@@ -289,8 +304,8 @@ describe("Guerra de Lanche", () => {
   });
 
   it("refuses a best streak that its combo points could not pay for", () => {
-    expect(judgeRun("food-fight", null, lunch({ bestStreak: 12 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    expect(ok(judgeRun("food-fight", null, lunch({ bestStreak: 11 }))).evidence).toMatchObject({ bestStreak: 11 });
+    expect(judgeRun("food-fight", null, lunch({ bestStreak: 13 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    expect(ok(judgeRun("food-fight", null, lunch({ bestStreak: 12 }))).evidence).toMatchObject({ bestStreak: 12 });
   });
 
   it("hands the mission evidence from the checked stats", () => {
@@ -298,11 +313,12 @@ describe("Guerra de Lanche", () => {
   });
 
   it("accepts a real bot round and rejects what its limits cannot produce", () => {
-    const real = { hits: 51, hitPoints: 7400, interrupts: 6, interruptPoints: 1200, comboPoints: 14_160, lives: 3, hitsTaken: 0, lunchLadyHits: 1, bestStreak: 37, throws: 60, timeMs: 75_017 };
-    expect(ok(judgeRun("food-fight", null, lunch(real))).score).toBe(23_960);
-    expect(judgeRun("food-fight", null, lunch({ ...real, lives: 2 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    const real = { hits: 49, hitPoints: 7150, interrupts: 4, interruptPoints: 800, comboPoints: 1860, lives: 1, hitsTaken: 3, napkins: 1, lunchLadyHits: 2, bestStreak: 7, throws: 67, timeMs: 75_015 };
+    expect(ok(judgeRun("food-fight", null, lunch(real))).score).toBe(9710);
+    expect(judgeRun("food-fight", null, lunch({ ...real, napkins: 0 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    expect(judgeRun("food-fight", null, lunch({ ...real, napkins: 2 }))).toMatchObject({ ok: false, reason: "bad_stats" });
     expect(judgeRun("food-fight", null, lunch({ ...real, throws: 400 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    expect(judgeRun("food-fight", null, lunch({ ...real, comboPoints: 15_160 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    expect(judgeRun("food-fight", null, lunch({ ...real, comboPoints: 3000 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...real, hits: 200, hitPoints: 20_000, throws: 300 }))).toMatchObject({ ok: false, reason: "inconsistent" });
   });
 
@@ -310,7 +326,8 @@ describe("Guerra de Lanche", () => {
     const lost = { hits: 11, hitPoints: 1100, interrupts: 7, interruptPoints: 1400, comboPoints: 0, lives: 0, hitsTaken: 3, lunchLadyHits: 1, bestStreak: 1, throws: 29, timeMs: 23_349 };
     expect(ok(judgeRun("food-fight", null, lunch(lost))).score).toBe(2300);
     expect(judgeRun("food-fight", null, lunch({ ...lost, hitPoints: 1700 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    const early = { hits: 6, hitPoints: 600, interrupts: 2, interruptPoints: 400, comboPoints: 60, lives: 0, hitsTaken: 3, lunchLadyHits: 0, bestStreak: 3, throws: 12, timeMs: 6_000 };
+    expect(judgeRun("food-fight", null, lunch({ ...lost, napkins: 1, hitsTaken: 4 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    const early = { hits: 6, hitPoints: 600, interrupts: 2, interruptPoints: 400, comboPoints: 60, lives: 0, hitsTaken: 3, lunchLadyHits: 0, bestStreak: 3, throws: 12, timeMs: 4_500 };
     ok(judgeRun("food-fight", null, lunch(early)));
     expect(judgeRun("food-fight", null, lunch({ ...early, hitPoints: 650 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...early, lunchLadyHits: 1, throws: 13 }))).toMatchObject({ ok: false, reason: "inconsistent" });
@@ -456,13 +473,32 @@ describe("Ladeira Abaixo", () => {
     expect(v.rank).toEqual([-34870, -0, 9150]);
     expect(metricValues("downhill-derby", v.rank)).toEqual([34870, 0, 9150]);
     expect(boardId("downhill-derby", "arlindo")).toBe("downhill-derby/arlindo/v1");
-    expect(ok(judgeRun("downhill-derby", "antena", derby(sewer)))).toMatchObject({ won: true, score: 11625, stars: 3, flags: [] });
+    expect(ok(judgeRun("downhill-derby", "antena", derby(sewer, racedAt("antena", "mila", 45))))).toMatchObject({ won: true, score: 22375, stars: 3, flags: [] });
   });
 
   it("places the run against the rival tapes it raced", () => {
     expect(ok(judgeRun("downhill-derby", "arlindo", derby(roof, [14, 0, 0])))).toMatchObject({ stars: 2, score: 9750 });
     expect(judgeRun("downhill-derby", "arlindo", { ...derby(roof, [14, 0, 0]), replay: derby(roof).replay })).toMatchObject({ ok: false, reason: "score_mismatch" });
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: [99, 0, 0] } }))).toMatchObject({ ok: false, reason: "bad_run" });
+  });
+
+  it("accepts every rival pick a race can make and refuses slower rivals picked by hand", () => {
+    const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS };
+    for (const course of RACE_COURSES) {
+      for (const cart of CART_IDS) {
+        const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals[course], slot, cart)!.fitas;
+        const ladders = { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") };
+        for (let pace = 25; pace <= 70; pace += 0.1) {
+          const picks = pickFitas(course, cart, ladders, { lina: pace - 1.2, bruno: pace + 0.8, mila: pace - 0.3 });
+          expect(rivalTimes(course, cart, [picks.lina, picks.bruno, picks.mila])).not.toBeNull();
+        }
+      }
+    }
+    const slowest = RACE_SLOTS.map((slot) => {
+      const fitas = slotDef(ARLINDO_RIVALS, slot, "bruno")!.fitas;
+      return fitas.reduce((best, f, i) => (f.time > fitas[best].time ? i : best), 0);
+    });
+    expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: slowest } }))).toMatchObject({ ok: false, reason: "bad_run" });
   });
 
   it("rejects a score the run did not make and flags stats that do not match", () => {

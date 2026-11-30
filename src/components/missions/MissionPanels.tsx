@@ -50,6 +50,7 @@ const COPY = localized({
       "Tente quantas vezes quiser. O placar fica com a sua melhor partida.",
     ],
     replayed: "O canal remonta sua máquina e confere o tempo e as peças que a bolinha tocou. Assim o placar fica justo.",
+    replayedRace: "O canal refaz a sua descida comando por comando e confere o tempo, as capotadas e o show. Assim o placar fica justo.",
     checked: "As partidas são verificadas para manter o placar justo.",
   },
   en: {
@@ -90,6 +91,7 @@ const COPY = localized({
       "Try as many times as you want. The board keeps your best run.",
     ],
     replayed: "The channel rebuilds your machine and checks the time and the parts the ball touched. That keeps the board fair.",
+    replayedRace: "The channel replays your run input by input and checks the time, the crashes and the show. That keeps the board fair.",
     checked: "Runs are checked to keep the board fair.",
   },
 });
@@ -224,7 +226,7 @@ function Seals({ unlocked, championDays }: { unlocked: string[]; championDays: n
 export function MissionRules({ mission }: { mission: MissionView }) {
   const copy = useCopy(COPY);
   const locale = useLocale();
-  const replayed = mission.game === "bad-ideas-lab";
+  const verification = mission.game === "bad-ideas-lab" ? copy.replayed : mission.game === "downhill-derby" ? copy.replayedRace : copy.checked;
   const notes = missionNotes(mission, locale);
   return (
     <section aria-labelledby="mission-rules-title" className="relative -rotate-1 rounded-2xl border-[3px] border-ink bg-paper p-4 pt-5 text-ink shadow-[var(--shadow-ink)]">
@@ -239,7 +241,7 @@ export function MissionRules({ mission }: { mission: MissionView }) {
       </ul>
       <p className="copy-sm mt-3 flex gap-1.5 border-t-2 border-dashed border-ink/25 pt-2.5 text-ink-soft">
         <VerifiedIcon className="mt-0.5 size-4 shrink-0 text-mint-deep" />
-        <span>{replayed ? copy.replayed : copy.checked}</span>
+        <span>{verification}</span>
       </p>
     </section>
   );

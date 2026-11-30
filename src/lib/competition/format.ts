@@ -16,6 +16,10 @@ export function machineSeconds(steps: number, locale: Locale) {
   return `${formatNumber(steps / 60, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
 }
 
+export function raceSeconds(ms: number, locale: Locale) {
+  return `${formatNumber(ms / 1000, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
+}
+
 export function formatMetric(metric: Metric, value: number, locale: Locale) {
   if (metric.unit === "points") return `${formatNumber(value, locale)} pts`;
   if (metric.unit === "time") return formatDuration(value);

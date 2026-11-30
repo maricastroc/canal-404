@@ -9,17 +9,17 @@ export type TrackRecord = { time: number; show: number; splits: number[] };
 
 export type TrackWins = Partial<Record<CartId, number>>;
 
-export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "loop" | "pipe";
+export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "jetFlip";
 
 export const FEATS: Readonly<Record<CourseId, readonly FeatId[]>> = {
   arlindo: ["gnome", "clean"],
   feira: ["awnings", "pigeons"],
-  antena: ["loop", "pipe"],
+  antena: ["jetFlip", "clean"],
 };
 
 export type GoalBook = { feats: Partial<Record<CourseId, FeatId[]>>; champions: Partial<Record<CourseId, CartId[]>> };
 
-export type DerbySave = GoalBook & { cart: CartId; ghost: boolean; unlocked: CartId[]; tracks: Partial<Record<CourseId, TrackRecord>>; wins: Partial<Record<CourseId, TrackWins>> };
+export type DerbySave = GoalBook & { cart: CartId; ghost: boolean; unlocked: CartId[]; reveal?: CartId; tracks: Partial<Record<CourseId, TrackRecord>>; wins: Partial<Record<CourseId, TrackWins>> };
 
 export function emptySave(): DerbySave {
   return { cart: "deco", ghost: false, unlocked: [], tracks: {}, wins: {}, feats: {}, champions: {} };
@@ -48,6 +48,8 @@ function normalizeSave(value: Json): DerbySave {
   if ((CART_IDS as readonly unknown[]).includes(value.cart)) save.cart = value.cart as CartId;
   save.ghost = value.ghost === true;
   if (Array.isArray(value.unlocked)) save.unlocked = CART_IDS.filter((c) => UNLOCKS[c] && (value.unlocked as unknown[]).includes(c));
+  const reveal = CART_IDS.find((c) => c === value.reveal);
+  if (reveal && save.unlocked.includes(reveal)) save.reveal = reveal;
   if (isRecord(value.tracks)) {
     for (const course of RACE_COURSES) {
       const record = normalizeRecord(value.tracks[course]);
