@@ -63,7 +63,7 @@ const OBSTACLE_SHAPES: Record<ObstacleKind, { low: number; high: number; heavy: 
   melon: { low: 0, high: 62, heavy: false, loss: 0.8 },
   orange: { low: 0, high: 32, heavy: false, loss: 0.35 },
   stand: { low: 0, high: 92, heavy: false, loss: 1 },
-  bag: { low: 95, high: 270, heavy: false, loss: 0.6 },
+  bag: { low: 0, high: 90, heavy: false, loss: 0.6 },
 };
 
 export function obstacle(x: number, kind: ObstacleKind, extra: { surface?: number; motion?: Motion; window?: Window; roll?: Roll } = {}): Obstacle {
