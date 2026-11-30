@@ -18,6 +18,8 @@ type Actor = {
   update: (dt: number, t: number, px: number, speed: number) => void;
 };
 
+const CALL_LIFE = 1.9;
+
 const VENDORS = [
   { id: "lady", idle: "lunch-lady", angry: "lunch-lady-angry", height: 228, market: 200 },
   { id: "cook", idle: "x-cook", angry: "x-cook-huff", height: 240, market: 206 },
@@ -30,6 +32,7 @@ function heightOf(scene: Phaser.Scene, key: string) {
 export class Ambient {
   bubbleMin = 0;
   bubbleTop = -Infinity;
+  callY = 0;
   avoid: Phaser.Geom.Rectangle[] = [];
   private bubbles: { text: Phaser.GameObjects.Text; x: number }[] = [];
   private readonly b: Builder;
@@ -40,6 +43,7 @@ export class Ambient {
   private lights: Phaser.GameObjects.Graphics | null = null;
   private lit = 0;
   private finishMascot: Phaser.GameObjects.Image | null = null;
+  private call: { text: Phaser.GameObjects.Text; life: number } | null = null;
   private finishJump = 0;
   private readonly cast = new CastPlanner(3800);
   private flockState: ((clean: boolean) => void) | null = null;
@@ -1147,19 +1151,43 @@ export class Ambient {
     for (const f of this.fans) if (Math.abs(f.x - x) < 1700) f.cheer = Math.max(f.cheer, 0.8 + power * 0.6);
   }
 
-  finishLine() {
+  finishLine(call: string) {
     this.finishJump = 1.6;
     this.cheer(this.finishMascot?.x ?? 0, 1.5);
+    this.call?.text.destroy();
+    const size = 40;
+    const t = this.add(this.b.scene.add.text(0, 0, call, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: "#1d1830", backgroundColor: "#fbf5e6", padding: { x: 12, y: 5 } }));
+    t.setOrigin(0.5, 1).setDepth(11).setScale(this.bubbleMin > size ? this.bubbleMin / size : 1).setAlpha(0);
+    this.call = { text: t, life: 0 };
+  }
+
+  private updateCall(dt: number, camX: number, halfW: number) {
+    const c = this.call;
+    if (!c) return;
+    c.life += dt;
+    if (c.life >= CALL_LIFE) {
+      c.text.destroy();
+      this.call = null;
+      return;
+    }
+    const half = (c.text.width * c.text.scaleX) / 2 + 20;
+    const x = Phaser.Math.Clamp(camX + halfW * 0.22, camX - halfW + half, Math.max(camX - halfW + half, camX + halfW - half));
+    const rise = Math.min(1, c.life / 0.25);
+    c.text.setPosition(x, this.callY + (1 - rise) * 30);
+    c.text.setAlpha(Math.min(rise, Math.max(0, (CALL_LIFE - c.life) / 0.5)));
   }
 
   reset() {
     for (const a of this.actors) a.reset();
     for (const f of this.fans) f.cheer = 0;
     this.finishJump = 0;
+    this.call?.text.destroy();
+    this.call = null;
     this.setLights(0);
   }
 
   update(dt: number, t: number, px: number, speed: number, camX: number, halfW: number) {
+    this.updateCall(dt, camX, halfW);
     if (this.bubbles.length) {
       this.bubbles = this.bubbles.filter((b) => b.text.active);
       for (const b of this.bubbles) {
