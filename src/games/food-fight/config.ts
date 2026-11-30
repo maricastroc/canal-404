@@ -90,7 +90,7 @@ export const SCORE = {
   lunchLadyPenalty: 200,
   interruptBonus: 200,
   brawlMultiplier: 2,
-  twoStars: 7500,
+  twoStars: 9500,
   threeStars: 12500,
 };
 

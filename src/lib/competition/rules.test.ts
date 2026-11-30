@@ -106,7 +106,7 @@ function lunch(overrides: Partial<Record<string, number>> = {}): RunClaim {
   } as Record<string, number>;
   const won = s.lives > 0;
   const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 && s.hits >= 20 ? 500 : 0) - s.lunchLadyHits * 200);
-  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
+  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 9500 ? 2 : 1) : 0, stats: s };
 }
 
 function recess(level: string, overrides: Partial<Record<string, number>> = {}, won = true): RunClaim {
