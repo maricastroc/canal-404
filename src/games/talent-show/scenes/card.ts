@@ -66,6 +66,7 @@ const DEMOS: Record<DemoKind, DemoSpec> = {
 
 const BEAT_MS = 540;
 const PRESS_MS = 150;
+const POPUP_RISE = 16;
 
 function wrapLines(text: Phaser.GameObjects.Text, content: string, max: number) {
   text.setWordWrapWidth(max);
@@ -142,6 +143,7 @@ class DemoLane {
     this.popup = cartoonText(scene, 0, 0, "", { size: Math.round(tagSize * 1.3), color: "#ffc83d", font: fonts.display, stroke: 0.22, shadow: false }).setOrigin(0.5);
     this.popupBg = scene.add.graphics();
     this.popupBox = scene.add.container(0, 0, [this.popupBg, this.popup]).setRotation(upright).setVisible(false);
+    this.popup.setText(copy.marks.perfect);
     for (let i = 0; i < 3; i += 1) this.tags.push(cartoonText(scene, 0, 0, "", { size: tagSize, color: "#f7ecd4", font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0, 0.5).setVisible(false));
     this.root = scene.add.container(0, 0, [this.g, this.noise, this.ghostG, this.front, this.ear, ...this.tags, this.popupBox, this.hand]).setRotation(-upright);
     this.icons = new IconPool(() => {
@@ -158,6 +160,10 @@ class DemoLane {
 
   hitFromEnd() {
     return this.geo.hitX;
+  }
+
+  headroom() {
+    return Math.round(this.popup.height + 6 + 6 + POPUP_RISE + 10);
   }
 
   place(x: number, y: number, w: number, h: number) {
@@ -311,7 +317,7 @@ class DemoLane {
     const reach = pressed ? r * 0.2 : r * 0.62;
     this.hand.setPosition(this.vertical ? hitX - reach : hitX + reach, laneY + reach).setAlpha(pressed ? 1 : 0.9);
     const age = (now - this.popupBorn) / 620;
-    const rise = this.reduced ? 0 : age * 16;
+    const rise = this.reduced ? 0 : age * POPUP_RISE;
     if (age >= 0 && age < 1) {
       const pw = this.popup.width + 28;
       const ph = this.popup.height + 6;
@@ -379,6 +385,7 @@ export class ShowCard {
   private w: number;
   private x0: number;
   private top: number;
+  private height = 0;
 
   constructor(
     private scene: Phaser.Scene,
@@ -414,6 +421,10 @@ export class ShowCard {
     return this.root.visible;
   }
 
+  bounds() {
+    return { x: this.x0, y: this.top - 30, w: this.w, h: this.height + 30 };
+  }
+
   show(c: CardContent) {
     const pad = 44;
     const inner = this.w - pad * 2;
@@ -428,6 +439,7 @@ export class ShowCard {
     const demoW = 264;
     const textW = inner - demoW - 34;
     this.lead.setText(wrapLines(this.lead, c.lead, (column ? textW : inner) - (c.face ? 90 : 0)));
+    let textBottom = y;
     if (column) {
       this.face.setVisible(false);
     } else if (c.face) {
@@ -438,10 +450,12 @@ export class ShowCard {
       const rowH = Math.max(66, this.lead.height);
       this.face.setPosition(gx + this.face.displayWidth / 2, y + rowH / 2);
       this.lead.setPosition(gx + this.face.displayWidth + 14, y + rowH / 2 - this.lead.height / 2);
+      textBottom = y + rowH;
       y += rowH + 10;
     } else {
       this.face.setVisible(false);
       this.lead.setPosition(mid - this.lead.width / 2, y);
+      textBottom = y + this.lead.height;
       y += this.lead.height + 18;
     }
     this.demoOn = c.demo !== null;
@@ -474,7 +488,7 @@ export class ShowCard {
     } else {
       const demoH = this.stacked ? 184 : 156;
       if (c.demo) {
-        y += 18;
+        y = Math.max(y + 18, textBottom + this.demo.headroom());
         this.demo.place(pad, y, inner, demoH);
         this.demo.setup(c.demo, inner, demoH);
         y += demoH + 22;
@@ -498,6 +512,7 @@ export class ShowCard {
       y += 12;
     }
     const h = y;
+    this.height = h;
     this.bg.clear();
     paper(this.bg, 0, 0, this.w, h, 34, CREAM_HEX, 10);
     this.bg.lineStyle(4, C.sun, 1).strokeRoundedRect(12, 12, this.w - 24, h - 24, 26);

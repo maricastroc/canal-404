@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import type { GameHostContext, GameInstance, GameModule, StartOptions } from "@/games/types";
 import { songResult } from "./result";
 import { sameShape, shapeFor, type Shape } from "./scenes/layout";
-import { StageScene, type TalentBridge } from "./scenes/StageScene";
+import { StageScene, type Carry, type TalentBridge } from "./scenes/StageScene";
 import { SONG_ORDER } from "./song/songs";
 import { destroyGame } from "../kit/game";
 
@@ -66,6 +66,8 @@ function mount(ctx: GameHostContext): GameInstance {
   let reveal: (() => void) | null = null;
   let shape = shapeOf(ctx.parent);
   let stale = false;
+  let carried: Carry | null = null;
+  let afterRestore: "resume" | "restart" | null = null;
   const pointers = new Set<number>();
 
   const scene = () => (game && game.scene.isActive("stage") ? (game.scene.getScene("stage") as StageScene) : null);
@@ -92,7 +94,17 @@ function mount(ctx: GameHostContext): GameInstance {
       onError: (error) => ctx.onError(error),
       onReady: () => {
         if (ready) {
-          if (started) scene()?.prepare(SONG_ORDER[level]);
+          const kept = carried;
+          const then = afterRestore;
+          carried = null;
+          afterRestore = null;
+          const current = scene();
+          if (kept && current) {
+            current.restore(kept);
+            if (then === "resume") current.resume();
+            else if (then === "restart") current.restartSong();
+          } else if (started) current?.prepare(SONG_ORDER[level]);
+          if (stale) reshape();
           return;
         }
         ready = true;
@@ -185,13 +197,18 @@ function mount(ctx: GameHostContext): GameInstance {
       stale = false;
       return false;
     }
-    if (!ready || scene()?.live()) {
+    const current = scene();
+    if (!ready || !current || (current.live() && next.kind === shape.kind)) {
       stale = true;
       return false;
     }
+    if (current.live()) {
+      carried = current.carry() ?? carried;
+      ctx.onEvent({ type: "pause-request" });
+    }
     shape = next;
     stale = false;
-    scene()?.quit();
+    current.quit();
     destroyGame(game);
     boot();
     return true;
@@ -210,6 +227,8 @@ function mount(ctx: GameHostContext): GameInstance {
     start(options?: StartOptions) {
       clearPending();
       started = true;
+      carried = null;
+      afterRestore = null;
       level = Math.max(0, Math.min(SONG_ORDER.length - 1, options?.level ?? 0));
       if (stale && reshape()) return;
       scene()?.prepare(SONG_ORDER[level]);
@@ -218,11 +237,13 @@ function mount(ctx: GameHostContext): GameInstance {
       scene()?.pause();
     },
     resume() {
-      scene()?.resume();
+      if (carried) afterRestore = "resume";
+      else scene()?.resume();
     },
     restart() {
       clearPending();
-      scene()?.restartSong();
+      if (carried) afterRestore = "restart";
+      else scene()?.restartSong();
     },
     setHighScore() {},
     destroy() {
