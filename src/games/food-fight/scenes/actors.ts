@@ -133,15 +133,6 @@ export class Rival {
     return this.state === "rising" || this.state === "up" || this.state === "windup" || this.state === "after" || this.state === "dazed";
   }
 
-  urgency(now: number) {
-    if (this.shielded) return 0.5;
-    if (this.state === "windup") return 3 + 1 / Math.max(1, this.windupStart + this.windupMs - now);
-    if (this.state === "up" || this.state === "rising") return 2;
-    if (this.state === "dazed") return 1.5;
-    if (this.state === "after") return 1;
-    return 0;
-  }
-
   face() {
     const s = this.scale;
     return { x: this.x, y: this.container.y - 140 * s };
@@ -704,30 +695,11 @@ export class LunchLady {
     return { x: this.img.x, y: this.img.y - this.img.displayHeight * 0.56 };
   }
 
-  covers(at: { x: number; y: number }, margin = 0, x = this.img.x) {
+  covers(at: { x: number; y: number }, margin = 0) {
     if (!this.active) return false;
     const halfW = this.img.displayWidth * 0.4 + margin;
     const top = this.img.y - this.img.displayHeight;
-    return Math.abs(at.x - x) < halfW && at.y > top - margin && at.y < this.img.y + 40;
-  }
-
-  coversAt(at: { x: number; y: number }, ms: number, margin = 0) {
-    return this.covers(at, margin, this.xAfter(ms));
-  }
-
-  private xAfter(ms: number) {
-    if (this.ranting) return this.img.x;
-    const v = this.speed * this.stretch * (this.angry ? 1.6 : 1);
-    let x = this.img.x;
-    let left = ms;
-    if (this.pausedFor > 0 && !this.angry) left = Math.max(0, left - this.pausedFor);
-    if (this.stopX !== null && !this.angry && x > this.stopX) {
-      const reach = (x - this.stopX) / v;
-      if (left <= reach) return x - v * left;
-      x = this.stopX;
-      left = Math.max(0, left - reach - LUNCH_LADY.stopMs);
-    }
-    return x - v * left;
+    return Math.abs(at.x - this.img.x) < halfW && at.y > top - margin && at.y < this.img.y + 40;
   }
 
   private place(stride = LUNCH_LADY.stride) {
