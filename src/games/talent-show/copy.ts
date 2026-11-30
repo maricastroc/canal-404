@@ -85,7 +85,12 @@ export const TALENT_COPY = localized({
     cutText: "A plateia foi embora e o canal cortou para os comerciais.",
     precision: "Precisão",
     bestStreak: "Maior combo",
-    keysHint: "Qualquer tecla toca · Esc: pausa",
+    soundNoteKeys: "Jogue com som! Qualquer tecla toca · Esc: pausa",
+    secrets: {
+      antenna: ["Antena humana!", "Nem precisou de imagem!"],
+      echo: ["Igualzinho à Mila!", "Eco perfeito!"],
+      hundred: "Cem notas seguidas!",
+    },
     encore: say("Bis! Bis!"),
     crowdLines: {
       any: [
@@ -194,7 +199,12 @@ export const TALENT_COPY = localized({
     cutText: "The crowd walked out and the channel cut to commercials.",
     precision: "Accuracy",
     bestStreak: "Best combo",
-    keysHint: "Any key plays · Esc: pause",
+    soundNoteKeys: "Play with sound on! Any key plays · Esc: pause",
+    secrets: {
+      antenna: ["Human antenna!", "Who needs a picture?"],
+      echo: ["Just like Mila!", "Perfect echo!"],
+      hundred: "A hundred in a row!",
+    },
     encore: say("Encore! Encore!"),
     crowdLines: {
       any: [

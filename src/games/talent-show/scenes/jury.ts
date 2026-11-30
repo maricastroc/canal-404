@@ -45,6 +45,14 @@ const BADGE_ART: Record<Badge, string> = { heart: "icon-heart", up: "icon-thumbs
 const BADGE_SIZE = 58;
 const PLATE_STAGGER: Record<JuryId, number> = { inspector: 0, arlindo: 220, lunch: 110 };
 
+export function plateBase(points: number, max: number) {
+  return Math.round((10 * Math.max(0, points)) / Math.max(1, max));
+}
+
+export function plateGrades(base: number) {
+  return ORDER.map((id) => Math.max(0, Math.min(10, base + BIAS[id])));
+}
+
 function between(a: number, b: number) {
   return a + Math.random() * (b - a);
 }
@@ -157,8 +165,9 @@ export class Jury {
   }
 
   plates(base: number, ms: number, gap = 0) {
+    const grades = plateGrades(base);
     return ORDER.map((id, i) => {
-      const grade = Math.max(0, Math.min(10, base + BIAS[id]));
+      const grade = grades[i];
       this.say(id, { ...this.verdictOf(id, grade, ms), strong: true, plate: { grade, ms } }, gap > 0 ? i * gap : PLATE_STAGGER[id]);
       return grade;
     });

@@ -19,7 +19,7 @@ import { DEMO_OF, ShowCard, type CardButtonId, type CardContent } from "./card";
 import { CommercialBreak, RoundBumper } from "./interstitials";
 import { AMP, FIGURE, FEET, HOST_BOX } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
-import { Jury } from "./jury";
+import { Jury, plateBase } from "./jury";
 import { StageLights, type LightMode } from "./lights";
 import { C, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, denseRadius, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
 import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout";
@@ -121,6 +121,8 @@ const GROOVE_HIT_BEATS = 0.22;
 const COMMENT_GAP_MS = 20000;
 const COMMENT_QUIET_MS = 1500;
 const LOST_REPEAT_MS = 7000;
+const HUNDRED = 100;
+const ECHO_CHECK_MS = 300;
 const WAIT_MURMUR = { level: 0.7, fade: 1.2, hold: 25 };
 const AFTER_MURMUR = { level: 0.9, fade: 2.5, hold: 6 };
 const GROOVE: Record<Kid, { every: number; at: number }> = {
@@ -274,6 +276,9 @@ export class StageScene extends Phaser.Scene {
   private lineTurns = new Map<string, number>();
   private commentAt = -Infinity;
   private lostSaidAt = -Infinity;
+  private secrets = { antenna: 0, echo: 0 };
+  private echoChecked = new Set<number>();
+  private hundredSaid = false;
 
   constructor() {
     super("stage");
@@ -969,6 +974,7 @@ export class StageScene extends Phaser.Scene {
     this.lineTurns.clear();
     this.commentAt = -Infinity;
     this.lostSaidAt = -Infinity;
+    this.resetSecrets();
     this.streak.setVisible(false);
     this.streakShown = 0;
     this.buildTurns();
@@ -1016,7 +1022,7 @@ export class StageScene extends Phaser.Scene {
       demo: DEMO_OF[this.songId],
       how: song.how,
       primary: { label: copy.begin, icon: "icon-play" },
-      footer: this.bridge.touch ? copy.soundNote : `${copy.soundNote}\n${copy.keysHint}`,
+      footer: this.bridge.touch ? copy.soundNote : copy.soundNoteKeys,
     };
   }
 
@@ -1030,7 +1036,7 @@ export class StageScene extends Phaser.Scene {
       demo: "learn",
       how: copy.tapAnywhere(this.bridge.touch),
       primary: { label: copy.tutorialGo, icon: "icon-play" },
-      footer: copy.soundNote,
+      footer: this.bridge.touch ? copy.soundNote : copy.soundNoteKeys,
     };
   }
 
@@ -1233,7 +1239,14 @@ export class StageScene extends Phaser.Scene {
     this.setMode("countin");
   }
 
+  private resetSecrets() {
+    this.secrets = { antenna: 0, echo: 0 };
+    this.echoChecked.clear();
+    this.hundredSaid = false;
+  }
+
   private resetShow() {
+    this.resetSecrets();
     this.active.clear();
     this.verdict = null;
     this.marked.clear();
@@ -1406,7 +1419,7 @@ export class StageScene extends Phaser.Scene {
     this.player?.stop(0.4);
     this.setMode("results");
     this.setKidFaces(verdict.stars >= 2 ? "happy" : verdict.stars === 0 ? "wow" : "normal");
-    const base = Math.round((10 * Math.max(0, verdict.points)) / Math.max(1, verdict.maxPoints));
+    const base = plateBase(verdict.points, verdict.maxPoints);
     const gap = this.bridge.reducedMotion ? 0 : PLATE_GAP_MS;
     const grades = this.jury.plates(base, 4000, gap);
     this.player?.plates(grades, gap / 1000);
@@ -1608,7 +1621,7 @@ export class StageScene extends Phaser.Scene {
     verdict.sections.forEach((s, i) => {
       if (!s.closed || this.platesShown.has(i) || s.max === 0 || this.compiled.sections[i].endMs >= this.compiled.endMs) return;
       this.platesShown.add(i);
-      const base = Math.round((10 * Math.max(0, s.points)) / s.max);
+      const base = plateBase(s.points, s.max);
       this.jury.plates(base, 1800);
       this.crowd.section(base, beatMsAt(this.compiled, shown));
       if (base >= 9) this.crowdSound("section", shown);
@@ -1628,6 +1641,7 @@ export class StageScene extends Phaser.Scene {
       }
     }
     const signal = shown >= 0 ? this.compiled.signal[bar] ?? "clear" : "clear";
+    if (this.lastSignal === "lost" && signal !== "lost") this.checkAntenna(bar - 1, verdict);
     if (signal !== this.lastSignal) {
       const now = performance.now();
       if (signal === "lost" && now - this.lostSaidAt > LOST_REPEAT_MS) {
@@ -1638,8 +1652,16 @@ export class StageScene extends Phaser.Scene {
       this.lastSignal = signal;
     }
     this.updateTurns(shown);
+    this.checkEchoes(shown, verdict);
     this.updateTalkMood(verdict.streak, verdict.crowd);
     this.setStreak(verdict.streak);
+    if (verdict.streak >= HUNDRED && !this.hundredSaid) {
+      this.hundredSaid = true;
+      this.commentAt = performance.now();
+      this.say(copy.secrets.hundred, 1700);
+      this.hostFlash("excited", 900);
+      this.crowdSound("roar", shown);
+    }
     if (verdict.cutAt !== null) this.cut();
     else if (shown >= this.compiled.endMs) this.endSong();
     else if (shown >= this.lastNoteEnd + APPLAUSE_MS) this.applaud(this.starsOf(verdict.precision));
@@ -1663,6 +1685,37 @@ export class StageScene extends Phaser.Scene {
     this.commentAt = now;
     this.say(this.line(hot ? "hot" : "cold", lines, true), 1600);
     this.hostFlash(hot ? "excited" : "happy", 900);
+  }
+
+  private secretLine(kind: "antenna" | "echo") {
+    const lines = this.copy.secrets[kind];
+    const used = this.secrets[kind];
+    if (used >= lines.length) return null;
+    this.secrets[kind] = used + 1;
+    return lines[used];
+  }
+
+  private checkAntenna(bar: number, verdict: Verdict) {
+    const notes = this.compiled.notes.filter((n) => n.bar === bar);
+    if (notes.length < 2 || !notes.every((n) => verdict.grades[n.index] === "perfect" || verdict.grades[n.index] === "good")) return;
+    const line = this.secretLine("antenna");
+    if (!line) return;
+    this.crowdSay(performance.now(), { text: line, think: false });
+    this.hostFlash("excited", 900);
+  }
+
+  private checkEchoes(shown: number, verdict: Verdict) {
+    for (const [bar, echoes] of this.echoesByBar) {
+      if (this.echoChecked.has(bar)) continue;
+      const last = echoes[echoes.length - 1];
+      if (shown < last.at + ECHO_CHECK_MS) continue;
+      this.echoChecked.add(bar);
+      if (echoes.length < 3 || !echoes.every((n) => verdict.grades[n.index] === "perfect")) continue;
+      const line = this.secretLine("echo");
+      if (!line) continue;
+      this.crowdSay(performance.now(), { text: line, think: false });
+      this.kidFlash("mila", "happy", 1000);
+    }
   }
 
   private starsOf(precision: number) {
