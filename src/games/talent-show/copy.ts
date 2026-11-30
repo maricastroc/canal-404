@@ -1,5 +1,6 @@
 import { localized } from "@/i18n/copy";
 import type { Mark } from "./sim/judge";
+import type { AdId, AdText } from "./scenes/interstitials";
 import type { BandMember, RoundId, SongId, TapSound } from "./song/notation";
 
 export type JuryId = "inspector" | "arlindo" | "lunch";
@@ -7,7 +8,7 @@ type SongText = { title: string; idea: string; how: string; who: string };
 type Pitches = readonly [string, string, string, string, string, string, string, string, string, string, string, string];
 type Drums = Record<Exclude<TapSound, "keys" | "fridge">, string>;
 export type CrowdLine = { text: string; think: boolean };
-export type CrowdLines = { any: CrowdLine[]; hot: CrowdLine[]; cold: CrowdLine[]; songs: Record<SongId, CrowdLine[]> };
+export type CrowdLines = { any: CrowdLine[]; hot: CrowdLine[]; cold: CrowdLine[]; songs: Record<SongId, CrowdLine[]>; band: Record<BandMember, CrowdLine[]> };
 
 const say = (text: string): CrowdLine => ({ text, think: false });
 const think = (text: string): CrowdLine => ({ text, think: true });
@@ -66,6 +67,15 @@ export const TALENT_COPY = localized({
       hotSelf: ["Viu essa, Inspetor?", "Sinal bom é isso aí!"],
       cold: ["Calma, ainda dá!", "Respira e volta pro ritmo!", "Opa! Segura o ritmo!"],
     },
+    bumperSongs: (first: number) => `Músicas ${first} e ${first + 1}`,
+    adTag: "Intervalo comercial",
+    adBack: "Voltamos já!",
+    ads: {
+      pudding: { product: "Pudim da Tia", line: "Agora voa 20% menos." },
+      gnome: { product: "Gnomo do Seu Arlindo", line: "Aguenta quase tudo." },
+      earplugs: { product: "Tampão do Inspetor", line: "Para quando a banda ensaia." },
+      antenna: { product: "Antena Turbo 404", line: "Pega até canal que não existe." },
+    } satisfies Record<AdId, AdText>,
     yourTurn: "Sua vez",
     yourTurnCue: "Sua vez!",
     milaTurn: "Vez da Mila",
@@ -89,9 +99,13 @@ export const TALENT_COPY = localized({
         think("Esqueci de gravar em casa!"),
         think("Amanhã todo mundo comenta!"),
         think("Quem será que ganha?"),
+        say("Olha a câmera ali!"),
+        say("Tô filmando tudo!"),
+        think("Será que tem lanche depois?"),
+        think("Minha mãe vai gravar a reprise."),
       ],
-      hot: [say("Que ritmo!"), say("Isso é que é show!"), say("Arrasou!"), say("Uhuuu!"), say("Não para!"), say("Mais um!"), think("Eles ensaiaram muito…"), think("Tô arrepiado!")],
-      cold: [say("Cadê o ritmo?"), say("Vou pegar pipoca."), say("Acorda, banda!"), say("Bora, gente!"), think("Ih… perderam o ritmo?"), think("Muda de canal?"), think("O Inspetor tá anotando…")],
+      hot: [say("Que ritmo!"), say("Isso é que é show!"), say("Arrasou!"), say("Uhuuu!"), say("Não para!"), say("Mais um!"), say("Que banda!"), think("Eles ensaiaram muito…"), think("Tô arrepiado!"), think("Esses vão longe…")],
+      cold: [say("Cadê o ritmo?"), say("Vou pegar pipoca."), say("Acorda, banda!"), say("Bora, gente!"), think("Ih… perderam o ritmo?"), think("Muda de canal?"), think("O Inspetor tá anotando…"), think("Será que é nervoso?")],
       songs: {
         theme: [say("Balde também é bateria?"), say("Toca de novo, Déco!"), think("Conheço esse tema!")],
         signoff: [say("Segura, Lina!"), think("Que música bonita…"), think("Dá até soninho…")],
@@ -99,6 +113,13 @@ export const TALENT_COPY = localized({
         street: [say("Essa é a da rua!"), say("Chacoalha, Bruno!"), think("Meu pé não para!")],
         static: [say("Bate na TV!"), say("Mexe na antena!"), think("Cadê a imagem?")],
         medley: [say("Essa eu conheço!"), say("É a grande final!"), think("Tem de tudo aqui!")],
+      },
+      band: {
+        deco: [say("Vai, Déco!"), say("Déco! Déco! Déco!"), say("Bate mais forte!"), think("O Déco tá se achando…")],
+        lina: [say("Arrasa, Lina!"), say("Que teclado!"), think("Foi ela que montou tudo?"), think("Quero um teclado desses…")],
+        bruno: [say("Vai, Bruno!"), say("Esse chocalho é de lata?"), think("O Bruno nem pisca…"), think("Ele tá contando os tempos?")],
+        mila: [say("Mila! Aqui!"), say("Mais uma, Mila!"), think("Ela nem olha pra plateia…"), think("Esse gravador é do meu avô?")],
+        "404": [say("Vai, 404!"), say("Liga o sinal, 404!"), think("O apresentador também toca?"), think("Ele tá chiando ou cantando?")],
       },
     } satisfies CrowdLines,
   },
@@ -155,6 +176,15 @@ export const TALENT_COPY = localized({
       hotSelf: ["See that, Inspector?", "Now that's a clear signal!"],
       cold: ["Easy, there's still time!", "Breathe and find the beat!", "Whoa! Hold the beat!"],
     },
+    bumperSongs: (first: number) => `Songs ${first} and ${first + 1}`,
+    adTag: "Commercial break",
+    adBack: "Back in a moment!",
+    ads: {
+      pudding: { product: "Lunch Lady Pudding", line: "Now flies 20% less." },
+      gnome: { product: "Mr. Arlindo's Gnome", line: "Survives almost anything." },
+      earplugs: { product: "The Inspector's Earplugs", line: "For when the band rehearses." },
+      antenna: { product: "404 Turbo Antenna", line: "Picks up channels that don't exist." },
+    } satisfies Record<AdId, AdText>,
     yourTurn: "Your turn",
     yourTurnCue: "Your turn!",
     milaTurn: "Mila's turn",
@@ -178,9 +208,13 @@ export const TALENT_COPY = localized({
         think("I forgot to tape this!"),
         think("Everyone will talk about this!"),
         think("Who's gonna win?"),
+        say("Look, a camera!"),
+        say("I'm filming everything!"),
+        think("Is there a snack after?"),
+        think("Mom's taping the rerun."),
       ],
-      hot: [say("What a beat!"), say("Now that's a show!"), say("Nailed it!"), say("Woo-hoo!"), say("Don't stop!"), say("One more!"), think("They practiced a lot…"), think("I've got goosebumps!")],
-      cold: [say("Where's the beat?"), say("I'll go get popcorn."), say("Wake up, band!"), say("Come on, guys!"), think("Uh-oh… lost the beat?"), think("Change the channel?"), think("The Inspector's taking notes…")],
+      hot: [say("What a beat!"), say("Now that's a show!"), say("Nailed it!"), say("Woo-hoo!"), say("Don't stop!"), say("One more!"), say("What a band!"), think("They practiced a lot…"), think("I've got goosebumps!"), think("They'll go far…")],
+      cold: [say("Where's the beat?"), say("I'll go get popcorn."), say("Wake up, band!"), say("Come on, guys!"), think("Uh-oh… lost the beat?"), think("Change the channel?"), think("The Inspector's taking notes…"), think("Maybe they're nervous?")],
       songs: {
         theme: [say("Is a bucket a drum?"), say("Play it again, Déco!"), think("I know this theme!")],
         signoff: [say("Hold it, Lina!"), think("Such a pretty song…"), think("I'm getting sleepy…")],
@@ -188,6 +222,13 @@ export const TALENT_COPY = localized({
         street: [say("That's the street one!"), say("Shake it, Bruno!"), think("My feet won't stop!")],
         static: [say("Smack the TV!"), say("Wiggle the antenna!"), think("Where's the picture?")],
         medley: [say("I know this one!"), say("It's the grand finale!"), think("It's got everything!")],
+      },
+      band: {
+        deco: [say("Go, Déco!"), say("Déco! Déco! Déco!"), say("Hit it harder!"), think("Déco's showing off…")],
+        lina: [say("Rock it, Lina!"), say("What a keyboard!"), think("Did she build all of this?"), think("I want a keyboard like that…")],
+        bruno: [say("Go, Bruno!"), say("Is that shaker a can?"), think("Bruno doesn't even blink…"), think("Is he counting the beats?")],
+        mila: [say("Mila! Over here!"), say("One more, Mila!"), think("She won't even look at us…"), think("Is that my grandpa's recorder?")],
+        "404": [say("Go, 404!"), say("Boost that signal, 404!"), think("The host plays too?"), think("Is he buzzing or singing?")],
       },
     } satisfies CrowdLines,
   },

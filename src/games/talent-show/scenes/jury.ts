@@ -164,6 +164,12 @@ export class Jury {
     });
   }
 
+  ovation() {
+    this.say("inspector", { face: "nod", ms: 2600, motion: "hop", badge: "up", strong: true }, 0);
+    this.say("arlindo", { face: "happy", ms: 2600, motion: "hop", badge: "up", strong: true }, 180);
+    this.say("lunch", { face: "happy", ms: 2600, motion: "hop", badge: "heart", strong: true }, 90);
+  }
+
   cut() {
     this.say("inspector", { face: "shock", ms: 2600, strong: true }, 0);
     this.say("arlindo", { face: "oops", ms: 2600, motion: "take", strong: true }, 200);

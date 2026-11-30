@@ -20,6 +20,7 @@ export type Song = {
   chart: string;
   signal?: string;
   sections: number[];
+  mix?: number;
 };
 
 export type ChartNote = { index: number; step: number; bar: number; at: number; end: number; kind: NoteKind };
