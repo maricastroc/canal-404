@@ -2,6 +2,8 @@ import type { PersonalBest, Run } from "@/generated/prisma/client";
 import type { GameStats } from "@/games/types";
 import type { BestView, BoardEntry, Leader, Standing } from "@/lib/competition/types";
 import { isFinishersBoard, metricValues, type GameSlug, type RankKey } from "@/lib/competition/boards";
+import { isCart } from "@/games/downhill-derby/sim/carts";
+import { KIDS } from "@/games/pajama-war/config";
 import type { Db, Tx } from "./db";
 
 export type { BestView, BoardEntry, Leader, Standing };
@@ -16,15 +18,21 @@ export function bestView(game: GameSlug, row: BestRow): BestView {
   return { score: row.score, stars: row.stars, metrics: metricValues(game, rankOf(row)), achievedAt: row.achievedAt.toISOString() };
 }
 
-const VARIANT_KEY: Partial<Record<GameSlug, string>> = { "downhill-derby": "cart" };
+const VARIANTS: Partial<Record<GameSlug, { key: string; read: (value: string) => string | undefined }>> = {
+  "downhill-derby": { key: "cart", read: (value) => (isCart(value) ? value : undefined) },
+  "pajama-war": { key: "kid", read: (value) => KIDS[Number(value)] },
+};
 
 async function runVariants(db: Db | Tx, game: GameSlug, runIds: string[]) {
   const variants = new Map<string, string>();
-  const key = VARIANT_KEY[game];
-  if (!key || runIds.length === 0) return variants;
+  const variant = VARIANTS[game];
+  if (!variant || runIds.length === 0) return variants;
   const rows = await db.$queryRaw<{ id: string; variant: string | null }[]>`
-    SELECT id::text AS id, replay->>${key} AS variant FROM runs WHERE id = ANY(${runIds}::uuid[])`;
-  for (const row of rows) if (row.variant) variants.set(row.id, row.variant);
+    SELECT id::text AS id, COALESCE(replay->>${variant.key}, stats->>${variant.key}) AS variant FROM runs WHERE id = ANY(${runIds}::uuid[])`;
+  for (const row of rows) {
+    const value = row.variant === null ? undefined : variant.read(row.variant);
+    if (value) variants.set(row.id, value);
+  }
   return variants;
 }
 
