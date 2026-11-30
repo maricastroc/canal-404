@@ -56,7 +56,7 @@ const { values: args } = parseArgs({
     days: { type: "string", default: "21" },
     game: { type: "string", multiple: true },
     remove: { type: "boolean", default: false },
-    carts: { type: "boolean", default: false },
+    characters: { type: "boolean", default: false },
     "dry-run": { type: "boolean", default: false },
     yes: { type: "boolean", default: false },
   },
@@ -223,19 +223,38 @@ function seedReplay(game: GameSlug, cart: CartId) {
   return game === "downhill-derby" ? { kind: "downhill-run", cart } : undefined;
 }
 
-async function fillCarts(db: Db, writes: boolean) {
-  const rows = await db.$queryRaw<{ id: string; player: string }[]>`
+function seedKid() {
+  return Math.floor(random() * KIDS.length);
+}
+
+function seedStats(game: GameSlug, stats: GameStats, kid: number): GameStats {
+  return game === "pajama-war" && stats.kid === undefined ? { ...stats, kid } : stats;
+}
+
+function byPlayer(rows: { id: string; player: string }[]) {
+  const grouped = new Map<string, string[]>();
+  for (const row of rows) grouped.set(row.player, [...(grouped.get(row.player) ?? []), row.id]);
+  return grouped;
+}
+
+async function fillCharacters(db: Db, writes: boolean) {
+  const carts = byPlayer(await db.$queryRaw<{ id: string; player: string }[]>`
     SELECT id::text AS id, player_id::text AS player FROM runs
-    WHERE game = 'downhill-derby' AND ${SEED_FLAG} = ANY(flags) AND replay IS NULL`;
-  const byPlayer = new Map<string, string[]>();
-  for (const row of rows) byPlayer.set(row.player, [...(byPlayer.get(row.player) ?? []), row.id]);
+    WHERE game = 'downhill-derby' AND ${SEED_FLAG} = ANY(flags) AND replay IS NULL`);
+  const kids = byPlayer(await db.$queryRaw<{ id: string; player: string }[]>`
+    SELECT id::text AS id, player_id::text AS player FROM runs
+    WHERE game = 'pajama-war' AND ${SEED_FLAG} = ANY(flags) AND stats->'kid' IS NULL`);
+  const count = (grouped: Map<string, string[]>) => [...grouped.values()].flat().length;
+  const report = `${count(carts)} Ladeira runs of ${carts.size} players and ${count(kids)} Pijama runs of ${kids.size} players`;
   if (!writes) {
-    console.log(`Would give a cart to ${rows.length} seeded runs of ${byPlayer.size} players.`);
+    console.log(`Would give a character to ${report}.`);
     return;
   }
-  for (const ids of byPlayer.values())
+  for (const ids of carts.values())
     await db.run.updateMany({ where: { id: { in: ids } }, data: { replay: seedReplay("downhill-derby", seedCart()) } });
-  console.log(`Gave a cart to ${rows.length} seeded runs of ${byPlayer.size} players.`);
+  for (const ids of kids.values())
+    await db.$executeRaw`UPDATE runs SET stats = stats || jsonb_build_object('kid', ${seedKid()}::int) WHERE id = ANY(${ids}::uuid[])`;
+  console.log(`Gave a character to ${report}.`);
 }
 
 function seedNickname() {
@@ -291,6 +310,7 @@ async function loadBoards(db: Db, games: Set<GameSlug>) {
 async function seedPlayer(db: Db, entries: Entry[]) {
   const nickname = seedNickname();
   const cart = seedCart();
+  const kid = seedKid();
   const first = Math.min(...entries.map((e) => e.at.getTime()));
   const last = Math.max(...entries.map((e) => e.at.getTime()));
   const player = await saveWithFreeTag(db, nickname.key, (tag) =>
@@ -306,7 +326,8 @@ async function seedPlayer(db: Db, entries: Entry[]) {
         },
       });
       for (const entry of entries) {
-        const { board, rank, score, stars, stats, at } = entry;
+        const { board, rank, score, stars, at } = entry;
+        const stats = seedStats(board.game, entry.stats, kid);
         const run = await tx.run.create({
           data: {
             ticketId: randomUUID(),
@@ -363,8 +384,8 @@ async function main() {
   console.log(`Database: ${host}`);
   const db = getDb(url);
   try {
-    if (args.carts) {
-      await fillCarts(db, writes);
+    if (args.characters) {
+      await fillCharacters(db, writes);
       return;
     }
     if (args.remove) {

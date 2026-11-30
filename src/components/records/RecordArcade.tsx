@@ -8,6 +8,7 @@ import { IntentLink } from "@/components/ui/IntentLink";
 import { InkButton, InkLink, inkStyle, toneBg } from "@/components/ui/Primitives";
 import { getGame, type GameMeta } from "@/games/registry";
 import { useCopy, useLocale } from "@/i18n/client";
+import type { Locale } from "@/i18n/locales";
 import { localized } from "@/i18n/copy";
 import { formatNumber } from "@/i18n/format";
 import { useSound } from "@/lib/audio/hooks";
@@ -21,6 +22,7 @@ import type { BoardEntry, LeaderboardResponse } from "@/lib/competition/types";
 import { boardNickname } from "@/lib/competition/nickname";
 import { CART_NAMES } from "@/games/downhill-derby/cartNames";
 import { isCart } from "@/games/downhill-derby/sim/carts";
+import { KID_INFO, KIDS, type KidId } from "@/games/pajama-war/config";
 
 const LIMIT = 10;
 
@@ -221,14 +223,23 @@ function Name({ nickname, tag, you, verified, badge }: { nickname: string; tag: 
   );
 }
 
+function isKid(value: unknown): value is KidId {
+  return typeof value === "string" && (KIDS as string[]).includes(value);
+}
+
+function riderOf(game: GameSlug, variant: string | undefined, locale: Locale) {
+  if (game === "downhill-derby" && isCart(variant)) return { name: CART_NAMES[locale][variant], href: `/assets/downhill-derby/${variant}-head-normal.svg` };
+  if (game === "pajama-war" && isKid(variant)) return { name: KID_INFO[variant].name, href: `/assets/pajama-war/face-${variant}-normal.svg` };
+  return null;
+}
+
 function Rider({ game, variant, className }: { game: GameSlug; variant?: string; className: string }) {
-  const locale = useLocale();
-  if (game !== "downhill-derby" || !isCart(variant)) return null;
-  const name = CART_NAMES[locale][variant];
+  const rider = riderOf(game, variant, useLocale());
+  if (!rider) return null;
   return (
-    <svg role="img" aria-label={name} viewBox="0 0 28 28" className={`-my-1 shrink-0 ${className}`}>
-      <title>{name}</title>
-      <image href={`/assets/downhill-derby/${variant}-head-normal.svg`} width="28" height="28" />
+    <svg role="img" aria-label={rider.name} viewBox="0 0 28 28" className={`-my-1 shrink-0 ${className}`}>
+      <title>{rider.name}</title>
+      <image href={rider.href} width="28" height="28" />
     </svg>
   );
 }
