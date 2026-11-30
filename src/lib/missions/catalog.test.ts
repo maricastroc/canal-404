@@ -52,13 +52,13 @@ function lunch(overrides: Record<string, number> = {}): RunClaim {
   const s = { hits: 30, hitPoints: 4800, interrupts: 2, interruptPoints: 400, comboPoints: 900, lives: 1, hitsTaken: 2, lunchLadyHits: 1, bestStreak: 6, throws: 44, timeMs: 75_000, ...overrides };
   const won = s.lives > 0;
   const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 && s.hits >= 20 ? 500 : 0) - s.lunchLadyHits * 200);
-  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
+  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 9500 ? 2 : 1) : 0, stats: s };
 }
 
 const LUNCH_PROOFS: Record<string, RunClaim> = {
   "food-streak-eight": lunch({ bestStreak: 8, comboPoints: 1200 }),
   "food-spotless": lunch({ lives: 3, hitsTaken: 0 }),
-  "food-two-stars": lunch({ hits: 40, hitPoints: 6400, comboPoints: 1400, throws: 52 }),
+  "food-two-stars": lunch({ hits: 48, hitPoints: 7800, comboPoints: 1600, throws: 60 }),
   "food-lunch-lady": lunch({ lunchLadyHits: 0 }),
   "food-right-on-time": lunch({ interrupts: 12, interruptPoints: 2400 }),
 };

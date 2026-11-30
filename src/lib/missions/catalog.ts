@@ -135,14 +135,14 @@ export const CATALOG: readonly MissionDef[] = [
   },
   {
     key: "food-two-stars",
-    version: 1,
+    version: 2,
     game: "food-fight",
     level: null,
     title: "Recreio de duas estrelas",
-    objective: "Chegue ao sinal com pelo menos 7.500 pontos.",
+    objective: "Chegue ao sinal com pelo menos 9.500 pontos.",
     goal: [
       { stat: "won", op: "min", value: 1 },
-      { stat: "score", op: "min", value: 7500 },
+      { stat: "score", op: "min", value: 9500 },
     ],
     ranked: true,
   },

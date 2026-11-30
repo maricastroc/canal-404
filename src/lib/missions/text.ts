@@ -62,7 +62,7 @@ const EN: Record<string, MissionText> = {
   },
   "food-two-stars": {
     title: "Two-star recess",
-    objective: "Make it to the bell with at least 7,500 points.",
+    objective: "Make it to the bell with at least 9,500 points.",
   },
   "food-lunch-lady": {
     title: "Lunch lady never saw it",
