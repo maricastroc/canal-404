@@ -8,6 +8,7 @@ import { cartoonText } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
+import { Studio } from "../audio/studio";
 import type { Stage } from "../audio/voices";
 import { TALENT_COPY, type CrowdLine, type TalentCopy } from "../copy";
 import { judge, runScore, STARS, TAP_OFFSET, type JudgeEvent, type Mark, type TapLog, type Verdict } from "../sim/judge";
@@ -25,6 +26,7 @@ import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout
 const NOTE_GLYPH: IconNode = Music2.map(([tag, attrs]): IconNode[number] => [tag, tag === "circle" ? { ...attrs, fill: "#1d1830" } : attrs]);
 
 export type RunReport = { song: SongId; verdict: Verdict; log: TapLog };
+export type Carry = { song: SongId; presses: { down: number; up: number }[]; resumeAt: number };
 
 export type TalentBridge = {
   locale: Locale;
@@ -73,6 +75,11 @@ const SKIP_AFTER_MS = 700;
 const HOST_HIT_MS = 150;
 const CROWD_SOUND_GAP_MS = 2500;
 const GROOVE_HIT_BEATS = 0.22;
+const COMMENT_GAP_MS = 20000;
+const COMMENT_QUIET_MS = 1500;
+const LOST_REPEAT_MS = 7000;
+const WAIT_MURMUR = { level: 0.7, fade: 1.2, hold: 25 };
+const AFTER_MURMUR = { level: 0.9, fade: 2.5, hold: 6 };
 const GROOVE: Record<Kid, { every: number; at: number }> = {
   deco: { every: 2, at: 1 },
   lina: { every: 2, at: 0 },
@@ -85,6 +92,14 @@ type Chip = { text: string; color: number; heard: boolean };
 type KidView = { root: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; pose: Pose; poseUntil: number; face: KidFace; flash: KidFace; faceUntil: number; base: KidFace; spot: Spot };
 type Floater = { img: Phaser.GameObjects.Image; born: number; x: number; y: number; drift: number };
 type ListenSpan = { from: number; to: number; echo: boolean };
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+function overlap(a: Rect, b: Rect) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
 
 function byBar(notes: ChartNote[]) {
   const map = new Map<number, ChartNote[]>();
@@ -104,6 +119,7 @@ export class StageScene extends Phaser.Scene {
   private stage: Stage | null = null;
   private clock: AudibleClock | null = null;
   private player: SongPlayer | null = null;
+  private studio: Studio | null = null;
   private t0 = 0;
   private tutorialSeen = false;
   private presses: { down: number; up: number | null }[] = [];
@@ -206,6 +222,9 @@ export class StageScene extends Phaser.Scene {
   private talkRecent: string[] = [];
   private talkStreak = 0;
   private talkCold = false;
+  private lineTurns = new Map<string, number>();
+  private commentAt = -Infinity;
+  private lostSaidAt = -Infinity;
 
   constructor() {
     super("stage");
@@ -264,7 +283,15 @@ export class StageScene extends Phaser.Scene {
     this.setSong("theme");
     this.setMode("idle");
     this.events.once(Phaser.Scenes.Events.CREATE, () => this.bridge.onReady());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.player?.dispose());
+    const hush = () => {
+      if (document.hidden) this.studio?.murmur(0, 0.2);
+    };
+    document.addEventListener("visibilitychange", hush);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener("visibilitychange", hush);
+      this.player?.dispose();
+      this.studio?.dispose();
+    });
   }
 
   private font(kind: "display" | "body", size: number, color = "#f7ecd4"): Phaser.Types.GameObjects.Text.TextStyle {
@@ -450,33 +477,95 @@ export class StageScene extends Phaser.Scene {
     this.hostSpot = { x, y, scale };
     this.host = this.add.image(x, y, "host-wave").setOrigin((100 - HOST_BOX.x) / HOST_BOX.w, (HOST_BOX.feet - HOST_BOX.y) / HOST_BOX.h).setScale(scale / 2).setDepth(7);
     this.bubbleBg = this.add.graphics();
-    this.bubbleText = this.add.text(0, 0, "", this.font("display", this.L.text.bubble, "#1d1830")).setOrigin(0, 0.5);
+    this.bubbleText = this.add.text(0, 0, "", { ...this.font("display", this.L.text.bubble, "#1d1830"), align: "center" }).setOrigin(0, 0.5);
     this.bubble = this.add.container(0, 0, [this.bubbleBg, this.bubbleText]).setDepth(16).setVisible(false);
   }
 
   private say(text: string, ms = 1400) {
-    this.bubbleText.setText(text).setPosition(22, 0);
-    const w = this.bubbleText.width + 44;
-    const h = this.L.text.bubble * 1.7;
-    this.bubbleBg.clear();
-    this.bubbleBg.fillStyle(C.ink, 1).fillRoundedRect(4, -h / 2 + 5, w, h, h / 2);
-    this.bubbleBg.fillStyle(C.cream, 1).fillRoundedRect(0, -h / 2, w, h, h / 2);
-    this.bubbleBg.lineStyle(5, C.ink, 1).strokeRoundedRect(0, -h / 2, w, h, h / 2);
-    const phone = this.L.kind === "phone";
-    const above = phone && this.hostLead;
-    const [a, b, tip] = above ? [w / 2 - 14, w / 2 + 14, w / 2] : [16, 40, 4];
-    this.bubbleBg.fillStyle(C.cream, 1).fillTriangle(a, h / 2 - 6, b, h / 2 - 6, tip, h / 2 + 22);
-    this.bubbleBg.lineStyle(5, C.ink, 1).lineBetween(a, h / 2 - 2, tip, h / 2 + 22).lineBetween(tip, h / 2 + 22, b, h / 2 - 2);
-    const spot = phone ? this.hostSpot : { x: this.host.x, y: this.host.y, scale: this.host.scale * 2 };
-    if (above) {
-      const top = spot.y - (HOST_BOX.feet - HOST_BOX.y) * spot.scale;
-      const x = Math.max(16, Math.min(this.L.W - w - 16, spot.x - w / 2));
-      this.bubble.setPosition(x, top - 28 - h / 2).setVisible(true);
-    } else {
-      const x = Math.min(this.L.W - w - 16, spot.x + (phone ? 95 : 60) * spot.scale);
-      this.bubble.setPosition(x, spot.y - (phone ? 230 : 300) * spot.scale).setVisible(true);
+    const L = this.L;
+    const pad = L.text.bubble * 0.35;
+    const spot = this.hostSpot;
+    const s = spot.scale;
+    const headTop = spot.y - (HOST_BOX.feet - HOST_BOX.y) * s;
+    const mouth = { x: spot.x + 30 * s, y: headTop + 150 * s };
+    const ceiling = L.title.y + L.title.size;
+    const floor = L.stage.front - 30;
+    const blockers = this.bubbleBlockers();
+    const options: { lines: number; x: number; y: number; w: number; h: number; score: number }[] = [];
+    for (const lines of [1, 2]) {
+      this.bubbleText.setWordWrapWidth(null).setText(text);
+      if (lines === 2) this.bubbleText.setWordWrapWidth(Math.ceil(this.bubbleText.width * 0.6));
+      if (lines === 2 && this.bubbleText.getWrappedText(text).length < 2) continue;
+      const w = this.bubbleText.width + 44;
+      const h = Math.max(L.text.bubble * 1.7, this.bubbleText.height + pad * 2);
+      const spots = [
+        { x: spot.x + (L.kind === "phone" ? 95 : 60) * s, y: spot.y - (L.kind === "phone" ? 230 : 300) * s },
+        { x: spot.x - w / 2, y: headTop - 30 - h / 2 },
+        { x: spot.x + 125 * s, y: spot.y - 150 * s },
+        { x: spot.x - 125 * s - w, y: spot.y - 150 * s },
+        { x: spot.x - w * 0.2, y: headTop - 40 - h * 1.5 },
+        { x: 16, y: ceiling + 20 + h / 2 },
+        { x: L.W - w - 16, y: ceiling + 20 + h / 2 },
+      ];
+      spots.forEach((p, i) => {
+        const x = Math.max(16, Math.min(L.W - w - 16, p.x));
+        const y = Math.max(ceiling + h / 2, Math.min(floor - h / 2, p.y));
+        const box = { x, y: y - h / 2, w, h };
+        const covered = blockers.reduce((sum, b) => sum + overlap(box, b.box) * b.weight, 0);
+        const reach = Math.hypot(mouth.x - Math.max(x, Math.min(x + w, mouth.x)), mouth.y - (y + h / 2));
+        options.push({ lines, x, y, w, h, score: covered + reach * 4 + i * 400 + (lines - 1) * 2500 });
+      });
     }
+    const best = options.reduce((a, b) => (b.score < a.score ? b : a));
+    this.bubbleText.setWordWrapWidth(best.lines === 2 ? best.w - 44 + 2 : null).setText(text).setPosition(22, 0);
+    const { w, h } = best;
+    const r = Math.min(h / 2, L.text.bubble * 0.85);
+    const g = this.bubbleBg;
+    g.clear();
+    g.fillStyle(C.ink, 1).fillRoundedRect(4, -h / 2 + 5, w, h, r);
+    g.fillStyle(C.cream, 1).fillRoundedRect(0, -h / 2, w, h, r);
+    g.lineStyle(5, C.ink, 1).strokeRoundedRect(0, -h / 2, w, h, r);
+    const tx = mouth.x - best.x;
+    const ty = mouth.y - best.y;
+    const below = ty > h / 2;
+    const base = below ? { x: Math.max(r + 12, Math.min(w - r - 12, tx)), y: h / 2 } : { x: tx < w / 2 ? 0 : w, y: Math.max(-h / 2 + 18, Math.min(h / 2 - 18, ty)) };
+    const dx = tx - base.x;
+    const dy = ty - base.y;
+    const length = Math.hypot(dx, dy);
+    const reach = Math.min(Math.max(22, length - 10), Math.max(30, L.text.bubble * 2.4));
+    const tip = { x: base.x + (dx / Math.max(1, length)) * reach, y: base.y + (dy / Math.max(1, length)) * reach };
+    const side = below ? { x: 14, y: 0 } : { x: 0, y: 12 };
+    const a = { x: base.x - side.x, y: base.y - side.y };
+    const b = { x: base.x + side.x, y: base.y + side.y };
+    const inset = below ? { x: 0, y: -6 } : { x: tx < w / 2 ? 6 : -6, y: 0 };
+    g.fillStyle(C.cream, 1).fillTriangle(a.x + inset.x, a.y + inset.y, b.x + inset.x, b.y + inset.y, tip.x, tip.y);
+    g.lineStyle(5, C.ink, 1).lineBetween(a.x, a.y, tip.x, tip.y).lineBetween(tip.x, tip.y, b.x, b.y);
+    this.bubble.setPosition(best.x, best.y).setVisible(true);
     this.bubbleUntil = performance.now() + ms;
+  }
+
+  private bubbleBlockers() {
+    const featured = this.featured();
+    const out: { box: Rect; weight: number }[] = [];
+    this.kids.forEach((view, id) => {
+      const s = view.spot.scale;
+      const top = view.spot.y - (FEET + 14) * s;
+      const neck = view.spot.y - (FEET - 236) * s;
+      const lead = id === featured;
+      out.push({ box: { x: view.spot.x - 110 * s, y: top, w: 220 * s, h: neck - top }, weight: lead ? 6 : 3 });
+      out.push({ box: { x: view.spot.x - 120 * s, y: neck, w: 240 * s, h: view.spot.y - neck }, weight: lead ? 2 : 0.8 });
+    });
+    const J = this.L.jury;
+    const juryTop = J.deskTop - 250 * J.scale;
+    out.push({ box: { x: J.x0, y: juryTop, w: J.x1 - J.x0, h: J.deskTop + 20 - juryTop }, weight: 3 });
+    out.push({ box: { x: J.x0, y: J.deskTop + 20, w: J.x1 - J.x0, h: J.deskBottom - J.deskTop - 20 }, weight: 1 });
+    const sign = this.L.sign;
+    if (sign) out.push({ box: { x: sign.cx - sign.w / 2, y: sign.cy - sign.h / 2, w: sign.w, h: sign.h }, weight: 0.4 });
+    if (this.card.visible) out.push({ box: this.card.bounds(), weight: 8 });
+    const h = this.hostSpot;
+    const top = h.y - (HOST_BOX.feet - HOST_BOX.y) * h.scale;
+    out.push({ box: { x: h.x - 115 * h.scale, y: top, w: 230 * h.scale, h: h.y - top }, weight: 3 });
+    return out;
   }
 
   private hostFlash(mood: HostMood, ms: number) {
@@ -815,6 +904,9 @@ export class StageScene extends Phaser.Scene {
     this.lastSongMs = -this.compiled.barStart[1];
     this.missAt.clear();
     this.crowdSoundAt = -Infinity;
+    this.lineTurns.clear();
+    this.commentAt = -Infinity;
+    this.lostSaidAt = -Infinity;
     this.streak.setVisible(false);
     this.streakShown = 0;
     this.buildTurns();
@@ -881,7 +973,11 @@ export class StageScene extends Phaser.Scene {
   }
 
   private setMode(mode: Mode) {
+    const was = this.mode;
     this.mode = mode;
+    if (mode === "intro" || mode === "tutorial") {
+      if (was !== "intro" && was !== "tutorial") this.studio?.murmur(WAIT_MURMUR.level, WAIT_MURMUR.fade, WAIT_MURMUR.hold);
+    } else if (mode !== "results" && mode !== "playing") this.studio?.murmur(0, mode === "countin" ? 0.5 : 0.25);
     this.count(null);
     this.modeSince = performance.now();
     this.pressedButton = null;
@@ -1017,6 +1113,7 @@ export class StageScene extends Phaser.Scene {
       if (!stage) return null;
       this.stage = stage;
       this.clock = new AudibleClock(stage.ctx);
+      this.studio = new Studio(stage);
     }
     if (this.stage.ctx.state !== "running") this.stage.ctx.resume().catch(() => {});
     return this.stage;
@@ -1032,6 +1129,17 @@ export class StageScene extends Phaser.Scene {
     this.t0 = this.player.start(0);
     this.clock?.sample();
     this.presses = [];
+    this.resetShow();
+    if (this.segment !== 0) {
+      this.segment = 0;
+      this.placeBand(true);
+    }
+    this.stageLights.cue("chase", -4, 4);
+    this.stageLights.cue("pulse", -0.25, 2.5);
+    this.setMode("countin");
+  }
+
+  private resetShow() {
     this.active.clear();
     this.verdict = null;
     this.marked.clear();
@@ -1058,17 +1166,46 @@ export class StageScene extends Phaser.Scene {
     this.talkStreak = 0;
     this.talkCold = false;
     this.talkNext = performance.now() + 6000 + Math.random() * 2000;
-    if (this.segment !== 0) {
-      this.segment = 0;
-      this.placeBand(true);
-    }
     this.jury.reset();
     this.stageLights.clear();
-    this.stageLights.cue("chase", -4, 4);
-    this.stageLights.cue("pulse", -0.25, 2.5);
     this.setKidFaces("normal");
     this.hostOverride = null;
-    this.setMode("countin");
+  }
+
+  carry(): Carry | null {
+    if (this.busy()) this.pauseSong();
+    if (this.mode !== "paused") return null;
+    const presses = this.presses.map((p) => ({ down: p.down, up: p.up ?? Math.max(p.down, this.resumeAt) }));
+    return { song: this.songId, presses, resumeAt: this.resumeAt };
+  }
+
+  restore(carry: Carry) {
+    this.stopPlayer();
+    if (!this.ensureStage()) return;
+    this.setSong(carry.song);
+    this.presses = carry.presses.map((p) => ({ ...p }));
+    this.resetShow();
+    const at = carry.resumeAt;
+    this.resumeAt = at;
+    this.lastSongMs = at;
+    const c = this.compiled;
+    const verdict = judge(c, this.judgeInput(), at - TAP_OFFSET);
+    this.verdict = verdict;
+    this.setScore(runScore(verdict));
+    this.displayCrowd = verdict.crowd;
+    for (const e of verdict.events) this.marked.set(`${e.mark}:${e.note}:${e.at}`, e.at);
+    this.markedUntil = verdict.events.reduce((most, e) => Math.max(most, e.at), -Infinity);
+    verdict.sections.forEach((s, i) => s.closed && this.platesShown.add(i));
+    const bar = Math.max(0, Math.min(c.bars - 1, barAt(c, at)));
+    this.segment = c.segmentOfBar[bar];
+    this.placeBand(false);
+    this.lastSignal = c.signal[bar] ?? "clear";
+    while (this.callSeen < c.calls.length && c.calls[this.callSeen].at <= at) this.callSeen += 1;
+    while (this.listenSeen < this.listenSpans.length && this.listenSpans[this.listenSeen].to <= at) this.listenSeen += 1;
+    this.coached = this.listenSpans.length > 0 && this.listenSpans[0].from <= at;
+    this.applauded = at >= this.lastNoteEnd + APPLAUSE_MS;
+    this.setStreak(verdict.streak);
+    this.setMode("paused");
   }
 
   private pauseSong() {
@@ -1180,6 +1317,8 @@ export class StageScene extends Phaser.Scene {
     const grades = this.jury.plates(base, 4000, gap);
     this.player?.plates(grades, gap / 1000);
     this.applaud(verdict.stars);
+    if (verdict.stars > 0) this.studio?.applause(0.9 + verdict.stars * 0.4);
+    this.studio?.murmur(AFTER_MURMUR.level, AFTER_MURMUR.fade, AFTER_MURMUR.hold);
     if (this.songId === "medley" && verdict.stars > 0) {
       this.say(this.copy.host.champions, FINALE_TALK_MS);
       this.crowdSay(performance.now(), this.copy.encore);
@@ -1284,7 +1423,8 @@ export class StageScene extends Phaser.Scene {
       if (songMs >= 0) {
         this.mode = "playing";
         this.count(null);
-        this.say(copy.host.go, 1200);
+        const first = this.compiled.notes[0]?.at ?? 0;
+        this.say(copy.host.present[this.songId], Math.max(1200, Math.min(2400, first - 100)));
       } else if (count >= 0 && count < 4) {
         this.count(count + 1);
         if (this.bubbleText.text !== String(count + 1)) this.say(String(count + 1), 700);
@@ -1304,6 +1444,7 @@ export class StageScene extends Phaser.Scene {
       const beat = this.beatPos(shown);
       if (base >= 6) this.stageLights.cue("chase", beat, 4);
       this.stageLights.cue("pulse", beat, 2);
+      if (base >= 9 || base <= 4) this.comment(base >= 9, i, shown);
     });
     const bar = barAt(this.compiled, shown);
     if (shown >= 0 && bar < this.compiled.bars) {
@@ -1317,9 +1458,12 @@ export class StageScene extends Phaser.Scene {
     }
     const signal = shown >= 0 ? this.compiled.signal[bar] ?? "clear" : "clear";
     if (signal !== this.lastSignal) {
-      if (signal === "lost") this.say(copy.host.lost, 1800);
-      else if (signal === "weak") this.say(copy.host.weak, 1400);
-      else if (this.lastSignal === "lost") this.say(copy.host.back, 1200);
+      const now = performance.now();
+      if (signal === "lost" && now - this.lostSaidAt > LOST_REPEAT_MS) {
+        this.lostSaidAt = now;
+        this.say(this.line("lost", copy.host.lost), 1800);
+      } else if (signal === "weak" && this.lastSignal === "clear") this.say(this.line("weak", copy.host.weak), 1400);
+      else if (signal === "clear" && this.lastSignal !== "clear") this.say(this.line("back", copy.host.back), 1200);
       this.lastSignal = signal;
     }
     this.updateTurns(shown);
@@ -1328,6 +1472,26 @@ export class StageScene extends Phaser.Scene {
     if (verdict.cutAt !== null) this.cut();
     else if (shown >= this.compiled.endMs) this.endSong();
     else if (shown >= this.lastNoteEnd + APPLAUSE_MS) this.applaud(this.starsOf(verdict.precision));
+  }
+
+  private line(kind: string, lines: readonly string[]) {
+    const turn = this.lineTurns.get(kind) ?? 0;
+    this.lineTurns.set(kind, turn + 1);
+    return lines[turn % lines.length];
+  }
+
+  private comment(hot: boolean, section: number, shown: number) {
+    const now = performance.now();
+    const c = this.compiled;
+    const to = c.sections[section].to;
+    if (now - this.commentAt < COMMENT_GAP_MS || now < this.bubbleUntil + COMMENT_QUIET_MS || this.listening(shown)) return;
+    if (to + 1 < c.bars && (c.segmentOfBar[to + 1] !== c.segmentOfBar[to] || c.signal[to + 1] !== c.signal[to])) return;
+    const featured = this.featured();
+    const host = this.copy.host;
+    const lines = hot ? (featured === "404" ? host.hotSelf : host.hot(this.copy.band[featured])) : host.cold;
+    this.commentAt = now;
+    this.say(this.line(hot ? "hot" : "cold", lines), 1600);
+    this.hostFlash(hot ? "excited" : "happy", 900);
   }
 
   private starsOf(precision: number) {
