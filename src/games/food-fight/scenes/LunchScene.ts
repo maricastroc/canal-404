@@ -9,7 +9,6 @@ import {
   DECO,
   DUCK_ZONE,
   EVENTS,
-  FOOD_BAG,
   FOOD_EFFECTS,
   H,
   INVULNERABLE_MS,
@@ -26,28 +25,30 @@ import {
   RIVAL_LOOKS,
   SCORE,
   SLOTS,
+  STAINS,
   TABLE_PROPS,
   THROW_GAP_MS,
+  TRAY_RUSH,
   W,
+  type Food,
   type Phase,
   type RivalKind,
 } from "../config";
+import { todayMenu, type DayMenu } from "../menu";
 import { freshFeats, settleChallenges, type RoundFeats } from "../challenges";
 import { challengeGoals, COPY, type FoodFightCopy } from "../copy";
 import { LANDSCAPE_FRAME, SCENERY, frameFor, frameX, landscapeX, landscapeY, rowShift, walkScale, wallSplat, type Frame } from "../layout";
 import { LUNCH_SFX, type LunchSfx } from "../sounds";
-import { LUNCH_FINALE } from "../music";
+import { LunchMusic, type LunchMood } from "../music";
 import { loadSave, writeSave } from "../save";
 import { Bubble, cartoonText } from "../../kit/ui";
 import { insetsOf } from "../../kit/insets";
 import { coarsePointer } from "../../kit/touch";
 import { eachKeyOnce } from "../../kit/keys";
-import { StingPlayer } from "../../kit/sting";
 import { Cook, LunchLady, Rival, type Reaction } from "./actors";
 import { LunchHud, type BannerTone } from "./hud";
 
 type Mode = "attract" | "tutorial" | "playing" | "ending" | "over";
-type Food = (typeof FOOD_BAG)[number];
 type Pt = { x: number; y: number };
 type Pose = "idle" | "throw" | "splat" | "cheer";
 
@@ -171,7 +172,10 @@ export class LunchScene extends Phaser.Scene {
   private ourMaskShape!: Phaser.GameObjects.Graphics;
   private props: Phaser.GameObjects.Image[] = [];
   private napkins: Phaser.GameObjects.Image[] = [];
-  private music!: StingPlayer;
+  private music!: LunchMusic;
+  private menu: DayMenu = todayMenu();
+  private rushSaid = false;
+  private earlySaidAt = -Infinity;
   private duckZone!: Phaser.GameObjects.Zone;
   private menuParts: (Phaser.GameObjects.Text | Phaser.GameObjects.Graphics)[] = [];
   private menuDim?: Phaser.Time.TimerEvent;
@@ -253,6 +257,9 @@ export class LunchScene extends Phaser.Scene {
     this.feats = freshFeats();
     this.napkinsFound = 0;
     this.duckTries = 0;
+    this.menu = todayMenu();
+    this.rushSaid = false;
+    this.earlySaidAt = -Infinity;
   }
 
   create() {
@@ -334,7 +341,15 @@ export class LunchScene extends Phaser.Scene {
     this.hud.setTimer(ROUND_MS, ROUND_MS, false);
 
     this.setupInput();
-    this.music = new StingPlayer("lunch");
+    this.music = new LunchMusic();
+    const holdMusic = () => this.music.hold();
+    const releaseMusic = () => this.music.release();
+    this.events.on(Phaser.Scenes.Events.PAUSE, holdMusic);
+    this.events.on(Phaser.Scenes.Events.RESUME, releaseMusic);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, holdMusic);
+      this.events.off(Phaser.Scenes.Events.RESUME, releaseMusic);
+    });
     const stopMusic = () => this.music.destroy();
     this.events.once(Phaser.Scenes.Events.DESTROY, stopMusic);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -391,6 +406,7 @@ export class LunchScene extends Phaser.Scene {
   private applyLayout(frame: Frame) {
     const previous = this.frame;
     if (previous.kind !== frame.kind) this.hideBubbles();
+    if (previous.kind !== frame.kind || previous.drop !== frame.drop || previous.front !== frame.front || previous.back !== frame.back) this.clearStains();
     this.frame = frame;
     const portrait = frame.kind === "portrait";
     const dy = frame.drop;
@@ -451,7 +467,7 @@ export class LunchScene extends Phaser.Scene {
       return t;
     };
     chalk(MENU_BOARD.titleX, MENU_BOARD.titleY, m.title, 34, 0.9).setOrigin(0.5).setAngle(-1.5);
-    chalk(MENU_BOARD.specialX, MENU_BOARD.specialY, m.special, 28, 0.88).setOrigin(0, 0.5).setAngle(-2);
+    chalk(MENU_BOARD.specialX, MENU_BOARD.specialY, m.specials[this.menu.id], 28, 0.88).setOrigin(0, 0.5).setAngle(-2);
     const dots = this.add.graphics().setDepth(0.5).fillStyle(0xe8f5ee, 0.5).setData("alpha", 1);
     this.menuParts.push(dots);
     m.prices.forEach(([item, price], i) => {
@@ -605,7 +621,8 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private randomFood(): Food {
-    return FOOD_BAG[Phaser.Math.Between(0, FOOD_BAG.length - 1)];
+    const bag = this.menu.bag;
+    return bag[Phaser.Math.Between(0, bag.length - 1)];
   }
 
   private ammoY(i: number) {
@@ -677,6 +694,7 @@ export class LunchScene extends Phaser.Scene {
       }
       if (this.mode !== "playing" && this.mode !== "tutorial") return;
       if (this.tryCatch(p.worldX, p.worldY)) return;
+      if (this.earlyTap(p.worldX, p.worldY)) return;
       this.throwAtPoint(p.worldX, p.worldY);
     });
     const release = (p: Phaser.Input.Pointer) => {
@@ -761,9 +779,15 @@ export class LunchScene extends Phaser.Scene {
     this.flash(this.copy.countdown.title, "#ffc83d", 700, this.copy.countdown.sub);
     this.sfx("beep", 0.8);
     this.announce(this.copy.countdown.announce);
+    const today = this.copy.menu.say[this.menu.id];
+    if (today) {
+      this.milaSay(today, 2600, "cheer", true);
+      this.announce(today);
+    }
     this.time.delayedCall(COUNTDOWN_MS, () => {
       this.flash(this.copy.countdown.go, "#93cf4c", 500);
       this.sfx("go", 0.9);
+      this.music.play("calm");
       this.mode = "playing";
       this.roundStart = this.t;
       this.nextSpawnAt = this.t + 500;
@@ -800,7 +824,8 @@ export class LunchScene extends Phaser.Scene {
     const trayTime = this.roundT >= EVENTS.trayFrom;
     const firstTray = trayTime && !this.trayIntroduced;
     if (firstTray) kind = "cap";
-    const tray = kind === "cap" && trayTime && (firstTray || Math.random() < EVENTS.trayChance);
+    const rush = this.roundT >= TRAY_RUSH.from && this.roundT < TRAY_RUSH.to;
+    const tray = kind === "cap" && trayTime && (firstTray || Math.random() < (rush ? TRAY_RUSH.chance : EVENTS.trayChance));
     const feint = !tray && this.roundT > 8000 && Math.random() < 0.15;
     r.rise(kind, this.pickLook(kind), this.t, Phaser.Math.Between(tray ? 520 : 260, tray ? 900 : 600), { feint, tray });
     if (firstTray) {
@@ -1079,11 +1104,51 @@ export class LunchScene extends Phaser.Scene {
     if (!pointer && this.t < this.catchLockUntil) return false;
     const p = this.catchable(x, y);
     if (!p?.thrower) {
-      if (!pointer) this.catchLockUntil = this.t + CATCH.whiffMs;
+      if (!pointer) {
+        this.catchLockUntil = this.t + CATCH.whiffMs;
+        this.tooEarly(this.incomingPudding());
+      }
       return false;
     }
     this.catchPudding(p, p.thrower);
     return true;
+  }
+
+  private incomingPudding(x?: number, y?: number) {
+    let best: Projectile | null = null;
+    let bestK = -1;
+    for (const p of this.projectiles) {
+      if (!p.thrower) continue;
+      const k = (this.t - p.t0) / p.dur;
+      if (k >= CATCH.from) continue;
+      if (x !== undefined && y !== undefined && Phaser.Math.Distance.Between(x, y, p.img.x, p.img.y) > Math.max(CATCH.radius, p.img.displayWidth * 0.75)) continue;
+      if (k > bestK) {
+        bestK = k;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  private earlyTap(x: number, y: number) {
+    if ((this.mode !== "playing" && this.tutorial !== "catch") || this.ducking) return false;
+    for (const r of this.rivals) {
+      if (!r.targetable) continue;
+      const f = r.face();
+      if (Phaser.Math.Distance.Between(x, y, f.x, f.y) < (r.slot.row === "back" ? 125 : 160)) return false;
+    }
+    const p = this.incomingPudding(x, y);
+    if (!p) return false;
+    this.tooEarly(p);
+    return true;
+  }
+
+  private tooEarly(p: Projectile | null) {
+    if (!p || this.t - this.earlySaidAt < 500) return;
+    this.earlySaidAt = this.t;
+    this.sfx("empty", 0.5);
+    this.word(this.copy.catch.early, p.img.x, p.img.y - 70, "#fbf5e6", 38);
+    this.announce(this.copy.catch.earlyAnnounce, "catch-early", 3000);
   }
 
   private catchPudding(p: Projectile, thrower: Rival) {
@@ -1193,12 +1258,22 @@ export class LunchScene extends Phaser.Scene {
     if (this.ctx.reducedMotion) d.setScale(scale);
     else this.tweens.add({ targets: d, scale, duration: 120, ease: "Back.easeOut" });
     this.decals.push(d);
-    const drop = (old: Phaser.GameObjects.Image) => {
-      this.decals = this.decals.filter((x) => x !== old);
-      this.tweens.add({ targets: old, alpha: 0, duration: 400, onComplete: () => old.destroy() });
-    };
-    this.time.delayedCall(4500, () => d.active && this.decals.includes(d) && drop(d));
-    if (this.decals.length > 9) drop(this.decals[0]);
+    this.time.delayedCall(4500, () => {
+      if (!d.active || !this.decals.includes(d)) return;
+      this.tweens.add({ targets: d, alpha: alpha * STAINS.keep, duration: STAINS.fadeMs });
+    });
+    if (this.decals.length > STAINS.max) this.dropStain(this.decals[0]);
+  }
+
+  private dropStain(old: Phaser.GameObjects.Image) {
+    this.decals = this.decals.filter((x) => x !== old);
+    this.tweens.killTweensOf(old);
+    this.tweens.add({ targets: old, alpha: 0, duration: 400, onComplete: () => old.destroy() });
+  }
+
+  private clearStains() {
+    for (const d of this.decals) d.destroy();
+    this.decals = [];
   }
 
   private takeHit(big: boolean, tut: boolean) {
@@ -1237,6 +1312,7 @@ export class LunchScene extends Phaser.Scene {
     for (const r of this.rivals) {
       if (!r.targetable || this.behindLady(r, r.face(), 30)) continue;
       if (!this.tutorial && r.state !== "windup") continue;
+      if (r.slot.row === "back" && this.lunchLady.coversAt(r.face(), this.throwMs(r), 30)) continue;
       const u = r.urgency(this.t);
       if (u > score) {
         score = u;
@@ -1248,6 +1324,11 @@ export class LunchScene extends Phaser.Scene {
       return;
     }
     this.tryThrow({ kind: "rival", rival: best });
+  }
+
+  private throwMs(r: Rival) {
+    const face = r.face();
+    return 240 + Phaser.Math.Distance.Between(DECO.hand.x, DECO.hand.y, r.slot.x, face.y - rowShift(this.frame, r.slot)) * 0.2;
   }
 
   private throwAtSlot(key: number) {
@@ -1692,9 +1773,7 @@ export class LunchScene extends Phaser.Scene {
       this.reloadAcc += dt;
       while (this.reloadAcc >= RELOAD_MS) {
         this.reloadAcc -= RELOAD_MS;
-        if (this.cook.grabbing && this.ammo.length < AMMO_MAX) {
-          this.confiscate(this.randomFood(), { x: AMMO_SPOTS[this.ammo.length].x, y: AMMO_SPOTS[this.ammo.length].y + this.frame.drop });
-        } else if (this.ammo.length < AMMO_MAX) {
+        if (this.ammo.length < AMMO_MAX) {
           this.ammo.push(this.randomFood());
           this.refreshAmmo(true);
           this.sfx("reload", 0.5, 1 + this.ammo.length * 0.05);
@@ -1721,6 +1800,12 @@ export class LunchScene extends Phaser.Scene {
     g.lineBetween(cx, cy, cx + Math.cos(s) * 38, cy + Math.sin(s) * 38);
   }
 
+  private moodAt(rt: number): LunchMood {
+    if (this.brawlUntil) return "brawl";
+    if (rt >= PHASES[PHASES.length - 1].from) return "final";
+    return rt >= PHASES[2].from ? "heat" : "calm";
+  }
+
   private win() {
     if (this.mode !== "playing") return;
     this.mode = "ending";
@@ -1729,7 +1814,8 @@ export class LunchScene extends Phaser.Scene {
     this.mila.setTexture("mila-cheer");
     this.milaUntil = 0;
     this.sfx("bell", 1);
-    this.time.delayedCall(650, () => this.music.play(LUNCH_FINALE.win));
+    this.music.quiet();
+    this.time.delayedCall(650, () => this.music.finale(true));
     if (!this.ctx.reducedMotion) {
       this.tweens.add({ targets: this.bell, angle: { from: -12, to: 12 }, duration: 60, yoyo: true, repeat: 9, onComplete: () => this.bell.setAngle(0) });
       this.tweens.add({ targets: [this.deco, this.mila], y: "-=30", duration: 180, yoyo: true, repeat: 2, ease: "Quad.easeOut" });
@@ -1748,7 +1834,8 @@ export class LunchScene extends Phaser.Scene {
     this.setPose("splat");
     this.mila.setTexture("mila-shout");
     this.sfx("lose", 1);
-    this.time.delayedCall(700, () => this.music.play(LUNCH_FINALE.lose));
+    this.music.quiet();
+    this.time.delayedCall(700, () => this.music.finale(false));
     this.flash(this.copy.lose.title, "#ef4f43", 1500, this.copy.lose.sub, "headline");
     this.standUp(false);
     this.announce(this.copy.lose.announce);
@@ -1929,7 +2016,13 @@ export class LunchScene extends Phaser.Scene {
     this.hud.setTimer(left, ROUND_MS, false);
     this.updateBrawl();
     this.spawn();
-    const ladyDue = this.lunchLadyIndex < LUNCH_LADY.times.length && this.roundT >= LUNCH_LADY.times[this.lunchLadyIndex];
+    this.music.play(this.moodAt(this.roundT));
+    if (!this.rushSaid && this.roundT >= TRAY_RUSH.from && !this.brawlUntil) {
+      this.rushSaid = true;
+      this.milaSay(this.copy.tray.rushSay, 2400, "shout", true);
+      this.announce(this.copy.tray.rushAnnounce);
+    }
+    const ladyDue = this.lunchLadyIndex < LUNCH_LADY.times.length && this.roundT >= LUNCH_LADY.times[this.lunchLadyIndex] + this.menu.ladyShift;
     if (ladyDue && !this.lunchLady.active && !this.brawlUntil && this.t >= this.ladyGoneAt + LUNCH_LADY.minGap) {
       const line = this.copy.ladyLines[this.lunchLadyIndex % this.copy.ladyLines.length];
       this.lunchLadyIndex += 1;
@@ -1939,7 +2032,7 @@ export class LunchScene extends Phaser.Scene {
       this.milaSay(line, 2000, "shout", true);
       this.announce(this.copy.lady.announce);
     }
-    const cookDue = this.cookIndex < COOK.times.length && this.roundT >= COOK.times[this.cookIndex];
+    const cookDue = this.cookIndex < COOK.times.length && this.roundT >= COOK.times[this.cookIndex] + this.menu.cookShift;
     if (cookDue && !this.cook.busy && !this.brawlUntil) {
       this.cookIndex += 1;
       this.cookWarn();

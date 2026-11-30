@@ -76,6 +76,10 @@ export const COOK = { times: [23000, 37500, 65000], warnMs: 1800, take: 3, grabM
 
 export const EVENTS = { trayFrom: 19000, trayChance: 0.3, brawlAt: 43000, brawlMs: 6500, brawlers: 4, strayChance: 0.22, strayWindup: 750, napkinAfter: 2100 };
 
+export const TRAY_RUSH = { from: 52000, to: 63000, chance: 0.55 };
+
+export const STAINS = { keep: 0.5, max: 36, fadeMs: 600 };
+
 export const SCORE = {
   bigHurt: 50,
   comboStep: 20,
@@ -96,6 +100,23 @@ export const CATCH = { from: 0.68, radius: 100, whiffMs: 400, lessonScale: 0.25,
 
 export const IMPACT = { interrupt: 70, big: 80, catch: 60 };
 
-export const FOOD_BAG = ["sandwich", "sandwich", "apple", "grapes", "banana"] as const;
+export const FOODS = ["sandwich", "apple", "grapes", "banana"] as const;
+
+export type Food = (typeof FOODS)[number];
+
+export const FOOD_BAG: readonly Food[] = ["sandwich", "sandwich", "apple", "grapes", "banana"];
+
+export type MenuId = "classic" | "banana" | "apple" | "grapes";
+
+export const MENUS: Record<MenuId, readonly Food[]> = {
+  classic: FOOD_BAG,
+  banana: ["sandwich", "banana", "banana", "apple", "grapes"],
+  apple: ["sandwich", "apple", "apple", "grapes", "banana"],
+  grapes: ["sandwich", "grapes", "grapes", "apple", "banana"],
+};
+
+export const MENU_ORDER: readonly MenuId[] = ["classic", "banana", "apple", "classic", "grapes"];
+
+export const MENU_SHIFT = { max: 2000, step: 1000 };
 
 export const FOOD_EFFECTS = { slipMs: 1200, splashMs: 900, recoverMs: [150, 350] as [number, number] };

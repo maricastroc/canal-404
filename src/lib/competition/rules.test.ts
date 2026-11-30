@@ -320,7 +320,7 @@ describe("Guerra de Lanche", () => {
     expect(ok(judgeRun("food-fight", null, lunch(lost))).score).toBe(2300);
     expect(judgeRun("food-fight", null, lunch({ ...lost, hitPoints: 1700 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...lost, napkins: 1, hitsTaken: 4 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    const early = { hits: 6, hitPoints: 600, interrupts: 2, interruptPoints: 400, comboPoints: 60, lives: 0, hitsTaken: 3, lunchLadyHits: 0, bestStreak: 3, throws: 12, timeMs: 6_000 };
+    const early = { hits: 6, hitPoints: 600, interrupts: 2, interruptPoints: 400, comboPoints: 60, lives: 0, hitsTaken: 3, lunchLadyHits: 0, bestStreak: 3, throws: 12, timeMs: 4_500 };
     ok(judgeRun("food-fight", null, lunch(early)));
     expect(judgeRun("food-fight", null, lunch({ ...early, hitPoints: 650 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...early, lunchLadyHits: 1, throws: 13 }))).toMatchObject({ ok: false, reason: "inconsistent" });

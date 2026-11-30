@@ -258,6 +258,7 @@ const TEXT = gameText({
         "Na bagunça, cada acerto vale o dobro. Mas fique de olho no pudim perdido.",
         "Acertar a tia da cantina tira pontos. Quando ela para na frente de uma mesa, mire em outra.",
         "A merendeira leva os lanches que estiverem na mesa. Quando ela vier, jogue tudo antes!",
+        "Olhe o quadro de giz: o prato do dia muda qual lanche aparece mais.",
       ],
       controlsSummary: "Guerra de Lanche. Espaço lança em quem está com o !, 1 a 5 escolhem a mesa, segure seta para baixo para abaixar e recarregar, seta para cima pega o pudim no ar quando o anel fica verde, Esc pausa.",
       copy: {
@@ -755,6 +756,7 @@ const TEXT = gameText({
         "During the brawl, every hit counts double. Watch out for stray puddings.",
         "Hitting the lunch lady costs points. When she stops in front of a table, aim at another one.",
         "The cook takes any snacks left on the table. When she comes, throw everything first!",
+        "Check the chalkboard: the dish of the day changes which snack shows up most.",
       ],
       controlsSummary: "Food Fight. Space throws at whoever has the !, 1 to 5 pick the table, hold the down arrow to duck and reload, the up arrow catches a pudding when its ring turns green, Esc pauses.",
       copy: {

@@ -13,7 +13,7 @@ import { compiledSong, SONG_ORDER } from "@/games/talent-show/song/songs";
 import { STEP_MS as STREET_STEP_MS } from "@/games/dead-end-street/config";
 import { ammoTotal, PHASE_IDS, phaseById } from "@/games/dead-end-street/phases";
 import { replayStreet } from "@/games/dead-end-street/sim";
-import { AMMO_MAX, COUNTDOWN_MS, EVENTS, LIVES as LUNCH_LIVES, LUNCH_LADY, PHASES, RELOAD_MS, RIVALS, ROUND_MS, SCORE as LUNCH_SCORE, THROW_GAP_MS, type RivalKind } from "@/games/food-fight/config";
+import { AMMO_MAX, COUNTDOWN_MS, EVENTS, LIVES as LUNCH_LIVES, LUNCH_LADY, MENU_SHIFT, PHASES, RELOAD_MS, RIVALS, ROUND_MS, SCORE as LUNCH_SCORE, THROW_GAP_MS, type RivalKind } from "@/games/food-fight/config";
 import { resortResult } from "@/games/off-air-vacation/config";
 import { EXTRAS_CAP, HEARTS, RUN, SCORE as RECESS_SCORE, TILE } from "@/games/operation-recess/config";
 import { LEVELS as RECESS_LEVELS } from "@/games/operation-recess/levels";
@@ -247,7 +247,7 @@ function lunchLimits(timeMs: number) {
     top: Math.max(...[...kinds].map((k) => RIVALS[k].points)),
     hurts: kinds.has("big"),
     throws: AMMO_MAX + Math.floor((timeMs + COUNTDOWN_MS) / RELOAD_MS) + 1,
-    lady: timeMs >= LUNCH_LADY.times[0],
+    lady: timeMs >= LUNCH_LADY.times[0] - MENU_SHIFT.max,
   };
 }
 

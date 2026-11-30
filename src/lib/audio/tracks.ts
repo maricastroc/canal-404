@@ -53,8 +53,8 @@ export const TRACK_TEXT = localized<Record<TrackId, TrackText>>({
       unlock: "",
     },
     lunch: {
-      title: "Guerra de Lanche (Sinal)",
-      mood: "A vinheta do fim do recreio. Da comemoração ao coro de deboche.",
+      title: "Guerra de Lanche (Cantina)",
+      mood: "A trilha da guerra de comida. Acelera quando a turma aperta e termina no sinal (ou no coro de deboche).",
       unlock: "",
     },
     inspector: {
@@ -115,8 +115,8 @@ export const TRACK_TEXT = localized<Record<TrackId, TrackText>>({
       unlock: "",
     },
     lunch: {
-      title: "Food Fight (Bell)",
-      mood: "The end-of-lunch sting. From the victory dance to the playground taunt.",
+      title: "Food Fight (Cafeteria)",
+      mood: "The food fight's soundtrack. It speeds up as the rival gang closes in and ends at the bell (or in a playground taunt).",
       unlock: "",
     },
     inspector: {
