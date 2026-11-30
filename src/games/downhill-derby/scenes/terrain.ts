@@ -54,6 +54,74 @@ function v(x: number, y: number) {
   return new Phaser.Math.Vector2(x, y);
 }
 
+const HOLE_FRONT = 14;
+const HOLE_BACK = LANES.mila - 22;
+const HOLE_SKEW = 56;
+const HOLE_HALF = 48;
+const HOLE_EDGE: readonly (readonly [number, number])[] = [
+  [-1, 0],
+  [-0.55, -0.05],
+  [-0.2, 0.06],
+  [0.25, -0.04],
+  [0.6, 0.05],
+  [1, 0],
+  [1.12, 0.3],
+  [0.92, 0.55],
+  [1.08, 0.8],
+  [1, 1],
+  [0.5, 1.05],
+  [0.1, 0.95],
+  [-0.35, 1.06],
+  [-0.7, 0.96],
+  [-1, 1],
+  [-0.9, 0.75],
+  [-1.1, 0.5],
+  [-0.88, 0.22],
+];
+
+function potholeView(scene: Phaser.Scene, road: Surface, cx: number) {
+  const g = scene.add.graphics();
+  const base = heightAt(road, cx);
+  const span = HOLE_FRONT - HOLE_BACK;
+  const at = (u: number, depth: number) => {
+    const x = cx + u + (HOLE_SKEW * (HOLE_FRONT - depth)) / span;
+    return v(x - cx, heightAt(road, x) + depth - base);
+  };
+  const shape = (grow: number, inset = 0) => HOLE_EDGE.map(([k, t]) => at(k * (HOLE_HALF + grow), HOLE_BACK - inset + t * (span + 2 * inset)));
+  g.fillStyle(0x8f89ab, 1);
+  g.fillPoints(shape(14, 8), true);
+  g.fillStyle(INK, 1);
+  g.fillPoints(shape(5, 3), true);
+  g.fillStyle(0x2b2150, 1);
+  g.fillPoints(shape(0), true);
+  g.fillStyle(0x45385f, 1);
+  g.fillPoints([at(-HOLE_HALF + 4, HOLE_BACK + 6), at(HOLE_HALF - 4, HOLE_BACK + 6), at(HOLE_HALF - 2, HOLE_BACK + 34), at(-HOLE_HALF + 2, HOLE_BACK + 34)], true);
+  g.lineStyle(3, INK, 0.45);
+  for (let u = -HOLE_HALF + 16; u < HOLE_HALF - 8; u += 22) {
+    const a = at(u, HOLE_BACK + 8);
+    const b = at(u + 4, HOLE_BACK + 32);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  g.lineStyle(4, 0x4fb6a8, 0.75);
+  for (const [u0, u1, d] of [[-30, -4, HOLE_FRONT - 26], [8, 30, HOLE_FRONT - 52], [-14, 6, HOLE_FRONT - 84]] as const) {
+    const a = at(u0, d);
+    const b = at(u1, d);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  g.lineStyle(3, INK, 0.7);
+  for (const [u0, d0, u1, d1] of [[-HOLE_HALF - 12, HOLE_BACK + 30, -HOLE_HALF - 34, HOLE_BACK + 14], [HOLE_HALF + 14, HOLE_FRONT - 40, HOLE_HALF + 38, HOLE_FRONT - 28], [-HOLE_HALF - 10, HOLE_FRONT - 20, -HOLE_HALF - 30, HOLE_FRONT + 2]] as const) {
+    const a = at(u0, d0);
+    const b = at(u1, d1);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  g.fillStyle(0x8f89ab, 1);
+  for (const [u, d] of [[-HOLE_HALF - 26, HOLE_BACK + 60], [HOLE_HALF + 24, HOLE_BACK + 24], [HOLE_HALF + 30, HOLE_FRONT - 8], [-HOLE_HALF - 22, HOLE_FRONT - 4]] as const) {
+    const q = at(u, d);
+    g.fillRect(q.x - 5, q.y - 3, 10, 6);
+  }
+  return g;
+}
+
 function rand(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -375,13 +443,14 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
   const obstacles: ObstacleView[] = [];
   track.obstacles.forEach((o, index) => {
     if (o.kind === "truck" || o.kind === "hose" || o.kind === "fence" || o.kind === "bag") return;
-    const lanes = o.kind === "line" || o.surface !== 0 ? [0] : [0, 1, 2, 3];
+    const pothole = o.kind === "pothole";
+    const lanes = o.kind === "line" || o.surface !== 0 || pothole ? [0] : [0, 1, 2, 3];
     for (const lane of lanes) {
       const c = chunkFor(o.x);
       const y = heightAt(track.surfaces[o.surface], o.x) + LANE_OFFSETS[lane];
       const view = add(c, scene.add.container(o.x, y));
-      view.setDepth(o.kind === "line" ? 9.5 : o.surface !== 0 ? 7.6 : LANE_DEPTHS[lane]);
-      view.add(feiraObstacle(scene, o) ?? drawObstacle(scene, o));
+      view.setDepth(o.kind === "line" ? 9.5 : pothole ? 0.7 : o.surface !== 0 ? 7.6 : LANE_DEPTHS[lane]);
+      view.add(pothole ? potholeView(scene, track.surfaces[o.surface], o.x) : (feiraObstacle(scene, o) ?? drawObstacle(scene, o)));
       if (lane > 0) view.setScale(0.96);
       if (lane === 0 && o.kind !== "line" && o.kind !== "pothole" && o.surface === 0 && !o.roll) {
         const pad = add(c, scene.add.graphics());
@@ -1033,13 +1102,6 @@ function drawObstacle(scene: Phaser.Scene, o: Obstacle): Phaser.GameObjects.Game
       g.fillStyle(i % 2 === 0 ? 0xe8433a : 0xffffff, 1);
       g.fillRect(-64 + i * 21.3, -106, 21.3, 54);
     }
-  } else if (o.kind === "pothole") {
-    g.fillStyle(INK, 1);
-    g.fillEllipse(0, 8, 104, 26);
-    g.fillStyle(0x2b2150, 1);
-    g.fillEllipse(0, 9, 92, 18);
-    g.fillStyle(0x5b5577, 1);
-    g.fillEllipse(-14, 14, 40, 6);
   } else {
     g.fillStyle(INK, 1);
     g.fillRect(-260, -260 - STREET, 12, 262 + STREET);

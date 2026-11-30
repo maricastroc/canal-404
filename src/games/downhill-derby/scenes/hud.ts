@@ -52,7 +52,7 @@ export interface RaceHud {
   flashSpeed(delta: number): void;
   update(dt: number, data: HudData): void;
   showMeter(dt: number, m: ShowMeter): void;
-  split(name: string, value: string, color: string): void;
+  split(name: string, value: string, color: string, short?: string): void;
   showTrickText(text: string, color?: string): void;
   showBank(points: number, label: string): void;
   showDrop(text: string): void;

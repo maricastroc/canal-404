@@ -103,6 +103,7 @@ const EDGE_GAP = 64;
 const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 41, bruno: 48, mila: 44.5 }, feira: { lina: 43.5, bruno: 51, mila: 47 }, antena: { lina: 47.5, bruno: 55, mila: 51 } };
 const PACE: Record<Slot, number> = { lina: -1.2, bruno: 0.8, mila: -0.3 };
 const RECORD_PACE = 1;
+const FINISH_PULL = 0.92;
 const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4 };
 
 function tierOf(speed: number) {
@@ -191,6 +192,8 @@ export class RaceScene extends Phaser.Scene {
   private countdownShown = -1;
   private goT = 0;
   private finishT = -1;
+  private finishZoom = Infinity;
+  private readonly edged = new Set<CartId>();
   private finished: RaceFinish | null = null;
   private music!: RaceMusic;
   private shownShow = 0;
@@ -718,6 +721,7 @@ export class RaceScene extends Phaser.Scene {
     this.countdownShown = -1;
     this.goT = 0;
     this.finishT = -1;
+    this.finishZoom = Infinity;
     this.finished = null;
     this.shownShow = 0;
     this.bridge.onShow(0);
@@ -1303,15 +1307,16 @@ export class RaceScene extends Phaser.Scene {
     const key = this.track.sections[index].key;
     if (key === "start") return;
     const name = this.copy.sections[this.track.id][key] ?? key;
+    const short = this.copy.sectionsShort[this.track.id][key];
     const best = this.record?.splits[index];
     const locale = this.bridge.locale;
     if (best === undefined || !Number.isFinite(best)) {
-      this.hud.split(name, `${formatSeconds(dur, locale)} s`, "#fbf5e6");
+      this.hud.split(name, `${formatSeconds(dur, locale)} s`, "#fbf5e6", short);
       return;
     }
     const d = dur - best;
     const text = `${d < 0 ? "−" : "+"}${formatSeconds(Math.abs(d), locale)} s`;
-    this.hud.split(name, text, d < 0 ? "#7fe0c4" : d > 0.05 ? "#ff9a72" : "#ffcf3f");
+    this.hud.split(name, text, d < 0 ? "#7fe0c4" : d > 0.05 ? "#ff9a72" : "#ffcf3f", short);
   }
 
   private sectionDurations() {
@@ -1330,6 +1335,7 @@ export class RaceScene extends Phaser.Scene {
 
   private finishRace() {
     this.phase = "done";
+    this.finishZoom = this.cam.zoom;
     while (this.sectionMarks.length < this.track.sections.length) this.sectionMarks.push(this.sim.finishTime);
     this.sectionMarks.push(this.sim.finishTime);
     this.announceSplit(this.track.sections.length - 1);
@@ -1488,7 +1494,7 @@ export class RaceScene extends Phaser.Scene {
       const lx = this.labelX(l.x, l.r.label, ls);
       l.r.label.setPosition(lx ?? l.x, ly).setScale(ls);
       const covered = lx !== null && this.underCallout(lx, ly, l.r.label, ls);
-      l.r.label.setAlpha(this.phase === "countdown" || lx === null ? 0 : covered ? 0.2 : Math.abs(l.x - x) > 120 ? 1 : 0.85);
+      l.r.label.setAlpha(this.phase === "countdown" || lx === null || this.edged.has(l.r.id) ? 0 : covered ? 0.2 : Math.abs(l.x - x) > 120 ? 1 : 0.85);
     }
     const spots = new Map<CartId, { x: number; y: number }>();
     for (const l of labels) if (this.phase === "race" && l.r.label.alpha > 0) spots.set(l.r.id, { x: l.r.label.x, y: l.r.label.y });
@@ -1957,6 +1963,7 @@ export class RaceScene extends Phaser.Scene {
       fx = (Math.max(g.max + 260, x + 300) + Math.min(g.min - 220, x - 300)) / 2;
       fy = y - (tune.roadLine - 0.5) * (H / zoom) - 30;
     }
+    if (this.phase === "done") zoom = Math.min(zoom, this.finishZoom * FINISH_PULL);
     const bigAir = air && this.predictedAir > 0.9;
     if (dt > 0) {
       this.camRush = Math.max(0, this.camRush - dt);
@@ -2068,6 +2075,7 @@ export class RaceScene extends Phaser.Scene {
     const markers: Marker[] = [];
     const edges: EdgeTag[] = [];
     const entries: { name: string; color: number; you: boolean; x: number; gap: number; finish: number; flash: number; who: string }[] = [];
+    this.edged.clear();
     this.playerFlash = Math.max(0, this.playerFlash - dt * 1.5);
     entries.push({ name: this.copy.you, color: PLAYER_COLOR, you: true, x, gap: 0, finish: sim.finished ? sim.finishTime : Infinity, flash: this.playerFlash, who: this.player });
     {
@@ -2107,8 +2115,9 @@ export class RaceScene extends Phaser.Scene {
             }
           } else r.pending = 0;
           const sp = this.toScreen(rx, ry - 120);
-          const edgeIn = 30;
+          const edgeIn = Math.max(30, (r.label.width * r.label.scaleX * this.cam.zoom) / 2 + 8);
           if (!tall && (sp.x > W - edgeIn || sp.x < edgeIn) && Number.isFinite(gap)) {
+            this.edged.add(r.id);
             const secs = formatSeconds(Math.abs(gap), this.bridge.locale);
             const side = sp.x > W - edgeIn ? "right" : "left";
             let ty = Math.max(330, Math.min(860, sp.y));
