@@ -54,6 +54,7 @@ const { values: args } = parseArgs({
     play: { type: "string", default: "0.6" },
     spread: { type: "string", default: "0.6" },
     days: { type: "string", default: "21" },
+    below: { type: "string" },
     game: { type: "string", multiple: true },
     remove: { type: "boolean", default: false },
     characters: { type: "boolean", default: false },
@@ -183,17 +184,20 @@ function seedEntry(
   step: RankKey,
   spread: number,
   at: Date,
+  below: number | null,
 ): Entry | null {
   if (!board.best) return FRESH[board.game] ? freshEntry(board, at) : null;
   const best = board.best;
   const metrics = BOARD_META[board.game].metrics;
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     const rank = [0, 1, 2].map((i) =>
       metrics[i]
         ? worsen(best.rank[i], step[i], spread, metrics[i].lowerIsBetter)
         : best.rank[i],
     ) as RankKey;
     if (!isFinishersBoard(board.game) && compare(rank, best.rank) >= 0)
+      continue;
+    if (below !== null && (metrics[0].lowerIsBetter ? -rank[0] <= below : rank[0] >= below))
       continue;
     const primary = best.rank[0];
     const ratio =
@@ -407,6 +411,7 @@ async function main() {
     const play = numberArg("play", 0.05, 1);
     const spread = numberArg("spread", 0.05, 3);
     const days = numberArg("days", 1, 365);
+    const below = args.below === undefined ? null : numberArg("below", 0, Number.MAX_SAFE_INTEGER);
     const chosen = args.game?.length ? args.game : [...GAME_SLUGS];
     const unknown = chosen.filter((g) => !isGameSlug(g));
     if (unknown.length)
@@ -440,6 +445,7 @@ async function main() {
           stepOf.get(board.game)!,
           spread,
           new Date(now - random() * days * DAY),
+          below,
         );
         if (entry) entries.push(entry);
       }
