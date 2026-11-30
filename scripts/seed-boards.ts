@@ -10,6 +10,7 @@ import {
   type RankKey,
 } from "@/lib/competition/boards";
 import { checkNickname, suggestNickname } from "@/lib/competition/nickname";
+import { CART_IDS, type CartId } from "@/games/downhill-derby/sim/carts";
 import { HP, KIDS, PILLOW, SCORE as PAJAMA_SCORE, STATS as KID_STATS } from "@/games/pajama-war/config";
 import type { GameStats } from "@/games/types";
 import { boardId, RULES } from "@/lib/competition/rules";
@@ -55,6 +56,7 @@ const { values: args } = parseArgs({
     days: { type: "string", default: "21" },
     game: { type: "string", multiple: true },
     remove: { type: "boolean", default: false },
+    carts: { type: "boolean", default: false },
     "dry-run": { type: "boolean", default: false },
     yes: { type: "boolean", default: false },
   },
@@ -213,6 +215,29 @@ function seedEntry(
   return null;
 }
 
+function seedCart(): CartId {
+  return CART_IDS[Math.floor(random() * CART_IDS.length)];
+}
+
+function seedReplay(game: GameSlug, cart: CartId) {
+  return game === "downhill-derby" ? { kind: "downhill-run", cart } : undefined;
+}
+
+async function fillCarts(db: Db, writes: boolean) {
+  const rows = await db.$queryRaw<{ id: string; player: string }[]>`
+    SELECT id::text AS id, player_id::text AS player FROM runs
+    WHERE game = 'downhill-derby' AND ${SEED_FLAG} = ANY(flags) AND replay IS NULL`;
+  const byPlayer = new Map<string, string[]>();
+  for (const row of rows) byPlayer.set(row.player, [...(byPlayer.get(row.player) ?? []), row.id]);
+  if (!writes) {
+    console.log(`Would give a cart to ${rows.length} seeded runs of ${byPlayer.size} players.`);
+    return;
+  }
+  for (const ids of byPlayer.values())
+    await db.run.updateMany({ where: { id: { in: ids } }, data: { replay: seedReplay("downhill-derby", seedCart()) } });
+  console.log(`Gave a cart to ${rows.length} seeded runs of ${byPlayer.size} players.`);
+}
+
 function seedNickname() {
   for (let i = 0; i < 20; i += 1) {
     const check = checkNickname(
@@ -265,6 +290,7 @@ async function loadBoards(db: Db, games: Set<GameSlug>) {
 
 async function seedPlayer(db: Db, entries: Entry[]) {
   const nickname = seedNickname();
+  const cart = seedCart();
   const first = Math.min(...entries.map((e) => e.at.getTime()));
   const last = Math.max(...entries.map((e) => e.at.getTime()));
   const player = await saveWithFreeTag(db, nickname.key, (tag) =>
@@ -292,6 +318,7 @@ async function seedPlayer(db: Db, entries: Entry[]) {
             score,
             stars,
             stats,
+            replay: seedReplay(board.game, cart),
             rank1: rank[0],
             rank2: rank[1],
             rank3: rank[2],
@@ -336,6 +363,10 @@ async function main() {
   console.log(`Database: ${host}`);
   const db = getDb(url);
   try {
+    if (args.carts) {
+      await fillCarts(db, writes);
+      return;
+    }
     if (args.remove) {
       const where = { runs: { some: { flags: { has: SEED_FLAG } } } };
       if (!writes) {
