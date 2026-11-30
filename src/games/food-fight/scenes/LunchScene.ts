@@ -675,7 +675,7 @@ export class LunchScene extends Phaser.Scene {
       if (key === " " || key === "enter") {
         event.preventDefault();
         this.markKeyboard();
-        if (!event.repeat) this.throwAuto();
+        if (!event.repeat) this.keysHint();
         return;
       }
       if (key === "arrowup" || key === "w") {
@@ -1308,29 +1308,11 @@ export class LunchScene extends Phaser.Scene {
     this.announce(this.copy.pudding.hit(this.lives));
   }
 
-  private throwAuto() {
-    let best: Rival | null = null;
-    let score = 0;
-    for (const r of this.rivals) {
-      if (!r.targetable || this.behindLady(r, r.face(), 30)) continue;
-      if (!this.tutorial && r.state !== "windup") continue;
-      if (r.slot.row === "back" && this.lunchLady.coversAt(r.face(), this.throwMs(r), 30)) continue;
-      const u = r.urgency(this.t);
-      if (u > score) {
-        score = u;
-        best = r;
-      }
-    }
-    if (!best) {
-      this.announce(this.copy.throwing.nobody, "nobody", 1500);
-      return;
-    }
-    this.tryThrow({ kind: "rival", rival: best });
-  }
-
-  private throwMs(r: Rival) {
-    const face = r.face();
-    return 240 + Phaser.Math.Distance.Between(DECO.hand.x, DECO.hand.y, r.slot.x, face.y - rowShift(this.frame, r.slot)) * 0.2;
+  private keysHint() {
+    if (this.t - (this.lastSaid.get("keys") ?? -9999) < 4000) return;
+    this.lastSaid.set("keys", this.t);
+    this.milaSay(this.copy.throwing.keysHint, 2200, "shout", true);
+    this.announce(this.copy.throwing.keysHint);
   }
 
   private throwAtSlot(key: number) {

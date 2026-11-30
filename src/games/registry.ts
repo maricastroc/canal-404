@@ -234,7 +234,6 @@ const TEXT = gameText({
         { input: "Segurar ABAIXAR ou a toalha da mesa", action: "Abaixar atrás da mesa e recarregar", on: "touch" },
         { input: "Tocar no pudim quando o anel ficar verde", action: "Pegar o pudim no ar e devolver", on: "touch" },
         { input: "Clicar num aluno", action: "Lançar um lanche nele", on: "keys" },
-        { input: "Espaço ou Enter", action: "Lançar em quem está com o ! (vai jogar pudim)", on: "keys" },
         { input: "1 a 5", action: "Lançar na mesa com esse número", on: "keys" },
         { input: "Seta para baixo, S ou ABAIXAR (segurar)", action: "Abaixar atrás da mesa e recarregar", on: "keys" },
         { input: "Seta para cima, ou clicar no pudim, quando o anel ficar verde", action: "Pegar o pudim no ar e devolver", on: "keys" },
@@ -262,7 +261,7 @@ const TEXT = gameText({
         "A merendeira leva os lanches que estiverem na mesa. Quando ela vier, jogue tudo antes!",
         "Olhe o quadro de giz: o prato do dia muda qual lanche aparece mais.",
       ],
-      controlsSummary: "Guerra de Lanche. Espaço lança em quem está com o !, 1 a 5 escolhem a mesa, segure seta para baixo para abaixar e recarregar, seta para cima pega o pudim no ar quando o anel fica verde, Esc pausa.",
+      controlsSummary: "Guerra de Lanche. 1 a 5 lançam um lanche na mesa com esse número, segure seta para baixo para abaixar e recarregar, seta para cima pega o pudim no ar quando o anel fica verde, Esc pausa.",
       copy: {
         winTitle: "Sinal!",
         winText: "O sinal tocou! A cantina sobreviveu a mais uma guerra de comida.",
@@ -734,7 +733,6 @@ const TEXT = gameText({
         { input: "Hold DUCK or the tablecloth", action: "Duck behind the table and reload", on: "touch" },
         { input: "Tap the pudding when its ring turns green", action: "Catch the pudding and throw it back", on: "touch" },
         { input: "Click a kid", action: "Throw a snack at them", on: "keys" },
-        { input: "Space or Enter", action: "Throw at whoever has the ! (about to throw)", on: "keys" },
         { input: "1 to 5", action: "Throw at the table with that number", on: "keys" },
         { input: "Down arrow, S or DUCK (hold)", action: "Duck behind the table and reload", on: "keys" },
         { input: "Up arrow, or click the pudding, when its ring turns green", action: "Catch the pudding and throw it back", on: "keys" },
@@ -762,7 +760,7 @@ const TEXT = gameText({
         "The cook takes any snacks left on the table. When she comes, throw everything first!",
         "Check the chalkboard: the dish of the day changes which snack shows up most.",
       ],
-      controlsSummary: "Food Fight. Space throws at whoever has the !, 1 to 5 pick the table, hold the down arrow to duck and reload, the up arrow catches a pudding when its ring turns green, Esc pauses.",
+      controlsSummary: "Food Fight. 1 to 5 throw a snack at that table, hold the down arrow to duck and reload, the up arrow catches a pudding when its ring turns green, Esc pauses.",
       copy: {
         winTitle: "Saved by the bell!",
         winText: "The bell rang! The cafeteria survived another food fight.",
