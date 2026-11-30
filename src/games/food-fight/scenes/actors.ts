@@ -9,6 +9,7 @@ export type Reaction = "taunt" | "cheer" | "laugh" | "surprise" | "huff";
 type Squash = [scaleX: number, scaleY: number, ms: number, ease?: string];
 
 const SPRITE_H = 250;
+const TAUNT_LIFT = 52;
 const TRAY_UP_Y = -86;
 const TRAY_DOWN_Y = 60;
 
@@ -30,6 +31,7 @@ export class Rival {
   private fidget?: Phaser.Tweens.Tween;
   private alert: Phaser.GameObjects.Text;
   private dizzy: Phaser.GameObjects.Container;
+  private tauntText?: Phaser.GameObjects.Text;
   state: RivalState = "hidden";
   def: RivalDef = RIVALS.cap;
   look = 1;
@@ -248,6 +250,7 @@ export class Rival {
 
   startWindup(now: number, ms: number) {
     this.poseTimer?.remove();
+    this.liftTaunt();
     this.state = "windup";
     this.windupStart = now;
     this.windupMs = ms;
@@ -593,19 +596,34 @@ export class Rival {
     });
   }
 
+  private liftTaunt() {
+    const t = this.tauntText;
+    if (!t?.active || t.getData("lifted")) return;
+    if (t.alpha < 1) {
+      t.setVisible(false);
+      return;
+    }
+    t.setData("lifted", true);
+    t.y -= TAUNT_LIFT;
+  }
+
   taunt(text: string) {
     const top = this.state === "rising" ? this.upY - 228 * this.scale : this.top();
-    const t = cartoonText(this.scene, this.x, top - 30, text, {
+    const lift = this.alert.visible ? TAUNT_LIFT : 0;
+    const t = cartoonText(this.scene, this.x, top - 30 - lift, text, {
       size: this.slot.row === "back" ? 30 : 36,
       color: "#fbf5e6",
       font: this.fonts.display,
       stroke: 0.2,
     })
       .setOrigin(0.5)
-      .setDepth(15);
+      .setDepth(15)
+      .setData("lifted", lift > 0);
     const view = this.scene.cameras.main.worldView;
     if (view.width > t.width) t.setX(Phaser.Math.Clamp(t.x, view.x + t.width / 2 + 8, view.right - t.width / 2 - 8));
-    this.scene.tweens.add({ targets: t, y: t.y - 30, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
+    this.tauntText = t;
+    this.scene.tweens.add({ targets: t, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
+    this.scene.tweens.add({ targets: t, y: `-=30`, delay: 500, duration: 400 });
   }
 
   syncAttachments(now: number) {
