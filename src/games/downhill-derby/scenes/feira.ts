@@ -5,6 +5,7 @@ import { AWNING } from "../sim/feira";
 import { heightAt, type Obstacle } from "../sim/track";
 import { INK } from "./cart";
 import type { Extra } from "./cast";
+import { fillOval, fillRound, fillStrip } from "./tris";
 import { drawFrontWall, facadeRow, finishSign, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots, type SignSpec } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, STREET, type Builder } from "./terrain";
 
@@ -237,16 +238,17 @@ export function stairsWall(b: Builder, course: Course, x0: number, x1: number, s
   for (let x = x0; x <= x1; x += 90) pts.push(v(x, top(x) - 120));
   const base: Phaser.Math.Vector2[] = [];
   for (let x = x1; x >= x0; x -= 90) base.push(v(x, top(x) + 8));
+  const under = base.slice().reverse();
   g.fillStyle(INK, 1);
-  g.fillPoints([...pts.map((p) => v(p.x, p.y - 6)), ...base], true);
+  fillStrip(g, pts.map((p) => v(p.x, p.y - 6)), under);
   g.fillStyle(morro ? 0xd9d1e3 : 0xe7d5b8, 1);
-  g.fillPoints([...pts, ...base], true);
+  fillStrip(g, pts, under);
   if (morro) {
     for (let x = x0 + 250; x < x1 - 160; x += 260) {
       const w = 120 + ((x * 7) % 50);
       const color = MORRO_PAINT[Math.floor(x / 260) % MORRO_PAINT.length];
       g.fillStyle(color, 1);
-      g.fillPoints([v(x - w / 2, top(x - w / 2) - 96), v(x + w / 2, top(x + w / 2) - 96), v(x + w / 2, top(x + w / 2) - 8), v(x - w / 2, top(x - w / 2) - 8)], true);
+      fillStrip(g, [v(x - w / 2, top(x - w / 2) - 96), v(x + w / 2, top(x + w / 2) - 96)], [v(x - w / 2, top(x - w / 2) - 8), v(x + w / 2, top(x + w / 2) - 8)]);
     }
   }
   g.lineStyle(3, morro ? 0xbcb1cc : 0xc9ad7a, 1);
@@ -256,34 +258,34 @@ export function stairsWall(b: Builder, course: Course, x0: number, x1: number, s
     g.strokePath();
   }
   g.fillStyle(morro ? 0xc9bfd8 : 0xd4bf98, 1);
-  g.fillPoints([...pts.map((p) => v(p.x, p.y - 4)), ...pts.slice().reverse().map((p) => v(p.x, p.y + 12))], true);
+  fillStrip(g, pts.map((p) => v(p.x, p.y - 4)), pts.map((p) => v(p.x, p.y + 12)));
   g.lineStyle(5, INK, 1);
   g.strokePoints(pts.map((p) => v(p.x, p.y - 4)), false);
   for (let x = x0 + 120; x < x1 - 60; x += 260) {
     const y = top(x) - 124;
     if (morro) {
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 26, y - 6, 52, 36, 6);
+      fillRound(g, x - 26, y - 6, 52, 36, 6);
       g.fillStyle(0xe6e9ef, 1);
-      g.fillRoundedRect(x - 21, y - 1, 42, 26, 3);
+      fillRound(g, x - 21, y - 1, 42, 26, 3);
       g.fillStyle(MORRO_PAINT[Math.floor(x / 260 + 2) % MORRO_PAINT.length], 1);
       g.fillRect(x - 21, y + 6, 42, 10);
     } else {
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 34, y - 6, 68, 34, 6);
+      fillRound(g, x - 34, y - 6, 68, 34, 6);
       g.fillStyle(0xff8a3d, 1);
-      g.fillRoundedRect(x - 29, y - 1, 58, 24, 4);
+      fillRound(g, x - 29, y - 1, 58, 24, 4);
     }
     for (let k = 0; k < 4; k += 1) {
       g.fillStyle(INK, 1);
-      g.fillCircle(x - 21 + k * 14, y - 12 - (k % 2) * 8, 13);
+      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 26, 26, 14);
       g.fillStyle(k % 2 ? 0x4c9a43 : 0x2f6e35, 1);
-      g.fillCircle(x - 21 + k * 14, y - 12 - (k % 2) * 8, 9);
+      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 18, 18, 12);
     }
     g.fillStyle(INK, 1);
-    g.fillCircle(x - 6, y - 26, 7);
+    fillOval(g, x - 6, y - 26, 14, 14, 10);
     g.fillStyle([0xf06ba8, 0xffc83d, 0xef4f43][Math.floor(x / 260) % 3], 1);
-    g.fillCircle(x - 6, y - 26, 4);
+    fillOval(g, x - 6, y - 26, 8, 8, 8);
   }
   b.taken.push([x0, x1]);
 }

@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { INK } from "./cart";
+import { fillOval, fillRound, fillStrip } from "./tris";
 import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
@@ -211,14 +212,14 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
     const xs: number[] = [];
     for (let x = c0; x <= c1; x += 90) xs.push(x);
     if (xs[xs.length - 1] !== c1) xs.push(c1);
-    const band = (a: number, z: number) => [...xs.map((x) => new Phaser.Math.Vector2(x, top(x) + a)), ...xs.slice().reverse().map((x) => new Phaser.Math.Vector2(x, top(x) + z))];
+    const band = (a: number, z: number) => fillStrip(g, xs.map((x) => ({ x, y: top(x) + a })), xs.map((x) => ({ x, y: top(x) + z })));
     g.fillStyle(0xecd9b2, 1);
-    g.fillPoints(band(54, 92), true);
+    band(54, 92);
     g.fillStyle(0xdcc394, 1);
-    g.fillPoints(band(92, 1900), true);
+    band(92, 1900);
     g.fillStyle(0xc9ad7a, 1);
-    g.fillPoints(band(92, 104), true);
-    const quad = (xa: number, xb: number, off: number) => [new Phaser.Math.Vector2(xa, top(xa) + off), new Phaser.Math.Vector2(xb, top(xb) + off), new Phaser.Math.Vector2(xb, top(xb) + off + 36), new Phaser.Math.Vector2(xa, top(xa) + off + 36)];
+    band(92, 104);
+    const quad = (xa: number, xb: number, off: number) => fillStrip(g, [{ x: xa, y: top(xa) + off }, { x: xb, y: top(xb) + off }], [{ x: xa, y: top(xa) + off + 36 }, { x: xb, y: top(xb) + off + 36 }]);
     for (let row = 0; row < 18; row += 1) {
       const off = 104 + row * 36;
       const shift = row % 2 === 0 ? 0 : 40;
@@ -227,11 +228,11 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
         const pick = h % 7;
         if (pick > 2) continue;
         g.fillStyle([0xe6d2a9, 0xd1b784, 0xe0c99a][pick], 1);
-        g.fillPoints(quad(Math.max(c0, x), Math.min(c1, x + 80), off), true);
+        quad(Math.max(c0, x), Math.min(c1, x + 80), off);
       }
     }
     g.fillStyle(INK, 0.13);
-    g.fillPoints(band(104, 132), true);
+    band(104, 132);
     g.lineStyle(3, 0xb89d6c, 1);
     for (let row = 1; row < 19; row += 1) {
       const off = 104 + row * 36;
@@ -263,24 +264,24 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
     for (let x = Math.ceil(c0 / 520) * 520 + 260; x < c1 - 40; x += 520) {
       const y = top(x);
       g.fillStyle(INK, 1);
-      g.fillCircle(x, y + 220, 13);
+      fillOval(g, x, y + 220, 26, 26, 14);
       g.fillStyle(0x3a3157, 1);
-      g.fillCircle(x, y + 220, 9);
+      fillOval(g, x, y + 220, 18, 18, 12);
       g.fillStyle(0x7f9a6a, 0.35);
       g.fillRect(x - 6, y + 230, 12, 70);
     }
     for (let x = Math.ceil(c0 / 900) * 900 + 450; x < c1 - 80; x += 900) {
       const y = top(x) + 92;
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 46, y - 2, 92, 24, 6);
+      fillRound(g, x - 46, y - 2, 92, 24, 6);
       g.fillStyle(0x4c9a43, 1);
       for (let k = 0; k < 7; k += 1) {
         const lx = x - 40 + k * 13;
         const ll = 30 + ((k * 37) % 44);
         g.fillStyle(INK, 1);
-        g.fillEllipse(lx, y + ll / 2, 14, ll + 6);
+        fillOval(g, lx, y + ll / 2, 14, ll + 6, 14);
         g.fillStyle(k % 2 ? 0x4c9a43 : 0x2f6e35, 1);
-        g.fillEllipse(lx, y + ll / 2, 9, ll);
+        fillOval(g, lx, y + ll / 2, 9, ll, 14);
       }
     }
     for (let x = Math.ceil(c0 / 640) * 640 + 180; x < c1 - 60; x += 640) {
@@ -295,17 +296,17 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
         const lx = x + Math.sin(k * 1.3) * 12 + (k % 2 ? 10 : -10);
         const ly = y + (len * k) / 8 - 6;
         g.fillStyle(INK, 1);
-        g.fillEllipse(lx, ly, 20, 14);
+        fillOval(g, lx, ly, 20, 14, 12);
         g.fillStyle(k % 3 === 0 ? 0x93cf4c : 0x4c9a43, 1);
-        g.fillEllipse(lx, ly, 15, 9);
+        fillOval(g, lx, ly, 15, 9, 12);
       }
     }
     for (let x = Math.ceil(c0 / 1100) * 1100 + 700; x < c1 - 60; x += 1100) {
       const y = top(x) + 56;
       g.fillStyle(INK, 1);
-      g.fillRoundedRect(x - 30, y - 2, 60, 18, 4);
+      fillRound(g, x - 30, y - 2, 60, 18, 4);
       g.fillStyle(0x64708a, 1);
-      g.fillRoundedRect(x - 26, y + 1, 52, 12, 3);
+      fillRound(g, x - 26, y + 1, 52, 12, 3);
       g.lineStyle(3, INK, 0.8);
       g.beginPath();
       for (let k = -18; k <= 18; k += 9) {
