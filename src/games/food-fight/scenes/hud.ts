@@ -10,6 +10,7 @@ const DUCK = { x: 150, y: H - 128, r: 86, press: 5, iconY: -16, iconSize: 88, la
 const TAP_SIZE = 120;
 const BANNER = { gap: 22, half: 58, sub: 84 };
 const TONES = { alert: 0.78, headline: 1 };
+const LABEL = { lives: 22, score: 24, phone: 31, scoreY: 62, phoneScoreY: 70 };
 
 export type BannerTone = keyof typeof TONES;
 
@@ -25,6 +26,8 @@ export class LunchHud {
   private scoreBox: Phaser.GameObjects.Container;
   private scoreText: Phaser.GameObjects.Text;
   private recordText: Phaser.GameObjects.Text;
+  private livesLabel: Phaser.GameObjects.Text;
+  private scoreLabel: Phaser.GameObjects.Text;
   private duck: Phaser.GameObjects.Container;
   private duckBg: Phaser.GameObjects.Graphics;
   private duckIcon: Phaser.GameObjects.Image;
@@ -52,7 +55,8 @@ export class LunchHud {
     this.copy = COPY[locale].hud;
     const lg = scene.add.graphics();
     paper(lg, 0, 0, 330, 116, 20);
-    const lLabel = cartoonText(scene, 18, 10, this.copy.napkins, { size: 22, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false });
+    const lLabel = cartoonText(scene, 18, 10, this.copy.napkins, { size: LABEL.lives, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false });
+    this.livesLabel = lLabel;
     const lives: Phaser.GameObjects.GameObject[] = [lg, lLabel];
     for (let i = 0; i < LIVES; i += 1) {
       const n = scene.add.image(56 + i * 92, 74, "napkin").setScale(0.95);
@@ -69,8 +73,9 @@ export class LunchHud {
 
     const sg = scene.add.graphics();
     darkPanel(sg, -300, 0, 300, 134);
-    const sLabel = cartoonText(scene, -280, 10, this.copy.score, { size: 24, color: "#b9a6ef", font: fonts.display, shadow: false, stroke: 0.16 });
-    this.scoreText = cartoonText(scene, -284, 62, "0", { size: 54, color: "#ffc83d", font: fonts.display }).setOrigin(0, 0.5);
+    const sLabel = cartoonText(scene, -280, 10, this.copy.score, { size: LABEL.score, color: "#b9a6ef", font: fonts.display, shadow: false, stroke: 0.16 });
+    this.scoreLabel = sLabel;
+    this.scoreText = cartoonText(scene, -284, LABEL.scoreY, "0", { size: 54, color: "#ffc83d", font: fonts.display }).setOrigin(0, 0.5);
     this.recordText = cartoonText(scene, -280, 112, "", { size: 21, color: "#f7ecd4", font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
     this.scoreBox = scene.add.container(W - 24, 22, [sg, sLabel, this.scoreText, this.recordText]).setDepth(20);
 
@@ -154,6 +159,10 @@ export class LunchHud {
     const { frame, perCss } = view;
     this.viewWidth = frame.width;
     const cx = frame.width / 2;
+    const phone = frame.kind === "portrait";
+    this.livesLabel.setFontSize(phone ? LABEL.phone : LABEL.lives);
+    this.scoreLabel.setFontSize(phone ? LABEL.phone : LABEL.score);
+    this.scoreText.setY(phone ? LABEL.phoneScoreY : LABEL.scoreY);
     if (frame.kind === "portrait") {
       const fit = Math.min((cx - 40) / 466, (frame.width - cx - 40) / 436);
       this.uiScale = Phaser.Math.Clamp(perCss * 0.55, Math.min(0.8, fit), fit);
@@ -211,7 +220,14 @@ export class LunchHud {
         }
         n.setTint(0xb5652e);
       }
-      if (keep) n.clearTint().setAlpha(1).setAngle(0).setScale(0.95);
+      if (!keep) return;
+      const back = n.alpha < 1;
+      this.scene.tweens.killTweensOf(n);
+      n.clearTint().setAlpha(1).setAngle(0).setScale(0.95);
+      if (back && !this.reduced) {
+        n.setScale(0.3);
+        this.scene.tweens.add({ targets: n, scale: 0.95, duration: 280, ease: "Back.easeOut" });
+      }
     });
   }
 

@@ -345,8 +345,14 @@ export class RaceScene extends Phaser.Scene {
       this.music.destroy();
       this.hum.destroy();
     });
-    this.events.on(Phaser.Scenes.Events.PAUSE, () => this.hum.silence());
-    this.events.on(Phaser.Scenes.Events.RESUME, () => this.releaseInput());
+    this.events.on(Phaser.Scenes.Events.PAUSE, () => {
+      this.hum.silence();
+      this.music.hold();
+    });
+    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+      this.releaseInput();
+      this.music.release();
+    });
     watchFrame(this, (frame) => this.applyFrame(frame));
     this.restartRace();
   }
@@ -917,6 +923,7 @@ export class RaceScene extends Phaser.Scene {
       this.cart.react("go");
       for (const r of this.rivals) r.view.react("go");
       this.goT = 0.5;
+      this.music.race(this.track.id);
       this.sfx(DOWNHILL_SFX.go);
       this.sfx(DOWNHILL_SFX.vroom);
       this.acc = 0;

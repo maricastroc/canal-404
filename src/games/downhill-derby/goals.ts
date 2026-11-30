@@ -9,8 +9,7 @@ export function featDone(id: FeatId, stats: SimStats) {
   if (id === "clean") return stats.hits === 0 && stats.crashes === 0;
   if (id === "awnings") return stats.combo >= AWNING.count;
   if (id === "pigeons") return stats.flock;
-  if (id === "loop") return stats.loops > 0;
-  return stats.shortcut;
+  return stats.jetFlip;
 }
 
 export type CartMark = { cart: CartId; won: boolean; fresh: boolean; locked: boolean };

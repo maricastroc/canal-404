@@ -9,6 +9,7 @@ export type Reaction = "taunt" | "cheer" | "laugh" | "surprise" | "huff";
 type Squash = [scaleX: number, scaleY: number, ms: number, ease?: string];
 
 const SPRITE_H = 250;
+const TAUNT_LIFT = 52;
 const TRAY_UP_Y = -86;
 const TRAY_DOWN_Y = 60;
 
@@ -30,6 +31,7 @@ export class Rival {
   private fidget?: Phaser.Tweens.Tween;
   private alert: Phaser.GameObjects.Text;
   private dizzy: Phaser.GameObjects.Container;
+  private tauntText?: Phaser.GameObjects.Text;
   state: RivalState = "hidden";
   def: RivalDef = RIVALS.cap;
   look = 1;
@@ -248,6 +250,7 @@ export class Rival {
 
   startWindup(now: number, ms: number) {
     this.poseTimer?.remove();
+    this.liftTaunt();
     this.state = "windup";
     this.windupStart = now;
     this.windupMs = ms;
@@ -593,19 +596,34 @@ export class Rival {
     });
   }
 
+  private liftTaunt() {
+    const t = this.tauntText;
+    if (!t?.active || t.getData("lifted")) return;
+    if (t.alpha < 1) {
+      t.setVisible(false);
+      return;
+    }
+    t.setData("lifted", true);
+    t.y -= TAUNT_LIFT;
+  }
+
   taunt(text: string) {
     const top = this.state === "rising" ? this.upY - 228 * this.scale : this.top();
-    const t = cartoonText(this.scene, this.x, top - 30, text, {
+    const lift = this.alert.visible ? TAUNT_LIFT : 0;
+    const t = cartoonText(this.scene, this.x, top - 30 - lift, text, {
       size: this.slot.row === "back" ? 30 : 36,
       color: "#fbf5e6",
       font: this.fonts.display,
       stroke: 0.2,
     })
       .setOrigin(0.5)
-      .setDepth(15);
+      .setDepth(15)
+      .setData("lifted", lift > 0);
     const view = this.scene.cameras.main.worldView;
     if (view.width > t.width) t.setX(Phaser.Math.Clamp(t.x, view.x + t.width / 2 + 8, view.right - t.width / 2 - 8));
-    this.scene.tweens.add({ targets: t, y: t.y - 30, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
+    this.tauntText = t;
+    this.scene.tweens.add({ targets: t, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
+    this.scene.tweens.add({ targets: t, y: `-=30`, delay: 500, duration: 400 });
   }
 
   syncAttachments(now: number) {
@@ -686,11 +704,30 @@ export class LunchLady {
     return { x: this.img.x, y: this.img.y - this.img.displayHeight * 0.56 };
   }
 
-  covers(at: { x: number; y: number }, margin = 0) {
+  covers(at: { x: number; y: number }, margin = 0, x = this.img.x) {
     if (!this.active) return false;
     const halfW = this.img.displayWidth * 0.4 + margin;
     const top = this.img.y - this.img.displayHeight;
-    return Math.abs(at.x - this.img.x) < halfW && at.y > top - margin && at.y < this.img.y + 40;
+    return Math.abs(at.x - x) < halfW && at.y > top - margin && at.y < this.img.y + 40;
+  }
+
+  coversAt(at: { x: number; y: number }, ms: number, margin = 0) {
+    return this.covers(at, margin, this.xAfter(ms));
+  }
+
+  private xAfter(ms: number) {
+    if (this.ranting) return this.img.x;
+    const v = this.speed * this.stretch * (this.angry ? 1.6 : 1);
+    let x = this.img.x;
+    let left = ms;
+    if (this.pausedFor > 0 && !this.angry) left = Math.max(0, left - this.pausedFor);
+    if (this.stopX !== null && !this.angry && x > this.stopX) {
+      const reach = (x - this.stopX) / v;
+      if (left <= reach) return x - v * left;
+      x = this.stopX;
+      left = Math.max(0, left - reach - LUNCH_LADY.stopMs);
+    }
+    return x - v * left;
   }
 
   private place(stride = LUNCH_LADY.stride) {

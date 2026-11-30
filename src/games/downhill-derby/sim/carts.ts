@@ -2,6 +2,10 @@ export type CartId = "deco" | "bruno" | "lina" | "mila";
 
 export const CART_IDS: readonly CartId[] = ["deco", "bruno", "lina", "mila"];
 
+export function isCart(value: unknown): value is CartId {
+  return typeof value === "string" && (CART_IDS as readonly string[]).includes(value);
+}
+
 export type CartRules = {
   crashTime: number;
   drag: number;

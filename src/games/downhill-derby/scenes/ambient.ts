@@ -19,6 +19,8 @@ type Actor = {
 };
 
 const CALL_LIFE = 1.9;
+const BAG_SCALE = 0.75;
+const BAG_LIFT = 6;
 
 const VENDORS = [
   { id: "lady", idle: "lunch-lady", angry: "lunch-lady-angry", height: 228, market: 200 },
@@ -330,12 +332,12 @@ export class Ambient {
     const s = this.b.scene;
     const road = track.surfaces[0];
     const pivotY = this.b.backY(bx) - 833;
-    const len = heightAt(road, bx) - 102 - 120 - pivotY;
+    const len = heightAt(road, bx) - BAG_LIFT - 120 * BAG_SCALE - pivotY;
     const root = this.add(s.add.container(0, 0));
     root.setDepth(8.2);
     const rope = s.add.graphics();
     const tex = heightOf(s, "a-saco-cimento");
-    const img = s.add.image(bx, 0, "a-saco-cimento").setOrigin(0.5, 8 * SAMPLE_RES / tex).setScale(1 / SAMPLE_RES);
+    const img = s.add.image(bx, 0, "a-saco-cimento").setOrigin(0.5, 8 * SAMPLE_RES / tex).setScale(BAG_SCALE / SAMPLE_RES);
     root.add([rope, img]);
     const place = () => {
       const u = ((((this.step + bagPhase(shift)) % BAG_SWING.period) + BAG_SWING.period) % BAG_SWING.period) / BAG_SWING.period;

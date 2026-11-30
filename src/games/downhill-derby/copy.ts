@@ -1,4 +1,5 @@
 import { localized } from "@/i18n/copy";
+import { CART_NAMES } from "./cartNames";
 import type { SignKey } from "./sim/track";
 import type { FeatId } from "./save";
 import type { CartId } from "./sim/carts";
@@ -260,7 +261,7 @@ export const RACE_COPY = localized<RaceCopy>({
       pigeons: "POMBOS: PASSE POR CIMA",
       trolley: "CARRINHO ↑ VOLTE AOS TOLDOS",
       loop: "LOOPING: AGACHE NA DESCIDA",
-      bag: "SACO BALANÇANDO: AGACHE",
+      bag: "SACO BALANÇANDO: PULE",
       seesaw: "GANGORRA: PULE NA PONTA",
       works: "OBRA: CUIDADO",
       manhole: "ATALHO ↓ AGACHE NO BUEIRO",
@@ -281,7 +282,7 @@ export const RACE_COPY = localized<RaceCopy>({
       headline: { win: "Ninguém segurou você!", close: "Quase!", second: "Dá pra buscar!", third: "Terceiro, mas inteiro!", fourth: "Quarto. Próxima é sua!" },
       record: (time) => `Recorde: ${time}`,
       facts: { perfect: "Pousos perfeitos", crashes: "Capotadas", combo: "Melhor combo", hits: "Trombadas" },
-      goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", loop: "Fechar o looping", pipe: "Atalho do bueiro" },
+      goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", jetFlip: "Dar um mortal no cano estourado" },
       allCarts: "Vencer com os 4 carrinhos",
       master: { text: "Agora você é Mestre das Ladeiras!", hint: "A flâmula dourada vai com você em todas as corridas." },
       newRecord: "Novo recorde da pista!",
@@ -312,7 +313,7 @@ export const RACE_COPY = localized<RaceCopy>({
     },
     touch: { crouch: "AGACHAR", jump: "PULAR", spin: "GIRAR" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
-    carts: { deco: "Relâmpago de Madeira", lina: "Turbina da Vovó", bruno: "Plano B", mila: "Banheira" },
+    carts: CART_NAMES["pt-BR"],
     mastery: { title: "Mestre das Ladeiras", count: (won, total) => `${won} de ${total}`, todo: "Vença cada pista com os 4 carrinhos para ganhar a flâmula dourada.", done: "A flâmula dourada já vai no seu carrinho em todas as corridas." },
     youAre: (name) => `${name} (você)`,
     puddle: { slow: "Poça! Perdeu embalo", boost: "Splash! A banheira deslizou" },
@@ -449,7 +450,7 @@ export const RACE_COPY = localized<RaceCopy>({
       pigeons: "PIGEONS: GO OVER THEM",
       trolley: "TROLLEY ↑ BACK TO THE AWNINGS",
       loop: "LOOP: CROUCH ON THE WAY DOWN",
-      bag: "SWINGING BAG: CROUCH",
+      bag: "SWINGING BAG: JUMP",
       seesaw: "SEESAW: JUMP AT THE TIP",
       works: "WORK ZONE: CAREFUL",
       manhole: "SHORTCUT ↓ CROUCH INTO THE MANHOLE",
@@ -471,7 +472,7 @@ export const RACE_COPY = localized<RaceCopy>({
       record: (time) => `Best: ${time}`,
       newRecord: "New track record!",
       facts: { perfect: "Perfect landings", crashes: "Crashes", combo: "Best combo", hits: "Bumps" },
-      goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", loop: "Make it round the loop", pipe: "Sewer shortcut" },
+      goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", jetFlip: "Flip out of the burst pipe" },
       allCarts: "Win with all 4 carts",
       master: { text: "You're a Hill Master now!", hint: "The golden pennant rides with you in every race." },
       again: "Race again",
@@ -501,7 +502,7 @@ export const RACE_COPY = localized<RaceCopy>({
     },
     touch: { crouch: "CROUCH", jump: "JUMP", spin: "SPIN" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
-    carts: { deco: "Wooden Lightning", lina: "Grandma's Turbo", bruno: "Plan B", mila: "The Tub" },
+    carts: CART_NAMES.en,
     mastery: { title: "Hill Master", count: (won, total) => `${won} of ${total}`, todo: "Win every track with all 4 carts to earn the golden pennant.", done: "The golden pennant rides on your cart in every race." },
     youAre: (name) => `${name} (you)`,
     puddle: { slow: "Puddle! Lost speed", boost: "Splash! The tub slid" },

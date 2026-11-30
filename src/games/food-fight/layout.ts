@@ -18,6 +18,7 @@ export const PORTRAIT = {
   top: 160,
   tail: 34,
   maxAspect: 2.4,
+  minTall: 0.85,
   gain: 1.06,
   spread: { lift: 230, back: 40, front: 260, clear: 170 },
   duck: { radius: 40, margin: 18, gap: 24, min: 77, max: 138 },
@@ -80,7 +81,7 @@ export function wallSplat(frame: Frame): Spot {
 }
 
 export function frameFor(cssW: number, cssH: number, insets: Insets = NO_INSETS): Frame {
-  if (cssW <= 0 || cssH <= 0) return LANDSCAPE_FRAME;
+  if (cssW <= 0 || cssH <= 0 || cssH < cssW * PORTRAIT.minTall) return LANDSCAPE_FRAME;
   const unit = PORTRAIT.width / cssW;
   const d = PORTRAIT.duck;
   const r = Math.min(d.max, Math.max(d.min, d.radius * unit));

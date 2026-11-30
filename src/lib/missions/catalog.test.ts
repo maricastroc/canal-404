@@ -10,6 +10,11 @@ import { simulateLab } from "@/games/bad-ideas-lab/sim";
 import { replayStreet, type Launch } from "@/games/dead-end-street/sim";
 import { replayDownhill } from "@/games/downhill-derby/sim/judge";
 import { MISSION_TAPES } from "@/games/downhill-derby/sim/mission-tapes";
+import { pickFitas } from "@/games/downhill-derby/sim/pick";
+import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
+import { RIVALS as ARLINDO_RIVALS } from "@/games/downhill-derby/sim/rivals-arlindo";
+import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
+import { RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
 import { hasLevel, judgeRun, type RunClaim } from "@/lib/competition/rules";
 import { CATALOG, MISSION_GAMES, type MissionDef } from "./catalog";
@@ -46,8 +51,8 @@ function labClaim(level: string, parts: PlacedPart[]): RunClaim {
 function lunch(overrides: Record<string, number> = {}): RunClaim {
   const s = { hits: 30, hitPoints: 4800, interrupts: 2, interruptPoints: 400, comboPoints: 900, lives: 1, hitsTaken: 2, lunchLadyHits: 1, bestStreak: 6, throws: 44, timeMs: 75_000, ...overrides };
   const won = s.lives > 0;
-  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 ? 500 : 0) - s.lunchLadyHits * 200);
-  return { won, score, stars: won ? (score >= 11500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
+  const score = Math.max(0, s.hitPoints + s.interruptPoints + s.comboPoints + (won ? s.lives * 300 : 0) + (won && s.hitsTaken === 0 && s.hits >= 20 ? 500 : 0) - s.lunchLadyHits * 200);
+  return { won, score, stars: won ? (score >= 12500 ? 3 : score >= 7500 ? 2 : 1) : 0, stats: s };
 }
 
 const LUNCH_PROOFS: Record<string, RunClaim> = {
@@ -72,9 +77,13 @@ const STREET_PROOFS: Record<string, Launch[]> = {
   "street-giant-two": STREET["grand-mess"],
 };
 
+const RIVALS = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS };
+
 function derbyClaim(key: string): RunClaim {
   const proof = MISSION_TAPES[key];
-  const rivals = [0, 0, 0];
+  const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(RIVALS[proof.course], slot, proof.cart)!.fitas;
+  const picks = pickFitas(proof.course, proof.cart, { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") }, { lina: 50, bruno: 52, mila: 51 });
+  const rivals = [picks.lina, picks.bruno, picks.mila];
   const replay = replayDownhill(proof.course, proof.cart, proof.tape, rivals);
   if (!replay.ok) throw new Error(`${key}: ${replay.problem}`);
   const t = replay.tally;
