@@ -60,7 +60,6 @@ const SONG_FACE: Record<SongId, string | null> = { theme: "head-deco-happy", sig
 const CUT_STING = [69, 72, 76, 74, 72, 69];
 const CARD_MODES: Mode[] = ["intro", "tutorial"];
 const OFFSTAGE: Mode[] = ["idle", "bumper", "intro", "tutorial"];
-const WAITING: Mode[] = ["bumper", "intro", "tutorial"];
 const MISS_FALL_MS = 480;
 const SPARK_MS = 380;
 const TALK_MS = 2600;
@@ -123,8 +122,6 @@ const COMMENT_QUIET_MS = 1500;
 const LOST_REPEAT_MS = 7000;
 const HUNDRED = 100;
 const ECHO_CHECK_MS = 300;
-const WAIT_MURMUR = { level: 0.7, fade: 1.2, hold: 25 };
-const AFTER_MURMUR = { level: 0.9, fade: 2.5, hold: 6 };
 const GROOVE: Record<Kid, { every: number; at: number }> = {
   deco: { every: 2, at: 1 },
   lina: { every: 2, at: 0 },
@@ -340,12 +337,7 @@ export class StageScene extends Phaser.Scene {
     this.setSong("theme");
     this.setMode("idle");
     this.events.once(Phaser.Scenes.Events.CREATE, () => this.bridge.onReady());
-    const hush = () => {
-      if (document.hidden) this.studio?.murmur(0, 0.2);
-    };
-    document.addEventListener("visibilitychange", hush);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      document.removeEventListener("visibilitychange", hush);
       this.player?.dispose();
       this.studio?.dispose();
     });
@@ -1046,11 +1038,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private setMode(mode: Mode) {
-    const was = this.mode;
     this.mode = mode;
-    if (WAITING.includes(mode)) {
-      if (!WAITING.includes(was)) this.studio?.murmur(WAIT_MURMUR.level, WAIT_MURMUR.fade, WAIT_MURMUR.hold);
-    } else if (mode !== "results" && mode !== "playing") this.studio?.murmur(0, mode === "countin" ? 0.5 : 0.25);
     if (mode !== "bumper") this.bumper.hide();
     if (mode !== "cut") {
       this.adAt = 0;
@@ -1430,7 +1418,6 @@ export class StageScene extends Phaser.Scene {
     this.player?.plates(grades, gap / 1000);
     this.applaud(verdict.stars);
     if (verdict.stars > 0) this.studio?.applause(0.9 + verdict.stars * 0.4);
-    this.studio?.murmur(AFTER_MURMUR.level, AFTER_MURMUR.fade, AFTER_MURMUR.hold);
     if (this.songId === "medley" && verdict.stars > 0) {
       this.say(this.copy.host.champions, FINALE_TALK_MS);
       this.crowdSay(performance.now(), this.copy.encore);
