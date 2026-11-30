@@ -1,4 +1,5 @@
 import { localized } from "@/i18n/copy";
+import { CART_NAMES } from "./cartNames";
 import type { SignKey } from "./sim/track";
 import type { FeatId } from "./save";
 import type { CartId } from "./sim/carts";
@@ -306,7 +307,7 @@ export const RACE_COPY = localized<RaceCopy>({
     },
     touch: { crouch: "AGACHAR", jump: "PULAR", spin: "GIRAR" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
-    carts: { deco: "Relâmpago de Madeira", lina: "Turbina da Vovó", bruno: "Plano B", mila: "Banheira" },
+    carts: CART_NAMES["pt-BR"],
     mastery: { title: "Mestre das Ladeiras", count: (won, total) => `${won} de ${total}`, todo: "Vença cada pista com os 4 carrinhos para ganhar a flâmula dourada.", done: "A flâmula dourada já vai no seu carrinho em todas as corridas." },
     youAre: (name) => `${name} (você)`,
     puddle: { slow: "Poça! Perdeu embalo", boost: "Splash! A banheira deslizou" },
@@ -490,7 +491,7 @@ export const RACE_COPY = localized<RaceCopy>({
     },
     touch: { crouch: "CROUCH", jump: "JUMP", spin: "SPIN" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
-    carts: { deco: "Wooden Lightning", lina: "Grandma's Turbo", bruno: "Plan B", mila: "The Tub" },
+    carts: CART_NAMES.en,
     mastery: { title: "Hill Master", count: (won, total) => `${won} of ${total}`, todo: "Win every track with all 4 carts to earn the golden pennant.", done: "The golden pennant rides on your cart in every race." },
     youAre: (name) => `${name} (you)`,
     puddle: { slow: "Puddle! Lost speed", boost: "Splash! The tub slid" },

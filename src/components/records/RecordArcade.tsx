@@ -19,6 +19,8 @@ import { useCompetition } from "@/lib/competition/hooks";
 import { recordsHref } from "@/lib/competition/links";
 import type { BoardEntry, LeaderboardResponse } from "@/lib/competition/types";
 import { boardNickname } from "@/lib/competition/nickname";
+import { CART_NAMES } from "@/games/downhill-derby/cartNames";
+import { isCart } from "@/games/downhill-derby/sim/carts";
 
 const LIMIT = 10;
 
@@ -201,12 +203,13 @@ function LevelPicker({ game, levels, current }: { game: GameMeta & { slug: GameS
   );
 }
 
-function Name({ nickname, tag, you, verified }: { nickname: string; tag: string; you: boolean; verified?: string }) {
+function Name({ nickname, tag, you, verified, badge }: { nickname: string; tag: string; you: boolean; verified?: string; badge?: React.ReactNode }) {
   const copy = useCopy(COPY);
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
       <span className="font-semibold text-cream">{boardNickname(nickname)}</span>
       <span className="text-sm text-plum-300">#{tag}</span>
+      {badge}
       {you ? <span className="rounded border-2 border-ink bg-sun px-1 font-display text-[10px] uppercase leading-4 tracking-wider text-ink">{copy.you}</span> : null}
       {verified ? (
         <span className="inline-flex text-mint" title={verified}>
@@ -218,7 +221,19 @@ function Name({ nickname, tag, you, verified }: { nickname: string; tag: string;
   );
 }
 
-function Row({ entry, metrics, verified }: { entry: Pick<BoardEntry, "position" | "nickname" | "tag" | "you" | "metrics"> & { verified?: boolean }; metrics: readonly Metric[]; verified?: string }) {
+function Rider({ game, variant, className }: { game: GameSlug; variant?: string; className: string }) {
+  const locale = useLocale();
+  if (game !== "downhill-derby" || !isCart(variant)) return null;
+  const name = CART_NAMES[locale][variant];
+  return (
+    <svg role="img" aria-label={name} viewBox="0 0 28 28" className={`-my-1 shrink-0 ${className}`}>
+      <title>{name}</title>
+      <image href={`/assets/downhill-derby/${variant}-head-normal.svg`} width="28" height="28" />
+    </svg>
+  );
+}
+
+function Row({ game, entry, metrics, verified }: { game: GameSlug; entry: Pick<BoardEntry, "position" | "nickname" | "tag" | "you" | "metrics" | "variant"> & { verified?: boolean }; metrics: readonly Metric[]; verified?: string }) {
   const locale = useLocale();
   return (
     <tr className={entry.you ? "bg-sun/15" : "odd:bg-white/[0.03]"}>
@@ -229,7 +244,10 @@ function Row({ entry, metrics, verified }: { entry: Pick<BoardEntry, "position" 
         </span>
       </td>
       <td className="px-1 py-1.5">
-        <Name nickname={entry.nickname} tag={entry.tag} you={entry.you} verified={entry.verified ? verified : undefined} />
+        <span className="inline-flex items-center gap-1.5">
+          <Rider game={game} variant={entry.variant} className="hidden size-8 sm:block" />
+          <Name nickname={entry.nickname} tag={entry.tag} you={entry.you} verified={entry.verified ? verified : undefined} badge={<Rider game={game} variant={entry.variant} className="size-6 sm:hidden" />} />
+        </span>
       </td>
       {metrics.map((metric, i) => (
         <td key={i} className={`whitespace-nowrap px-1 py-1.5 text-right text-sm tabular-nums text-cream-2 last:rounded-r-lg last:pr-2 ${i === 2 ? "hidden sm:table-cell" : ""}`}>
@@ -314,7 +332,7 @@ function BoardTable({ game, data, caption }: { game: GameSlug; data: Leaderboard
       </thead>
       <tbody>
         {data.entries.map((entry) => (
-          <Row key={`${entry.position}-${entry.tag}`} entry={entry} metrics={meta.metrics} verified={verified} />
+          <Row key={`${entry.position}-${entry.tag}`} game={game} entry={entry} metrics={meta.metrics} verified={verified} />
         ))}
         {outside && data.you ? (
           <>
@@ -324,7 +342,8 @@ function BoardTable({ game, data, caption }: { game: GameSlug; data: Leaderboard
               </td>
             </tr>
             <Row
-              entry={{ position: outside.position, nickname: data.you.nickname, tag: data.you.tag, you: true, metrics: outside.best.metrics, verified: outside.verified }}
+              game={game}
+              entry={{ position: outside.position, nickname: data.you.nickname, tag: data.you.tag, you: true, metrics: outside.best.metrics, verified: outside.verified, variant: outside.variant }}
               metrics={meta.metrics}
               verified={verified}
             />
