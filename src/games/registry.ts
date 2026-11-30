@@ -468,7 +468,7 @@ const TEXT = gameText({
       howTo: [
         { title: "Embale", text: "Agache para ganhar velocidade nas descidas e pule ainda agachado, que o pulo sai mais alto. Na rampa, pule bem na pontinha para voar mais longe!" },
         { title: "Pouse reto", text: "Gire o carrinho no ar até a silhueta ficar verde. Acerte o pouso para ganhar velocidade. Se aterrissar muito torto, você capota!" },
-        { title: "Dê show", text: "Dê mortais, faça poses e empine o carrinho para ganhar pontos. Combine manobras e aumente seu multiplicador até ×5!" },
+        { title: "Dê show", text: "Dê mortais, faça poses e empine para ganhar pontos e chegar ao ×5. Mortal com pouso perfeito ainda dá mais embalo!" },
       ],
       tips: [
         "Cada carrinho anda de um jeito. Experimente todos na garagem.",
@@ -479,7 +479,7 @@ const TEXT = gameText({
         "Devagar demais, o piloto rema com as mãos. Ninguém fica parado.",
         "Pousar no meio de uma pose dá capotada. Solte antes de tocar o chão.",
         "Tem um anão dourado escondido na Ladeira do Seu Arlindo.",
-        "No Dia de Feira, passar liso pelos pombos vale pontos.",
+        "No Dia de Feira, passar por cima dos pombos dá um embalo extra.",
         "A Mila conhece os atalhos. Fique de olho para onde ela vai.",
         "Chegue na frente da Lina no Dia de Feira para correr com a Turbina da Vovó.",
         "Chegue na frente da Mila no Morro da Antena para correr com a Banheira.",
@@ -968,7 +968,7 @@ const TEXT = gameText({
       howTo: [
         { title: "Build speed", text: "Crouch to build speed on the way down and jump while still crouching to go higher. On a ramp, jump right at the edge to fly farther!" },
         { title: "Land straight", text: "Spin the cart in the air until the outline turns green. Nail the landing to gain speed. Land too crooked and you wipe out!" },
-        { title: "Put on a show", text: "Do flips, strike poses and pop wheelies to earn points. Chain tricks to push your multiplier up to ×5!" },
+        { title: "Put on a show", text: "Flip, pose and pop wheelies to score and build up to ×5. A flip with a perfect landing also gives you extra speed!" },
       ],
       tips: [
         "Every cart rides differently. Try them all in the garage.",
@@ -979,7 +979,7 @@ const TEXT = gameText({
         "Too slow and the rider paddles with their hands. Nobody ever stops.",
         "Landing mid-pose means a wipeout. Let go before you touch down.",
         "There's a golden gnome hidden on Mr. Arlindo's Hill.",
-        "On Market Day, slipping past the pigeons earns points.",
+        "On Market Day, clearing the pigeons gives you an extra burst of speed.",
         "Mila knows the shortcuts. Keep an eye on where she goes.",
         "Beat Lina on Market Day to race with Grandma's Turbo.",
         "Beat Mila on Antenna Hill to race with The Tub.",

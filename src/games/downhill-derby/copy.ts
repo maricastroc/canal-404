@@ -60,6 +60,7 @@ export type RaceCopy = {
   loopSign: string;
   fieldSign: string;
   finishSigns: { arlindo: string; feira: string; antena: string };
+  finishCalls: Record<"arlindo" | "feira" | "antena", { win: string; lose: string }>;
   manhole: string;
   jet: string;
   dusty: string;
@@ -190,6 +191,11 @@ export const RACE_COPY = localized<RaceCopy>({
     loopSign: "VELOCIDADE MÍNIMA: VOANDO BAIXO",
     fieldSign: "CAMPINHO DO MORRO",
     finishSigns: { arlindo: "VAI, MOLECADA!", feira: "CHEGA MAIS, FREGUÊS!", antena: "TORCIDA DO MORRO" },
+    finishCalls: {
+      arlindo: { win: "O PÃO É POR CONTA DA CASA!", lose: "FICA PRA PRÓXIMA FORNADA!" },
+      feira: { win: "LEVOU A FEIRA INTEIRA!", lose: "FICOU PRA XEPA!" },
+      antena: { win: "GOLAÇO!", lose: "NA TRAVE!" },
+    },
     manhole: "Bueiro!",
     jet: "CANO ESTOURADO!",
     dusty: "Branco de cimento!",
@@ -293,7 +299,7 @@ export const RACE_COPY = localized<RaceCopy>({
       traits: {
         deco: "Fácil de controlar e bom de equilíbrio. Se capotar, volta rapidinho à corrida!",
         bruno: "Mostra onde você vai pousar e aguenta aterrissagens tortas. Velocidade? Nem tanto.",
-        lina: "O ventilador empurra no plano e na subida. Pesado, gira devagar no ar.",
+        lina: "O ventilador empurra no plano e na subida, e trombar freia menos. Gira devagar no ar.",
         mila: "Leve, gira rápido e acelera nas poças. O pouso tem que ser certeiro.",
       },
       locked: { lina: "Termine à frente da Lina em Dia de Feira para desbloquear.", mila: "Termine à frente da Mila em Morro da Antena para desbloquear." },
@@ -374,6 +380,11 @@ export const RACE_COPY = localized<RaceCopy>({
     loopSign: "MINIMUM SPEED: FLYING LOW",
     fieldSign: "HILLTOP PITCH",
     finishSigns: { arlindo: "GO, KIDS!", feira: "COME ON DOWN!", antena: "HILLTOP FANS" },
+    finishCalls: {
+      arlindo: { win: "BREAD'S ON THE HOUSE!", lose: "NEXT BATCH IS YOURS!" },
+      feira: { win: "YOU TOOK THE WHOLE MARKET!", lose: "JUST IN TIME FOR LAST CALL!" },
+      antena: { win: "WHAT A GOAL!", lose: "OFF THE POST!" },
+    },
     manhole: "Manhole!",
     jet: "BURST PIPE!",
     dusty: "Covered in cement!",
@@ -477,7 +488,7 @@ export const RACE_COPY = localized<RaceCopy>({
       traits: {
         deco: "Easy to handle and well balanced. Wipe out and you're back in the race in no time!",
         bruno: "Shows where you'll land and takes crooked landings in stride. Speed? Not so much.",
-        lina: "The fan pushes on flats and uphill. Heavy, spins slowly in the air.",
+        lina: "The fan pushes on flats and uphill, and bumps slow it down less. Spins slowly in the air.",
         mila: "Light, spins fast and speeds up in puddles. Landings must be spot on.",
       },
       locked: { lina: "Finish ahead of Lina on Market Day to unlock.", mila: "Finish ahead of Mila on Antenna Hill to unlock." },

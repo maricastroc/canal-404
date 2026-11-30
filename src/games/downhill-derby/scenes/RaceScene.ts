@@ -103,6 +103,7 @@ const EDGE_GAP = 64;
 const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 41, bruno: 48, mila: 44.5 }, feira: { lina: 43.5, bruno: 51, mila: 47 }, antena: { lina: 47.5, bruno: 55, mila: 51 } };
 const PACE: Record<Slot, number> = { lina: -1.2, bruno: 0.8, mila: -0.3 };
 const RECORD_PACE = 1;
+const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4 };
 
 function tierOf(speed: number) {
   let t = 0;
@@ -1332,7 +1333,6 @@ export class RaceScene extends Phaser.Scene {
     while (this.sectionMarks.length < this.track.sections.length) this.sectionMarks.push(this.sim.finishTime);
     this.sectionMarks.push(this.sim.finishTime);
     this.announceSplit(this.track.sections.length - 1);
-    this.ambient.finishLine();
     const form = this.bridge.form;
     const time = this.sim.finishTime;
     form.runs += 1;
@@ -1349,6 +1349,7 @@ export class RaceScene extends Phaser.Scene {
       };
     }
     const place = placeOf(time, this.rivals.map((r) => this.rivalTime(r)));
+    this.ambient.finishLine(this.copy.finishCalls[this.track.id][place === 1 ? "win" : "lose"]);
     this.music.finale(place);
     this.hum.stop();
     if (place === 1) this.bridge.records.win(this.track.id, this.player);
@@ -1377,7 +1378,7 @@ export class RaceScene extends Phaser.Scene {
       picks: RACE_SLOTS.map((slot) => this.rivals.find((r) => r.slot === slot)?.fita ?? -1),
       previous: stored,
     };
-    this.finishT = 1.1;
+    this.finishT = FINISH_HOLD[this.track.id];
   }
 
   private frameAt(frames: RunFrames, step: number, alpha: number) {
@@ -1555,6 +1556,7 @@ export class RaceScene extends Phaser.Scene {
 
   private shieldBubbles() {
     const hud = this.phoneHud;
+    this.ambient.callY = this.toWorld(0, hud ? hud.hudBottom + this.vh * 0.14 : this.vh * 0.31).y;
     if (!hud) {
       this.ambient.bubbleTop = -Infinity;
       this.ambient.avoid = [];
@@ -2075,9 +2077,9 @@ export class RaceScene extends Phaser.Scene {
         const rx = this.world.sample(t, "x");
         const ry = this.world.sample(t, "y");
         markers.push({ x: rx, color: r.color, letter: r.letter });
-        const gap = this.phase === "countdown" ? 0 : this.gapFor(ri, x, time);
-        r.flash = Math.max(0, r.flash - dt * 1.5);
         const rivalFinish = t.finished ? t.finishTime : t.frames.finishTime;
+        const gap = this.phase === "countdown" ? 0 : sim.finished ? rivalFinish - sim.finishTime : this.gapFor(ri, x, time);
+        r.flash = Math.max(0, r.flash - dt * 1.5);
         entries.push({ name: r.name, color: r.color, you: false, x: rx, gap, finish: t.finished || sim.finished ? rivalFinish : Infinity, flash: r.flash, who: r.id });
         if (this.phase === "race" && !sim.finished) {
           const ahead = rx > x;
@@ -2119,7 +2121,12 @@ export class RaceScene extends Phaser.Scene {
     const ghost = this.bridge.form.ghost;
     if (ghost && this.bridge.ghost) markers.push({ x: ghost.frames.x[Math.min(step, ghost.frames.length - 1)], color: 0xffffff, letter: "", ghost: true });
     markers.push({ x, color: PLAYER_COLOR, letter: "", you: true });
-    entries.sort((p, q) => (Number.isFinite(p.finish) || Number.isFinite(q.finish) ? p.finish - q.finish : q.x - p.x));
+    const byGap = this.phase !== "countdown";
+    entries.sort((p, q) => {
+      if (Number.isFinite(p.finish) || Number.isFinite(q.finish)) return p.finish - q.finish;
+      if (byGap && Number.isFinite(p.gap) && Number.isFinite(q.gap) && p.gap !== q.gap) return p.gap - q.gap;
+      return q.x - p.x;
+    });
     const rows: StandingRow[] = entries.map((e) => {
       let gap = "";
       if (e.you) gap = "";
