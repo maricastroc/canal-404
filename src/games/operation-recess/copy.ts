@@ -148,8 +148,6 @@ export const COPY = localized({
       count: (n: number, total: number) => `${n} de ${total} brincadeiras de volta ao pátio`,
       hip: "HIP, HIP…",
       hooray: "URRA!",
-      skipTouch: "Toque para continuar",
-      skipKeys: "Aperte qualquer tecla para continuar",
     },
     banner: {
       backAtBell: "DE VOLTA AO SINO!",
@@ -363,8 +361,6 @@ export const COPY = localized({
       count: (n: number, total: number) => `${n} of ${total} games back in the yard`,
       hip: "HIP, HIP…",
       hooray: "HOORAY!",
-      skipTouch: "Tap to continue",
-      skipKeys: "Press any key to continue",
     },
     banner: {
       backAtBell: "BACK AT THE BELL!",
