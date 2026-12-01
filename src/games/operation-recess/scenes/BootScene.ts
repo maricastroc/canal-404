@@ -105,7 +105,7 @@ const CAST: Record<string, { h: number; poses: string[] }> = {
   guard: { h: 256, poses: ["walk-a", "walk-b", "windup", "attack", "hurt", "point", "cross"] },
   runner: { h: 278, poses: ["walk-a", "walk-b", "windup", "attack", "hurt", "point"] },
 };
-const BOSS = ["idle", "puff", "blow", "stomp", "charge", "raise", "slam", "dizzy", "hurt", "beaten"];
+const BOSS = ["idle", "puff", "blow", "stomp", "dive", "charge", "raise", "slam", "dizzy", "hurt", "beaten"];
 const KIDS = ["deco-a", "deco-b", "mila-a", "mila-b", "lina-a", "lina-b", "bruno-up", "bruno-star", "bruno-squat"];
 
 const PROPS: [key: string, width: number, height: number][] = [

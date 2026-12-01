@@ -17,6 +17,7 @@ const ORDER = { raise: 620, hold: 1100, go: 1500, bust: 320, still: 45, slack: 1
 const PLATE = { x: 34, y: 70, scale: 1.3 };
 const CONTACT = { half: 52, top: 90 };
 const CHARGE = { h: 95, back: 30, front: 120 };
+const DIVE = { crouch: 200, air: 170, lift: 46, land: 240 };
 const STAGGER_MS = 2000;
 const LAUNCH = { x: 900, y: 1100, ms: 1300 };
 const COMBO_PUFF_MS = 420;
@@ -42,6 +43,9 @@ export class Inspector {
   private introStep = 0;
   private introShort = false;
   private recoil = 0;
+  private hop = 0;
+  private crouched = false;
+  private diveUntil = 0;
   private wasAngry = false;
   private comboing = false;
   private comboWave = false;
@@ -188,6 +192,8 @@ export class Inspector {
   update(t: number, dt: number, h: HeroView) {
     this.t = t;
     this.heroX = h.x;
+    if (this.state !== "charge" && this.diveUntil) this.diveUntil = 0;
+    if (this.state !== "stomp") this.crouched = false;
     const b = this.body;
     if (this.state === "wait" || this.state === "beaten") {
       b.setVelocityX(0);
@@ -269,14 +275,14 @@ export class Inspector {
         this.api.word(this.api.words.phew, this.x, b.top - 40, "#fbf5e6", 40);
         return;
       case "stomp":
+        if (!this.crouched && t >= this.until - DIVE.crouch) this.crouch();
         if (t < this.until) return;
         this.state = "charge";
         this.braking = this.facing < 0 ? h.x < this.left + BRAKE.near : h.x > this.right - BRAKE.near;
-        this.tex("charge");
-        this.sprite.setAngle(0);
-        this.api.sfx("charge", 0.9);
+        this.dive(t);
         return;
       case "charge": {
+        if (this.diveUntil && t >= this.diveUntil) this.land();
         if (this.braking && Math.abs(h.x - this.x) < BRAKE.stop && (h.x - this.x) * this.facing > 0) {
           this.skid(t);
           return;
@@ -419,6 +425,41 @@ export class Inspector {
     this.api.sfx("bigWhistle", 0.8);
     this.api.word(this.api.words.busted, this.x, this.body.top - 110, "#ef4f43", 56);
     this.api.warn(this.x, this.body.top - 60, ORDER.bust);
+  }
+
+  private crouch() {
+    this.crouched = true;
+    if (this.api.reduced) return;
+    this.api.scene.tweens.add({ targets: this.sprite, scaleX: SCALE * 1.06, scaleY: SCALE * 0.9, duration: DIVE.crouch, ease: "Quad.easeOut" });
+  }
+
+  private dive(t: number) {
+    const scene = this.api.scene;
+    scene.tweens.killTweensOf(this.sprite);
+    this.sprite.setScale(SCALE).setAngle(0);
+    this.tex("dive");
+    this.diveUntil = t + DIVE.air;
+    this.api.sfx("charge", 0.9);
+    this.api.dust(this.x - this.facing * 40, FLOOR_Y, -this.facing);
+    if (this.api.reduced) return;
+    scene.tweens.killTweensOf(this);
+    this.recoil = 0;
+    this.hop = 0;
+    scene.tweens.add({ targets: this, hop: DIVE.lift, duration: DIVE.air / 2, yoyo: true, ease: "Quad.easeOut" });
+  }
+
+  private land() {
+    this.diveUntil = 0;
+    this.hop = 0;
+    this.tex("charge");
+    this.api.sfx("stomp", 0.6);
+    this.api.dust(this.x, FLOOR_Y, -1);
+    this.api.dust(this.x + this.facing * 60, FLOOR_Y, 1);
+    if (this.api.reduced) return;
+    const scene = this.api.scene;
+    this.sprite.setScale(SCALE * 1.12, SCALE * 0.84);
+    scene.tweens.add({ targets: this.sprite, scaleX: SCALE, scaleY: SCALE, duration: DIVE.land, ease: "Back.easeOut" });
+    scene.cameras.main.shake(120, 0.004);
   }
 
   private skid(t: number) {
@@ -578,7 +619,7 @@ export class Inspector {
   sync() {
     if (this.gone) return;
     const b = this.body;
-    this.sprite.setPosition(b.center.x + this.recoil, b.bottom + 2).setFlipX(this.facing < 0);
+    this.sprite.setPosition(b.center.x + this.recoil, b.bottom + 2 - this.hop).setFlipX(this.facing < 0);
     if (this.plate.visible) this.plate.setPosition(this.sprite.x + this.facing * PLATE.x, b.top - PLATE.y);
     this.shadow.setPosition(b.center.x, FLOOR_Y + 3);
   }
