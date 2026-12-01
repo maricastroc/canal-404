@@ -585,15 +585,21 @@ export class StageScene extends Phaser.Scene {
     const tx = mouth.x - best.x;
     const ty = mouth.y - best.y;
     const below = ty > h / 2;
-    const base = below ? { x: Math.max(r + 12, Math.min(w - r - 12, tx)), y: h / 2 } : { x: tx < w / 2 ? 0 : w, y: Math.max(-h / 2 + 18, Math.min(h / 2 - 18, ty)) };
+    const flat = w - 2 * r - 24 > 0;
+    const base = below ? { x: flat ? Math.max(r + 12, Math.min(w - r - 12, tx)) : w / 2, y: h / 2 } : { x: tx < w / 2 ? 0 : w, y: Math.max(-h / 2 + 18, Math.min(h / 2 - 18, ty)) };
     const dx = tx - base.x;
     const dy = ty - base.y;
     const length = Math.hypot(dx, dy);
     const reach = Math.min(Math.max(22, length - 10), Math.max(30, L.text.bubble * 2.4));
     const tip = { x: base.x + (dx / Math.max(1, length)) * reach, y: base.y + (dy / Math.max(1, length)) * reach };
     const side = below ? { x: 14, y: 0 } : { x: 0, y: 12 };
-    const a = { x: base.x - side.x, y: base.y - side.y };
-    const b = { x: base.x + side.x, y: base.y + side.y };
+    const sag = (d: number) => r - Math.sqrt(Math.max(0, r * r - d * d));
+    const onEdge = (p: { x: number; y: number }) =>
+      below
+        ? { x: p.x, y: p.y - sag(Math.max(0, r - p.x, p.x - (w - r))) }
+        : { x: p.x + (p.x === 0 ? 1 : -1) * sag(Math.max(0, Math.abs(p.y) - (h / 2 - r))), y: p.y };
+    const a = onEdge({ x: base.x - side.x, y: base.y - side.y });
+    const b = onEdge({ x: base.x + side.x, y: base.y + side.y });
     const inset = below ? { x: 0, y: -6 } : { x: tx < w / 2 ? 6 : -6, y: 0 };
     g.fillStyle(C.cream, 1).fillTriangle(a.x + inset.x, a.y + inset.y, b.x + inset.x, b.y + inset.y, tip.x, tip.y);
     g.lineStyle(5, C.ink, 1).lineBetween(a.x, a.y, tip.x, tip.y).lineBetween(tip.x, tip.y, b.x, b.y);
