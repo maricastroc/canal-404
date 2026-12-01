@@ -46,6 +46,9 @@ const FULL_RISE = (JUMP_V * JUMP_V) / (2 * GRAVITY);
 const LESSON_GAP = 800;
 const HINT_GAP = 3500;
 const FINAL_VIGNETTE = 0.72;
+const RESUME_GRACE_MS = 1500;
+const STATUE_MARGIN = 260;
+const BEYOND = { w: 1600, color: 0x1d1830 };
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
 const SAFE_MARGIN = 200;
@@ -444,13 +447,13 @@ export class StageScene extends Phaser.Scene {
   private statue(e: Enemy) {
     if (e.dead) return false;
     if (e.summoned && this.boss?.ordering) return true;
-    return this.watchers.some((w) => w.watching && w.sees(e.x));
+    return this.watchers.some((w) => w.watching && w.sees(e.x, STATUE_MARGIN));
   }
 
   private freezeRule() {
     const h = this.hero;
     if (this.boss?.ordering) return true;
-    if (this.watchers.some((w) => w.watching && w.sees(h.x))) return true;
+    if (this.watchers.some((w) => w.alert && w.sees(h.x))) return true;
     return this.enemies.some((e) => e instanceof ShieldMonitor && e.ordering && Math.abs(e.x - h.x) < 900);
   }
 
@@ -477,6 +480,7 @@ export class StageScene extends Phaser.Scene {
     this.hero.body.moves = true;
     this.setControls(true);
     if (resumed) {
+      this.invulnUntil = this.t + RESUME_GRACE_MS;
       this.hud.flash(this.copy.banner.backAtBell, "#63d6c1", 900);
       this.announce(this.copy.say.resumed);
       if (!this.arena.entered) this.music.stage(this.level.theme);
@@ -993,8 +997,9 @@ export class StageScene extends Phaser.Scene {
     const cp = this.registry.get("checkpoint") as Checkpoint | null;
     if (cp) cp.hits = this.hits;
     const lose = this.copy.result;
+    const byBoss = Boolean(this.boss && this.arena.entered);
     this.hud.flash(this.copy.banner.caught, "#ef4f43", 1200, cp ? this.copy.banner.caughtFromBell : this.copy.banner.caughtAgain);
-    this.announce(this.copy.say.caught);
+    this.announce(byBoss ? this.copy.say.caughtBoss : this.copy.say.caught);
     const result: GameResult = {
       won: false,
       score: this.score,
@@ -1003,7 +1008,7 @@ export class StageScene extends Phaser.Scene {
       stats: this.resultStats(false),
       replay: this.trace.toReplay(),
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
-      copy: { title: lose.loseTitle, text: [cp ? lose.loseFromBell : lose.loseText, this.blameLine()].filter(Boolean).join(" ") },
+      copy: { title: lose.loseTitle, text: [byBoss ? (cp ? lose.loseBossFromBell : lose.loseBossText) : cp ? lose.loseFromBell : lose.loseText, this.blameLine()].filter(Boolean).join(" ") },
       ...(cp ? { restartLabel: lose.restartFromBell } : {}),
       summary: `${lose.loseSummary(this.kills, this.stickers)} ${lose.album(this.album.stickers.length, STICKER_IDS.length)}`,
     };
@@ -1189,6 +1194,10 @@ export class StageScene extends Phaser.Scene {
     this.physics.add.existing(this.gate, true);
     this.physics.add.collider(this.hero.rect, this.gate);
     for (const e of this.enemies) if (!e.dead && e.x < this.arena.left) e.leave();
+    const beyond = this.add.graphics().setDepth(7.9);
+    beyond.fillStyle(BEYOND.color, 1);
+    beyond.fillRect(this.arena.left - 40 - BEYOND.w, -400, BEYOND.w, H + 800);
+    beyond.fillRect(this.arena.right, -400, BEYOND.w, H + 800);
     const g = this.add.graphics().setDepth(8);
     g.fillStyle(0x55301e, 1);
     g.fillRect(this.arena.left - 40, 60, 40, FLOOR_Y - 60);
@@ -1598,7 +1607,7 @@ export class StageScene extends Phaser.Scene {
     if (light && fresh("light")) return { lesson: "light", anchor: fixed(light.mid, FLOOR_Y - 330), past: light.mid + light.reach };
     const tower = this.towers.find((tw) => tw.standing && seen(tw.x) && x < tw.x - 60);
     if (tower && fresh("tower")) return { lesson: "tower", anchor: () => (tower.standing ? { x: tower.x, y: tower.top - 110 } : null), past: tower.x };
-    const shield = this.enemies.find((e) => !e.dead && e instanceof ShieldMonitor && seen(e.x) && x < e.x);
+    const shield = this.enemies.find((e) => !e.dead && e instanceof ShieldMonitor && !e.orders && seen(e.x) && x < e.x);
     if (shield && fresh("shield")) return { lesson: "shield", anchor: follow(shield), past: Infinity };
     const shelf = this.shelves.find((s) => s.near(x) && seen(s.x0 + s.w / 2));
     if (shelf && fresh("wobbly")) return { lesson: "wobbly", anchor: fixed(shelf.x0 + shelf.w / 2, shelf.y - 150), past: shelf.x0 + shelf.w };

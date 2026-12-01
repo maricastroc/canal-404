@@ -52,6 +52,9 @@ const DASH = { min: 280, max: 560, aim: 420, speed: 760, ms: 620, recover: 760, 
 const GUARD_BACK_MS = 3200;
 const GUARD_OPEN = new Set(["windup", "attack", "recover", "back", "dazed", "patrol", "lost", "home"]);
 const COUNTER_MS = 190;
+const STRIDE = { px: 40, bob: 6, tilt: 2.5, lean: 10 };
+const OVERHEAD_WAIT_MS = 1100;
+const HIGH_AIM = { below: 100, above: 420, reach: 700, lift: 82, top: 560 };
 const BRACE_HOLD_MS = 150;
 const STATUE_TINT = 0xc7d3ea;
 const COMMON_TOUCHY = new Set(["alert", "chase", "windup", "attack", "aim", "dash"]);
@@ -94,6 +97,7 @@ export abstract class Enemy {
   private stompReady = 0;
   summoned = false;
   frozen = false;
+  protected striding = false;
 
   constructor(
     protected api: StageApi,
@@ -233,9 +237,20 @@ export abstract class Enemy {
       return false;
     }
     this.body.setVelocityX(this.facing * speed);
-    this.walkClock += dt * speed;
-    this.tex(Math.floor(this.walkClock / 60) % 2 === 0 ? "walk-a" : "walk-b");
+    this.stride(speed, dt);
     return true;
+  }
+
+  protected stride(speed: number, dt: number) {
+    this.walkClock += dt * speed;
+    this.striding = true;
+    this.tex(Math.floor(this.walkClock / STRIDE.px) % 2 === 0 ? "walk-a" : "walk-b");
+  }
+
+  protected lean(): number | null {
+    if (this.t < this.hurtUntil || this.t < this.telegraphUntil || this.state === "dazed") return null;
+    if (this.striding) return Math.sin((this.walkClock / STRIDE.px) * Math.PI) * STRIDE.tilt;
+    return 0;
   }
 
   protected backstep(speed: number, dt: number) {
@@ -246,8 +261,7 @@ export abstract class Enemy {
       return false;
     }
     this.body.setVelocityX(-this.facing * speed);
-    this.walkClock += dt * speed;
-    this.tex(Math.floor(this.walkClock / 70) % 2 === 0 ? "walk-a" : "walk-b");
+    this.stride(speed, dt);
     return true;
   }
 
@@ -374,6 +388,7 @@ export abstract class Enemy {
 
   update(t: number, dt: number, hero: HeroView) {
     this.t = t;
+    this.striding = false;
     if (this.frozen) {
       this.frozen = false;
       this.alarm?.setVisible(true);
@@ -458,7 +473,8 @@ export abstract class Enemy {
   sync() {
     if (this.dead) return;
     const b = this.body;
-    this.sprite.setPosition(b.center.x, b.bottom + 2 - this.lift);
+    const bob = this.striding && !this.api.reduced ? Math.abs(Math.sin((this.walkClock / STRIDE.px) * Math.PI)) * STRIDE.bob : 0;
+    this.sprite.setPosition(b.center.x, b.bottom + 2 - this.lift - bob);
     const floor = this.grounded ? b.bottom : this.api.surface(b.center.x, b.bottom - 6);
     if (floor === null) this.shadow.setVisible(false);
     else {
@@ -477,6 +493,8 @@ export abstract class Enemy {
         this.sprite.setAngle(0);
       }
     }
+    const lean = this.frozen || this.flashing || this.api.reduced ? null : this.lean();
+    if (lean !== null) this.sprite.setAngle(lean);
     if (this.mirrored) {
       this.applyTex();
       this.sprite.setFlipX(false);
@@ -522,6 +540,7 @@ export class CommonMonitor extends Enemy {
   private lostFacing = 1;
   private lostNext: "home" | "patrol" = "patrol";
   private dashReady = 0;
+  private overheadFor = 0;
   private guardUp: boolean;
   private guardBackAt = 0;
   private countering = false;
@@ -729,9 +748,13 @@ export class CommonMonitor extends Enemy {
           return;
         }
         if (this.overhead(h)) {
+          this.overheadFor += dt * 1000;
+          this.bark(this.api.barks.down);
+          if (this.overheadFor > OVERHEAD_WAIT_MS && Math.abs(dx) < this.tune.engage - 20 && this.backstep(120, dt)) return;
           this.hold();
           return;
         }
+        this.overheadFor = 0;
         if (this.api.busy(this) && Math.abs(dx) < 380) {
           this.body.setVelocityX(0);
           this.tex("walk-a");
@@ -843,6 +866,13 @@ export class CommonMonitor extends Enemy {
     return COMMON_TOUCHY.has(this.state);
   }
 
+  protected lean() {
+    const base = super.lean();
+    if (base === null) return null;
+    if (this.state === "attack" || this.state === "dash") return this.facing * STRIDE.lean;
+    return base;
+  }
+
   attackBox() {
     if (this.dead) return null;
     const b = this.body;
@@ -858,6 +888,7 @@ export class WhistleMonitor extends Enemy {
   private hopReady = 0;
   private shots = 0;
   private glanceAt = 1800 + Math.random() * 1600;
+  private aimHigh = 0;
 
   constructor(
     api: StageApi,
@@ -874,6 +905,10 @@ export class WhistleMonitor extends Enemy {
 
   protected wakeState() {
     return "watch";
+  }
+
+  protected touchy() {
+    return this.state === "puff" || this.state === "blow";
   }
 
   protected shift(ms: number) {
@@ -895,7 +930,9 @@ export class WhistleMonitor extends Enemy {
   protected think(t: number, dt: number, h: HeroView) {
     const dx = h.x - this.x;
     const dist = Math.abs(dx);
-    const engaged = dist < 860 && Math.abs(h.feet - this.feet) < 140;
+    const above = this.feet - h.feet;
+    const high = above > HIGH_AIM.below && above < HIGH_AIM.above && dist < HIGH_AIM.reach;
+    const engaged = (dist < 860 && Math.abs(h.feet - this.feet) < 140) || high;
     if (this.state === "watch") this.track(t, engaged, h, this.api.barks.whistle);
     switch (this.state) {
       case "watch": {
@@ -919,7 +956,9 @@ export class WhistleMonitor extends Enemy {
           this.nextShot = Math.min(this.nextShot, t + 500);
           return;
         }
-        if (t >= this.nextShot && dist < 820) {
+        if (t >= this.nextShot && dist < 820 && (!high || dist > 220)) {
+          this.aimHigh = high ? above : 0;
+          if (high) this.bark(this.api.barks.down);
           this.state = "puff";
           this.until = t + 650;
           this.body.setVelocityX(0);
@@ -954,9 +993,10 @@ export class WhistleMonitor extends Enemy {
           this.until = t + 420;
           this.tex("blow");
           this.api.sfx("whistle", 0.8);
-          const high = this.mixed && this.shots % 2 === 1;
+          const loft = this.mixed && this.shots % 2 === 1;
           this.shots += 1;
-          this.api.spawnWave(this.x + this.facing * 90, this.feet - (high ? 252 : 82), this.facing, false);
+          const lift = this.aimHigh ? Math.min(HIGH_AIM.top, this.aimHigh + HIGH_AIM.lift) : loft ? 252 : 82;
+          this.api.spawnWave(this.x + this.facing * 90, this.feet - lift, this.facing, false);
         }
         return;
       case "blow":

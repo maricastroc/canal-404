@@ -1184,6 +1184,8 @@ export function ResultPanel({
   );
   const text = result.copy?.text ?? (result.won ? game.copy?.winText : game.copy?.loseText) ?? "";
   const showScore = result.won || result.score !== 0;
+  const boardLeft = !mission && !showScore && !recordNote && !result.standings?.length && !result.facts?.length && !result.goals?.length;
+  const boardLine = board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} /> : null;
   return (
     <OverlayFrame label={result.won ? copy.winLabel(title) : copy.loseLabel(title)} className="max-w-2xl p-5 sm:p-7 wideshort:max-w-5xl wideshort:p-5">
       {isRecord && (
@@ -1264,10 +1266,11 @@ export function ResultPanel({
             </dl>
           ) : null}
           {recordNote && <p className="copy-sm mt-2 text-ink-soft">{recordNote}</p>}
+          {boardLeft ? boardLine : null}
         </div>
         <div className="wideshort:mt-4 wideshort:[&>*:first-child]:mt-0">
           {mission ? <MissionLine view={mission} board={board ?? null} /> : null}
-          {board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} /> : null}
+          {boardLeft ? null : boardLine}
           {!docked && !result.won ? actions : null}
           {!onNext && <NextProgram current={game.slug} />}
           {docked || !result.won ? null : actions}

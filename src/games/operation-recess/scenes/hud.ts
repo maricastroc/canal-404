@@ -429,12 +429,14 @@ export class RecessHud {
   avoid(sx: number, sy: number, others: [number, number][] = [], top = sy) {
     if (this.frame.kind !== "full") {
       const b = this.compact.bounds;
-      this.compact.root.setAlpha(top < b.bottom + 10 * this.frame.unit && sx > b.x - 40 && sx < b.right + 40 ? 0.35 : 1);
+      const under = (x: number, y: number, pad: number) => y < b.bottom + pad * this.frame.unit && x > b.x - 40 && x < b.right + 40;
+      this.compact.root.setAlpha(under(sx, top, 10) || others.some(([ox, oy]) => under(ox, oy, 40)) ? 0.35 : 1);
       return;
     }
     const near = (r: Phaser.Geom.Rectangle) => sx > r.x - 60 && sx < r.right + 60 && sy > r.y - 60 && sy < r.bottom + 160;
-    this.card.setAlpha(near(this.cardBounds) ? 0.35 : 1);
-    this.progress.setAlpha(near(this.progressBounds) ? 0.35 : 1);
+    const crowded = (r: Phaser.Geom.Rectangle) => others.some(([ox, oy]) => ox > r.x - 40 && ox < r.right + 40 && oy < r.bottom + 110);
+    this.card.setAlpha(near(this.cardBounds) || crowded(this.cardBounds) ? 0.35 : 1);
+    this.progress.setAlpha(near(this.progressBounds) || crowded(this.progressBounds) ? 0.35 : 1);
     this.bossBox.setAlpha(near(this.bossBounds) ? 0.35 : 1);
     if (!this.touchOn) return;
     for (const pad of this.pads) {
@@ -568,7 +570,7 @@ export class RecessHud {
     const w = Math.max(b.width * s, sub.width * sub.scaleX) + 64 * s;
     const top = b.y - (b.height * s) / 2 - 18 * s;
     const bottom = sub.y + (sub.height * sub.scaleY) / 2 + 18 * s;
-    g.fillStyle(INK_HEX, 0.62);
+    g.fillStyle(INK_HEX, 0.82);
     g.fillRoundedRect(b.x - w / 2, top, w, bottom - top, 22 * s);
     g.setVisible(true).setAlpha(1);
   }

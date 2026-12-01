@@ -357,7 +357,7 @@ const TEXT = gameText({
         { title: "Caminho da direção", goal: "Vença o Inspetor do Silêncio." },
       ],
       tips: [
-        "Passou correndo? Vale 2 estrelas. A 3ª é de quem derruba todos os monitores.",
+        "Até 3 batidas valem a 2ª estrela. A 3ª é de quem derruba todos os monitores.",
         "Apareceu um ! em cima do monitor? Ele se defende e vai dar o bote: saia da frente e acerte depois.",
         "Onda de apito: pule por cima ou corte com a espada.",
         "Apito alto passa por cima. Fique no chão e espere.",
@@ -856,7 +856,7 @@ const TEXT = gameText({
         { title: "Road to the office", goal: "Beat the Silence Inspector." },
       ],
       tips: [
-        "Ran straight through? That's 2 stars. The 3rd goes to whoever takes down every monitor.",
+        "Take 3 hits or fewer for the 2nd star. The 3rd goes to whoever takes down every monitor.",
         "A ! over a monitor? He blocks and is about to lunge: step aside, then hit him.",
         "Whistle wave: jump over it or cut through it with your sword.",
         "High whistles fly over you. Stay on the ground and wait.",
