@@ -5,6 +5,7 @@ import { COPY } from "./copy";
 import { LEVELS } from "./levels";
 import { loadSave } from "./save";
 import { BootScene } from "./scenes/BootScene";
+import { EpilogueScene } from "./scenes/EpilogueScene";
 import { measureFrame } from "./scenes/frame";
 import { StageScene } from "./scenes/StageScene";
 import { destroyGame } from "../kit/game";
@@ -36,7 +37,7 @@ function mount(ctx: GameHostContext): GameInstance {
     banner: false,
     audio: { noAudio: true },
     disableContextMenu: true,
-    scene: [BootScene, StageScene],
+    scene: [BootScene, StageScene, EpilogueScene],
     callbacks: {
       preBoot: (g) => {
         g.registry.set("ctx", ctx);
@@ -78,10 +79,10 @@ function mount(ctx: GameHostContext): GameInstance {
       restartScene(false);
     },
     pause() {
-      if (game.scene.isActive("stage")) game.scene.pause("stage");
+      for (const key of ["stage", "epilogue"]) if (game.scene.isActive(key)) game.scene.pause(key);
     },
     resume() {
-      if (game.scene.isPaused("stage")) game.scene.resume("stage");
+      for (const key of ["stage", "epilogue"]) if (game.scene.isPaused(key)) game.scene.resume(key);
     },
     restart() {
       const fromBell = stage()?.knockedOut === true;

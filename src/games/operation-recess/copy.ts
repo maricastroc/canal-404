@@ -142,6 +142,14 @@ export const COPY = localized({
       enough: "CHEGA!",
       lastWarning: "ÚLTIMO AVISO!",
     },
+    epilogue: {
+      title: "O RECREIO VOLTOU!",
+      count: (n: number, total: number) => `Brincadeiras resgatadas: ${n} de ${total}`,
+      missing: (n: number) => (n === 1 ? "Falta 1: a figurinha está escondida numa fase." : `Faltam ${n}: as figurinhas estão escondidas pelas fases.`),
+      complete: "Álbum completo! Todo mundo brincando.",
+      skipTouch: "Toque para continuar",
+      skipKeys: "Aperte qualquer tecla para continuar",
+    },
     banner: {
       backAtBell: "DE VOLTA AO SINO!",
       caught: "TE PEGARAM!",
@@ -346,6 +354,14 @@ export const COPY = localized({
       brake: "SKRRT!",
       enough: "ENOUGH!",
       lastWarning: "FINAL WARNING!",
+    },
+    epilogue: {
+      title: "RECESS IS BACK!",
+      count: (n: number, total: number) => `Games rescued: ${n} of ${total}`,
+      missing: (n: number) => (n === 1 ? "1 to go: its sticker is hidden in a level." : `${n} to go: their stickers are hidden around the levels.`),
+      complete: "Album complete! Everyone's playing.",
+      skipTouch: "Tap to continue",
+      skipKeys: "Press any key to continue",
     },
     banner: {
       backAtBell: "BACK AT THE BELL!",

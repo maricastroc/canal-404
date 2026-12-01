@@ -14,6 +14,7 @@ import { INK_HEX, cartoonText } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { coarsePointer, isTouchPointer } from "../../kit/touch";
 import { Inspector } from "./boss";
+import type { EpilogueData } from "./EpilogueScene";
 import { FrameCamera, type Focus, type High } from "./camera";
 import { TouchDeck } from "./deck";
 import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type Orderer, type StageApi } from "./enemies";
@@ -57,6 +58,8 @@ const SAFE_MARGIN = 200;
 const TITLE_HOLD_MS = 1300;
 const WORDS = { max: 2, reach: 240 };
 const LAUNCH_AT_MS = 1000;
+const EPILOGUE_AT_MS = 3000;
+const EPILOGUE_FADE_MS = 360;
 const INPUT_EVENTS = ["keydown", "pointerdown", "keyup", "pointerup", "pointercancel"] as const;
 const DOWN_EVENTS = new Set<string>(["keydown", "pointerdown"]);
 const STOMP = { half: 62, above: 50, below: 45, fall: 150, bounce: 900 };
@@ -207,6 +210,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   create() {
+    if (this.scene.isActive("epilogue") || this.scene.isSleeping("epilogue") || this.scene.isPaused("epilogue")) this.scene.stop("epilogue");
     this.ctx = this.registry.get("ctx") as GameHostContext;
     this.levelIndex = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, LEVELS.length - 1);
     this.level = LEVELS[this.levelIndex];
@@ -1094,7 +1098,7 @@ export class StageScene extends Phaser.Scene {
     };
     if (last) {
       this.celebrate();
-      this.time.delayedCall(3600, () => this.ctx.onEvent({ type: "finished", result }));
+      this.time.delayedCall(EPILOGUE_AT_MS, () => this.epilogue(result));
       return;
     }
     this.sfx("door", 1);
@@ -1103,6 +1107,25 @@ export class StageScene extends Phaser.Scene {
     this.kidAtDoor();
     this.announce(this.copy.say.passed(this.text.title));
     this.time.delayedCall(1600, () => this.ctx.onEvent({ type: "finished", result }));
+  }
+
+  private epilogue(result: GameResult) {
+    let sent = false;
+    const onDone = () => {
+      if (sent) return;
+      sent = true;
+      this.ctx.onEvent({ type: "finished", result });
+    };
+    const go = () => {
+      this.scene.launch("epilogue", { owned: loadSave().stickers, onDone } satisfies EpilogueData);
+      this.scene.sleep();
+    };
+    if (this.ctx.reducedMotion) {
+      go();
+      return;
+    }
+    this.cameras.main.fadeOut(EPILOGUE_FADE_MS, 29, 24, 48);
+    this.time.delayedCall(EPILOGUE_FADE_MS, go);
   }
 
   private kidAtDoor() {
