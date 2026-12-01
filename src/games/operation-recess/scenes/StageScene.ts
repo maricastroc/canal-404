@@ -48,6 +48,8 @@ const HINT_GAP = 3500;
 const FINAL_VIGNETTE = 0.72;
 const RESUME_GRACE_MS = 1500;
 const STATUE_MARGIN = 260;
+const VARY = new Set<RecessSfx>(["hit", "bossHit", "boing", "squash", "block", "step", "whistle", "pop", "land", "swing", "shout", "lunge", "ko"]);
+const PITCH_SPREAD = 0.14;
 const BEYOND = { w: 1600, color: 0x1d1830 };
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
@@ -565,7 +567,8 @@ export class StageScene extends Phaser.Scene {
       if (this.time.now - last < throttleMs) return;
       this.lastSound.set(name, this.time.now);
     }
-    this.ctx.audio.play(RECESS_SFX[name], { volume: Phaser.Math.Clamp(volume, 0.05, 1.2) });
+    const pitch = VARY.has(name) ? 1 + (Math.random() - 0.5) * PITCH_SPREAD : 1;
+    this.ctx.audio.play(RECESS_SFX[name], { volume: Phaser.Math.Clamp(volume, 0.05, 1.2), pitch });
   }
 
   private announce(message: string) {
@@ -1705,7 +1708,7 @@ export class StageScene extends Phaser.Scene {
   private stompOn(e: Enemy) {
     e.stomp(this.t);
     this.hero.bounce(STOMP.bounce);
-    this.sfx("boing", 0.9);
+    this.sfx("squash", 0.9);
     this.hitStopUntil = this.time.now + HIT_STOP_MS;
     this.dust(e.x, e.body.top, 0);
     this.word(this.copy.words.stomped, e.x, e.body.top - 90, "#ffc83d", 44);
