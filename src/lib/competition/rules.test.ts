@@ -367,8 +367,8 @@ describe("Operação: Recreio", () => {
     expect(judgeRun("operation-recess", "corridor", recess("corridor", { hits: 5, hearts: 1 }, false))).toMatchObject({ ok: false, reason: "inconsistent" });
   });
 
-  it("only counts waves where something can blow a whistle, and a monitor twice only after the bell", () => {
-    expect(judgeRun("operation-recess", "corridor", recess("corridor", { extras: 3 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+  it("counts waves returned to the lookout, and a monitor twice only after the bell", () => {
+    ok(judgeRun("operation-recess", "corridor", recess("corridor", { extras: 2 })));
     ok(judgeRun("operation-recess", "yard", recess("yard", { extras: 3 })));
     ok(judgeRun("operation-recess", "corridor", recess("corridor", { kills: 7, killPoints: 700, resumed: 1, hearts: 5 })));
     expect(judgeRun("operation-recess", "corridor", recess("corridor", { kills: 7, killPoints: 700 }))).toMatchObject({ ok: false, reason: "inconsistent" });

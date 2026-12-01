@@ -371,7 +371,7 @@ const operationRecess: GameRule = {
     if (s.hearts + s.hits < HEARTS) return reject("inconsistent", "corações perdidos sem batidas");
     if (!s.resumed && s.hearts + s.hits > HEARTS + snacks) return reject("inconsistent", "corações demais para os lanches da fase");
     if (!s.resumed && s.kills > def.enemies.length) return reject("inconsistent", "monitores demais");
-    if (s.extras > 0 && !def.enemies.some((e) => e.kind === "whistle") && !def.balls?.length && !def.boss) return reject("inconsistent", "ondas numa fase sem apito");
+    if (s.extras > 0 && !def.enemies.some((e) => e.kind === "whistle") && !def.balls?.length && !def.watchers?.length && !def.boss) return reject("inconsistent", "ondas numa fase sem apito");
     const kinds = def.enemies.map((e) => e.kind);
     if (!killSums(s.resumed ? [...kinds, ...kinds] : kinds, s.kills).has(s.killPoints)) return reject("inconsistent", "pontos de monitores impossíveis");
     const goal = def.exit?.col ?? def.boss?.arena ?? def.length;
