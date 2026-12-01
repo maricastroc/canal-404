@@ -14,6 +14,7 @@ const LOCKER_DEMO_MS = 900;
 const LIGHT_TOP = 150;
 const LIGHT_LOCK_MS = 600;
 const LIGHT_ORANGE = 0xff9b3d;
+const LIGHT_TRACK = { speed: 180, sweep: 900, margin: 120, slow: 120 };
 const WATCH_SIT = FLOOR_Y + 24;
 const WATCH_UP = FLOOR_Y - 34;
 const EYE_Y = FLOOR_Y - 330;
@@ -303,8 +304,8 @@ export class Watcher {
     return this.phase === "look";
   }
 
-  sees(x: number) {
-    return Math.abs(x - this.x) < WATCH_REACH;
+  sees(x: number, margin = 0) {
+    return Math.abs(x - this.x) < WATCH_REACH + margin;
   }
 
   get awake() {
@@ -626,7 +627,10 @@ export class Searchlight {
     if (hush && this.state === "spot") this.state = "sweep";
     if (this.state === "sweep" && !hush) {
       this.clock += dt * 1000;
-      this.spotX = this.mid + Math.sin((this.clock / this.def.period) * Math.PI * 2) * this.span;
+      const near = Math.abs(h.x - this.mid) < this.span + LIGHT_TRACK.margin && Math.abs(h.vx) < LIGHT_TRACK.slow;
+      const target = near ? Phaser.Math.Clamp(h.x, this.mid - this.span, this.mid + this.span) : this.mid + Math.sin((this.clock / this.def.period) * Math.PI * 2) * this.span;
+      const step = (near ? LIGHT_TRACK.speed : LIGHT_TRACK.sweep) * dt;
+      this.spotX += Phaser.Math.Clamp(target - this.spotX, -step, step);
     }
     const inside = !ghost && !hush && this.covers(h);
     let caught = false;

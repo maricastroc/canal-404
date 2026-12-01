@@ -90,7 +90,7 @@ export const LEVELS: LevelDef[] = [
     ],
     puddles: [],
     enemies: [
-      { kind: "whistle", col: 19 },
+      { kind: "whistle", col: 21 },
       { kind: "whistle", col: 25, row: 6 },
       { kind: "common", col: 33 },
       { kind: "common", col: 37, style: "rush" },
@@ -111,7 +111,7 @@ export const LEVELS: LevelDef[] = [
     checkpoints: [50],
     balls: [{ col: 41, every: 2600, offset: 400, wake: 1200 }],
     exit: { col: 78, label: "BIBLIOTECA" },
-    ropes: [{ col: 13, w: 4, period: 1400 }],
+    ropes: [{ col: 13, w: 5.5, period: 1400 }],
     pads: [52],
   },
   {
