@@ -40,6 +40,7 @@ export type GameResult = {
   summary?: string;
   starHint?: string;
   alt?: string;
+  altIcon?: "restart";
   featured?: string;
   restartLabel?: string;
   standings?: ResultStanding[];

@@ -16,6 +16,7 @@ const GRACE_MS = 700;
 const ORDER = { raise: 620, hold: 1100, go: 1500, bust: 320, still: 45, slack: 130 };
 const PLATE = { x: 34, y: 70, scale: 1.3 };
 const CONTACT = { half: 52, top: 90 };
+const CHARGE = { h: 120, inset: 30 };
 const STAGGER_MS = 2000;
 const LAUNCH = { x: 900, y: 1100, ms: 1300 };
 const COMBO_PUFF_MS = 420;
@@ -546,7 +547,7 @@ export class Inspector {
 
   attackBox(): Phaser.Geom.Rectangle | null {
     const b = this.body;
-    if (this.state === "charge") return new Phaser.Geom.Rectangle(b.x + 10, FLOOR_Y - 175, b.width - 20, 175);
+    if (this.state === "charge") return new Phaser.Geom.Rectangle(b.x + CHARGE.inset, FLOOR_Y - CHARGE.h, b.width - CHARGE.inset * 2, CHARGE.h);
     if (this.state === "slam") {
       const x0 = this.facing > 0 ? this.x + 40 : this.x - 320;
       return new Phaser.Geom.Rectangle(x0, FLOOR_Y - 120, 280, 120);

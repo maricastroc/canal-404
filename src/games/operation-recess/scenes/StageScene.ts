@@ -1016,7 +1016,7 @@ export class StageScene extends Phaser.Scene {
       replay: this.trace.toReplay(),
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
       copy: { title: lose.loseTitle, text: [byBoss ? (cp ? lose.loseBossFromBell : lose.loseBossText) : cp ? lose.loseFromBell : lose.loseText, this.blameLine()].filter(Boolean).join(" ") },
-      ...(cp ? { restartLabel: lose.restartFromBell } : {}),
+      ...(cp ? { restartLabel: lose.restartFromBell, alt: lose.restartFromStart, altIcon: "restart" as const } : {}),
       summary: `${lose.loseSummary(this.kills, this.stickers)} ${lose.album(this.album.stickers.length, STICKER_IDS.length)}`,
     };
     this.time.delayedCall(1500, () => this.ctx.onEvent({ type: "finished", result }));
@@ -1614,7 +1614,12 @@ export class StageScene extends Phaser.Scene {
   }
 
   private trip() {
-    this.hurt(this.hero.x + this.hero.facing * 10, { word: this.copy.words.tripped, say: this.copy.say.tripped }, "rope");
+    if (this.t < this.invulnUntil || this.mode !== "play") return;
+    this.invulnUntil = this.t + 700;
+    this.hero.knock(this.hero.x + this.hero.facing * 10, this.t, 300, 320);
+    this.word(this.copy.words.tripped, this.hero.x, this.hero.body.top - 40, "#f06ba8", 40);
+    this.sfx("land", 0.9);
+    this.announce(this.copy.say.tripped);
   }
 
   private nextHint(x: number): Hint | null {

@@ -89,6 +89,10 @@ function mount(ctx: GameHostContext): GameInstance {
       if (!fromBell) game.registry.set("checkpoint", null);
       restartScene(fromBell);
     },
+    alt() {
+      game.registry.set("checkpoint", null);
+      restartScene(false);
+    },
     levelGoals() {
       const owned = loadSave().stickers;
       const text = COPY[ctx.locale].result;
