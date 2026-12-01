@@ -6,7 +6,6 @@ import { COPY } from "../copy";
 import { RecessMusic } from "../music";
 import { RECESS_SFX } from "../sounds";
 import { INK_HEX, cartoonText } from "../../kit/ui";
-import { coarsePointer } from "../../kit/touch";
 import { currentFrame, watchFrame } from "./frame";
 import type { Frame } from "../layout";
 import { makeLightTextures } from "./scenery";
@@ -27,7 +26,7 @@ const HAND_X = 44 * KID_SCALE;
 const TRAMP = { w: 300, h: 120, cx: 150, cy: 40, rx: 136, ry: 30, inRx: 112, inRy: 20, feet: 44, sink: 16 };
 const BOUNCE = { rise: 420, fall: 380, contact: 200, height: 150, start: 1300 };
 const BALL = { first: 2600, every: 4600, ms: 1500, size: 44 };
-const TIMING = { music: 3200, done: 9000, skip: 1200 };
+const TIMING = { music: 3200, done: 5000, skip: 1200 };
 const VIEW = { tall: 760, band: 920 };
 const BELOW = { full: 100, tall: 170, band: 150 };
 const BUILDINGS = { bottom: GROUND - 40, school: 1, side: 0.92 };
@@ -57,7 +56,6 @@ export class EpilogueScene extends Phaser.Scene {
   private textBottom = 0;
   private title!: Phaser.GameObjects.Text;
   private sub!: Phaser.GameObjects.Text;
-  private hint!: Phaser.GameObjects.Container;
   private frame!: Frame;
   private sun!: Phaser.GameObjects.Arc;
   private clouds: Phaser.GameObjects.Image[] = [];
@@ -104,7 +102,6 @@ export class EpilogueScene extends Phaser.Scene {
     this.building = true;
     this.title = cartoonText(this, 0, 0, copy.title, { size: 76, color: "#ffc83d", font: this.ctx.fonts.display, align: "center" }).setOrigin(0.5, 0);
     this.sub = cartoonText(this, 0, 0, copy.count(count, STICKER_IDS.length), { size: 30, color: "#fbf5e6", font: this.ctx.fonts.display, align: "center", stroke: 0.16, shadow: false }).setOrigin(0.5, 0);
-    this.hint = this.makeHint(coarsePointer() ? copy.skipTouch : copy.skipKeys);
     this.building = false;
     this.ctx.onEvent({ type: "announce", message: `${copy.title} ${copy.count(count, STICKER_IDS.length)}.` });
 
@@ -121,11 +118,6 @@ export class EpilogueScene extends Phaser.Scene {
       if (this.finished) return;
       this.input.keyboard?.once("keydown", () => this.finish());
       this.input.once(Phaser.Input.Events.POINTER_DOWN, () => this.finish());
-      if (this.reduced) this.hint.setAlpha(1);
-      else {
-        this.tweens.add({ targets: this.hint, alpha: 1, duration: 300 });
-        this.tweens.add({ targets: this.hint, alpha: 0.72, delay: 900, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      }
     });
     this.time.delayedCall(TIMING.done, () => this.finish());
 
@@ -234,16 +226,6 @@ export class EpilogueScene extends Phaser.Scene {
     });
   }
 
-  private makeHint(text: string) {
-    const label = this.add.text(0, 0, text, { fontFamily: this.ctx.fonts.display, fontSize: "24px", color: "#fbf5e6" }).setOrigin(0.5);
-    const w = label.width + 44;
-    const h = label.height + 14;
-    const pill = this.add.graphics();
-    pill.fillStyle(INK_HEX, 0.55);
-    pill.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-    return this.add.container(0, 0, [pill, label]).setAlpha(0);
-  }
-
   private fit(frame: Frame) {
     const cam = this.cameras.main;
     cam.setViewport(0, 0, frame.width, frame.height);
@@ -265,8 +247,6 @@ export class EpilogueScene extends Phaser.Scene {
     this.title.setScale(k).setPosition(frame.width / 2, pad);
     this.sub.setScale(k).setPosition(frame.width / 2, pad + this.title.height * k - 8 * k);
     this.textBottom = this.sub.y + this.sub.height * k;
-    const low = frame.kind === "full" ? 30 : Math.max(frame.safe.bottom, 0) + 22 * frame.unit;
-    this.hint.setScale(k * 0.95).setPosition(frame.width / 2, frame.height - low - 22 * k);
   }
 
   private place() {
@@ -553,11 +533,6 @@ export class EpilogueScene extends Phaser.Scene {
   private finish() {
     if (this.finished) return;
     this.finished = true;
-    if (this.reduced) this.hint.setAlpha(0);
-    else {
-      this.tweens.killTweensOf(this.hint);
-      this.tweens.add({ targets: this.hint, alpha: 0, duration: 200 });
-    }
     this.payload.onDone();
   }
 }
