@@ -16,7 +16,7 @@ const GRACE_MS = 700;
 const ORDER = { raise: 620, hold: 1100, go: 1500, bust: 320, still: 45, slack: 130 };
 const PLATE = { x: 34, y: 70, scale: 1.3 };
 const CONTACT = { half: 52, top: 90 };
-const CHARGE = { h: 120, inset: 30 };
+const CHARGE = { h: 95, back: 30, front: 120 };
 const STAGGER_MS = 2000;
 const LAUNCH = { x: 900, y: 1100, ms: 1300 };
 const COMBO_PUFF_MS = 420;
@@ -93,16 +93,6 @@ export class Inspector {
 
   get fighting() {
     return this.state !== "wait" && this.state !== "intro" && this.state !== "beaten";
-  }
-
-  get charging() {
-    return this.state === "charge";
-  }
-
-  duck() {
-    if (this.api.reduced) return;
-    const scene = this.api.scene;
-    scene.tweens.add({ targets: this.sprite, scaleY: SCALE * 0.88, duration: 90, yoyo: true, ease: "Quad.easeOut", onComplete: () => this.sprite.setScale(SCALE) });
   }
 
   get vulnerable() {
@@ -283,7 +273,7 @@ export class Inspector {
         this.state = "charge";
         this.braking = this.facing < 0 ? h.x < this.left + BRAKE.near : h.x > this.right - BRAKE.near;
         this.tex("charge");
-        this.sprite.setAngle(this.facing * 8);
+        this.sprite.setAngle(0);
         this.api.sfx("charge", 0.9);
         return;
       case "charge": {
@@ -556,8 +546,7 @@ export class Inspector {
   }
 
   attackBox(): Phaser.Geom.Rectangle | null {
-    const b = this.body;
-    if (this.state === "charge") return new Phaser.Geom.Rectangle(b.x + CHARGE.inset, FLOOR_Y - CHARGE.h, b.width - CHARGE.inset * 2, CHARGE.h);
+    if (this.state === "charge") return new Phaser.Geom.Rectangle(this.x - (this.facing > 0 ? CHARGE.back : CHARGE.front), FLOOR_Y - CHARGE.h, CHARGE.back + CHARGE.front, CHARGE.h);
     if (this.state === "slam") {
       const x0 = this.facing > 0 ? this.x + 40 : this.x - 320;
       return new Phaser.Geom.Rectangle(x0, FLOOR_Y - 120, 280, 120);

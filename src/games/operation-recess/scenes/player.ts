@@ -8,7 +8,6 @@ import {
   BUFFER_MS,
   COYOTE_MS,
   DECEL,
-  FLOOR_Y,
   FALL_MULT,
   GRAVITY,
   HERO_RES,
@@ -47,10 +46,6 @@ export class Hero {
   private shadow: Phaser.GameObjects.Image;
   private k = 1;
   private hop = 0;
-  private vaultAt = -1;
-  private vaultMs = 0;
-  private vaultPeak = 0;
-  private vaultRise = 1;
   private peak = 0;
   facing = 1;
   attackId = 0;
@@ -165,47 +160,7 @@ export class Hero {
     this.body.setVelocity(dir * kx, -ky);
     this.stunUntil = t + STUN_MS;
     this.jumping = false;
-    this.endVault();
     this.setPose("hurt");
-  }
-
-  vault(t: number, ms: number, peak: number, rise: number) {
-    this.vaultAt = t;
-    this.vaultMs = ms;
-    this.vaultPeak = peak;
-    this.vaultRise = rise;
-  }
-
-  feetAfter(s: number, cut: boolean) {
-    const b = this.body;
-    const v0 = cut && this.jumping && b.velocity.y < 0 ? b.velocity.y * JUMP_CUT : b.velocity.y;
-    const fall = GRAVITY * FALL_MULT;
-    if (v0 >= 0) return b.bottom + v0 * s + (fall * s * s) / 2;
-    const rise = -v0 / GRAVITY;
-    if (s <= rise) return b.bottom + v0 * s + (GRAVITY * s * s) / 2;
-    return b.bottom - (v0 * v0) / (2 * GRAVITY) + (fall * (s - rise) ** 2) / 2;
-  }
-
-  get vaulting() {
-    return this.vaultAt >= 0;
-  }
-
-  private endVault() {
-    if (this.vaultAt < 0) return;
-    this.vaultAt = -1;
-    this.sprite.setOrigin(0.5, 1).setAngle(0);
-  }
-
-  private vaultPose(t: number) {
-    if (this.vaultAt < 0) return { lift: 0, spin: 0 };
-    const p = (t - this.vaultAt) / this.vaultMs;
-    if (p >= 1 || (p > 0.2 && this.grounded)) {
-      this.endVault();
-      return { lift: 0, spin: 0 };
-    }
-    const lift = Math.max(0, this.vaultPeak * Math.sin(Math.PI * p ** this.vaultRise) - (FLOOR_Y - this.body.bottom));
-    const spin = this.reduced ? 0 : -this.facing * 360 * Phaser.Math.Easing.Sine.InOut(p);
-    return { lift, spin };
   }
 
   settle(t: number, ms: number) {
@@ -338,11 +293,7 @@ export class Hero {
 
   sync(t: number, invulnUntil: number) {
     const b = this.body;
-    const vault = this.vaultPose(t);
-    const feet = b.bottom + 2 + this.sole - this.hop - vault.lift;
-    if (this.vaulting && !this.reduced) this.sprite.setOrigin(0.5, 0.5).setAngle(vault.spin).setPosition(b.center.x, feet - this.sprite.displayHeight / 2);
-    else this.sprite.setPosition(b.center.x, feet);
-    this.sprite.setFlipX(this.facing < 0);
+    this.sprite.setPosition(b.center.x, b.bottom + 2 + this.sole - this.hop).setFlipX(this.facing < 0);
     this.slash.setPosition(b.center.x + this.facing * 104 * this.k, b.center.y + 4 - (this.k - 1) * 50);
     if (t < invulnUntil && !this.locked) this.sprite.setAlpha(Math.floor(t / 70) % 2 ? 0.35 : 1);
     else this.sprite.setAlpha(1);
@@ -351,7 +302,7 @@ export class Hero {
       this.shadow.setVisible(false);
       return;
     }
-    const lift = Phaser.Math.Clamp((floor - b.bottom + this.hop + vault.lift) / 320, 0, 1);
+    const lift = Phaser.Math.Clamp((floor - b.bottom + this.hop) / 320, 0, 1);
     this.shadow.setVisible(true).setPosition(b.center.x, floor + 3).setDisplaySize(122 * this.k * (1 - lift * 0.5), 29 * this.k * (1 - lift * 0.4)).setAlpha(1 - lift * 0.6);
   }
 }

@@ -57,7 +57,6 @@ const SAY_GAP = 700;
 const SAFE_MARGIN = 200;
 const TITLE_HOLD_MS = 1300;
 const WORDS = { max: 2, reach: 240 };
-const VAULT = { peak: 360, pad: 40, minRel: 300, early: 110, rise: 0.6 };
 const LAUNCH_AT_MS = 1000;
 const EPILOGUE_AT_MS = 3000;
 const EPILOGUE_FADE_MS = 360;
@@ -1491,7 +1490,6 @@ export class StageScene extends Phaser.Scene {
     if (this.boss) {
       const box = this.boss.attackBox();
       if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(this.boss.x, undefined, "boss");
-      else if (box) this.vaultCheck(box, hr);
       const body = this.boss.contactBox();
       if (body && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) this.hurt(this.boss.x, { word: this.copy.words.bumped, say: this.copy.say.bumpedBoss }, "boss");
     }
@@ -1613,30 +1611,6 @@ export class StageScene extends Phaser.Scene {
     const k = card.scaleX;
     this.tweens.add({ targets: card, scale: k * 1.5, angle: -10, duration: 180, ease: "Back.easeOut" });
     this.tweens.add({ targets: card, x: view.right - 60, y: view.y - 40, scale: k * 0.5, angle: 20, delay: 260, duration: 620, ease: "Cubic.easeIn", onComplete: () => card.destroy() });
-  }
-
-  private vaultCheck(box: Phaser.Geom.Rectangle, hr: Phaser.Geom.Rectangle) {
-    const boss = this.boss!;
-    const hero = this.hero;
-    if (!boss.charging || hero.vaulting || hero.grounded || hr.bottom > box.y || this.t < this.invulnUntil) return;
-    const dx = Math.abs(boss.x - hero.x);
-    if (dx > (boss.body.width + hero.body.width) / 2 + VAULT.early) return;
-    const rel = Math.max(VAULT.minRel, Math.abs(boss.body.velocity.x - hero.body.velocity.x));
-    const half = (box.width + hero.body.width) / 2;
-    const clears = (cut: boolean) => [Math.max(0, dx - half), dx + half].every((d) => hero.feetAfter(d / rel, cut) <= box.y);
-    const crossing = hr.right > box.x && hr.x < box.right;
-    if (clears(true) || (crossing && clears(false))) this.vaultOver();
-  }
-
-  private vaultOver() {
-    const boss = this.boss!;
-    const hero = this.hero;
-    const rel = Math.max(VAULT.minRel, Math.abs(boss.body.velocity.x - hero.body.velocity.x));
-    const pass = Math.abs(boss.x - hero.x) + (boss.body.width + hero.body.width) / 2;
-    hero.vault(this.t, (pass / rel) * 1000 + VAULT.pad, VAULT.peak, VAULT.rise);
-    boss.duck();
-    this.sfx("boing", 0.7);
-    this.word(this.copy.words.leapfrog, boss.x, FLOOR_Y - VAULT.peak - 190, "#63d6c1", 46);
   }
 
   private trip() {
