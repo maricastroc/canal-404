@@ -1,7 +1,7 @@
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 
-export type Blame = "monitor" | "wave" | "watcher" | "ball" | "locker" | "light" | "rope" | "pit" | "boss";
+export type Blame = "monitor" | "wave" | "watcher" | "ball" | "locker" | "light" | "pit" | "boss";
 
 export const COPY = localized({
   "pt-BR": {
@@ -58,7 +58,7 @@ export const COPY = localized({
     hintSpeech: {
       locker: "Armário tremendo abre com tudo. Pare antes da porta ou feche com uma espadada.",
       watcher: "Vigia à frente. Quando ele baixar o jornal, fique parado.",
-      rope: "Corda de pular à frente. Pule quando ela descer para bater no chão. Tropeçar custa um coração.",
+      rope: "Corda de pular à frente. Pule quando ela descer para bater no chão.",
       pad: "Colchonete à frente. Pule nele para ir bem alto.",
       light: "Luz do Inspetor. Passe quando ela estiver longe. Se ela parar em você, saia antes que fique vermelha.",
       shield: "Monitor da placa de PARE. De frente, a placa bloqueia. Ataque pelas costas ou quando ele baixar a placa.",
@@ -176,7 +176,7 @@ export const COPY = localized({
       snack: "Lanche! Mais um coração.",
       bellMission: "Sino tocado! Na missão, a fase vale do começo ao fim.",
       bellSaved: "Sino tocado! Se for pego, você volta daqui.",
-      tripped: (n: number) => (n === 1 ? "Tropeçou na corda! Resta 1 coração. Pule quando ela descer." : `Tropeçou na corda! Restam ${n} corações. Pule quando ela descer.`),
+      tripped: "Tropeçou na corda! Pule quando ela descer.",
       bumped: (n: number) => (n === 1 ? "Esbarrou no monitor! Resta 1 coração. Pule por cima ou espere o bote e acerte." : `Esbarrou no monitor! Restam ${n} corações. Pule por cima ou espere o bote e acerte.`),
       bossCall: "O Inspetor chamou reforços! Devolva a onda dele com a espada para deixá-lo tonto.",
       bossFinal: "Último aviso! Quando o Inspetor erguer a placa de PARE, fique parado até ela ficar verde. No verde, ataque.",
@@ -190,6 +190,7 @@ export const COPY = localized({
       loseBossFromBell: "O Inspetor apitou mais alto. Jogue de novo e volte do sino, bem na porta da sala.",
       loseBossText: "O Inspetor apitou mais alto. Bora de novo?",
       restartFromBell: "Voltar ao sino",
+      restartFromStart: "Recomeçar a fase",
       loseSummary: (kills: number, stickers: number) => `Monitores: ${kills}. Figurinhas: ${stickers}.`,
       finalTitle: "Recreio liberado!",
       finalText: "O Inspetor dançou e o pátio é da criançada de novo!",
@@ -213,7 +214,6 @@ export const COPY = localized({
           ball: `Quem mais te pegou: as bolas (${n}×). Pule ou chute com a espada.`,
           locker: `Quem mais te pegou: os armários (${n}×). Espere a porta abrir ou feche com a espada.`,
           light: `Quem mais te pegou: o holofote (${n}×). Saia da luz antes que ela fique vermelha.`,
-          rope: `Quem mais te pegou: a corda (${n}×). Pule quando ela descer.`,
           pit: `Quem mais te pegou: os buracos (${n}×). Pule bem perto da beirada.`,
           boss: `Quem mais te pegou: o Inspetor (${n}×). Só chegue perto quando ele ficar tonto, cansado ou preso.`,
         })[blame],
@@ -273,7 +273,7 @@ export const COPY = localized({
     hintSpeech: {
       locker: "A shaking locker flies open. Stop before the door or slam it shut with your sword.",
       watcher: "Lookout ahead. When he lowers his newspaper, stand still.",
-      rope: "Jump rope ahead. Jump when it comes down to hit the ground. Tripping costs a heart.",
+      rope: "Jump rope ahead. Jump when it comes down to hit the ground.",
       pad: "Mat ahead. Jump on it to go really high.",
       light: "The Inspector's spotlight. Go past when it's far away. If it stops on you, get out before it turns red.",
       shield: "Monitor with a STOP sign. From the front, the sign blocks. Attack from behind or when he lowers the sign.",
@@ -391,7 +391,7 @@ export const COPY = localized({
       snack: "Snack! One more heart.",
       bellMission: "Bell rung! In today's mission, you play the level from start to finish.",
       bellSaved: "Bell rung! If you get caught, you'll restart from here.",
-      tripped: (n: number) => (n === 1 ? "Tripped on the rope! 1 heart left. Jump when it comes down." : `Tripped on the rope! ${n} hearts left. Jump when it comes down.`),
+      tripped: "Tripped on the rope! Jump when it comes down.",
       bumped: (n: number) => (n === 1 ? "Bumped into a monitor! 1 heart left. Jump over, or wait for the lunge and hit." : `Bumped into a monitor! ${n} hearts left. Jump over, or wait for the lunge and hit.`),
       bossCall: "The Inspector called for backup! Send his wave back with your sword to make him dizzy.",
       bossFinal: "Final warning! When the Inspector raises his STOP sign, stand still until it turns green. On green, attack.",
@@ -405,6 +405,7 @@ export const COPY = localized({
       loseBossFromBell: "The Inspector whistled louder. Play again from the bell right at his door.",
       loseBossText: "The Inspector whistled louder. Try again?",
       restartFromBell: "Back to the bell",
+      restartFromStart: "Restart the level",
       loseSummary: (kills: number, stickers: number) => `Monitors: ${kills}. Stickers: ${stickers}.`,
       finalTitle: "Recess is back!",
       finalText: "The Inspector is done for and the schoolyard belongs to the kids again!",
@@ -428,7 +429,6 @@ export const COPY = localized({
           ball: `What got you most: the balls (${n}×). Jump them or kick them with your sword.`,
           locker: `What got you most: the lockers (${n}×). Wait for the door or slam it with your sword.`,
           light: `What got you most: the spotlight (${n}×). Leave the light before it turns red.`,
-          rope: `What got you most: the rope (${n}×). Jump when it comes down.`,
           pit: `What got you most: the pits (${n}×). Jump right at the edge.`,
           boss: `What got you most: the Inspector (${n}×). Only get close when he's dizzy, tired or stuck.`,
         })[blame],

@@ -107,6 +107,7 @@ export const LEVELS: LevelDef[] = [
       { kind: "snack", col: 48, row: 9 },
       { kind: "sticker", col: 51, row: 3, id: "hopscotch" },
       { kind: "snack", col: 67, row: 9 },
+      { kind: "snack", col: 29, row: 8 },
     ],
     checkpoints: [50],
     balls: [{ col: 41, every: 2600, offset: 400, wake: 1200 }],
@@ -158,7 +159,7 @@ export const LEVELS: LevelDef[] = [
     lockers: [6],
     watchers: [{ col: 33, look: 1400 }],
     pads: [65],
-    lights: [{ col: 42, span: 3, period: 2600 }],
+    lights: [{ col: 82, span: 2, period: 2600 }],
     towers: [39.5, 69.5],
   },
   {

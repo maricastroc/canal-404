@@ -1160,7 +1160,7 @@ export function ResultPanel({
       className: onNext && !mission ? "max-[420px]:[&>svg]:hidden" : "sm:px-7",
     },
     ...(onNext && mission ? [nextAction] : []),
-    ...(onAlt && result.alt ? [{ key: "alt", label: result.alt, icon: game.resumable ? <RestartIcon className="size-5" /> : <UsersIcon className="size-5" />, tone: "cream" as const, onClick: onAlt }] : []),
+    ...(onAlt && result.alt ? [{ key: "alt", label: result.alt, icon: game.resumable || result.altIcon === "restart" ? <RestartIcon className="size-5" /> : <UsersIcon className="size-5" />, tone: "cream" as const, onClick: onAlt }] : []),
     ...(onLevels ? [] : [{ key: "catalog", label: copy.catalog, icon: narrow ? <ControllerIcon className="size-4" /> : undefined, tone: "cream" as const, href: "/games" }]),
   ];
   const actions = (
