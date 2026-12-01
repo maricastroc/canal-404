@@ -92,6 +92,13 @@ export const RECESS_SFX = {
   boing: {
     layers: [{ kind: "tone", wave: "sine", from: 220, to: 520, duration: 0.16, gain: 0.09, glide: "exp" }],
   },
+  squash: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 360, to: 110, duration: 0.13, gain: 0.12, glide: "exp" },
+      { kind: "noise", duration: 0.07, gain: 0.08, filter: { type: "lowpass", from: 1200, to: 300 } },
+      { kind: "tone", wave: "triangle", from: 880, to: 1320, duration: 0.08, delay: 0.09, gain: 0.04 },
+    ],
+  },
   stomp: {
     layers: [
       { kind: "tone", wave: "sine", from: 110, to: 45, duration: 0.3, gain: 0.24 },

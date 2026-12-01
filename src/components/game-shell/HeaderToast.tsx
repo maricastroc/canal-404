@@ -24,7 +24,7 @@ export function HeaderToast() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
           transition={{ type: "spring", stiffness: 460, damping: 30 }}
-          className="absolute inset-0 flex items-center gap-1.5 sm:hidden"
+          className="absolute inset-0 flex items-center gap-1.5 lg:hidden"
         >
           <span className="w-7 shrink-0">{toast.kind === "secret" ? <KeyholeBadge /> : <StarBadge />}</span>
           <span className="line-clamp-2 min-w-0 font-display text-[13px] uppercase leading-[1.05] text-cream">{title}</span>
