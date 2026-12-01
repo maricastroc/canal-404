@@ -278,7 +278,7 @@ export const CATALOG: readonly MissionDef[] = [
     game: "operation-recess",
     level: "corridor",
     title: "Corredor sem arranhão",
-    objective: "Atravesse o Corredor proibido sem levar nenhuma batida dos monitores.",
+    objective: "Atravesse o Corredor proibido sem perder nenhum coração.",
     goal: [
       { stat: "won", op: "min", value: 1 },
       { stat: "resumed", op: "max", value: 0 },
@@ -320,7 +320,7 @@ export const CATALOG: readonly MissionDef[] = [
     game: "operation-recess",
     level: "office",
     title: "Inspetor sem chance",
-    objective: "Vença o Inspetor do Silêncio levando no máximo 3 batidas em todo o Caminho da direção.",
+    objective: "Vença o Inspetor do Silêncio perdendo no máximo 3 corações em todo o Caminho da direção.",
     goal: [
       { stat: "won", op: "min", value: 1 },
       { stat: "resumed", op: "max", value: 0 },

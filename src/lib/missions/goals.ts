@@ -178,7 +178,7 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
       case "gadgets":
         return actual === 0 ? "nenhuma engenhoca disparou" : `você disparou ${pt(actual, "engenhoca", "engenhocas")}`;
       case "bumps":
-        return `o Bruno levou ${pt(actual, "batida", "batidas")}`;
+        return `o Bruno perdeu ${pt(actual, "coração", "corações")}`;
       case "resumed":
         return "a partida continuou do sino, e a missão vale só para a fase inteira";
       case "stickersLeft":
@@ -299,7 +299,7 @@ const TARGET = localized<(condition: Condition) => string | null>({
       case "gadgets":
         return op === "min" ? `a missão pede ${pt(value, "engenhoca", "engenhocas")}` : null;
       case "bumps":
-        return `a missão aceita ${bound(op, value, "batida", "batidas", "nenhuma")}`;
+        return op === "max" && value === 0 ? "a missão não aceita perder nenhum coração" : `a missão aceita perder ${bound(op, value, "coração", "corações")}`;
       case "damageTaken":
         return `a missão aceita ${bound(op, value, "travesseirada", "travesseiradas", "nenhuma")}`;
       case "kos":
