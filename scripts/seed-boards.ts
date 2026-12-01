@@ -25,6 +25,7 @@ const DAY = 24 * HOUR;
 const SAME_SCORE_GAMES = new Set<GameSlug>([
   "dead-end-street",
   "food-fight",
+  "operation-recess",
   "talent-show",
 ]);
 

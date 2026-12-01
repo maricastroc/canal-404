@@ -53,7 +53,7 @@ export const COPY = localized({
       stomp: "PULE NA CABEÇA DO MONITOR: ELE FICA TONTO!",
       rush: "APONTOU? ELE VAI DISPARAR: PULE!",
       return: "ACERTE O APITO COM A ESPADA: ELE VOLTA!",
-      brace: "BRAÇO ERGUIDO? ELE DEFENDE: ESPERE O BOTE E ACERTE!",
+      brace: "BRAÇO ERGUIDO? DESVIE DO BOTE E ACERTE: NOCAUTE!",
     },
     hintSpeech: {
       locker: "Armário tremendo abre com tudo. Pare antes da porta ou feche com uma espadada.",
@@ -71,7 +71,7 @@ export const COPY = localized({
       stomp: "Monitor à frente. Cair em cima da cabeça dele deixa ele tonto por um instante. Aí é só acertar.",
       rush: "Monitor corredor. Quando ele apontar, vai disparar na sua direção. Pule por cima.",
       return: "Monitor do apito. Acerte a onda com a espada para ela voltar e acertar quem apitou.",
-      brace: "Monitor de braço erguido se defende e vai dar o bote. Saia da frente ou pule, e acerte depois que ele avançar.",
+      brace: "Monitor de braço erguido se defende e vai dar o bote. Saia da frente ou pule, e acerte logo depois que ele avançar: ele cai na hora.",
     },
     tutorial: {
       walk: "PARA ANDAR",
@@ -123,6 +123,7 @@ export const COPY = localized({
       come: "VEM!",
       whistleHurt: "FIU!",
       block: "TÓIM!",
+      knockout: "NOCAUTE!",
       huh: "HÃ?!",
       bossWhistle: "PRIIIII!",
       silence: "SILÊNCIO!",
@@ -163,6 +164,7 @@ export const COPY = localized({
     },
     say: {
       resumed: "Você voltou do último sino. Vai!",
+      knockout: "Nocaute! Acertou logo depois do bote.",
       levelStart: (n: number, total: number, title: string, intro: string) => `Fase ${n} de ${total}: ${title}. ${intro} Setas andam, espaço pula, X ou J ataca.`,
       heartsLeft: (n: number) => (n === 1 ? "Ai! Resta 1 coração." : `Ai! Restam ${n} corações.`),
       fell: "Você caiu! Perdeu um coração.",
@@ -266,7 +268,7 @@ export const COPY = localized({
       stomp: "JUMP ON A MONITOR'S HEAD: HE GETS DIZZY!",
       rush: "POINTING? HE'S ABOUT TO DASH: JUMP!",
       return: "HIT THE WHISTLE WAVE: IT FLIES BACK!",
-      brace: "ARM UP? HE BLOCKS: WAIT FOR THE LUNGE, THEN HIT!",
+      brace: "ARM UP? DODGE THE LUNGE, THEN HIT: KNOCKOUT!",
     },
     hintSpeech: {
       locker: "A shaking locker flies open. Stop before the door or slam it shut with your sword.",
@@ -284,7 +286,7 @@ export const COPY = localized({
       stomp: "Monitor ahead. Landing on his head makes him dizzy for a moment. Then just hit him.",
       rush: "Runner monitor. When he points, he dashes at you. Jump over him.",
       return: "Whistle monitor. Hit the wave with your sword and it flies back at whoever blew it.",
-      brace: "A monitor with his arm up blocks your sword and is about to lunge. Step back or jump, then hit him after the lunge.",
+      brace: "A monitor with his arm up blocks your sword and is about to lunge. Step back or jump, then hit him right after the lunge and he goes down at once.",
     },
     tutorial: {
       walk: "TO WALK",
@@ -336,6 +338,7 @@ export const COPY = localized({
       come: "C'MON!",
       whistleHurt: "FWEET!",
       block: "TOING!",
+      knockout: "KNOCKOUT!",
       huh: "HUH?!",
       bossWhistle: "FWEEEEET!",
       silence: "SILENCE!",
@@ -376,6 +379,7 @@ export const COPY = localized({
     },
     say: {
       resumed: "You're back at the last bell. Go!",
+      knockout: "Knockout! You hit him right after the lunge.",
       levelStart: (n: number, total: number, title: string, intro: string) => `Level ${n} of ${total}: ${title}. ${intro} Arrows move, space jumps, X or J attacks.`,
       heartsLeft: (n: number) => (n === 1 ? "Ouch! 1 heart left." : `Ouch! ${n} hearts left.`),
       fell: "You fell! You lost a heart.",

@@ -347,7 +347,7 @@ const TEXT = gameText({
       ],
       howTo: [
         { title: "Corra", text: "Poça escorrega e buraco derruba. Na corda, pule quando ela descer. Armário tremeu? Pare ou feche com uma espadada." },
-        { title: "Ataque", text: "Use a espada para acertar os monitores. Derrube todos da fase para ganhar a 3ª estrela. A placa de PARE bloqueia de frente: ataque por trás ou quando ele baixar a placa. Na biblioteca, uma espadada numa pilha de livros derruba tudo em cima do monitor." },
+        { title: "Ataque", text: "Use a espada para acertar os monitores. Desviou do bote? Acerte logo depois: ele cai na hora. Derrube todos da fase para ganhar a 3ª estrela. A placa de PARE bloqueia de frente: ataque por trás ou quando ele baixar a placa. Na biblioteca, uma espadada numa pilha de livros derruba tudo em cima do monitor." },
         { title: "Avance", text: "Se a luz do Inspetor parar em você, saia dela. Toque os sinos para salvar o caminho e pegue as figurinhas: cada uma vai para o seu álbum." },
       ],
       levels: [
@@ -358,7 +358,7 @@ const TEXT = gameText({
       ],
       tips: [
         "Até 3 batidas valem a 2ª estrela. A 3ª é de quem derruba todos os monitores.",
-        "Apareceu um ! em cima do monitor? Ele se defende e vai dar o bote: saia da frente e acerte depois.",
+        "Apareceu um ! em cima do monitor? Ele se defende e vai dar o bote: saia da frente e acerte logo depois. Nocaute na hora!",
         "Onda de apito: pule por cima ou corte com a espada.",
         "Apito alto passa por cima. Fique no chão e espere.",
         "A placa de PARE só bloqueia de frente.",
@@ -846,7 +846,7 @@ const TEXT = gameText({
       ],
       howTo: [
         { title: "Run", text: "Puddles are slippery and holes make you fall. On the jump rope, jump when it comes down. Locker shaking? Stop, or slam it shut with your sword." },
-        { title: "Attack", text: "Use your sword to hit the monitors. Take down every monitor in a level to earn the 3rd star. The stop sign (PARE) blocks from the front: attack from behind or when he lowers it. In the library, one hit on a book tower drops it right on the monitor." },
+        { title: "Attack", text: "Use your sword to hit the monitors. Dodged a lunge? Hit him right after and he goes down at once. Take down every monitor in a level to earn the 3rd star. The stop sign (PARE) blocks from the front: attack from behind or when he lowers it. In the library, one hit on a book tower drops it right on the monitor." },
         { title: "Advance", text: "If the Inspector's spotlight lands on you, get out of it. Ring the bells to save your progress and grab the stickers: each one goes into your album." },
       ],
       levels: [
@@ -857,7 +857,7 @@ const TEXT = gameText({
       ],
       tips: [
         "Take 3 hits or fewer for the 2nd star. The 3rd goes to whoever takes down every monitor.",
-        "A ! over a monitor? He blocks and is about to lunge: step aside, then hit him.",
+        "A ! over a monitor? He blocks and is about to lunge: step aside, then hit him right after. Instant knockout!",
         "Whistle wave: jump over it or cut through it with your sword.",
         "High whistles fly over you. Stay on the ground and wait.",
         "The stop sign only blocks from the front.",

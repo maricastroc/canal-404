@@ -97,6 +97,7 @@ export abstract class Enemy {
   private stompReady = 0;
   summoned = false;
   frozen = false;
+  knockedOut = false;
   protected striding = false;
 
   constructor(
@@ -378,6 +379,7 @@ export abstract class Enemy {
     this.telegraphUntil += ms;
     this.hurtUntil += ms;
     this.stompReady += ms;
+    this.flashUntil += ms;
     this.shift(ms);
     if (this.grounded) this.body.setVelocityX(0);
   }
@@ -385,6 +387,8 @@ export abstract class Enemy {
   protected shift(ms: number) {
     void ms;
   }
+
+  landed() {}
 
   update(t: number, dt: number, hero: HeroView) {
     this.t = t;
@@ -545,6 +549,8 @@ export class CommonMonitor extends Enemy {
   private guardBackAt = 0;
   private countering = false;
   private braceHeld = false;
+  private connected = false;
+  private openUntil = 0;
 
   constructor(
     api: StageApi,
@@ -582,6 +588,12 @@ export class CommonMonitor extends Enemy {
   }
 
   hitBy(attackId: number, fromX: number, t: number): HitResult {
+    if (!this.dead && attackId !== this.lastHit && this.state === "recover" && t < this.openUntil) {
+      this.openUntil = 0;
+      this.hp = 1;
+      this.knockedOut = true;
+      return super.hitBy(attackId, fromX, t);
+    }
     const front = (fromX - this.x) * this.facing > 0;
     const landing = this.api.groundAt(this.x - this.facing * 190) && this.api.groundAt(this.x - this.facing * 90);
     if (!this.dead && attackId !== this.lastHit && this.state === "chase" && front && landing && t > this.dodgeReady && Math.random() < this.tune.dodge) {
@@ -608,6 +620,17 @@ export class CommonMonitor extends Enemy {
     this.dashReady += ms;
     this.pointUntil += ms;
     this.guardBackAt += ms;
+    this.openUntil += ms;
+  }
+
+  landed() {
+    if (this.state === "attack" || this.state === "dash") this.connected = true;
+  }
+
+  private open(until: number) {
+    if (this.style === "guard" || this.connected) return;
+    this.openUntil = until;
+    this.express("lost", until - this.t);
   }
 
   protected onBlock(t: number) {
@@ -616,8 +639,8 @@ export class CommonMonitor extends Enemy {
     this.api.word(this.api.words.block, this.x + this.facing * 60, this.body.top - 30, "#cfe4ff", 38);
     if (this.state === "attack") return;
     if (this.state === "windup" && !this.countering) {
-      this.api.braced(this);
       if (this.style !== "guard") {
+        this.api.braced(this);
         if (!this.braceHeld) {
           this.braceHeld = true;
           this.until += BRACE_HOLD_MS;
@@ -675,6 +698,7 @@ export class CommonMonitor extends Enemy {
     this.dashReady = t + DASH.again;
     this.body.setVelocityX(0);
     this.tex("walk-a");
+    this.open(this.until);
   }
 
   protected think(t: number, dt: number, h: HeroView) {
@@ -802,6 +826,7 @@ export class CommonMonitor extends Enemy {
         this.body.setVelocityX(0);
         if (t >= this.until) {
           this.countering = false;
+          this.connected = false;
           this.state = "attack";
           this.until = t + this.tune.lungeMs;
           if (Math.abs(dx) < REAIM && level) this.faceHero(h);
@@ -817,6 +842,7 @@ export class CommonMonitor extends Enemy {
           this.until = t + this.tune.recover;
           this.body.setVelocityX(0);
           this.tex("walk-a");
+          this.open(this.until);
         }
         return;
       case "recover":
@@ -840,6 +866,7 @@ export class CommonMonitor extends Enemy {
       case "aim":
         this.body.setVelocityX(0);
         if (t >= this.until) {
+          this.connected = false;
           this.state = "dash";
           this.until = t + DASH.ms;
           this.tex("attack");

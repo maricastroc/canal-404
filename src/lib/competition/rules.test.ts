@@ -340,14 +340,17 @@ describe("Guerra de Lanche", () => {
 });
 
 describe("Operação: Recreio", () => {
-  it("ranks fewer hits first, then the fastest clear", () => {
+  it("ranks the score first, then fewer hits, then the fastest clear", () => {
     const clean = ok(judgeRun("operation-recess", "corridor", recess("corridor", { hits: 0, timeMs: 120_000 })));
     const quick = ok(judgeRun("operation-recess", "corridor", recess("corridor", { hits: 2, timeMs: 60_000 })));
     const quicker = ok(judgeRun("operation-recess", "corridor", recess("corridor", { hits: 0, timeMs: 90_000 })));
+    const runner = ok(judgeRun("operation-recess", "corridor", recess("corridor", { hits: 0, kills: 0, killPoints: 0, timeMs: 60_000 })));
+    const fighter = ok(judgeRun("operation-recess", "corridor", recess("corridor", { hits: 1, timeMs: 120_000 })));
     expect(compare(clean.rank, quick.rank)).toBeLessThan(0);
     expect(compare(quicker.rank, clean.rank)).toBeLessThan(0);
-    expect(metricValues("operation-recess", clean.rank).slice(0, 2)).toEqual([0, 120_000]);
-    expect(Object.is(metricValues("operation-recess", clean.rank)[0], 0)).toBe(true);
+    expect(compare(fighter.rank, runner.rank)).toBeLessThan(0);
+    expect(metricValues("operation-recess", clean.rank)).toEqual([clean.score, 0, 120_000]);
+    expect(Object.is(metricValues("operation-recess", clean.rank)[1], 0)).toBe(true);
   });
 
   it("keeps resumed and lost runs off the board", () => {

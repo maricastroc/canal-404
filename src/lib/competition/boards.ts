@@ -43,12 +43,12 @@ export const BOARD_META: Record<GameSlug, BoardMeta> = {
     ],
   },
   "operation-recess": {
-    explain: "Menos batidas vence. Empate: quem chegou mais rápido. Partidas retomadas do sino não entram.",
+    explain: "Maior pontuação vence. Empate: quem levou menos batidas; depois, quem chegou mais rápido. Partidas retomadas do sino não entram.",
     check: "checked",
     metrics: [
+      { label: "Pontos", unit: "points", lowerIsBetter: false },
       { label: "Batidas", unit: "count", lowerIsBetter: true, noun: ["batida", "batidas"] },
       { label: "Tempo", unit: "time", lowerIsBetter: true },
-      { label: "Pontos", unit: "points", lowerIsBetter: false },
     ],
   },
   "pajama-war": {
@@ -116,8 +116,8 @@ const BOARD_TEXT_EN: Record<GameSlug, BoardText> = {
     metrics: [{ label: "Points" }, { label: "Puddings taken", noun: ["pudding taken", "puddings taken"] }, { label: "Best streak", noun: ["hit in a row", "hits in a row"] }],
   },
   "operation-recess": {
-    explain: "Fewest hits taken wins. Tiebreak: fastest finish. Runs resumed from a bell don't count.",
-    metrics: [{ label: "Hits taken", noun: ["hit taken", "hits taken"] }, { label: "Time" }, { label: "Points" }],
+    explain: "Highest score wins. Tiebreak: fewest hits taken, then the fastest finish. Runs resumed from a bell don't count.",
+    metrics: [{ label: "Points" }, { label: "Hits taken", noun: ["hit taken", "hits taken"] }, { label: "Time" }],
   },
   "pajama-war": {
     explain: "Whoever ends with the most energy wins. Tiebreak: the fastest win.",

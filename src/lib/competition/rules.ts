@@ -388,7 +388,7 @@ const operationRecess: GameRule = {
       (won ? RECESS_SCORE.phase + (s.resumed ? 0 : s.hearts * RECESS_SCORE.heart) + (s.boss ? RECESS_SCORE.boss : 0) : 0);
     const stars = recessStars({ won, hits: s.hits, kills: s.kills, monitors: def.enemies.length });
     const ineligible: IneligibleReason | undefined = !won ? "not_won" : s.resumed ? "resumed" : undefined;
-    return settle(claim, { won, score, stars, rank: [-s.hits, -s.timeMs, score], minElapsedMs: s.timeMs }, ineligible, undefined, {
+    return settle(claim, { won, score, stars, rank: [score, -s.hits, -s.timeMs], minElapsedMs: s.timeMs }, ineligible, undefined, {
       bumps: s.hits,
       resumed: s.resumed,
       stickersLeft: stickers - s.stickers,
