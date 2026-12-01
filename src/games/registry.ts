@@ -357,7 +357,7 @@ const TEXT = gameText({
         { title: "Caminho da direção", goal: "Vença o Inspetor do Silêncio." },
       ],
       tips: [
-        "Até 3 batidas valem a 2ª estrela. A 3ª é de quem derruba todos os monitores.",
+        "Perder até 3 corações vale a 2ª estrela. A 3ª é de quem derruba todos os monitores.",
         "Apareceu um ! em cima do monitor? Ele se defende e vai dar o bote: saia da frente e acerte logo depois. Nocaute na hora!",
         "Onda de apito: pule por cima ou corte com a espada.",
         "Apito alto passa por cima. Fique no chão e espere.",

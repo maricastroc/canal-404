@@ -288,8 +288,8 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "recess-flawless": {
       title: "Sem um Arranhão",
-      description: "Você terminou uma fase da Operação: Recreio sem levar nenhuma batida.",
-      hint: "Termine uma fase da Operação: Recreio sem levar nenhuma batida.",
+      description: "Você terminou uma fase da Operação: Recreio sem perder nenhum coração.",
+      hint: "Termine uma fase da Operação: Recreio sem perder nenhum coração.",
     },
     "recess-boss": {
       title: "Recreio Liberado",

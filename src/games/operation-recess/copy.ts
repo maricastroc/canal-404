@@ -196,7 +196,7 @@ export const COPY = localized({
       campaign: (n: number, total: number) => `Campanha: ${n} de ${total} estrelas.`,
       passedTitle: "Passou!",
       passedText: (win: string) => `${win} Bora pra próxima!`,
-      winSummary: (kills: number, hits: number) => `Monitores: ${kills}. Batidas: ${hits}.`,
+      winSummary: (kills: number, hits: number) => `Monitores: ${kills}. Corações perdidos: ${hits}.`,
       monitors: (n: number) => `Monitores (${n})`,
       stickers: (n: number) => `Figurinhas (${n})`,
       extras: (n: number) => `Ondas e bolas (${n})`,

@@ -43,11 +43,11 @@ export const BOARD_META: Record<GameSlug, BoardMeta> = {
     ],
   },
   "operation-recess": {
-    explain: "Maior pontuação vence. Empate: quem levou menos batidas; depois, quem chegou mais rápido. Partidas retomadas do sino não entram.",
+    explain: "Maior pontuação vence. Empate: quem perdeu menos corações; depois, quem chegou mais rápido. Partidas retomadas do sino não entram.",
     check: "checked",
     metrics: [
       { label: "Pontos", unit: "points", lowerIsBetter: false },
-      { label: "Batidas", unit: "count", lowerIsBetter: true, noun: ["batida", "batidas"] },
+      { label: "Corações perdidos", unit: "count", lowerIsBetter: true, noun: ["coração perdido", "corações perdidos"] },
       { label: "Tempo", unit: "time", lowerIsBetter: true },
     ],
   },
