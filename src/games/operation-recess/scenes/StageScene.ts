@@ -1477,7 +1477,10 @@ export class StageScene extends Phaser.Scene {
         continue;
       }
       const box = e.frozen ? null : e.attackBox();
-      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(e.x);
+      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) {
+        e.landed();
+        this.hurt(e.x);
+      }
       const body = e.contactBox();
       if (body && this.t >= this.invulnUntil && this.mode === "play" && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) {
         e.gloat();
@@ -1675,6 +1678,7 @@ export class StageScene extends Phaser.Scene {
     const dir = this.hero.facing;
     const felled = this.towers.filter((tw) => Phaser.Geom.Intersects.RectangleToRectangle(atk, tw.bounds()) && tw.topple(dir));
     if (felled.length) this.hitStopUntil = this.time.now + HIT_STOP_MS;
+    const struck: { e: Enemy; top: number; kill: boolean }[] = [];
     for (const e of this.enemies) {
       if (e.dead || !Phaser.Geom.Intersects.RectangleToRectangle(atk, e.bounds())) continue;
       if (felled.some((tw) => (e.x - tw.x) * dir > -20)) continue;
@@ -1685,9 +1689,11 @@ export class StageScene extends Phaser.Scene {
         continue;
       }
       const top = e.body.top;
-      this.onEnemyHit(e.x, top, e.body.bottom, res === "kill");
+      struck.push({ e, top, kill: res === "kill" });
       if (res === "kill") this.countKill(e, t, top);
     }
+    struck.sort((a, b) => Number(a.e.knockedOut) - Number(b.e.knockedOut));
+    for (const { e, top, kill } of struck) this.onEnemyHit(e.x, top, e.body.bottom, kill, false, e.knockedOut);
     if (this.boss) {
       const b = this.boss.body;
       const r = new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
@@ -1749,7 +1755,7 @@ export class StageScene extends Phaser.Scene {
         return;
       }
       const top = e.body.top;
-      this.onEnemyHit(e.x, top, e.body.bottom, res === "kill");
+      this.onEnemyHit(e.x, top, e.body.bottom, res === "kill", false, e.knockedOut);
       if (res === "kill") this.countKill(e, this.t, top);
       if (!w.big) {
         w.kill();
@@ -1816,17 +1822,19 @@ export class StageScene extends Phaser.Scene {
     for (const r of this.ropes) if (Math.abs(r.mid - x) < 1000) this.time.delayedCall(200, () => r.cheer());
   }
 
-  private onEnemyHit(x: number, top: number, bottom: number, kill: boolean, boss = false) {
+  private onEnemyHit(x: number, top: number, bottom: number, kill: boolean, boss = false, knockout = false) {
     const side = Math.sign(x - this.hero.x) || this.hero.facing;
     const px = x - side * (boss ? 70 : 34);
     const py = Phaser.Math.Clamp(this.hero.body.center.y - 24, top + 40, bottom - 50);
-    this.hitStopUntil = this.time.now + (kill ? HIT_STOP_MS * 1.6 : HIT_STOP_MS);
+    this.hitStopUntil = this.time.now + (knockout ? HIT_STOP_MS * 2.4 : kill ? HIT_STOP_MS * 1.6 : HIT_STOP_MS);
     this.sfx(boss ? "bossHit" : "hit", 0.9);
-    if (kill && !boss) this.time.delayedCall(60, () => this.sfx("ko", 0.8));
-    this.pow(px, py, kill ? 0.9 : 0.68);
-    this.burst(px, py, kill ? 6 : 3);
-    this.word(Phaser.Utils.Array.GetRandom(this.copy.words.hits) as string, x + side * 24, top - 34, "#ffc83d", kill ? 54 : 44);
-    if (!this.ctx.reducedMotion) this.cameras.main.shake(kill ? 110 : 70, kill ? 0.006 : 0.003);
+    if (kill && !boss) this.time.delayedCall(60, () => this.sfx("ko", knockout ? 1 : 0.8));
+    this.pow(px, py, knockout ? 1.1 : kill ? 0.9 : 0.68);
+    this.burst(px, py, knockout ? 9 : kill ? 6 : 3);
+    const word = knockout ? this.copy.words.knockout : (Phaser.Utils.Array.GetRandom(this.copy.words.hits) as string);
+    this.word(word, x + side * 24, top - 34, knockout ? "#ff9b3d" : "#ffc83d", knockout ? 62 : kill ? 54 : 44);
+    if (knockout) this.announce(this.copy.say.knockout);
+    if (!this.ctx.reducedMotion) this.cameras.main.shake(knockout ? 150 : kill ? 110 : 70, knockout ? 0.008 : kill ? 0.006 : 0.003);
   }
 
   private clang(x: number, y: number) {
