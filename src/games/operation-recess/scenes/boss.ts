@@ -95,6 +95,16 @@ export class Inspector {
     return this.state !== "wait" && this.state !== "intro" && this.state !== "beaten";
   }
 
+  get charging() {
+    return this.state === "charge";
+  }
+
+  duck() {
+    if (this.api.reduced) return;
+    const scene = this.api.scene;
+    scene.tweens.add({ targets: this.sprite, scaleY: SCALE * 0.88, duration: 90, yoyo: true, ease: "Quad.easeOut", onComplete: () => this.sprite.setScale(SCALE) });
+  }
+
   get vulnerable() {
     return OPEN.has(this.state) && this.windowHits < this.windowCap;
   }
