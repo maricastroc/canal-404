@@ -42,7 +42,7 @@ const TUG = { every: 3700, first: 2300 };
 const TIMING = { music: 3200, done: 5000, skip: 1200 };
 const VIEW = { tall: 760, band: 920 };
 const BELOW = { full: 100, tall: 170, band: 150 };
-const BUILDINGS = { bottom: GROUND - 40, school: 1, side: 0.92, shift: 150 };
+const BUILDINGS = { bottom: GROUND - 40, school: 1, side: 0.92, shift: 205 };
 const HEDGE_SHOW = 92;
 const D = { sky: 0, far: 1, building: 2, bunting: 2.5, hoop: 2.8, hedge: 3, tree: 3.2, kite: 3.5, floor: 4, back: 5, main: 7, front: 9, fx: 10 };
 const PETALS = { every: 650, max: 6 };
@@ -369,7 +369,7 @@ export class EpilogueScene extends Phaser.Scene {
     const s = this.spot;
     s.skyTop = skyTop;
     const tall = this.frame.kind === "tall";
-    s.tramp = C + clamp(hw * 0.1, 50, 80);
+    s.tramp = C;
     const gap = tall ? 150 : clamp(hw * 0.36, 165, 220);
     s.kidsY = tall ? FRONT_Y : KIDS_Y;
     s.milaY = tall ? BACK + 8 : MAIN;
