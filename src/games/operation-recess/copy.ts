@@ -53,6 +53,7 @@ export const COPY = localized({
       stomp: "PULE NA CABEÇA DO MONITOR: ELE FICA TONTO!",
       rush: "APONTOU? ELE VAI DISPARAR: PULE!",
       return: "ACERTE O APITO COM A ESPADA: ELE VOLTA!",
+      brace: "BRAÇO ERGUIDO? ELE DEFENDE: ESPERE O BOTE E ACERTE!",
     },
     hintSpeech: {
       locker: "Armário tremendo abre com tudo. Pare antes da porta ou feche com uma espadada.",
@@ -70,6 +71,7 @@ export const COPY = localized({
       stomp: "Monitor à frente. Cair em cima da cabeça dele deixa ele tonto por um instante. Aí é só acertar.",
       rush: "Monitor corredor. Quando ele apontar, vai disparar na sua direção. Pule por cima.",
       return: "Monitor do apito. Acerte a onda com a espada para ela voltar e acertar quem apitou.",
+      brace: "Monitor de braço erguido se defende e vai dar o bote. Saia da frente ou pule, e acerte depois que ele avançar.",
     },
     tutorial: {
       walk: "PARA ANDAR",
@@ -79,6 +81,8 @@ export const COPY = localized({
       attackKeys: "J PARA ATACAR",
       attackTouchSay: "Toque na espada para atacar.",
       attackKeysSay: "Aperte J para atacar.",
+      attackArrows: "X PARA ATACAR",
+      attackArrowsSay: "Aperte X para atacar.",
       holdTouch: "SEGURE PARA IR MAIS ALTO",
       holdKeys: "SEGURE ESPAÇO PARA IR MAIS ALTO",
       holdTouchSay: "Segure o botão de pulo para ir mais alto.",
@@ -133,6 +137,9 @@ export const COPY = localized({
       newSticker: "FIGURINHA NOVA!",
       ropeCheer: "UHUU!",
       topple: "CATAPLOFT!",
+      brake: "FREIOU!",
+      enough: "CHEGA!",
+      lastWarning: "ÚLTIMO AVISO!",
     },
     banner: {
       backAtBell: "DE VOLTA AO SINO!",
@@ -147,7 +154,7 @@ export const COPY = localized({
     },
     say: {
       resumed: "Você voltou do último sino. Vai!",
-      levelStart: (n: number, total: number, title: string, intro: string) => `Fase ${n} de ${total}: ${title}. ${intro} Setas andam, espaço pula, J ataca.`,
+      levelStart: (n: number, total: number, title: string, intro: string) => `Fase ${n} de ${total}: ${title}. ${intro} Setas andam, espaço pula, X ou J ataca.`,
       heartsLeft: (n: number) => (n === 1 ? "Ai! Resta 1 coração." : `Ai! Restam ${n} corações.`),
       fell: "Você caiu! Perdeu um coração.",
       caught: "Os monitores te pegaram!",
@@ -158,8 +165,9 @@ export const COPY = localized({
       bellMission: "Sino tocado! Na missão, a fase vale do começo ao fim.",
       bellSaved: "Sino tocado! Se for pego, você volta daqui.",
       tripped: (n: number) => (n === 1 ? "Tropeçou na corda! Resta 1 coração. Pule quando ela descer." : `Tropeçou na corda! Restam ${n} corações. Pule quando ela descer.`),
-      bumped: (n: number) => (n === 1 ? "Esbarrou no monitor! Resta 1 coração. Pule por cima ou acerte primeiro." : `Esbarrou no monitor! Restam ${n} corações. Pule por cima ou acerte primeiro.`),
+      bumped: (n: number) => (n === 1 ? "Esbarrou no monitor! Resta 1 coração. Pule por cima ou espere o bote e acerte." : `Esbarrou no monitor! Restam ${n} corações. Pule por cima ou espere o bote e acerte.`),
       bossCall: "O Inspetor chamou reforços! Devolva a onda dele com a espada para deixá-lo tonto.",
+      bossFinal: "Último aviso! Quando o Inspetor erguer a placa de PARE, fique parado até ela ficar verde. No verde, ataque.",
       bumpedBoss: (n: number) => (n === 1 ? "Esbarrou no Inspetor! Resta 1 coração. Só chegue perto quando ele ficar tonto, cansado ou preso." : `Esbarrou no Inspetor! Restam ${n} corações. Só chegue perto quando ele ficar tonto, cansado ou preso.`),
       newSticker: (name: string, n: number, total: number) => `Figurinha nova: ${name}! ${n} de ${total} no álbum.`,
     },
@@ -185,7 +193,7 @@ export const COPY = localized({
       levelStickers: (n: number, total: number) => `Figurinhas: ${n} de ${total}`,
       caughtBy: (blame: Blame, n: number) =>
         ({
-          monitor: `Quem mais te pegou: os monitores (${n}×). Pule na cabeça deles ou acerte primeiro.`,
+          monitor: `Quem mais te pegou: os monitores (${n}×). Pule na cabeça deles ou espere o bote e acerte depois.`,
           wave: `Quem mais te pegou: as ondas de apito (${n}×). Pule as baixas ou rebata com a espada.`,
           watcher: `Quem mais te pegou: o vigia (${n}×). Quando o jornal baixar, fique parado.`,
           ball: `Quem mais te pegou: as bolas (${n}×). Pule ou chute com a espada.`,
@@ -246,6 +254,7 @@ export const COPY = localized({
       stomp: "JUMP ON A MONITOR'S HEAD: HE GETS DIZZY!",
       rush: "POINTING? HE'S ABOUT TO DASH: JUMP!",
       return: "HIT THE WHISTLE WAVE: IT FLIES BACK!",
+      brace: "ARM UP? HE BLOCKS: WAIT FOR THE LUNGE, THEN HIT!",
     },
     hintSpeech: {
       locker: "A shaking locker flies open. Stop before the door or slam it shut with your sword.",
@@ -263,6 +272,7 @@ export const COPY = localized({
       stomp: "Monitor ahead. Landing on his head makes him dizzy for a moment. Then just hit him.",
       rush: "Runner monitor. When he points, he dashes at you. Jump over him.",
       return: "Whistle monitor. Hit the wave with your sword and it flies back at whoever blew it.",
+      brace: "A monitor with his arm up blocks your sword and is about to lunge. Step back or jump, then hit him after the lunge.",
     },
     tutorial: {
       walk: "TO WALK",
@@ -272,6 +282,8 @@ export const COPY = localized({
       attackKeys: "J TO ATTACK",
       attackTouchSay: "Tap the sword to attack.",
       attackKeysSay: "Press J to attack.",
+      attackArrows: "X TO ATTACK",
+      attackArrowsSay: "Press X to attack.",
       holdTouch: "HOLD TO JUMP HIGHER",
       holdKeys: "HOLD SPACE TO JUMP HIGHER",
       holdTouchSay: "Hold the jump button to jump higher.",
@@ -326,6 +338,9 @@ export const COPY = localized({
       newSticker: "NEW STICKER!",
       ropeCheer: "WOO-HOO!",
       topple: "KA-THUMP!",
+      brake: "SKRRT!",
+      enough: "ENOUGH!",
+      lastWarning: "FINAL WARNING!",
     },
     banner: {
       backAtBell: "BACK AT THE BELL!",
@@ -340,7 +355,7 @@ export const COPY = localized({
     },
     say: {
       resumed: "You're back at the last bell. Go!",
-      levelStart: (n: number, total: number, title: string, intro: string) => `Level ${n} of ${total}: ${title}. ${intro} Arrows move, space jumps, J attacks.`,
+      levelStart: (n: number, total: number, title: string, intro: string) => `Level ${n} of ${total}: ${title}. ${intro} Arrows move, space jumps, X or J attacks.`,
       heartsLeft: (n: number) => (n === 1 ? "Ouch! 1 heart left." : `Ouch! ${n} hearts left.`),
       fell: "You fell! You lost a heart.",
       caught: "The monitors caught you!",
@@ -351,8 +366,9 @@ export const COPY = localized({
       bellMission: "Bell rung! In today's mission, you play the level from start to finish.",
       bellSaved: "Bell rung! If you get caught, you'll restart from here.",
       tripped: (n: number) => (n === 1 ? "Tripped on the rope! 1 heart left. Jump when it comes down." : `Tripped on the rope! ${n} hearts left. Jump when it comes down.`),
-      bumped: (n: number) => (n === 1 ? "Bumped into a monitor! 1 heart left. Jump over or hit first." : `Bumped into a monitor! ${n} hearts left. Jump over or hit first.`),
+      bumped: (n: number) => (n === 1 ? "Bumped into a monitor! 1 heart left. Jump over, or wait for the lunge and hit." : `Bumped into a monitor! ${n} hearts left. Jump over, or wait for the lunge and hit.`),
       bossCall: "The Inspector called for backup! Send his wave back with your sword to make him dizzy.",
+      bossFinal: "Final warning! When the Inspector raises his STOP sign, stand still until it turns green. On green, attack.",
       bumpedBoss: (n: number) => (n === 1 ? "Bumped into the Inspector! 1 heart left. Only get close when he's dizzy, tired or stuck." : `Bumped into the Inspector! ${n} hearts left. Only get close when he's dizzy, tired or stuck.`),
       newSticker: (name: string, n: number, total: number) => `New sticker: ${name}! ${n} of ${total} in the album.`,
     },
@@ -378,7 +394,7 @@ export const COPY = localized({
       levelStickers: (n: number, total: number) => `Stickers: ${n} of ${total}`,
       caughtBy: (blame: Blame, n: number) =>
         ({
-          monitor: `What got you most: the monitors (${n}×). Jump on their heads or hit first.`,
+          monitor: `What got you most: the monitors (${n}×). Jump on their heads, or wait for the lunge and hit them after.`,
           wave: `What got you most: whistle waves (${n}×). Jump the low ones or hit them back with your sword.`,
           watcher: `What got you most: the lookout (${n}×). When the paper comes down, freeze.`,
           ball: `What got you most: the balls (${n}×). Jump them or kick them with your sword.`,
