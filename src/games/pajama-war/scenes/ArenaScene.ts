@@ -201,7 +201,7 @@ export class ArenaScene extends Phaser.Scene {
     this.room = new Room(this, arena, reduced, this.ctx.fonts);
     if (!this.attract && arena.specialSpots) this.spawner = new SpecialSpawner(arena.specialSpots);
 
-    const chosen = (this.registry.get("kid") as KidId | null) ?? "lia";
+    const chosen = (this.registry.get("kid") as KidId | null) ?? "deco";
     const order: KidId[] = this.attract ? [...KIDS] : [chosen, ...KIDS.filter((k) => k !== chosen)];
     order.forEach((kid, i) => {
       const [x, y] = arena.spawns[i];

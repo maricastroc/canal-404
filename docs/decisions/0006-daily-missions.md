@@ -86,7 +86,7 @@ The room already had a TV with channels, a mascot with lines and many objects, s
 | Guerra de Lanche | **Checked**: the stats must be consistent (0004); a best streak now also needs the combo points it would have earned | 5 missions based on numbers the game already defines (its 2-star score, its clean-round bonus, its streak achievement). Since 2026-11-27 (version 2 of three entries) the clean round and the lunch lady missions also ask for 5,000 points, because holding DUCK for the whole round met both without a single throw, and the just-in-time mission asks for 12 red-! hits. Since 2026-11-30 (version 2) the two-star mission asks for 9,500 points, the game's new second star, after a napkin found after the brawl and catches that always score made 7,500 too easy (bot mid player 85% → 70%) |
 | Rua Sem Saída (3.4) | **Checked** | 4 missions: win with at most 5 launches, a combo, 3 stars (2,050 points), 7 of the 10 yard things out of place |
 | Operação: Recreio (3.4) | **Checked**; every goal also asks for a run that did not come back from a bell | 4 missions: the corridor with no bumps, the 4 yard stickers, the 9 yard monitors, the principal with at most 3 bumps |
-| Guerra do Pijama (3.4) | **Checked**; the forced kid is checked from the run's stats | 4 missions: win in the bedroom taking at most 4 pillows, knock out both rivals in the living room, finish the living room with 7 energy or more, win in the yard as Lia |
+| Guerra do Pijama (3.4) | **Checked**; the forced kid is checked from the run's stats | 4 missions: win in the bedroom taking at most 4 pillows, knock out both rivals in the living room, finish the living room with 7 energy or more, win in the yard as Déco |
 
 Every goal is over numbers the server recomputes or bounds. The proofs in `catalog.test.ts` for the three new games are real results from bot runs of the games themselves, not invented ones, and each mission has a "plain" real run that does not meet it.
 
@@ -107,7 +107,7 @@ None of these games is replayed, so a modified client that invents consistent st
 | Quase sem marcas (Pijama, ≤ 4 pillows) | hits, knockouts, throws, energy, pillows taken, place, time, kid | energy + pillows taken is at least 10 (energy only comes back by resting); no pillows means full energy; each pillow taken costs at least 850 ms | the exact count of pillows taken | 0 pillows with 8 energy, or 30 pillows in 10 s |
 | Nocaute duplo (2 knockouts) | same | knockouts never above the hits, and at most 0 for 3rd place and 1 for 2nd | who threw the last pillow | 2 knockouts in 2nd place |
 | Energia de sobra (≥ 7 energy) | same | a win needs at least 1 energy and lasts at least 9 × 560 ms; energy against pillows taken | the energy, as long as the pillows agree | 9 energy after a 4 s war |
-| A veloz no Quintal (as Lia) | same | the kid sets the throw rhythm: each throw needs the 130 ms windup plus that kid's cooldown | the kid, within that rhythm | a run as Bia that says it was Lia but throws faster than Lia can |
+| O veloz no Quintal (as Déco) | same | the kid sets the throw rhythm: each throw needs the 130 ms windup plus that kid's cooldown | the kid, within that rhythm | a run as Mila that says it was Déco but throws faster than Déco can |
 
 A rule that only rejects impossible results keeps its version, so the permanent boards stay the same; no run already stored is judged again.
 
@@ -126,7 +126,7 @@ A rule that only rejects impossible results keeps its version, so the permanent 
 | The page reloads during a run | The `?mission=` link keeps mission mode; the interrupted run is lost, like any run, and the mission stays "em andamento". |
 | The database is down | The game still works. A run that starts without a ticket does not count; a finished run waits in the outbox and counts if it reaches the server within the grace hour. The mission page shows "Sem sinal" with a retry. |
 | Operação: Recreio after a knockout | In a mission the bells do not save, so every retry starts the level again. A run that still says it came back from a bell is answered "Quase!" with the reason. |
-| Guerra do Pijama with a forced kid | The mission starts in the arena with that kid. A run with another kid misses the mission ("Você jogou com a Bia."), and the player's favorite kid stays the same. |
+| Guerra do Pijama with a forced kid | The mission starts in the arena with that kid. A run with another kid misses the mission ("Você jogou com a Mila."), and the player's favorite kid stays the same. |
 | A miss | The reason uses the game's own words: "A munição acabou antes da última rodada.", "Os corações do Bruno acabaram antes do fim da fase.", "Sua energia acabou antes do fim da guerra." |
 
 ## Consequences

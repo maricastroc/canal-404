@@ -229,7 +229,7 @@ function isKid(value: unknown): value is KidId {
 
 function riderOf(game: GameSlug, variant: string | undefined, locale: Locale) {
   if (game === "downhill-derby" && isCart(variant)) return { name: CART_NAMES[locale][variant], href: `/assets/downhill-derby/${variant}-head-normal.svg` };
-  if (game === "pajama-war" && isKid(variant)) return { name: KID_INFO[variant].name, href: `/assets/pajama-war/face-${variant}-normal.svg` };
+  if (game === "pajama-war" && isKid(variant)) return { name: KID_INFO[variant].name, href: `/assets/downhill-derby/${variant}-head-normal.svg` };
   return null;
 }
 

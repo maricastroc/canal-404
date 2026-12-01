@@ -7,15 +7,15 @@ type FortStyle = { wreck: number; streak: number; expose: number; aware: number;
 type Beat = "burst" | "steady" | "hold";
 
 const STYLE: Record<KidId, Style> = {
-  lia: { near: 280, far: 470, dodge: 0.62, retreatAt: 3, strafe: 0.9, lead: 0.5, bank: 0.3, greed: 1.3, backoff: 150, burst: 0.25, hold: 0.3 },
-  nico: { near: 470, far: 690, dodge: 0.32, retreatAt: 3, strafe: 0.55, lead: 0.75, bank: 0.65, greed: 0.95, backoff: 40, burst: 0.38, hold: 0.22 },
-  bia: { near: 360, far: 560, dodge: 0.38, retreatAt: 2, strafe: 0.65, lead: 0.6, bank: 0.4, greed: 1.1, backoff: 70, burst: 0.32, hold: 0.26 },
+  deco: { near: 280, far: 470, dodge: 0.62, retreatAt: 3, strafe: 0.9, lead: 0.5, bank: 0.3, greed: 1.3, backoff: 150, burst: 0.25, hold: 0.3 },
+  bruno: { near: 470, far: 690, dodge: 0.32, retreatAt: 3, strafe: 0.55, lead: 0.75, bank: 0.65, greed: 0.95, backoff: 40, burst: 0.38, hold: 0.22 },
+  mila: { near: 360, far: 560, dodge: 0.38, retreatAt: 2, strafe: 0.65, lead: 0.6, bank: 0.4, greed: 1.1, backoff: 70, burst: 0.32, hold: 0.26 },
 };
 
 const FORT_STYLE: Record<KidId, FortStyle> = {
-  lia: { wreck: 0.15, streak: 1, expose: -0.25, aware: 1, patience: 600 },
-  nico: { wreck: 0.85, streak: 0.92, expose: 0.45, aware: 0.55, patience: 2200 },
-  bia: { wreck: 0.5, streak: 0.45, expose: 0.15, aware: 0.8, patience: 1200 },
+  deco: { wreck: 0.15, streak: 1, expose: -0.25, aware: 1, patience: 600 },
+  bruno: { wreck: 0.85, streak: 0.92, expose: 0.45, aware: 0.55, patience: 2200 },
+  mila: { wreck: 0.5, streak: 0.45, expose: 0.15, aware: 0.8, patience: 1200 },
 };
 
 export type BrainBody = {

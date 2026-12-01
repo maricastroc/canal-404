@@ -15,7 +15,7 @@ import { makeTextures } from "./room";
 
 const CARD = { w: 450, h: 640 };
 const CARD_KID = 1.18;
-const CARD_BG: Record<KidId, number> = { lia: 0xffe46e, nico: 0xcdbcff, bia: 0xffadd2 };
+const CARD_BG: Record<KidId, number> = { deco: 0xffb27a, bruno: 0x9fe6d8, mila: 0xcdbcff };
 const BAR_ICONS = ["icon-speed", "icon-attack", "icon-regen"];
 const TOUCH_UI = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
 
@@ -38,7 +38,7 @@ type Spot = { cx: number; cardY: number; scale: number; spacing: number; carouse
 type Act = { pose: string; x: number; facing: number; angle: number; sy: number; flyer: { x: number; y: number; angle: number } | null; lines: number; target: number; pop: number; showHeld: boolean };
 
 const FLOOR_Y = 104;
-const LOOP: Record<KidId, number> = { lia: 1900, nico: 2100, bia: 2300 };
+const LOOP: Record<KidId, number> = { deco: 1900, bruno: 2100, mila: 2300 };
 const TARGET = { x: 148, y: -52 };
 
 export class SelectScene extends Phaser.Scene {
@@ -116,7 +116,7 @@ export class SelectScene extends Phaser.Scene {
 
     const stats = loadStats();
     this.wonHere = stats.wonWith[ARENAS[level].id] ?? [];
-    const last = (this.registry.get("kid") as KidId | null) ?? stats.lastKid ?? "lia";
+    const last = (this.registry.get("kid") as KidId | null) ?? stats.lastKid ?? "deco";
     this.index = Math.max(0, KIDS.indexOf(last));
     KIDS.forEach((kid, i) => this.cards.push(this.makeCard(kid, W / 2 + (i - 1) * 500, 590, stats.wins[kid], this.wonHere.includes(kid))));
 
@@ -301,8 +301,8 @@ export class SelectScene extends Phaser.Scene {
     const sprite = this.add.image(0, floorY, `kid-${kid}-idle-f`).setOrigin(0.5, SPRITE_ORIGIN_Y).setScale(scale);
     const held = this.add.image(0, 0, "pillow").setScale((0.62 * 1.32) / 1.25).setTint(info.tint);
     const heldBack = this.add.image(0, 0, "pillow").setScale((0.62 * 1.32) / 1.25).setTint(info.tint);
-    const flyer = this.add.image(0, 0, "pillow").setScale(0.5).setTint(kid === "bia" ? KID_INFO.nico.tint : info.tint).setVisible(false);
-    const pop = this.add.image(0, 0, kid === "bia" ? "icon-heart-on" : "star").setVisible(false);
+    const flyer = this.add.image(0, 0, "pillow").setScale(0.5).setTint(kid === "mila" ? KID_INFO.bruno.tint : info.tint).setVisible(false);
+    const pop = this.add.image(0, 0, kid === "mila" ? "icon-heart-on" : "star").setVisible(false);
     parts.push(heldBack, sprite, held, flyer, pop);
     const bars = STATS[kid].bars;
     BAR_ICONS.forEach((icon, i) => {
@@ -420,7 +420,7 @@ export class SelectScene extends Phaser.Scene {
     this.paint();
     if (!silent) {
       this.sfx("pick", 0.8);
-      this.time.delayedCall(120, () => this.sfx(KIDS[i] === "lia" ? "step" : KIDS[i] === "nico" ? "throw" : "boing", 0.6));
+      this.time.delayedCall(120, () => this.sfx(KIDS[i] === "deco" ? "step" : KIDS[i] === "bruno" ? "throw" : "boing", 0.6));
       const kid = KIDS[i];
       const picked = this.text.picked(KID_INFO[kid].name, KID_INFO[kid].title[this.locale]);
       this.ctx.onEvent({ type: "announce", message: this.wonHere.includes(kid) ? `${picked} ${this.text.wonHereSay}` : picked });
@@ -459,7 +459,7 @@ export class SelectScene extends Phaser.Scene {
     a.pop = 0;
     a.showHeld = true;
     const run = (["run-a", "run-b", "run-c", "run-d"] as const)[Math.floor(ms / 55) % 4];
-    if (kid === "lia") {
+    if (kid === "deco") {
       if (ms < 220) a.sy = 1 - Math.sin((ms / 220) * Math.PI) * 0.07;
       else if (ms < 560) {
         const k = (ms - 220) / 340;
@@ -489,7 +489,7 @@ export class SelectScene extends Phaser.Scene {
       } else a.pose = "cheer";
       return a;
     }
-    if (kid === "nico") {
+    if (kid === "bruno") {
       a.facing = 1;
       if (ms < 420) a.pose = "idle-s";
       else if (ms < 720) a.pose = "windup-s";
@@ -549,7 +549,7 @@ export class SelectScene extends Phaser.Scene {
       c.flyer.setVisible(Boolean(act?.flyer));
       if (act?.flyer) c.flyer.setPosition(act.flyer.x, act.flyer.y).setAngle(act.flyer.angle);
       c.fx.clear();
-      if (on && act && c.kid === "lia" && act.lines) {
+      if (on && act && c.kid === "deco" && act.lines) {
         const x = act.x - act.lines * 70;
         for (const [dy, len] of [
           [-110, 60],
@@ -562,7 +562,7 @@ export class SelectScene extends Phaser.Scene {
           c.fx.lineBetween(x, dy, x - act.lines * len, dy);
         }
       }
-      if (on && c.kid === "nico" && !reduced) {
+      if (on && c.kid === "bruno" && !reduced) {
         const wob = act ? act.target * Math.sin(time / 30) * 6 : 0;
         const tx = TARGET.x + wob;
         c.fx.fillStyle(INK_HEX, 1);
@@ -584,8 +584,8 @@ export class SelectScene extends Phaser.Scene {
       const pop = act?.pop ?? 0;
       c.pop.setVisible(on && pop > 0 && pop < 1);
       if (pop > 0 && pop < 1) {
-        const at = c.kid === "nico" ? { x: TARGET.x, y: TARGET.y - 40 } : { x: 104, y: -118 };
-        c.pop.setPosition(at.x, at.y - pop * 40).setScale((c.kid === "bia" ? 1.1 : 0.9) * (0.6 + Math.min(1, pop * 3) * 0.6)).setAlpha(1 - Math.max(0, pop - 0.7) / 0.3).setAngle(pop * 90);
+        const at = c.kid === "bruno" ? { x: TARGET.x, y: TARGET.y - 40 } : { x: 104, y: -118 };
+        c.pop.setPosition(at.x, at.y - pop * 40).setScale((c.kid === "mila" ? 1.1 : 0.9) * (0.6 + Math.min(1, pop * 3) * 0.6)).setAlpha(1 - Math.max(0, pop - 0.7) / 0.3).setAngle(pop * 90);
       }
     });
   }

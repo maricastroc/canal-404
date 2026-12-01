@@ -308,8 +308,8 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "pajama-trio": {
       title: "Trio do Pijama",
-      description: "Você venceu a Guerra do Pijama com a Lia, o Nico e a Bia.",
-      hint: "Vença a Guerra do Pijama com a Lia, o Nico e a Bia.",
+      description: "Você venceu a Guerra do Pijama com o Déco, o Bruno e a Mila.",
+      hint: "Vença a Guerra do Pijama com o Déco, o Bruno e a Mila.",
     },
     "offair-mystery": {
       title: "Férias sem Fim",
@@ -485,8 +485,8 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "pajama-trio": {
       title: "Pajama Trio",
-      description: "You won Pajama War with Lia, Nico and Bia.",
-      hint: "Win Pajama War with Lia, Nico and Bia.",
+      description: "You won Pajama War with Déco, Bruno and Mila.",
+      hint: "Win Pajama War with Déco, Bruno and Mila.",
     },
     "offair-mystery": {
       title: "Endless Vacation",

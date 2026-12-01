@@ -134,11 +134,11 @@ const EN: Record<string, MissionText> = {
   },
   "pajama-yard-lia": {
     title: "The fast one in the Backyard",
-    objective: "Win in the Backyard playing as Lia. She runs fast, but takes a while to grab another pillow.",
+    objective: "Win in the Backyard playing as Déco. He runs fast, but takes a while to grab another pillow.",
   },
   "pajama-attic-nico": {
     title: "The thrower in the Attic",
-    objective: "Win in the Attic playing as Nico. He throws fast, but he's the slowest runner between the blanket forts.",
+    objective: "Win in the Attic playing as Bruno. He throws fast, but he's the slowest runner between the blanket forts.",
   },
 };
 

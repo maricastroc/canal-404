@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import type { GameHostContext, GameInstance, GameModule, StartOptions } from "@/games/types";
 import { ARENAS } from "./arenas";
 import { readChallenges } from "./challenges";
-import { KIDS, type KidId } from "./config";
+import { kidOf } from "./config";
 import { challengeGoals } from "./copy";
 import { ArenaScene } from "./scenes/ArenaScene";
 import { BootScene } from "./scenes/BootScene";
@@ -12,10 +12,6 @@ import { loadStats } from "./storage";
 import { destroyGame } from "../kit/game";
 
 const SCENES = ["arena", "select"] as const;
-
-function kidOf(character: string | undefined): KidId | null {
-  return (KIDS as string[]).includes(character ?? "") ? (character as KidId) : null;
-}
 
 function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
