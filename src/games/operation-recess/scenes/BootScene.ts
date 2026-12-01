@@ -173,7 +173,7 @@ export class BootScene extends Phaser.Scene {
     for (const [key, width, height] of PROPS) this.load.svg(key, `${BASE}${key}.svg`, { width, height });
     for (const key of SCENERY) this.load.svg(key, `${BASE}${key}.svg`);
     for (const id of STICKER_IDS) this.load.svg(`sticker-${id}`, `${BASE}stickers/${id}.svg`, { width: 96, height: 96 });
-    for (const id of STICKER_IDS) this.load.svg(`toy-${id}`, `${BASE}toys/${id}.svg`, { width: 120, height: 120 });
+    this.load.svg("toy-kite", `${BASE}toys/kite.svg`, { width: 120, height: 120 });
     loadIcons(this, [
       { key: "icon-left", icon: ChevronLeft, size: 80, strokeWidth: 3 },
       { key: "icon-right", icon: ChevronRight, size: 80, strokeWidth: 3 },
