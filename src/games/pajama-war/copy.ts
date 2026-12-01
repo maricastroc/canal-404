@@ -41,7 +41,7 @@ export const COPY = localized({
     },
     arena: {
       hitWords: ["POF!", "PAF!", "FLOF!", "TUF!"],
-      taunts: { deco: ["PEGA EU!", "TÔ AQUI!", "MUITO LENTO!", "ZUUUM!"], bruno: ["NEM PERTO!", "ERROU!", "PREVISÍVEL!", "CALCULADO!"], mila: ["HA!", "ERROU FEIO!", "SÓ ISSO?", "TENTA DE NOVO!"] } as Record<KidId, string[]>,
+      taunts: { deco: ["PEGA EU!", "TÔ AQUI!", "MUITO LENTO!", "ZUUUM!"], bruno: ["NEM PERTO!", "ERROU!", "PREVISÍVEL!", "CALCULADO!"], mila: ["BOCEJO.", "EU TE VI.", "EU NÃO DURMO.", "QUE FOFO."] } as Record<KidId, string[]>,
       hints: {
         ricochet: { title: "RICOCHETE!", body: "Jogue nos móveis com mola." },
         special: { title: "TRAVESSEIRO ESPECIAL!", body: "Pegue antes dos outros!\nQuem leva fica tonto." },
@@ -174,7 +174,7 @@ export const COPY = localized({
     },
     arena: {
       hitWords: ["POW!", "WHAP!", "FLUMP!", "WHUMP!"],
-      taunts: { deco: ["CATCH ME!", "OVER HERE!", "TOO SLOW!", "ZOOOM!"], bruno: ["NOT EVEN CLOSE!", "MISSED!", "PREDICTABLE!", "CALCULATED!"], mila: ["HA!", "WAY OFF!", "THAT'S IT?", "TRY AGAIN!"] } as Record<KidId, string[]>,
+      taunts: { deco: ["CATCH ME!", "OVER HERE!", "TOO SLOW!", "ZOOOM!"], bruno: ["NOT EVEN CLOSE!", "MISSED!", "PREDICTABLE!", "CALCULATED!"], mila: ["YAWN.", "I SAW YOU.", "I DON'T SLEEP.", "HOW CUTE."] } as Record<KidId, string[]>,
       hints: {
         ricochet: { title: "BOUNCE!", body: "Throw at the furniture with springs." },
         special: { title: "SPECIAL PILLOW!", body: "Grab it before the others!\nWhoever gets hit gets dizzy." },
