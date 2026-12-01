@@ -3,21 +3,27 @@ import { localized, type Localized } from "@/i18n/copy";
 export const W = 1920;
 export const H = 1080;
 
-export type KidId = "lia" | "nico" | "bia";
-export const KIDS: KidId[] = ["lia", "nico", "bia"];
+export type KidId = "deco" | "bruno" | "mila";
+export const KIDS: KidId[] = ["deco", "bruno", "mila"];
+export const LEGACY_KIDS: Record<string, KidId> = { lia: "deco", nico: "bruno", bia: "mila" };
+
+export function kidOf(id: string | null | undefined): KidId | null {
+  const kid = id ? (LEGACY_KIDS[id] ?? id) : "";
+  return (KIDS as string[]).includes(kid) ? (kid as KidId) : null;
+}
 
 export const KID_INFO: Record<KidId, { name: string; title: Localized<string>; color: number; css: string; pale: number; tint: number }> = {
-  lia: { name: "Lia", title: localized({ "pt-BR": "A veloz", en: "The fast one" }), color: 0x3fae6a, css: "#3fae6a", pale: 0xfff3b0, tint: 0xd9f7e2 },
-  nico: { name: "Nico", title: localized({ "pt-BR": "O atirador", en: "The thrower" }), color: 0x8a6fd6, css: "#8a6fd6", pale: 0xe2d8ff, tint: 0xe6ddff },
-  bia: { name: "Bia", title: localized({ "pt-BR": "A incansável", en: "The tireless one" }), color: 0xf06ba8, css: "#f06ba8", pale: 0xffd2e6, tint: 0xffdcec },
+  deco: { name: "Déco", title: localized({ "pt-BR": "O veloz", en: "The fast one" }), color: 0xef4f43, css: "#ef4f43", pale: 0xffd6c8, tint: 0xffe0d8 },
+  bruno: { name: "Bruno", title: localized({ "pt-BR": "O atirador", en: "The thrower" }), color: 0x2f86c9, css: "#2f86c9", pale: 0xd3ecfc, tint: 0xdff2ff },
+  mila: { name: "Mila", title: localized({ "pt-BR": "A incansável", en: "The tireless one" }), color: 0x7b62c4, css: "#7b62c4", pale: 0xe2d8ff, tint: 0xe6ddff },
 };
 
 export type KidStats = { speed: number; cooldown: number; regenDelay: number; regenEvery: number; bars: [number, number, number] };
 
 export const STATS: Record<KidId, KidStats> = {
-  lia: { speed: 450, cooldown: 760, regenDelay: 3600, regenEvery: 2300, bars: [5, 2, 3] },
-  nico: { speed: 330, cooldown: 470, regenDelay: 3600, regenEvery: 2300, bars: [2, 5, 3] },
-  bia: { speed: 380, cooldown: 640, regenDelay: 2200, regenEvery: 1350, bars: [3, 3, 5] },
+  deco: { speed: 450, cooldown: 760, regenDelay: 3600, regenEvery: 2300, bars: [5, 2, 3] },
+  bruno: { speed: 330, cooldown: 470, regenDelay: 3600, regenEvery: 2300, bars: [2, 5, 3] },
+  mila: { speed: 380, cooldown: 640, regenDelay: 2200, regenEvery: 1350, bars: [3, 3, 5] },
 };
 
 export const HP = 10;
@@ -31,7 +37,7 @@ export const PILLOW = { speed: 1000, range: 860, windup: 130, lift: 96, radius: 
 export const HIT = { stun: 230, invuln: 560, invulnPlayer: 850, knock: 300 };
 export const ESCALATE = { heat: 30000, final: 55000 };
 export const FORT = { trip: 300, immune: 1500, reachX: 120, reachY: 76 };
-export const GLOAT: { ms: number; laugh: number; reach: number; chance: Record<KidId, number> } = { ms: 420, laugh: 520, reach: 760, chance: { lia: 0.55, nico: 0.35, bia: 0.45 } };
+export const GLOAT: { ms: number; laugh: number; reach: number; chance: Record<KidId, number> } = { ms: 420, laugh: 520, reach: 760, chance: { deco: 0.55, bruno: 0.35, mila: 0.45 } };
 
 export const SCORE = { hit: 100, ko: 250, win: 1000, hp: 50, second: 300 };
 

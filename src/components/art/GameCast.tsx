@@ -10,16 +10,9 @@ import { OperationRecessCast } from "./OperationRecessArt";
 import { PajamaWarCast } from "./PajamaWarArt";
 import { PastBedtimeCast } from "./PastBedtimeArt";
 import { TalentShowCast } from "./TalentShowArt";
-import { PajamaBust, type PajamaKidId } from "@/components/characters/PajamaKids";
 import { FOLK_INFO, FolkBust, type FolkId } from "@/components/characters/ResortFolks";
 
 export type CastMood = "intro" | "win" | "lose";
-
-const PAJAMA_KIDS: PajamaKidId[] = ["lia", "nico", "bia"];
-
-function isPajamaKid(id: string | undefined): id is PajamaKidId {
-  return PAJAMA_KIDS.includes(id as PajamaKidId);
-}
 
 function PajamaCast({ mood, featured }: { mood: CastMood; featured?: string }) {
   const size = mood === "intro" ? "w-56 md:w-72" : mood === "win" ? "w-36 sm:w-44 sm:shorter:w-36" : "w-44 sm:w-52 sm:shorter:w-40";
@@ -83,16 +76,12 @@ export const GAME_CAST: Record<string, (props: { mood: CastMood; featured?: stri
   "talent-show": ShowCast,
 };
 
-const GUEST_CARD: Record<PajamaKidId, string> = { lia: "bg-sun", nico: "bg-plum-300", bia: "bg-bubblegum" };
-
 export function guestCardClass(id: string) {
-  if (isPajamaKid(id)) return GUEST_CARD[id];
   if (isFolk(id)) return FOLK_INFO[id].card;
   return "bg-cream";
 }
 
 export function GuestBust({ id, className }: { id: string; className?: string }) {
-  if (isPajamaKid(id)) return <PajamaBust who={id} face="happy" className={className} />;
   if (isFolk(id)) return <FolkBust id={id} mood="happy" className={className} clip />;
   return null;
 }

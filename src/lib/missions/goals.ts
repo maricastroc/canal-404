@@ -1,7 +1,7 @@
 import { countOf, formatNumber } from "@/i18n/format";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
-import { KID_INFO, KIDS, type KidId } from "@/games/pajama-war/config";
+import { KID_INFO, KIDS, kidOf, type KidId } from "@/games/pajama-war/config";
 import { LEVELS, starsFor } from "@/games/bad-ideas-lab/levels";
 import type { GameSlug } from "@/lib/competition/boards";
 import { machineSeconds, raceSeconds } from "@/lib/competition/format";
@@ -102,7 +102,7 @@ function plural(n: number, one: string, many: string, locale: Locale) {
 
 export { machineSeconds };
 
-const KID_ARTICLE: Record<KidId, string> = { lia: "a", nico: "o", bia: "a" };
+const KID_ARTICLE: Record<KidId, string> = { deco: "o", bruno: "o", mila: "a" };
 
 const KID_TEXT = localized<{ name: (kid: KidId) => string; other: string }>({
   "pt-BR": { name: (kid) => `${KID_ARTICLE[kid]} ${KID_INFO[kid].name}`, other: "outra criança" },
@@ -430,7 +430,8 @@ export function missionNotes(mission: { game: GameSlug; level?: string | null; g
   if (mission.game === "downhill-derby") notes.push(text.derby);
   const kid = mission.setup?.character;
   if (mission.game === "pajama-war" && kid) {
-    const index = KIDS.indexOf(kid as KidId);
+    const forced = kidOf(kid);
+    const index = forced ? KIDS.indexOf(forced) : -1;
     if (index >= 0) notes.push(text.kid(kidName(index, locale)));
   }
   return notes;

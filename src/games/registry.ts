@@ -60,7 +60,7 @@ const BASE = {
   },
   "bad-ideas-lab": { category: "puzzle", status: "available", accent: "plum", cast: ["lina", "bruno"], levelIds: ["test", "pixel", "toast", "juice", "remote", "finale", "kibble", "vinyl", "strike", "chain"], orientation: "any" },
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
-  "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: [], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", guestIds: ["lia", "nico", "bia"], orientation: "any" },
+  "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any" },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", hudScore: true, album: true },
   "off-air-vacation": { category: "adventure", status: "available", accent: "mint", cast: ["deco", "404"], guestIds: ["bigodes", "marola", "tilt", "marisa", "psiu", "capi", "clique", "cavuca", "placar"], resumable: "canal404:off-air-vacation:v1", orientation: "upright" },
   "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena"], levelWord: "pista", orientation: "any" },
@@ -272,7 +272,7 @@ const TEXT = gameText({
     "pajama-war": {
       title: "Guerra do Pijama",
       tagline: "A festa do pijama virou guerra de travesseiros.",
-      description: "Lia, Nico e Bia combinaram uma noite tranquila. Durou cinco minutos. Escolha um dos três, desvie dos travesseiros e seja o último de pé.",
+      description: "Déco, Bruno e Mila combinaram uma noite tranquila. Durou cinco minutos. Escolha um dos três, desvie dos travesseiros e seja o último de pé.",
       tags: ["Ação", "Arcade", "Travesseiros"],
       objective: "Escolha um personagem e acerte os outros dois com travesseiros. Último de pé vence!",
       controls: [
@@ -287,7 +287,7 @@ const TEXT = gameText({
         { input: "Arrastar do lado direito", action: "Mira para onde você arrastar. Solte para jogar. Dá para fugir e jogar para trás.", on: "touch" },
       ],
       howTo: [
-        { title: "Escolha", text: "Lia corre mais, Nico joga mais rápido e Bia recupera energia mais rápido." },
+        { title: "Escolha", text: "Déco corre mais, Bruno joga mais rápido e Mila recupera energia mais rápido." },
         { title: "Acerte", text: "Mire nos outros dois e jogue travesseiros. Um ! avisa quando alguém vai jogar em você." },
         { title: "Fique de pé", text: "Desvie, pare de jogar um pouco para recuperar energia e seja o último de pé." },
       ],
@@ -297,15 +297,10 @@ const TEXT = gameText({
         { title: "Quintal", goal: "Pegue o travesseirão antes dos outros." },
         { title: "Sótão", goal: "As cabaninhas protegem, mas desabam." },
       ],
-      guests: [
-        { name: "Lia", role: "A veloz" },
-        { name: "Nico", role: "O atirador" },
-        { name: "Bia", role: "A incansável" },
-      ],
       tips: [
-        "A Lia é rápida. Fuja, respire e volte.",
-        "O Nico joga travesseiros quase sem parar.",
-        "A Bia recupera energia mais rápido.",
+        "O Déco é rápido. Fuja, respire e volte.",
+        "O Bruno joga travesseiros quase sem parar.",
+        "A Mila recupera energia mais rápido.",
         "Para recuperar energia, fique um tempo sem jogar e sem ser atingido.",
         "Os outros dois também brigam entre si. Aproveite!",
         "Viu um ! em cima de alguém? Ele vai jogar em você. Saia da frente!",
@@ -771,7 +766,7 @@ const TEXT = gameText({
     "pajama-war": {
       title: "Pajama War",
       tagline: "The sleepover turned into a pillow war.",
-      description: "Lia, Nico and Bia planned a quiet night. It lasted five minutes. Pick one of the three, dodge the pillows and be the last one standing.",
+      description: "Déco, Bruno and Mila planned a quiet night. It lasted five minutes. Pick one of the three, dodge the pillows and be the last one standing.",
       tags: ["Action", "Arcade", "Pillows"],
       objective: "Pick a character and hit the other two with pillows. Last one standing wins!",
       controls: [
@@ -786,7 +781,7 @@ const TEXT = gameText({
         { input: "Drag on the right side", action: "Aims wherever you drag. Let go to throw. You can run away and throw back.", on: "touch" },
       ],
       howTo: [
-        { title: "Pick", text: "Lia runs faster, Nico throws faster and Bia gets her energy back faster." },
+        { title: "Pick", text: "Déco runs faster, Bruno throws faster and Mila gets her energy back faster." },
         { title: "Hit", text: "Aim at the other two and throw pillows. A ! warns you when someone is about to throw at you." },
         { title: "Stay up", text: "Dodge, stop throwing for a moment to get your energy back and be the last one standing." },
       ],
@@ -796,15 +791,10 @@ const TEXT = gameText({
         { title: "Backyard", goal: "Grab the giant pillow before the others do." },
         { title: "Attic", goal: "The blanket forts give cover, but they cave in." },
       ],
-      guests: [
-        { name: "Lia", role: "The fast one" },
-        { name: "Nico", role: "The thrower" },
-        { name: "Bia", role: "The tireless one" },
-      ],
       tips: [
-        "Lia is fast. Run, catch your breath and come back.",
-        "Nico throws pillows almost nonstop.",
-        "Bia gets her energy back faster.",
+        "Déco is fast. Run, catch your breath and come back.",
+        "Bruno throws pillows almost nonstop.",
+        "Mila gets her energy back faster.",
         "To get your energy back, go a while without throwing and without getting hit.",
         "The other two fight each other too. Take advantage!",
         "See a ! over someone? They're about to throw at you. Get out of the way!",

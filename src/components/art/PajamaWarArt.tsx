@@ -1,5 +1,5 @@
 import type React from "react";
-import { BiaHead, LiaHead, NicoHead, type PajamaFace } from "@/components/characters/PajamaKids";
+import { PAJAMA_HEADS, type PajamaFace } from "@/components/characters/PajamaKids";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
@@ -7,7 +7,7 @@ import { Feather, Pillow } from "./PajamaWarProps";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const LAST_STANDING = localized({ "pt-BR": "ÚLTIMO DE PÉ!", en: "LAST ONE STANDING!" });
-const HEADS = { lia: LiaHead, nico: NicoHead, bia: BiaHead };
+const HEADS = PAJAMA_HEADS;
 
 export function Head({ who, x, y, size, face = "normal", rotate = 0, flip = false }: { who: keyof typeof HEADS; x: number; y: number; size: number; face?: PajamaFace; rotate?: number; flip?: boolean }) {
   const H = HEADS[who];
@@ -24,7 +24,7 @@ export function Head({ who, x, y, size, face = "normal", rotate = 0, flip = fals
 }
 
 const ART = "/assets/pajama-war";
-const TINT = { lia: "#d9f7e2", nico: "#e6ddff", bia: "#ffdcec" } as const;
+const TINT = { deco: "#ffe0d8", bruno: "#dff2ff", mila: "#e6ddff" } as const;
 type KidId = keyof typeof TINT;
 type Pose = "idle-f" | "windup-s" | "throw-s" | "hurt" | "cheer" | "ko" | "run-a-s";
 type Pt = { x: number; y: number };
@@ -187,29 +187,29 @@ function Panel({ locale, children }: { locale: Locale; children: React.ReactNode
 }
 
 function ChoosePanel({ locale }: { locale: Locale }) {
-  const nico: Placement = { x: 118, feet: 96, h: 44 };
-  const bia: Placement = { x: 162, feet: 110, h: 52 };
-  const lia: Placement = { x: 66, feet: 121, h: 62 };
+  const bruno: Placement = { x: 118, feet: 96, h: 44 };
+  const mila: Placement = { x: 162, feet: 110, h: 52 };
+  const deco: Placement = { x: 66, feet: 121, h: 62 };
   return (
     <Panel locale={locale}>
       <SideBed x={2} floor={98} w={58} teddy />
       <Rug x={84} y={118} rx={46} />
-      <KidSprite who="nico" pose="idle-f" at={nico} />
-      <KidSprite who="bia" pose="idle-f" at={bia} />
-      <ellipse cx={lia.x} cy={lia.feet} rx={22} ry={5.2} fill="none" stroke={P.ink} strokeWidth={3.4} />
-      <ellipse cx={lia.x} cy={lia.feet} rx={22} ry={5.2} fill="none" stroke={P.sun} strokeWidth={1.8} />
-      <KidSprite who="lia" pose="cheer" at={lia} shadow={false} />
-      <Badge x={lia.x + 24} y={lia.feet - 58} r={7} fill={P.sun}>
+      <KidSprite who="bruno" pose="idle-f" at={bruno} />
+      <KidSprite who="mila" pose="idle-f" at={mila} />
+      <ellipse cx={deco.x} cy={deco.feet} rx={22} ry={5.2} fill="none" stroke={P.ink} strokeWidth={3.4} />
+      <ellipse cx={deco.x} cy={deco.feet} rx={22} ry={5.2} fill="none" stroke={P.sun} strokeWidth={1.8} />
+      <KidSprite who="deco" pose="cheer" at={deco} shadow={false} />
+      <Badge x={deco.x + 24} y={deco.feet - 58} r={7} fill={P.sun}>
         <path d="M1 -5 L-3 1 L0 1 L-1 5 L3 -1 L0 -1 Z" fill={P.ink} />
       </Badge>
-      <Badge x={nico.x + 18} y={nico.feet - 44} r={6.4} fill="#b9a6ef">
+      <Badge x={bruno.x + 18} y={bruno.feet - 44} r={6.4} fill="#b9a6ef">
         <Pillow x={1.4} y={0} w={7.6} tint={P.white} />
         <path d="M-4.6 -1.8 L-2.4 -1.8 M-5.2 0.4 L-2.6 0.4 M-4.6 2.6 L-2.4 2.6" stroke={P.ink} strokeWidth={0.9} strokeLinecap="round" />
       </Badge>
-      <Badge x={bia.x + 20} y={bia.feet - 50} r={6.4} fill="#93cf4c">
+      <Badge x={mila.x + 20} y={mila.feet - 50} r={6.4} fill="#93cf4c">
         <path d="M0 -3.6 L0 3.6 M-3.6 0 L3.6 0" stroke={P.ink} strokeWidth={1.8} strokeLinecap="round" />
       </Badge>
-      <g transform={`translate(${lia.x + 16} ${lia.feet - 12}) rotate(-24) scale(1.05)`}>
+      <g transform={`translate(${deco.x + 16} ${deco.feet - 12}) rotate(-24) scale(1.05)`}>
         <path d="M-6.4 -3 L-9.4 -5.2 M0 -6.2 L0 -9.6 M6.4 -3 L9.4 -5.2" stroke={P.ink} strokeWidth={1.2} strokeLinecap="round" />
         <g stroke={P.ink} strokeWidth={1.1} strokeLinejoin="round" strokeLinecap="round" fill={P.white}>
           <path d="M-1.9 6 L-1.9 1.2 Q-1.9 -0.8 0 -0.8 Q1.9 -0.8 1.9 1.2 L1.9 6" />
@@ -222,48 +222,48 @@ function ChoosePanel({ locale }: { locale: Locale }) {
 }
 
 function HitPanel({ locale }: { locale: Locale }) {
-  const lia: Placement = { x: 180, feet: 93, h: 40, flip: true };
-  const bia: Placement = { x: 132, feet: 108, h: 52 };
-  const nico: Placement = { x: 44, feet: 124, h: 64 };
-  const hand = local(nico, HANDS["throw-s"]!);
-  const hit = { x: bia.x - 10, y: bia.feet - 40 };
+  const deco: Placement = { x: 180, feet: 93, h: 40, flip: true };
+  const mila: Placement = { x: 132, feet: 108, h: 52 };
+  const bruno: Placement = { x: 44, feet: 124, h: 64 };
+  const hand = local(bruno, HANDS["throw-s"]!);
+  const hit = { x: mila.x - 10, y: mila.feet - 40 };
   const pillow = { x: Math.round((hand.x * 0.25 + hit.x * 0.75) * 10) / 10, y: Math.round((hand.y * 0.25 + hit.y * 0.75 - 8) * 10) / 10 };
   return (
     <Panel locale={locale}>
-      <HeldPillow who="lia" pose="windup-s" at={lia} w={13} />
-      <KidSprite who="lia" pose="windup-s" at={lia} />
+      <HeldPillow who="deco" pose="windup-s" at={deco} w={13} />
+      <KidSprite who="deco" pose="windup-s" at={deco} />
       <g style={display}>
-        <text x={lia.x - 2} y={lia.feet - 42} textAnchor="middle" fontSize="15" fill={P.tangerine} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
+        <text x={deco.x - 2} y={deco.feet - 42} textAnchor="middle" fontSize="15" fill={P.tangerine} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
           !
         </text>
       </g>
       <SideBed x={206} floor={99} w={44} flip />
       <Rug x={104} y={114} rx={50} />
-      <KidSprite who="bia" pose="hurt" at={bia} />
+      <KidSprite who="mila" pose="hurt" at={mila} />
       <path d={`M${hand.x + 6} ${hand.y - 2} Q${(hand.x + pillow.x) / 2} ${pillow.y - 16} ${pillow.x - 12} ${pillow.y}`} fill="none" stroke={P.white} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="0.1 4" />
       <Speed d={`M${pillow.x - 16} ${pillow.y - 6} L${pillow.x - 30} ${pillow.y - 8} M${pillow.x - 17} ${pillow.y + 4} L${pillow.x - 32} ${pillow.y + 5}`} w={1.4} />
-      <Pillow x={pillow.x} y={pillow.y} w={20} rotate={-16} tint={TINT.nico} />
+      <Pillow x={pillow.x} y={pillow.y} w={20} rotate={-16} tint={TINT.bruno} />
       <Feather x={hit.x + 14} y={hit.y - 10} rotate={-40} s={0.8} />
       <Feather x={hit.x + 22} y={hit.y + 8} rotate={30} s={0.8} />
       <Feather x={hit.x - 2} y={hit.y + 18} rotate={-10} s={0.7} />
       <Impact x={hit.x - 6} y={hit.y - 16} s={0.62} />
-      <KidSprite who="nico" pose="throw-s" at={nico} />
+      <KidSprite who="bruno" pose="throw-s" at={bruno} />
     </Panel>
   );
 }
 
 function StandPanel({ locale }: { locale: Locale }) {
-  const lia: Placement = { x: 92, feet: 116, h: 66 };
-  const nico: Placement = { x: 34, feet: 126, h: 52 };
-  const bia: Placement = { x: 168, feet: 106, h: 50 };
+  const deco: Placement = { x: 92, feet: 116, h: 66 };
+  const bruno: Placement = { x: 34, feet: 126, h: 52 };
+  const mila: Placement = { x: 168, feet: 106, h: 50 };
   return (
     <Panel locale={locale}>
       <Rug x={96} y={114} rx={48} />
-      <KidSprite who="bia" pose="ko" at={bia} />
+      <KidSprite who="mila" pose="ko" at={mila} />
       <SideBed x={118} floor={128} w={80} />
-      <KidSprite who="lia" pose="cheer" at={lia} />
-      <Pillow x={lia.x + 34} y={lia.feet - 6} w={18} rotate={-12} tint={TINT.lia} />
-      <KidSprite who="nico" pose="ko" at={nico} />
+      <KidSprite who="deco" pose="cheer" at={deco} />
+      <Pillow x={deco.x + 34} y={deco.feet - 6} w={18} rotate={-12} tint={TINT.deco} />
+      <KidSprite who="bruno" pose="ko" at={bruno} />
       <Feather x={58} y={40} rotate={-30} s={0.8} />
       <Feather x={128} y={48} rotate={24} s={0.8} />
       <Feather x={70} y={76} rotate={10} s={0.7} />
@@ -283,20 +283,20 @@ export function PajamaWarHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale:
 }
 
 export function PajamaWarCoverArt({ locale }: { locale: Locale }) {
-  const bia: Placement = { x: 288, feet: 170, h: 82, flip: true };
-  const lia: Placement = { x: 222, feet: 210, h: 110, flip: true };
-  const nico: Placement = { x: 72, feet: 188, h: 120 };
+  const mila: Placement = { x: 288, feet: 170, h: 82, flip: true };
+  const deco: Placement = { x: 222, feet: 210, h: 110, flip: true };
+  const bruno: Placement = { x: 72, feet: 188, h: 120 };
   const pillow = { x: 156, y: 92 };
   return (
     <>
       <Room w={320} h={240} floor={150} window={{ x: 108, y: 20, w: 120 }} poster={{ x: 250, y: 30, w: 52 }} locale={locale} />
       <Rug x={226} y={206} rx={78} />
-      <HeldPillow who="bia" pose="windup-s" at={bia} w={30} />
-      <KidSprite who="bia" pose="windup-s" at={bia} />
-      <KidSprite who="lia" pose="throw-s" at={lia} />
+      <HeldPillow who="mila" pose="windup-s" at={mila} w={30} />
+      <KidSprite who="mila" pose="windup-s" at={mila} />
+      <KidSprite who="deco" pose="throw-s" at={deco} />
       <Speed d={`M${pillow.x + 28} ${pillow.y - 12} L${pillow.x + 52} ${pillow.y - 4} M${pillow.x + 30} ${pillow.y + 2} L${pillow.x + 58} ${pillow.y + 12} M${pillow.x + 24} ${pillow.y + 16} L${pillow.x + 44} ${pillow.y + 26}`} w={3.2} />
-      <Pillow x={pillow.x} y={pillow.y} w={46} rotate={-22} tint={TINT.lia} />
-      <KidSprite who="nico" pose="hurt" at={nico} shadow={false} />
+      <Pillow x={pillow.x} y={pillow.y} w={46} rotate={-22} tint={TINT.deco} />
+      <KidSprite who="bruno" pose="hurt" at={bruno} shadow={false} />
       <SideBed x={-16} floor={238} w={178} />
       <Feather x={186} y={64} rotate={-30} s={1.4} />
       <Feather x={204} y={52} rotate={40} s={1.2} />
@@ -306,7 +306,7 @@ export function PajamaWarCoverArt({ locale }: { locale: Locale }) {
   );
 }
 
-const CAST_KIDS: KidId[] = ["lia", "nico", "bia"];
+const CAST_KIDS: KidId[] = ["deco", "bruno", "mila"];
 const CAST_LINE = 2.4;
 
 function isKid(id: string | undefined): id is KidId {
@@ -340,24 +340,24 @@ function CastRug({ x, y, rx }: { x: number; y: number; rx: number }) {
 }
 
 function IntroScene() {
-  const nico: Placement = { x: 154, feet: 140, h: 112 };
-  const lia: Placement = { x: 50, feet: 200, h: 142 };
-  const bia: Placement = { x: 254, feet: 200, h: 136, flip: true };
-  const hand = local(lia, HANDS["throw-s"]!);
+  const bruno: Placement = { x: 154, feet: 140, h: 112 };
+  const deco: Placement = { x: 50, feet: 200, h: 142 };
+  const mila: Placement = { x: 254, feet: 200, h: 136, flip: true };
+  const hand = local(deco, HANDS["throw-s"]!);
   const pillow = { x: 120, y: 96 };
   return (
     <>
       <Floorboards top={192} />
       <CastRug x={150} y={195} rx={100} />
       <SideBed x={92} floor={190} w={116} />
-      <HeldPillow who="nico" pose="windup-s" at={nico} w={36} />
-      <KidSprite who="nico" pose="windup-s" at={nico} shadow={false} />
-      <HeldPillow who="bia" pose="windup-s" at={bia} w={42} />
-      <KidSprite who="bia" pose="windup-s" at={bia} />
-      <KidSprite who="lia" pose="throw-s" at={lia} />
+      <HeldPillow who="bruno" pose="windup-s" at={bruno} w={36} />
+      <KidSprite who="bruno" pose="windup-s" at={bruno} shadow={false} />
+      <HeldPillow who="mila" pose="windup-s" at={mila} w={42} />
+      <KidSprite who="mila" pose="windup-s" at={mila} />
+      <KidSprite who="deco" pose="throw-s" at={deco} />
       <path d={`M${hand.x + 6} ${hand.y - 6} Q${(hand.x + pillow.x) / 2 - 4} ${pillow.y + 4} ${pillow.x - 16} ${pillow.y + 8}`} fill="none" stroke={P.white} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="0.1 5" />
       <Speed d={`M${pillow.x - 22} ${pillow.y - 6} L${pillow.x - 36} ${pillow.y - 2} M${pillow.x - 22} ${pillow.y + 8} L${pillow.x - 38} ${pillow.y + 14}`} w={2.2} />
-      <Pillow x={pillow.x} y={pillow.y} w={38} rotate={-18} tint={TINT.lia} />
+      <Pillow x={pillow.x} y={pillow.y} w={38} rotate={-18} tint={TINT.deco} />
       <Feather x={96} y={40} rotate={-30} s={1.2} />
       <Feather x={214} y={30} rotate={30} s={1.1} />
       <Feather x={22} y={50} rotate={10} s={1} />
@@ -447,7 +447,7 @@ function LoseScene({ who }: { who: KidId }) {
 }
 
 export function PajamaWarCast({ mood, featured, className }: { mood: "intro" | "win" | "lose"; featured?: string; className?: string }) {
-  const who = isKid(featured) ? featured : "lia";
+  const who = isKid(featured) ? featured : "deco";
   return (
     <svg viewBox={mood === "win" ? "0 0 200 190" : "0 0 300 210"} className={className} aria-hidden overflow="visible">
       {mood === "intro" ? <IntroScene /> : mood === "win" ? <WinScene winner={who} /> : <LoseScene who={who} />}

@@ -1,7 +1,7 @@
 import { finite, isRecord, readVersioned, type Json, type MigrationSpec } from "@/lib/progress/migrate";
 import { ARENAS } from "./arenas";
 import type { ChallengeBook } from "./challenges";
-import { KIDS, type KidId } from "./config";
+import { KIDS, LEGACY_KIDS, type KidId } from "./config";
 
 const KEY = "canal404:pajama-war:v1";
 
@@ -11,7 +11,7 @@ export type HintId = (typeof HINTS)[number];
 export type PajamaStats = ChallengeBook & { wins: Record<KidId, number>; matches: number; lastKid: KidId | null; hints: HintId[] };
 
 function empty(): PajamaStats {
-  return { wins: { lia: 0, nico: 0, bia: 0 }, matches: 0, lastKid: null, hints: [], feats: {}, wonWith: {} };
+  return { wins: { deco: 0, bruno: 0, mila: 0 }, matches: 0, lastKid: null, hints: [], feats: {}, wonWith: {} };
 }
 
 function normalizeStats(value: Json): PajamaStats {
@@ -31,10 +31,20 @@ function normalizeStats(value: Json): PajamaStats {
   return stats;
 }
 
+const renameKid = (kid: unknown) => (typeof kid === "string" ? (LEGACY_KIDS[kid] ?? kid) : kid);
+
+function renameKids(value: Json): Json {
+  const wins = isRecord(value.wins) ? Object.fromEntries(Object.entries(value.wins).map(([k, v]) => [renameKid(k), v])) : value.wins;
+  const wonWith = isRecord(value.wonWith)
+    ? Object.fromEntries(Object.entries(value.wonWith).map(([arena, kids]) => [arena, Array.isArray(kids) ? kids.map(renameKid) : kids]))
+    : value.wonWith;
+  return { ...value, wins, wonWith, lastKid: renameKid(value.lastKid) };
+}
+
 export const STATS_SPEC: MigrationSpec<PajamaStats> = {
-  version: 1,
+  version: 2,
   unversioned: 0,
-  migrations: { 0: (value) => value },
+  migrations: { 0: (value) => value, 1: renameKids },
   normalize: normalizeStats,
 };
 
@@ -49,7 +59,7 @@ export function loadStats(): PajamaStats {
 
 export function saveStats(stats: PajamaStats) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ version: 1, ...stats }));
+    window.localStorage.setItem(KEY, JSON.stringify({ version: STATS_SPEC.version, ...stats }));
   } catch {
     return;
   }
