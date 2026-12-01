@@ -942,11 +942,11 @@ export class Scenery {
       ["bust", 3310],
       ["banner-obey", 3350],
       ["stairs", 3450],
-      ["gallery", 4200],
-      ["signpost", 4810],
+      ["gallery", 4600],
+      ["signpost", 5450],
     ];
     for (const [kind, x] of plan) this.officeModule(kind, x);
-    for (const x of [1180, 3900]) this.grounded(this.react(this.img("plant-big", x, FLOOR_Y, D.back).setScale(0.85), "plant"));
+    for (const x of [1180, 3900, 5180]) this.grounded(this.react(this.img("plant-big", x, FLOOR_Y, D.back).setScale(0.85), "plant"));
     this.img("office-door", arenaX - 120, FLOOR_Y, D.back);
   }
 
