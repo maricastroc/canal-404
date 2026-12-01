@@ -7,6 +7,7 @@ import type { RoomEvent } from "./scenery";
 export type HeroView = { x: number; feet: number; top: number; grounded: boolean; vx: number };
 export type Expression = "watch" | "spot" | "lost";
 type Anchor = () => { x: number; y: number } | null;
+export type Orderer = { readonly x: number; readonly body: Phaser.Physics.Arcade.Body; readonly dead?: boolean };
 
 export type StageApi = {
   scene: Phaser.Scene;
@@ -28,7 +29,9 @@ export type StageApi = {
   impact: (x: number, power: number) => void;
   say: (text: string, anchor: Anchor) => boolean;
   orderClear: (self: Enemy) => boolean;
-  ordered: (self: Enemy) => void;
+  ordered: (self: Orderer) => void;
+  braced: (self: Enemy) => void;
+  phase: (n: number) => void;
   summon: (x: number, style: EnemyStyle) => void;
 };
 
@@ -48,7 +51,9 @@ const DAZE = { ms: 950, again: 2400 };
 const DASH = { min: 280, max: 560, aim: 420, speed: 760, ms: 620, recover: 760, again: 2600 };
 const GUARD_BACK_MS = 3200;
 const GUARD_OPEN = new Set(["windup", "attack", "recover", "back", "dazed", "patrol", "lost", "home"]);
-const COUNTER_MS = 260;
+const COUNTER_MS = 190;
+const BRACE_HOLD_MS = 150;
+const STATUE_TINT = 0xc7d3ea;
 const COMMON_TOUCHY = new Set(["alert", "chase", "windup", "attack", "aim", "dash"]);
 const SHIELD_TOUCHY = new Set(["guard", "windup", "bash", "rush"]);
 let slot = 0;
@@ -88,6 +93,7 @@ export abstract class Enemy {
   private flashing = false;
   private stompReady = 0;
   summoned = false;
+  frozen = false;
 
   constructor(
     protected api: StageApi,
@@ -346,8 +352,32 @@ export abstract class Enemy {
     this.api.scene.tweens.add({ targets: [this.sprite, this.shadow], alpha: 0, duration: this.api.reduced ? 150 : 400, onComplete: () => this.destroy() });
   }
 
+  freeze(t: number, dt: number) {
+    this.t = t;
+    if (this.dead) return;
+    const ms = dt * 1000;
+    if (!this.frozen) {
+      this.frozen = true;
+      this.alarm?.setVisible(false);
+    }
+    this.until += ms;
+    this.telegraphUntil += ms;
+    this.hurtUntil += ms;
+    this.stompReady += ms;
+    this.shift(ms);
+    if (this.grounded) this.body.setVelocityX(0);
+  }
+
+  protected shift(ms: number) {
+    void ms;
+  }
+
   update(t: number, dt: number, hero: HeroView) {
     this.t = t;
+    if (this.frozen) {
+      this.frozen = false;
+      this.alarm?.setVisible(true);
+    }
     if (this.dead) return;
     if (this.body.top > 1300) {
       this.dead = true;
@@ -413,7 +443,7 @@ export abstract class Enemy {
   }
 
   contactBox(): Phaser.Geom.Rectangle | null {
-    if (this.dead || this.t < this.hurtUntil || !this.touchy()) return null;
+    if (this.dead || this.frozen || this.t < this.hurtUntil || !this.touchy()) return null;
     const b = this.body;
     return new Phaser.Geom.Rectangle(b.center.x - CONTACT.half, b.top + CONTACT.top, CONTACT.half * 2, b.height - CONTACT.top - 10);
   }
@@ -435,7 +465,9 @@ export abstract class Enemy {
       const k = Phaser.Math.Clamp((floor - b.bottom + this.lift) / 320, 0, 1);
       this.shadow.setVisible(true).setPosition(b.center.x, floor + 3).setDisplaySize(150 * (1 - k * 0.5), 30 * (1 - k * 0.4)).setAlpha(1 - k * 0.6);
     }
-    if (!this.flashing) {
+    if (this.frozen && !this.flashing) {
+      this.sprite.setTint(STATUE_TINT);
+    } else if (!this.flashing) {
       if (this.t < this.telegraphUntil) {
         if (Math.floor(this.t / 90) % 2 === 0) this.sprite.setTint(0xff9b8a);
         else this.sprite.clearTint();
@@ -468,15 +500,15 @@ export abstract class Enemy {
   }
 }
 
-type CommonTune = { sight: number; speed: number; windup: number; lunge: number; recover: number; dodge: number };
+type CommonTune = { sight: number; speed: number; engage: number; windup: number; lunge: number; lungeMs: number; recover: number; dodge: number };
 
 const REAIM = 260;
 
 const COMMON: Record<EnemyStyle, CommonTune> = {
-  patrol: { sight: 640, speed: 155, windup: 460, lunge: 330, recover: 620, dodge: 0.3 },
-  rush: { sight: 600, speed: 250, windup: 400, lunge: 400, recover: 860, dodge: 0 },
-  guard: { sight: 340, speed: 125, windup: 520, lunge: 300, recover: 700, dodge: 0 },
-  mixed: { sight: 640, speed: 155, windup: 460, lunge: 330, recover: 620, dodge: 0.3 },
+  patrol: { sight: 640, speed: 155, engage: 235, windup: 460, lunge: 560, lungeMs: 260, recover: 680, dodge: 0.3 },
+  rush: { sight: 600, speed: 250, engage: 235, windup: 400, lunge: 600, lungeMs: 260, recover: 860, dodge: 0 },
+  guard: { sight: 340, speed: 125, engage: 225, windup: 520, lunge: 540, lungeMs: 260, recover: 760, dodge: 0 },
+  mixed: { sight: 640, speed: 155, engage: 235, windup: 460, lunge: 560, lungeMs: 260, recover: 680, dodge: 0.3 },
 };
 
 export class CommonMonitor extends Enemy {
@@ -493,6 +525,7 @@ export class CommonMonitor extends Enemy {
   private guardUp: boolean;
   private guardBackAt = 0;
   private countering = false;
+  private braceHeld = false;
 
   constructor(
     api: StageApi,
@@ -547,15 +580,35 @@ export class CommonMonitor extends Enemy {
 
   protected blocks(fromX: number) {
     const front = (fromX - this.x) * this.facing > 0;
-    if (this.countering && this.state === "windup") return front;
+    if (this.state === "windup" || this.state === "attack") return front;
     if (!this.guardUp || GUARD_OPEN.has(this.state)) return false;
     return front;
+  }
+
+  protected shift(ms: number) {
+    this.dashReady += ms;
+    this.pointUntil += ms;
+    this.guardBackAt += ms;
   }
 
   protected onBlock(t: number) {
     this.api.sfx("block", 0.9);
     this.api.clang(this.x + this.facing * 50, this.body.top + 80);
     this.api.word(this.api.words.block, this.x + this.facing * 60, this.body.top - 30, "#cfe4ff", 38);
+    if (this.state === "attack") return;
+    if (this.state === "windup" && !this.countering) {
+      this.api.braced(this);
+      if (this.style !== "guard") {
+        if (!this.braceHeld) {
+          this.braceHeld = true;
+          this.until += BRACE_HOLD_MS;
+          this.telegraph(this.until - t);
+          this.alarm?.destroy();
+          this.alarm = this.api.warn(this.x, this.headTop - 30, this.until - t);
+        }
+        return;
+      }
+    }
     if (this.countering && this.state === "windup") return;
     this.countering = true;
     this.guardUp = false;
@@ -575,6 +628,7 @@ export class CommonMonitor extends Enemy {
   }
 
   private startWindup(t: number, ms = this.tune.windup) {
+    this.braceHeld = false;
     this.state = "windup";
     this.until = t + ms;
     this.body.setVelocityX(0);
@@ -662,7 +716,7 @@ export class CommonMonitor extends Enemy {
         return;
       case "chase": {
         this.faceHero(h, TURN_SLACK);
-        if (Math.abs(dx) < 150 && Math.abs(h.feet - this.feet) < OVERHEAD.y) {
+        if (Math.abs(dx) < this.tune.engage && Math.abs(h.feet - this.feet) < OVERHEAD.y) {
           this.startWindup(t);
           return;
         }
@@ -726,7 +780,7 @@ export class CommonMonitor extends Enemy {
         if (t >= this.until) {
           this.countering = false;
           this.state = "attack";
-          this.until = t + 240;
+          this.until = t + this.tune.lungeMs;
           if (Math.abs(dx) < REAIM && level) this.faceHero(h);
           this.tex("attack");
           this.api.sfx("lunge", 0.7);
@@ -820,6 +874,12 @@ export class WhistleMonitor extends Enemy {
 
   protected wakeState() {
     return "watch";
+  }
+
+  protected shift(ms: number) {
+    if (this.nextShot !== 900) this.nextShot += ms;
+    this.hopReady += ms;
+    this.glanceAt += ms;
   }
 
 
@@ -954,6 +1014,10 @@ export class ShieldMonitor extends Enemy {
     this.state = "advance";
     this.mood = "watch";
     if (orders) this.plate = api.scene.add.image(x, feet, "order-pare").setScale(PLATE.scale).setVisible(false);
+  }
+
+  get ordering() {
+    return this.state === "order-up" || this.state === "order";
   }
 
   private canOrder(t: number, h: HeroView, dx: number) {
@@ -1102,6 +1166,11 @@ export class ShieldMonitor extends Enemy {
 
   protected wakeState() {
     return "advance";
+  }
+
+  protected shift(ms: number) {
+    if (this.turnAt) this.turnAt += ms;
+    this.orderReady += ms;
   }
 
   protected blocks(fromX: number) {

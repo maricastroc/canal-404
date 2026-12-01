@@ -2,12 +2,19 @@ import * as Phaser from "phaser";
 import { FLOOR_Y } from "../config";
 import type { HeroView, HitResult, StageApi } from "./enemies";
 
-type BossState = "wait" | "intro" | "guard" | "puff" | "blow" | "tired" | "stomp" | "charge" | "dizzy" | "raise" | "slam" | "stuck" | "beaten";
-type Move = "wave" | "charge" | "slam" | "combo";
+type BossState = "wait" | "intro" | "guard" | "puff" | "blow" | "tired" | "stomp" | "charge" | "skid" | "dizzy" | "raise" | "slam" | "stuck" | "order-up" | "order" | "go" | "beaten";
+type Move = "wave" | "charge" | "slam" | "combo" | "order";
 
 const SCALE = 0.82;
 const WHISTLE = { x: 52, y: 225 };
-const TOUCHY = new Set<BossState>(["guard", "puff", "blow", "stomp", "raise"]);
+const TOUCHY = new Set<BossState>(["guard", "puff", "blow", "stomp", "raise", "skid", "order-up", "order"]);
+const OPEN = new Set<BossState>(["tired", "dizzy", "stuck", "go"]);
+const CAP = { base: 2, big: 3, close: 240 };
+const BRAKE = { near: 330, stop: 250, skid: 300, raise: 560 };
+const FINAL_HP = 4;
+const GRACE_MS = 700;
+const ORDER = { raise: 620, hold: 1100, go: 1500, bust: 320, still: 45, slack: 130 };
+const PLATE = { x: 34, y: 70, scale: 1.3 };
 const CONTACT = { half: 52, top: 90 };
 const STAGGER_MS = 2000;
 const LAUNCH = { x: 900, y: 1100, ms: 1300 };
@@ -39,6 +46,14 @@ export class Inspector {
   private comboWave = false;
   private heroX = 0;
   private gone = false;
+  private windowHits = 0;
+  private windowCap = CAP.base;
+  private braking = false;
+  private final = false;
+  private moved = 0;
+  private wasGrounded = true;
+  private plate: Phaser.GameObjects.Image;
+  private graceUntil = 0;
 
   constructor(
     private api: StageApi,
@@ -54,6 +69,7 @@ export class Inspector {
     this.sprite = scene.add.image(x, FLOOR_Y, "boss-idle").setOrigin(0.5, 1).setScale(SCALE).setDepth(16);
     this.shock = scene.add.image(x, FLOOR_Y, "shock").setOrigin(0.5, 1).setDepth(17).setVisible(false);
     this.shadow = scene.add.image(x, FLOOR_Y + 3, "blob").setDepth(14).setDisplaySize(260, 40);
+    this.plate = scene.add.image(x, FLOOR_Y, "order-pare").setDepth(16.5).setScale(PLATE.scale).setVisible(false);
   }
 
   taunt() {
@@ -79,7 +95,16 @@ export class Inspector {
   }
 
   get vulnerable() {
-    return this.state === "tired" || this.state === "dizzy" || this.state === "stuck";
+    return OPEN.has(this.state) && this.windowHits < this.windowCap;
+  }
+
+  get ordering() {
+    return this.state === "order-up" || this.state === "order";
+  }
+
+  private open(cap = CAP.base) {
+    this.windowHits = 0;
+    this.windowCap = cap;
   }
 
   private tex(name: string) {
@@ -88,7 +113,7 @@ export class Inspector {
   }
 
   private tele(ms: number) {
-    return this.angry ? ms * 0.78 : ms;
+    return this.angry ? ms * 0.86 : ms;
   }
 
   intro(t: number, short = false) {
@@ -136,13 +161,14 @@ export class Inspector {
   private stateTex() {
     if (this.state === "dizzy") return "dizzy";
     if (this.state === "stuck" || this.state === "slam") return "slam";
-    if (this.state === "tired") return "hurt";
+    if (this.state === "tired" || this.state === "go") return "hurt";
+    if (this.state === "order-up" || this.state === "order") return "raise";
     return "idle";
   }
 
   private nextMove(): Move {
     if (!this.moves.length) {
-      this.moves = Phaser.Utils.Array.Shuffle((this.angry ? ["wave", "charge", "slam", "combo"] : ["wave", "charge", "slam"]) as Move[]);
+      this.moves = Phaser.Utils.Array.Shuffle((this.final ? ["wave", "charge", "slam", "combo", "order"] : this.angry ? ["wave", "charge", "slam", "combo"] : ["wave", "charge", "slam"]) as Move[]);
       if (this.moves[0] === this.lastMove) this.moves.push(this.moves.shift() as Move);
     }
     const m = this.moves.shift() as Move;
@@ -151,6 +177,7 @@ export class Inspector {
   }
 
   private guard(t: number, ms: number) {
+    if (OPEN.has(this.state)) this.graceUntil = t + GRACE_MS;
     this.state = "guard";
     this.until = t + ms;
     this.tex("idle");
@@ -194,6 +221,8 @@ export class Inspector {
           this.tex("puff");
           this.api.sfx("puff", 0.9);
           this.api.warn(this.x, b.top - 60, this.tele(820));
+        } else if (m === "order") {
+          this.startOrder(t);
         } else if (m === "charge" || m === "combo") {
           this.comboing = m === "combo";
           this.state = "stomp";
@@ -234,18 +263,24 @@ export class Inspector {
         if (t < this.until) return;
         this.state = "tired";
         this.until = t + 1500;
+        this.open();
         this.tex("hurt");
         this.api.word(this.api.words.phew, this.x, b.top - 40, "#fbf5e6", 40);
         return;
       case "stomp":
         if (t < this.until) return;
         this.state = "charge";
+        this.braking = this.facing < 0 ? h.x < this.left + BRAKE.near : h.x > this.right - BRAKE.near;
         this.tex("charge");
         this.sprite.setAngle(this.facing * 8);
         this.api.sfx("charge", 0.9);
         return;
       case "charge": {
-        b.setVelocityX(this.facing * (this.angry ? 900 : 780));
+        if (this.braking && Math.abs(h.x - this.x) < BRAKE.stop && (h.x - this.x) * this.facing > 0) {
+          this.skid(t);
+          return;
+        }
+        b.setVelocityX(this.facing * (this.angry ? 840 : 780));
         if (Math.random() < 0.3) this.api.dust(this.x - this.facing * 60, FLOOR_Y, -this.facing);
         const hitWall = (this.facing < 0 && this.x <= this.left + 180) || (this.facing > 0 && this.x >= this.right - 180);
         if (hitWall && this.comboing) {
@@ -270,6 +305,7 @@ export class Inspector {
           this.sprite.setAngle(0);
           this.state = "dizzy";
           this.until = t + 1900;
+          this.open(CAP.big);
           this.tex("dizzy");
           this.api.sfx("crash", 1);
           this.api.burst(this.x + this.facing * 80, b.top + 60, 8, "spark");
@@ -279,6 +315,54 @@ export class Inspector {
         }
         return;
       }
+      case "skid":
+        b.setVelocityX(b.velocity.x * 0.8);
+        if (Math.random() < 0.4) this.api.dust(this.x + this.facing * 60, FLOOR_Y, -this.facing);
+        if (t < this.until) return;
+        b.setVelocityX(0);
+        this.sprite.setAngle(0);
+        this.facing = h.x >= this.x ? 1 : -1;
+        this.state = "raise";
+        this.until = t + this.tele(BRAKE.raise);
+        this.tex("raise");
+        this.api.sfx("shout", 0.9);
+        this.api.warn(this.x, b.top - 90, this.tele(BRAKE.raise));
+        return;
+      case "order-up":
+        b.setVelocityX(0);
+        this.wasGrounded = h.grounded;
+        if (t < this.until) return;
+        this.state = "order";
+        this.until = t + ORDER.hold;
+        this.moved = 0;
+        if (!this.api.reduced) this.api.scene.tweens.add({ targets: this.plate, scale: PLATE.scale * 1.08, duration: 180, yoyo: true, repeat: Math.floor(ORDER.hold / 360) - 1, ease: "Sine.easeInOut" });
+        return;
+      case "order": {
+        b.setVelocityX(0);
+        const leapt = this.wasGrounded && !h.grounded;
+        this.wasGrounded = h.grounded;
+        if (h.grounded && Math.abs(h.vx) > ORDER.still) this.moved += dt * 1000;
+        if (leapt || this.moved > ORDER.slack) {
+          this.bust(t, h);
+          return;
+        }
+        if (t < this.until) return;
+        this.state = "go";
+        this.until = t + ORDER.go;
+        this.open();
+        this.tex("hurt");
+        this.api.sfx("go", 0.9);
+        this.api.word(this.api.words.go, this.x, b.top - 120, "#63d6a0", 56);
+        this.showPlate("order-siga");
+        return;
+      }
+      case "go":
+        b.setVelocityX(0);
+        if (t >= this.until) {
+          this.hidePlate();
+          this.guard(t, this.angry ? 450 : 750);
+        }
+        return;
       case "raise":
         if (t < this.until) {
           this.facing = h.x >= this.x ? 1 : -1;
@@ -302,6 +386,7 @@ export class Inspector {
         this.shock.setVisible(false);
         this.state = "stuck";
         this.until = t + 1500;
+        this.open();
         this.api.word(this.api.words.stuck, this.x + this.facing * 200, FLOOR_Y - 160, "#fbf5e6", 38);
         return;
       case "tired":
@@ -311,6 +396,58 @@ export class Inspector {
         if (t >= this.until) this.guard(t, this.angry ? 450 : 750);
         return;
     }
+  }
+
+  private startOrder(t: number) {
+    this.state = "order-up";
+    this.until = t + this.tele(ORDER.raise);
+    this.tex("raise");
+    this.api.sfx("whistle", 0.9);
+    this.api.word(this.api.words.stop, this.x, this.body.top - 120, "#ef4f43", 60);
+    this.api.ordered(this);
+    this.showPlate("order-pare");
+  }
+
+  private bust(t: number, h: HeroView) {
+    this.hidePlate();
+    this.facing = h.x >= this.x ? 1 : -1;
+    this.comboing = false;
+    this.state = "stomp";
+    this.until = t + ORDER.bust;
+    this.tex("stomp");
+    this.api.sfx("bigWhistle", 0.8);
+    this.api.word(this.api.words.busted, this.x, this.body.top - 110, "#ef4f43", 56);
+    this.api.warn(this.x, this.body.top - 60, ORDER.bust);
+  }
+
+  private skid(t: number) {
+    this.braking = false;
+    this.comboing = false;
+    this.state = "skid";
+    this.until = t + BRAKE.skid;
+    this.tex("stomp");
+    this.sprite.setAngle(-this.facing * 6);
+    this.api.sfx("crash", 0.5);
+    this.api.word(this.api.words.brake, this.x - this.facing * 40, this.body.top - 30, "#fbf5e6", 44);
+  }
+
+  private showPlate(key: string) {
+    const scene = this.api.scene;
+    scene.tweens.killTweensOf(this.plate);
+    this.plate.setTexture(key).setVisible(true).setAlpha(1).setAngle(0).setScale(PLATE.scale);
+    if (this.api.reduced) return;
+    this.plate.setScale(PLATE.scale * 0.4);
+    scene.tweens.add({ targets: this.plate, scale: PLATE.scale, duration: 220, ease: "Back.easeOut" });
+  }
+
+  private hidePlate() {
+    if (!this.plate.visible) return;
+    this.api.scene.tweens.killTweensOf(this.plate);
+    if (this.api.reduced) {
+      this.plate.setVisible(false);
+      return;
+    }
+    this.api.scene.tweens.add({ targets: this.plate, alpha: 0, y: this.plate.y + 30, duration: 160, onComplete: () => this.plate.setVisible(false).setAlpha(1) });
   }
 
   hitBy(attackId: number, fromX: number, t: number): HitResult {
@@ -341,6 +478,17 @@ export class Inspector {
       }
     }
     this.api.room("hit");
+    this.windowHits += 1;
+    if (this.hp > 0 && this.windowHits >= this.windowCap) {
+      this.until = Math.min(this.until, t + CAP.close);
+      this.api.word(this.api.words.enough, this.x, this.body.top - 90, "#fbf5e6", 40);
+    }
+    if (this.hp <= FINAL_HP && !this.final && this.hp > 0) {
+      this.final = true;
+      this.moves = ["order"];
+      this.api.word(this.api.words.lastWarning, this.x, this.body.top - 140, "#ef4f43", 50);
+      this.api.phase(3);
+    }
     if (this.angry && !this.wasAngry) {
       this.wasAngry = true;
       this.api.room("angry");
@@ -353,6 +501,7 @@ export class Inspector {
       this.api.room("defeat");
       this.body.setVelocityX(0);
       this.shock.setVisible(false);
+      this.hidePlate();
       return "kill";
     }
     if (this.state === "stuck" || this.state === "tired") this.until = Math.min(this.until, t + 900);
@@ -365,9 +514,12 @@ export class Inspector {
     this.sprite.setAngle(0);
     this.shock.setVisible(false);
     this.comboing = false;
+    this.braking = false;
     this.secondWaveAt = 0;
+    this.hidePlate();
     this.state = "dizzy";
     this.until = t + STAGGER_MS;
+    this.open(CAP.big);
     this.tex("dizzy");
     this.api.sfx("crash", 0.9);
     this.api.word(this.api.words.returned, this.x, this.body.top - 60, "#9df0dc", 50);
@@ -387,7 +539,7 @@ export class Inspector {
   }
 
   contactBox(): Phaser.Geom.Rectangle | null {
-    if (!TOUCHY.has(this.state)) return null;
+    if (!TOUCHY.has(this.state) || this.t < this.graceUntil) return null;
     const b = this.body;
     return new Phaser.Geom.Rectangle(b.center.x - CONTACT.half, b.top + CONTACT.top, CONTACT.half * 2, b.height - CONTACT.top);
   }
@@ -408,6 +560,7 @@ export class Inspector {
     this.tex("beaten");
     this.shadow.setVisible(false);
     this.shock.setVisible(false);
+    this.plate.setVisible(false);
     const scene = this.api.scene;
     const s = this.sprite;
     this.api.sfx("boing", 1);
@@ -426,6 +579,7 @@ export class Inspector {
     if (this.gone) return;
     const b = this.body;
     this.sprite.setPosition(b.center.x + this.recoil, b.bottom + 2).setFlipX(this.facing < 0);
+    if (this.plate.visible) this.plate.setPosition(this.sprite.x + this.facing * PLATE.x, b.top - PLATE.y);
     this.shadow.setPosition(b.center.x, FLOOR_Y + 3);
   }
 }

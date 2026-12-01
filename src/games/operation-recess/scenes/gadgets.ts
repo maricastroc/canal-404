@@ -18,6 +18,7 @@ const WATCH_SIT = FLOOR_Y + 24;
 const WATCH_UP = FLOOR_Y - 34;
 const EYE_Y = FLOOR_Y - 330;
 const PAPER_DROP = 56;
+const WATCH_REACH = 780;
 
 export function makeGadgetTextures(scene: Phaser.Scene) {
   const tex = scene.textures;
@@ -302,6 +303,10 @@ export class Watcher {
     return this.phase === "look";
   }
 
+  sees(x: number) {
+    return Math.abs(x - this.x) < WATCH_REACH;
+  }
+
   get awake() {
     return this.phase !== "asleep";
   }
@@ -356,7 +361,7 @@ export class Watcher {
       this.api.word(this.api.words.freeze, this.x, this.eye.y - 70, "#ffc83d", 40);
       return;
     }
-    if (!this.caught && Math.abs(h.x - this.x) < 780 && (Math.abs(h.vx) > 45 || !h.grounded)) {
+    if (!this.caught && this.sees(h.x) && this.api.groundAt(h.x) && (Math.abs(h.vx) > 45 || !h.grounded)) {
       this.caught = true;
       const dir = Math.sign(h.x - this.x) || 1;
       this.eye.setTint(0xff9b8a);
@@ -590,6 +595,7 @@ export class Searchlight {
   private since = 0;
   private clock = 0;
   spotX: number;
+  private dim = 0;
   readonly mid: number;
   private readonly span: number;
 
@@ -615,12 +621,14 @@ export class Searchlight {
     return Math.abs(h.x - c.x) < c.half * 0.85;
   }
 
-  update(t: number, dt: number, h: HeroState, ghost = false) {
-    if (this.state === "sweep") {
+  update(t: number, dt: number, h: HeroState, ghost = false, hush = false) {
+    this.dim = Phaser.Math.Clamp(this.dim + (hush ? dt : -dt) * 5, 0, 1);
+    if (hush && this.state === "spot") this.state = "sweep";
+    if (this.state === "sweep" && !hush) {
       this.clock += dt * 1000;
       this.spotX = this.mid + Math.sin((this.clock / this.def.period) * Math.PI * 2) * this.span;
     }
-    const inside = !ghost && this.covers(h);
+    const inside = !ghost && !hush && this.covers(h);
     let caught = false;
     if (this.state === "sweep" && inside) {
       this.state = "spot";
@@ -650,13 +658,13 @@ export class Searchlight {
     const blink = this.state === "spot" && Math.floor(t / 90) % 2 === 0;
     const color = red ? 0xef4f43 : this.state === "spot" ? (blink ? LIGHT_ORANGE : 0xffd36b) : 0xfff2a8;
     const edge = red ? 0xef4f43 : this.state === "spot" ? LIGHT_ORANGE : 0xffc83d;
-    const fade = red ? 1 - Phaser.Math.Clamp((t - this.since) / 900, 0, 1) * 0.5 : 1;
+    const fade = (red ? 1 - Phaser.Math.Clamp((t - this.since) / 900, 0, 1) * 0.5 : 1) * (1 - 0.75 * this.dim);
     g.fillStyle(color, (red ? 0.22 : this.state === "spot" ? 0.26 : 0.16) * fade);
     g.fillTriangle(this.mid - 22, LIGHT_TOP, this.mid + 22, LIGHT_TOP, this.spotX - 118, FLOOR_Y);
     g.fillTriangle(this.mid + 22, LIGHT_TOP, this.spotX - 118, FLOOR_Y, this.spotX + 118, FLOOR_Y);
     g.fillStyle(color, (red ? 0.5 : this.state === "spot" ? 0.58 : 0.38) * fade);
     g.fillEllipse(this.spotX, FLOOR_Y + 6, 236, 34);
-    g.lineStyle(3, edge, 0.9);
+    g.lineStyle(3, edge, 0.9 * (1 - 0.7 * this.dim));
     g.strokeEllipse(this.spotX, FLOOR_Y + 6, 236, 34);
     if (this.state === "spot") {
       const w = 236 - 150 * lock;
@@ -665,7 +673,7 @@ export class Searchlight {
       g.lineStyle(5, 0xef4f43, 1);
       g.strokeEllipse(this.spotX, FLOOR_Y + 6, w, 34 - 16 * lock);
     }
-    this.lamp.setTint(red ? 0xff8a7a : this.state === "spot" ? 0xffc06a : 0xfff0a0);
+    this.lamp.setTint(red ? 0xff8a7a : this.state === "spot" ? 0xffc06a : this.dim > 0.5 ? 0x9a8f7a : 0xfff0a0);
   }
 
   get reach() {

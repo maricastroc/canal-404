@@ -339,7 +339,7 @@ const TEXT = gameText({
       controls: [
         { input: "← → ou A D", action: "Andar", on: "keys" },
         { input: "Espaço, ↑ ou W", action: "Pular (segure para ir mais alto)", on: "keys" },
-        { input: "J", action: "Atacar com a espada de papelão", on: "keys" },
+        { input: "X ou J", action: "Atacar com a espada de papelão", on: "keys" },
         { input: "Esc ou P", action: "Pausar", on: "keys" },
         { input: "Setas, embaixo à esquerda", action: "Andar. Deslize o dedo de uma seta para a outra para virar.", on: "touch" },
         { input: "Botão amarelo", action: "Pular. Segure para ir mais alto.", on: "touch" },
@@ -358,7 +358,7 @@ const TEXT = gameText({
       ],
       tips: [
         "Passou correndo? Vale 2 estrelas. A 3ª é de quem derruba todos os monitores.",
-        "Apareceu um ! em cima do monitor? Lá vem ataque.",
+        "Apareceu um ! em cima do monitor? Ele se defende e vai dar o bote: saia da frente e acerte depois.",
         "Onda de apito: pule por cima ou corte com a espada.",
         "Apito alto passa por cima. Fique no chão e espere.",
         "A placa de PARE só bloqueia de frente.",
@@ -375,7 +375,7 @@ const TEXT = gameText({
         "Acerte o Inspetor quando ele ficar tonto, cansado ou com a prancheta presa.",
       ],
       touchTips: ["Segure a seta e toque no pulo ao mesmo tempo para pular correndo.", "Deslize o polegar entre as setas para virar sem soltar."],
-      controlsSummary: "Operação: Recreio. Setas andam, espaço pula, J ataca, Esc pausa.",
+      controlsSummary: "Operação: Recreio. Setas andam, espaço pula, X ou J ataca, Esc pausa.",
       copy: {
         winTitle: "Recreio liberado!",
         winText: "O Inspetor dançou e o pátio é da criançada de novo!",
@@ -838,7 +838,7 @@ const TEXT = gameText({
       controls: [
         { input: "← → or A D", action: "Move", on: "keys" },
         { input: "Space, ↑ or W", action: "Jump (hold to go higher)", on: "keys" },
-        { input: "J", action: "Attack with the cardboard sword", on: "keys" },
+        { input: "X or J", action: "Attack with the cardboard sword", on: "keys" },
         { input: "Esc or P", action: "Pause", on: "keys" },
         { input: "Arrows, bottom left", action: "Move. Slide your finger from one arrow to the other to turn.", on: "touch" },
         { input: "Yellow button", action: "Jump. Hold it to go higher.", on: "touch" },
@@ -857,7 +857,7 @@ const TEXT = gameText({
       ],
       tips: [
         "Ran straight through? That's 2 stars. The 3rd goes to whoever takes down every monitor.",
-        "A ! over a monitor? Here comes an attack.",
+        "A ! over a monitor? He blocks and is about to lunge: step aside, then hit him.",
         "Whistle wave: jump over it or cut through it with your sword.",
         "High whistles fly over you. Stay on the ground and wait.",
         "The stop sign only blocks from the front.",
@@ -874,7 +874,7 @@ const TEXT = gameText({
         "Hit the Inspector when he's dizzy, tired or has his clipboard stuck.",
       ],
       touchTips: ["Hold an arrow and tap jump at the same time to jump while running.", "Slide your thumb between the arrows to turn without letting go."],
-      controlsSummary: "Operation: Recess. Arrows move, space jumps, J attacks, Esc pauses.",
+      controlsSummary: "Operation: Recess. Arrows move, space jumps, X or J attacks, Esc pauses.",
       copy: {
         winTitle: "Recess is back!",
         winText: "The Inspector is done for and the schoolyard belongs to the kids again!",

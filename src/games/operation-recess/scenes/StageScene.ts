@@ -16,7 +16,7 @@ import { coarsePointer, isTouchPointer } from "../../kit/touch";
 import { Inspector } from "./boss";
 import { FrameCamera, type Focus, type High } from "./camera";
 import { TouchDeck } from "./deck";
-import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type StageApi } from "./enemies";
+import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type Orderer, type StageApi } from "./enemies";
 import { Ball, BallSpawner, Bell, Cart, Item } from "./hazards";
 import { currentFrame, watchFrame } from "./frame";
 import { BookTower } from "./bookTower";
@@ -28,7 +28,7 @@ import { Scenery } from "./scenery";
 import { buildWorld, cx, cy, type World } from "./world";
 
 type Mode = "attract" | "play" | "ko" | "won";
-type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return";
+type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return" | "brace";
 type Anchor = () => { x: number; y: number } | null;
 type Chip = { box: Phaser.GameObjects.Container; half: number; lift: number; dx: number; leaving: boolean; anchor?: Anchor; tip?: Phaser.GameObjects.Graphics; at?: { x: number; y: number } };
 type Hint = { lesson: Lesson; anchor: Anchor; past: number };
@@ -44,6 +44,8 @@ const TAP_RISE = 140;
 const HOLD_RISE = 230;
 const FULL_RISE = (JUMP_V * JUMP_V) / (2 * GRAVITY);
 const LESSON_GAP = 800;
+const HINT_GAP = 3500;
+const FINAL_VIGNETTE = 0.72;
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
 const SAFE_MARGIN = 200;
@@ -114,6 +116,7 @@ export class StageScene extends Phaser.Scene {
   private hintsAt = 0;
   private shown = new Set<Lesson>();
   private called = false;
+  private arrows = false;
   private upAt = -1e9;
   private downAt = -1e9;
   private heldBefore = false;
@@ -186,6 +189,7 @@ export class StageScene extends Phaser.Scene {
     this.hintsAt = 0;
     this.shown = new Set();
     this.called = false;
+    this.arrows = false;
     this.blamed = new Map();
     this.chips = [];
     this.words = [];
@@ -242,6 +246,8 @@ export class StageScene extends Phaser.Scene {
       orderClear: (self) => this.orderClear(self),
       summon: (x, style) => this.summon(x, style),
       ordered: (self) => this.ordered(self),
+      braced: (self) => this.braced(self),
+      phase: (n) => this.bossPhase(n),
     };
 
     if (this.level.exit) {
@@ -402,22 +408,50 @@ export class StageScene extends Phaser.Scene {
   }
 
   private orderClear(self: Enemy) {
-    if (this.mode !== "play" || this.arena.entered || !this.hero) return false;
+    if (this.mode !== "play" || this.arena.entered || !this.hero || this.t < this.hintsAt) return false;
     const h = this.hero;
     if (this.enemies.some((o) => o !== self && !o.dead && Math.abs(o.x - h.x) < 620 && Math.abs(o.feet - h.feet) < 240)) return false;
     return !this.waves.some((w) => w.alive && Math.abs(w.img.x - h.x) < 820);
   }
 
-  private ordered(self: Enemy) {
-    if (learned.has("order") || this.shown.has("order") || this.mode !== "play") return;
+  private ordered(self: Orderer) {
+    this.urgentLesson("order", 4200, () => (self.dead ? null : { x: self.x, y: self.body.top - 260 }));
+  }
+
+  private braced(self: Enemy) {
+    this.urgentLesson("brace", 4600, () => (self.dead ? null : { x: self.x, y: self.body.top - 150 }));
+  }
+
+  private urgentLesson(lesson: "order" | "brace", ms: number, anchor: Anchor) {
+    if (learned.has(lesson) || this.shown.has(lesson) || this.mode !== "play") return;
     if (this.lesson) this.endLesson();
-    this.shown.add("order");
-    learned.add("order");
-    this.lesson = "order";
-    this.lessonUntil = this.t + 4200;
+    this.shown.add(lesson);
+    learned.add(lesson);
+    this.lesson = lesson;
+    this.lessonUntil = this.t + ms;
     this.lessonPast = Infinity;
-    this.showChip(this.copy.hints.order, [], () => (self.dead ? null : { x: self.x, y: self.body.top - 260 }));
-    this.announce(this.copy.hintSpeech.order);
+    this.showChip(this.copy.hints[lesson], [], anchor);
+    this.announce(this.copy.hintSpeech[lesson]);
+  }
+
+  private bossPhase(n: number) {
+    if (n !== 3) return;
+    this.announce(this.copy.say.bossFinal);
+    if (this.ctx.reducedMotion) this.vignette.setAlpha(FINAL_VIGNETTE);
+    else this.tweens.add({ targets: this.vignette, alpha: FINAL_VIGNETTE, duration: 700, ease: "Sine.easeInOut" });
+  }
+
+  private statue(e: Enemy) {
+    if (e.dead) return false;
+    if (e.summoned && this.boss?.ordering) return true;
+    return this.watchers.some((w) => w.watching && w.sees(e.x));
+  }
+
+  private freezeRule() {
+    const h = this.hero;
+    if (this.boss?.ordering) return true;
+    if (this.watchers.some((w) => w.watching && w.sees(h.x))) return true;
+    return this.enemies.some((e) => e instanceof ShieldMonitor && e.ordering && Math.abs(e.x - h.x) < 900);
   }
 
   private route(obj: Phaser.GameObjects.GameObject) {
@@ -445,15 +479,16 @@ export class StageScene extends Phaser.Scene {
     if (resumed) {
       this.hud.flash(this.copy.banner.backAtBell, "#63d6c1", 900);
       this.announce(this.copy.say.resumed);
+      if (!this.arena.entered) this.music.stage(this.level.theme);
       return;
     }
     this.hud.flash(this.text.title.toUpperCase(), "#ffc83d", TITLE_HOLD_MS, this.text.intro);
     this.hintsAt = this.t + TITLE_HOLD_MS + 400;
+    this.music.stage(this.level.theme);
     this.announce(this.copy.say.levelStart(this.levelIndex + 1, LEVELS.length, this.text.title, this.text.intro));
     if (this.levelIndex === 0 && !TUTORIAL.every((l) => learned.has(l))) {
       this.tutorialOn = true;
       this.tutorialFrom = this.hero.x;
-      if (!learned.has("walk")) this.teach("walk");
     }
   }
 
@@ -685,8 +720,8 @@ export class StageScene extends Phaser.Scene {
       this.deck.pulseJump(true);
     }
     if (lesson === "attack") {
-      this.showChip(this.touchUi ? tut.attackTouch : tut.attackKeys, this.touchUi ? ["chip-attack"] : []);
-      this.announce(this.touchUi ? tut.attackTouchSay : tut.attackKeysSay);
+      this.showChip(this.touchUi ? tut.attackTouch : this.arrows ? tut.attackArrows : tut.attackKeys, this.touchUi ? ["chip-attack"] : []);
+      this.announce(this.touchUi ? tut.attackTouchSay : this.arrows ? tut.attackArrowsSay : tut.attackKeysSay);
     }
   }
 
@@ -785,7 +820,12 @@ export class StageScene extends Phaser.Scene {
     const field = this.compact ? this.frameCam.playTop(this.frame) : view.y;
     for (const chip of this.chips) {
       if (chip.anchor) {
-        const at = chip.anchor() ?? chip.at!;
+        const live = chip.anchor();
+        if (!live && !chip.leaving && this.lesson) {
+          this.endLesson();
+          continue;
+        }
+        const at = live ?? chip.at!;
         chip.at = at;
         const x = Phaser.Math.Clamp(at.x, view.x + chip.half + 16, view.right - chip.half - 16);
         const half = ((chip.box.getData("h") as number | undefined) ?? 46) / 2;
@@ -827,6 +867,8 @@ export class StageScene extends Phaser.Scene {
         return;
       }
       if (this.mode !== "play" || event.repeat) return;
+      if (key === "arrowleft" || key === "arrowright") this.arrows = true;
+      else if (key === "a" || key === "d") this.arrows = false;
       if ([" ", "arrowup", "w", "spacebar"].includes(key)) {
         event.preventDefault();
         this.jump();
@@ -1134,6 +1176,7 @@ export class StageScene extends Phaser.Scene {
 
   private enterArena() {
     this.arena.entered = true;
+    this.music.quiet();
     this.trace.enter(this.t);
     if (!this.compact) {
       const cam = this.cameras.main;
@@ -1179,8 +1222,11 @@ export class StageScene extends Phaser.Scene {
     if (Math.abs(h.x - this.tutorialFrom) > 140) this.learn("walk");
     if (h.grounded) this.takeoff = h.feet;
     else if (this.takeoff - h.feet > HOLD_RISE) this.learn("hold");
-    if (this.lesson) return;
-    if (!learned.has("walk")) return;
+    if (this.lesson || this.t < this.hintsAt) return;
+    if (!learned.has("walk")) {
+      this.teach("walk");
+      return;
+    }
     const tall = learned.has("jump") && !learned.has("hold") && h.grounded && this.t - this.lessonEnd > LESSON_GAP ? this.tallAhead() : null;
     if (!learned.has("jump") && h.x > cx(4)) this.teach("jump");
     else if (tall !== null) this.teach("hold", tall + 240);
@@ -1371,7 +1417,10 @@ export class StageScene extends Phaser.Scene {
     if (this.mode === "won" || this.mode === "ko") return;
 
     const view = this.heroView();
-    for (const e of this.enemies) e.update(t, dt, view);
+    for (const e of this.enemies) {
+      if (this.statue(e)) e.freeze(t, dt);
+      else e.update(t, dt, view);
+    }
     this.boss?.update(t, dt, view);
     if (this.boss?.fighting && this.arena.entered) this.music.fight(this.boss.angry);
     for (const s of this.spawners) s.update(dt, view.x);
@@ -1392,7 +1441,7 @@ export class StageScene extends Phaser.Scene {
         this.stompOn(e);
         continue;
       }
-      const box = e.attackBox();
+      const box = e.frozen ? null : e.attackBox();
       if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(e.x);
       const body = e.contactBox();
       if (body && this.t >= this.invulnUntil && this.mode === "play" && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) {
@@ -1500,7 +1549,8 @@ export class StageScene extends Phaser.Scene {
       p.boing();
       this.word("BOING!", p.x, p.top - 60, "#5cb9f0", 40);
     }
-    for (const l of this.spotlights) if (l.update(t, dt, h, t < this.invulnUntil)) this.hurt(l.spotX, undefined, "light");
+    const hush = this.spotlights.length > 0 && this.freezeRule();
+    for (const l of this.spotlights) if (l.update(t, dt, h, t < this.invulnUntil, hush)) this.hurt(l.spotX, undefined, "light");
     for (const s of this.shelves) s.update(t, h);
     if (this.mode === "play") for (const tw of this.towers) tw.update(h);
   }
@@ -1569,7 +1619,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private updateHints(x: number) {
-    if (this.lesson || this.mode !== "play" || this.t < this.hintsAt) return;
+    if (this.lesson || this.tutorialOn || this.mode !== "play" || this.t < this.hintsAt || this.t - this.lessonEnd < HINT_GAP) return;
     const hint = this.nextHint(x);
     if (!hint) return;
     this.shown.add(hint.lesson);

@@ -24,7 +24,7 @@ import { SITE_URL } from "@/lib/site";
 import { useSound } from "@/lib/audio/hooks";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { scrollMotion } from "@/lib/device";
-import { useNarrowScreen, useTouchScreen } from "@/lib/device";
+import { useFlatScreen, useNarrowScreen, useTouchScreen } from "@/lib/device";
 import type { JoinOutcome } from "@/lib/competition/client";
 import { missionOverridesStars } from "@/lib/missions/goals";
 import type { MissionState, MissionView } from "@/lib/missions/types";
@@ -1136,6 +1136,8 @@ export function ResultPanel({
   const Cast = GAME_CAST[game.slug];
   const mainRef = useAutoFocus<HTMLButtonElement>();
   const narrow = useNarrowScreen();
+  const flat = useFlatScreen();
+  const docked = narrow || flat;
   const { play } = useSound();
   useEffect(() => {
     if (!result.won) return;
@@ -1163,7 +1165,7 @@ export function ResultPanel({
   ];
   const actions = (
     <ActionBar
-      className="mt-5 flex flex-wrap gap-3 max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[15px] max-[380px]:[&>button>svg]:hidden max-[380px]:[&>a>svg]:hidden max-[380px]:[&>*]:gap-1 max-[380px]:[&>*]:leading-tight max-[380px]:[&>*]:[text-wrap:balance] max-[380px]:[&>*]:text-sm max-[380px]:[&>*]:tracking-normal max-[380px]:[&_svg]:size-4 wideshort:mt-3"
+      className="mt-5 flex flex-wrap gap-3 max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[15px] max-[380px]:[&>button>svg]:hidden max-[380px]:[&>a>svg]:hidden max-[380px]:[&>*]:gap-1 max-[380px]:[&>*]:leading-tight max-[380px]:[&>*]:[text-wrap:balance] max-[380px]:[&>*]:text-sm max-[380px]:[&>*]:tracking-normal max-[380px]:[&_svg]:size-4 wideshort:mt-3 flat:sticky flat:-bottom-6 flat:z-10 flat:-mx-7 flat:-mb-7 flat:mt-3 flat:items-center flat:rounded-b-[inherit] flat:border-t-[3px] flat:border-ink flat:px-7 flat:py-2.5 flat:paper wideshort:flat:-mx-5 wideshort:flat:-mb-5 wideshort:flat:px-5"
       actions={resultActions}
       links={[
         <ShareResult key="share" game={game} result={result} />,
@@ -1266,12 +1268,12 @@ export function ResultPanel({
         <div className="wideshort:mt-4 wideshort:[&>*:first-child]:mt-0">
           {mission ? <MissionLine view={mission} board={board ?? null} /> : null}
           {board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} /> : null}
-          {!narrow && !result.won ? actions : null}
+          {!docked && !result.won ? actions : null}
           {!onNext && <NextProgram current={game.slug} />}
-          {narrow || !result.won ? null : actions}
+          {docked || !result.won ? null : actions}
         </div>
       </div>
-      {narrow ? actions : null}
+      {docked ? actions : null}
     </OverlayFrame>
   );
 }
