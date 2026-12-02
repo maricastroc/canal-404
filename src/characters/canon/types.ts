@@ -7,7 +7,7 @@ export type Side = "near" | "far";
 export type BodySide = "left" | "right";
 export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist" | "release";
 export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating";
-export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "torso" | "head" | "collar" | "nearArm" | "arms";
+export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "hairBack" | "torso" | "head" | "collar" | "nearArm" | "arms";
 
 export type ArmPose =
   | { deg: readonly [number, number]; len?: readonly [number, number]; hand: HandKind; turn?: number; flipThumb?: boolean }
@@ -17,7 +17,7 @@ export type LegPose = { deg: readonly [number, number]; len?: readonly [number, 
 
 export type Hold = { prop: string; side: Side; angle: number; slide?: number };
 
-export type Item = { prop: string; at: V; front?: boolean };
+export type Item = { prop: string; at: V; angle?: number; depth?: "behind" | "hands" | "front" };
 
 export type Contact = { kind: "ground" } | { kind: "air"; min: number } | { kind: "seat"; y: number } | { kind: "lying"; y: number };
 
@@ -46,11 +46,11 @@ export type Palette = { main: string; shade: string };
 export type Outfit = {
   id: string;
   label: string;
-  shirt: Palette & { trim: string; band?: { color: string; shade: string; at: number; width: number } };
+  shirt: Palette & { trim: string; band?: { color: string; shade: string; at: number; width: number; count?: number; gap?: number } };
   collar: "point" | "vee" | "crew";
   pocket?: { side: BodySide; fill: string; pens: string[] };
   buttons?: string;
-  emblem?: { kind: "star" | "bolt"; fill: string; side: BodySide };
+  emblem?: { kind: "star" | "bolt" | "dots"; fill: string; side: BodySide };
   belt?: { fill: string; buckle: string };
   cuff: string;
   pants: Palette & { length?: "long" | "shorts" };
@@ -62,7 +62,10 @@ export type HeadArt = {
   mask: readonly [number, number, number, number];
   bounds: readonly [number, number, number, number];
   skull: readonly [number, number, number];
+  hull?: readonly string[];
   draw: (props: { expression: Expression; facing: Facing }) => React.ReactNode;
+  drawBack?: (props: { facing: Facing }) => React.ReactNode;
+  coversCollar?: boolean;
   native: Facing;
 };
 

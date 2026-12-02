@@ -44,6 +44,8 @@ export const P = {
   floorDeep: "#7a4126",
   steel: "#9aa6b8",
   steelDeep: "#64708a",
+  skinFair: "#f6dcc4",
+  skinFairShade: "#ddb498",
   skinLight: "#ffd2a8",
   skinLightShade: "#eaa97e",
   skinTan: "#e7a874",

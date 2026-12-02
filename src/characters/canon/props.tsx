@@ -91,4 +91,11 @@ export const PROPS: Record<string, PropArt> = {
       </g>
     ),
   },
+  pillowWide: {
+    id: "pillowWide",
+    label: "Travesseiro (duas mãos)",
+    bounds: { x: -40, y: -28, w: 80, h: 56 },
+    grip: "edge",
+    draw: () => <Pillow x={0} y={0} w={78} tint="#e6ddff" line={4.2} />,
+  },
 };

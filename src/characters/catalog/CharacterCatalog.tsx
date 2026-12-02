@@ -6,7 +6,7 @@ import { CHARACTERS } from "..";
 import { HOLD_SWORD, RUN_SWORD_CYCLE } from "../bruno/poses";
 import { EXPRESSION_LABELS } from "../canon/face";
 import { turnAround } from "../canon/mirror";
-import { IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER } from "../canon/poses";
+import { HOLD_PILLOW, IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER, LEAN_TABLE } from "../canon/poses";
 import type { Expression, Pose } from "../canon/types";
 import { validatePose } from "../canon/validate";
 import { ARRIVE, THROW_RELEASE, THROW_WINDUP } from "../deco/poses";
@@ -14,6 +14,7 @@ import { Stage, type Look } from "./Stage";
 
 const Scenes = dynamic(() => import("./Scenes").then((m) => m.Scenes), { ssr: false });
 const DecoScenes = dynamic(() => import("./DecoScenes").then((m) => m.DecoScenes), { ssr: false });
+const MilaScenes = dynamic(() => import("./MilaScenes").then((m) => m.MilaScenes), { ssr: false });
 const TutorialCards = dynamic(() => import("./TutorialCards").then((m) => m.TutorialCards), { ssr: false });
 const Lineup = dynamic(() => import("./Lineup").then((m) => m.Lineup), { ssr: false });
 const PhaserDemo = dynamic(() => import("./PhaserDemo").then((m) => m.PhaserDemo), { ssr: false });
@@ -31,6 +32,7 @@ const SHEET: Pose[] = [
 
 const MIRROR: Record<string, { poses: Pose[]; note: string }> = {
   bruno: { poses: [RUN_SWORD_CYCLE[0], HOLD_SWORD], note: "Virar o personagem não é espelhar a imagem. O quadro virado é gerado de novo para o outro lado: a espada continua na mão direita (agora a do lado de longe) e o bolso continua no peito esquerdo." },
+  mila: { poses: [HOLD_PILLOW, LEAN_TABLE, THROW_WINDUP], note: "O grampo de olho fica sempre do lado esquerdo dela: aparece inteiro de frente, na ponta de trás em três quartos para a direita, na frente em três quartos para a esquerda e só espia por cima da cabeça no perfil para a direita. Poses com as duas mãos num objeto são espelhadas pela geometria." },
   deco: { poses: [THROW_WINDUP, THROW_RELEASE, ARRIVE], note: "O travesseiro continua na mão direita e o curativo continua na bochecha esquerda quando o Déco vira. Poses que tocam o cenário (a mala apoiada no chão) são espelhadas pela geometria: a mão mais perto da alça é a que segura." },
 };
 
@@ -103,7 +105,7 @@ export function CharacterCatalog({ initial }: { initial?: string }) {
 
       <section id="scenes" className="mb-10">
         <h2 className="mb-3 font-display text-2xl uppercase tracking-wide text-ink">Cenas reais</h2>
-        {who === "deco" ? <DecoScenes look={view} /> : <Scenes look={view} xray={xray} />}
+        {who === "deco" ? <DecoScenes look={view} /> : who === "mila" ? <MilaScenes look={view} /> : <Scenes look={view} xray={xray} />}
       </section>
 
       {who === "bruno" && (

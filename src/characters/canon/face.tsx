@@ -4,7 +4,7 @@ import { pt, type V } from "./vec";
 
 export type EyeShape = "open" | "wide" | "smile" | "closed" | "half" | "angry";
 export type BrowShape = "calm" | "raised" | "angry" | "worried" | "low" | "cocky" | "none";
-export type MouthShape = "smirk" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth";
+export type MouthShape = "smirk" | "smile" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth";
 
 export type FaceSpec = {
   eyes: EyeShape;
@@ -107,6 +107,8 @@ function Mouth({ at, sx, shape, gap }: { at: V; sx: number; shape: MouthShape; g
   switch (shape) {
     case "smirk":
       return <path d={d(["M", [-14, 2], "Q", [0, 6], [16, -4]])} fill="none" {...s5} />;
+    case "smile":
+      return <path d={d(["M", [-12, -2], "Q", [0, 8], [12, -4]])} fill="none" {...s5} strokeWidth={4.5} />;
     case "grin":
       return (
         <g>
@@ -214,6 +216,8 @@ export function ProfileMouth({ shape, gap }: { shape: MouthShape; gap?: boolean 
   switch (shape) {
     case "smirk":
       return <path d="M143 147 Q153 150 161 141" fill="none" {...s5} />;
+    case "smile":
+      return <path d="M144 145 Q153 151 161 142" fill="none" {...s5} strokeWidth={4.5} />;
     case "grin":
     case "laugh": {
       const k = shape === "laugh" ? 4 : 0;

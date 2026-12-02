@@ -1,34 +1,9 @@
-import { arm, CELEBRATE, CROUCH, FALL, ground, IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER, JUMP, leg, LYING, POINT, RUN_CYCLE, RUN_THREE_QUARTER, SIT_PROFILE, SIT_THREE_QUARTER, STAND, WALK_PROFILE } from "../canon/poses";
+import { arm, CELEBRATE, CROUCH, FALL, ground, IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER, JUMP, leg, LYING, POINT, RUN_CYCLE, RUN_THREE_QUARTER, SIT_PROFILE, SIT_THREE_QUARTER, STAND, THROW_RELEASE, THROW_WINDUP, WALK_PROFILE } from "../canon/poses";
+
+export { THROW_RELEASE, THROW_WINDUP };
 import type { Pose } from "../canon/types";
 
-export const THROW_WINDUP: Pose = {
-  id: "throw-windup",
-  label: "Preparando o arremesso",
-  view: "threeQuarter",
-  lean: -8,
-  pelvis: STAND,
-  head: { tilt: -4 },
-  near: { arm: arm(-130, -60, "grip"), leg: leg(-16, -26, 0) },
-  far: { arm: arm(52, 92, "open"), leg: leg(24, 6, 0) },
-  hold: [{ prop: "pillow", side: "near", angle: 37 }],
-  contact: ground,
-  frame: "wide",
-  notes: "Déco é destro: o travesseiro fica na mão direita, armado para trás na altura do ombro, fora da silhueta da cabeça nas duas direções.",
-};
 
-export const THROW_RELEASE: Pose = {
-  id: "throw-release",
-  label: "Arremessando",
-  view: "threeQuarter",
-  lean: 18,
-  pelvis: STAND,
-  head: { tilt: -8 },
-  near: { arm: arm(108, 118, "release"), leg: leg(-42, -38, 12) },
-  far: { arm: arm(-56, -24, "open"), leg: leg(44, 8, -2) },
-  layers: ["farArm", "farLeg", "nearLeg", "torso", "head", "collar", "nearArm"],
-  contact: ground,
-  frame: "wide",
-};
 
 export const ARRIVE: Pose = {
   id: "arrive",

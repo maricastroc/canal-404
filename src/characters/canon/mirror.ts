@@ -11,7 +11,9 @@ export function turnAround(pose: Pose): Pose {
   const facing = -(pose.facing ?? 1) as Facing;
   const flip = ([x, y]: V): V => [2 * pose.pelvis[0] - x, y];
   const items = pose.items?.map((i) => ({ ...i, at: flip(i.at) }));
-  if (pose.view === "front" || pose.view === "back") return { ...pose, id: `${pose.id}-turned`, facing, items };
+  if (pose.view === "front" || pose.view === "back") {
+    return { ...pose, id: `${pose.id}-turned`, facing, items, near: { ...pose.near, arm: turnArm(pose.near.arm, flip) }, far: { ...pose.far, arm: turnArm(pose.far.arm, flip) } };
+  }
   const touchesScene = Boolean(pose.items?.length) || "reach" in pose.near.arm || "reach" in pose.far.arm;
   if (touchesScene || !pose.hold?.length) {
     return {

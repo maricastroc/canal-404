@@ -9,10 +9,10 @@ import { INK, LINE } from "./units";
 import { add, dir, mix, mul, perp, pt, rd, sub, unit, type V } from "./vec";
 
 export const DEFAULT_LAYERS: Record<View, Layer[]> = {
-  front: ["legs", "torso", "head", "collar", "arms"],
+  front: ["legs", "hairBack", "torso", "head", "collar", "arms"],
   back: ["legs", "arms", "torso", "head", "collar"],
-  profile: ["farArm", "farLeg", "nearLeg", "torso", "head", "collar", "nearArm"],
-  threeQuarter: ["farArm", "farLeg", "nearLeg", "torso", "head", "collar", "nearArm"],
+  profile: ["farArm", "farLeg", "nearLeg", "hairBack", "torso", "head", "collar", "nearArm"],
+  threeQuarter: ["farArm", "farLeg", "nearLeg", "hairBack", "torso", "head", "collar", "nearArm"],
 };
 
 export function bodySide(side: Side, view: View, facing: Facing): BodySide {
@@ -67,13 +67,31 @@ function Star({ at, r, fill }: { at: V; r: number; fill: string }) {
 }
 
 function Band({ g, band, side }: { g: ReturnType<typeof torsoGeometry>; band: NonNullable<Outfit["shirt"]["band"]>; side: "left" | "right" }) {
-  const l = mix(g.tl, g.bl, band.at);
-  const r = mix(g.tr, g.br, band.at);
-  const split = side === "right" ? mix(mix(g.tr, g.tl, 0.3), mix(g.br, g.bl, 0.26), band.at) : mix(mix(g.tl, g.tr, 0.3), mix(g.bl, g.br, 0.26), band.at);
+  const stripes = Array.from({ length: band.count ?? 1 }, (_, i) => band.at + i * (band.gap ?? 0));
   return (
     <g strokeWidth={band.width}>
-      <path d={`M${pt(add(l, [-2, 0]))} L${pt(add(r, [2, 0]))}`} stroke={band.color} />
-      <path d={`M${pt(split)} L${pt(side === "right" ? add(r, [2, 0]) : add(l, [-2, 0]))}`} stroke={band.shade} />
+      {stripes.map((at) => {
+        const l = mix(g.tl, g.bl, at);
+        const r = mix(g.tr, g.br, at);
+        const split = side === "right" ? mix(mix(g.tr, g.tl, 0.3), mix(g.br, g.bl, 0.26), at) : mix(mix(g.tl, g.tr, 0.3), mix(g.bl, g.br, 0.26), at);
+        return (
+          <g key={at}>
+            <path d={`M${pt(add(l, [-2, 0]))} L${pt(add(r, [2, 0]))}`} stroke={band.color} />
+            <path d={`M${pt(split)} L${pt(side === "right" ? add(r, [2, 0]) : add(l, [-2, 0]))}`} stroke={band.shade} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function Dots({ at, sx, fill }: { at: V; sx: number; fill: string }) {
+  return (
+    <g fill={fill} transform={`translate(${pt(at)}) scale(${0.6 + sx * 0.4} 1)`}>
+      <circle cx={-4} cy={-3} r={1.8} />
+      <circle cx={3} cy={4} r={1.6} />
+      <circle cx={9} cy={-5} r={1.6} />
+      <circle cx={-9} cy={8} r={1.5} />
     </g>
   );
 }
@@ -112,7 +130,7 @@ function Torso({ sk, outfit }: { sk: Skeleton; outfit: Outfit }) {
           <rect x="-6" y="-1" width="12" height="11" rx="1.5" fill={outfit.pocket.fill} stroke={INK} strokeWidth={LINE.fine * 1.2} />
         </g>
       )}
-      {emblem && outfit.emblem && (outfit.emblem.kind === "star" ? <Star at={onChest(sk, emblem.across, 18)} r={4.6 * (0.6 + emblem.sx * 0.4)} fill={outfit.emblem.fill} /> : <Bolt at={onChest(sk, emblem.across, 18)} sx={emblem.sx} fill={outfit.emblem.fill} />)}
+      {emblem && outfit.emblem && (outfit.emblem.kind === "star" ? <Star at={onChest(sk, emblem.across, 18)} r={4.6 * (0.6 + emblem.sx * 0.4)} fill={outfit.emblem.fill} /> : outfit.emblem.kind === "bolt" ? <Bolt at={onChest(sk, emblem.across, 18)} sx={emblem.sx} fill={outfit.emblem.fill} /> : <Dots at={onChest(sk, emblem.across, 22)} sx={emblem.sx} fill={outfit.emblem.fill} />)}
       <path d={g.outline} fill="none" stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />
       {belt && (
         <g>
@@ -256,13 +274,24 @@ function ArmLayer({ arm, sk, model, outfit, holds, far }: { arm: ArmJoints; sk: 
   );
 }
 
-function HeadLayer({ sk, model, expression, mask }: { sk: Skeleton; model: CharacterModel; expression: Expression; mask?: boolean }) {
+function headTransform(sk: Skeleton, model: CharacterModel) {
   const art = model.heads[sk.head.view];
   const k = art.box.scale;
   const [ax, ay] = art.box.anchor;
+  return `translate(${pt(sk.head.at)}) rotate(${rd(sk.head.rotate)}) scale(${rd((sk.head.flip ? -1 : 1) * k * 1000) / 1000} ${rd(k * 1000) / 1000}) translate(${-ax} ${-ay})`;
+}
+
+function HairBackLayer({ sk, model }: { sk: Skeleton; model: CharacterModel }) {
+  const art = model.heads[sk.head.view];
+  if (!art.drawBack || Math.abs(sk.lean) >= 60) return null;
+  return <g transform={headTransform(sk, model)}>{art.drawBack({ facing: sk.facing })}</g>;
+}
+
+function HeadLayer({ sk, model, expression, mask }: { sk: Skeleton; model: CharacterModel; expression: Expression; mask?: boolean }) {
+  const art = model.heads[sk.head.view];
   const [mx, my, mrx, mry] = art.mask;
   return (
-    <g transform={`translate(${pt(sk.head.at)}) rotate(${rd(sk.head.rotate)}) scale(${rd((sk.head.flip ? -1 : 1) * k * 1000) / 1000} ${rd(k * 1000) / 1000}) translate(${-ax} ${-ay})`}>
+    <g transform={headTransform(sk, model)}>
       {art.draw({ expression, facing: sk.facing })}
       {mask && mrx > 0 && <ellipse cx={mx} cy={my} rx={mrx} ry={mry} fill="#9a95a8" />}
     </g>
@@ -272,7 +301,7 @@ function HeadLayer({ sk, model, expression, mask }: { sk: Skeleton; model: Chara
 function ItemArt({ item, facing }: { item: Item; facing: Facing }) {
   const prop = PROPS[item.prop];
   if (!prop) return null;
-  return <g transform={`translate(${pt(item.at)}) scale(${facing} 1)`}>{prop.draw()}</g>;
+  return <g transform={`translate(${pt(item.at)}) scale(${facing} 1) rotate(${item.angle ?? 0})`}>{prop.draw()}</g>;
 }
 
 export type FigureProps = {
@@ -285,22 +314,28 @@ export type FigureProps = {
   height?: number;
   maskFace?: boolean;
   overlay?: boolean;
+  only?: Layer[];
 };
 
-export function Figure({ model, pose, outfit, expression = "neutral", x = 0, y = 0, height, maskFace, overlay }: FigureProps) {
+export function Figure({ model, pose, outfit, expression = "neutral", x = 0, y = 0, height, maskFace, overlay, only }: FigureProps) {
   const sk = solve(model.body, pose);
   const o = model.outfits[outfit ?? model.defaultOutfit];
   const s = (height ?? model.height) / model.height;
   const holds = pose.hold ?? [];
-  const layers = pose.layers ?? DEFAULT_LAYERS[pose.view];
+  const base = pose.layers ?? DEFAULT_LAYERS[pose.view];
+  const ordered = base.includes("hairBack") || pose.view === "back" ? base : base.flatMap((l) => (l === "torso" ? (["hairBack", "torso"] as Layer[]) : [l]));
+  const layers = ordered.filter((l) => !only || only.includes(l));
+  const items = pose.items ?? [];
+  const handsAt = layers.find((l) => l === "arms" || l === "nearArm");
   const farSide = pose.view === "profile" || pose.view === "threeQuarter";
   const parts: Record<Layer, React.ReactNode> = {
     legs: <LegsLayer sk={sk} model={model} outfit={o} which="both" />,
     farLeg: <LegsLayer sk={sk} model={model} outfit={o} which="far" />,
     nearLeg: <LegsLayer sk={sk} model={model} outfit={o} which="near" />,
+    hairBack: <HairBackLayer sk={sk} model={model} />,
     torso: <Torso sk={sk} outfit={o} />,
     head: <HeadLayer sk={sk} model={model} expression={expression} mask={maskFace} />,
-    collar: <Collar sk={sk} outfit={o} />,
+    collar: pose.view === "back" && model.heads.back.coversCollar ? null : <Collar sk={sk} outfit={o} />,
     farArm: <ArmLayer arm={sk.arms.far} sk={sk} model={model} outfit={o} holds={holds} far={farSide} />,
     nearArm: <ArmLayer arm={sk.arms.near} sk={sk} model={model} outfit={o} holds={holds} far={false} />,
     arms: (
@@ -312,13 +347,14 @@ export function Figure({ model, pose, outfit, expression = "neutral", x = 0, y =
   };
   return (
     <g transform={`translate(${rd(x)} ${rd(y)}) scale(${rd(s * 10000) / 10000})`}>
-      {(pose.items ?? []).filter((i) => !i.front).map((i, n) => <ItemArt key={n} item={i} facing={sk.facing} />)}
+      {!only && items.filter((i) => (i.depth ?? "behind") === "behind").map((i, n) => <ItemArt key={n} item={i} facing={sk.facing} />)}
       {layers.map((l) => (
         <g key={l} data-layer={l}>
+          {l === handsAt && items.filter((i) => i.depth === "hands").map((i, n) => <ItemArt key={n} item={i} facing={sk.facing} />)}
           {parts[l]}
         </g>
       ))}
-      {(pose.items ?? []).filter((i) => i.front).map((i, n) => <ItemArt key={n} item={i} facing={sk.facing} />)}
+      {!only && items.filter((i) => i.depth === "front").map((i, n) => <ItemArt key={n} item={i} facing={sk.facing} />)}
       {overlay && <SkeletonOverlay sk={sk} />}
     </g>
   );
