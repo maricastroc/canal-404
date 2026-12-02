@@ -2,7 +2,7 @@
 
 Companion to `docs/characters/README.md`.
 
-**Status (2026-12-02):** Bruno merged (#357), Déco merged (#358). Mila modelled; waiting for approval. Lina is last.
+**Status (2026-12-02):** Bruno (#357), Déco (#358) and Mila (#359) merged. Lina modelled; waiting for approval. After her, the next step is adopting the models in games, one game at a time (see below).
 
 ## Principles
 
@@ -39,7 +39,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 
 1. **Déco (done, waiting for approval).** References chosen by majority: the `Heads.tsx` bandage and freckles, the Férias outfit (yellow long-sleeve tee with a red band, blue shorts, red sneakers), the Pijama pajamas. Found while modelling: every current profile sprite shows the bandage on his right cheek, while the front shows it on his left; current sprites have a bigger head (≈46%) and shorter legs than the shared kid body.
 2. **Mila (done, waiting for approval).** Decided with the user: long hair is official (the Pijama and Ladeira bob changes when those games are migrated); her "happy" is the heavy-lidded smile, and closed arc eyes are kept for "celebrating". Decided by the rules: eyelids in her skin colour, skin added to the palette (`skinFair`), the eye clip on her left side in every view (the current Ladeira profile shows it on the wrong side), the everyday outfit from Ao Vivo, Lanche and Recreio (dark top with two mint stripes, dark trousers, mint sneakers) and the Pijama pajamas.
-3. **Lina.** Fewest files, but every view other than the front has to be drawn, so it is the most drawing per file.
+3. **Lina (done, waiting for approval).** References by majority: the Rua and Lab outfit (orange long-sleeve tee, mint pinafore with sun buttons, bare legs, purple sneakers), the Lab coat as a second outfit, the portal head (four puffs, goggles on the forehead, freckles). Her pencil sits behind her left ear in every view; the current Ladeira profile shows it on the wrong side. Covering the goggles with both hands (the Lab "cover" sprite) is out of reach with the model's arms; the library uses hands on cheeks instead.
 
 ## Work package per character (≈ 1–1.5 sessions each)
 

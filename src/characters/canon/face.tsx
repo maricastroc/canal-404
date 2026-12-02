@@ -47,6 +47,7 @@ export type FaceLayout = {
   skin: string;
   lid: string;
   browWidth?: number;
+  browDrop?: number;
   toothGap?: boolean;
 };
 
@@ -167,7 +168,7 @@ export function specFor(expression: Expression, overrides?: Partial<Record<Expre
 export function faceParts(layout: FaceLayout, spec: FaceSpec) {
   return {
     eyes: layout.eyes.map((e, i) => <Eye key={i} at={e.at} sx={e.sx} inner={e.inner} spec={spec} lid={layout.lid} />),
-    brows: layout.eyes.map((e, i) => <Brow key={i} at={e.at} sx={e.sx} inner={e.inner} shape={spec.brows} width={layout.browWidth} />),
+    brows: layout.eyes.map((e, i) => <Brow key={i} at={[e.at[0], e.at[1] + (layout.browDrop ?? 0)]} sx={e.sx} inner={e.inner} shape={spec.brows} width={layout.browWidth} />),
     mouth: <Mouth at={layout.mouth.at} sx={layout.mouth.sx} shape={spec.mouth} gap={layout.toothGap} />,
     extras: (
       <g>
@@ -207,9 +208,9 @@ const PROFILE_BROWS: Record<Exclude<BrowShape, "none">, string> = {
   cocky: "M127 87 Q140 81 154 88",
 };
 
-export function ProfileBrow({ shape, width }: { shape: BrowShape; width?: number }) {
+export function ProfileBrow({ shape, width, drop = 0 }: { shape: BrowShape; width?: number; drop?: number }) {
   if (shape === "none") return null;
-  return <path d={PROFILE_BROWS[shape]} fill="none" {...s4} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
+  return <path d={PROFILE_BROWS[shape]} transform={drop ? `translate(0 ${drop})` : undefined} fill="none" {...s4} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
 }
 
 export function ProfileMouth({ shape, gap }: { shape: MouthShape; gap?: boolean }) {
