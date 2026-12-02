@@ -275,7 +275,7 @@ function Gear({ cx, cy, r, teeth, fill, spin = 0 }: { cx: number; cy: number; r:
   );
 }
 
-export function BadIdeasLabCover({ decorative, locale = DEFAULT_LOCALE }: CoverProps) {
+export function BadIdeasLabCover({ decorative, locale = DEFAULT_LOCALE, lina }: CoverProps & { lina?: React.ReactNode }) {
   return (
     <Frame decorative={decorative} bg={P.plum700} label={COVER_ALT[locale]["bad-ideas-lab"]}>
       <Burst cx={160} cy={120} color={P.plum600} count={14} />
@@ -301,7 +301,7 @@ export function BadIdeasLabCover({ decorative, locale = DEFAULT_LOCALE }: CoverP
         <circle cx="222" cy="34" r="3" />
         <circle cx="238" cy="11" r="3.4" />
       </g>
-      <Kid who="lina" x={64} y={44} size={150} face="wow" rotate={-4} />
+      {lina ?? <Kid who="lina" x={64} y={44} size={150} face="wow" rotate={-4} />}
       <g transform="translate(0 -2)">
         <path d="M222 120 L222 80 L242 80 L242 120 L262 186 Q264 200 248 200 L216 200 Q200 200 202 186 Z" fill={P.lime} {...ink} />
         <path d="M206 170 L258 170 L262 186 Q264 200 248 200 L216 200 Q200 200 202 186 Z" fill={P.limeDeep} />

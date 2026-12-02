@@ -98,4 +98,18 @@ export const PROPS: Record<string, PropArt> = {
     grip: "edge",
     draw: () => <Pillow x={0} y={0} w={78} tint="#e6ddff" line={4.2} />,
   },
+  wrench: {
+    id: "wrench",
+    label: "Chave inglesa",
+    bounds: { x: -12, y: -14, w: 66, h: 28 },
+    grip: "fist",
+    draw: () => (
+      <g>
+        <rect x="-10" y="-4.5" width="40" height="9" rx="4.5" fill={P.steel} {...line} />
+        <path d="M-6 -1.5 L24 -1.5" stroke={P.white} strokeWidth={LINE.fine * 1.4} strokeLinecap="round" opacity="0.7" />
+        <path d="M28 -9 Q28 -13 33 -13 L44 -13 Q50 -13 50 -7 L50 -3 L41 -3 L41 3 L50 3 L50 7 Q50 13 44 13 L33 13 Q28 13 28 9 Z" fill={P.steel} {...line} />
+        <path d="M33 -7 L37 -7" stroke={P.steelDeep} strokeWidth={LINE.fine * 1.4} strokeLinecap="round" />
+      </g>
+    ),
+  },
 };

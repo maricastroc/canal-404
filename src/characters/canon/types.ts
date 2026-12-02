@@ -53,7 +53,9 @@ export type Outfit = {
   emblem?: { kind: "star" | "bolt" | "dots"; fill: string; side: BodySide };
   belt?: { fill: string; buckle: string };
   cuff: string;
-  pants: Palette & { length?: "long" | "shorts" };
+  pants: Palette & { length?: "long" | "shorts" | "bare" };
+  pinafore?: Palette & { strap: string; button: string };
+  coat?: Palette;
   shoe: { kind: "sneaker" | "slipper"; main: string; shade: string; sole: string; band?: string };
 };
 

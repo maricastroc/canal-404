@@ -270,11 +270,13 @@ function CatAwake() {
 }
 
 type LinaPose = "lab" | "yay";
+export type LinaSlot = (pose: LinaPose, at: { cx: number; floor: number; h: number }) => React.ReactNode;
 
-function Lina({ pose }: { pose: LinaPose }) {
+function Lina({ pose, slot }: { pose: LinaPose; slot?: LinaSlot }) {
   const h = 37;
   const w = (h * 150) / 220;
   const cx = 21;
+  if (slot) return <>{slot(pose, { cx, floor: FLOOR + 1, h })}</>;
   return (
     <g>
       <ellipse cx={cx} cy={FLOOR + 0.6} rx={11} ry={2} fill={P.ink} opacity={0.22} />
@@ -343,7 +345,7 @@ function RoundButton({ x, y, kind }: Pt & { kind: "rotate" | "remove" }) {
   );
 }
 
-function Stage({ lina, children, tray, areaLit = false, locale }: { lina: LinaPose; children: React.ReactNode; tray: React.ReactNode; areaLit?: boolean; locale: Locale }) {
+function Stage({ lina, children, tray, areaLit = false, locale, slot }: { lina: LinaPose; children: React.ReactNode; tray: React.ReactNode; areaLit?: boolean; locale: Locale; slot?: LinaSlot }) {
   return (
     <svg viewBox="0 0 200 130" className="h-full w-full" aria-hidden>
       <Outline />
@@ -353,7 +355,7 @@ function Stage({ lina, children, tray, areaLit = false, locale }: { lina: LinaPo
       <Shelf {...SHELF_A} />
       <Shelf {...SHELF_B} />
       {children}
-      <Lina pose={lina} />
+      <Lina pose={lina} slot={slot} />
       {tray}
     </svg>
   );
@@ -364,10 +366,11 @@ function rampEnd(side: -1 | 1): Pt {
   return { x: RAMP.x + side * (RAMP.len / 2) * Math.cos(a), y: RAMP.y + side * (RAMP.len / 2) * Math.sin(a) };
 }
 
-function BuildPanel({ locale }: { locale: Locale }) {
+function BuildPanel({ locale, slot }: { locale: Locale; slot?: LinaSlot }) {
   const held = { x: RAMP.x, y: 60 };
   return (
     <Stage
+      slot={slot}
       locale={locale}
       lina="lab"
       areaLit
@@ -405,9 +408,9 @@ function RotateArc({ side }: { side: -1 | 1 }) {
   );
 }
 
-function AdjustPanel({ locale }: { locale: Locale }) {
+function AdjustPanel({ locale, slot }: { locale: Locale; slot?: LinaSlot }) {
   return (
-    <Stage lina="lab" locale={locale} tray={<Tray count={1} label={LABELS[locale].run} />}>
+    <Stage lina="lab" locale={locale} slot={slot} tray={<Tray count={1} label={LABELS[locale].run} />}>
       <Bell />
       <CatAsleep />
       <Ramp x={RAMP.x} y={RAMP.y} len={RAMP.len} angle={0} ghost />
@@ -421,7 +424,7 @@ function AdjustPanel({ locale }: { locale: Locale }) {
   );
 }
 
-function TestPanel({ locale }: { locale: Locale }) {
+function TestPanel({ locale, slot }: { locale: Locale; slot?: LinaSlot }) {
   const lo = rampEnd(-1);
   const hi = rampEnd(1);
   const lift = (p: Pt, a: number) => ({ x: p.x + Math.sin((a * Math.PI) / 180) * MARBLE_R, y: p.y - Math.cos((a * Math.PI) / 180) * MARBLE_R - 1.8 });
@@ -444,7 +447,7 @@ function TestPanel({ locale }: { locale: Locale }) {
     `Q${r(c1.x + 6)} ${r(c1.y - 1)} ${hit.x - 3} ${hit.y - 0.6}`,
   ].join(" ");
   return (
-    <Stage lina="yay" locale={locale} tray={<Tray count={1} pressed label={LABELS[locale].run} />}>
+    <Stage lina="yay" locale={locale} slot={slot} tray={<Tray count={1} pressed label={LABELS[locale].run} />}>
       <path d={trail} fill="none" stroke={P.white} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="0.1 3.6" opacity={0.95} />
       <Ramp x={RAMP.x} y={RAMP.y} len={RAMP.len} angle={RAMP.angle} />
       <Marble x={r(b0.x + 9)} y={r(b0.y + 5.2)} faded />
@@ -467,8 +470,8 @@ function TestPanel({ locale }: { locale: Locale }) {
   );
 }
 
-export function BadIdeasLabHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale: Locale }) {
-  if (step === 0) return <BuildPanel locale={locale} />;
-  if (step === 1) return <AdjustPanel locale={locale} />;
-  return <TestPanel locale={locale} />;
+export function BadIdeasLabHowToPanel({ step, locale, lina }: { step: 0 | 1 | 2; locale: Locale; lina?: LinaSlot }) {
+  if (step === 0) return <BuildPanel locale={locale} slot={lina} />;
+  if (step === 1) return <AdjustPanel locale={locale} slot={lina} />;
+  return <TestPanel locale={locale} slot={lina} />;
 }

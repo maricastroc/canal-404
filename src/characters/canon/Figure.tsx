@@ -4,7 +4,7 @@ import { Hand, HandWrap, GRIP_POINT } from "./Hand";
 import { PROPS } from "./props";
 import { solve, type ArmJoints, type LegJoints, type Skeleton } from "./skeleton";
 import { Blob, bowOut, limbPath } from "./shapes";
-import type { BodySide, CharacterModel, Expression, Facing, Hold, Item, Layer, Outfit, Pose, Side, View } from "./types";
+import type { BodySide, CharacterModel, Expression, Facing, Hold, Item, Layer, Outfit, Palette, Pose, Side, View } from "./types";
 import { INK, LINE } from "./units";
 import { add, dir, mix, mul, perp, pt, rd, sub, unit, type V } from "./vec";
 
@@ -100,6 +100,86 @@ function Bolt({ at, sx, fill }: { at: V; sx: number; fill: string }) {
   return <path d="M-1.5 -6 L4 -6 L1.5 -1.5 L5 -1.5 L-3 7 L-1 1 L-4.5 1 Z" transform={`translate(${pt(at)}) scale(${0.6 + sx * 0.4} 1)`} fill={fill} stroke={INK} strokeWidth={LINE.fine} strokeLinejoin="round" />;
 }
 
+function torsoAt(sk: Skeleton, across: number, down: number): V {
+  return mix(mix(sk.chest.back, sk.chest.front, across), mix(sk.hem.back, sk.hem.front, across), down);
+}
+
+function skirtPath(sk: Skeleton, flare: number, drop: number) {
+  const thighs = [sk.legs.near, sk.legs.far].map((l) => mix(l.h, l.k, drop));
+  const [lo, hi] = thighs[0][0] < thighs[1][0] ? [thighs[0], thighs[1]] : [thighs[1], thighs[0]];
+  const [hl, hr] = sk.hem.back[0] < sk.hem.front[0] ? [sk.hem.back, sk.hem.front] : [sk.hem.front, sk.hem.back];
+  const bl: V = [Math.min(lo[0], hl[0]) - flare, Math.max(lo[1], hi[1]) + 2];
+  const br: V = [Math.max(hi[0], hr[0]) + flare, Math.max(lo[1], hi[1]) + 2];
+  const mid = add(mix(bl, br, 0.5), [0, 3]);
+  return { d: `M${pt(add(hl, [0, -1]))} L${pt(add(hr, [0, -1]))} Q${pt(add(br, [-flare * 0.4, -10]))} ${pt(br)} Q${pt(mid)} ${pt(bl)} Q${pt(add(bl, [flare * 0.4, -10]))} ${pt(add(hl, [0, -1]))} Z`, bl, br };
+}
+
+function Strap({ from, to, color }: { from: V; to: V; color: string }) {
+  const d = `M${pt(from)} L${pt(to)}`;
+  return (
+    <g strokeLinecap="round">
+      <path d={d} stroke={INK} strokeWidth={6.6} />
+      <path d={d} stroke={color} strokeWidth={3.4} />
+    </g>
+  );
+}
+
+function Pinafore({ sk, p }: { sk: Skeleton; p: NonNullable<Outfit["pinafore"]> }) {
+  const skirt = skirtPath(sk, 7, 0.78);
+  const c = CENTER[sk.view];
+  const a0 = Math.max(0.08, c - 0.22);
+  const a1 = Math.min(0.92, c + 0.22);
+  const bib = [torsoAt(sk, a0, 0.42), torsoAt(sk, a1, 0.42), torsoAt(sk, a1, 1.02), torsoAt(sk, a0, 1.02)];
+  const shade = shadeSide(sk) === "right" ? `M${pt(mix(skirt.bl, skirt.br, 0.74))} L${pt(skirt.br)} L${pt(add(sk.hem.back[0] > sk.hem.front[0] ? sk.hem.back : sk.hem.front, [0, -1]))} Z` : `M${pt(mix(skirt.bl, skirt.br, 0.26))} L${pt(skirt.bl)} L${pt(add(sk.hem.back[0] < sk.hem.front[0] ? sk.hem.back : sk.hem.front, [0, -1]))} Z`;
+  return (
+    <g>
+      <path d={skirt.d} fill={p.main} />
+      <path d={shade} fill={p.shade} />
+      <path d={skirt.d} fill="none" stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />
+      {sk.view === "back" ? (
+        <g>
+          <Strap from={torsoAt(sk, 0.3, 0.02)} to={torsoAt(sk, 0.62, 1)} color={p.strap} />
+          <Strap from={torsoAt(sk, 0.7, 0.02)} to={torsoAt(sk, 0.38, 1)} color={p.strap} />
+        </g>
+      ) : (
+        <g>
+          <path d={`M${bib.map(pt).join(" L")} Z`} fill={p.main} stroke={INK} strokeWidth={LINE.inner} strokeLinejoin="round" />
+          <Strap from={bib[0]} to={torsoAt(sk, a0 + 0.03, 0.02)} color={p.strap} />
+          {sk.view !== "profile" && <Strap from={bib[1]} to={torsoAt(sk, a1 - 0.03, 0.02)} color={p.strap} />}
+          {[bib[0], ...(sk.view !== "profile" ? [bib[1]] : [])].map((b) => (
+            <circle key={pt(b)} cx={rd(b[0])} cy={rd(b[1])} r={2.4} fill={p.button} stroke={INK} strokeWidth={LINE.fine} />
+          ))}
+        </g>
+      )}
+    </g>
+  );
+}
+
+function Coat({ sk, c }: { sk: Skeleton; c: Palette }) {
+  const tails = skirtPath(sk, 9, 1.05);
+  const open = CENTER[sk.view];
+  const gap = sk.view === "back" ? 0 : sk.view === "profile" ? 0.1 : 0.16;
+  const backIsLeft = sk.hem.back[0] < sk.hem.front[0];
+  const [lowBack, lowFront] = backIsLeft ? [tails.bl, tails.br] : [tails.br, tails.bl];
+  const panel = (from: number, to: number) => {
+    const top = [torsoAt(sk, from, -0.02), torsoAt(sk, to, -0.02)];
+    const low = [mix(lowBack, lowFront, from), mix(lowBack, lowFront, to)];
+    const lowY = Math.max(low[0][1], low[1][1]);
+    return `M${pt(top[0])} L${pt(top[1])} L${pt([low[1][0], lowY])} L${pt([low[0][0], lowY])} Z`;
+  };
+  const panels = sk.view === "back" ? [panel(0, 1)] : [panel(0, Math.max(0.05, open - gap)), panel(Math.min(0.95, open + gap), 1)].filter((_, i) => !(sk.view === "profile" && i === 1));
+  return (
+    <g>
+      {panels.map((d) => (
+        <g key={d}>
+          <path d={d} fill={c.main} stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />
+        </g>
+      ))}
+      {sk.view !== "back" && <path d={`M${pt(torsoAt(sk, Math.min(0.95, open + gap), 0.1))} L${pt(torsoAt(sk, Math.min(0.95, open + gap) + 0.12, 0.34))}`} stroke={c.shade} strokeWidth={LINE.inner} strokeLinecap="round" />}
+    </g>
+  );
+}
+
 function Torso({ sk, outfit }: { sk: Skeleton; outfit: Outfit }) {
   const g = torsoGeometry(sk);
   const center = mix(sk.hem.back, sk.hem.front, CENTER[sk.view]);
@@ -123,6 +203,9 @@ function Torso({ sk, outfit }: { sk: Skeleton; outfit: Outfit }) {
           })}
         </g>
       )}
+      <path d={g.outline} fill="none" stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />
+      {outfit.pinafore && <Pinafore sk={sk} p={outfit.pinafore} />}
+      {outfit.coat && <Coat sk={sk} c={outfit.coat} />}
       {pocket && outfit.pocket && (
         <g transform={`translate(${pt(onChest(sk, pocket.across, 13))}) rotate(${rd(sk.facing * sk.lean)}) scale(${pocket.sx} 1)`}>
           <rect x="-3.4" y="-9" width="2.4" height="9" rx="1" fill={outfit.pocket.pens[0]} stroke={INK} strokeWidth={LINE.fine} />
@@ -131,7 +214,6 @@ function Torso({ sk, outfit }: { sk: Skeleton; outfit: Outfit }) {
         </g>
       )}
       {emblem && outfit.emblem && (outfit.emblem.kind === "star" ? <Star at={onChest(sk, emblem.across, 18)} r={4.6 * (0.6 + emblem.sx * 0.4)} fill={outfit.emblem.fill} /> : outfit.emblem.kind === "bolt" ? <Bolt at={onChest(sk, emblem.across, 18)} sx={emblem.sx} fill={outfit.emblem.fill} /> : <Dots at={onChest(sk, emblem.across, 22)} sx={emblem.sx} fill={outfit.emblem.fill} />)}
-      <path d={g.outline} fill="none" stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />
       {belt && (
         <g>
           <path d={`M${pt(add(g.bl, [0.6, -0.6]))} L${pt(add(g.br, [-0.6, -0.6]))} L${pt(add(g.br, beltDrop))} L${pt(add(g.bl, beltDrop))} Z`} fill={belt.fill} stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />
@@ -221,13 +303,14 @@ function shortsPath(leg: LegJoints, w: readonly [number, number, number]) {
 function LegsLayer({ sk, model, outfit, which }: { sk: Skeleton; model: CharacterModel; outfit: Outfit; which: "both" | Side }) {
   const w = model.body.leg.w;
   const shorts = outfit.pants.length === "shorts";
+  const bare = outfit.pants.length === "bare";
   const path = (leg: LegJoints) => limbPath({ a: leg.h, b: leg.k, c: leg.a, w: shorts ? [w[0], w[1] - 1.2, w[2] - 1.6] : w });
   if (which === "both") {
     const legs = [sk.legs.near, sk.legs.far];
     return (
       <g>
-        {shorts && <Blob parts={legs.map(path)} fill={model.skin.main} />}
-        <Blob parts={[seatPath(sk, legs), ...legs.map(shorts ? (l) => shortsPath(l, w) : path)]} fill={outfit.pants.main} />
+        {(shorts || bare) && <Blob parts={legs.map(path)} fill={model.skin.main} />}
+        {!bare && <Blob parts={[seatPath(sk, legs), ...legs.map(shorts ? (l) => shortsPath(l, w) : path)]} fill={outfit.pants.main} />}
         {legs.map((leg) => (
           <Shoe key={leg.side} leg={leg} sk={sk} outfit={outfit} />
         ))}
@@ -239,8 +322,8 @@ function LegsLayer({ sk, model, outfit, which }: { sk: Skeleton; model: Characte
   const cloth = shorts ? shortsPath(leg, w) : path(leg);
   return (
     <g>
-      {shorts && <Blob parts={[path(leg)]} fill={near ? model.skin.main : model.skin.shade} />}
-      <Blob parts={near ? [seatPath(sk, [sk.legs.near, sk.legs.far]), cloth] : [cloth]} fill={near ? outfit.pants.main : outfit.pants.shade} />
+      {(shorts || bare) && <Blob parts={[path(leg)]} fill={near ? model.skin.main : model.skin.shade} />}
+      {!bare && <Blob parts={near ? [seatPath(sk, [sk.legs.near, sk.legs.far]), cloth] : [cloth]} fill={near ? outfit.pants.main : outfit.pants.shade} />}
       <Shoe leg={leg} sk={sk} outfit={outfit} far={!near} />
     </g>
   );
@@ -268,7 +351,7 @@ function ArmLayer({ arm, sk, model, outfit, holds, far }: { arm: ArmJoints; sk: 
       <Hand {...hand} />
       {!edge && propArt}
       {held && !edge && <HandWrap {...hand} />}
-      <Blob parts={[limbPath({ a: arm.s, b: arm.e, c: arm.w, w: model.body.arm.w })]} fill={far ? outfit.shirt.shade : outfit.shirt.main} />
+      <Blob parts={[limbPath({ a: arm.s, b: arm.e, c: arm.w, w: model.body.arm.w })]} fill={outfit.coat ? (far ? outfit.coat.shade : outfit.coat.main) : far ? outfit.shirt.shade : outfit.shirt.main} />
       <path d={`M${pt(add(cuff, mul(n2, half)))} L${pt(add(cuff, mul(n2, -half)))}`} stroke={outfit.cuff} strokeWidth={1.8} strokeLinecap="round" />
     </g>
   );

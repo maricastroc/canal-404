@@ -1,6 +1,6 @@
 # Canonical characters
 
-Status: **Bruno and Déco are canonical; Mila is modelled and waiting for approval.** Lina keeps her current art until her model is approved. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno, Déco and Mila are canonical; Lina is modelled and waiting for approval.** Existing game sprites keep their current art until their game is migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 
@@ -10,6 +10,7 @@ Status: **Bruno and Déco are canonical; Mila is modelled and waiting for approv
 | `src/characters/bruno/` | Bruno: model and outfits (`model.ts`), head art per view (`heads.tsx`), his own poses with the sword and notebook (`poses.ts`) |
 | `src/characters/deco/` | Déco: model and outfits, head art per view, his own poses (arriving with suitcase and map) |
 | `src/characters/mila/` | Mila: model and outfits, head art per view with long hair in two layers, her lying variant |
+| `src/characters/lina/` | Lina: model with the everyday pinafore and the Lab coat, head art per view, her wrench and hands-on-cheeks poses |
 | `src/characters/index.ts` | `CHARACTERS`: the registry the catalog and the tests loop over |
 | `src/characters/catalog/` | Internal catalog (model sheet, expressions, poses, real scenes, validation) |
 | `/dev/characters` | The catalog page. Development only: it returns 404 in production and is disallowed in robots. Sections: real scenes, Recreio how-to cards, Phaser demo, comparison with today's sprites, mirroring, model sheet, expressions, validation, poses |
@@ -22,6 +23,7 @@ Before drawing a recurring character anywhere, open `/dev/characters` and start 
 - **Head: drawn art, one per view** (`front`, `threeQuarter`, `profile`, `back`), in the original 200-unit head box. The head carries the identity, so it is drawn by hand once and only placed by the system. Profile and three-quarter are drawn facing right and mirrored for left.
 - **Long hair has two layers.** `drawBack` (the hair that falls behind the shoulders) renders in the `hairBack` layer, behind the torso and arms; the fringe and front locks stay in the head. It is skipped when the body lies down, and a long-haired back view hides the collar (`coversCollar`).
 - **Partial rendering.** `Figure` takes `only` (a list of layers), so a scene can draw the body behind a table and the arms after it (Mila's Lanche card).
+- **Garments.** Besides shirt and trousers, an outfit can have `pants.length: "shorts" | "bare"`, a `pinafore` (bib, straps and a skirt that follows the thighs) and a `coat` (open front panels and tails; sleeves take the coat colour).
 - **Face: generated features.** An expression is data (`eyes`, `brows`, `mouth`, `blush`, `sweat`), rendered from per-view anchors, so the same expression works in every view. Profile has its own feature shapes.
 - **Body: rig with fixed lengths.** A pose is joint angles (or a reach target solved with two-bone IK). Segment lengths come from the model, so arms and legs cannot shrink or stretch; hands always come out of the sleeve; shoes always sit at the ankle.
 - **Contacts place the body.** A `ground` pose is lowered until the support sole touches the floor; a `seat` pose puts the hip on the seat height. Nothing floats by accident.
