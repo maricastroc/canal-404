@@ -4,6 +4,7 @@ import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { Feather, Pillow } from "./PajamaWarProps";
+import { PosedKid, type RigPose } from "./PajamaWarRig";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const LAST_STANDING = localized({ "pt-BR": "ÚLTIMO DE PÉ!", en: "LAST ONE STANDING!" });
@@ -198,7 +199,7 @@ function ChoosePanel({ locale }: { locale: Locale }) {
       <KidSprite who="mila" pose="idle-f" at={mila} />
       <ellipse cx={deco.x} cy={deco.feet} rx={22} ry={5.2} fill="none" stroke={P.ink} strokeWidth={3.4} />
       <ellipse cx={deco.x} cy={deco.feet} rx={22} ry={5.2} fill="none" stroke={P.sun} strokeWidth={1.8} />
-      <KidSprite who="deco" pose="cheer" at={deco} shadow={false} />
+      <KidSprite who="deco" pose="idle-f" at={deco} shadow={false} />
       <Badge x={deco.x + 24} y={deco.feet - 58} r={7} fill={P.sun}>
         <path d="M1 -5 L-3 1 L0 1 L-1 5 L3 -1 L0 -1 Z" fill={P.ink} />
       </Badge>
@@ -221,24 +222,59 @@ function ChoosePanel({ locale }: { locale: Locale }) {
   );
 }
 
+const WINDUP_DECO: RigPose = {
+  who: "deco",
+  torso: { neck: [-5, -54], tl: [-28, -48], tr: [18, -55], hl: [-24, 7], hr: [25, 9], placket: 0.4, bulge: [2, 2.5] },
+  head: { at: [-5, -53], tilt: 4, face: "normal", flip: true },
+  farArm: { a: [-24, -43], b: [-43, -47], c: [-60, -52], w: [6, 4.7, 4.1], hand: "open", thumb: -1, turn: 4 },
+  nearArm: { a: [14, -48], b: [38, -44], c: [46, -63], w: [6, 4.7, 4.1], hand: "hold", thumb: -1, size: 1.3 },
+  legs: [
+    { a: [-10, 3], b: [-23, 16], c: [-28, 33], w: [7.4, 6.2, 5.6], foot: 0, toe: -1 },
+    { a: [10, 4], b: [19, 19], c: [29, 31], w: [7.4, 6.2, 5.6], foot: 14, toe: -1 },
+  ],
+  order: ["farArm", "legs", "torso", "head", "front", "nearArm"],
+};
+
+const FIST: Pt = { x: 49.6, y: -71.5 };
+const HANG: Pt = { x: 0.574, y: 0.819 };
+const fromFist = (t: number, side: number) => `${Math.round((FIST.x + HANG.x * t - HANG.y * side) * 100) / 100} ${Math.round((FIST.y + HANG.y * t + HANG.x * side) * 100) / 100}`;
+
+function GrippedPillow({ tint }: { tint: string }) {
+  const center = { x: FIST.x + HANG.x * 15, y: FIST.y + HANG.y * 15 };
+  return (
+    <g>
+      <g transform={`translate(${Math.round(center.x * 10) / 10} ${Math.round(center.y * 10) / 10}) rotate(25)`}>
+        <Pillow x={0} y={0} w={54} tint={tint} line={6} />
+      </g>
+      <path d={`M${fromFist(6.5, 2.4)} L${fromFist(14, 6.8)} M${fromFist(6.5, -2.4)} L${fromFist(14, -6.8)}`} stroke={P.ink} strokeWidth={1.9} strokeLinecap="round" opacity={0.45} />
+    </g>
+  );
+}
+
 function HitPanel({ locale }: { locale: Locale }) {
-  const deco: Placement = { x: 180, feet: 93, h: 40, flip: true };
+  const deco: Placement = { x: 172, feet: 97, h: 44, flip: true };
   const mila: Placement = { x: 132, feet: 108, h: 52 };
-  const bruno: Placement = { x: 44, feet: 124, h: 64 };
+  const bruno: Placement = { x: 58, feet: 124, h: 64 };
   const hand = local(bruno, HANDS["throw-s"]!);
   const hit = { x: mila.x - 10, y: mila.feet - 40 };
   const pillow = { x: Math.round((hand.x * 0.25 + hit.x * 0.75) * 10) / 10, y: Math.round((hand.y * 0.25 + hit.y * 0.75 - 8) * 10) / 10 };
   return (
     <Panel locale={locale}>
-      <HeldPillow who="deco" pose="windup-s" at={deco} w={13} />
-      <KidSprite who="deco" pose="windup-s" at={deco} />
+      <SideBed x={2} floor={98} w={58} teddy />
+      <ellipse cx={deco.x - 1} cy={deco.feet} rx={10} ry={2.2} fill={P.ink} opacity={0.28} />
+      <PosedKid
+        pose={WINDUP_DECO}
+        x={deco.x}
+        y={deco.feet - 43 * 0.224}
+        s={0.224}
+        front={<GrippedPillow tint={TINT.deco} />}
+      />
       <g style={display}>
-        <text x={deco.x - 2} y={deco.feet - 42} textAnchor="middle" fontSize="15" fill={P.tangerine} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
+        <text x={deco.x + 13} y={deco.feet - 40} textAnchor="middle" fontSize="15" fill={P.tangerine} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
           !
         </text>
       </g>
-      <SideBed x={206} floor={99} w={44} flip />
-      <Rug x={104} y={114} rx={50} />
+      <Rug x={108} y={116} rx={50} />
       <KidSprite who="mila" pose="hurt" at={mila} />
       <path d={`M${hand.x + 6} ${hand.y - 2} Q${(hand.x + pillow.x) / 2} ${pillow.y - 16} ${pillow.x - 12} ${pillow.y}`} fill="none" stroke={P.white} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="0.1 4" />
       <Speed d={`M${pillow.x - 16} ${pillow.y - 6} L${pillow.x - 30} ${pillow.y - 8} M${pillow.x - 17} ${pillow.y + 4} L${pillow.x - 32} ${pillow.y + 5}`} w={1.4} />
@@ -253,20 +289,18 @@ function HitPanel({ locale }: { locale: Locale }) {
 }
 
 function StandPanel({ locale }: { locale: Locale }) {
-  const deco: Placement = { x: 92, feet: 116, h: 66 };
-  const bruno: Placement = { x: 34, feet: 126, h: 52 };
-  const mila: Placement = { x: 168, feet: 106, h: 50 };
+  const deco: Placement = { x: 104, feet: 116, h: 66 };
+  const bruno: Placement = { x: 44, feet: 126, h: 52 };
+  const mila: Placement = { x: 166, feet: 114, h: 50 };
   return (
     <Panel locale={locale}>
-      <Rug x={96} y={114} rx={48} />
+      <SideBed x={2} floor={98} w={58} teddy />
+      <Rug x={104} y={116} rx={48} />
       <KidSprite who="mila" pose="ko" at={mila} />
-      <SideBed x={118} floor={128} w={80} />
       <KidSprite who="deco" pose="cheer" at={deco} />
-      <Pillow x={deco.x + 34} y={deco.feet - 6} w={18} rotate={-12} tint={TINT.deco} />
       <KidSprite who="bruno" pose="ko" at={bruno} />
-      <Feather x={58} y={40} rotate={-30} s={0.8} />
-      <Feather x={128} y={48} rotate={24} s={0.8} />
-      <Feather x={70} y={76} rotate={10} s={0.7} />
+      <Feather x={58} y={42} rotate={-30} s={0.8} />
+      <Feather x={142} y={46} rotate={24} s={0.8} />
       <g style={display} transform="rotate(-4 100 26)">
         <text x="100" y="31" textAnchor="middle" fontSize="13" fill={P.white} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
           {LAST_STANDING[locale]}
