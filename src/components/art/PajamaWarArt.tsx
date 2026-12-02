@@ -236,7 +236,7 @@ const windupPose = (who: KidId, face: PajamaFace): RigPose => ({
 });
 
 const WINDUP_DECO = windupPose("deco", "normal");
-const WINDUP_MILA = windupPose("mila", "sly");
+const WINDUP_MILA = windupPose("mila", "fierce");
 
 const FIST: Pt = { x: 49.6, y: -71.5 };
 const HANG: Pt = { x: 0.574, y: 0.819 };
