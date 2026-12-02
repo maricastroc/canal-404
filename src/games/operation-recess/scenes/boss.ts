@@ -18,8 +18,10 @@ const ORDER = { raise: 620, hold: 1100, go: 1500, bust: 320, still: 45, slack: 1
 const PLATE = { x: 34, y: 70, scale: 1.3 };
 const CONTACT = { half: 52, top: 90 };
 const CHARGE = { h: 95, back: 30, front: 120 };
-const DIVE = { crouch: 200, air: 170, lift: 46, land: 240 };
+const DIVE = { crouch: 200, air: 170, lift: 46, land: 240, lead: 98 };
 const STAGGER_MS = 2000;
+const SHADOW_W = 260;
+const SLIDE_SHADOW = { w: 340, back: 30 };
 const COMBO_PUFF_MS = 420;
 const CALL = { near: 140, far: 330 };
 const INTRO = { stomp: 420, inhale: 460, blast: 820, guard: 380, shortStomp: 260, shortBlast: 520, shortGuard: 250 };
@@ -44,6 +46,7 @@ export class Inspector {
   private introShort = false;
   private recoil = 0;
   private hop = 0;
+  private lead = 0;
   private crouched = false;
   private diveUntil = 0;
   private wasAngry = false;
@@ -73,7 +76,7 @@ export class Inspector {
     this.body.setMaxVelocity(1000, 1500);
     this.sprite = scene.add.image(x, FLOOR_Y, "boss-idle").setOrigin(0.5, 1).setScale(SCALE).setDepth(16);
     this.shock = scene.add.image(x, FLOOR_Y, "shock").setOrigin(0.5, 1).setDepth(17).setVisible(false);
-    this.shadow = scene.add.image(x, FLOOR_Y + 3, "blob").setDepth(14).setDisplaySize(260, 40);
+    this.shadow = scene.add.image(x, FLOOR_Y + 3, "blob").setDepth(14).setDisplaySize(SHADOW_W, 40);
     this.plate = scene.add.image(x, FLOOR_Y, "order-pare").setDepth(16.5).setScale(PLATE.scale).setVisible(false);
   }
 
@@ -193,6 +196,7 @@ export class Inspector {
     this.t = t;
     this.heroX = h.x;
     if (this.state !== "charge" && this.diveUntil) this.diveUntil = 0;
+    if (this.state !== "charge" && this.lead) this.settleLead();
     if (this.state !== "stomp") this.crouched = false;
     const b = this.body;
     if (this.state === "wait" || this.state === "beaten") {
@@ -445,12 +449,21 @@ export class Inspector {
     scene.tweens.killTweensOf(this);
     this.recoil = 0;
     this.hop = 0;
+    this.lead = DIVE.lead;
     scene.tweens.add({ targets: this, hop: DIVE.lift, duration: DIVE.air / 2, yoyo: true, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: this, lead: 0, duration: DIVE.air });
+  }
+
+  private settleLead() {
+    this.api.scene.tweens.killTweensOf(this);
+    this.lead = 0;
+    this.hop = 0;
   }
 
   private land() {
     this.diveUntil = 0;
     this.hop = 0;
+    this.lead = 0;
     this.tex("charge");
     this.api.sfx("stomp", 0.6);
     this.api.dust(this.x, FLOOR_Y, -1);
@@ -601,6 +614,7 @@ export class Inspector {
     scene.tweens.killTweensOf(this.sprite);
     this.recoil = 0;
     this.hop = 0;
+    this.lead = 0;
     this.facing = this.heroX >= this.x ? 1 : -1;
     this.sprite.setVisible(false);
     this.fall = new InspectorFall(
@@ -625,8 +639,9 @@ export class Inspector {
       return;
     }
     const b = this.body;
-    this.sprite.setPosition(b.center.x + this.recoil, b.bottom + 2 - this.hop).setFlipX(this.facing < 0);
+    this.sprite.setPosition(b.center.x + this.recoil + this.lead * this.facing, b.bottom + 2 - this.hop).setFlipX(this.facing < 0);
     if (this.plate.visible) this.plate.setPosition(this.sprite.x + this.facing * PLATE.x, b.top - PLATE.y);
-    this.shadow.setPosition(b.center.x, FLOOR_Y + 3);
+    const sliding = this.state === "charge" && !this.diveUntil;
+    this.shadow.setPosition(b.center.x + (this.lead - (sliding ? SLIDE_SHADOW.back : 0)) * this.facing, FLOOR_Y + 3).setDisplaySize(sliding ? SLIDE_SHADOW.w : SHADOW_W, 40);
   }
 }
