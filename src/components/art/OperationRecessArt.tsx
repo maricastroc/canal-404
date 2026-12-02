@@ -18,9 +18,6 @@ const C = {
   floor: "#e6dcc4",
   floorTile: "#cfc3a6",
   floorStrip: "#7b62c4",
-  officeWall: "#7a2338",
-  officeWainscot: "#55301e",
-  carpet: "#c4352c",
 };
 
 type Kind = "hero" | "mon" | "kid";
@@ -63,34 +60,22 @@ function Prop({ name, x, bottom, h, w0, h0, flip = false, opacity }: { name: str
   );
 }
 
-function Corridor({ w, h, ceil, wain, floor, office }: { w: number; h: number; ceil: number; wain: number; floor: number; office?: number }) {
+function Corridor({ w, h, ceil, wain, floor }: { w: number; h: number; ceil: number; wain: number; floor: number }) {
   const sw = w / 130;
   const tile = (floor - 0) * 0 + (h - floor) / 3;
   const rows = [0, 1, 2].map((i) => floor + 2.4 * sw + i * tile);
   const cols = Math.ceil(w / (tile * 1.4)) + 1;
-  const end = office ?? w;
   return (
     <g>
       <rect width={w} height={h} fill={C.wall} />
-      {Array.from({ length: Math.ceil(end / (w / 4)) }, (_, i) => (
+      {Array.from({ length: 4 }, (_, i) => (
         <rect key={i} x={i * (w / 4) + w / 9} y={ceil} width={sw * 3.4} height={wain - ceil} fill={C.pilaster} />
       ))}
-      <rect y={wain} width={end} height={floor - wain} fill={C.wainscot} />
-      <rect y={wain - sw * 1.6} width={end} height={sw * 2.2} fill={C.wainscotLine} />
-      {Array.from({ length: Math.ceil(end / (w / 5)) }, (_, i) => (
+      <rect y={wain} width={w} height={floor - wain} fill={C.wainscot} />
+      <rect y={wain - sw * 1.6} width={w} height={sw * 2.2} fill={C.wainscotLine} />
+      {Array.from({ length: 5 }, (_, i) => (
         <rect key={i} x={i * (w / 5) + sw * 3} y={wain + sw * 4} width={w / 5 - sw * 6} height={floor - wain - sw * 8} fill="none" stroke={C.wainscotLine} strokeWidth={sw * 0.9} />
       ))}
-      {office !== undefined && (
-        <g>
-          <rect x={office} y={0} width={w - office} height={floor} fill={C.officeWall} />
-          {Array.from({ length: 6 }, (_, i) => (
-            <path key={i} d={`M${office + 10 + i * 14} ${ceil + 14} l5 7 l-5 7 l-5 -7 Z`} fill="#8f2d44" />
-          ))}
-          <rect x={office} y={wain - sw} width={w - office} height={floor - wain + sw} fill={C.officeWainscot} />
-          <rect x={office} y={wain - sw * 2} width={w - office} height={sw * 2} fill={P.sun} />
-          <path d={`M${office} 0 L${office} ${floor}`} stroke={P.ink} strokeWidth={sw * 1.2} />
-        </g>
-      )}
       <rect width={w} height={ceil} fill={C.ceiling} />
       <rect y={ceil - sw * 1.4} width={w} height={sw * 1.4} fill={C.ceilingEdge} />
       <rect y={floor} width={w} height={h - floor} fill={C.floor} />
@@ -99,7 +84,6 @@ function Corridor({ w, h, ceil, wain, floor, office }: { w: number; h: number; c
           (c + r) % 2 === 0 ? <rect key={`${r}-${c}`} x={c * tile * 1.4 - (r % 2) * tile * 0.7} y={y} width={tile * 1.4} height={tile} fill={C.floorTile} /> : null,
         ),
       )}
-      {office !== undefined && <path d={`M${office + 6} ${floor + 2.4 * sw} L${w} ${floor + 2.4 * sw} L${w} ${h} L${office - 30} ${h} Z`} fill={C.carpet} opacity={0.9} />}
       <rect y={floor} width={w} height={sw * 2.4} fill={C.floorStrip} />
       <rect y={floor - sw * 1.2} width={w} height={sw * 1.4} fill={C.ceilingEdge} />
     </g>
@@ -125,32 +109,49 @@ function Stars({ x, y, s }: { x: number; y: number; s: number }) {
   );
 }
 
-function Panel({ children, office }: { children: React.ReactNode; office?: number }) {
+function Panel({ children }: { children: React.ReactNode }) {
   return (
     <svg viewBox="0 0 200 130" className="h-full w-full" aria-hidden>
-      <Corridor w={200} h={130} ceil={12} wain={74} floor={100} office={office} />
+      <Corridor w={200} h={130} ceil={12} wain={74} floor={100} />
       {children}
     </svg>
   );
 }
 
+function Trail({ d }: { d: string }) {
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={P.ink} strokeWidth={3.2} strokeDasharray="0.1 5.5" />
+      <path d={d} stroke={P.white} strokeWidth={1.6} strokeDasharray="0.1 5.5" />
+    </g>
+  );
+}
+
 function RunPanel() {
-  const bruno: At = { x: 98, feet: 84, h: 52 };
-  const ground = 118;
+  const ground = 119;
+  const bruno: At = { x: 104, feet: 76, h: 50 };
+  const from = 44;
+  const to = 166;
+  const peak = 2 * (bruno.feet - 6) - ground;
+  const ux = to - bruno.x + 4;
+  const uy = ground - peak;
+  const k = Math.hypot(ux, uy);
+  const head = (side: number) => `${(to - (7 * ux) / k + (side * 4 * uy) / k).toFixed(1)} ${(ground - 1 - (7 * uy) / k - (side * 4 * ux) / k).toFixed(1)}`;
   return (
     <Panel>
-      <Prop name="hall-light" x={56} bottom={30} h={18} w0={140} h0={100} />
-      <Prop name="hall-light" x={156} bottom={30} h={18} w0={140} h0={100} />
-      <Prop name="poster-norun" x={136} bottom={64} h={34} w0={180} h0={230} />
-      <Prop name="lockers-a" x={30} bottom={102} h={58} w0={342} h0={244} />
-      <Prop name="door-class-a" x={170} bottom={102} h={64} w0={180} h0={276} />
-      <ellipse cx={104} cy={ground + 1} rx={22} ry={3.4} fill="#9fd6f2" stroke={P.ink} strokeWidth={1.1} opacity={0.9} />
-      <Prop name="cone" x={104} bottom={ground + 1} h={24} w0={90} h0={130} />
-      <path d={`M36 ${ground - 2} Q98 34 168 ${ground - 2}`} fill="none" stroke={P.ink} strokeWidth={1.4} strokeLinecap="round" strokeDasharray="0.1 4" opacity={0.6} />
-      <ellipse cx={36} cy={ground} rx={9} ry={2} fill={P.ink} opacity={0.16} />
-      <Speed d="M80 50 L70 51 M78 60 L66 61 M80 70 L70 71" w={1.4} />
-      <Figure kind="hero" name="hero-jump" at={bruno} lift={ground - bruno.feet} />
-      <path d="M30 116 Q26 110 31 108 Q34 104 38 108 Q43 107 42 113 Z" fill={P.white} stroke={P.ink} strokeWidth={1.1} strokeLinejoin="round" />
+      <Prop name="hall-light" x={52} bottom={30} h={18} w0={140} h0={100} />
+      <Prop name="hall-light" x={152} bottom={30} h={18} w0={140} h0={100} />
+      <Prop name="lockers-a" x={18} bottom={102} h={58} w0={342} h0={244} />
+      <Prop name="poster-norun" x={150} bottom={66} h={32} w0={180} h0={230} />
+      <Prop name="door-class-a" x={188} bottom={102} h={64} w0={180} h0={276} />
+      <Prop name="puddle" x={110} bottom={ground + 5} h={10} w0={240} h0={40} />
+      <Prop name="cone" x={76} bottom={ground + 2} h={22} w0={90} h0={130} />
+      <ellipse cx={bruno.x} cy={ground} rx={9} ry={2} fill={P.ink} opacity={0.18} />
+      <Trail d={`M${from} ${ground - 1} Q${bruno.x - 4} ${peak} ${to} ${ground - 1}`} />
+      <path d={`M${head(1)} L${to} ${ground - 1} L${head(-1)}`} fill="none" stroke={P.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={`M${from - 8} ${ground + 1} Q${from - 12} ${ground - 5} ${from - 7} ${ground - 7} Q${from - 4} ${ground - 11} ${from} ${ground - 7} Q${from + 5} ${ground - 8} ${from + 4} ${ground - 2} Z`} fill={P.white} stroke={P.ink} strokeWidth={1.1} strokeLinejoin="round" />
+      <Speed d={`M${bruno.x - 30} ${bruno.feet - 34} L${bruno.x - 40} ${bruno.feet - 33} M${bruno.x - 32} ${bruno.feet - 24} L${bruno.x - 44} ${bruno.feet - 23} M${bruno.x - 30} ${bruno.feet - 14} L${bruno.x - 38} ${bruno.feet - 13}`} w={1.4} />
+      <Figure kind="hero" name="hero-jump" at={bruno} shadow={false} />
     </Panel>
   );
 }
@@ -171,8 +172,7 @@ function AttackPanel({ locale }: { locale: Locale }) {
       <Prop name="pow" x={tip.x + 4} bottom={tip.y + 20} h={40} w0={120} h0={120} />
       <Figure kind="mon" name="mon-common-hurt" at={mon} />
       <Figure kind="hero" name="hero-attack-b" at={bruno} />
-      <Speed d={`M${mon.x + 30} ${mon.feet - 70} L${mon.x + 40} ${mon.feet - 74} M${mon.x + 32} ${mon.feet - 58} L${mon.x + 44} ${mon.feet - 58}`} w={1.4} />
-      <g style={display} transform={`translate(${tip.x + 8} ${tip.y - 22}) rotate(-10)`}>
+      <g style={display} transform={`translate(${tip.x - 10} ${tip.y - 27}) rotate(-10)`}>
         <text textAnchor="middle" fontSize="12" fill={P.sun} stroke={P.ink} strokeWidth="3.4" paintOrder="stroke" strokeLinejoin="round">
           {HIT[locale]}
         </text>
@@ -181,19 +181,49 @@ function AttackPanel({ locale }: { locale: Locale }) {
   );
 }
 
-function AdvancePanel() {
-  const bruno: At = { x: 112, feet: 120, h: 50 };
+const NEW_STICKER = localized({ "pt-BR": "FIGURINHA NOVA!", en: "NEW STICKER!" });
+
+function Sticker({ id, x, y, size, tilt = 0, glow = false }: { id: string; x: number; y: number; size: number; tilt?: number; glow?: boolean }) {
   return (
-    <Panel office={134}>
-      <Prop name="hall-light" x={40} bottom={28} h={16} w0={140} h0={100} />
-      <Prop name="lockers-a" x={34} bottom={102} h={52} w0={342} h0={244} />
-      <Prop name="office-door" x={170} bottom={102} h={74} w0={220} h0={300} />
-      <path d="M150 34 L144 26 M190 34 L196 26 M170 26 L170 18" stroke={P.sun} strokeWidth={2.2} strokeLinecap="round" />
-      <Figure kind="mon" name="mon-whistle-hurt" at={{ x: 22, feet: 110, h: 46 }} />
-      <Stars x={20} y={62} s={0.62} />
-      <Figure kind="mon" name="mon-common-hurt" at={{ x: 54, feet: 114, h: 48 }} />
-      <Stars x={52} y={64} s={0.62} />
-      <Speed d="M88 88 L76 89 M86 98 L72 99 M88 108 L78 109" w={1.4} />
+    <g transform={`translate(${x} ${y}) rotate(${tilt})`}>
+      {glow && <circle r={size * 0.78} fill={P.sunPale} opacity={0.75} />}
+      <image href={`${ART}/stickers/${id}.svg`} x={-size / 2} y={-size / 2} width={size} height={size} />
+    </g>
+  );
+}
+
+function Rays({ x, y, r0, r1, n }: { x: number; y: number; r0: number; r1: number; n: number }) {
+  const d = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + 0.2;
+    const r = i % 2 ? r1 * 0.8 : r1;
+    return `M${(x + Math.cos(a) * r0).toFixed(1)} ${(y + Math.sin(a) * r0).toFixed(1)} L${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`;
+  }).join(" ");
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={P.ink} strokeWidth={3.4} />
+      <path d={d} stroke={P.sun} strokeWidth={1.6} />
+    </g>
+  );
+}
+
+function AdvancePanel({ locale }: { locale: Locale }) {
+  const bruno: At = { x: 72, feet: 120, h: 54 };
+  const got = { x: 80, y: 42 };
+  return (
+    <Panel>
+      <Prop name="hall-light" x={24} bottom={28} h={16} w0={140} h0={100} />
+      <Prop name="lockers-a" x={0} bottom={102} h={52} w0={342} h0={244} />
+      <Prop name="door-class-c" x={186} bottom={102} h={64} w0={180} h0={276} />
+      <Sticker id="marbles" x={126} y={72} size={20} tilt={-8} glow />
+      <Sticker id="top" x={156} y={54} size={20} tilt={8} glow />
+      <Rays x={got.x} y={got.y} r0={17} r1={24} n={10} />
+      <Sticker id="yoyo" x={got.x} y={got.y} size={28} tilt={-10} />
+      <g style={display} transform={`translate(${got.x + 22} ${got.y - 8}) rotate(-6)`}>
+        <text textAnchor="start" fontSize="10.5" fill={P.bubblegum} stroke={P.ink} strokeWidth="3" paintOrder="stroke" strokeLinejoin="round">
+          {NEW_STICKER[locale]}
+        </text>
+      </g>
+      <Speed d={`M${bruno.x - 18} ${bruno.feet - 34} L${bruno.x - 28} ${bruno.feet - 33} M${bruno.x - 20} ${bruno.feet - 24} L${bruno.x - 32} ${bruno.feet - 23} M${bruno.x - 18} ${bruno.feet - 14} L${bruno.x - 26} ${bruno.feet - 13}`} w={1.4} />
       <Figure kind="hero" name="hero-run-a" at={bruno} />
     </Panel>
   );
@@ -202,7 +232,7 @@ function AdvancePanel() {
 export function OperationRecessHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale: Locale }) {
   if (step === 0) return <RunPanel />;
   if (step === 1) return <AttackPanel locale={locale} />;
-  return <AdvancePanel />;
+  return <AdvancePanel locale={locale} />;
 }
 
 function DirectionSign({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
@@ -220,8 +250,8 @@ function DirectionSign({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 
 export function OperationRecessCoverArt() {
   const bruno: At = { x: 84, feet: 234, h: 124 };
-  const mon: At = { x: 214, feet: 212, h: 116 };
-  const back: At = { x: 298, feet: 194, h: 84 };
+  const mon: At = { x: 208, feet: 212, h: 116, flip: true };
+  const back: At = { x: 284, feet: 194, h: 84 };
   return (
     <>
       <Corridor w={320} h={240} ceil={20} wain={128} floor={178} />
@@ -229,14 +259,14 @@ export function OperationRecessCoverArt() {
       <ellipse cx={240} cy={70} rx={60} ry={46} fill={P.sunPale} opacity={0.35} />
       <Prop name="hall-light" x={92} bottom={44} h={28} w0={140} h0={100} />
       <Prop name="hall-light" x={240} bottom={44} h={28} w0={140} h0={100} />
-      <Prop name="poster-quiet" x={166} bottom={110} h={52} w0={140} h0={180} />
+      <Prop name="poster-quiet" x={162} bottom={110} h={52} w0={140} h0={180} />
       <Prop name="lockers-a" x={56} bottom={180} h={94} w0={342} h0={244} />
-      <Prop name="door-class-b" x={170} bottom={180} h={102} w0={180} h0={276} />
+      <Prop name="door-class-b" x={164} bottom={180} h={102} w0={180} h0={276} />
       <DirectionSign x={272} y={56} s={0.72} />
-      <Figure kind="mon" name="mon-shield-walk-a" at={back} />
+      <Figure kind="mon" name="mon-shield-walk-a-l" at={back} />
       <Prop name="paper-pile" x={150} bottom={222} h={12} w0={120} h0={50} />
       <Figure kind="mon" name="mon-whistle-blow" at={mon} />
-      <g style={display} transform={`translate(${mon.x - 6} ${mon.feet - mon.h - 6}) rotate(6)`}>
+      <g style={display} transform={`translate(${mon.x + 10} ${mon.feet - mon.h - 6}) rotate(6)`}>
         <text textAnchor="middle" fontSize="34" fill={P.tomato} stroke={P.ink} strokeWidth="6" paintOrder="stroke" strokeLinejoin="round">
           !
         </text>
@@ -244,7 +274,7 @@ export function OperationRecessCoverArt() {
       <path d="M44 222 Q36 214 42 210 Q46 204 52 210 Q58 208 58 216 Z M24 230 Q18 224 23 220 Q27 216 31 221 Q36 220 35 226 Z" fill={P.white} stroke={P.ink} strokeWidth={2} strokeLinejoin="round" />
       <Hero pose="charge" face="fierce" at={bruno} />
       <Speed d="M150 150 L162 148 M152 162 L166 162 M150 174 L162 176" w={2.6} />
-      <Prop name="backpack" x={18} bottom={242} h={42} w0={100} h0={110} />
+      <Prop name="backpack" x={24} bottom={236} h={40} w0={100} h0={110} />
     </>
   );
 }

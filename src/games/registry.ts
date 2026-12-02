@@ -341,9 +341,9 @@ const TEXT = gameText({
         { input: "Botão rosa", action: "Atacar com a espada de papelão", on: "touch" },
       ],
       howTo: [
-        { title: "Corra", text: "Poça escorrega e buraco derruba. Na corda, pule quando ela descer. Armário tremeu? Pare ou feche com uma espadada." },
-        { title: "Ataque", text: "Use a espada para acertar os monitores. Desviou do bote? Acerte logo depois: ele cai na hora. Derrube todos da fase para ganhar a 3ª estrela. A placa de PARE bloqueia de frente: ataque por trás ou quando ele baixar a placa. Na biblioteca, uma espadada numa pilha de livros derruba tudo em cima do monitor." },
-        { title: "Avance", text: "Se a luz do Inspetor parar em você, saia dela. Toque os sinos para salvar o caminho e pegue as figurinhas: cada uma vai para o seu álbum." },
+        { title: "Corra", text: "Corra pela escola e pule os obstáculos. Segure o pulo para ir mais alto." },
+        { title: "Ataque", text: "Derrube os monitores com a espada de papelão antes que eles te peguem." },
+        { title: "Avance", text: "Siga em frente e pegue as figurinhas das brincadeiras proibidas. Cada uma vai para o seu álbum." },
       ],
       levels: [
         { title: "Corredor proibido", goal: "Cuidado com os armários e com o vigia." },
@@ -835,9 +835,9 @@ const TEXT = gameText({
         { input: "Pink button", action: "Attack with the cardboard sword", on: "touch" },
       ],
       howTo: [
-        { title: "Run", text: "Puddles are slippery and holes make you fall. On the jump rope, jump when it comes down. Locker shaking? Stop, or slam it shut with your sword." },
-        { title: "Attack", text: "Use your sword to hit the monitors. Dodged a lunge? Hit him right after and he goes down at once. Take down every monitor in a level to earn the 3rd star. The stop sign (PARE) blocks from the front: attack from behind or when he lowers it. In the library, one hit on a book tower drops it right on the monitor." },
-        { title: "Advance", text: "If the Inspector's spotlight lands on you, get out of it. Ring the bells to save your progress and grab the stickers: each one goes into your album." },
+        { title: "Run", text: "Run through the school and jump over obstacles. Hold jump to go higher." },
+        { title: "Attack", text: "Knock out the monitors with your cardboard sword before they catch you." },
+        { title: "Advance", text: "Keep moving and grab the stickers of the banned games. Each one goes into your album." },
       ],
       levels: [
         { title: "Forbidden hallway", goal: "Watch out for the lockers and the lookout." },
