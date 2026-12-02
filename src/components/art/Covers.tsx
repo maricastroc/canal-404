@@ -91,9 +91,25 @@ function Frame({ children, bg, label, decorative }: { children: React.ReactNode;
   );
 }
 
-const ARC = { from: { x: 200, y: 118 }, via: { x: 244, y: -52 }, to: { x: 292, y: 122 } };
+const ARC = { from: { x: 201, y: 102 }, via: { x: 246, y: -16 }, to: { x: 282, y: 120 } };
 
 const arcAt = (t: number) => arcPoint(ARC.from, ARC.via, ARC.to, t);
+
+function arcSpan(t0: number, t1: number) {
+  const a = arcAt(t0);
+  const b = arcAt(t1);
+  const mix = (k: "x" | "y") => (1 - t0) * (1 - t1) * ARC.from[k] + ((1 - t0) * t1 + t0 * (1 - t1)) * ARC.via[k] + t0 * t1 * ARC.to[k];
+  return `M${a.x} ${a.y} Q${mix("x").toFixed(2)} ${mix("y").toFixed(2)} ${b.x} ${b.y}`;
+}
+
+function RimHand({ x, skin }: { x: number; skin: string }) {
+  return (
+    <g stroke={P.ink} strokeLinejoin="round" strokeLinecap="round">
+      <path d={`M${x - 8} 176 L${x - 8} 168 Q${x - 8} 162 ${x} 162 Q${x + 8} 162 ${x + 8} 168 L${x + 8} 176 Q${x} 179 ${x - 8} 176 Z`} fill={skin} strokeWidth={3} />
+      <path d={`M${x - 2.7} 170 L${x - 2.7} 175 M${x + 2.7} 170 L${x + 2.7} 175`} strokeWidth={2} />
+    </g>
+  );
+}
 
 function Pot({ cx, bottom, w, h, fill, rim }: { cx: number; bottom: number; w: number; h: number; fill: string; rim: string }) {
   const top = bottom - h;
@@ -140,99 +156,101 @@ function CoverGnome({ x, y, s }: { x: number; y: number; s: number }) {
 }
 
 export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: CoverProps) {
-  const dots = [0.125, 0.2, 0.745, 0.81, 0.875].map((t) => ({ t, ...arcAt(t) }));
-  const shoe = arcAt(0.48);
+  const shoe = arcAt(0.55);
+  const lead = arcAt(0.56);
+  const heading = Math.round((Math.atan2(lead.y - shoe.y, lead.x - shoe.x) * 180) / Math.PI);
+  const trail = arcSpan(0.035, 0.44);
   return (
     <Frame decorative={decorative} bg="#82d3f7" label={COVER_ALT[locale]["dead-end-street"]}>
-      <rect y="96" width="320" height="70" fill={P.skyPale} opacity={0.55} />
-      <g>
-        {Array.from({ length: 10 }, (_, i) => {
-          const a = (i / 10) * Math.PI * 2;
-          const f = (n: number) => n.toFixed(1);
-          return <path key={i} d={`M${f(46 + Math.cos(a) * 28)} ${f(40 + Math.sin(a) * 28)} L${f(46 + Math.cos(a) * 36)} ${f(40 + Math.sin(a) * 36)}`} stroke={P.sunDeep} strokeWidth={4} strokeLinecap="round" />;
-        })}
-        <circle cx="46" cy="40" r="20" fill={P.sun} {...ink} />
-        <path d="M34 48 Q46 58 58 46" fill="none" stroke={P.sunDeep} strokeWidth={4} strokeLinecap="round" />
-      </g>
-      <g transform="translate(84 -10)">
-        <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={3} />
-        <path d="M36 58 Q60 52 98 56" fill="none" stroke={P.skyPale} strokeWidth={4} strokeLinecap="round" />
-      </g>
-      <g transform="translate(62 50) scale(0.6)">
-        <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={4.5} />
-      </g>
-      <g transform="translate(10 0) scale(-1 1)">
-        <House x={-28} w={66} h={42} peak={32} wall={P.plum300} roof={P.tomatoDeep} />
-      </g>
-      <House x={218} w={50} h={34} peak={24} wall={P.sunPale} roof={P.skyDeep} />
-      <g>
-        {Array.from({ length: 17 }, (_, i) => i * 20 - 6).map((x) => (
-          <g key={x}>
-            <path d={`M${x} 192 L${x} 158 L${x + 8} 149 L${x + 16} 158 L${x + 16} 192 Z`} fill={P.cream} stroke={P.ink} strokeWidth={3} strokeLinejoin="round" />
-            <path d={`M${x + 9} 150 L${x + 16} 158 L${x + 16} 192 L${x + 9} 192 Z`} fill={P.cream2} />
-            <path d={`M${x + 16} 158 L${x + 16} 192`} stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
-          </g>
-        ))}
-        <path d="M-4 168 L324 168 L324 175 L-4 175 Z M-4 182 L324 182 L324 189 L-4 189 Z" fill={P.wood} stroke={P.ink} strokeWidth={3} strokeLinejoin="round" />
-        <path d="M-4 173 L324 173 M-4 187 L324 187" stroke={P.woodDeep} strokeWidth={2} />
-      </g>
-      <rect y="192" width="320" height="14" fill={P.lime} />
-      <path d="M0 192 L320 192" stroke={P.ink} strokeWidth={3} />
-      <rect y="192" width="320" height="5" fill={P.ink} opacity={0.14} />
-      <path d="M0 206 L320 206" stroke={P.ink} strokeWidth={3} />
-      <rect y="206" width="320" height="34" fill="#d8a066" />
-      <path d="M20 224 L40 224 M120 232 L146 232 M230 222 L256 222 M280 234 L304 234" stroke="#b97f45" strokeWidth={3} strokeLinecap="round" />
-      <g stroke={P.leafDeep} strokeWidth={3} strokeLinecap="round" fill="none">
-        <path d="M8 204 L6 197 M12 204 L14 196 M16 204 L20 198" />
-        <path d="M232 204 L230 198 M236 204 L238 197 M240 204 L244 199" />
-      </g>
-      <ellipse cx="294" cy="203" rx="27" ry="5" fill={P.ink} opacity={0.22} />
-      <Pot cx={294} bottom={202} w={40} h={20} fill={P.tangerineDeep} rim={P.tangerine} />
-      <Pot cx={294} bottom={182} w={34} h={16} fill={P.sunDeep} rim={P.sun} />
-      <ellipse cx="294" cy="167" rx="15" ry="2.6" fill={P.ink} opacity={0.25} />
-      <CoverGnome x={294} y={167} s={0.9} />
-      <Sparkle4 x={308} y={22} r={7} fill={P.sunPale} />
-      <Sparkle4 x={96} y={18} r={5} fill={P.white} />
-      <g>
-        {dots.map(({ t, x, y }) => {
-          const r = 5.2 - t * 1.6;
-          return (
-            <g key={t}>
-              <circle cx={x} cy={y} r={r + 2.5} fill={P.ink} opacity={0.9 - t * 0.35} />
-              <circle cx={x} cy={y} r={r} fill={P.tangerine} />
+      <g transform="translate(160 240) scale(1.07) translate(-160 -240)">
+        <rect x="-20" y="-20" width="360" height="280" fill="#82d3f7" />
+        <rect x="-20" y="96" width="360" height="70" fill={P.skyPale} opacity={0.55} />
+        <g transform="translate(50 54) scale(0.9) translate(-46 -40)">
+          {Array.from({ length: 10 }, (_, i) => {
+            const a = (i / 10) * Math.PI * 2;
+            const f = (n: number) => n.toFixed(1);
+            return <path key={i} d={`M${f(46 + Math.cos(a) * 28)} ${f(40 + Math.sin(a) * 28)} L${f(46 + Math.cos(a) * 36)} ${f(40 + Math.sin(a) * 36)}`} stroke={P.sunDeep} strokeWidth={4} strokeLinecap="round" />;
+          })}
+          <circle cx="46" cy="40" r="20" fill={P.sun} {...ink} />
+          <path d="M34 48 Q46 58 58 46" fill="none" stroke={P.sunDeep} strokeWidth={4} strokeLinecap="round" />
+        </g>
+        <g transform="translate(92 -2)">
+          <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={3} />
+          <path d="M36 58 Q60 52 98 56" fill="none" stroke={P.skyPale} strokeWidth={4} strokeLinecap="round" />
+        </g>
+        <g transform="translate(62 50) scale(0.6)">
+          <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={4.5} />
+        </g>
+        <g transform="translate(10 0) scale(-1 1)">
+          <House x={-28} w={66} h={42} peak={32} wall={P.plum300} roof={P.tomatoDeep} />
+        </g>
+        <House x={208} w={50} h={34} peak={24} wall={P.sunPale} roof={P.skyDeep} />
+        <g>
+          {Array.from({ length: 17 }, (_, i) => i * 20 - 6).map((x) => (
+            <g key={x}>
+              <path d={`M${x} 192 L${x} 158 L${x + 8} 149 L${x + 16} 158 L${x + 16} 192 Z`} fill={P.cream} stroke={P.ink} strokeWidth={3} strokeLinejoin="round" />
+              <path d={`M${x + 9} 150 L${x + 16} 158 L${x + 16} 192 L${x + 9} 192 Z`} fill={P.cream2} />
+              <path d={`M${x + 16} 158 L${x + 16} 192`} stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
             </g>
-          );
-        })}
+          ))}
+          <path d="M-4 168 L324 168 L324 175 L-4 175 Z M-4 182 L324 182 L324 189 L-4 189 Z" fill={P.wood} stroke={P.ink} strokeWidth={3} strokeLinejoin="round" />
+          <path d="M-4 173 L324 173 M-4 187 L324 187" stroke={P.woodDeep} strokeWidth={2} />
+        </g>
+        <rect y="192" width="320" height="14" fill={P.lime} />
+        <path d="M0 192 L320 192" stroke={P.ink} strokeWidth={3} />
+        <rect y="192" width="320" height="5" fill={P.ink} opacity={0.14} />
+        <path d="M0 206 L320 206" stroke={P.ink} strokeWidth={3} />
+        <rect y="206" width="320" height="34" fill="#d8a066" />
+        <path d="M20 224 L40 224 M120 232 L146 232 M230 222 L256 222 M280 234 L304 234" stroke="#b97f45" strokeWidth={3} strokeLinecap="round" />
+        <g stroke={P.leafDeep} strokeWidth={3} strokeLinecap="round" fill="none">
+          <path d="M8 204 L6 197 M12 204 L14 196 M16 204 L20 198" />
+          <path d="M232 204 L230 198 M236 204 L238 197 M240 204 L244 199" />
+        </g>
+        <ellipse cx="284" cy="203" rx="27" ry="5" fill={P.ink} opacity={0.22} />
+        <Pot cx={284} bottom={202} w={40} h={20} fill={P.tangerineDeep} rim={P.tangerine} />
+        <Pot cx={284} bottom={182} w={34} h={16} fill={P.sunDeep} rim={P.sun} />
+        <ellipse cx="284" cy="167" rx="15" ry="2.6" fill={P.ink} opacity={0.25} />
+        <CoverGnome x={284} y={167} s={0.9} />
+        <Sparkle4 x={298} y={40} r={7} fill={P.sunPale} />
+        <Sparkle4 x={112} y={30} r={5} fill={P.white} />
+        <path d={trail} fill="none" stroke={P.ink} strokeWidth={6.5} strokeLinecap="round" strokeDasharray="7 9" />
+        <path d={trail} fill="none" stroke={P.white} strokeWidth={3} strokeLinecap="round" strokeDasharray="7 9" />
+        <g transform={`translate(${shoe.x.toFixed(1)} ${shoe.y.toFixed(1)}) rotate(${heading})`}>
+          <path d="M-34 -13 L-24 -13 M-38 -4 L-26 -4 M-32 5 L-24 5" stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
+          <path d="M-17 -14 L-3 -14 L3 -4 Q13 -3 19 -1 Q24 1 23 7 L-17 7 Z" fill={P.tomato} {...ink} strokeWidth={3} />
+          <path d="M-3 -14 L3 -4 L-6 -3 Z" fill={P.tomatoDeep} {...ink} strokeWidth={2} />
+          <path d="M-17 -14 L-17 7" stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
+          <path d="M2 -6 L7 -9 M6 -3 L11 -6" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" />
+          <path d="M-19 7 L24 7 L24 12 L-19 12 Z" fill={P.white} {...ink} strokeWidth={3} />
+        </g>
+        <g transform="translate(8 0)">
+          <ellipse cx="114" cy="232" rx="108" ry="6" fill={P.ink} opacity={0.22} />
+          <Kid who="deco" x={30} y={98} size={76} face="happy" rotate={-4} />
+          <Kid who="lina" x={110} y={104} size={70} face="wow" rotate={4} />
+          <g>
+            <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.ink} strokeWidth={10} strokeLinecap="round" />
+            <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.wood} strokeWidth={4.5} strokeLinecap="round" />
+            <path d="M22 171 L208 171 L198 212 L32 212 Z" fill={P.tomato} {...ink} />
+            <path d="M22 171 L208 171 L207 180 L23 180 Z" fill={P.tomatoDeep} {...ink} strokeWidth={3} />
+            <path d="M30 198 L200 198" stroke={P.tomatoDeep} strokeWidth={4} strokeLinecap="round" />
+            <path d="M34 187 L90 187" stroke={P.blush} strokeWidth={3.5} strokeLinecap="round" opacity={0.8} />
+            <circle cx="62" cy="218" r="15" fill={P.ink} />
+            <circle cx="62" cy="218" r="9" fill={P.steelDeep} />
+            <circle cx="62" cy="218" r="4" fill={P.steel} />
+            <circle cx="168" cy="218" r="15" fill={P.ink} />
+            <circle cx="168" cy="218" r="9" fill={P.steelDeep} />
+            <circle cx="168" cy="218" r="4" fill={P.steel} />
+            <path d="M54 211 Q58 207 64 208" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.7} />
+            <path d="M160 211 Q164 207 170 208" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.7} />
+          </g>
+          <RimHand x={50} skin={P.skinTan} />
+          <RimHand x={90} skin={P.skinTan} />
+          <RimHand x={128} skin={P.skinBrown} />
+          <RimHand x={166} skin={P.skinBrown} />
+          <Fork x={192} y={176} s={1.7} pouch={{ x: 2, y: -28 }} tension={0} />
+        </g>
+        <Sparkle4 x={66} y={94} r={8} fill={P.sunPale} />
       </g>
-      <g transform={`translate(${shoe.x.toFixed(1)} ${shoe.y.toFixed(1)}) rotate(-14)`}>
-        <path d="M-34 -13 L-24 -13 M-38 -4 L-26 -4 M-32 5 L-24 5" stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
-        <path d="M-17 -14 L-3 -14 L3 -4 Q13 -3 19 -1 Q24 1 23 7 L-17 7 Z" fill={P.tomato} {...ink} strokeWidth={3} />
-        <path d="M-3 -14 L3 -4 L-6 -3 Z" fill={P.tomatoDeep} {...ink} strokeWidth={2} />
-        <path d="M-17 -14 L-17 7" stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
-        <path d="M2 -6 L7 -9 M6 -3 L11 -6" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" />
-        <path d="M-19 7 L24 7 L24 12 L-19 12 Z" fill={P.white} {...ink} strokeWidth={3} />
-      </g>
-      <ellipse cx="114" cy="232" rx="108" ry="6" fill={P.ink} opacity={0.22} />
-      <Kid who="deco" x={30} y={98} size={76} face="happy" rotate={-4} />
-      <Kid who="lina" x={110} y={104} size={70} face="wow" rotate={4} />
-      <g>
-        <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.ink} strokeWidth={10} strokeLinecap="round" />
-        <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.wood} strokeWidth={4.5} strokeLinecap="round" />
-        <path d="M22 171 L208 171 L198 212 L32 212 Z" fill={P.tomato} {...ink} />
-        <path d="M22 171 L208 171 L207 180 L23 180 Z" fill={P.tomatoDeep} {...ink} strokeWidth={3} />
-        <path d="M30 198 L200 198" stroke={P.tomatoDeep} strokeWidth={4} strokeLinecap="round" />
-        <path d="M34 187 L90 187" stroke={P.blush} strokeWidth={3.5} strokeLinecap="round" opacity={0.8} />
-        <circle cx="62" cy="218" r="15" fill={P.ink} />
-        <circle cx="62" cy="218" r="9" fill={P.steelDeep} />
-        <circle cx="62" cy="218" r="4" fill={P.steel} />
-        <circle cx="168" cy="218" r="15" fill={P.ink} />
-        <circle cx="168" cy="218" r="9" fill={P.steelDeep} />
-        <circle cx="168" cy="218" r="4" fill={P.steel} />
-        <path d="M54 211 Q58 207 64 208" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.7} />
-        <path d="M160 211 Q164 207 170 208" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.7} />
-      </g>
-      <Fork x={192} y={176} s={1.7} pouch={{ x: 2, y: -28 }} tension={0} />
-      <Sparkle4 x={58} y={94} r={8} fill={P.sunPale} />
     </Frame>
   );
 }

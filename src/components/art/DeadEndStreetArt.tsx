@@ -90,9 +90,6 @@ const SHIRT = { deco: P.sun, lina: P.tangerine };
 const FORK = { x: 95, crotch: 67, base: 94, back: { x: 84, y: 45 }, front: { x: 106, y: 45 } };
 const REST: Pt = { x: 95, y: 53 };
 const PULL: Pt = { x: 81, y: 72 };
-const AIM: Pt = { x: 80, y: 76 };
-const GNOME = { x: 146, y: GROUND, s: 0.46 };
-const FLAMINGO = { x: 187, y: GROUND, s: 0.29 };
 
 function GnomeHat({ w }: { w: number }) {
   return (
@@ -103,7 +100,7 @@ function GnomeHat({ w }: { w: number }) {
   );
 }
 
-export function Gnome({ x, y, s, rotate = 0, shock = false, hat = true }: { x: number; y: number; s: number; rotate?: number; shock?: boolean; hat?: boolean }) {
+export function Gnome({ x, y, s, rotate = 0, shock = false, hat = true, shades = false }: { x: number; y: number; s: number; rotate?: number; shock?: boolean; hat?: boolean; shades?: boolean }) {
   const w = LINE.mid / s;
   return (
     <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s}) translate(-33 -102)`} {...ink} strokeWidth={w}>
@@ -114,7 +111,14 @@ export function Gnome({ x, y, s, rotate = 0, shock = false, hat = true }: { x: n
       <path d="M14 46 Q14 72 33 76 Q52 72 52 46 Z" fill={P.white} />
       <path d="M24 66 Q33 72 42 66" fill="none" stroke={P.cream3} strokeWidth={w * 0.7} />
       <circle cx="33" cy="42" r="14" fill={P.skinLight} />
-      {shock ? (
+      {shades ? (
+        <g>
+          <path d="M20 36 L46 36 L45 41 Q41 45 36.5 41 L34.5 38.5 L31.5 38.5 L29.5 41 Q25 45 21 41 Z" fill={P.ink} strokeWidth={w * 0.55} />
+          <path d="M23 38 L26 38" stroke={P.steel} strokeWidth={w * 0.6} />
+          {shock ? <ellipse cx="33" cy="56" rx="4" ry="5" fill={P.ink} stroke="none" /> : <path d="M28 55 Q33 58 38 55" fill="none" strokeWidth={w * 0.7} />}
+          <circle cx="33" cy="47" r="3.8" fill={P.blush} strokeWidth={w * 0.55} />
+        </g>
+      ) : shock ? (
         <g>
           <circle cx="25.5" cy="39" r="5" fill={P.white} strokeWidth={w * 0.55} />
           <circle cx="40.5" cy="39" r="5" fill={P.white} strokeWidth={w * 0.55} />
@@ -130,26 +134,6 @@ export function Gnome({ x, y, s, rotate = 0, shock = false, hat = true }: { x: n
         </g>
       )}
       {hat && <GnomeHat w={w} />}
-    </g>
-  );
-}
-
-function Flamingo({ x, y, s, rotate = 0 }: { x: number; y: number; s: number; rotate?: number }) {
-  const w = LINE.mid / s;
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s}) translate(-38 -152)`} {...ink} strokeWidth={w}>
-      <path d="M30 148 L46 148" />
-      <path d="M38 148 L38 92" />
-      <path d="M38 120 L50 112 L40 108" fill="none" strokeWidth={w * 0.8} />
-      <path d="M10 70 Q8 50 30 48 Q56 46 66 66 Q62 92 36 96 Q12 94 10 70 Z" fill={P.bubblegum} />
-      <path d="M60 64 Q60 86 38 94 Q56 78 52 60 Z" fill={P.bubblegumDeep} stroke="none" />
-      <path d="M20 66 Q32 58 46 66 Q36 78 20 66 Z" fill={P.bubblegumDeep} />
-      <path d="M16 56 Q8 36 18 20 Q30 6 40 16" fill="none" strokeWidth={w * 3.4} />
-      <path d="M16 56 Q8 36 18 20 Q30 6 40 16" fill="none" stroke={P.bubblegum} strokeWidth={w * 1.6} />
-      <circle cx="36" cy="14" r="10" fill={P.bubblegum} />
-      <path d="M42 10 L58 14 Q60 22 50 24 L44 20 Z" fill={P.white} />
-      <path d="M52 16 L58 14 Q60 22 50 24 Z" fill={P.ink} />
-      <circle cx="34" cy="11" r="2.4" fill={P.ink} stroke="none" />
     </g>
   );
 }
@@ -185,31 +169,21 @@ function Outline() {
 }
 
 function Backdrop() {
-  const f = (n: number) => n.toFixed(1);
   return (
     <g>
-      <rect width="200" height="130" fill="#82d3f7" />
-      <rect y="46" width="200" height="40" fill={P.skyPale} opacity={0.5} />
-      <g>
-        {Array.from({ length: 8 }, (_, i) => {
-          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-          return <path key={i} d={`M${f(22 + Math.cos(a) * 11.5)} ${f(19 + Math.sin(a) * 11.5)} L${f(22 + Math.cos(a) * 15)} ${f(19 + Math.sin(a) * 15)}`} stroke={P.sunDeep} strokeWidth={2.2} strokeLinecap="round" />;
-        })}
-        <circle cx="22" cy="19" r="8" fill={P.sun} {...ink} strokeWidth={LINE.mid} />
-      </g>
-      <path d="M58 22 Q57 15 65 15 Q68 8 76 11 Q82 6 88 12 Q96 12 94 22 Z" fill={P.white} {...ink} strokeWidth={LINE.bg} />
-      <path d="M62 19 L90 19" stroke={P.skyPale} strokeWidth={1.6} strokeLinecap="round" />
-      {Array.from({ length: 17 }, (_, i) => i * 13 - 5).map((px) => (
+      <rect x="-40" y="-40" width="280" height="170" fill="#82d3f7" />
+      <rect x="-40" y="46" width="280" height="40" fill={P.skyPale} opacity={0.5} />
+      {Array.from({ length: 23 }, (_, i) => i * 13 - 44).map((px) => (
         <g key={px}>
           <path d={`M${px} 97 L${px} 82 L${px + 5} 76 L${px + 10} 82 L${px + 10} 97 Z`} fill={P.cream} {...ink} strokeWidth={LINE.bg} />
           <path d={`M${px + 5.5} 77 L${px + 10} 82 L${px + 10} 97 L${px + 5.5} 97 Z`} fill={P.cream2} />
         </g>
       ))}
-      <path d="M-3 85 L203 85 L203 88.5 L-3 88.5 Z M-3 92 L203 92 L203 95.5 L-3 95.5 Z" fill={P.wood} {...ink} strokeWidth={LINE.bg} />
-      <rect y="97" width="200" height="10" fill={P.lime} />
-      <rect y="97" width="200" height="3" fill={P.limeDeep} opacity={0.45} />
-      <path d="M0 97 L200 97 M0 107 L200 107" stroke={P.ink} strokeWidth={LINE.mid} />
-      <rect y="107" width="200" height="23" fill="#d8a066" />
+      <path d="M-43 85 L243 85 L243 88.5 L-43 88.5 Z M-43 92 L243 92 L243 95.5 L-43 95.5 Z" fill={P.wood} {...ink} strokeWidth={LINE.bg} />
+      <rect x="-40" y="97" width="280" height="10" fill={P.lime} />
+      <rect x="-40" y="97" width="280" height="3" fill={P.limeDeep} opacity={0.45} />
+      <path d="M-40 97 L240 97 M-40 107 L240 107" stroke={P.ink} strokeWidth={LINE.mid} />
+      <rect x="-40" y="107" width="280" height="63" fill="#d8a066" />
       <path d="M118 124 L134 124 M160 118 L174 118 M150 128 L160 128" stroke="#b97f45" strokeWidth={2} strokeLinecap="round" />
     </g>
   );
@@ -355,12 +329,9 @@ function Slingshot({ pouch, loaded }: { pouch: Pt; loaded: boolean }) {
 
 type Crew = { deco: Face; lina: Face; decoArms: [Pose, Pose]; linaArms: [Pose, Pose] };
 
-function Panel({ crew, pouch, loaded, yard, fx }: { crew: Crew; pouch: Pt; loaded: boolean; yard: React.ReactNode; fx?: React.ReactNode }) {
+function Rig({ crew, pouch, loaded, transform }: { crew: Crew; pouch: Pt; loaded: boolean; transform: string }) {
   return (
-    <svg viewBox="0 0 200 130" className="h-full w-full" aria-hidden>
-      <Outline />
-      <Backdrop />
-      {yard}
+    <g transform={transform}>
       <WagonBack />
       <Kid who="deco" face={crew.deco} />
       <Kid who="lina" face={crew.lina} />
@@ -370,59 +341,53 @@ function Panel({ crew, pouch, loaded, yard, fx }: { crew: Crew; pouch: Pt; loade
       <Arm who="deco" side={1} pose={crew.decoArms[1]} />
       <Arm who="lina" side={-1} pose={crew.linaArms[0]} />
       <Arm who="lina" side={1} pose={crew.linaArms[1]} />
-      {fx}
-    </svg>
-  );
-}
-
-function CalmYard() {
-  return (
-    <g>
-      <GroundShadow x={FLAMINGO.x} w={8} />
-      <Flamingo {...FLAMINGO} />
-      <GroundShadow x={GNOME.x} w={12} />
-      <Gnome {...GNOME} />
     </g>
   );
 }
 
-const PULL_ARMS: Pick<Crew, "decoArms"> = {
-  decoArms: [
-    { kind: "rim", x: 17 },
-    { kind: "rim", x: 35 },
-  ],
-};
-
-function PullPanel() {
+function Shoe({ x, y, s, rotate = 0 }: { x: number; y: number; s: number; rotate?: number }) {
+  const w = LINE.mid / s;
   return (
-    <Panel
-      crew={{ deco: "wow", lina: "normal", ...PULL_ARMS, linaArms: [{ kind: "rim", x: 48 }, { kind: "reach", to: PULL, bend: 3 }] }}
-      pouch={PULL}
-      loaded
-      yard={<CalmYard />}
-      fx={
-        <g>
-          <path d="M78 34 Q66 34 60 43" fill="none" stroke={P.ink} strokeWidth={6.4} strokeLinecap="round" />
-          <path d="M78 34 Q66 34 60 43" fill="none" stroke={P.white} strokeWidth={3} strokeLinecap="round" />
-          <path d="M0 0 L-6.5 -4.6 L-6.5 4.6 Z" transform="translate(57.6 47.6) rotate(118)" fill={P.white} {...ink} strokeWidth={LINE.detail} />
-          <path d="M42 49 Q39.4 53.6 42 55.6 Q44.6 53.6 42 49 Z" fill={P.white} {...ink} strokeWidth={1.1} />
-        </g>
-      }
-    />
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s}) translate(-2.5 1)`} {...ink} strokeWidth={w}>
+      <path d="M-17 -14 L-3 -14 L3 -4 Q13 -3 19 -1 Q24 1 23 7 L-17 7 Z" fill={P.tomato} />
+      <path d="M-3 -14 L3 -4 L-6 -3 Z" fill={P.tomatoDeep} strokeWidth={w * 0.7} />
+      <path d="M2 -6 L7 -9 M6 -3 L11 -6" stroke={P.white} strokeWidth={w * 0.85} />
+      <path d="M-19 7 L24 7 L24 12 L-19 12 Z" fill={P.white} />
+    </g>
   );
 }
 
-function Brackets({ x0, y0, x1, y1, arm }: { x0: number; y0: number; x1: number; y1: number; arm: number }) {
-  const d = [
-    `M${x0} ${y0 + arm} L${x0} ${y0} L${x0 + arm} ${y0}`,
-    `M${x1 - arm} ${y0} L${x1} ${y0} L${x1} ${y0 + arm}`,
-    `M${x0} ${y1 - arm} L${x0} ${y1} L${x0 + arm} ${y1}`,
-    `M${x1 - arm} ${y1} L${x1} ${y1} L${x1} ${y1 - arm}`,
-  ].join(" ");
+function Balloon({ x, y, s }: { x: number; y: number; s: number }) {
+  const w = LINE.mid / s;
   return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke={P.ink} strokeWidth={4.6} />
-      <path d={d} stroke={P.tomato} strokeWidth={2.2} />
+    <g transform={`translate(${x} ${y}) scale(${s})`} {...ink} strokeWidth={w}>
+      <path d="M0 15 L-3.5 20 L3.5 20 Z" fill={P.skyDeep} strokeWidth={w * 0.8} />
+      <path d="M0 -17 Q13.5 -17 13.5 -2 Q13.5 12 0 15 Q-13.5 12 -13.5 -2 Q-13.5 -17 0 -17 Z" fill={P.sky} />
+      <path d="M9 -10 Q12.5 1 4 12 Q11 3 9 -10 Z" fill={P.skyDeep} stroke="none" />
+      <path d="M-7.5 -8 Q-6.5 -12.5 -2.5 -13.5" fill="none" stroke={P.white} strokeWidth={w * 1.2} />
+    </g>
+  );
+}
+
+function Tire({ x, y, s, rotate = 0 }: { x: number; y: number; s: number; rotate?: number }) {
+  const w = LINE.mid / s;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} {...ink} strokeWidth={w}>
+      <circle r={15} fill={P.inkSoft} />
+      <circle r={7.5} fill={P.steel} strokeWidth={w * 0.7} />
+      <circle r={2.6} fill={P.steelDeep} stroke="none" />
+      <path d="M-10.5 -5.5 Q-7.5 -10.5 -1.5 -12" fill="none" stroke={P.plum500} strokeWidth={w * 1.1} />
+    </g>
+  );
+}
+
+function AmmoTile({ x, y, picked, children }: { x: number; y: number; picked: boolean; children: React.ReactNode }) {
+  const lift = picked ? 2.5 : 0;
+  return (
+    <g>
+      {picked && <rect x={x + 1.4} y={y + 1.4 - lift} width={24} height={22} rx={4.5} fill={P.ink} />}
+      <rect x={x} y={y - lift} width={24} height={22} rx={4.5} fill={picked ? P.sun : P.paper} {...ink} strokeWidth={picked ? LINE.fg : LINE.bg} />
+      <g transform={`translate(0 ${-lift})`}>{children}</g>
     </g>
   );
 }
@@ -444,51 +409,19 @@ function along(from: Pt, via: Pt, to: Pt, start: number, end: number, gap: numbe
   return out;
 }
 
-function AimDots({ points, faded = false }: { points: Pt[]; faded?: boolean }) {
+function AimDots({ points, r0 = 1.3, r1 = 2.2 }: { points: Pt[]; r0?: number; r1?: number }) {
   return (
-    <g opacity={faded ? 0.55 : 1}>
+    <g>
       {points.map((p, i) => {
-        const k = i / Math.max(1, points.length - 1);
-        const r = faded ? 1.5 : 2.5 - k * 1;
+        const r = r0 + ((r1 - r0) * i) / Math.max(1, points.length - 1);
         return (
           <g key={`${p.x}-${p.y}`}>
-            <circle cx={p.x} cy={p.y} r={r + 1.2} fill={P.ink} opacity={faded ? 0.5 : 1} />
-            <circle cx={p.x} cy={p.y} r={r} fill={faded ? P.white : P.tangerine} />
+            <circle cx={p.x} cy={p.y} r={r + 1.1} fill={P.ink} />
+            <circle cx={p.x} cy={p.y} r={r} fill={P.tangerine} />
           </g>
         );
       })}
     </g>
-  );
-}
-
-const SHOT = { from: { x: AIM.x + 3, y: AIM.y - 9 }, via: { x: 124, y: -2 }, to: { x: 148, y: 66 } };
-
-function AimPanel() {
-  const ghostVia = { x: 140, y: -34 };
-  const ghostTo = { x: 196, y: 92 };
-  const live = along(SHOT.from, SHOT.via, SHOT.to, 0.3, 1, 6.4).filter((p) => p.y < 50 || p.x < 140);
-  const ghost = along(SHOT.from, ghostVia, ghostTo, 0.3, 0.76, 6.4).filter((p) => p.x > 132);
-  return (
-    <Panel
-      crew={{ deco: "happy", lina: "normal", ...PULL_ARMS, linaArms: [{ kind: "rim", x: 48 }, { kind: "reach", to: AIM, bend: 3 }] }}
-      pouch={AIM}
-      loaded
-      yard={
-        <g>
-          <CalmYard />
-          <Brackets x0={131} y0={52} x1={161} y1={106} arm={6} />
-        </g>
-      }
-      fx={
-        <g>
-          <AimDots points={ghost} faded />
-          <path d="M176 50 Q176 58 169 62" fill="none" stroke={P.ink} strokeWidth={5.4} strokeLinecap="round" />
-          <path d="M176 50 Q176 58 169 62" fill="none" stroke={P.white} strokeWidth={2.4} strokeLinecap="round" />
-          <path d="M0 0 L-5.4 -3.8 L-5.4 3.8 Z" transform="translate(166.2 63.6) rotate(150)" fill={P.white} {...ink} strokeWidth={LINE.detail} />
-          <AimDots points={live} />
-        </g>
-      }
-    />
   );
 }
 
@@ -507,50 +440,286 @@ function Burst({ x, y, r, points = 11 }: { x: number; y: number; r: number; poin
   );
 }
 
-function MessPanel() {
-  const hit = { x: 150, y: 70 };
+function Star({ x, y, r, rotate = 0 }: { x: number; y: number; r: number; rotate?: number }) {
+  const d =
+    Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      const rr = i % 2 === 0 ? r : r * 0.48;
+      return `${i === 0 ? "M" : "L"}${(Math.cos(a) * rr).toFixed(2)} ${(Math.sin(a) * rr).toFixed(2)}`;
+    }).join(" ") + " Z";
   return (
-    <Panel
-      crew={{
-        deco: "happy",
-        lina: "happy",
-        decoArms: [{ kind: "fist", to: { x: 9, y: 58 }, bend: -3 }, { kind: "rim", x: 35 }],
-        linaArms: [{ kind: "rim", x: 48 }, { kind: "fist", to: { x: 76, y: 56 }, bend: 3 }],
-      }}
-      pouch={REST}
-      loaded={false}
-      yard={
-        <g>
-          <GroundShadow x={FLAMINGO.x} w={8} />
-          <Flamingo {...FLAMINGO} rotate={7} />
-          <path d="M196 68 Q199 72 196 76 M193 82 Q196 85 194 89" fill="none" stroke={P.ink} strokeWidth={1.5} strokeLinecap="round" />
-          <GroundShadow x={GNOME.x + 4} w={10} />
-          <Burst x={hit.x} y={hit.y} r={20} />
-          <Gnome x={GNOME.x + 5} y={GROUND - 5} s={GNOME.s} rotate={21} shock />
-          <path d="M140 103 Q136 102 137 98.5 Q139 95.5 142.5 97 Q145 94 148.5 96.5 Q152 96 152 100 Q152 103 148 103 Z" fill={P.cream} {...ink} strokeWidth={LINE.detail} />
+    <g transform={`translate(${x} ${y}) rotate(${rotate})`}>
+      <path d={d} fill={P.sun} {...ink} strokeWidth={LINE.fg} />
+      <path d={`M${(-r * 0.32).toFixed(2)} ${(-r * 0.12).toFixed(2)} L${(-r * 0.12).toFixed(2)} ${(-r * 0.42).toFixed(2)}`} stroke={P.white} strokeWidth={1.4} strokeLinecap="round" />
+    </g>
+  );
+}
+
+const CHOOSE = { x: 14, y: -28, s: 1.3 };
+const CHOOSE_AT = `translate(${CHOOSE.x} ${CHOOSE.y}) scale(${CHOOSE.s})`;
+
+function ChoosePanel() {
+  const duck = { x: CHOOSE.x + (PULL.x + 1.5) * CHOOSE.s, y: CHOOSE.y + (PULL.y - 5.5) * CHOOSE.s };
+  const row = { x: 22, y: 6, gap: 29 };
+  return (
+    <svg viewBox="0 0 200 130" className="h-full w-full" aria-hidden>
+      <Outline />
+      <g transform={CHOOSE_AT}>
+        <Backdrop />
+      </g>
+      <Rig
+        transform={CHOOSE_AT}
+        crew={{ deco: "happy", lina: "normal", decoArms: [{ kind: "rim", x: 17 }, { kind: "rim", x: 35 }], linaArms: [{ kind: "rim", x: 48 }, { kind: "reach", to: PULL, bend: 3 }] }}
+        pouch={PULL}
+        loaded
+      />
+      <AmmoTile x={row.x} y={row.y} picked={false}>
+        <Shoe x={row.x + 12} y={row.y + 11} s={0.4} rotate={-8} />
+      </AmmoTile>
+      <AmmoTile x={row.x + row.gap} y={row.y} picked={false}>
+        <Balloon x={row.x + row.gap + 12} y={row.y + 10.5} s={0.46} />
+      </AmmoTile>
+      <AmmoTile x={row.x + row.gap * 2} y={row.y} picked={false}>
+        <Tire x={row.x + row.gap * 2 + 12} y={row.y + 11} s={0.55} />
+      </AmmoTile>
+      <AmmoTile x={row.x + row.gap * 3} y={row.y} picked>
+        <Duck x={row.x + row.gap * 3 + 12.5} y={row.y + 12} s={0.24} />
+      </AmmoTile>
+      <Sparkle4 x={duck.x + 15} y={duck.y - 9} r={4} fill={P.white} sw={1.3} />
+      <Sparkle4 x={duck.x - 14} y={duck.y - 6} r={3} fill={P.sunPale} sw={1.2} />
+    </svg>
+  );
+}
+
+function SunGnome({ x, y, s, soaked = false }: { x: number; y: number; s: number; soaked?: boolean }) {
+  const w = LINE.mid / s;
+  return (
+    <g>
+      <g transform={`translate(${x} ${y}) scale(${s})`} {...ink} strokeWidth={w}>
+        <path d="M-34 0 L-28 -30 M34 0 L28 -30" fill="none" stroke={P.ink} strokeWidth={w * 2.6} />
+        <path d="M-34 0 L-28 -30 M34 0 L28 -30" fill="none" stroke={P.wood} strokeWidth={w * 1.2} />
+        <path d="M-30 -92 L30 -92 L28 -26 L-28 -26 Z" fill={P.white} />
+        <path d="M-18 -92 L-18 -26 L-6 -26 L-6 -92 Z M6 -92 L6 -26 L18 -26 L18 -92 Z" fill={P.mint} strokeWidth={w * 0.6} />
+      </g>
+      <Gnome x={x} y={y - 4 * s} s={s} shades shock={soaked} />
+      <g transform={`translate(${x} ${y}) scale(${s})`} {...ink} strokeWidth={w}>
+        <rect x={-40} y={-36} width={16} height={6} rx={2} fill={P.wood} />
+        <rect x={24} y={-36} width={16} height={6} rx={2} fill={P.wood} />
+      </g>
+    </g>
+  );
+}
+
+function Hedge({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const d = `M${x} ${y} Q${x - 2} ${y - h * 0.55} ${x + w * 0.22} ${y - h * 0.78} Q${x + w * 0.3} ${y - h * 1.02} ${x + w * 0.55} ${y - h * 0.95} Q${x + w * 0.85} ${y - h * 1.04} ${x + w * 0.9} ${y - h * 0.7} Q${x + w + 2} ${y - h * 0.5} ${x + w} ${y} Z`;
+  return (
+    <g>
+      <path d={d} fill={P.leaf} {...ink} strokeWidth={LINE.mid} />
+      <path d={`M${x + w * 0.62} ${y - h * 0.62} Q${x + w * 0.72} ${y - h * 0.72} ${x + w * 0.8} ${y - h * 0.6} M${x + w * 0.2} ${y - h * 0.4} Q${x + w * 0.3} ${y - h * 0.5} ${x + w * 0.38} ${y - h * 0.38}`} fill="none" stroke={P.leafDeep} strokeWidth={1.3} strokeLinecap="round" />
+    </g>
+  );
+}
+
+function Bucket({ x, y, rotate = 0, s = 1 }: { x: number; y: number; rotate?: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} {...ink} strokeWidth={LINE.mid / s}>
+      <path d="M-8 -6 L8 -6 L6 8 L-6 8 Z" fill={P.steel} />
+      <path d="M3 -6 L8 -6 L6 8 L1.8 8 Z" fill={P.steelDeep} stroke="none" />
+      <path d="M-7.2 0.5 L7.2 0.5" strokeWidth={LINE.detail * 0.8} />
+      <ellipse cx={0} cy={-6} rx={8} ry={2.4} fill={P.skyDeep} strokeWidth={LINE.detail} />
+    </g>
+  );
+}
+
+function Rope({ d }: { d: string }) {
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={P.ink} strokeWidth={3.4} />
+      <path d={d} stroke={P.cream3} strokeWidth={1.5} />
+    </g>
+  );
+}
+
+const CANOPY: [number, number, number][] = [
+  [149, 3, 12],
+  [164, -1, 16],
+  [186, -3, 15],
+  [203, 13, 15],
+  [181, 19, 14],
+  [159, 21, 12],
+];
+
+function Tree() {
+  return (
+    <g>
+      <path d="M173 98 Q177 74 175 24 L187 24 Q185 74 191 98 Z" fill={P.wood} {...ink} strokeWidth={LINE.mid} />
+      <path d="M183 32 Q182 70 186 96" fill="none" stroke={P.woodDeep} strokeWidth={2} strokeLinecap="round" />
+      <path d="M177 34 Q160 21 131 17" fill="none" stroke={P.ink} strokeWidth={7} strokeLinecap="round" />
+      <path d="M177 34 Q160 21 131 17" fill="none" stroke={P.wood} strokeWidth={3.6} strokeLinecap="round" />
+      {CANOPY.map(([cx, cy, r]) => (
+        <circle key={`o${cx}`} cx={cx} cy={cy} r={r} fill={P.leaf} stroke={P.ink} strokeWidth={LINE.mid * 2} />
+      ))}
+      {CANOPY.map(([cx, cy, r]) => (
+        <circle key={`f${cx}`} cx={cx} cy={cy} r={r} fill={P.leaf} />
+      ))}
+      <path d="M150 17 Q158 22 166 18 M176 6 Q184 11 192 7 M174 25 Q181 29 188 25" fill="none" stroke={P.leafDeep} strokeWidth={1.4} strokeLinecap="round" />
+    </g>
+  );
+}
+
+function WideYard() {
+  return (
+    <g>
+      <rect width="200" height="130" fill="#82d3f7" />
+      <rect y="52" width="200" height="34" fill={P.skyPale} opacity={0.5} />
+      <g>
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          return <path key={i} d={`M${(16 + Math.cos(a) * 9).toFixed(1)} ${(15 + Math.sin(a) * 9).toFixed(1)} L${(16 + Math.cos(a) * 12).toFixed(1)} ${(15 + Math.sin(a) * 12).toFixed(1)}`} stroke={P.sunDeep} strokeWidth={1.8} strokeLinecap="round" />;
+        })}
+        <circle cx="16" cy="15" r="6.2" fill={P.sun} {...ink} strokeWidth={LINE.bg} />
+      </g>
+      {Array.from({ length: 23 }, (_, i) => i * 9 - 4).map((px) => (
+        <g key={px}>
+          <path d={`M${px} 97 L${px} 86 L${px + 3.5} 81.5 L${px + 7} 86 L${px + 7} 97 Z`} fill={P.cream} {...ink} strokeWidth={LINE.bg * 0.85} />
+          <path d={`M${px + 3.8} 82.2 L${px + 7} 86 L${px + 7} 97 L${px + 3.8} 97 Z`} fill={P.cream2} />
         </g>
-      }
-      fx={
-        <g>
-          <path d="M136 62 Q130 52 128 44 M141 58 Q138 48 139 40" fill="none" stroke={P.ink} strokeWidth={1.6} strokeLinecap="round" strokeDasharray="3 3" />
-          <Duck x={126} y={38} s={0.26} rotate={18} flip />
-          <g {...ink} strokeWidth={LINE.detail}>
-            <path d="M163 49 L167.5 46 L170 49.5 L166.5 52.5 Z" fill={P.white} />
-            <path d="M172 61 L176.5 59.5 L177.5 64 L173.5 65 Z" fill={P.skyDeep} />
-            <path d="M139 51 L142 48.5 L144 51.5 L141 53 Z" fill={P.tomato} />
-          </g>
-          <path d="M159 55 L161.5 52.5 M168.5 64.5 L170.5 62.5 M146 57 L144.5 55" stroke={P.ink} strokeWidth={1.3} strokeLinecap="round" />
-          <text x={172} y={27} textAnchor="middle" fontSize={15} fill={P.sun} stroke={P.ink} strokeWidth={4} paintOrder="stroke" strokeLinejoin="round" style={display}>
-            +100
-          </text>
-        </g>
-      }
-    />
+      ))}
+      <path d="M-3 88 L203 88 L203 90.4 L-3 90.4 Z M-3 92.6 L203 92.6 L203 95 L-3 95 Z" fill={P.wood} {...ink} strokeWidth={LINE.bg * 0.85} />
+      <rect y="97" width="200" height="7" fill={P.lime} />
+      <rect y="97" width="200" height="2.2" fill={P.limeDeep} opacity={0.45} />
+      <path d="M0 97 L200 97 M0 104 L200 104" stroke={P.ink} strokeWidth={LINE.mid} />
+      <rect y="104" width="200" height="26" fill="#d8a066" />
+      <path d="M98 122 L110 122 M150 116 L162 116 M168 126 L176 126" stroke="#b97f45" strokeWidth={1.8} strokeLinecap="round" />
+    </g>
+  );
+}
+
+const OBSERVE = { x: 2, y: 60, s: 0.55 };
+
+function ObservePanel() {
+  const cut = { x: 136, y: 25 };
+  const from = { x: OBSERVE.x + FORK.x * OBSERVE.s, y: OBSERVE.y + (FORK.back.y + 4) * OBSERVE.s };
+  const dots = along(from, { x: 106, y: 6 }, cut, 0.05, 0.93, 6);
+  const bucket = { x: 128, y: 44, rotate: 130 };
+  return (
+    <svg viewBox="0 0 200 130" className="h-full w-full" aria-hidden>
+      <Outline />
+      <WideYard />
+      <Tree />
+      <Rope d={`M${cut.x} 18 L${cut.x} ${cut.y - 2.5}`} />
+      <Hedge x={106} y={97} w={20} h={22} />
+      <GroundShadow x={149} w={15} />
+      <SunGnome x={149} y={97} s={0.42} soaked />
+      <path d="M139.2 40.4 Q149 47 154.5 57.5 L143.5 59 Q139 52 127.4 54.5 Z" fill={P.sky} {...ink} strokeWidth={LINE.detail} />
+      <path d="M143 47 Q147.5 51 149.5 55" fill="none" stroke={P.white} strokeWidth={1.2} strokeLinecap="round" />
+      <path d="M139 59 Q137 62 139 63.5 Q141 62 139 59 Z M160 56 Q158 59 160 60.5 Q162 59 160 56 Z M158 64 Q156.5 66.5 158 67.6 Q159.5 66.5 158 64 Z" fill={P.sky} {...ink} strokeWidth={1} />
+      <Bucket x={bucket.x} y={bucket.y} rotate={bucket.rotate} s={1.15} />
+      <Rope d={`M139 39.5 Q141 33 ${cut.x + 1.5} ${cut.y + 3}`} />
+      <path d="M118 30 L118 36 M113 34 L113 40" stroke={P.ink} strokeWidth={1.3} strokeLinecap="round" />
+      <Sparkle4 x={cut.x + 0.5} y={cut.y + 0.3} r={3.6} fill={P.white} sw={1.2} />
+      <Rig
+        transform={`translate(${OBSERVE.x} ${OBSERVE.y}) scale(${OBSERVE.s})`}
+        crew={{ deco: "wow", lina: "happy", decoArms: [{ kind: "rim", x: 17 }, { kind: "rim", x: 35 }], linaArms: [{ kind: "rim", x: 48 }, { kind: "reach", to: { x: 84, y: 58 }, bend: 3 }] }}
+        pouch={REST}
+        loaded={false}
+      />
+      <AimDots points={dots} />
+      <path d="M143 24 L148.5 25.5 M142.5 29 L147 30" stroke={P.ink} strokeWidth={1.3} strokeLinecap="round" />
+      <Shoe x={156} y={31} s={0.32} rotate={26} />
+    </svg>
+  );
+}
+
+function Arlindo({ x, y, s }: { x: number; y: number; s: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s}) translate(-75 -140)`} stroke={P.ink} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round">
+      <path d="M18 140 Q20 104 50 96 L100 96 Q130 104 132 140 Z" fill={P.plum300} />
+      <path d="M60 96 L75 120 L90 96" fill={P.white} strokeWidth={4} />
+      <path d="M124 110 Q142 86 136 52" fill="none" strokeWidth={15} />
+      <path d="M124 110 Q142 86 136 52" fill="none" stroke={P.plum300} strokeWidth={7} />
+      <path d="M124 52 Q122 34 136 32 Q150 34 148 50 Q148 60 136 60 Q124 60 124 52 Z" fill={P.skinLight} />
+      <path d="M128 40 L144 40 M128 47 L145 47" strokeWidth={3} />
+      <ellipse cx="34" cy="62" rx="9" ry="12" fill={P.blush} />
+      <ellipse cx="116" cy="62" rx="9" ry="12" fill={P.blush} />
+      <path d="M34 56 Q32 14 75 12 Q118 14 116 56 Q118 96 75 98 Q32 96 34 56 Z" fill={P.blush} />
+      <path d="M40 66 Q46 74 56 72 M110 66 Q104 74 94 72" stroke={P.tomato} strokeWidth={5} fill="none" />
+      <path d="M30 56 Q24 36 38 30 Q36 44 42 50 Z M120 56 Q126 36 112 30 Q114 44 108 50 Z" fill="#e6e1d6" />
+      <path d="M48 20 Q75 6 102 20" fill="none" stroke={P.white} strokeWidth={5} opacity={0.8} />
+      <path d="M42 38 L68 54 M108 38 L82 54" strokeWidth={8} />
+      <circle cx="58" cy="58" r="11" fill={P.white} strokeWidth={4} />
+      <circle cx="92" cy="58" r="11" fill={P.white} strokeWidth={4} />
+      <circle cx="60" cy="60" r="4" fill={P.ink} stroke="none" />
+      <circle cx="90" cy="60" r="4" fill={P.ink} stroke="none" />
+      <path d="M69 58 L81 58" strokeWidth={4} />
+      <ellipse cx="75" cy="72" rx="8" ry="7" fill={P.blush} />
+      <path d="M44 86 Q50 72 75 78 Q100 72 106 86 Q96 82 88 88 Q75 80 62 88 Q54 82 44 86 Z" fill="#e6e1d6" />
+      <ellipse cx="75" cy="91" rx="9" ry="6" fill={P.ink} strokeWidth={3} />
+    </g>
+  );
+}
+
+const WIN = { x: 132, y: 12, w: 52, h: 40 };
+const SAVE = { x: 0, y: 12, s: 0.88 };
+const SAVE_AT = `translate(${SAVE.x} ${SAVE.y}) scale(${SAVE.s})`;
+
+function SavePanel() {
+  const hit = { x: 120, y: 82 };
+  return (
+    <svg viewBox="0 0 200 130" className="h-full w-full" aria-hidden>
+      <Outline />
+      <defs>
+        <clipPath id="des-window">
+          <rect x={WIN.x} y={WIN.y} width={WIN.w} height={WIN.h} />
+        </clipPath>
+      </defs>
+      <g transform={SAVE_AT}>
+        <Backdrop />
+      </g>
+      <rect x={116} y={-4} width={90} height={101.5} fill="#f4c7c0" {...ink} strokeWidth={LINE.mid} />
+      <path d="M117 20 L206 20 M117 44 L206 44 M117 68 L206 68 M117 92 L206 92" stroke="#dfa59c" strokeWidth={1.4} />
+      <rect x={WIN.x - 4} y={WIN.y - 4} width={WIN.w + 8} height={WIN.h + 8} rx={2} fill={P.white} {...ink} strokeWidth={LINE.mid} />
+      <rect x={WIN.x} y={WIN.y} width={WIN.w} height={WIN.h} fill={P.plum800} {...ink} strokeWidth={LINE.detail} />
+      <g clipPath="url(#des-window)">
+        <Arlindo x={WIN.x + WIN.w / 2 - 1} y={WIN.y + WIN.h + 10} s={0.36} />
+      </g>
+      <rect x={WIN.x - 7} y={WIN.y + WIN.h + 2} width={WIN.w + 14} height={5} rx={1.5} fill={P.wood} {...ink} strokeWidth={LINE.mid} />
+      <path d={`M${hit.x - 4} 97 L${hit.x + 16} 97 L${hit.x + 13} 88 L${hit.x - 1} 88 Z`} fill={P.tangerineDeep} {...ink} strokeWidth={LINE.mid} />
+      <rect x={hit.x - 3} y={85} width={18} height={4.5} rx={1.5} fill={P.tangerine} {...ink} strokeWidth={LINE.mid} />
+      <path d={`M${hit.x + 4} 89.5 L${hit.x + 7} 93 L${hit.x + 5} 96.5`} fill="none" stroke={P.ink} strokeWidth={1.2} strokeLinecap="round" />
+      <Burst x={hit.x + 6} y={73} r={13} />
+      <Gnome x={hit.x + 34} y={88} s={0.5} rotate={52} shock />
+      <path d="M150 58 Q156 52 162 54 M146 64 Q150 60 155 60" fill="none" stroke={P.ink} strokeWidth={1.3} strokeLinecap="round" />
+      <path d={`M${hit.x - 3} 66 Q${hit.x - 6} 44 ${hit.x - 14} 37`} fill="none" stroke={P.ink} strokeWidth={1.4} strokeLinecap="round" strokeDasharray="3 3" />
+      <Tire x={hit.x - 20} y={31} s={0.42} rotate={-20} />
+      <Rig
+        transform={SAVE_AT}
+        crew={{
+          deco: "happy",
+          lina: "happy",
+          decoArms: [{ kind: "fist", to: { x: 9, y: 56 }, bend: -3 }, { kind: "rim", x: 35 }],
+          linaArms: [{ kind: "rim", x: 48 }, { kind: "fist", to: { x: 74, y: 54 }, bend: 3 }],
+        }}
+        pouch={REST}
+        loaded={false}
+      />
+      <Star x={22} y={20} r={9} rotate={-12} />
+      <Star x={45} y={14} r={11} />
+      <Star x={68} y={20} r={9} rotate={12} />
+      <g>
+        <rect x={32} y={30} width={27} height={12} rx={6} fill={P.paper} {...ink} strokeWidth={LINE.mid} />
+        <path d="M39.5 40 L39.5 36.4 M39.5 36.4 L37 32.8 M39.5 36.4 L42 32.8" fill="none" stroke={P.ink} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M39.5 40 L39.5 36.4 M39.5 36.4 L37 32.8 M39.5 36.4 L42 32.8" fill="none" stroke={P.wood} strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" />
+        <text x={50.5} y={39.6} textAnchor="middle" fontSize={8.5} fill={P.ink} style={display}>
+          ×1
+        </text>
+      </g>
+    </svg>
   );
 }
 
 export function DeadEndStreetHowToPanel({ step }: { step: 0 | 1 | 2 }) {
-  if (step === 0) return <PullPanel />;
-  if (step === 1) return <AimPanel />;
-  return <MessPanel />;
+  if (step === 0) return <ChoosePanel />;
+  if (step === 1) return <ObservePanel />;
+  return <SavePanel />;
 }
