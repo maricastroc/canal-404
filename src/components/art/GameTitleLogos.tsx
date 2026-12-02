@@ -175,7 +175,6 @@ export function OperationRecessLogo({ className }: { className?: string }) {
           <text x="180" y="164" textAnchor="middle" fontSize="98" fill={P.sky} stroke={P.ink} strokeWidth="12" paintOrder="stroke" strokeLinejoin="round" letterSpacing="3">
             {t.last}
           </text>
-          <path d="M58 104 q10 -8 22 -6" stroke={P.white} strokeWidth="6" fill="none" strokeLinecap="round" opacity="0.8" />
         </g>
       </g>
     </svg>
