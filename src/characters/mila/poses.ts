@@ -1,20 +1,24 @@
-import { arm, CELEBRATE, CROUCH, FALL, ground, HOLD_PILLOW, IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER, JUMP, leg, LEAN_TABLE, LYING, POINT, RUN_CYCLE, RUN_THREE_QUARTER, SIT_PROFILE, SIT_THREE_QUARTER, STAND, THROW_RELEASE, THROW_WINDUP, WALK_PROFILE } from "../canon/poses";
+import { CELEBRATE, CROUCH, FALL, ground, HOLD_PILLOW, IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER, JUMP, leg, LEAN_TABLE, LYING, POINT, RUN_CYCLE, RUN_THREE_QUARTER, SIT_PROFILE, SIT_THREE_QUARTER, STAND, THROW_RELEASE, THROW_WINDUP, WALK_PROFILE } from "../canon/poses";
 import type { Pose } from "../canon/types";
+import { add, rotate, type V } from "../canon/vec";
 
-export const PILLOW_TAUNT: Pose = {
-  id: "pillow-taunt",
-  label: "Provocando com o travesseiro",
-  view: "threeQuarter",
-  lean: -6,
+const STANCE_PILLOW: V = [0, -70];
+const STANCE_TILT = -14;
+const stanceEnd = (x: number): V => add(STANCE_PILLOW, rotate([x, -4], STANCE_TILT));
+
+export const PILLOW_STANCE: Pose = {
+  id: "pillow-stance",
+  label: "Base aberta, travesseiro nas duas mãos",
+  view: "front",
+  lean: 3,
   pelvis: STAND,
-  head: { tilt: 10 },
-  near: { arm: { reach: [-20, -66], bend: 1, hand: "hold" }, leg: leg(-3, 0) },
-  far: { arm: arm(52, 96, "fist"), leg: leg(20, 8, -6) },
-  hold: [{ prop: "pillow", side: "far", angle: -14, tint: "#e6ddff" }],
-  layers: ["farLeg", "nearLeg", "hairBack", "torso", "head", "collar", "farArm", "nearArm"],
+  head: { view: "threeQuarter", tilt: -6 },
+  near: { arm: { reach: stanceEnd(33), bend: -1, hand: "hold" }, leg: leg(50, 14, -8) },
+  far: { arm: { reach: stanceEnd(-33), bend: 1, hand: "hold" }, leg: leg(50, 14, -8) },
+  items: [{ prop: "pillowWide", at: STANCE_PILLOW, angle: STANCE_TILT, depth: "hands" }],
   contact: ground,
   frame: "wide",
-  notes: "Mão na cintura com o cotovelo para fora, peso na perna de trás, cabeça inclinada e o travesseiro pendurado pela ponta no braço estendido para o adversário. O braço de longe passa na frente do corpo. Travesseiro mole pendurado: o aviso de cabo paralelo não se aplica.",
+  notes: "Joelhos bem abertos e dobrados, uma mão em cada ponta do travesseiro na altura da barriga, cotovelos para fora e a cabeça virada para o adversário: pronta para o próximo golpe.",
 };
 
 export const LYING_HAIR: Pose = { ...LYING, id: "lying", head: { tilt: -2 }, notes: "Com o cabelo comprido, o queixo fica mais encolhido para o cabelo, e não a nuca, encostar no chão." };
@@ -32,7 +36,7 @@ export const MILA_POSES: Pose[] = [
   SIT_PROFILE,
   SIT_THREE_QUARTER,
   HOLD_PILLOW,
-  PILLOW_TAUNT,
+  PILLOW_STANCE,
   LEAN_TABLE,
   THROW_WINDUP,
   THROW_RELEASE,

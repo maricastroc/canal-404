@@ -9,15 +9,15 @@ import { THROW_FOLLOW } from "@/characters/canon/poses";
 import { solve } from "@/characters/canon/skeleton";
 import { DECO } from "@/characters/deco/model";
 import { MILA } from "@/characters/mila/model";
-import { PILLOW_TAUNT } from "@/characters/mila/poses";
+import { PILLOW_STANCE } from "@/characters/mila/poses";
 import { Room, Rug, TINT } from "./PajamaWarArt";
 import { Pillow } from "./PajamaWarProps";
 
 type V = readonly [number, number];
 
 const DECO_THROW = turnAround(THROW_FOLLOW);
-const MILA_TAUNT = turnAround(PILLOW_TAUNT);
-const COVER = { deco: { x: 196, floor: 214.5, h: 122 }, mila: { x: 266, floor: 201, h: 110 }, bruno: { x: 52, seat: 176, h: 128 } };
+const MILA_STANCE = turnAround(PILLOW_STANCE);
+const COVER = { deco: { x: 196, floor: 214.5, h: 122 }, mila: { x: 258, floor: 201, h: 110 }, bruno: { x: 52, seat: 176, h: 128 } };
 
 function decoHand(): V {
   const [x, y] = solve(DECO.body, DECO_THROW).arms.near.grip;
@@ -121,7 +121,7 @@ export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt, mila
       {milaArt ?? (
         <>
           <ellipse cx={COVER.mila.x} cy={COVER.mila.floor} rx={22} ry={3.6} fill={P.ink} opacity={0.24} />
-          <Figure model={MILA} pose={MILA_TAUNT} x={COVER.mila.x} y={COVER.mila.floor} height={COVER.mila.h} outfit="pajama" expression="happy" />
+          <Figure model={MILA} pose={MILA_STANCE} x={COVER.mila.x} y={COVER.mila.floor} height={COVER.mila.h} outfit="pajama" expression="defiant" />
         </>
       )}
       {decoArt ?? (
