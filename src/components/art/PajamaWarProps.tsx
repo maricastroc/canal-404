@@ -1,12 +1,12 @@
 import { P } from "@/lib/palette";
 
-export function Pillow({ x, y, w = 60, rotate = 0, tint = P.white }: { x: number; y: number; w?: number; rotate?: number; tint?: string }) {
+export function Pillow({ x, y, w = 60, rotate = 0, tint = P.white, line = 6 }: { x: number; y: number; w?: number; rotate?: number; tint?: string; line?: number }) {
   const s = w / 104;
   return (
     <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s}) translate(-52 -38)`}>
-      <path d="M10 14 Q30 4 52 10 Q74 4 94 14 Q102 38 94 62 Q74 72 52 66 Q30 72 10 62 Q2 38 10 14 Z" fill={tint} stroke={P.ink} strokeWidth="6" strokeLinejoin="round" />
+      <path d="M10 14 Q30 4 52 10 Q74 4 94 14 Q102 38 94 62 Q74 72 52 66 Q30 72 10 62 Q2 38 10 14 Z" fill={tint} stroke={P.ink} strokeWidth={line} strokeLinejoin="round" />
       <path d="M18 56 Q36 62 52 58 Q70 62 88 56 Q92 44 90 30 Q86 50 70 52 Q52 46 34 52 Q22 50 18 36 Q14 46 18 56 Z" fill="#d8cdf0" opacity="0.8" />
-      <path d="M10 14 L4 6 M94 14 L100 6 M10 62 L4 70 M94 62 L100 70" stroke={P.ink} strokeWidth="6" strokeLinecap="round" />
+      <path d="M10 14 L4 6 M94 14 L100 6 M10 62 L4 70 M94 62 L100 70" stroke={P.ink} strokeWidth={line} strokeLinecap="round" />
     </g>
   );
 }

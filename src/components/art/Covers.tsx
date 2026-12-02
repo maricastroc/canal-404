@@ -7,7 +7,7 @@ import { arcPoint, Fork, House, Sparkle4 } from "./DeadEndStreetArt";
 
 const OffAirVacationCoverArt = dynamic(() => import("./OffAirVacationArt").then((m) => m.OffAirVacationCoverArt));
 const OperationRecessCoverArt = dynamic(() => import("./OperationRecessArt").then((m) => m.OperationRecessCoverArt));
-const PajamaWarCoverArt = dynamic(() => import("./PajamaWarArt").then((m) => m.PajamaWarCoverArt));
+const PajamaWarCoverArt = dynamic(() => import("./PajamaWarCover").then((m) => m.PajamaWarCoverArt));
 const PastBedtimeCoverArt = dynamic(() => import("./PastBedtimeArt").then((m) => m.PastBedtimeCoverArt));
 const TalentShowCoverArt = dynamic(() => import("./TalentShowArt").then((m) => m.TalentShowCoverArt));
 const DownhillDerbyCoverArt = dynamic(() => import("./DownhillDerbyArt").then((m) => m.DownhillDerbyCoverArt));
@@ -54,7 +54,7 @@ const COVER_ALT = localized({
     "bad-ideas-lab": "Capa de Laboratório de Péssimas Ideias: Lina atrás da bancada, com um frasco borbulhando, engrenagens e uma lâmpada acesa",
     "food-fight": "Capa de Guerra de Lanche: na cantina, Déco se prepara para arremessar um sanduíche enquanto a Mila se protege de um pudim com uma bandeja",
     "operation-recess": "Capa de Operação: Recreio: no corredor da escola, Bruno ergue a espada de papelão contra um monitor que apita bloqueando o caminho para a diretoria",
-    "pajama-war": "Capa de Guerra do Pijama: Déco, Bruno e Mila numa guerra de travesseiros no quarto, com penas voando",
+    "pajama-war": "Capa de Guerra do Pijama: Déco arremessa um travesseiro no Bruno, que se protege sentado na cama, enquanto a Mila prepara o contra-ataque com outro travesseiro",
     "off-air-vacation": "Capa de Férias Fora do Ar: Déco chega ao Resort 404 com mala e mapa e encara o Sr. Bigodes, sério demais atrás do balcão da recepção, enquanto o relógio da fachada está parado às 4:04 e a TV ao lado só mostra chuvisco",
     "downhill-derby": "Capa de Ladeira Abaixo: Déco pula uma lombada no carrinho de madeira, na frente da Lina e seu ventilador, da Mila na banheira de guarda-chuva e do Bruno, preocupado, numa ladeira do bairro com a antena do Canal 404 no morro",
     "past-bedtime": "Capa de Madrugada: de madrugada, o Bruno passa na ponta dos pés pela sala escura, logo depois do facho da lanterna da Vó, rumo ao videocassete piscando 12:00, enquanto a Pipoca dorme e o Pixel vigia de cima da TV",
@@ -65,7 +65,7 @@ const COVER_ALT = localized({
     "bad-ideas-lab": "Bad Ideas Lab cover: Lina behind the workbench, with a bubbling flask, gears and a lit light bulb",
     "food-fight": "Food Fight cover: in the cafeteria, Déco gets ready to throw a sandwich while Mila blocks a pudding with a tray",
     "operation-recess": "Operation: Recess cover: in the school hallway, Bruno raises his cardboard sword at a whistle-blowing hall monitor who blocks the way to the principal's office",
-    "pajama-war": "Pajama War cover: Déco, Bruno and Mila in a pillow war in the bedroom, with feathers flying",
+    "pajama-war": "Pajama War cover: Déco throws a pillow at Bruno, who shields himself sitting in bed, while Mila winds up a counterattack with another pillow",
     "off-air-vacation": "Off-Air Vacation cover: Déco arrives at Resort 404 with a suitcase and a map and faces Mr. Bigodes, far too serious behind the front desk, while the clock on the building is stuck at 4:04 and the TV next to it only shows static",
     "downhill-derby": "Downhill Derby cover: Déco jumps a speed bump in his wooden cart ahead of Lina and her fan, Mila in her bathtub with an umbrella and a worried Bruno, down a neighborhood hill with the Canal 404 antenna on the hilltop",
     "past-bedtime": "Past Bedtime cover: in the middle of the night, Bruno tiptoes across the dark living room just past the beam of Grandma's flashlight, heading for the VCR blinking 12:00, while Pipoca sleeps and Pixel keeps watch from on top of the TV",
