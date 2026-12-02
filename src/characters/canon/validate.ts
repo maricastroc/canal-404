@@ -63,7 +63,10 @@ export function figureBounds(model: CharacterModel, pose: Pose, sk: Skeleton): B
   for (const item of pose.items ?? []) {
     const b = PROPS[item.prop]?.bounds;
     if (!b) continue;
-    for (const c of corners([b.x, b.y, b.w, b.h])) box = grow(box, add(item.at, [c[0] * sk.facing, c[1]]), 1.5);
+    for (const c of corners([b.x, b.y, b.w, b.h])) {
+      const r = rotate(c, item.angle ?? 0);
+      box = grow(box, add(item.at, [r[0] * sk.facing, r[1]]), 1.5);
+    }
   }
   return box;
 }
@@ -71,9 +74,14 @@ export function figureBounds(model: CharacterModel, pose: Pose, sk: Skeleton): B
 export function skullOf(model: CharacterModel, sk: Skeleton) {
   const art = model.heads[sk.head.view];
   const k = art.box.scale;
+  const place = ([x, y]: V): V => add(sk.head.at, rotate([(sk.head.flip ? -1 : 1) * k * (x - art.box.anchor[0]), k * (y - art.box.anchor[1])], sk.head.rotate));
+  if (art.hull) {
+    const pts = art.hull.flatMap((d) => [...d.matchAll(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g)].map((m): V => place([Number(m[1]), Number(m[2])])));
+    const bottom = Math.max(...pts.map((p) => p[1]));
+    return { at: [sk.head.at[0], bottom] as V, r: 0 };
+  }
   const [cx, cy, r] = art.skull;
-  const local: V = [(sk.head.flip ? -1 : 1) * k * (cx - art.box.anchor[0]), k * (cy - art.box.anchor[1])];
-  return { at: add(sk.head.at, rotate(local, sk.head.rotate)), r: r * k };
+  return { at: place([cx, cy]), r: r * k };
 }
 
 function faceOf(model: CharacterModel, sk: Skeleton) {

@@ -123,7 +123,7 @@ function BedFront() {
   );
 }
 
-export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt }: { locale: Locale; bruno?: React.ReactNode; deco?: React.ReactNode }) {
+export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt, mila: milaArt }: { locale: Locale; bruno?: React.ReactNode; deco?: React.ReactNode; mila?: React.ReactNode }) {
   const deco = { x: 196, y: 188, s: 0.62 };
   const mila = { x: 258, y: 177, s: 0.56 };
   const bruno = { x: 54, y: 171, s: 0.656 };
@@ -136,16 +136,20 @@ export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt }: { 
     <>
       <Room w={320} h={240} floor={150} window={{ x: 108, y: 20, w: 120 }} poster={{ x: 250, y: 24, w: 52 }} locale={locale} line={1.7} />
       <Rug x={226} y={212} rx={82} line={1.7} />
-      <ellipse cx={mila.x} cy={mila.y + 43 * mila.s} rx={22} ry={3.6} fill={P.ink} opacity={0.24} />
-      <PosedKid
-        pose={MILA}
-        {...mila}
-        front={
-          <g transform="translate(1 -23) rotate(-16)">
-            <Pillow x={0} y={0} w={58} tint={TINT.mila} line={5} />
-          </g>
-        }
-      />
+      {milaArt ?? (
+        <>
+          <ellipse cx={mila.x} cy={mila.y + 43 * mila.s} rx={22} ry={3.6} fill={P.ink} opacity={0.24} />
+          <PosedKid
+            pose={MILA}
+            {...mila}
+            front={
+              <g transform="translate(1 -23) rotate(-16)">
+                <Pillow x={0} y={0} w={58} tint={TINT.mila} line={5} />
+              </g>
+            }
+          />
+        </>
+      )}
       {decoArt ?? (
         <>
           <ellipse cx={deco.x + 2} cy={deco.y + 43 * deco.s} rx={32} ry={4.2} fill={P.ink} opacity={0.24} />

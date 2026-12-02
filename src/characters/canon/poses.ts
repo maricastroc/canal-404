@@ -1,4 +1,5 @@
 import type { ArmPose, LegPose, Pose } from "./types";
+import { add, rotate, type V } from "./vec";
 
 export const STAND: [number, number] = [0, -62];
 
@@ -212,4 +213,62 @@ export const SIT_IN_BED: Pose = {
   contact: { kind: "seat", y: 0 },
   frame: "wide",
   notes: "Assento = topo do colchão. As pernas continuam sob a coberta (use o raio-x).",
+};
+
+export const THROW_WINDUP: Pose = {
+  id: "throw-windup",
+  label: "Preparando o arremesso",
+  view: "threeQuarter",
+  lean: -8,
+  pelvis: STAND,
+  head: { tilt: -4 },
+  near: { arm: arm(-130, -60, "grip"), leg: leg(-16, -26, 0) },
+  far: { arm: arm(52, 92, "open"), leg: leg(24, 6, 0) },
+  hold: [{ prop: "pillow", side: "near", angle: 37 }],
+  contact: ground,
+  frame: "wide",
+  notes: "Travesseiro na mão direita, armado para trás na altura do ombro, fora da silhueta da cabeça nas duas direções.",
+};
+
+export const THROW_RELEASE: Pose = {
+  id: "throw-release",
+  label: "Arremessando",
+  view: "threeQuarter",
+  lean: 18,
+  pelvis: STAND,
+  head: { tilt: -8 },
+  near: { arm: arm(108, 118, "release"), leg: leg(-42, -38, 12) },
+  far: { arm: arm(-56, -24, "open"), leg: leg(44, 8, -2) },
+  layers: ["farArm", "farLeg", "nearLeg", "torso", "head", "collar", "nearArm"],
+  contact: ground,
+  frame: "wide",
+};
+
+const PILLOW_AT: V = [0, -80];
+const PILLOW_TILT = -16;
+const pillowEnd = (x: number): V => add(PILLOW_AT, rotate([x, -4], PILLOW_TILT));
+
+export const HOLD_PILLOW: Pose = {
+  id: "hold-pillow",
+  label: "Travesseiro com as duas mãos",
+  view: "front",
+  pelvis: STAND,
+  head: { tilt: -4 },
+  near: { arm: { reach: pillowEnd(33), bend: -1, hand: "hold" }, leg: leg(20, -6) },
+  far: { arm: { reach: pillowEnd(-33), bend: 1, hand: "hold" }, leg: leg(20, -6) },
+  items: [{ prop: "pillowWide", at: PILLOW_AT, angle: PILLOW_TILT, depth: "hands" }],
+  contact: ground,
+  notes: "Uma mão em cada ponta, por cima do tecido, cotovelos para fora, joelhos abertos e dobrados prontos para o golpe.",
+};
+
+export const LEAN_TABLE: Pose = {
+  id: "lean-table",
+  label: "Mãos na beirada da mesa",
+  view: "front",
+  pelvis: STAND,
+  lean: 0,
+  near: { arm: { reach: [24, -64], bend: -1, hand: "hold" }, leg: leg(3, 0) },
+  far: { arm: { reach: [-26, -64], bend: 1, hand: "hold" }, leg: leg(3, 0) },
+  contact: ground,
+  notes: "A beirada da mesa fica na altura do quadril (64 u).",
 };

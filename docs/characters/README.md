@@ -1,6 +1,6 @@
 # Canonical characters
 
-Status: **Bruno is canonical; Déco is modelled and waiting for approval.** Mila and Lina keep their current art until their models are approved. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno and Déco are canonical; Mila is modelled and waiting for approval.** Lina keeps her current art until her model is approved. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 
@@ -8,7 +8,8 @@ Status: **Bruno is canonical; Déco is modelled and waiting for approval.** Mila
 |---|---|
 | `src/characters/canon/` | Shared system: units, the shared kid body (`body.ts`), shared poses (`poses.ts`), skeleton (lengths + joints), limb and torso shapes, hands, face features, props, renderer (`Figure`), SVG export, mirroring (`mirror.ts`), validator |
 | `src/characters/bruno/` | Bruno: model and outfits (`model.ts`), head art per view (`heads.tsx`), his own poses with the sword and notebook (`poses.ts`) |
-| `src/characters/deco/` | Déco: model and outfits, head art per view, his own poses (throw windup and release, arriving with suitcase and map) |
+| `src/characters/deco/` | Déco: model and outfits, head art per view, his own poses (arriving with suitcase and map) |
+| `src/characters/mila/` | Mila: model and outfits, head art per view with long hair in two layers, her lying variant |
 | `src/characters/index.ts` | `CHARACTERS`: the registry the catalog and the tests loop over |
 | `src/characters/catalog/` | Internal catalog (model sheet, expressions, poses, real scenes, validation) |
 | `/dev/characters` | The catalog page. Development only: it returns 404 in production and is disallowed in robots. Sections: real scenes, Recreio how-to cards, Phaser demo, comparison with today's sprites, mirroring, model sheet, expressions, validation, poses |
@@ -19,6 +20,8 @@ Before drawing a recurring character anywhere, open `/dev/characters` and start 
 ## Architecture
 
 - **Head: drawn art, one per view** (`front`, `threeQuarter`, `profile`, `back`), in the original 200-unit head box. The head carries the identity, so it is drawn by hand once and only placed by the system. Profile and three-quarter are drawn facing right and mirrored for left.
+- **Long hair has two layers.** `drawBack` (the hair that falls behind the shoulders) renders in the `hairBack` layer, behind the torso and arms; the fringe and front locks stay in the head. It is skipped when the body lies down, and a long-haired back view hides the collar (`coversCollar`).
+- **Partial rendering.** `Figure` takes `only` (a list of layers), so a scene can draw the body behind a table and the arms after it (Mila's Lanche card).
 - **Face: generated features.** An expression is data (`eyes`, `brows`, `mouth`, `blush`, `sweat`), rendered from per-view anchors, so the same expression works in every view. Profile has its own feature shapes.
 - **Body: rig with fixed lengths.** A pose is joint angles (or a reach target solved with two-bone IK). Segment lengths come from the model, so arms and legs cannot shrink or stretch; hands always come out of the sleeve; shoes always sit at the ankle.
 - **Contacts place the body.** A `ground` pose is lowered until the support sole touches the floor; a `seat` pose puts the hip on the seat height. Nothing floats by accident.
@@ -85,7 +88,7 @@ Automated (`npx vitest run src/characters`, also on the catalog page):
 
 - segment lengths equal the model; foreshortening below 60% is flagged
 - elbows and knees bend the natural way
-- the support foot touches the ground; nothing goes through the floor; seated hips sit on the seat; the skull never goes below the floor
+- the support foot touches the ground; nothing goes through the floor; seated hips sit on the seat; the head never goes below the floor (the skull circle, or the real hair outline when the head art lists a `hull`, as Mila's profile does)
 - held props use the right hand shape and grip angle
 - every pose fits its frame
 - a hand in front of the face is flagged (warning)

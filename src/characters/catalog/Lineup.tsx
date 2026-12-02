@@ -7,6 +7,7 @@ import { BRUNO } from "../bruno/model";
 import { IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER } from "../canon/poses";
 import type { CharacterModel } from "../canon/types";
 import { DECO } from "../deco/model";
+import { MILA } from "../mila/model";
 import { figureSvg, toMarkup } from "../canon/export";
 
 type Item = { label: string; where: string; src: string; canon?: boolean };
@@ -36,6 +37,16 @@ function decoItems(): Item[] {
   ];
 }
 
+function milaItems(): Item[] {
+  return [
+    ...canonItems(MILA),
+    sprite("Colega", "Recreio (jogo)", "operation-recess/kid-mila-a"),
+    sprite("Frente", "Pijama (jogo)", "pajama-war/kid-mila-idle-f"),
+    sprite("Perfil", "Pijama (jogo)", "pajama-war/kid-mila-idle-s"),
+    sprite("Costas", "Pijama (jogo)", "pajama-war/kid-mila-idle-k"),
+  ];
+}
+
 function brunoItems(): Item[] {
   return [
     ...canonItems(BRUNO),
@@ -53,7 +64,7 @@ function brunoItems(): Item[] {
 }
 
 const H = 230;
-const TOP: Record<string, number> = { bruno: 208, deco: 214 };
+const TOP: Record<string, number> = { bruno: 208, deco: 214, mila: 202 };
 
 function linesFor(who: string): [number, string][] {
   const top = TOP[who] ?? 208;
@@ -122,7 +133,7 @@ function Normalized({ item, who }: { item: Item; who: string }) {
 }
 
 export function Lineup({ who }: { who: string }) {
-  const items = who === "deco" ? decoItems() : brunoItems();
+  const items = who === "deco" ? decoItems() : who === "mila" ? milaItems() : brunoItems();
   return (
     <div className="flex flex-wrap items-end gap-3" data-lineup>
       {items.map((item) => (

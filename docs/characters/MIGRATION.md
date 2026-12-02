@@ -2,7 +2,7 @@
 
 Companion to `docs/characters/README.md`.
 
-**Status (2026-12-02):** Bruno approved and merged (#357). Déco modelled; waiting for approval. Mila is next and needs the decisions listed below.
+**Status (2026-12-02):** Bruno merged (#357), Déco merged (#358). Mila modelled; waiting for approval. Lina is last.
 
 ## Principles
 
@@ -38,7 +38,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 ## Order
 
 1. **Déco (done, waiting for approval).** References chosen by majority: the `Heads.tsx` bandage and freckles, the Férias outfit (yellow long-sleeve tee with a red band, blue shorts, red sneakers), the Pijama pajamas. Found while modelling: every current profile sprite shows the bandage on his right cheek, while the front shows it on his left; current sprites have a bigger head (≈46%) and shorter legs than the shared kid body.
-2. **Mila.** Five games. Needs a decision first: which hair length, eyelid colour and happy face are official.
+2. **Mila (done, waiting for approval).** Decided with the user: long hair is official (the Pijama and Ladeira bob changes when those games are migrated); her "happy" is the heavy-lidded smile, and closed arc eyes are kept for "celebrating". Decided by the rules: eyelids in her skin colour, skin added to the palette (`skinFair`), the eye clip on her left side in every view (the current Ladeira profile shows it on the wrong side), the everyday outfit from Ao Vivo, Lanche and Recreio (dark top with two mint stripes, dark trousers, mint sneakers) and the Pijama pajamas.
 3. **Lina.** Fewest files, but every view other than the front has to be drawn, so it is the most drawing per file.
 
 ## Work package per character (≈ 1–1.5 sessions each)

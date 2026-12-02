@@ -8,6 +8,7 @@ const display = { fontFamily: "var(--font-luckiest)" };
 const ink = { stroke: P.ink, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
 type Pt = { x: number; y: number };
+export type MilaReloadSlot = (part: "body" | "arms", at: { neck: Pt; grip: Pt; rest: Pt; tableY: number }) => React.ReactNode;
 type Cam = { x: number; y: number; w: number };
 
 const ART = "/assets/food-fight";
@@ -362,7 +363,7 @@ const MILA_BODY = {
   restHand: { x: 194, y: 262 },
 };
 
-function ReloadPanel({ locale }: { locale: Locale }) {
+function ReloadPanel({ locale, mila }: { locale: Locale; mila?: MilaReloadSlot }) {
   const { cam, deco, foods, place, table } = RELOAD;
   const u = cam.w / 200;
   const line = 4.5;
@@ -383,6 +384,9 @@ function ReloadPanel({ locale }: { locale: Locale }) {
       <clipPath id="ff-reload-behind">
         <rect x={0} y={0} width={1920} height={table.y + 8} />
       </clipPath>
+      {mila ? (
+        <g clipPath="url(#ff-reload-behind)">{mila("body", { neck: m({ x: 100, y: 181 }), grip, rest: rh, tableY: table.y })}</g>
+      ) : (
       <g clipPath="url(#ff-reload-behind)">
         <g fill="none" stroke={P.ink} strokeWidth={sleeve + line * 2} strokeLinecap="round" strokeLinejoin="round">
           <path d={reach} />
@@ -401,25 +405,35 @@ function ReloadPanel({ locale }: { locale: Locale }) {
           <path d={rest} stroke={P.plum950} />
         </g>
       </g>
+      )}
       <ellipse cx={table.x} cy={table.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
       <Sprite name="our-table" x={table.x} y={table.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
       <PeekingHands x={deco} edge={table.y} />
       {foods.map((f) => (
         <FoodSprite key={f.x} food={f.food} x={f.x} y={AMMO_Y} outline={EDGE} />
       ))}
-      <ellipse cx={grip.x + 3} cy={grip.y - 1} rx={14} ry={16} fill={MILA_SKIN} {...ink} strokeWidth={line} />
-      <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
-      <path d={`M${grip.x + 8} ${grip.y + 10} Q${grip.x - 8} ${grip.y + 13} ${grip.x - 13} ${grip.y + 6} Q${grip.x - 15} ${grip.y} ${grip.x - 6} ${grip.y - 1} Q${grip.x + 2} ${grip.y - 1} ${grip.x + 6} ${grip.y + 2}`} fill={MILA_SKIN} {...ink} strokeWidth={line} />
-      <EdgeHand x={rh.x} y={rh.y} skin={MILA_SKIN} line={line} />
+      {mila ? (
+        <>
+          <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
+          {mila("arms", { neck: m({ x: 100, y: 181 }), grip, rest: rh, tableY: table.y })}
+        </>
+      ) : (
+        <>
+          <ellipse cx={grip.x + 3} cy={grip.y - 1} rx={14} ry={16} fill={MILA_SKIN} {...ink} strokeWidth={line} />
+          <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
+          <path d={`M${grip.x + 8} ${grip.y + 10} Q${grip.x - 8} ${grip.y + 13} ${grip.x - 13} ${grip.y + 6} Q${grip.x - 15} ${grip.y} ${grip.x - 6} ${grip.y - 1} Q${grip.x + 2} ${grip.y - 1} ${grip.x + 6} ${grip.y + 2}`} fill={MILA_SKIN} {...ink} strokeWidth={line} />
+          <EdgeHand x={rh.x} y={rh.y} skin={MILA_SKIN} line={line} />
+        </>
+      )}
       <DuckButton at={{ x: cam.x + 17 * u, y: cam.y + 111 * u }} u={u} locale={locale} />
     </Panel>
   );
 }
 
-export function FoodFightHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale: Locale }) {
+export function FoodFightHowToPanel({ step, locale, mila }: { step: 0 | 1 | 2; locale: Locale; mila?: MilaReloadSlot }) {
   if (step === 0) return <AimPanel />;
   if (step === 1) return <DuckPanel locale={locale} />;
-  return <ReloadPanel locale={locale} />;
+  return <ReloadPanel locale={locale} mila={mila} />;
 }
 
 type CastMood = "intro" | "win" | "lose";
