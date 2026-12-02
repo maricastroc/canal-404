@@ -99,31 +99,64 @@ function Rider({ who, face, arm, reach = 0 }: { who: RiderId; face: Face; arm: A
 }
 
 const HAND: Partial<Record<Arm, Pt>> = { steer: { x: 52, y: -24 }, grip: { x: 42, y: -8 } };
+const SHOULDER: Pt = { x: 6, y: -54 };
+
+const FIT: Record<RiderId, { cart: number; seat: Pt; floor: number }> = {
+  deco: { cart: 1, seat: RIGS.deco.seat, floor: -36 },
+  lina: { cart: 1.16, seat: { x: -26, y: -74 }, floor: -56 },
+  bruno: { cart: 1, seat: RIGS.bruno.seat, floor: -40 },
+  mila: { cart: 0.86, seat: { x: -30, y: -78 }, floor: -34 },
+};
+
+function handAt(arm: Arm, reach: number, seat: Pt, tilt: number, squash: number): Pt | null {
+  const hand = HAND[arm];
+  if (!hand) return null;
+  const r = (reach * Math.PI) / 180;
+  const dx = hand.x - SHOULDER.x;
+  const dy = hand.y - SHOULDER.y;
+  const p = { x: SHOULDER.x + dx * Math.cos(r) - dy * Math.sin(r), y: (SHOULDER.y + dx * Math.sin(r) + dy * Math.cos(r)) * squash };
+  return { x: seat.x + p.x * Math.cos(tilt) - p.y * Math.sin(tilt), y: seat.y + p.x * Math.sin(tilt) + p.y * Math.cos(tilt) };
+}
 
 type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number };
 
 function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", crouch = false, lift = 0, lean = 0, spin = 0, reach = 0 }: RacerProps) {
   const rig = RIGS[who];
+  const fit = FIT[who];
+  const k = fit.cart;
   const squash = crouch ? 0.78 : 1;
   const tilt = (crouch ? 0.36 : 0) + lean;
-  const seat = { x: rig.seat.x, y: rig.seat.y - lift };
-  const hand = HAND[arm];
-  const grip = hand ? { x: seat.x + hand.x * Math.cos(tilt) - hand.y * squash * Math.sin(tilt), y: seat.y + hand.x * Math.sin(tilt) + hand.y * squash * Math.cos(tilt) } : null;
+  const seat = { x: fit.seat.x, y: fit.seat.y - lift };
+  const grip = handAt(arm, reach, seat, tilt, squash);
+  const rope = rig.rope && { x: rig.rope.x * k, y: rig.rope.y * k };
+  const cart = k === 1 ? undefined : `scale(${k})`;
+  const clip = tilt ? `dd-floor-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_") : null;
   return (
     <g transform={`translate(${r1(x)} ${r1(y)}) rotate(${r1(angle)}) scale(${s})`}>
-      <Sheet name={`cart-${who}-back`} box={rig.back} />
-      {rig.fan && <image href={`${ART}/fan-blades.svg`} x={rig.fan.x - 36} y={rig.fan.y - 36} width={72} height={72} transform={spin ? `rotate(${spin} ${rig.fan.x} ${rig.fan.y})` : undefined} />}
-      <g transform={`translate(${seat.x} ${seat.y}) rotate(${r1(deg(tilt))}) scale(1 ${squash})`}>
-        <Rider who={who} face={face} arm={arm} reach={reach} />
+      <g transform={cart}>
+        <Sheet name={`cart-${who}-back`} box={rig.back} />
+        {rig.fan && <image href={`${ART}/fan-blades.svg`} x={rig.fan.x - 36} y={rig.fan.y - 36} width={72} height={72} transform={spin ? `rotate(${spin} ${rig.fan.x} ${rig.fan.y})` : undefined} />}
       </g>
-      <Sheet name={`cart-${who}-front`} box={rig.front} />
-      {rig.wheels.map(([kind, wx, wr]) => (
-        <image key={wx} href={`${ART}/wheel-${kind}.svg`} x={wx - WHEEL[kind] / 2} y={-wr - WHEEL[kind] / 2} width={WHEEL[kind]} height={WHEEL[kind]} />
-      ))}
-      {rig.rope && grip && (
+      {clip && (
+        <clipPath id={clip}>
+          <rect x={-400} y={-600} width={800} height={600 + fit.floor} />
+        </clipPath>
+      )}
+      <g clipPath={clip ? `url(#${clip})` : undefined}>
+        <g transform={`translate(${seat.x} ${seat.y}) rotate(${r1(deg(tilt))}) scale(1 ${squash})`}>
+          <Rider who={who} face={face} arm={arm} reach={reach} />
+        </g>
+      </g>
+      <g transform={cart}>
+        <Sheet name={`cart-${who}-front`} box={rig.front} />
+        {rig.wheels.map(([kind, wx, wr]) => (
+          <image key={wx} href={`${ART}/wheel-${kind}.svg`} x={wx - WHEEL[kind] / 2} y={-wr - WHEEL[kind] / 2} width={WHEEL[kind]} height={WHEEL[kind]} />
+        ))}
+      </g>
+      {rope && grip && (
         <g strokeLinecap="round">
-          <path d={`M${rig.rope.x} ${rig.rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke={P.ink} strokeWidth={7} />
-          <path d={`M${rig.rope.x} ${rig.rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke="#e8c27a" strokeWidth={3} />
+          <path d={`M${rope.x} ${rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke={P.ink} strokeWidth={7} />
+          <path d={`M${rope.x} ${rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke="#e8c27a" strokeWidth={3} />
         </g>
       )}
     </g>
@@ -229,7 +262,7 @@ function SpeedLines({ x, y, angle, s, rows }: { x: number; y: number; angle: num
   return (
     <g transform={`translate(${r1(x)} ${r1(y)}) rotate(${r1(angle)}) scale(${s})`}>
       {rows.map(([dy, from, to]) => (
-        <path key={`${dy}${from}`} d={`M${from} ${dy} L${to} ${dy}`} stroke={P.ink} strokeWidth={9} strokeLinecap="round" />
+        <path key={`${dy}${from}`} d={`M${from} ${dy} L${to} ${dy}`} stroke={P.ink} strokeWidth={7} strokeLinecap="round" opacity={0.8} />
       ))}
     </g>
   );
@@ -335,17 +368,35 @@ function RoadHump({ road, x, w, h }: { road: Road; x: number; w: number; h: numb
   );
 }
 
+function local(o: Pt, angle: number, s: number, u: number, v: number): Pt {
+  const r = (angle * Math.PI) / 180;
+  return { x: o.x + (u * Math.cos(r) - v * Math.sin(r)) * s, y: o.y + (u * Math.sin(r) + v * Math.cos(r)) * s };
+}
+
+function Trail({ from, via, to, w = 1.3, dash = "3 3.4" }: { from: Pt; via: Pt; to: Pt; w?: number; dash?: string }) {
+  const d = `M${r1(from.x)} ${r1(from.y)} Q${r1(via.x)} ${r1(via.y)} ${r1(to.x)} ${r1(to.y)}`;
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={P.ink} strokeWidth={w + 1.4} strokeDasharray={dash} opacity={0.45} />
+      <path d={d} stroke={P.white} strokeWidth={w} strokeDasharray={dash} />
+    </g>
+  );
+}
+
 export function DownhillDerbyCoverArt() {
   const road = COVER_ROAD;
   const a = roadAngle(road);
-  const s = road.s;
-  const lane = (x: number, l: number) => roadAt(road, x) + l * s;
-  const bump = { x: 210, w: 46, h: 10 };
-  const crest = { x: bump.x, y: lane(bump.x, 0) - bump.h };
-  const bruno = { x: 50, y: lane(50, BACK_ROW) };
-  const lina = { x: 164, y: lane(164, BACK_ROW) };
-  const mila = { x: 104, y: lane(104, -10) };
-  const deco = { x: 262, y: lane(262, 0) - 28 };
+  const near = 0.31;
+  const far = 0.28;
+  const lane = (x: number, l: number) => roadAt(road, x) + l * road.s;
+  const bump = { x: 206, w: 46, h: 10 };
+  const crest = { x: bump.x + 4, y: lane(bump.x + 4, -6) - bump.h };
+  const bruno = { x: 48, y: lane(48, BACK_ROW) };
+  const lina = { x: 170, y: lane(170, BACK_ROW) };
+  const mila = { x: 92, y: lane(92, -10) };
+  const jump = a - 9;
+  const deco = { x: 264, y: lane(264, 0) - 25 };
+  const rear = local(deco, jump, near, -58, 0);
   return (
     <>
       <rect width={320} height={240} fill={C.sky} />
@@ -360,19 +411,20 @@ export function DownhillDerbyCoverArt() {
       <CoverHouse road={road} name="facade-mercadinho-pessego" x={226} k={0.15} w={508} h={416} />
       <Kit name="sample/ipe" cx={300} ground={lane(300, -COVER_STREET - 22)} k={0.17} w={448} h={486} />
       <Street road={road} width={COVER_STREET} />
-      <Shadow x={bruno.x} y={bruno.y} w={52} angle={a} />
-      <Dust x={bruno.x - 34} y={bruno.y} angle={a} r={4} />
-      <Racer who="bruno" x={bruno.x} y={bruno.y} s={s} angle={a} face="panic" arm="grip" />
-      <Shadow x={lina.x} y={lina.y} w={56} angle={a} />
-      <Dust x={lina.x - 36} y={lina.y} angle={a} r={4} />
-      <Racer who="lina" x={lina.x} y={lina.y} s={s} angle={a} face="strain" arm="grip" spin={20} />
+      <Shadow x={bruno.x} y={bruno.y} w={50} angle={a} />
+      <Dust x={bruno.x - 32} y={bruno.y} angle={a} r={3.6} />
+      <Racer who="bruno" x={bruno.x} y={bruno.y} s={far} angle={a} face="panic" arm="grip" />
+      <Shadow x={lina.x - 2} y={lina.y} w={56} angle={a} />
+      <Dust x={lina.x - 22} y={lina.y} angle={a} r={3.2} />
+      <Racer who="lina" x={lina.x} y={lina.y} s={far} angle={a} face="strain" arm="steer" reach={-30} spin={20} />
       <RoadHump road={road} x={bump.x} w={bump.w} h={bump.h} />
-      <Shadow x={mila.x} y={mila.y} w={62} angle={a} />
-      <Dust x={mila.x - 40} y={mila.y} angle={a} r={5} />
-      <Racer who="mila" x={mila.x} y={mila.y} s={s} angle={a} face="smug" />
-      <Shadow x={deco.x + 6} y={lane(deco.x + 6, 0)} w={46} angle={a} opacity={0.16} />
-      <Dots from={{ x: crest.x + 3, y: crest.y - 4 }} via={{ x: crest.x + 12, y: crest.y - 16 }} to={{ x: deco.x - 24, y: deco.y - 4 }} n={3} r={1.8} />
-      <Racer who="deco" x={deco.x} y={deco.y} s={s} angle={-12} face="happy" arm="up" reach={-24} />
+      <Shadow x={mila.x} y={mila.y} w={58} angle={a} />
+      <Dust x={mila.x - 36} y={mila.y} angle={a} r={4.6} />
+      <Racer who="mila" x={mila.x} y={mila.y} s={near} angle={a} face="smug" reach={18} />
+      <Shadow x={deco.x + 2} y={lane(deco.x + 2, -10)} w={42} angle={a} opacity={0.3} />
+      <Puff x={crest.x + 2} y={crest.y + 4} r={3.2} opacity={0.85} />
+      <Trail from={{ x: crest.x + 5, y: crest.y - 2 }} via={{ x: (crest.x + rear.x) / 2 - 2, y: rear.y - 10 }} to={{ x: rear.x - 5, y: rear.y - 4 }} />
+      <Racer who="deco" x={deco.x} y={deco.y} s={near} angle={jump} face="happy" reach={-14} />
     </>
   );
 }
@@ -396,10 +448,10 @@ function Panel({ children, road }: { children: React.ReactNode; road: Road }) {
 function Arrow({ d, head, color = P.white }: { d: string; head: string; color?: string }) {
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke={P.ink} strokeWidth={4.6} />
-      <path d={head} stroke={P.ink} strokeWidth={4.6} />
-      <path d={d} stroke={color} strokeWidth={2} />
-      <path d={head} stroke={color} strokeWidth={2} />
+      <path d={d} stroke={P.ink} strokeWidth={4.2} />
+      <path d={head} stroke={P.ink} strokeWidth={4.2} />
+      <path d={d} stroke={color} strokeWidth={1.9} />
+      <path d={head} stroke={color} strokeWidth={1.9} />
     </g>
   );
 }
@@ -423,7 +475,7 @@ function RollPanel({ locale }: { locale: Locale }) {
   const road: Road = { x0: -10, y0: 58, x1: 210, y1: 134, s: 0.36 };
   const a = roadAngle(road);
   const s = road.s;
-  const deco = { x: 60, y: roadAt(road, 60) };
+  const deco = { x: 82, y: roadAt(road, 82) };
   const ramp = { x0: 126, len: 120, rise: 66 };
   const lip = { x: ramp.x0 + ramp.len * s, y: roadAt(road, ramp.x0 + ramp.len * s) - ramp.rise * s };
   return (
@@ -431,7 +483,7 @@ function RollPanel({ locale }: { locale: Locale }) {
       <Ramp road={road} x0={ramp.x0} len={ramp.len} rise={ramp.rise} back={-24} />
       <Shadow x={deco.x} y={deco.y} w={50} angle={a} />
       <SpeedLines x={deco.x - 40} y={deco.y - 16} angle={a} s={s} rows={[[-60, -10, -70], [-20, -30, -100], [20, -10, -60]]} />
-      <Racer who="deco" x={deco.x} y={deco.y} s={s} angle={a} face="strain" arm="grip" crouch />
+      <Racer who="deco" x={deco.x} y={deco.y} s={s} angle={a} face="strain" arm="steer" reach={-44} crouch />
       <ChargeRing x={deco.x - 2} y={deco.y - 62} r={7} />
       <Arrow d={`M${lip.x} ${r1(lip.y - 24)} L${lip.x} ${r1(lip.y - 8)}`} head={`M${lip.x - 5} ${r1(lip.y - 13)} L${lip.x} ${r1(lip.y - 7)} L${lip.x + 5} ${r1(lip.y - 13)}`} color={P.sun} />
       <Shout x={lip.x - 2} y={r1(lip.y - 30)} text={JUMP[locale]} size={14} color={P.sun} rotate={-6} />
@@ -439,58 +491,86 @@ function RollPanel({ locale }: { locale: Locale }) {
   );
 }
 
+function arcPath(c: Pt, r: number, from: number, to: number) {
+  const p = (t: number) => ({ x: r1(c.x + Math.cos((t * Math.PI) / 180) * r), y: r1(c.y + Math.sin((t * Math.PI) / 180) * r) });
+  const a = p(from);
+  const b = p(to);
+  const tx = -Math.sin((to * Math.PI) / 180) * Math.sign(to - from);
+  const ty = Math.cos((to * Math.PI) / 180) * Math.sign(to - from);
+  const h = 4.6;
+  const head = `M${r1(b.x - tx * h - ty * h)} ${r1(b.y - ty * h + tx * h)} L${r1(b.x + tx * 1.2)} ${r1(b.y + ty * 1.2)} L${r1(b.x - tx * h + ty * h)} ${r1(b.y - ty * h - tx * h)}`;
+  return { d: `M${a.x} ${a.y} A ${r} ${r} 0 ${Math.abs(to - from) > 180 ? 1 : 0} ${to > from ? 1 : 0} ${b.x} ${b.y}`, head };
+}
+
+function LandingGhost({ o, angle, s }: { o: Pt; angle: number; s: number }) {
+  const k = FIT.lina.cart;
+  const at = (u: number, v: number) => local(o, angle, s, u * k, v * k);
+  const box = [at(-84, -46), at(84, -46), at(96, -116), at(-84, -116)];
+  const wheels = [at(-58, -16), at(64, -16)];
+  const r = 16 * k * s;
+  const outline = `M${box.map((p) => `${r1(p.x)} ${r1(p.y)}`).join(" L")} Z`;
+  const pad = [at(-110, 0), at(120, 0)];
+  return (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d={`M${r1(pad[0].x)} ${r1(pad[0].y)} L${r1(pad[1].x)} ${r1(pad[1].y)}`} stroke={C.perfect} strokeWidth={2.4} opacity={0.9} />
+      <path d={outline} fill={C.perfect} fillOpacity={0.2} stroke={C.perfect} strokeWidth={1.5} strokeDasharray="4 2.6" />
+      {wheels.map((w) => (
+        <circle key={w.x} cx={r1(w.x)} cy={r1(w.y)} r={r1(r)} fill={C.perfect} fillOpacity={0.2} stroke={C.perfect} strokeWidth={1.5} strokeDasharray="2.6 1.8" />
+      ))}
+    </g>
+  );
+}
+
 function LandPanel({ locale }: { locale: Locale }) {
-  const road: Road = { x0: -10, y0: 84, x1: 210, y1: 124, s: 0.34 };
+  const road: Road = { x0: -10, y0: 92, x1: 210, y1: 128, s: 0.34 };
   const a = roadAngle(road);
-  const s = road.s;
-  const rad = (a * Math.PI) / 180;
-  const land = { x: 142, y: roadAt(road, 142) };
-  const lina = { x: 62, y: 74 };
-  const at = (u: number, v: number) => ({ x: r1(land.x + (u * Math.cos(rad) - v * Math.sin(rad)) * s), y: r1(land.y + (u * Math.sin(rad) + v * Math.cos(rad)) * s) });
-  const box = [at(-80, -24), at(80, -24), at(80, -74), at(-80, -74)];
-  const wheels = [at(-50, -12), at(50, -12)];
-  const fan = (spread: number) => {
-    const r = 150 * s;
-    const p0 = { x: r1(land.x + Math.cos(rad - spread) * r), y: r1(land.y + Math.sin(rad - spread) * r) };
-    const p1 = { x: r1(land.x + Math.cos(rad + spread) * r), y: r1(land.y + Math.sin(rad + spread) * r) };
-    return `M${land.x} ${r1(land.y)} L${p0.x} ${p0.y} A ${r} ${r} 0 0 1 ${p1.x} ${p1.y} Z`;
-  };
+  const s = 0.25;
+  const tilt = a - 16;
+  const lina = { x: 72, y: 59 };
+  const land = { x: 156, y: roadAt(road, 156) };
+  const ramp = { x0: -16, len: 110, rise: 50 };
+  const lip = { x: ramp.x0 + ramp.len * road.s, y: roadAt(road, ramp.x0 + ramp.len * road.s) - ramp.rise * road.s };
+  const rear = local(lina, tilt, s, -58 * FIT.lina.cart, 0);
+  const hub = local(lina, tilt, s, 14, -66);
+  const spin = arcPath(hub, 31, tilt - 70, tilt + 2);
+  const belly = local(lina, tilt, s, 70, 0);
   return (
     <Panel road={road}>
-      <path d={fan(0.36)} fill={C.dash} opacity={0.24} />
-      <path d={fan(0.16)} fill={C.perfect} opacity={0.5} />
-      <path d={`M${box.map((p) => `${p.x} ${p.y}`).join(" L")} Z`} fill={C.perfect} fillOpacity={0.24} stroke={C.perfect} strokeWidth={1.8} strokeLinejoin="round" />
-      {wheels.map((w) => (
-        <circle key={w.x} cx={w.x} cy={w.y} r={12 * s} fill="none" stroke={C.perfect} strokeWidth={1.8} />
-      ))}
-      <circle cx={land.x} cy={r1(land.y)} r={3.4} fill={P.ink} />
-      <circle cx={land.x} cy={r1(land.y)} r={2} fill={C.perfect} />
-      <Dots from={{ x: lina.x + 34, y: lina.y + 10 }} via={{ x: 112, y: 78 }} to={{ x: land.x - 12, y: land.y - 24 }} n={4} r={1.6} />
-      <Arrow d={`M${lina.x + 22} ${lina.y - 52} Q${lina.x + 52} ${lina.y - 44} ${lina.x + 50} ${lina.y - 12}`} head={`M${lina.x + 44} ${lina.y - 18} L${lina.x + 50} ${lina.y - 10} L${lina.x + 56} ${lina.y - 18}`} />
-      <Racer who="lina" x={lina.x} y={lina.y} s={s} angle={a} face="wow" spin={30} />
-      <Shout x={160} y={60} text={PERFECT[locale]} size={13} color={C.perfect} rotate={-6} />
+      <Ramp road={road} x0={ramp.x0} len={ramp.len} rise={ramp.rise} back={-24} />
+      <Shadow x={lina.x + 6} y={roadAt(road, lina.x + 6) - 14 * road.s} w={44} angle={a} opacity={0.34} />
+      <LandingGhost o={land} angle={a} s={s} />
+      <Trail from={{ x: lip.x + 1, y: lip.y - 2 }} via={{ x: lip.x + 12, y: rear.y - 6 }} to={{ x: rear.x - 4, y: rear.y - 1 }} w={1.1} dash="2.6 3" />
+      <Dots from={{ x: belly.x + 14, y: belly.y + 6 }} via={{ x: belly.x + 32, y: belly.y + 4 }} to={{ x: land.x - 26, y: land.y - 14 }} n={4} r={1.4} />
+      <Racer who="lina" x={lina.x} y={lina.y} s={s} angle={tilt} face="wow" arm="steer" reach={-30} lean={0.12} spin={30} />
+      <Arrow d={spin.d} head={spin.head} color={P.sun} />
+      <Shout x={158} y={68} text={PERFECT[locale]} size={13} color={C.perfect} rotate={-6} />
     </Panel>
   );
 }
 
 function ShowPanel({ locale }: { locale: Locale }) {
-  const road: Road = { x0: -10, y0: 104, x1: 210, y1: 140, s: 0.3 };
+  const road: Road = { x0: -10, y0: 100, x1: 210, y1: 134, s: 0.3 };
   const a = roadAngle(road);
-  const s = road.s;
-  const mila = { x: 60, y: roadAt(road, 60) };
-  const pivot = RIGS.mila.wheels[0][1] * s;
-  const bruno = { x: 112, y: 66 };
+  const s = 0.27;
+  const mila = { x: 47, y: roadAt(road, 47) };
+  const pivot = local(mila, a, s, RIGS.mila.wheels[0][1] * FIT.mila.cart, 0);
+  const flip = -128;
+  const air = 0.25;
+  const hub = { x: 108, y: 40 };
+  const bruno = local(hub, flip, air, 0, 64);
+  const loop = arcPath(hub, 33, 66, -186);
   return (
     <Panel road={road}>
-      <Shadow x={mila.x} y={mila.y} w={44} angle={a} />
-      <g transform={`rotate(-16 ${r1(mila.x + pivot)} ${r1(mila.y)})`}>
-        <Racer who="mila" x={mila.x} y={mila.y} s={s} angle={a} face="smug" arm="up" reach={-24} />
+      <Shadow x={mila.x + 2} y={mila.y} w={44} angle={a} />
+      <Shadow x={hub.x} y={roadAt(road, hub.x)} w={36} angle={a} opacity={0.3} />
+      <g transform={`rotate(-24 ${r1(pivot.x)} ${r1(pivot.y)})`}>
+        <Racer who="mila" x={mila.x} y={mila.y} s={s} angle={a} face="smug" reach={18} />
       </g>
-      <Arrow d={`M${bruno.x + 30} ${bruno.y + 8} A 38 38 0 1 0 ${bruno.x - 30} ${bruno.y + 16}`} head={`M${bruno.x - 37} ${bruno.y + 10} L${bruno.x - 30} ${bruno.y + 17} L${bruno.x - 22} ${bruno.y + 12}`} />
-      <Racer who="bruno" x={bruno.x} y={bruno.y} s={s} angle={-24} face="happy" arm="up" reach={-24} />
-      <Shout x={164} y={26} text={FLIP[locale]} size={11} color={P.white} rotate={-6} />
-      <Shout x={164} y={43} text={WHEELIE[locale]} size={10} color={P.white} rotate={-4} />
-      <Shout x={170} y={80} text="×5" size={30} color={P.sun} rotate={-8} />
+      <Racer who="bruno" x={bruno.x} y={bruno.y} s={air} angle={flip} face="happy" arm="grip" crouch />
+      <Arrow d={loop.d} head={loop.head} />
+      <Shout x={170} y={50} text={FLIP[locale]} size={11} color={P.white} rotate={-6} />
+      <Shout x={170} y={67} text={WHEELIE[locale]} size={10} color={P.white} rotate={-4} />
+      <Shout x={172} y={104} text="×5" size={27} color={P.sun} rotate={-8} />
     </Panel>
   );
 }
@@ -529,10 +609,10 @@ function CastIntro() {
   const a = roadAngle(road);
   const s = road.s;
   const at = (x: number, l: number) => ({ x, y: roadAt(road, x) + l * s });
-  const mila = at(74, -126);
-  const bruno = at(128, -84);
-  const lina = at(184, -42);
-  const deco = at(240, 0);
+  const mila = at(68, -126);
+  const bruno = at(120, -84);
+  const lina = at(194, -42);
+  const deco = at(246, 0);
   return (
     <>
       <CastStreet road={road} l={8} r={292} />
@@ -603,12 +683,13 @@ const BACK_FLY: Record<RiderId, { from: Pt; to: Pt; turn: number }> = {
 
 function CastLose({ who }: { who: RiderId }) {
   const s = LOSE_SCALE[who];
+  const cs = s * FIT[who].cart;
   const rig = RIGS[who];
   const ground = 166;
   const cart = { x: 64, y: ground };
   const rear = rig.wheels.filter(([, wx]) => wx < 0);
   const loose = rig.wheels.find(([, wx]) => wx > 0)!;
-  const ws = WHEEL[loose[0]] * s;
+  const ws = WHEEL[loose[0]] * cs;
   const back = BACK_FLY[who];
   const seat = { x: 146, y: ground - 3 };
   const tip = -12;
@@ -618,12 +699,12 @@ function CastLose({ who }: { who: RiderId }) {
       <Burst cx={100} cy={94} r={82} fill="#ffc9c2" />
       <path d={`M14 ${ground} L186 ${ground}`} stroke={P.ink} strokeWidth={CAST_LINE} strokeLinecap="round" />
       <ellipse cx={104} cy={ground + 2} rx={78} ry={5} fill={P.ink} opacity={0.2} />
-      <g transform={`translate(${back.to.x} ${back.to.y}) rotate(${back.turn}) scale(${s}) translate(${-back.from.x} ${-back.from.y})`}>
+      <g transform={`translate(${back.to.x} ${back.to.y}) rotate(${back.turn}) scale(${cs}) translate(${-back.from.x} ${-back.from.y})`}>
         <Sheet name={`cart-${who}-back`} box={rig.back} />
         {rig.fan && <image href={`${ART}/fan-blades.svg`} x={rig.fan.x - 36} y={rig.fan.y - 36} width={72} height={72} />}
       </g>
       <Speed d="M20 52 Q14 64 18 76 M30 40 Q22 50 22 60" w={2} />
-      <g transform={`translate(${cart.x} ${cart.y}) rotate(10 ${r1(rear[0][1] * s)} 0) scale(${s})`}>
+      <g transform={`translate(${cart.x} ${cart.y}) rotate(10 ${r1(rear[0][1] * cs)} 0) scale(${cs})`}>
         <Sheet name={`cart-${who}-front`} box={rig.front} />
         {rear.map(([kind, wx, wr]) => (
           <image key={wx} href={`${ART}/wheel-${kind}.svg`} x={wx - WHEEL[kind] / 2} y={-wr - WHEEL[kind] / 2} width={WHEEL[kind]} height={WHEEL[kind]} />
