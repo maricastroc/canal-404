@@ -238,7 +238,6 @@ export function OperationRecessHowToPanel({ step, locale }: { step: 0 | 1 | 2; l
 function DirectionSign({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M0 -20 L0 -4" stroke={P.ink} strokeWidth="3" />
       <path d="M-46 -4 L36 -4 L52 12 L36 28 L-46 28 Z" transform="translate(3 3)" fill={P.ink} />
       <path d="M-46 -4 L36 -4 L52 12 L36 28 L-46 28 Z" fill={P.tomato} stroke={P.ink} strokeWidth="3.4" strokeLinejoin="round" />
       <text x={-4} y={19.5} textAnchor="middle" fontSize="15" fill={P.sun} style={display}>
@@ -265,7 +264,7 @@ export function OperationRecessCoverArt() {
       <DirectionSign x={272} y={56} s={0.72} />
       <Figure kind="mon" name="mon-shield-walk-a-l" at={back} />
       <Prop name="paper-pile" x={150} bottom={222} h={12} w0={120} h0={50} />
-      <Figure kind="mon" name="mon-whistle-blow" at={mon} />
+      <Figure kind="mon" name="mon-whistle-blow-cover" at={mon} />
       <g style={display} transform={`translate(${mon.x + 10} ${mon.feet - mon.h - 6}) rotate(6)`}>
         <text textAnchor="middle" fontSize="34" fill={P.tomato} stroke={P.ink} strokeWidth="6" paintOrder="stroke" strokeLinejoin="round">
           !
