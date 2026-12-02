@@ -8,6 +8,7 @@ import type { Expression } from "./canon/types";
 import { FRAMES } from "./canon/units";
 import { failing, validatePose } from "./canon/validate";
 import { PAJAMA_KIDS, PAJAMA_SPRITES } from "./sprites/pajamaWar";
+import { BAND_KIDS, BAND_POSES, type BandKid } from "./sprites/talentShow";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -44,5 +45,11 @@ describe("Guerra do Pijama sprite set", () => {
     for (const { key, pose } of PAJAMA_SPRITES) {
       for (const p of [pose, turnAround(pose)]) expect([key, failing(validatePose(model, p)).map((c) => c.message)]).toEqual([key, []]);
     }
+  });
+});
+
+describe("Ao Vivo no 404 band set", () => {
+  test.each(Object.keys(BAND_KIDS) as BandKid[])("%s keeps anatomy, contact and frame in both band poses", (kid) => {
+    for (const [name, pose] of Object.entries(BAND_POSES[kid])) expect([name, failing(validatePose(BAND_KIDS[kid], pose)).map((c) => c.message)]).toEqual([name, []]);
   });
 });

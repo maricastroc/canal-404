@@ -13,6 +13,26 @@ export type PropArt = {
 
 const line = { stroke: INK, strokeWidth: LINE.outline, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
+function Recorder({ pressed }: { pressed: boolean }) {
+  return (
+    <g>
+      <path d="M-21 -14 Q0 -40 21 -14" fill="none" stroke={INK} strokeWidth={LINE.outline * 1.1} strokeLinecap="round" />
+      <rect x="-29" y="-17" width="58" height="33" rx="5" fill="#3b3b4a" {...line} />
+      <rect x="-21" y="-11" width="42" height="15" rx="3.5" fill={P.plum950} stroke={INK} strokeWidth={LINE.inner} />
+      {[-10.5, 10.5].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx} cy="-3.5" r="4.8" fill={P.cream} stroke={INK} strokeWidth={LINE.fine * 1.3} />
+          <circle cx={cx} cy="-3.5" r="1.3" fill={INK} />
+        </g>
+      ))}
+      {[-18, -12.8, -7.6].map((x) => (
+        <rect key={x} x={x} y="7.6" width="3.5" height="3.5" fill={P.plum300} />
+      ))}
+      <rect x={9} y={pressed ? -19.5 : -22} width="9.6" height={pressed ? 3.5 : 6} rx="1.3" fill={P.tomato} stroke={INK} strokeWidth={LINE.inner} />
+    </g>
+  );
+}
+
 export const PROPS: Record<string, PropArt> = {
   sword: {
     id: "sword",
@@ -97,6 +117,108 @@ export const PROPS: Record<string, PropArt> = {
     bounds: { x: -40, y: -28, w: 80, h: 56 },
     grip: "edge",
     draw: (opts) => <Pillow x={0} y={0} w={78} tint={opts?.tint ?? "#e6ddff"} line={4.2} />,
+  },
+  bucketDrum: {
+    id: "bucketDrum",
+    label: "Balde-bateria no caixote",
+    bounds: { x: -32, y: -61, w: 64, h: 62 },
+    grip: "edge",
+    draw: () => (
+      <g>
+        <rect x="-30" y="-19" width="60" height="19" rx="2.6" fill={P.wood} {...line} />
+        <path d="M-30 -9.5 L30 -9.5" stroke={P.woodDeep} strokeWidth={LINE.fine * 1.2} />
+        <path d="M-25 -54 L25 -54 L30 -19 L-30 -19 Z" fill="#9aa6b8" {...line} />
+        <path d="M13 -54 L25 -54 L30 -19 L18 -19 Z" fill="#6b7590" />
+        <path d="M-27.4 -38 L27.4 -38" stroke="#6b7590" strokeWidth={LINE.inner} />
+        <path d="M-25 -54 L25 -54 L30 -19 L-30 -19 Z" fill="none" {...line} />
+        <ellipse cx="0" cy="-54" rx="26" ry="5.6" fill="#c3ccd9" {...line} />
+        <ellipse cx="0" cy="-54" rx="20" ry="3.4" fill="none" stroke="#9aa6b8" strokeWidth={LINE.fine} />
+      </g>
+    ),
+  },
+  drumHit: {
+    id: "drumHit",
+    label: "Batida no balde",
+    bounds: { x: -44, y: -14, w: 88, h: 16 },
+    grip: "edge",
+    draw: () => <path d="M-32 -10 L-41 -14 M-33 -2 L-43 -2 M32 -10 L41 -14 M33 -2 L43 -2" stroke={INK} strokeWidth={LINE.inner} strokeLinecap="round" />,
+  },
+  spoon: {
+    id: "spoon",
+    label: "Colher de pau",
+    bounds: { x: -6, y: -6, w: 44, h: 12 },
+    grip: "fist",
+    draw: () => (
+      <g>
+        <path d="M-4 0 L27 0" stroke={INK} strokeWidth={5.2} strokeLinecap="round" />
+        <path d="M-4 0 L27 0" stroke={P.wood} strokeWidth={2.4} strokeLinecap="round" />
+        <ellipse cx="31" cy="0" rx="6" ry="4.2" fill={P.wood} {...line} strokeWidth={LINE.inner} />
+      </g>
+    ),
+  },
+  keyboard: {
+    id: "keyboard",
+    label: "Teclado de brinquedo no suporte",
+    bounds: { x: -55, y: -20, w: 110, h: 90 },
+    grip: "edge",
+    draw: () => (
+      <g>
+        <path d="M-30 18 L-38 68 M30 18 L38 68 M-30 18 L26 56 M30 18 L-26 56" stroke={INK} strokeWidth={LINE.outline * 1.3} strokeLinecap="round" />
+        <path d="M-30 18 L-38 68 M30 18 L38 68" stroke="#9aa6b8" strokeWidth={1.2} strokeLinecap="round" />
+        <rect x="-52" y="-6" width="104" height="25" rx="5" fill={P.tomato} {...line} />
+        {Array.from({ length: 10 }, (_, i) => (
+          <rect key={i} x={-46.5 + i * 9.3} y="0" width="8.3" height="13.5" rx="1.4" fill={P.white} stroke={INK} strokeWidth={LINE.fine} />
+        ))}
+        {[0, 1, 3, 4, 5, 7, 8].map((i) => (
+          <rect key={i} x={-40.4 + i * 9.3} y="0" width="4.8" height="7.6" rx="1" fill={INK} />
+        ))}
+        <circle cx="-45" cy="-1.5" r="2.2" fill={P.sun} stroke={INK} strokeWidth={LINE.fine} />
+        <circle cx="45" cy="-1.5" r="2.2" fill={P.mint} stroke={INK} strokeWidth={LINE.fine} />
+        <rect x="38" y="-19" width="15" height="13" rx="2.6" fill={P.sun} {...line} strokeWidth={LINE.inner} />
+        <path d="M46 -17 L43 -12 L47 -12 L44 -7.5" fill="none" stroke={INK} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    ),
+  },
+  shaker: {
+    id: "shaker",
+    label: "Chocalho de lata",
+    bounds: { x: -11, y: -10, w: 33, h: 20 },
+    grip: "fist",
+    draw: () => (
+      <g>
+        <rect x="-10" y="-8" width="26" height="16" rx="3.2" fill={P.tomato} {...line} />
+        <rect x="-3" y="-8" width="10" height="16" fill={P.sun} stroke={INK} strokeWidth={LINE.fine} />
+        <ellipse cx="16" cy="0" rx="2.8" ry="8" fill="#c3ccd9" {...line} strokeWidth={LINE.inner} />
+      </g>
+    ),
+  },
+  shake: {
+    id: "shake",
+    label: "Movimento do chocalho",
+    bounds: { x: -2, y: -12, w: 20, h: 24 },
+    grip: "edge",
+    draw: () => <path d="M0 -10 Q8 -2 2 8 M8 -12 Q17 -1 9 11" fill="none" stroke={INK} strokeWidth={LINE.inner} strokeLinecap="round" />,
+  },
+  recorder: {
+    id: "recorder",
+    label: "Gravador",
+    bounds: { x: -30, y: -32, w: 60, h: 50 },
+    grip: "edge",
+    draw: () => <Recorder pressed={false} />,
+  },
+  recorderPressed: {
+    id: "recorderPressed",
+    label: "Gravador com o botão apertado",
+    bounds: { x: -30, y: -32, w: 60, h: 50 },
+    grip: "edge",
+    draw: () => <Recorder pressed />,
+  },
+  soundWaves: {
+    id: "soundWaves",
+    label: "Som saindo",
+    bounds: { x: -2, y: -16, w: 16, h: 32 },
+    grip: "edge",
+    draw: () => <path d="M0 -8 Q6 0 0 8 M7 -14 Q15 0 7 14" fill="none" stroke={INK} strokeWidth={LINE.inner} strokeLinecap="round" />,
   },
   wrench: {
     id: "wrench",
