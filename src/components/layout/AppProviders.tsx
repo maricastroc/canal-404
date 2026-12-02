@@ -7,14 +7,15 @@ import type { Locale } from "@/i18n/locales";
 import { getAudio } from "@/lib/audio/engine";
 import { useProgress } from "@/lib/progress/hooks";
 import { registerVisit } from "@/lib/progress/store";
-import { reportError } from "@/lib/telemetry";
+import { reportError, track } from "@/lib/telemetry";
 import { ToastStack } from "./ToastStack";
 
 export function AppProviders({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   const progress = useProgress();
 
   useEffect(() => {
-    registerVisit();
+    const back = registerVisit();
+    if (back) track({ name: "return_visit", ...back });
     void import("@/lib/progress/backfill").then(({ backfillAchievements }) => backfillAchievements()).catch(() => {});
   }, []);
 
