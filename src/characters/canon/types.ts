@@ -1,0 +1,93 @@
+import type React from "react";
+import type { V } from "./vec";
+
+export type View = "front" | "threeQuarter" | "profile" | "back";
+export type Facing = 1 | -1;
+export type Side = "near" | "far";
+export type BodySide = "left" | "right";
+export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist";
+export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating";
+export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "torso" | "head" | "collar" | "nearArm" | "arms";
+
+export type ArmPose =
+  | { deg: readonly [number, number]; len?: readonly [number, number]; hand: HandKind; turn?: number; flipThumb?: boolean }
+  | { reach: V; bend: 1 | -1; hand: HandKind; turn?: number; flipThumb?: boolean };
+
+export type LegPose = { deg: readonly [number, number]; len?: readonly [number, number]; foot?: number };
+
+export type Hold = { prop: string; side: Side; angle: number; slide?: number };
+
+export type Contact = { kind: "ground" } | { kind: "air"; min: number } | { kind: "seat"; y: number } | { kind: "lying"; y: number };
+
+export type Pose = {
+  id: string;
+  label: string;
+  view: View;
+  facing?: Facing;
+  pelvis: V;
+  lean?: number;
+  head?: { view?: View; tilt?: number; nod?: number };
+  near: { arm: ArmPose; leg: LegPose };
+  far: { arm: ArmPose; leg: LegPose };
+  hold?: Hold[];
+  contact: Contact;
+  layers?: Layer[];
+  frame?: FrameName;
+  notes?: string;
+};
+
+export type FrameName = "standard" | "wide" | "low" | "bust";
+
+export type Palette = { main: string; shade: string };
+
+export type Outfit = {
+  id: string;
+  label: string;
+  shirt: Palette & { trim: string };
+  collar: "point" | "vee";
+  pocket?: { side: BodySide; fill: string; pens: string[] };
+  buttons?: string;
+  emblem?: { kind: "star"; fill: string; side: BodySide };
+  belt?: { fill: string; buckle: string };
+  cuff: string;
+  pants: Palette;
+  shoe: { kind: "sneaker" | "slipper"; main: string; shade: string; sole: string; band?: string };
+};
+
+export type HeadArt = {
+  box: { scale: number; anchor: V };
+  mask: readonly [number, number, number, number];
+  bounds: readonly [number, number, number, number];
+  skull: readonly [number, number, number];
+  draw: (props: { expression: Expression }) => React.ReactNode;
+  native: Facing;
+};
+
+export type BodyModel = {
+  pelvisHeight: number;
+  torso: number;
+  neckToChin: number;
+  arm: { upper: number; fore: number; w: readonly [number, number, number]; hand: number };
+  leg: { thigh: number; shin: number; w: readonly [number, number, number]; ankle: number; foot: number };
+  views: Record<View, ViewShape>;
+};
+
+export type ViewShape = {
+  shoulder: { near: V; far: V };
+  hip: { near: V; far: V };
+  chest: readonly [number, number];
+  hem: readonly [number, number];
+  neck: number;
+};
+
+export type CharacterModel = {
+  id: string;
+  name: string;
+  height: number;
+  skin: Palette;
+  hair: Palette;
+  body: BodyModel;
+  heads: Record<View, HeadArt>;
+  outfits: Record<string, Outfit>;
+  defaultOutfit: string;
+};

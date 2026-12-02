@@ -28,6 +28,7 @@ const REF = {
 } as const;
 
 type At = { x: number; feet: number; h: number; flip?: boolean };
+export type HeroSlot = (scene: "run" | "attack" | "advance", at: At) => React.ReactNode;
 
 function Figure({ kind, name, at, shadow = true, lift = 0 }: { kind: Kind; name: string; at: At; shadow?: boolean; lift?: number }) {
   const r = REF[kind];
@@ -127,7 +128,7 @@ function Trail({ d }: { d: string }) {
   );
 }
 
-function RunPanel() {
+function RunPanel({ hero }: { hero?: HeroSlot }) {
   const ground = 119;
   const bruno: At = { x: 104, feet: 76, h: 50 };
   const from = 44;
@@ -151,12 +152,12 @@ function RunPanel() {
       <path d={`M${head(1)} L${to} ${ground - 1} L${head(-1)}`} fill="none" stroke={P.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
       <path d={`M${from - 8} ${ground + 1} Q${from - 12} ${ground - 5} ${from - 7} ${ground - 7} Q${from - 4} ${ground - 11} ${from} ${ground - 7} Q${from + 5} ${ground - 8} ${from + 4} ${ground - 2} Z`} fill={P.white} stroke={P.ink} strokeWidth={1.1} strokeLinejoin="round" />
       <Speed d={`M${bruno.x - 30} ${bruno.feet - 34} L${bruno.x - 40} ${bruno.feet - 33} M${bruno.x - 32} ${bruno.feet - 24} L${bruno.x - 44} ${bruno.feet - 23} M${bruno.x - 30} ${bruno.feet - 14} L${bruno.x - 38} ${bruno.feet - 13}`} w={1.4} />
-      <Figure kind="hero" name="hero-jump" at={bruno} shadow={false} />
+      {hero?.("run", bruno) ?? <Figure kind="hero" name="hero-jump" at={bruno} shadow={false} />}
     </Panel>
   );
 }
 
-function AttackPanel({ locale }: { locale: Locale }) {
+function AttackPanel({ locale, hero }: { locale: Locale; hero?: HeroSlot }) {
   const bruno: At = { x: 66, feet: 122, h: 66 };
   const mon: At = { x: 146, feet: 122, h: 86 };
   const s = bruno.h / REF.hero.tall;
@@ -171,7 +172,7 @@ function AttackPanel({ locale }: { locale: Locale }) {
       </g>
       <Prop name="pow" x={tip.x + 4} bottom={tip.y + 20} h={40} w0={120} h0={120} />
       <Figure kind="mon" name="mon-common-hurt" at={mon} />
-      <Figure kind="hero" name="hero-attack-b" at={bruno} />
+      {hero?.("attack", bruno) ?? <Figure kind="hero" name="hero-attack-b" at={bruno} />}
       <g style={display} transform={`translate(${tip.x - 10} ${tip.y - 27}) rotate(-10)`}>
         <text textAnchor="middle" fontSize="12" fill={P.sun} stroke={P.ink} strokeWidth="3.4" paintOrder="stroke" strokeLinejoin="round">
           {HIT[locale]}
@@ -206,7 +207,7 @@ function Rays({ x, y, r0, r1, n }: { x: number; y: number; r0: number; r1: numbe
   );
 }
 
-function AdvancePanel({ locale }: { locale: Locale }) {
+function AdvancePanel({ locale, hero }: { locale: Locale; hero?: HeroSlot }) {
   const bruno: At = { x: 72, feet: 120, h: 54 };
   const got = { x: 80, y: 42 };
   return (
@@ -224,15 +225,15 @@ function AdvancePanel({ locale }: { locale: Locale }) {
         </text>
       </g>
       <Speed d={`M${bruno.x - 18} ${bruno.feet - 34} L${bruno.x - 28} ${bruno.feet - 33} M${bruno.x - 20} ${bruno.feet - 24} L${bruno.x - 32} ${bruno.feet - 23} M${bruno.x - 18} ${bruno.feet - 14} L${bruno.x - 26} ${bruno.feet - 13}`} w={1.4} />
-      <Figure kind="hero" name="hero-run-a" at={bruno} />
+      {hero?.("advance", bruno) ?? <Figure kind="hero" name="hero-run-a" at={bruno} />}
     </Panel>
   );
 }
 
-export function OperationRecessHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale: Locale }) {
-  if (step === 0) return <RunPanel />;
-  if (step === 1) return <AttackPanel locale={locale} />;
-  return <AdvancePanel locale={locale} />;
+export function OperationRecessHowToPanel({ step, locale, hero }: { step: 0 | 1 | 2; locale: Locale; hero?: HeroSlot }) {
+  if (step === 0) return <RunPanel hero={hero} />;
+  if (step === 1) return <AttackPanel locale={locale} hero={hero} />;
+  return <AdvancePanel locale={locale} hero={hero} />;
 }
 
 function DirectionSign({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
@@ -247,7 +248,7 @@ function DirectionSign({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   );
 }
 
-export function OperationRecessCoverArt() {
+export function OperationRecessCoverArt({ hero }: { hero?: React.ReactNode }) {
   const bruno: At = { x: 84, feet: 234, h: 124 };
   const mon: At = { x: 208, feet: 212, h: 116, flip: true };
   const back: At = { x: 284, feet: 194, h: 84 };
@@ -271,7 +272,7 @@ export function OperationRecessCoverArt() {
         </text>
       </g>
       <path d="M44 222 Q36 214 42 210 Q46 204 52 210 Q58 208 58 216 Z M24 230 Q18 224 23 220 Q27 216 31 221 Q36 220 35 226 Z" fill={P.white} stroke={P.ink} strokeWidth={2} strokeLinejoin="round" />
-      <Hero pose="charge" face="fierce" at={bruno} />
+      {hero ?? <Hero pose="charge" face="fierce" at={bruno} />}
       <Speed d="M150 150 L162 148 M152 162 L166 162 M150 174 L162 176" w={2.6} />
       <Prop name="backpack" x={24} bottom={236} h={40} w0={100} h0={110} />
     </>

@@ -1,3 +1,4 @@
+import type React from "react";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { Room, Rug, TINT } from "./PajamaWarArt";
@@ -122,7 +123,7 @@ function BedFront() {
   );
 }
 
-export function PajamaWarCoverArt({ locale }: { locale: Locale }) {
+export function PajamaWarCoverArt({ locale, bruno: brunoArt }: { locale: Locale; bruno?: React.ReactNode }) {
   const deco = { x: 196, y: 188, s: 0.62 };
   const mila = { x: 258, y: 177, s: 0.56 };
   const bruno = { x: 54, y: 171, s: 0.656 };
@@ -151,7 +152,7 @@ export function PajamaWarCoverArt({ locale }: { locale: Locale }) {
       <path d={`M${p(back(21, -8))} L${p(back(32, -8))} M${p(back(21, 8))} L${p(back(34, 8))}`} stroke={P.white} strokeWidth={1.7} strokeLinecap="round" opacity={0.85} />
       <Pillow x={pillow[0]} y={pillow[1]} w={38} rotate={spin} tint={TINT.deco} line={5} />
       <BedBack />
-      <PosedKid pose={BRUNO} {...bruno} />
+      {brunoArt ?? <PosedKid pose={BRUNO} {...bruno} />}
       <BedFront />
     </>
   );
