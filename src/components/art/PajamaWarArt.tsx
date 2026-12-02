@@ -24,7 +24,7 @@ export function Head({ who, x, y, size, face = "normal", rotate = 0, flip = fals
 }
 
 const ART = "/assets/pajama-war";
-const TINT = { deco: "#ffe0d8", bruno: "#dff2ff", mila: "#e6ddff" } as const;
+export const TINT = { deco: "#ffe0d8", bruno: "#dff2ff", mila: "#e6ddff" } as const;
 type KidId = keyof typeof TINT;
 type Pose = "idle-f" | "windup-s" | "throw-s" | "hurt" | "cheer" | "ko" | "run-a-s";
 type Pt = { x: number; y: number };
@@ -85,9 +85,9 @@ function Lights({ w, y, sag, r, sw }: { w: number; y: number; sag: number; r: nu
   );
 }
 
-function Room({ w, h, floor, window: win, poster, locale }: { w: number; h: number; floor: number; window: { x: number; y: number; w: number }; poster: { x: number; y: number; w: number }; locale: Locale }) {
+export function Room({ w, h, floor, window: win, poster, locale, line }: { w: number; h: number; floor: number; window: { x: number; y: number; w: number }; poster: { x: number; y: number; w: number }; locale: Locale; line?: number }) {
   const lines = [0.14, 0.32, 0.56, 0.86].map((t) => Math.round((floor + (h - floor) * t) * 10) / 10);
-  const sw = w / 110;
+  const sw = line ?? w / 110;
   return (
     <g>
       <rect width={w} height={floor} fill="#5b3f9c" />
@@ -107,9 +107,9 @@ function Room({ w, h, floor, window: win, poster, locale }: { w: number; h: numb
   );
 }
 
-function Rug({ x, y, rx }: { x: number; y: number; rx: number }) {
+export function Rug({ x, y, rx, line }: { x: number; y: number; rx: number; line?: number }) {
   const ry = rx * 0.22;
-  const sw = rx / 30;
+  const sw = line ?? rx / 30;
   return (
     <g>
       <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={P.plum500} stroke={P.ink} strokeWidth={sw * 1.3} />
@@ -280,30 +280,6 @@ export function PajamaWarHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale:
   if (step === 0) return <ChoosePanel locale={locale} />;
   if (step === 1) return <HitPanel locale={locale} />;
   return <StandPanel locale={locale} />;
-}
-
-export function PajamaWarCoverArt({ locale }: { locale: Locale }) {
-  const mila: Placement = { x: 288, feet: 170, h: 82, flip: true };
-  const deco: Placement = { x: 222, feet: 210, h: 110, flip: true };
-  const bruno: Placement = { x: 72, feet: 188, h: 120 };
-  const pillow = { x: 156, y: 92 };
-  return (
-    <>
-      <Room w={320} h={240} floor={150} window={{ x: 108, y: 20, w: 120 }} poster={{ x: 250, y: 30, w: 52 }} locale={locale} />
-      <Rug x={226} y={206} rx={78} />
-      <HeldPillow who="mila" pose="windup-s" at={mila} w={30} />
-      <KidSprite who="mila" pose="windup-s" at={mila} />
-      <KidSprite who="deco" pose="throw-s" at={deco} />
-      <Speed d={`M${pillow.x + 28} ${pillow.y - 12} L${pillow.x + 52} ${pillow.y - 4} M${pillow.x + 30} ${pillow.y + 2} L${pillow.x + 58} ${pillow.y + 12} M${pillow.x + 24} ${pillow.y + 16} L${pillow.x + 44} ${pillow.y + 26}`} w={3.2} />
-      <Pillow x={pillow.x} y={pillow.y} w={46} rotate={-22} tint={TINT.deco} />
-      <KidSprite who="bruno" pose="hurt" at={bruno} shadow={false} />
-      <SideBed x={-16} floor={238} w={178} />
-      <Feather x={186} y={64} rotate={-30} s={1.4} />
-      <Feather x={204} y={52} rotate={40} s={1.2} />
-      <Feather x={92} y={50} rotate={-10} s={1.2} />
-      <Feather x={252} y={130} rotate={20} s={1.1} />
-    </>
-  );
 }
 
 const CAST_KIDS: KidId[] = ["deco", "bruno", "mila"];

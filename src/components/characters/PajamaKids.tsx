@@ -1,7 +1,7 @@
 import type React from "react";
 import { P } from "@/lib/palette";
 
-export type PajamaFace = "normal" | "happy" | "wow" | "fierce" | "ouch" | "dizzy";
+export type PajamaFace = "normal" | "happy" | "wow" | "fierce" | "ouch" | "dizzy" | "sly";
 export type PajamaKidId = "deco" | "bruno" | "mila";
 export type HeadView = "front" | "side" | "back";
 
@@ -427,7 +427,9 @@ export function MilaPajamaHead({ face = "normal", bare = false, view = "front" }
       </ProfileBase>
     );
   }
+  const sly = face === "sly";
   const lid = (x: number) => <path d={`M${x - 13} ${111} Q${x} ${94} ${x + 13} ${111} Z`} fill={skin} {...ink4} />;
+  const slyLid = (x: number, inner: 1 | -1) => <path d={`M${x - 13} ${110 - inner * 2} Q${x} ${92} ${x + 13} ${110 + inner * 2} Z`} fill={skin} {...ink4} />;
   return (
     <g>
       <path d="M36 110 Q30 40 100 36 Q170 40 164 110 L168 172 Q100 180 32 172 Z" fill={hair} {...ink} />
@@ -438,11 +440,17 @@ export function MilaPajamaHead({ face = "normal", bare = false, view = "front" }
       <path d="M46 96 Q46 44 100 44 Q154 44 154 96 L140 98 L136 82 L124 96 L118 80 L106 96 L100 80 L92 96 L84 80 L76 96 L66 82 L60 98 Z" fill={hair} {...ink} />
       <path d="M50 100 Q44 140 54 170 L42 172 Q34 140 42 100 Z M150 100 Q156 140 146 170 L158 172 Q166 140 158 100 Z" fill={hair} {...ink4} />
       {eyeball(138, 64, 18)}
-      <Eyes face={face} y={112} gap={22} look={sleepy ? 1 : 2} />
+      <Eyes face={face} y={112} gap={22} look={sleepy ? 1 : sly ? 3 : 2} />
       {sleepy && (
         <g>
           {lid(78)}
           {lid(122)}
+        </g>
+      )}
+      {sly && (
+        <g>
+          {slyLid(78, 1)}
+          {slyLid(122, -1)}
         </g>
       )}
       {face === "wow" && <path d="M66 90 Q78 84 90 90 M110 90 Q122 84 134 90" fill="none" {...ink4} strokeWidth={4} />}
@@ -455,6 +463,8 @@ export function MilaPajamaHead({ face = "normal", bare = false, view = "front" }
         <path d="M90 144 L110 143" fill="none" {...ink4} strokeWidth={4.5} />
       ) : face === "happy" ? (
         <path d="M86 140 Q100 154 114 138" fill="none" {...ink} />
+      ) : sly ? (
+        <path d="M89 144 Q101 148 111 139" fill="none" {...ink4} strokeWidth={4.5} />
       ) : (
         <Mouth face={face} y={144} />
       )}
