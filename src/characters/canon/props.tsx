@@ -47,11 +47,11 @@ export const PROPS: Record<string, PropArt> = {
   pillow: {
     id: "pillow",
     label: "Travesseiro",
-    bounds: { x: -76, y: -8, w: 82, h: 62 },
+    bounds: { x: -74, y: -17, w: 83, h: 63 },
     grip: "fist",
     draw: (opts) => (
       <g transform="rotate(-36)">
-        <Pillow x={-36} y={22} w={72} tint={opts?.tint ?? "#ffe0d8"} line={4.2} />
+        <Pillow x={-29} y={16.6} w={72} tint={opts?.tint ?? "#ffe0d8"} line={4.2} />
       </g>
     ),
   },

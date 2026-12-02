@@ -1,8 +1,7 @@
 import type React from "react";
 import { Figure } from "@/characters/canon/Figure";
-import { turnAround } from "@/characters/canon/mirror";
-import { IDLE_FRONT, THROW_WINDUP } from "@/characters/canon/poses";
-import type { Expression, Pose as CanonPose } from "@/characters/canon/types";
+import { IDLE_FRONT } from "@/characters/canon/poses";
+import type { Expression } from "@/characters/canon/types";
 import { PAJAMA_BUST, PAJAMA_KIDS, PAJAMA_OUTFIT } from "@/characters/sprites/pajamaWar";
 import { KID_FRAMES, KID_HANDS, PILLOW_ANCHORS, PILLOW_WIDTH } from "@/games/pajama-war/kidArt";
 import { localized } from "@/i18n/copy";
@@ -185,26 +184,26 @@ function Panel({ locale, children }: { locale: Locale; children: React.ReactNode
 }
 
 function ChoosePanel({ locale }: { locale: Locale }) {
-  const bruno: Placement = { x: 118, feet: 96, h: 44 };
-  const mila: Placement = { x: 162, feet: 110, h: 52 };
-  const deco: Placement = { x: 66, feet: 121, h: 62 };
+  const bruno: Placement = { x: 118, feet: 96, h: 48 };
+  const mila: Placement = { x: 162, feet: 110, h: 57 };
+  const deco: Placement = { x: 66, feet: 121, h: 68 };
   return (
     <Panel locale={locale}>
       <SideBed x={2} floor={98} w={58} teddy />
       <Rug x={84} y={118} rx={46} />
       <KidSprite who="bruno" pose="idle-f" at={bruno} />
       <KidSprite who="mila" pose="idle-f" at={mila} />
-      <ellipse cx={deco.x} cy={deco.feet} rx={22} ry={5.2} fill="none" stroke={P.ink} strokeWidth={3.4} />
-      <ellipse cx={deco.x} cy={deco.feet} rx={22} ry={5.2} fill="none" stroke={P.sun} strokeWidth={1.8} />
+      <ellipse cx={deco.x} cy={deco.feet} rx={deco.h * 0.355} ry={deco.h * 0.084} fill="none" stroke={P.ink} strokeWidth={3.4} />
+      <ellipse cx={deco.x} cy={deco.feet} rx={deco.h * 0.355} ry={deco.h * 0.084} fill="none" stroke={P.sun} strokeWidth={1.8} />
       <KidSprite who="deco" pose="idle-f" at={deco} shadow={false} />
-      <Badge x={deco.x + 24} y={deco.feet - 58} r={7} fill={P.sun}>
+      <Badge x={deco.x + deco.h * 0.45} y={deco.feet - deco.h * 0.92} r={7} fill={P.sun}>
         <path d="M1 -5 L-3 1 L0 1 L-1 5 L3 -1 L0 -1 Z" fill={P.ink} />
       </Badge>
-      <Badge x={bruno.x + 18} y={bruno.feet - 44} r={6.4} fill="#b9a6ef">
+      <Badge x={bruno.x + bruno.h * 0.41} y={bruno.feet - bruno.h} r={6.4} fill="#b9a6ef">
         <Pillow x={1.4} y={0} w={7.6} tint={P.white} />
         <path d="M-4.6 -1.8 L-2.4 -1.8 M-5.2 0.4 L-2.6 0.4 M-4.6 2.6 L-2.4 2.6" stroke={P.ink} strokeWidth={0.9} strokeLinecap="round" />
       </Badge>
-      <Badge x={mila.x + 20} y={mila.feet - 50} r={6.4} fill="#93cf4c">
+      <Badge x={mila.x + mila.h * 0.385} y={mila.feet - mila.h * 0.96} r={6.4} fill="#93cf4c">
         <path d="M0 -3.6 L0 3.6 M-3.6 0 L3.6 0" stroke={P.ink} strokeWidth={1.8} strokeLinecap="round" />
       </Badge>
       <g transform={`translate(${deco.x + 16} ${deco.feet - 12}) rotate(-24) scale(1.05)`}>
@@ -219,31 +218,20 @@ function ChoosePanel({ locale }: { locale: Locale }) {
   );
 }
 
-const windup = (who: KidId): CanonPose => turnAround({ ...THROW_WINDUP, hold: THROW_WINDUP.hold?.map((h) => ({ ...h, tint: TINT[who] })) });
-
-function CanonKid({ who, pose, at, expression }: { who: KidId; pose: CanonPose; at: Placement; expression: Expression }) {
-  const model = PAJAMA_KIDS[who];
-  return (
-    <g>
-      <ellipse cx={at.x} cy={at.feet} rx={at.h * 0.26} ry={at.h * 0.05} fill={P.ink} opacity={0.28} />
-      <Figure model={model} pose={pose} outfit={PAJAMA_OUTFIT} expression={expression} x={at.x} y={at.feet} height={(at.h * model.height) / UNIT} />
-    </g>
-  );
-}
-
 function HitPanel({ locale }: { locale: Locale }) {
-  const deco: Placement = { x: 172, feet: 97, h: 44, flip: true };
-  const mila: Placement = { x: 132, feet: 108, h: 52 };
+  const deco: Placement = { x: 172, feet: 97, h: 48, flip: true };
+  const mila: Placement = { x: 132, feet: 108, h: 55 };
   const bruno: Placement = { x: 58, feet: 124, h: 64 };
   const hand = local(bruno, KID_HANDS["throw-s"]);
-  const hit = { x: mila.x - 10, y: mila.feet - 40 };
+  const hit = { x: mila.x - 10, y: mila.feet - mila.h * 0.77 };
   const pillow = { x: Math.round((hand.x * 0.25 + hit.x * 0.75) * 10) / 10, y: Math.round((hand.y * 0.25 + hit.y * 0.75 - 8) * 10) / 10 };
   return (
     <Panel locale={locale}>
       <SideBed x={2} floor={98} w={58} teddy />
-      <CanonKid who="deco" pose={windup("deco")} at={deco} expression="neutral" />
+      <HeldPillow who="deco" pose="windup-s" at={deco} />
+      <KidSprite who="deco" pose="windup-s" at={deco} />
       <g style={display}>
-        <text x={deco.x + 13} y={deco.feet - 40} textAnchor="middle" fontSize="15" fill={P.tangerine} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
+        <text x={deco.x + 13} y={deco.feet - deco.h * 0.91} textAnchor="middle" fontSize="15" fill={P.tangerine} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
           !
         </text>
       </g>
@@ -325,7 +313,7 @@ function CastRug({ x, y, rx }: { x: number; y: number; rx: number }) {
 function IntroScene() {
   const bruno: Placement = { x: 154, feet: 140, h: 112 };
   const deco: Placement = { x: 50, feet: 200, h: 142 };
-  const mila: Placement = { x: 254, feet: 200, h: 142 };
+  const mila: Placement = { x: 254, feet: 200, h: 142, flip: true };
   const hand = local(deco, KID_HANDS["throw-s"]);
   const pillow = { x: 120, y: 96 };
   return (
@@ -335,7 +323,8 @@ function IntroScene() {
       <SideBed x={92} floor={190} w={116} />
       <HeldPillow who="bruno" pose="windup-s" at={bruno} />
       <KidSprite who="bruno" pose="windup-s" at={bruno} shadow={false} />
-      <CanonKid who="mila" pose={windup("mila")} at={mila} expression="angry" />
+      <HeldPillow who="mila" pose="windup-s" at={mila} />
+      <KidSprite who="mila" pose="windup-s" at={mila} />
       <KidSprite who="deco" pose="throw-s" at={deco} />
       <path d={`M${hand.x + 6} ${hand.y - 6} Q${(hand.x + pillow.x) / 2 - 4} ${pillow.y + 4} ${pillow.x - 16} ${pillow.y + 8}`} fill="none" stroke={P.white} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="0.1 5" />
       <Speed d={`M${pillow.x - 22} ${pillow.y - 6} L${pillow.x - 36} ${pillow.y - 2} M${pillow.x - 22} ${pillow.y + 8} L${pillow.x - 38} ${pillow.y + 14}`} w={2.2} />
