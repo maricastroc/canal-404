@@ -123,7 +123,7 @@ function BedFront() {
   );
 }
 
-export function PajamaWarCoverArt({ locale, bruno: brunoArt }: { locale: Locale; bruno?: React.ReactNode }) {
+export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt }: { locale: Locale; bruno?: React.ReactNode; deco?: React.ReactNode }) {
   const deco = { x: 196, y: 188, s: 0.62 };
   const mila = { x: 258, y: 177, s: 0.56 };
   const bruno = { x: 54, y: 171, s: 0.656 };
@@ -146,8 +146,12 @@ export function PajamaWarCoverArt({ locale, bruno: brunoArt }: { locale: Locale;
           </g>
         }
       />
-      <ellipse cx={deco.x + 2} cy={deco.y + 43 * deco.s} rx={32} ry={4.2} fill={P.ink} opacity={0.24} />
-      <PosedKid pose={DECO} {...deco} />
+      {decoArt ?? (
+        <>
+          <ellipse cx={deco.x + 2} cy={deco.y + 43 * deco.s} rx={32} ry={4.2} fill={P.ink} opacity={0.24} />
+          <PosedKid pose={DECO} {...deco} />
+        </>
+      )}
       <path d={throwAt.span(0.02, 0.25)} fill="none" stroke={P.white} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="0.1 5" opacity={0.95} />
       <path d={`M${p(back(21, -8))} L${p(back(32, -8))} M${p(back(21, 8))} L${p(back(34, 8))}`} stroke={P.white} strokeWidth={1.7} strokeLinecap="round" opacity={0.85} />
       <Pillow x={pillow[0]} y={pillow[1]} w={38} rotate={spin} tint={TINT.deco} line={5} />

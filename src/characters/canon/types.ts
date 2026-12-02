@@ -5,7 +5,7 @@ export type View = "front" | "threeQuarter" | "profile" | "back";
 export type Facing = 1 | -1;
 export type Side = "near" | "far";
 export type BodySide = "left" | "right";
-export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist";
+export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist" | "release";
 export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating";
 export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "torso" | "head" | "collar" | "nearArm" | "arms";
 
@@ -16,6 +16,8 @@ export type ArmPose =
 export type LegPose = { deg: readonly [number, number]; len?: readonly [number, number]; foot?: number };
 
 export type Hold = { prop: string; side: Side; angle: number; slide?: number };
+
+export type Item = { prop: string; at: V; front?: boolean };
 
 export type Contact = { kind: "ground" } | { kind: "air"; min: number } | { kind: "seat"; y: number } | { kind: "lying"; y: number };
 
@@ -30,6 +32,7 @@ export type Pose = {
   near: { arm: ArmPose; leg: LegPose };
   far: { arm: ArmPose; leg: LegPose };
   hold?: Hold[];
+  items?: Item[];
   contact: Contact;
   layers?: Layer[];
   frame?: FrameName;
@@ -43,14 +46,14 @@ export type Palette = { main: string; shade: string };
 export type Outfit = {
   id: string;
   label: string;
-  shirt: Palette & { trim: string };
-  collar: "point" | "vee";
+  shirt: Palette & { trim: string; band?: { color: string; shade: string; at: number; width: number } };
+  collar: "point" | "vee" | "crew";
   pocket?: { side: BodySide; fill: string; pens: string[] };
   buttons?: string;
-  emblem?: { kind: "star"; fill: string; side: BodySide };
+  emblem?: { kind: "star" | "bolt"; fill: string; side: BodySide };
   belt?: { fill: string; buckle: string };
   cuff: string;
-  pants: Palette;
+  pants: Palette & { length?: "long" | "shorts" };
   shoe: { kind: "sneaker" | "slipper"; main: string; shade: string; sole: string; band?: string };
 };
 
@@ -59,7 +62,7 @@ export type HeadArt = {
   mask: readonly [number, number, number, number];
   bounds: readonly [number, number, number, number];
   skull: readonly [number, number, number];
-  draw: (props: { expression: Expression }) => React.ReactNode;
+  draw: (props: { expression: Expression; facing: Facing }) => React.ReactNode;
   native: Facing;
 };
 

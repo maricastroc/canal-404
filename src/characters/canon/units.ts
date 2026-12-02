@@ -12,7 +12,7 @@ export const LINE = { outline: 3, inner: 2.4, fine: 1.5 } as const;
 export const FRAMES: Record<FrameName, { x: number; y: number; w: number; h: number }> = {
   standard: { x: -110, y: -222, w: 220, h: 232 },
   wide: { x: -170, y: -222, w: 340, h: 232 },
-  low: { x: -150, y: -160, w: 300, h: 170 },
+  low: { x: -170, y: -160, w: 340, h: 176 },
   bust: { x: -62, y: -222, w: 124, h: 120 },
 };
 

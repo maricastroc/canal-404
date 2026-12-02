@@ -60,6 +60,11 @@ export function figureBounds(model: CharacterModel, pose: Pose, sk: Skeleton): B
     const b = prop.bounds;
     for (const c of corners([b.x, b.y, b.w, b.h])) box = grow(box, add(grip, rotate([c[0] - (h.slide ?? 0), c[1] * sk.facing], angle)), 1.5);
   }
+  for (const item of pose.items ?? []) {
+    const b = PROPS[item.prop]?.bounds;
+    if (!b) continue;
+    for (const c of corners([b.x, b.y, b.w, b.h])) box = grow(box, add(item.at, [c[0] * sk.facing, c[1]]), 1.5);
+  }
   return box;
 }
 
@@ -69,6 +74,15 @@ export function skullOf(model: CharacterModel, sk: Skeleton) {
   const [cx, cy, r] = art.skull;
   const local: V = [(sk.head.flip ? -1 : 1) * k * (cx - art.box.anchor[0]), k * (cy - art.box.anchor[1])];
   return { at: add(sk.head.at, rotate(local, sk.head.rotate)), r: r * k };
+}
+
+function faceOf(model: CharacterModel, sk: Skeleton) {
+  const art = model.heads[sk.head.view];
+  const [mx, my, mrx, mry] = art.mask;
+  if (mrx === 0) return null;
+  const k = art.box.scale;
+  const local: V = [(sk.head.flip ? -1 : 1) * k * (mx - art.box.anchor[0]), k * (my - art.box.anchor[1])];
+  return { c: add(sk.head.at, rotate(local, sk.head.rotate)), rx: mrx * k * 0.8, ry: mry * k * 0.8 };
 }
 
 export function validatePose(model: CharacterModel, pose: Pose): Report {
@@ -136,6 +150,17 @@ export function validatePose(model: CharacterModel, pose: Pose): Report {
   const skullBottom = skull.at[1] + skull.r;
   push("head-ground", skullBottom <= (c.kind === "ground" || c.kind === "air" || c.kind === "seat" ? 0.5 : c.y + 0.5), "error", skullBottom <= 0.5 ? "Cabeça acima do chão" : `Cabeça atravessa o chão em ${r1(skullBottom)} u`);
   if (c.kind === "lying") push("head-rest", skullBottom >= c.y - 3, "warn", skullBottom >= c.y - 3 ? "Cabeça apoiada no chão" : `Cabeça flutua ${r1(c.y - skullBottom)} u acima do chão`);
+
+  const face = faceOf(model, sk);
+  if (face) {
+    const front = (side: Side) => sk.view === "front" || sk.view === "back" || side === "near" || (pose.layers ?? []).indexOf("farArm") > (pose.layers ?? []).indexOf("head");
+    for (const side of SIDES) {
+      if (!front(side)) continue;
+      const g = sk.arms[side].grip;
+      const inside = ((g[0] - face.c[0]) / face.rx) ** 2 + ((g[1] - face.c[1]) / face.ry) ** 2 < 1;
+      push(`face-${side}`, !inside, "warn", inside ? `Mão sobre o rosto (${SIDE_LABEL[side]})` : `Rosto livre da mão (${SIDE_LABEL[side]})`);
+    }
+  }
 
   const bounds = figureBounds(model, pose, sk);
   const f = FRAMES[pose.frame ?? "standard"];

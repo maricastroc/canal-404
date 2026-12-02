@@ -38,6 +38,15 @@ const HANDS: Record<HandKind, HandShape> = {
     ],
     thumb: { at: [5.6, -3.4], deg: 10, len: 3.4, w: 3.8 },
   },
+  release: {
+    wrist: 4.6,
+    fingers: [
+      { at: [8.6, 3.1], deg: 15, len: 6, w: 4 },
+      { at: [9.4, 0], deg: 3, len: 6.9, w: 4.1 },
+      { at: [8.8, -3.1], deg: -10, len: 6.3, w: 4 },
+    ],
+    thumb: { at: [4.6, -4.4], deg: -46, len: 5.3, w: 3.9 },
+  },
   hold: {
     wrist: 4.6,
     fingers: [{ at: [7.6, 0.2], deg: 0, len: 3.6, w: 9 }],

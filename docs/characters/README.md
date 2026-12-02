@@ -1,13 +1,15 @@
 # Canonical characters
 
-Status: **pilot (Bruno only)**. Déco, Mila and Lina keep their current art until the pilot is approved. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno is canonical; Déco is modelled and waiting for approval.** Mila and Lina keep their current art until their models are approved. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `src/characters/canon/` | Shared system: units, skeleton (lengths + joints), limb and torso shapes, hands, face features, props, renderer (`Figure`), SVG export, validator |
-| `src/characters/bruno/` | Bruno's model: proportions (`model.ts`), head art per view (`heads.tsx`), pose library (`poses.ts`) |
+| `src/characters/canon/` | Shared system: units, the shared kid body (`body.ts`), shared poses (`poses.ts`), skeleton (lengths + joints), limb and torso shapes, hands, face features, props, renderer (`Figure`), SVG export, mirroring (`mirror.ts`), validator |
+| `src/characters/bruno/` | Bruno: model and outfits (`model.ts`), head art per view (`heads.tsx`), his own poses with the sword and notebook (`poses.ts`) |
+| `src/characters/deco/` | Déco: model and outfits, head art per view, his own poses (throw windup and release, arriving with suitcase and map) |
+| `src/characters/index.ts` | `CHARACTERS`: the registry the catalog and the tests loop over |
 | `src/characters/catalog/` | Internal catalog (model sheet, expressions, poses, real scenes, validation) |
 | `/dev/characters` | The catalog page. Development only: it returns 404 in production and is disallowed in robots. Sections: real scenes, Recreio how-to cards, Phaser demo, comparison with today's sprites, mirroring, model sheet, expressions, validation, poses |
 | `src/characters/characters.test.ts` | Automated checks (validator + SVG export) |
@@ -20,7 +22,7 @@ Before drawing a recurring character anywhere, open `/dev/characters` and start 
 - **Face: generated features.** An expression is data (`eyes`, `brows`, `mouth`, `blush`, `sweat`), rendered from per-view anchors, so the same expression works in every view. Profile has its own feature shapes.
 - **Body: rig with fixed lengths.** A pose is joint angles (or a reach target solved with two-bone IK). Segment lengths come from the model, so arms and legs cannot shrink or stretch; hands always come out of the sleeve; shoes always sit at the ankle.
 - **Contacts place the body.** A `ground` pose is lowered until the support sole touches the floor; a `seat` pose puts the hip on the seat height. Nothing floats by accident.
-- **Outfits are data.** `school` and `pajama` share the same body; only colours and details change.
+- **Outfits are data.** Every kid shares one body (`KID_BODY`); Bruno's `school` and `pajama`, Déco's `everyday` (shorts, striped tee) and `pajama` only change colours and details. Shorts show skin from the thigh down; a shirt band follows the torso when it bends.
 - **One source, two outputs.** React renders `Figure` inline (covers, how-to cards, cast cards). `figureSvg()` serializes the same tree to a standalone SVG string for Phaser textures or static files.
 
 Trade-offs: the rig makes poses cheap and consistent, but very expressive acting (a throw with a twisting torso, squash and stretch) may still need a custom shape on top. Heads are not articulated, so a new view means drawing a new head once. Static export keeps game performance identical to today's SVG sprites.
@@ -42,7 +44,11 @@ Trade-offs: the rig makes poses cheap and consistent, but very expressive acting
 
 - `facing: 1` looks to screen right. In profile and three-quarter, the **near** side is the character's right when facing right, and the left when facing left.
 - Asymmetric details are defined by **body side**, not screen side. Bruno's pocket with pens is on his **left** chest: visible in front view (screen right), on the far half in three-quarter right, near half in three-quarter left, hidden in profile right and in back view.
-- Heads may be mirrored. Bodies are never mirrored with a transform: set `facing` and let the renderer place the side details. To turn a pose around, use `turnAround(pose)` (`canon/mirror.ts`): it swaps near and far so a held object stays in the same hand (Bruno's sword stays in his right hand). Games load the left-facing frames as their own textures instead of `flipX`.
+- Heads may be mirrored, but asymmetric face details are placed by body side too: head art receives `facing` and draws them on the right cheek. Déco's bandage is on his **left** cheek: front view screen right; three-quarter right on the far cheek; three-quarter left on the near cheek; profile only when he looks left. Today's profile sprites (Pijama, Ladeira, Férias) put it on the wrong cheek.
+- Bodies are never mirrored with a transform: set `facing` and let the renderer place the side details. To turn a pose around, use `turnAround(pose)` (`canon/mirror.ts`):
+  - a pose that **holds a prop** swaps near and far, so the prop stays in the same hand (Bruno's sword and Déco's pillow stay in the right hand);
+  - a pose **without props**, or one that **touches the scene** (`reach` targets, `items` such as a suitcase standing on the floor), is mirrored geometrically: the arm in front stays in front.
+- Games load the left-facing frames as their own textures instead of `flipX`.
 - Shading: one flat shade tone on the far side (front view: screen right; profile: back edge). Mirroring flips it with the character.
 
 ## Depth order
@@ -66,10 +72,12 @@ A prop held by the hand moves with the hand. Never place a prop next to a hand a
 
 ## Adding things
 
-- **A pose:** add it to `bruno/poses.ts` with angles in degrees (0 = straight down, +90 = forward, 180 = up), a `contact`, and a `frame`. Add it to `BRUNO_POSES`, open the catalog, and run the tests.
+- **A pose:** shared poses go in `canon/poses.ts`; character poses go in `<id>/poses.ts`. Angles are in degrees (0 = straight down, +90 = forward, 180 = up); add a `contact` and a `frame`, list it in the character's pose array, open the catalog and run the tests. The tests check every pose in both facings.
+- **An object resting in the scene:** put it in `items` with its position, and make the hand `reach` its grip point (Déco's suitcase stands on the floor and his hand reaches the handle).
 - **An expression:** add it to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
-- **An outfit:** add it to `BRUNO.outfits`; reuse palette colours from `src/lib/palette.ts`.
-- **A new character:** copy the head art from its current canonical head, draw the missing views in the same 200-unit box, give it its own proportions in `model.ts` only where the character is meant to differ.
+- **An outfit:** add it to the model's `outfits`; reuse palette colours from `src/lib/palette.ts`.
+- **A character's look:** per-character expression tweaks live next to its head art (Déco's neutral face is his gap-toothed grin with cocky brows; `toothGap` and `browWidth` are face-layout options).
+- **A new character:** copy the head art from its current canonical head, draw the missing views in the same 200-unit box, reuse `KID_BODY` unless the character is meant to differ, add it to `CHARACTERS`, and add its comparison items and real scenes to the catalog. Déco took about one session this way.
 
 ## Validation
 
@@ -80,6 +88,8 @@ Automated (`npx vitest run src/characters`, also on the catalog page):
 - the support foot touches the ground; nothing goes through the floor; seated hips sit on the seat; the skull never goes below the floor
 - held props use the right hand shape and grip angle
 - every pose fits its frame
+- a hand in front of the face is flagged (warning)
+- all of the above in both facings
 - every pose × outfit × expression exports an SVG that parses, with the frame's viewBox and no NaN or broken references
 
 Visual (catalog toggles): guide lines and ruler, joint overlay, solid silhouette (does the pose read without detail?), face mask (is it still Bruno?), x-ray in the bed scene (do the hidden legs continue under the quilt?).

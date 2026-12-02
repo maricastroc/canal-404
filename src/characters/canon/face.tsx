@@ -3,7 +3,7 @@ import type { Expression } from "./types";
 import { pt, type V } from "./vec";
 
 export type EyeShape = "open" | "wide" | "smile" | "closed" | "half" | "angry";
-export type BrowShape = "calm" | "raised" | "angry" | "worried" | "low" | "none";
+export type BrowShape = "calm" | "raised" | "angry" | "worried" | "low" | "cocky" | "none";
 export type MouthShape = "smirk" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth";
 
 export type FaceSpec = {
@@ -46,6 +46,8 @@ export type FaceLayout = {
   shake: V;
   skin: string;
   lid: string;
+  browWidth?: number;
+  toothGap?: boolean;
 };
 
 const INK = P.ink;
@@ -88,14 +90,19 @@ const BROWS: Record<Exclude<BrowShape, "none">, (string | V)[]> = {
   angry: ["M", [-16, -34], "L", [13, -21]],
   worried: ["M", [-15, -26], "Q", [-2, -28], [12, -38]],
   low: ["M", [-15, -23], "Q", [0, -25], [14, -23]],
+  cocky: ["M", [-13, -22], "L", [13, -16]],
 };
 
-function Brow({ at, sx, inner, shape }: { at: V; sx: number; inner: 1 | -1; shape: BrowShape }) {
+function Brow({ at, sx, inner, shape, width }: { at: V; sx: number; inner: 1 | -1; shape: BrowShape; width?: number }) {
   if (shape === "none") return null;
-  return <path d={path(at, sx, inner, BROWS[shape])} fill="none" {...s4} strokeWidth={shape === "angry" ? 5.5 : 4.5} />;
+  return <path d={path(at, sx, inner, BROWS[shape])} fill="none" {...s4} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
 }
 
-function Mouth({ at, sx, shape }: { at: V; sx: number; shape: MouthShape }) {
+function Gap({ at, sx, y }: { at: V; sx: number; y: number }) {
+  return <rect x={at[0] - 3 * sx} y={at[1] + y} width={6 * sx} height={7} fill={INK} />;
+}
+
+function Mouth({ at, sx, shape, gap }: { at: V; sx: number; shape: MouthShape; gap?: boolean }) {
   const d = (parts: (string | V)[]) => path(at, sx, 1, parts);
   switch (shape) {
     case "smirk":
@@ -105,6 +112,7 @@ function Mouth({ at, sx, shape }: { at: V; sx: number; shape: MouthShape }) {
         <g>
           <path d={d(["M", [-19, -4], "Q", [0, 20], [19, -4], "Z"])} fill={INK} {...s4} />
           <path d={d(["M", [-14, -2], "L", [14, -2], "L", [12, 3], "L", [-12, 3], "Z"])} fill={P.white} />
+          {gap && <Gap at={at} sx={sx} y={-3} />}
           <path d={d(["M", [-7, 9], "Q", [0, 5], [7, 9], "Q", [0, 13], [-7, 9], "Z"])} fill={P.bubblegum} />
         </g>
       );
@@ -113,6 +121,7 @@ function Mouth({ at, sx, shape }: { at: V; sx: number; shape: MouthShape }) {
         <g>
           <path d={d(["M", [-21, -6], "Q", [0, 28], [21, -6], "Z"])} fill={INK} {...s4} />
           <path d={d(["M", [-16, -4], "L", [16, -4], "L", [14, 1], "L", [-14, 1], "Z"])} fill={P.white} />
+          {gap && <Gap at={at} sx={sx} y={-5} />}
           <path d={d(["M", [-9, 11], "Q", [0, 5], [9, 11], "Q", [0, 17], [-9, 11], "Z"])} fill={P.bubblegum} />
         </g>
       );
@@ -149,12 +158,15 @@ function Sweat({ at }: { at: V }) {
   );
 }
 
-export function faceParts(layout: FaceLayout, expression: Expression) {
-  const spec = EXPRESSIONS[expression];
+export function specFor(expression: Expression, overrides?: Partial<Record<Expression, Partial<FaceSpec>>>): FaceSpec {
+  return { ...EXPRESSIONS[expression], ...overrides?.[expression] };
+}
+
+export function faceParts(layout: FaceLayout, spec: FaceSpec) {
   return {
     eyes: layout.eyes.map((e, i) => <Eye key={i} at={e.at} sx={e.sx} inner={e.inner} spec={spec} lid={layout.lid} />),
-    brows: layout.eyes.map((e, i) => <Brow key={i} at={e.at} sx={e.sx} inner={e.inner} shape={spec.brows} />),
-    mouth: <Mouth at={layout.mouth.at} sx={layout.mouth.sx} shape={spec.mouth} />,
+    brows: layout.eyes.map((e, i) => <Brow key={i} at={e.at} sx={e.sx} inner={e.inner} shape={spec.brows} width={layout.browWidth} />),
+    mouth: <Mouth at={layout.mouth.at} sx={layout.mouth.sx} shape={spec.mouth} gap={layout.toothGap} />,
     extras: (
       <g>
         {spec.blush && layout.blush.map((b, i) => <ellipse key={i} cx={b.at[0]} cy={b.at[1]} rx={b.rx} ry={8} fill={P.blush} opacity={0.6} />)}
@@ -190,14 +202,15 @@ const PROFILE_BROWS: Record<Exclude<BrowShape, "none">, string> = {
   angry: "M128 76 L156 90",
   worried: "M130 74 Q144 78 156 86",
   low: "M130 86 Q143 83 157 86",
+  cocky: "M127 87 Q140 81 154 88",
 };
 
-export function ProfileBrow({ shape }: { shape: BrowShape }) {
+export function ProfileBrow({ shape, width }: { shape: BrowShape; width?: number }) {
   if (shape === "none") return null;
-  return <path d={PROFILE_BROWS[shape]} fill="none" {...s4} strokeWidth={shape === "angry" ? 5.5 : 4.5} />;
+  return <path d={PROFILE_BROWS[shape]} fill="none" {...s4} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
 }
 
-export function ProfileMouth({ shape }: { shape: MouthShape }) {
+export function ProfileMouth({ shape, gap }: { shape: MouthShape; gap?: boolean }) {
   switch (shape) {
     case "smirk":
       return <path d="M143 147 Q153 150 161 141" fill="none" {...s5} />;
@@ -208,6 +221,7 @@ export function ProfileMouth({ shape }: { shape: MouthShape }) {
         <g>
           <path d={`M164 ${137 - k / 2} Q150 142 137 ${136 - k / 2} Q139 ${155 + k} 157 ${156 + k} Q165 ${151 + k} 164 ${137 - k / 2} Z`} fill={INK} {...s4} />
           <path d={`M161 ${139 - k / 2} Q151 143 141 ${140 - k / 2} L142 ${145 - k / 2} Q152 148 161 145 Z`} fill={P.white} />
+          {gap && <path d={`M151 ${141 - k / 2} L151 147`} stroke={INK} strokeWidth="4" />}
           <path d={`M145 ${151 + k} Q151 ${147 + k} 158 ${151 + k} Q152 ${156 + k} 145 ${151 + k} Z`} fill={P.bubblegum} />
         </g>
       );
