@@ -242,7 +242,7 @@ const TEXT = gameText({
       howTo: [
         { title: "Mire", text: "Toque ou clique em um aluno rival para lançar comida nele." },
         { title: "Abaixe", text: "Pudim vindo! Segure ABAIXAR para se proteger atrás da mesa." },
-        { title: "Recarregue", text: "Enquanto você estiver abaixado, a Mila repõe seus lanches. Cuidado para não acertar a tia da cantina!" },
+        { title: "Recarregue", text: "Enquanto você estiver abaixado, a Mila repõe seus lanches na mesa." },
       ],
       tips: [
         "Viu um ponto de exclamação? Prepare-se para abaixar.",
@@ -736,7 +736,7 @@ const TEXT = gameText({
       howTo: [
         { title: "Aim", text: "Tap or click a rival kid to throw food at them." },
         { title: "Duck", text: "Pudding incoming! Hold DUCK to take cover behind the table." },
-        { title: "Reload", text: "While you're ducking, Mila restocks your snacks. Careful not to hit the lunch lady!" },
+        { title: "Reload", text: "While you're ducking, Mila restocks your snacks on the table." },
       ],
       tips: [
         "See an exclamation mark? Get ready to duck.",
