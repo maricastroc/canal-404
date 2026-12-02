@@ -1,4 +1,5 @@
 import type React from "react";
+import { Pillow } from "@/components/art/PajamaWarProps";
 import { P } from "@/lib/palette";
 import { INK, LINE } from "./units";
 
@@ -40,6 +41,53 @@ export const PROPS: Record<string, PropArt> = {
         <path d="M5 -15 L5 15" stroke={P.tomato} strokeWidth={LINE.fine * 1.4} />
         <path d="M9 -7 L19 -7 M9 -1 L19 -1 M9 5 L16 5" stroke="#9cc7ea" strokeWidth={LINE.fine * 1.3} strokeLinecap="round" />
         <path d="M-2 -10 L-5 -10 M-2 -3 L-5 -3 M-2 4 L-5 4 M-2 11 L-5 11" stroke={INK} strokeWidth={LINE.fine * 1.5} strokeLinecap="round" />
+      </g>
+    ),
+  },
+  pillow: {
+    id: "pillow",
+    label: "Travesseiro",
+    bounds: { x: -76, y: -8, w: 82, h: 62 },
+    grip: "fist",
+    draw: () => (
+      <g transform="rotate(-36)">
+        <Pillow x={-36} y={22} w={72} tint="#ffe0d8" line={4.2} />
+      </g>
+    ),
+  },
+  suitcase: {
+    id: "suitcase",
+    label: "Mala",
+    bounds: { x: -27, y: -6, w: 54, h: 76 },
+    grip: "fist",
+    draw: () => (
+      <g>
+        <path d="M-9 4 L-9 20 M9 4 L9 20" stroke={INK} strokeWidth={LINE.outline * 1.2} strokeLinecap="round" />
+        <rect x="-13" y="-3.6" width="26" height="7.2" rx="3.6" fill={P.plum700} {...line} />
+        <rect x="-25" y="18" width="50" height="48" rx="8" fill={P.mint} {...line} />
+        <path d="M16 22 L21 23 L21 62 L16 63 Z" fill={P.mintDeep} opacity="0.7" />
+        <path d="M-25 36 L25 36 L25 45 L-25 45 Z" fill={P.sun} stroke={INK} strokeWidth={LINE.inner} />
+        <circle cx="-13" cy="28" r="4.6" fill={P.tomato} stroke={INK} strokeWidth={LINE.fine * 1.3} />
+        <path d="M0 51 L12 49.5 L13 59 L1 60.5 Z" fill={P.paper} stroke={INK} strokeWidth={LINE.fine * 1.3} strokeLinejoin="round" />
+        <rect x="-25" y="18" width="50" height="48" rx="8" fill="none" {...line} />
+        <circle cx="-16" cy="68" r="3" fill={INK} />
+        <circle cx="16" cy="68" r="3" fill={INK} />
+      </g>
+    ),
+  },
+  map: {
+    id: "map",
+    label: "Mapa",
+    bounds: { x: -6, y: -2, w: 54, h: 36 },
+    grip: "edge",
+    draw: () => (
+      <g transform="translate(-2 -16)">
+        <path d="M0 2 L15 0 L30 2 L45 0 L45 29 L30 31 L15 29 L0 31 Z" fill={P.skyPale} {...line} />
+        <path d="M6 11 Q14 4 23 9 Q33 5 38 13 Q41 22 30 25 Q19 28 10 23 Q2 18 6 11 Z" fill={P.lime} stroke={INK} strokeWidth={LINE.fine * 1.3} strokeLinejoin="round" />
+        <path d="M11 19 Q19 12 27 16 Q31 18 33 13" fill="none" stroke={P.tomato} strokeWidth="2.2" strokeDasharray="2.5 3" strokeLinecap="round" />
+        <circle cx="33.5" cy="12" r="2.6" fill={P.tomato} stroke={INK} strokeWidth={LINE.fine} />
+        <path d="M15 0 L15 29 L30 31 L30 2 Z" fill={INK} opacity="0.12" />
+        <path d="M15 0 L15 29 M30 2 L30 31" stroke={INK} strokeWidth={LINE.fine * 1.4} />
       </g>
     ),
   },

@@ -591,7 +591,7 @@ function CoverBuilding() {
   );
 }
 
-export function OffAirVacationCoverArt() {
+export function OffAirVacationCoverArt({ deco }: { deco?: React.ReactNode }) {
   const counterBase = 166;
   const counterTop = 143;
   const vp = { x: 170, y: 100 };
@@ -647,7 +647,7 @@ export function OffAirVacationCoverArt() {
       />
       <Sprite name="fern" x={16} bottom={246} h={32} w0={220} h0={150} />
       <Sprite name="hibiscus" x={302} bottom={250} h={44} w0={296} h0={178} />
-      <Deco pose="arrive" face="puzzled" x={110} feet={232} h={120} tilt={6} />
+      {deco ?? <Deco pose="arrive" face="puzzled" x={110} feet={232} h={120} tilt={6} />}
       <g transform="translate(128 99) rotate(-10)">
         <text textAnchor="middle" fontSize="20" fill={P.sun} stroke={P.ink} strokeWidth="4.5" paintOrder="stroke" strokeLinejoin="round" style={display}>
           ?

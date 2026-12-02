@@ -1,5 +1,5 @@
 import { P } from "@/lib/palette";
-import { faceParts, ProfileBrow, ProfileEye, ProfileMouth, EXPRESSIONS, type FaceLayout } from "../canon/face";
+import { faceParts, ProfileBrow, ProfileEye, ProfileMouth, specFor, type FaceLayout } from "../canon/face";
 import type { Expression, HeadArt, View } from "../canon/types";
 
 export const BRUNO_SKIN = { main: P.skinLight, shade: P.skinLightShade };
@@ -40,7 +40,7 @@ const FRONT_FACE: FaceLayout = {
 };
 
 function Front({ expression }: { expression: Expression }) {
-  const f = faceParts(FRONT_FACE, expression);
+  const f = faceParts(FRONT_FACE, specFor(expression));
   return (
     <g>
       <Neck />
@@ -84,7 +84,7 @@ const TQ_FACE: FaceLayout = {
 };
 
 function ThreeQuarter({ expression }: { expression: Expression }) {
-  const f = faceParts(TQ_FACE, expression);
+  const f = faceParts(TQ_FACE, specFor(expression));
   return (
     <g>
       <Neck x={98} />
@@ -115,7 +115,7 @@ function ThreeQuarter({ expression }: { expression: Expression }) {
 }
 
 function Profile({ expression }: { expression: Expression }) {
-  const spec = EXPRESSIONS[expression];
+  const spec = specFor(expression);
   return (
     <g>
       <path d="M90 146 L90 190 L116 190 L116 146 Z" fill={SKIN} {...ink} />

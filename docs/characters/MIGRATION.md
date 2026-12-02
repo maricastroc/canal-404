@@ -1,6 +1,8 @@
 # Character migration plan
 
-Companion to `docs/characters/README.md`. Nothing here starts before the Bruno pilot is approved.
+Companion to `docs/characters/README.md`.
+
+**Status (2026-12-02):** Bruno approved and merged (#357). Déco modelled; waiting for approval. Mila is next and needs the decisions listed below.
 
 ## Principles
 
@@ -35,7 +37,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 
 ## Order
 
-1. **Déco.** Most games (7) and files (95), the bandage inconsistency, and there are already front, three-quarter and profile heads to start from. Highest reuse.
+1. **Déco (done, waiting for approval).** References chosen by majority: the `Heads.tsx` bandage and freckles, the Férias outfit (yellow long-sleeve tee with a red band, blue shorts, red sneakers), the Pijama pajamas. Found while modelling: every current profile sprite shows the bandage on his right cheek, while the front shows it on his left; current sprites have a bigger head (≈46%) and shorter legs than the shared kid body.
 2. **Mila.** Five games. Needs a decision first: which hair length, eyelid colour and happy face are official.
 3. **Lina.** Fewest files, but every view other than the front has to be drawn, so it is the most drawing per file.
 
