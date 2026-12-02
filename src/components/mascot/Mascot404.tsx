@@ -315,7 +315,7 @@ function Body({ pose }: { pose: MascotPose }) {
       <rect x="82" y="150" width="36" height="30" rx="5" fill={P.steelDeep} stroke={P.ink} strokeWidth="4.5" />
       <path d="M84 166 L116 166" stroke={P.ink} strokeWidth="3" />
       <path
-        d="M62 176 Q100 166 138 176 Q152 220 136 262 Q100 272 64 262 Q48 220 62 176 Z"
+        d="M60 156 Q100 146 140 156 Q155 212 136 262 Q100 272 64 262 Q45 212 60 156 Z"
         fill={P.plum500}
         stroke={P.ink}
         strokeWidth={S}
