@@ -1,6 +1,6 @@
-export const FIGURE = { x: -80, y: 0, w: 360, h: 470, headW: 200, headH: 222 };
-
 export const FEET = 458;
+
+export const KID_UNIT = 430 / 200;
 
 export const HOST_BOX = { x: -24, y: -8, w: 248, h: 304, feet: 292 };
 

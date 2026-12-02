@@ -3,7 +3,8 @@ import { useId } from "react";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
-import { HOST_BOX } from "@/games/talent-show/scenes/figure";
+import { ART_FILES } from "@/games/talent-show/scenes/artManifest";
+import { HOST_BOX, KID_UNIT } from "@/games/talent-show/scenes/figure";
 
 const ART = "/assets/talent-show";
 const display = { fontFamily: "var(--font-luckiest)" };
@@ -23,11 +24,14 @@ const JUDGE = {
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 function Kid({ who, x, feet, s, face = "normal", pose = "ready" }: { who: KidId; x: number; feet: number; s: number; face?: Face; pose?: Pose }) {
-  const top = r1(feet - 458 * s);
+  const u = s * KID_UNIT;
+  const layers = [`hair-${who}`, `body-${who}-${pose}`, `head-${who}-${face}`, `front-${who}-${pose}`].filter((name) => name in ART_FILES);
   return (
     <g>
-      <image href={`${ART}/body-${who}-${pose}.svg`} x={r1(x - 180 * s)} y={top} width={r1(360 * s)} height={r1(470 * s)} />
-      <image href={`${ART}/head-${who}-${face}.svg`} x={r1(x - 100 * s)} y={top} width={r1(200 * s)} height={r1(222 * s)} />
+      {layers.map((name) => {
+        const [fx, fy, w, h] = ART_FILES[name];
+        return <image key={name} href={`${ART}/${name}.svg`} x={r1(x + fx * u)} y={r1(feet + fy * u)} width={r1(w * u)} height={r1(h * u)} />;
+      })}
     </g>
   );
 }
@@ -399,8 +403,8 @@ export function TalentShowCoverArt() {
 }
 
 const PANEL = localized({
-  "pt-BR": { perfect: "Na mosca!", held: "Segurou!", turn: "Sua vez", noSignal: "SEM SINAL", noise: "Barulho!", shh: "Shhh!" },
-  en: { perfect: "Bullseye!", held: "Held it!", turn: "Your turn", noSignal: "NO SIGNAL", noise: "Noise!", shh: "Shhh!" },
+  "pt-BR": { perfect: "Na mosca!", held: "Segurou!", turn: "Sua vez", noSignal: "SEM SINAL", noise: "Barulho!", shh: "Shhh!", inspector: "Inspetor" },
+  en: { perfect: "Bullseye!", held: "Held it!", turn: "Your turn", noSignal: "NO SIGNAL", noise: "Noise!", shh: "Shhh!", inspector: "Inspector" },
 });
 
 function Panel({ children }: { children: React.ReactNode }) {
@@ -500,27 +504,63 @@ function HoldPanel({ locale }: { locale: Locale }) {
   );
 }
 
+function JuryDesk({ x0, x1, top, floor, name }: { x0: number; x1: number; top: number; floor: number; name: string }) {
+  const rail = 5;
+  const plate = { x: x0 + 14, y: top + 11, w: 38, h: 10 };
+  return (
+    <g>
+      <ellipse cx={(x0 + x1) / 2} cy={floor + 1.5} rx={(x1 - x0) / 2 + 4} ry={2.6} fill={P.ink} opacity={0.3} />
+      <g stroke={P.ink} strokeWidth={1.6} strokeLinejoin="round">
+        <rect x={x0} y={top + rail * 0.6} width={x1 - x0} height={floor - top - rail * 0.6} rx={2} fill={P.plum600} />
+        <path d={`M${x0} ${floor - 4} L${x1} ${floor - 4}`} stroke={P.plum800} strokeWidth={2.4} />
+        <path d={`M${x0 + 4} ${top + rail * 1.6} L${x1} ${top + rail * 1.6}`} stroke={P.sun} strokeWidth={1.8} strokeLinecap="round" />
+        <rect x={x0} y={top} width={x1 - x0} height={rail} rx={2} fill={P.cream3} />
+        <rect x={plate.x} y={plate.y} width={plate.w} height={plate.h} rx={2.4} fill={P.cream} />
+        <path d={`M${x0 + 46} ${top + 0.4} Q${x0 + 50} ${top - 5} ${x0 + 54} ${top + 0.4} Z`} fill={P.tomato} />
+      </g>
+      <text x={plate.x + plate.w / 2} y={plate.y + 7.2} textAnchor="middle" fontSize={6.2} fill={P.ink} style={display}>
+        {name}
+      </text>
+    </g>
+  );
+}
+
+function Snow({ id, x, y, w, h }: { id: string; x: number; y: number; w: number; h: number }) {
+  return (
+    <g>
+      <defs>
+        <filter id={`ts-snow${id}`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="1.6 1.1" numOctaves={1} seed={404} />
+          <feColorMatrix type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.62  0 0 0 0 0.7  0 0 0 2.2 -0.75" />
+        </filter>
+      </defs>
+      <rect x={x} y={y} width={w} height={h} fill={P.plum800} />
+      <rect x={x} y={y} width={w} height={h} filter={`url(#ts-snow${id})`} opacity={0.75} />
+    </g>
+  );
+}
+
 function BeatPanel({ locale }: { locale: Locale }) {
   const t = PANEL[locale];
-  const x0 = 16;
-  const x1 = 136;
+  const id = useId().replace(/:/g, "");
+  const x0 = LANE.hit + 14;
+  const x1 = 140;
   return (
     <Panel>
       <Stage width={200} height={130} top={70} front={84} />
       <Truss width={200} lamps={[100]} />
       <Host x={40} feet={82} s={0.2} mood="static" />
-      <Judge art="inspector-angry" x={156} base={72} s={0.22} />
-      <Desk x0={122} x1={194} top={68} h={15} line={1.6} />
+      <Judge art="inspector-angry" x={158} base={58} s={0.22} />
+      <JuryDesk x0={120} x1={204} top={54} floor={80} name={t.inspector} />
       <Shout x={104} y={36} text={t.shh} size={15} color={P.tomato} rotate={-8} />
       <Strip x={LANE.x} y={LANE.y} w={LANE.w} h={LANE.h}>
-        <Static x={x0} y={LANE.y + 3} w={x1 - x0} h={LANE.h - 6} cell={3} />
+        <Snow id={id} x={x0} y={LANE.y + 3} w={x1 - x0} h={LANE.h - 6} />
         <Beats x0={LANE.hit} x1={LANE.x + LANE.w - 6} step={18} y={LANE.y} h={LANE.h} first={0} />
-        <Ball x={LANE.hit + 36} y={laneY} r={7.5} fill={P.sun} opacity={0.4} />
-        <Ball x={LANE.hit + 90} y={laneY} r={7.5} fill={P.sun} opacity={0.4} />
+        <Ball x={x1 - 18} y={laneY} r={7.5} fill={P.sun} opacity={0.42} />
         <Ball x={LANE.hit + 126} y={laneY} r={7.5} fill={P.sun} />
         <HitRing x={LANE.hit} y={laneY} r={7.5} />
         <Rays x={LANE.hit} y={laneY} r0={12.5} r1={15} />
-        <text x={(LANE.hit + 14 + x1) / 2} y={laneY + 3.5} textAnchor="middle" fontSize={10} fill={P.cream} stroke={P.ink} strokeWidth={2.4} paintOrder="stroke" style={display}>
+        <text x={(x0 + x1 - 26) / 2} y={laneY + 3.5} textAnchor="middle" fontSize={9.5} fill={P.cream} stroke={P.ink} strokeWidth={2.4} paintOrder="stroke" style={display}>
           {t.noSignal}
         </text>
       </Strip>

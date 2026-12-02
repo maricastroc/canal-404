@@ -2,7 +2,7 @@
 
 Companion to `docs/characters/README.md`.
 
-**Status (2026-12-02):** all four models merged (Bruno #357, Déco #358, Mila #359, Lina #360). Guerra do Pijama is the first game adopted: in-game sprites, HUD faces, cover, how-to cards, cast cards and the room TV all come from the library. Next adoptions follow the table below, one game at a time.
+**Status (2026-12-02):** all four models merged (Bruno #357, Déco #358, Mila #359, Lina #360). Guerra do Pijama and Ao Vivo no 404 are adopted. In Pijama the in-game sprites, HUD faces, cover, how-to cards, cast cards and room TV come from the library. In Ao Vivo it is the band on stage, the cover, the how-to and cast cards, and the share image. Next adoptions follow the table below, one game at a time.
 
 ## Principles
 
@@ -66,7 +66,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 | Laboratório | Bruno cameo (2 sprites) | Low | Lab replay unaffected (art only) |
 | Guerra do Pijama | **Done.** 24 poses per kid in three views plus left-facing files, 4 HUD faces; cover, how-to, cast cards and the room TV moved off `PajamaWarRig`/`PajamaKids` (both deleted). Pillow anchors are generated from the hands | – | e2e smoke, full match, cover/how-to review |
 | Ladeira Abaixo | Paper-doll rider (head, arm, body parts) | Medium: cart animation uses part anchors | Race bot |
-| Ao Vivo no 404 | Band bodies holding instruments (new props); heads from the library | Medium | Rhythm judge unaffected; stage review |
+| Ao Vivo no 404 | **Done.** `art:talent` draws the band from `sprites/talentShow.ts` in four layers (`hair`, `body`, `head`, `front`) so the head bobs between body and collar. New props: bucket drum, spoons, keyboard, shaker, recorder. Frames come from `ART_FILES` (ground point origin), and the old portal busts and `band.ts` are deleted | – | e2e smoke, played song 1 on desktop and phone, cover/how-to review |
 | Rua Sem Saída | Déco/Lina idle, cheer, worried | Low, but the how-to cards were just redone, so wait | – |
 | Guerra de Lanche | Déco behind the table, Mila peeking (partially hidden framing) | Low, but the cards were just approved, so wait | – |
 | Férias Fora do Ar | Déco walk and bike in three views (38 files) | High: largest set, bike prop and seated poses | Last |
