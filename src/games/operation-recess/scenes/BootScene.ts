@@ -105,7 +105,19 @@ const CAST: Record<string, { h: number; poses: string[] }> = {
   guard: { h: 256, poses: ["walk-a", "walk-b", "windup", "attack", "hurt", "point", "cross"] },
   runner: { h: 278, poses: ["walk-a", "walk-b", "windup", "attack", "hurt", "point"] },
 };
-const BOSS = ["idle", "puff", "blow", "stomp", "dive", "charge", "raise", "slam", "dizzy", "hurt", "beaten"];
+const BOSS = ["idle", "puff", "blow", "stomp", "dive", "charge", "raise", "slam", "dizzy", "hurt"];
+const BOSS_RIG: [part: string, width: number, height: number][] = [
+  ["torso", 192, 172],
+  ["head", 170, 182],
+  ["face-stern", 170, 182],
+  ["face-shock", 170, 182],
+  ["face-daze", 170, 182],
+  ["glasses", 170, 182],
+  ["nose", 170, 182],
+  ["stache", 170, 182],
+  ["shoe", 66, 29],
+  ["clip", 96, 132],
+];
 const KIDS = ["deco-a", "deco-b", "mila-a", "mila-b", "lina-a", "lina-b", "bruno-up", "bruno-star", "bruno-squat"];
 
 const PROPS: [key: string, width: number, height: number][] = [
@@ -169,6 +181,7 @@ export class BootScene extends Phaser.Scene {
     for (const f of FACES) for (const frame of ["a", "b", "a-l", "b-l"]) this.load.svg(`mon-shield-face-${f}-${frame}`, `${BASE}mon-shield-face-${f}-${frame}.svg`, { width: 260, height: 256 });
     for (const art of ["common", "whistle", ...Object.keys(CAST)]) for (const f of FACES) this.load.svg(`mon-${art}-face-${f}`, `${BASE}mon-${art}-face-${f}.svg`, { width: 260, height: CAST[art]?.h ?? 256 });
     for (const p of BOSS) this.load.svg(`boss-${p}`, `${BASE}boss-${p}.svg`, { width: 380, height: 446 });
+    for (const [part, width, height] of BOSS_RIG) this.load.svg(`boss-rig-${part}`, `${BASE}boss-rig-${part}.svg`, { width, height });
     for (const k of KIDS) this.load.svg(`kid-${k}`, `${BASE}kid-${k}.svg`, { width: 150, height: 212 });
     for (const [key, width, height] of PROPS) this.load.svg(key, `${BASE}${key}.svg`, { width, height });
     for (const key of SCENERY) this.load.svg(key, `${BASE}${key}.svg`);

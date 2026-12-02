@@ -57,8 +57,10 @@ const SAY_GAP = 700;
 const SAFE_MARGIN = 200;
 const TITLE_HOLD_MS = 1300;
 const WORDS = { max: 2, reach: 240 };
-const LAUNCH_AT_MS = 1000;
 const EPILOGUE_AT_MS = 3000;
+const KID_CLEAR = 90;
+const BANNER_AFTER_FALL_MS = 740;
+const KID_GAP = 150;
 const EPILOGUE_FADE_MS = 360;
 const INPUT_EVENTS = ["keydown", "pointerdown", "keyup", "pointerup", "pointercancel"] as const;
 const DOWN_EVENTS = new Set<string>(["keydown", "pointerdown"]);
@@ -1151,25 +1153,22 @@ export class StageScene extends Phaser.Scene {
     this.sfx("bell", 1);
     this.time.delayedCall(300, () => this.sfx("cheer", 1));
     this.time.delayedCall(700, () => this.music.finale("recess"));
-    this.hud.flash(this.copy.banner.recess, "#93cf4c", 2800, this.copy.banner.recessSub);
+    if (this.boss && !reduced) this.time.delayedCall(BANNER_AFTER_FALL_MS, () => this.hud.flash(this.copy.banner.recess, "#93cf4c", 2800 - BANNER_AFTER_FALL_MS, this.copy.banner.recessSub, true));
+    else this.hud.flash(this.copy.banner.recess, "#93cf4c", 2800, this.copy.banner.recessSub);
     this.announce(this.copy.say.recess);
-    const boss = this.boss;
-    if (boss)
-      this.time.delayedCall(LAUNCH_AT_MS, () => {
-        boss.launch(Math.sign(boss.x - this.hero.x) || 1);
-        this.scenery.papers(boss.x, FLOOR_Y - 260, 6);
-        if (!reduced) this.cameras.main.shake(180, 0.006);
-      });
     const left = this.arena.left;
     const view = this.cameras.main.worldView;
     const spread = this.compact ? this.cheerSpots(view) : null;
+    const boss = this.boss?.restSpan;
+    const spots = spread ?? this.besideBoss([left + 360, left + 1560, left + 1760]);
     const kids: [string, number][] = [
-      ["deco", spread?.[0] ?? left + 360],
-      ["mila", spread?.[1] ?? left + 1560],
-      ["lina", spread?.[2] ?? left + 1760],
+      ["deco", spots[0]],
+      ["mila", spots[1]],
+      ["lina", spots[2]],
     ];
     kids.forEach(([name, x], i) => {
-      const fromX = spread ? (x < view.centerX ? view.x - 140 : view.right + 140) : x < left + W / 2 ? left - 120 : left + W + 120;
+      const fromLeft = spread ? x < view.centerX : boss ? x < (boss.left + boss.right) / 2 : x < left + W / 2;
+      const fromX = spread ? (fromLeft ? view.x - 140 : view.right + 140) : fromLeft ? left - 120 : left + W + 120;
       const img = this.add.image(fromX, FLOOR_Y, `kid-${name}-a`).setOrigin(0.5, 1).setDepth(14).setScale(KID_SCALE * ARENA_GROW);
       if (reduced) img.setX(x);
       else this.tweens.add({ targets: img, x, duration: 900, delay: i * 180, ease: "Quad.easeOut" });
@@ -1185,10 +1184,34 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
+  private besideBoss(xs: number[]) {
+    const s = this.boss?.restSpan;
+    const lo = this.arena.left + KID_CLEAR;
+    const hi = this.arena.left + W - KID_CLEAR;
+    const blocks = [{ left: this.hero.x - KID_GAP * 0.75, right: this.hero.x + KID_GAP * 0.75 }, ...(s ? [{ left: s.left - KID_CLEAR, right: s.right + KID_CLEAR }] : [])];
+    const placed: number[] = [];
+    const free = (x: number) => x >= lo && x <= hi && blocks.every((b) => x < b.left || x > b.right) && placed.every((p) => Math.abs(p - x) >= KID_GAP);
+    return xs.map((x) => {
+      let spot = x;
+      for (let d = 0; d <= W; d += 10) {
+        if (free(x - d)) {
+          spot = x - d;
+          break;
+        }
+        if (free(x + d)) {
+          spot = x + d;
+          break;
+        }
+      }
+      placed.push(spot);
+      return spot;
+    });
+  }
+
   private cheerSpots(view: Phaser.Geom.Rectangle) {
     const left = Math.max(view.x, this.arena.left) + 90;
     const right = Math.min(view.right, this.arena.right) - 90;
-    const busy = [{ x: this.hero.x, r: 0 }, ...(this.boss ? [{ x: this.boss.sprite.x, r: 90 }] : [])];
+    const busy = [{ x: this.hero.x, r: 0 }, ...(this.boss ? [{ x: this.boss.centerX, r: 90 }] : [])];
     const spots: number[] = [];
     for (let i = 0; i < 3; i += 1) {
       let best = left;
@@ -1293,6 +1316,10 @@ export class StageScene extends Phaser.Scene {
     for (const r of this.ropes) focus.push({ x: r.mid, pad: (r.x1 - r.x0) / 2 + 40 });
     if (this.exitZone) focus.push({ x: this.exitZone.centerX, pad: 140 });
     if (this.boss && this.arena.entered && this.boss.state !== "beaten") focus.push({ x: this.boss.x, pad: 240, always: true });
+    if (this.boss?.state === "beaten") {
+      const s = this.boss.restSpan;
+      focus.push({ x: (s.left + s.right) / 2, pad: (s.right - s.left) / 2 + 40, always: true });
+    }
     return focus;
   }
 
@@ -1344,7 +1371,7 @@ export class StageScene extends Phaser.Scene {
     if (!this.hero) return;
     this.hero.sync(this.t, this.invulnUntil);
     for (const e of this.enemies) e.sync();
-    this.boss?.sync();
+    this.boss?.sync(this.t);
     this.placeChips();
     this.placeSpeech();
     const cam = this.cameras.main;
@@ -1358,7 +1385,7 @@ export class StageScene extends Phaser.Scene {
     const [hx, hy] = sp(this.hero.x, this.hero.body.center.y);
     this.hud.avoid(hx, hy, others, sp(this.hero.x, this.hero.top)[1]);
     if (this.compact) this.syncCompact(v, sp, hx, hy, others);
-    if (this.scenery.spotlight && this.boss) this.scenery.spotlight.x = Phaser.Math.Linear(this.scenery.spotlight.x, this.boss.x, 0.08);
+    if (this.scenery.spotlight && this.boss) this.scenery.spotlight.x = Phaser.Math.Linear(this.scenery.spotlight.x, this.boss.centerX, 0.08);
   }
 
   private syncCompact(v: Phaser.Geom.Rectangle, sp: (x: number, y: number) => [number, number], hx: number, hy: number, others: [number, number][]) {
@@ -1864,10 +1891,7 @@ export class StageScene extends Phaser.Scene {
   private bossDown() {
     this.music.quiet();
     this.sfx("crash", 1);
-    if (!this.ctx.reducedMotion) {
-      this.cameras.main.shake(400, 0.012);
-      this.tweens.add({ targets: this.boss!.sprite, angle: -14, y: this.boss!.sprite.y + 10, duration: 500, ease: "Bounce.easeOut" });
-    }
+    if (!this.ctx.reducedMotion) this.cameras.main.shake(400, 0.012);
     this.hud.hideTop();
     for (const e of this.enemies) if (e.summoned) e.leave();
     this.clearShots();

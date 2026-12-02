@@ -15,6 +15,7 @@ const BAR_W = 520;
 const TRACK = { w: 440, h: 52, x0: -186, len: 344, y: 26, bar: 12 };
 const CARD_H = 156;
 const D = 3;
+const BANNER_HIGH = 0.22;
 const ROW = { h: 40, card: 166, count: 76, gap: 7, margin: 8, top: 7, track: 64, trackMax: 340, heart: 16, heartGap: 1.2, score: 17 };
 const MON_HEAD = { x: 137 / 260, y: 64 / 256, h: 124 };
 const HERO_HEAD = { x: 136, y: 12, w: 112, h: 112 };
@@ -69,6 +70,7 @@ export class RecessHud {
   private bossBox: Phaser.GameObjects.Container;
   private bossBar: Phaser.GameObjects.Graphics;
   private banner: Phaser.GameObjects.Text;
+  private bannerHigh = false;
   private sub: Phaser.GameObjects.Text;
   private plate: Phaser.GameObjects.Graphics;
   private pads: Pad[] = [];
@@ -394,7 +396,7 @@ export class RecessHud {
     const small = Math.min(15 * u / 38, room / Math.max(1, this.sub.width));
     const top = this.compact.bounds.bottom;
     const bottom = f.height - f.deck;
-    const cy = top + (bottom - top) * (f.kind === "tall" ? 0.3 : 0.36);
+    const cy = top + (bottom - top) * (f.kind === "tall" ? 0.3 : this.bannerHigh ? BANNER_HIGH : 0.36);
     this.banner.setPosition(f.width / 2, cy);
     this.sub.setScale(small).setPosition(f.width / 2, cy + 40 * u);
     return big;
@@ -575,8 +577,9 @@ export class RecessHud {
     g.setVisible(true).setAlpha(1);
   }
 
-  flash(text: string, color = "#ffc83d", hold = 1000, sub = "") {
+  flash(text: string, color = "#ffc83d", hold = 1000, sub = "", high = false) {
     const b = this.banner;
+    this.bannerHigh = high;
     this.scene.tweens.killTweensOf([b, this.sub, this.plate]);
     b.setText(text).setColor(color).setVisible(true).setAlpha(1);
     this.sub.setText(sub).setVisible(Boolean(sub)).setAlpha(1);

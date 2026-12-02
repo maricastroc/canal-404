@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y } from "../config";
+import { InspectorFall } from "./bossFall";
 import type { HeroView, HitResult, StageApi } from "./enemies";
 
 type BossState = "wait" | "intro" | "guard" | "puff" | "blow" | "tired" | "stomp" | "charge" | "skid" | "dizzy" | "raise" | "slam" | "stuck" | "order-up" | "order" | "go" | "beaten";
@@ -19,7 +20,6 @@ const CONTACT = { half: 52, top: 90 };
 const CHARGE = { h: 95, back: 30, front: 120 };
 const DIVE = { crouch: 200, air: 170, lift: 46, land: 240 };
 const STAGGER_MS = 2000;
-const LAUNCH = { x: 900, y: 1100, ms: 1300 };
 const COMBO_PUFF_MS = 420;
 const CALL = { near: 140, far: 330 };
 const INTRO = { stomp: 420, inhale: 460, blast: 820, guard: 380, shortStomp: 260, shortBlast: 520, shortGuard: 250 };
@@ -50,7 +50,7 @@ export class Inspector {
   private comboing = false;
   private comboWave = false;
   private heroX = 0;
-  private gone = false;
+  private fall: InspectorFall | null = null;
   private windowHits = 0;
   private windowCap = CAP.base;
   private braking = false;
@@ -539,11 +539,11 @@ export class Inspector {
     }
     if (this.hp <= 0) {
       this.state = "beaten";
-      this.tex("beaten");
       this.api.room("defeat");
       this.body.setVelocityX(0);
       this.shock.setVisible(false);
       this.hidePlate();
+      this.fallDown(t);
       return "kill";
     }
     if (this.state === "stuck" || this.state === "tired") this.until = Math.min(this.until, t + 900);
@@ -595,29 +595,35 @@ export class Inspector {
     return null;
   }
 
-  launch(dir: number) {
-    if (this.gone) return;
-    this.gone = true;
-    this.tex("beaten");
-    this.shadow.setVisible(false);
-    this.shock.setVisible(false);
-    this.plate.setVisible(false);
+  private fallDown(t: number) {
     const scene = this.api.scene;
-    const s = this.sprite;
-    this.api.sfx("boing", 1);
-    this.api.word(this.api.words.shush, s.x - dir * 60, s.y - s.displayHeight * 0.7, "#cfe4ff", 46);
-    if (this.api.reduced) {
-      scene.tweens.add({ targets: s, alpha: 0, duration: 500 });
-      return;
-    }
-    scene.tweens.killTweensOf(s);
-    scene.tweens.add({ targets: s, x: s.x + dir * LAUNCH.x, duration: LAUNCH.ms, ease: "Sine.easeIn" });
-    scene.tweens.add({ targets: s, y: s.y - LAUNCH.y, duration: LAUNCH.ms, ease: "Quad.easeOut" });
-    scene.tweens.add({ targets: s, angle: dir * 720, scale: SCALE * 0.4, duration: LAUNCH.ms, ease: "Quad.easeIn" });
+    scene.tweens.killTweensOf(this);
+    scene.tweens.killTweensOf(this.sprite);
+    this.recoil = 0;
+    this.hop = 0;
+    this.facing = this.heroX >= this.x ? 1 : -1;
+    this.sprite.setVisible(false);
+    this.fall = new InspectorFall(
+      { scene, reduced: this.api.reduced, sfx: this.api.sfx, dust: this.api.dust, word: this.api.word, shush: this.api.words.shush },
+      { x: this.body.center.x, y: this.body.bottom + 2, t, facing: this.facing, scale: SCALE, depth: this.sprite.depth, shadow: this.shadow, room: { left: this.left, right: this.right }, ahead: Math.abs(this.heroX - this.x) - 160 },
+    );
   }
 
-  sync() {
-    if (this.gone) return;
+  get centerX() {
+    if (!this.fall) return this.x;
+    const s = this.fall.rest;
+    return (s.left + s.right) / 2;
+  }
+
+  get restSpan() {
+    return this.fall?.rest ?? { left: this.x - 120, right: this.x + 120 };
+  }
+
+  sync(t: number) {
+    if (this.fall) {
+      this.fall.update(t);
+      return;
+    }
     const b = this.body;
     this.sprite.setPosition(b.center.x + this.recoil, b.bottom + 2 - this.hop).setFlipX(this.facing < 0);
     if (this.plate.visible) this.plate.setPosition(this.sprite.x + this.facing * PLATE.x, b.top - PLATE.y);

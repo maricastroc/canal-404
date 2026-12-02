@@ -172,6 +172,22 @@ export const RECESS_SFX = {
   alert: {
     layers: [{ kind: "tone", wave: "square", from: 880, to: 990, duration: 0.07, gain: 0.04, filter: { type: "lowpass", frequency: 2400 } }],
   },
+  topple: {
+    layers: [{ kind: "tone", wave: "sine", from: 1500, to: 300, duration: 0.26, gain: 0.07, glide: "linear", vibrato: { rate: 9, depth: 18 } }],
+  },
+  flop: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 120, to: 42, duration: 0.32, gain: 0.26 },
+      { kind: "noise", duration: 0.22, gain: 0.16, filter: { type: "lowpass", from: 1100, to: 200 } },
+      { kind: "tone", wave: "triangle", from: 196, to: 150, duration: 0.34, delay: 0.04, gain: 0.07, vibrato: { rate: 16, depth: 22 } },
+    ],
+  },
+  clack: {
+    layers: [
+      { kind: "noise", duration: 0.05, gain: 0.14, filter: { type: "bandpass", from: 2200, q: 2.5 } },
+      { kind: "tone", wave: "triangle", from: 720, to: 460, duration: 0.07, gain: 0.07 },
+    ],
+  },
 } satisfies Record<string, SoundRecipe>;
 
 export type RecessSfx = keyof typeof RECESS_SFX;
