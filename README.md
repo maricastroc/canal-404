@@ -44,7 +44,7 @@ The code, file names and ids are in English. The portal and every game are in Br
   </tr>
   <tr>
     <td width="33%"><img src="docs/screenshots/operation-recess.webp" alt="Operação: Recreio: the Inspetor do Silêncio boss fight begins"></td>
-    <td width="33%"><img src="docs/screenshots/pajama-war.webp" alt="Guerra do Pijama: a knockout in the living room arena"></td>
+    <td width="33%"><img src="docs/screenshots/pajama-war.webp" alt="Guerra do Pijama: Déco, Bruno and Mila mid pillow fight in the living room arena"></td>
     <td width="33%"><img src="docs/screenshots/off-air-vacation.webp" alt="Férias Fora do Ar: the master remote pauses the sea"></td>
   </tr>
   <tr>
