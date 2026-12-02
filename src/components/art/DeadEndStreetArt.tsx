@@ -132,18 +132,15 @@ const W = { fg: 1.35, mid: 1.05, bg: 0.8, fine: 0.6 };
 const SKY = "#82d3f7";
 const DIRT = "#d8a066";
 
-type SpriteName = "arlindo-angry" | "gnome" | "sun-gnome" | "bucket" | "duck" | "shoe" | "tire" | "balloon" | "star";
+type SpriteName = "arlindo-angry" | "bucket" | "duck" | "shoe" | "tire" | "balloon";
 
 const SIZE: Record<SpriteName, [number, number]> = {
   "arlindo-angry": [150, 140],
-  gnome: [66, 102],
-  "sun-gnome": [100, 104],
   bucket: [66, 66],
   duck: [76, 68],
   shoe: [84, 50],
   tire: [84, 84],
   balloon: [70, 80],
-  star: [36, 36],
 };
 
 function Sprite({ name, x, y, w, ox = 0.5, oy = 1, rotate = 0, flip = false }: { name: SpriteName; x: number; y: number; w: number; ox?: number; oy?: number; rotate?: number; flip?: boolean }) {
@@ -153,6 +150,90 @@ function Sprite({ name, x, y, w, ox = 0.5, oy = 1, rotate = 0, flip = false }: {
     <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${flip ? -1 : 1} 1)`}>
       <image href={`${ART}/${name}.svg`} x={-w * ox} y={-h * oy} width={w} height={h} />
     </g>
+  );
+}
+
+function Placed({ x, y, w, w0, h0, ox, oy, rotate, children }: { x: number; y: number; w: number; w0: number; h0: number; ox: number; oy: number; rotate: number; children: React.ReactNode }) {
+  const s = w / w0;
+  return <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s}) translate(${-w0 * ox} ${-h0 * oy})`}>{children}</g>;
+}
+
+function YardGnome({ x, y, w, line, ox = 0.5, rotate = 0 }: { x: number; y: number; w: number; line: number; ox?: number; rotate?: number }) {
+  const o = line / (w / 66);
+  return (
+    <Placed x={x} y={y} w={w} w0={66} h0={102} ox={ox} oy={1} rotate={rotate}>
+      <g {...ink} strokeWidth={o}>
+        <path d="M12 98 L14 84 L28 84 L28 98 Z M38 98 L38 84 L52 84 L54 98 Z" fill={P.woodDeep} />
+        <path d="M10 88 Q10 60 33 58 Q56 60 56 88 Z" fill={P.skyDeep} />
+        <path d="M18 74 L48 74" />
+        <rect x="29" y="70" width="8" height="8" fill={P.sun} strokeWidth={o * 0.75} />
+        <path d="M14 46 Q14 72 33 76 Q52 72 52 46 Z" fill={P.white} />
+        <circle cx="33" cy="42" r="14" fill={P.skinLight} />
+        <circle cx="26" cy="40" r="2.6" fill={P.ink} stroke="none" />
+        <circle cx="40" cy="40" r="2.6" fill={P.ink} stroke="none" />
+        <circle cx="33" cy="48" r="5" fill={P.blush} />
+        <path d="M14 36 L33 2 L52 36 Q33 30 14 36 Z" fill={P.tomato} />
+        <path d="M24 22 Q30 14 34 8" stroke={P.blush} strokeWidth={3} fill="none" />
+      </g>
+    </Placed>
+  );
+}
+
+function LoungerGnome({ x, y, w, line }: { x: number; y: number; w: number; line: number }) {
+  const o = line / (w / 100);
+  return (
+    <Placed x={x} y={y} w={w} w0={100} h0={104} ox={0.5} oy={1} rotate={0}>
+      <g {...ink} strokeWidth={o}>
+        <path d="M22 86 L15 101 M78 86 L85 101" strokeWidth={o * 1.5} />
+        <path d="M17 42 L83 42 L79 88 L21 88 Z" fill={P.mint} />
+        <path d="M28 44 L27 86 M39 44 L38.5 86 M50 44 L50 86 M61 44 L61.5 86 M72 44 L73 86" stroke={P.white} strokeWidth={5} />
+        <path d="M17 42 L83 42 L79 88 L21 88 Z" fill="none" />
+        <path d="M14 36 L86 36 L86 44 L14 44 Z" fill={P.white} />
+        <path d="M6 66 L28 66 L28 73 L6 73 Z M72 66 L94 66 L94 73 L72 73 Z" fill={P.white} />
+        <path d="M30 86 Q30 60 50 58 Q70 60 70 86 Z" fill={P.skyDeep} />
+        <path d="M34 62 Q22 62 16 66 L20 72 Q28 70 36 70 Z" fill={P.skyDeep} />
+        <path d="M66 62 Q76 62 80 60 L82 66 Q74 70 64 70 Z" fill={P.skyDeep} />
+        <circle cx="15" cy="67" r="4.5" fill={P.skinLight} />
+        <path d="M79 50 L88 50 L86 66 L81 66 Z" fill={P.sun} />
+        <path d="M86 50 L90 40" strokeWidth={o * 0.72} fill="none" />
+        <circle cx="82" cy="62" r="4.5" fill={P.skinLight} />
+        <path d="M34 80 L50 80" strokeWidth={o * 0.86} />
+        <path d="M14 84 L86 84 L86 92 L14 92 Z" fill={P.white} />
+        <path d="M34 84 L33 97 L47 97 L46 84 Z M54 84 L53 97 L67 97 L66 84 Z" fill={P.woodDeep} />
+        <path d="M36 46 Q36 72 50 75 Q64 72 64 46 Z" fill={P.white} />
+        <circle cx="50" cy="42" r="13" fill={P.skinLight} />
+        <path d="M34 37 L50 2 L66 37 Q50 31 34 37 Z" fill={P.tomato} />
+        <path d="M43 22 Q48 14 50 9" stroke={P.blush} strokeWidth={3} fill="none" />
+        <path d="M38 40.5 L62 40.5" strokeWidth={o * 0.72} />
+        <ellipse cx="44" cy="41.5" rx="5" ry="3.6" fill={P.ink} strokeWidth={o * 0.43} />
+        <ellipse cx="56" cy="41.5" rx="5" ry="3.6" fill={P.ink} strokeWidth={o * 0.43} />
+        <circle cx="50" cy="48.5" r="4" fill={P.blush} strokeWidth={o * 0.72} />
+        <path d="M45 55 Q50 58 55 55" strokeWidth={o * 0.72} fill="none" />
+      </g>
+    </Placed>
+  );
+}
+
+function RollingTire({ x, y, w, line, rotate = 0 }: { x: number; y: number; w: number; line: number; rotate?: number }) {
+  const o = line / (w / 84);
+  return (
+    <Placed x={x} y={y} w={w} w0={84} h0={84} ox={0.5} oy={1} rotate={rotate}>
+      <g {...ink} strokeWidth={o}>
+        <circle cx="42" cy="42" r="38" fill={P.inkSoft} />
+        <circle cx="42" cy="42" r="38" fill="none" strokeDasharray="7 9" strokeWidth={o * 1.6} />
+        <circle cx="42" cy="42" r="20" fill={P.steel} />
+        <circle cx="42" cy="42" r="8" fill={P.steelDeep} strokeWidth={o * 0.8} />
+        <path d="M18 26 Q26 14 40 12" fill="none" stroke={P.plum600} strokeWidth={6} />
+      </g>
+    </Placed>
+  );
+}
+
+function RewardStar({ x, y, w, line, rotate = 0 }: { x: number; y: number; w: number; line: number; rotate?: number }) {
+  return (
+    <Placed x={x} y={y} w={w} w0={36} h0={36} ox={0.5} oy={0.5} rotate={rotate}>
+      <path d="M18 2 L22.5 12.5 L34 13.5 L25 21 L28 32.5 L18 26.5 L8 32.5 L11 21 L2 13.5 L13.5 12.5 Z" fill={P.sun} {...ink} strokeWidth={line / (w / 36)} />
+    </Placed>
   );
 }
 
@@ -239,6 +320,10 @@ function Wagon({ k, part, handle = true }: { k: number; part: "back" | "front"; 
       ))}
     </g>
   );
+}
+
+function kidLine(k: number) {
+  return (5 * HEAD.deco.size * k) / 200;
 }
 
 function KidHead({ who, face }: { who: Who; face: Face }) {
@@ -454,7 +539,7 @@ function ObservePanel() {
       <Yard grass={100} />
       <Hook x={hook.x} top={hook.top} ground={104} />
       <ellipse cx={166} cy={105} rx={23} ry={2.2} fill={P.ink} opacity={0.2} />
-      <Sprite name="sun-gnome" x={166} y={105.5} w={46} />
+      <LoungerGnome x={166} y={105.5} w={46} line={kidLine(OBSERVE_AT.k)} />
       <Rope d={`M${ring.x} ${ring.y} L${cut.x} ${cut.y - 3}`} />
       <Splash x={mouth.x - 0.5} y={mouth.y - 1} />
       <Sprite name="bucket" x={bucket.x} y={bucket.y} w={bucket.w} oy={0.5} rotate={bucket.rotate} />
@@ -495,10 +580,10 @@ function SavePanel() {
       </g>
       <rect x={WIN.x - 5} y={WIN.y + WIN.h + 2} width={WIN.w + 10} height={4} rx={1.2} fill={P.wood} {...ink} strokeWidth={W.mid} />
       <ellipse cx={134} cy={ground + 1} rx={44} ry={2.2} fill={P.ink} opacity={0.18} />
-      <Sprite name="gnome" x={178} y={ground} w={22} ox={0.84} rotate={8} />
-      <Sprite name="gnome" x={149} y={ground} w={22} ox={0.86} rotate={30} />
-      <Sprite name="gnome" x={120} y={ground - 2} w={22} ox={0.9} rotate={66} />
-      <Sprite name="tire" x={97} y={ground + 0.6} w={22} rotate={-30} />
+      <YardGnome x={178} y={ground} w={22} ox={0.84} rotate={8} line={kidLine(at.k)} />
+      <YardGnome x={149} y={ground} w={22} ox={0.86} rotate={30} line={kidLine(at.k)} />
+      <YardGnome x={120} y={ground - 2} w={22} ox={0.9} rotate={66} line={kidLine(at.k)} />
+      <RollingTire x={97} y={ground + 0.6} w={22} rotate={-30} line={kidLine(at.k)} />
       <Whoosh d="M81 92 L71 92 M83 97.6 L69 97.6 M81 86.6 L74 86.6" />
       <Rig
         x={at.x}
@@ -512,9 +597,9 @@ function SavePanel() {
         }}
         pouch={AT_REST}
       />
-      <Sprite name="star" x={64} y={30} w={15} oy={0.5} rotate={-12} />
-      <Sprite name="star" x={83} y={23} w={18} oy={0.5} />
-      <Sprite name="star" x={102} y={30} w={15} oy={0.5} rotate={12} />
+      <RewardStar x={64} y={30} w={15} rotate={-12} line={W.mid} />
+      <RewardStar x={83} y={23} w={18} line={W.mid} />
+      <RewardStar x={102} y={30} w={15} rotate={12} line={W.mid} />
     </svg>
   );
 }
