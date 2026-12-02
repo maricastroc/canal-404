@@ -47,7 +47,7 @@ export function RecessAlbum({ inPanel = false }: { inPanel?: boolean }) {
   const id = inPanel ? "album-panel" : "album";
 
   return (
-    <section aria-labelledby={id} className={inPanel ? "" : "mt-12"}>
+    <section aria-labelledby={id} className={`@container ${inPanel ? "" : "mt-12"}`}>
       <h2 id={id} tabIndex={inPanel ? -1 : undefined} className={`text-center font-display uppercase tracking-wide outline-none! ${inPanel ? "text-3xl leading-none text-ink sm:text-4xl" : "text-3xl text-cream [text-shadow:3px_4px_0_var(--color-ink)]"}`}>
         {copy.title}
       </h2>
@@ -55,7 +55,7 @@ export function RecessAlbum({ inPanel = false }: { inPanel?: boolean }) {
       <p className="mx-auto mt-3 w-fit rounded-lg border-[3px] border-ink bg-sun px-3 py-1 font-display text-sm uppercase tracking-wide text-ink shadow-[var(--shadow-ink-sm)] tabular-nums">
         {copy.count(owned.size, STICKER_IDS.length)}
       </p>
-      <div className={`grid md:grid-cols-2 ${inPanel ? "mt-4 gap-4" : "mt-6 gap-6"}`}>
+      <div className={`grid @min-[68rem]:grid-cols-2 ${inPanel ? "mt-4 gap-4" : "mt-6 gap-6"}`}>
         {PAGES.map((page) => {
           const got = page.stickers.filter((id) => owned.has(id)).length;
           return (
@@ -69,11 +69,11 @@ export function RecessAlbum({ inPanel = false }: { inPanel?: boolean }) {
                   {got}/{page.stickers.length}
                 </span>
               </div>
-              <ul className="mt-3 flex flex-wrap justify-center gap-x-2 gap-y-3 sm:gap-3">
+              <ul className={`mx-auto mt-3 flex flex-wrap justify-center gap-x-2 gap-y-3 sm:gap-3 ${page.stickers.length === 5 ? "max-sm:max-w-[15rem]" : ""}`}>
                 {page.stickers.map((id, i) => {
                   const has = owned.has(id);
                   return (
-                    <li key={id} className="w-[4.5rem] text-center sm:w-[5.5rem]" aria-label={has ? `${names[id]}, ${copy.found}` : copy.missing}>
+                    <li key={id} className="w-[4.25rem] text-center sm:w-[5.5rem]" aria-label={has ? `${names[id]}, ${copy.found}` : copy.missing}>
                       {has ? (
                         <span aria-hidden className={`mx-auto block size-16 bg-contain sm:size-20 bg-center bg-no-repeat ${TILT[i % TILT.length]}`} style={{ backgroundImage: `url(${stickerArt(id)})` }} />
                       ) : (
