@@ -264,7 +264,7 @@ export function OperationRecessCoverArt() {
       <DirectionSign x={272} y={56} s={0.72} />
       <Figure kind="mon" name="mon-shield-walk-a-l" at={back} />
       <Prop name="paper-pile" x={150} bottom={222} h={12} w0={120} h0={50} />
-      <Figure kind="mon" name="mon-whistle-blow-cover" at={mon} />
+      <Figure kind="mon" name="mon-whistle-blow-still" at={mon} />
       <g style={display} transform={`translate(${mon.x + 10} ${mon.feet - mon.h - 6}) rotate(6)`}>
         <text textAnchor="middle" fontSize="34" fill={P.tomato} stroke={P.ink} strokeWidth="6" paintOrder="stroke" strokeLinejoin="round">
           !
@@ -321,7 +321,7 @@ function CastIntro({ locale }: { locale: Locale }) {
       <Prop name="lockers-a" x={158} bottom={FLOOR + 4} h={98} w0={342} h0={244} />
       <CastFloor />
       <Prop name="paper-pile" x={166} bottom={FLOOR + 12} h={11} w0={120} h0={50} />
-      <Figure kind="mon" name="mon-whistle-blow" at={mon} />
+      <Figure kind="mon" name="mon-whistle-blow-still" at={mon} />
       <Shout x={196} y={44} text={WHISTLE[locale]} size={20} color={P.tomato} rotate={-8} />
       <Speed d={`M${bruno.x - 62} ${bruno.feet - 88} L${bruno.x - 78} ${bruno.feet - 87} M${bruno.x - 60} ${bruno.feet - 70} L${bruno.x - 80} ${bruno.feet - 69} M${bruno.x - 62} ${bruno.feet - 52} L${bruno.x - 76} ${bruno.feet - 51}`} w={2.2} />
       <Figure kind="hero" name="hero-run-a" at={bruno} />
