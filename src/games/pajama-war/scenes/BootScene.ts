@@ -4,6 +4,7 @@ import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
 import { KIDS, POSES } from "../config";
+import { kidTexture } from "../sprites";
 
 const BASE = "/assets/pajama-war/";
 export const KID_RES = 1.5;
@@ -84,7 +85,12 @@ export class BootScene extends Phaser.Scene {
     const ctx = this.registry.get("ctx") as GameHostContext;
     this.load.on("progress", (value: number) => ctx.onProgress(value, "art"));
     for (const kid of KIDS) {
-      for (const pose of POSES) this.load.svg(`kid-${kid}-${pose}`, `${BASE}kid-${kid}-${pose}.svg`, { width: 300 * KID_RES, height: 224 * KID_RES });
+      for (const pose of POSES) {
+        for (const facing of [1, -1]) {
+          const t = kidTexture(kid, pose, facing);
+          this.load.svg(t.key, `${BASE}${t.key}.svg`, { width: t.w * KID_RES, height: t.h * KID_RES });
+        }
+      }
       for (const face of ["normal", "happy", "ouch", "dizzy"]) this.load.svg(`face-${kid}-${face}`, `${BASE}face-${kid}-${face}.svg`, { width: 200, height: 222 });
     }
     for (const [key, width, height] of PROPS) {

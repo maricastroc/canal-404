@@ -2,9 +2,9 @@ import { P } from "@/lib/palette";
 import type { Expression } from "./types";
 import { pt, type V } from "./vec";
 
-export type EyeShape = "open" | "wide" | "smile" | "closed" | "half" | "angry";
+export type EyeShape = "open" | "wide" | "smile" | "closed" | "half" | "angry" | "squeeze" | "spiral";
 export type BrowShape = "calm" | "raised" | "angry" | "worried" | "low" | "cocky" | "none";
-export type MouthShape = "smirk" | "smile" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth";
+export type MouthShape = "smirk" | "smile" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth" | "ouch" | "wavy";
 
 export type FaceSpec = {
   eyes: EyeShape;
@@ -25,6 +25,8 @@ export const EXPRESSIONS: Record<Expression, FaceSpec> = {
   tired: { eyes: "half", look: [1, 3], brows: "low", mouth: "flat" },
   surprised: { eyes: "wide", look: [1, 0], brows: "raised", mouth: "o" },
   celebrating: { eyes: "smile", look: [0, 0], brows: "raised", mouth: "laugh", blush: true },
+  hurt: { eyes: "squeeze", look: [0, 0], brows: "worried", mouth: "ouch", sweat: true },
+  dizzy: { eyes: "spiral", look: [0, 0], brows: "worried", mouth: "wavy" },
 };
 
 export const EXPRESSION_LABELS: Record<Expression, string> = {
@@ -36,6 +38,8 @@ export const EXPRESSION_LABELS: Record<Expression, string> = {
   tired: "Cansado",
   surprised: "Surpreso",
   celebrating: "Comemorando",
+  hurt: "Ai!",
+  dizzy: "Tonto",
 };
 
 export type FaceLayout = {
@@ -64,8 +68,27 @@ function path(at: V, sx: number, flip: 1 | -1, parts: (string | V)[]) {
   return parts.map((p) => (typeof p === "string" ? p : pt(m(p)))).join(" ");
 }
 
+function spiral([x, y]: V, sx: number, r: number, turns: number, phase = 0) {
+  const steps = Math.round(turns * 18);
+  const pts: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = phase + t * turns * Math.PI * 2;
+    pts.push(pt([x + Math.cos(a) * r * t * sx, y + Math.sin(a) * r * t]));
+  }
+  return `M${pts.join(" L")}`;
+}
+
 function Eye({ at, sx, inner, spec, lid }: { at: V; sx: number; inner: 1 | -1; spec: FaceSpec; lid: string }) {
   const [x, y] = at;
+  if (spec.eyes === "squeeze") return <path d={path(at, sx, inner, ["M", [-10, -10], "L", [9, 0], "L", [-10, 9]])} fill="none" {...s5} strokeWidth={5.5} />;
+  if (spec.eyes === "spiral")
+    return (
+      <g>
+        <ellipse cx={x} cy={y} rx={12 * sx} ry={13.5} fill={P.white} {...s4} />
+        <path d={spiral(at, sx * inner, 9.5, 2.2)} fill="none" stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
+      </g>
+    );
   if (spec.eyes === "smile") return <path d={path(at, sx, 1, ["M", [-11, 3], "Q", [0, -10], [11, 3]])} fill="none" {...s5} strokeWidth={5.5} />;
   if (spec.eyes === "closed") return <path d={path(at, sx, 1, ["M", [-11, 1], "Q", [0, 9], [11, 1]])} fill="none" {...s5} />;
   const wide = spec.eyes === "wide";
@@ -148,6 +171,16 @@ function Mouth({ at, sx, shape, gap }: { at: V; sx: number; shape: MouthShape; g
           <path d={d(["M", [-11, -2], "Q", [3, 4], [16, -5], "L", [14, -1], "Q", [3, 6], [-10, 1], "Z"])} fill={P.white} />
         </g>
       );
+    case "ouch":
+      return (
+        <g>
+          <path d={d(["M", [-15, 0], "Q", [-8, -7], [0, -4], "Q", [8, -7], [15, 0], "Q", [9, 13], [0, 11], "Q", [-9, 13], [-15, 0], "Z"])} fill={INK} {...s4} />
+          <path d={d(["M", [-10, -2], "Q", [0, -6], [10, -2], "L", [9, 1], "Q", [0, -2], [-9, 1], "Z"])} fill={P.white} />
+          <path d={d(["M", [-6, 8], "Q", [0, 5], [6, 8], "Q", [0, 10], [-6, 8], "Z"])} fill={P.bubblegum} />
+        </g>
+      );
+    case "wavy":
+      return <path d={d(["M", [-15, 2], "Q", [-10, -5], [-5, 2], "Q", [0, 9], [5, 2], "Q", [10, -5], [15, 2]])} fill="none" {...s5} strokeWidth={4.5} />;
   }
 }
 
@@ -182,6 +215,14 @@ export function faceParts(layout: FaceLayout, spec: FaceSpec) {
 
 export function ProfileEye({ at, spec, lid }: { at: V; spec: FaceSpec; lid: string }) {
   const [x, y] = at;
+  if (spec.eyes === "squeeze") return <path d={`M${x - 7} ${y - 10} L${x + 8} ${y} L${x - 7} ${y + 9}`} fill="none" {...s5} strokeWidth={5.5} />;
+  if (spec.eyes === "spiral")
+    return (
+      <g>
+        <ellipse cx={x} cy={y} rx={9} ry={13} fill={P.white} {...s4} />
+        <path d={spiral([x + 1, y], 0.75, 9, 2)} fill="none" stroke={INK} strokeWidth={2.4} strokeLinecap="round" />
+      </g>
+    );
   if (spec.eyes === "smile") return <path d={`M${x - 12} ${y + 6} Q${x} ${y - 10} ${x + 12} ${y + 6}`} fill="none" {...s5} strokeWidth={5.5} />;
   if (spec.eyes === "closed") return <path d={`M${x - 11} ${y + 2} Q${x} ${y + 9} ${x + 11} ${y + 2}`} fill="none" {...s5} />;
   const wide = spec.eyes === "wide";
@@ -251,5 +292,15 @@ export function ProfileMouth({ shape, gap }: { shape: MouthShape; gap?: boolean 
           <path d="M160 139 Q151 147 142 142 L143 146 Q152 152 160 147 Z" fill={P.white} />
         </g>
       );
+    case "ouch":
+      return (
+        <g>
+          <path d="M164 136 Q154 133 144 139 Q145 156 162 155 Z" fill={INK} {...s4} />
+          <path d="M161 138 Q153 136 147 140 L148 143 Q154 140 161 141 Z" fill={P.white} />
+          <path d="M150 151 Q155 148 160 151" stroke={P.bubblegum} strokeWidth="3" fill="none" />
+        </g>
+      );
+    case "wavy":
+      return <path d="M143 147 Q147 141 151 147 Q155 153 161 144" fill="none" {...s5} strokeWidth={4.5} />;
   }
 }

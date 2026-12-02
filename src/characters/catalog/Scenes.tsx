@@ -77,21 +77,6 @@ export function Scenes({ look, xray }: { look: Look; xray: boolean }) {
           />
         }
       />
-      <Pair
-        title="Guerra do Pijama · capa"
-        note="Mesma capa, só o Bruno trocado. No atual ele não tem pernas: o tronco termina sob a coberta. O canônico está sentado no colchão com as pernas esticadas por baixo da coberta. Ligue o raio-x para conferir quadril, coxas e pés sob o tecido."
-        before={<PajamaWarCoverArt locale="pt-BR" />}
-        after={
-          <PajamaWarCoverArt
-            locale="pt-BR"
-            bruno={
-              <g>
-                {sitter(false)}
-              </g>
-            }
-          />
-        }
-      />
       {xray && (
         <div className="mb-8">
           <h3 className="font-display text-lg uppercase">Raio-x da cama</h3>

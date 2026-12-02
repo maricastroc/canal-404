@@ -1,44 +1,29 @@
 import type React from "react";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
+import { BRUNO } from "@/characters/bruno/model";
+import { SIT_IN_BED } from "@/characters/bruno/poses";
+import { Figure } from "@/characters/canon/Figure";
+import { turnAround } from "@/characters/canon/mirror";
+import { arm, HOLD_PILLOW, THROW_RELEASE } from "@/characters/canon/poses";
+import { solve } from "@/characters/canon/skeleton";
+import type { Pose } from "@/characters/canon/types";
+import { DECO } from "@/characters/deco/model";
+import { MILA } from "@/characters/mila/model";
 import { Room, Rug, TINT } from "./PajamaWarArt";
 import { Pillow } from "./PajamaWarProps";
-import { PosedKid, type RigPose, type V } from "./PajamaWarRig";
 
-const DECO: RigPose = {
-  who: "deco",
-  torso: { neck: [-16, -53], tl: [-37, -45], tr: [10, -55], hl: [-24, 7], hr: [25, 10], placket: 0.42, bulge: [2, 3] },
-  head: { at: [-16, -52], tilt: -10, face: "normal", flip: true },
-  farArm: { a: [-31, -42], b: [-51, -46], c: [-69, -59], w: [6.2, 4.7, 4.2], hand: "release", thumb: -1, turn: -6, size: 1.12 },
-  nearArm: { a: [8, -48], b: [27, -38], c: [37, -22], w: [6.2, 4.7, 4.1], hand: "relaxed", thumb: 1 },
-  legs: [
-    { a: [-10, 3], b: [-25, 16], c: [-29, 33], w: [7.4, 6.2, 5.6], foot: 0, toe: -1 },
-    { a: [10, 4], b: [23, 19], c: [37, 27.5], w: [7.4, 6.2, 5.6], foot: 30, toe: -1 },
-  ],
-  order: ["farArm", "legs", "torso", "head", "nearArm"],
-};
+type V = readonly [number, number];
 
-const BRUNO: RigPose = {
-  who: "bruno",
-  torso: { neck: [-13, -55], tl: [-36, -53], tr: [9, -63], hl: [-22, 6], hr: [24, 4], placket: 0.6, bulge: [2.5, 1.5] },
-  head: { at: [-14, -51], tilt: -20, face: "wow" },
-  farArm: { a: [4, -56], b: [21, -47], c: [26, -69], w: [5.8, 4.6, 4], hand: "open", thumb: 1, turn: -6 },
-  nearArm: { a: [-29, -48], b: [-9, -37], c: [3, -57], w: [5.8, 4.6, 4], hand: "open", thumb: 1, turn: -4 },
-  order: ["torso", "head", "farArm", "nearArm"],
-};
+const DECO_THROW = turnAround({ ...THROW_RELEASE, near: { ...THROW_RELEASE.near, arm: arm(84, 92, "release") } });
+const MILA_HOLD: Pose = { ...turnAround(HOLD_PILLOW), head: { view: "threeQuarter", tilt: -4 } };
+const COVER = { deco: { x: 196, floor: 214.5, h: 122 }, mila: { x: 258, floor: 201, h: 110 }, bruno: { x: 52, seat: 176, h: 128 } };
 
-const MILA: RigPose = {
-  who: "mila",
-  torso: { neck: [-4, -54], tl: [-27, -49], tr: [21, -51], hl: [-23, 7], hr: [26, 8], placket: 0.45, bulge: [2, 2] },
-  head: { at: [-5, -53], tilt: -5, face: "sly", flip: true },
-  farArm: { a: [-23, -43], b: [-37.5, -28.5], c: [-25.5, -20.4], w: [5.6, 4.5, 3.9], hand: "hold", thumb: 1, size: 1.12 },
-  nearArm: { a: [17, -45], b: [37.3, -42.6], c: [26.5, -33], w: [5.6, 4.5, 3.9], hand: "hold", thumb: -1, size: 1.12 },
-  legs: [
-    { a: [-10, 4], b: [-26, 15], c: [-35, 32], w: [7.2, 6, 5.4], foot: 0, toe: -1 },
-    { a: [11, 4], b: [27, 17], c: [25, 33], w: [7.2, 6, 5.4], foot: 0, toe: -1 },
-  ],
-  order: ["legs", "torso", "head", "front", "farArm", "nearArm"],
-};
+function decoHand(): V {
+  const [x, y] = solve(DECO.body, DECO_THROW).arms.near.grip;
+  const s = COVER.deco.h / DECO.height;
+  return [COVER.deco.x + x * s, COVER.deco.floor + y * s];
+}
 
 const VP: V = [165, 60];
 const DEPTH = 0.16;
@@ -124,10 +109,7 @@ function BedFront() {
 }
 
 export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt, mila: milaArt }: { locale: Locale; bruno?: React.ReactNode; deco?: React.ReactNode; mila?: React.ReactNode }) {
-  const deco = { x: 196, y: 188, s: 0.62 };
-  const mila = { x: 258, y: 177, s: 0.56 };
-  const bruno = { x: 54, y: 171, s: 0.656 };
-  const throwAt = arc([142, 144.5], [86, 110], [44, 108]);
+  const throwAt = arc(decoHand(), [86, 110], [44, 108]);
   const pillow = throwAt.at(0.4);
   const heading = throwAt.dir(0.4);
   const back = (k: number, side: number): V => [pillow[0] - heading[0] * k - heading[1] * side, pillow[1] - heading[1] * k + heading[0] * side];
@@ -138,29 +120,21 @@ export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt, mila
       <Rug x={226} y={212} rx={82} line={1.7} />
       {milaArt ?? (
         <>
-          <ellipse cx={mila.x} cy={mila.y + 43 * mila.s} rx={22} ry={3.6} fill={P.ink} opacity={0.24} />
-          <PosedKid
-            pose={MILA}
-            {...mila}
-            front={
-              <g transform="translate(1 -23) rotate(-16)">
-                <Pillow x={0} y={0} w={58} tint={TINT.mila} line={5} />
-              </g>
-            }
-          />
+          <ellipse cx={COVER.mila.x} cy={COVER.mila.floor} rx={22} ry={3.6} fill={P.ink} opacity={0.24} />
+          <Figure model={MILA} pose={MILA_HOLD} x={COVER.mila.x} y={COVER.mila.floor} height={COVER.mila.h} outfit="pajama" expression="happy" />
         </>
       )}
       {decoArt ?? (
         <>
-          <ellipse cx={deco.x + 2} cy={deco.y + 43 * deco.s} rx={32} ry={4.2} fill={P.ink} opacity={0.24} />
-          <PosedKid pose={DECO} {...deco} />
+          <ellipse cx={COVER.deco.x} cy={COVER.deco.floor} rx={32} ry={4.2} fill={P.ink} opacity={0.24} />
+          <Figure model={DECO} pose={DECO_THROW} x={COVER.deco.x} y={COVER.deco.floor} height={COVER.deco.h} outfit="pajama" expression="angry" />
         </>
       )}
       <path d={throwAt.span(0.02, 0.25)} fill="none" stroke={P.white} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="0.1 5" opacity={0.95} />
       <path d={`M${p(back(21, -8))} L${p(back(32, -8))} M${p(back(21, 8))} L${p(back(34, 8))}`} stroke={P.white} strokeWidth={1.7} strokeLinecap="round" opacity={0.85} />
       <Pillow x={pillow[0]} y={pillow[1]} w={38} rotate={spin} tint={TINT.deco} line={5} />
       <BedBack />
-      {brunoArt ?? <PosedKid pose={BRUNO} {...bruno} />}
+      {brunoArt ?? <Figure model={BRUNO} pose={SIT_IN_BED} x={COVER.bruno.x} y={COVER.bruno.seat} height={COVER.bruno.h} outfit="pajama" expression="surprised" />}
       <BedFront />
     </>
   );

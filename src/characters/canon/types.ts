@@ -6,7 +6,7 @@ export type Facing = 1 | -1;
 export type Side = "near" | "far";
 export type BodySide = "left" | "right";
 export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist" | "release";
-export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating";
+export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating" | "hurt" | "dizzy";
 export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "hairBack" | "torso" | "head" | "collar" | "nearArm" | "arms";
 
 export type ArmPose =
@@ -15,9 +15,9 @@ export type ArmPose =
 
 export type LegPose = { deg: readonly [number, number]; len?: readonly [number, number]; foot?: number };
 
-export type Hold = { prop: string; side: Side; angle: number; slide?: number };
+export type Hold = { prop: string; side: Side; angle: number; slide?: number; tint?: string };
 
-export type Item = { prop: string; at: V; angle?: number; depth?: "behind" | "hands" | "front" };
+export type Item = { prop: string; at: V; angle?: number; depth?: "behind" | "hands" | "front"; tint?: string };
 
 export type Contact = { kind: "ground" } | { kind: "air"; min: number } | { kind: "seat"; y: number } | { kind: "lying"; y: number };
 

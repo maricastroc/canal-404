@@ -1,18 +1,14 @@
 import type React from "react";
 import { OffAirVacationCoverArt } from "@/components/art/OffAirVacationArt";
-import { PajamaWarCoverArt } from "@/components/art/PajamaWarCover";
 import { P } from "@/lib/palette";
 import { DECO } from "../deco/model";
-import { ARRIVE, THROW_RELEASE, THROW_WINDUP } from "../deco/poses";
+import { ARRIVE, THROW_WINDUP } from "../deco/poses";
 import { Figure } from "../canon/Figure";
 import { turnAround } from "../canon/mirror";
 import { solve } from "../canon/skeleton";
 import type { Expression, Pose } from "../canon/types";
 import type { Look } from "./Stage";
 
-const THROW = turnAround(THROW_RELEASE);
-const PILLOW_START = { x: 142, y: 144.5 };
-const PAJAMA = { floor: 214.5, h: 122 };
 const VACATION = { x: 110, feet: 232, h: 118 };
 
 function Pair({ title, note, before, after }: { title: string; note: string; before: React.ReactNode; after: React.ReactNode }) {
@@ -45,19 +41,6 @@ function Canon({ pose, x, y, h, outfit, expression, look }: { pose: Pose; x: num
   );
 }
 
-function thrower(look: Look) {
-  const sk = solve(DECO.body, THROW);
-  const s = PAJAMA.h / DECO.height;
-  const hand = sk.arms.far.grip;
-  const x = PILLOW_START.x - hand[0] * s;
-  return (
-    <g>
-      <ellipse cx={x} cy={PAJAMA.floor} rx={32} ry={4.2} fill={P.ink} opacity={0.24} />
-      <Canon pose={THROW} x={x} y={PAJAMA.floor} h={PAJAMA.h} outfit="pajama" expression={look.expression === "neutral" ? "angry" : look.expression} look={look} />
-    </g>
-  );
-}
-
 function GripZoom({ pose, look, label, outfit }: { pose: Pose; look: Look; label: string; outfit: string }) {
   const sk = solve(DECO.body, pose);
   const side = pose.hold?.[0]?.side ?? "near";
@@ -76,12 +59,6 @@ function GripZoom({ pose, look, label, outfit }: { pose: Pose; look: Look; label
 export function DecoScenes({ look }: { look: Look }) {
   return (
     <div>
-      <Pair
-        title="Guerra do Pijama · capa (Déco)"
-        note="Mesma capa, só o Déco trocado. O arremesso sai da mão direita dele, que olhando para a esquerda fica do lado de longe, e a trajetória pontilhada continua começando na ponta dos dedos."
-        before={<PajamaWarCoverArt locale="pt-BR" />}
-        after={<PajamaWarCoverArt locale="pt-BR" deco={thrower(look)} />}
-      />
       <Pair
         title="Férias Fora do Ar · capa"
         note="Mesma capa, só o Déco trocado. A mala de rodinhas fica apoiada no chão e a mão alcança a alça; o mapa fica preso na mão do outro lado. O curativo fica na bochecha esquerda dele."

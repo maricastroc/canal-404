@@ -1,24 +1,24 @@
 import type React from "react";
-import { PAJAMA_HEADS, type PajamaFace } from "@/components/characters/PajamaKids";
+import { Figure } from "@/characters/canon/Figure";
+import { turnAround } from "@/characters/canon/mirror";
+import { IDLE_FRONT, THROW_WINDUP } from "@/characters/canon/poses";
+import type { Expression, Pose as CanonPose } from "@/characters/canon/types";
+import { PAJAMA_BUST, PAJAMA_KIDS, PAJAMA_OUTFIT } from "@/characters/sprites/pajamaWar";
+import { KID_FRAMES, KID_HANDS, PILLOW_ANCHORS, PILLOW_WIDTH } from "@/games/pajama-war/kidArt";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { Feather, Pillow } from "./PajamaWarProps";
-import { PosedKid, type RigPose } from "./PajamaWarRig";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const LAST_STANDING = localized({ "pt-BR": "ÚLTIMO DE PÉ!", en: "LAST ONE STANDING!" });
-const HEADS = PAJAMA_HEADS;
 
-export function Head({ who, x, y, size, face = "normal", rotate = 0, flip = false }: { who: keyof typeof HEADS; x: number; y: number; size: number; face?: PajamaFace; rotate?: number; flip?: boolean }) {
-  const H = HEADS[who];
+export function Head({ who, x, y, size, face = "neutral", rotate = 0 }: { who: KidId; x: number; y: number; size: number; face?: Expression; rotate?: number }) {
   const h = size * 1.11;
   return (
     <g transform={`rotate(${rotate} ${x + size / 2} ${y + h / 2})`}>
-      <svg x={x} y={y} width={size} height={h} viewBox="0 0 200 222" overflow="visible">
-        <g transform={flip ? "translate(200 0) scale(-1 1)" : undefined}>
-          <H face={face} />
-        </g>
+      <svg x={x} y={y} width={size} height={h} viewBox={`${PAJAMA_BUST.x} ${PAJAMA_BUST.y} ${PAJAMA_BUST.w} ${PAJAMA_BUST.h}`} overflow="hidden">
+        <Figure model={PAJAMA_KIDS[who]} pose={IDLE_FRONT} outfit={PAJAMA_OUTFIT} expression={face} />
       </svg>
     </g>
   );
@@ -30,38 +30,35 @@ type KidId = keyof typeof TINT;
 type Pose = "idle-f" | "windup-s" | "throw-s" | "hurt" | "cheer" | "ko" | "run-a-s";
 type Pt = { x: number; y: number };
 
-const SPRITE = { w: 300, h: 224, cx: 150, feet: 213, tall: 212 };
-const HANDS: Partial<Record<Pose, Pt>> = {
-  "windup-s": { x: 118, y: 46 },
-  "throw-s": { x: 222, y: 123 },
-  cheer: { x: 214, y: 50 },
-};
+const UNIT = 212;
 
 type Placement = { x: number; feet: number; h: number; flip?: boolean };
 
 function local(at: Placement, p: Pt): Pt {
-  const s = at.h / SPRITE.tall;
-  const dx = (p.x - SPRITE.cx) * s;
-  return { x: Math.round((at.x + (at.flip ? -dx : dx)) * 10) / 10, y: Math.round((at.feet - (SPRITE.feet - p.y) * s) * 10) / 10 };
+  const s = at.h / UNIT;
+  const dx = p.x * s;
+  return { x: Math.round((at.x + (at.flip ? -dx : dx)) * 10) / 10, y: Math.round((at.feet + p.y * s) * 10) / 10 };
 }
 
 function KidSprite({ who, pose, at, shadow = true }: { who: KidId; pose: Pose; at: Placement; shadow?: boolean }) {
-  const s = at.h / SPRITE.tall;
+  const s = at.h / UNIT;
+  const key = `kid-${who}-${pose}${at.flip ? "-l" : ""}`;
+  const [x, y, w, h] = KID_FRAMES[key];
   return (
     <g>
       {shadow && <ellipse cx={at.x} cy={at.feet} rx={at.h * (pose === "ko" ? 0.42 : 0.26)} ry={at.h * 0.05} fill={P.ink} opacity={0.28} />}
-      <g transform={`translate(${at.x} ${at.feet}) scale(${at.flip ? -s : s} ${s}) translate(${-SPRITE.cx} ${-SPRITE.feet})`}>
-        <image href={`${ART}/kid-${who}-${pose}.svg`} width={SPRITE.w} height={SPRITE.h} />
+      <g transform={`translate(${at.x} ${at.feet}) scale(${s})`}>
+        <image href={`${ART}/${key}.svg`} x={x} y={y} width={w} height={h} />
       </g>
     </g>
   );
 }
 
-function HeldPillow({ who, pose, at, w, rotate }: { who: KidId; pose: Pose; at: Placement; w: number; rotate?: number }) {
-  const hand = HANDS[pose];
-  if (!hand) return null;
-  const p = local(at, hand);
-  return <Pillow x={p.x} y={p.y} w={w} rotate={rotate ?? (at.flip ? 24 : -24)} tint={TINT[who]} />;
+function HeldPillow({ who, pose, at }: { who: KidId; pose: Pose; at: Placement }) {
+  const anchor = PILLOW_ANCHORS[pose];
+  if (!anchor) return null;
+  const p = local(at, anchor);
+  return <Pillow x={p.x} y={p.y} w={(PILLOW_WIDTH * at.h) / UNIT} rotate={at.flip ? -anchor.angle : anchor.angle} tint={TINT[who]} />;
 }
 
 function Asset({ name, x, y, w, h }: { name: string; x: number; y: number; w: number; h: number }) {
@@ -222,34 +219,14 @@ function ChoosePanel({ locale }: { locale: Locale }) {
   );
 }
 
-const windupPose = (who: KidId, face: PajamaFace): RigPose => ({
-  who,
-  torso: { neck: [-5, -54], tl: [-28, -48], tr: [18, -55], hl: [-24, 7], hr: [25, 9], placket: 0.4, bulge: [2, 2.5] },
-  head: { at: [-5, -53], tilt: 4, face, flip: true },
-  farArm: { a: [-24, -43], b: [-43, -47], c: [-60, -52], w: [6, 4.7, 4.1], hand: "open", thumb: -1, turn: 4 },
-  nearArm: { a: [14, -48], b: [38, -44], c: [46, -63], w: [6, 4.7, 4.1], hand: "hold", thumb: -1, size: 1.3 },
-  legs: [
-    { a: [-10, 3], b: [-23, 16], c: [-28, 33], w: [7.4, 6.2, 5.6], foot: 0, toe: -1 },
-    { a: [10, 4], b: [19, 19], c: [29, 31], w: [7.4, 6.2, 5.6], foot: 14, toe: -1 },
-  ],
-  order: ["farArm", "legs", "torso", "head", "front", "nearArm"],
-});
+const windup = (who: KidId): CanonPose => turnAround({ ...THROW_WINDUP, hold: THROW_WINDUP.hold?.map((h) => ({ ...h, tint: TINT[who] })) });
 
-const WINDUP_DECO = windupPose("deco", "normal");
-const WINDUP_MILA = windupPose("mila", "fierce");
-
-const FIST: Pt = { x: 49.6, y: -71.5 };
-const HANG: Pt = { x: 0.574, y: 0.819 };
-const fromFist = (t: number, side: number) => `${Math.round((FIST.x + HANG.x * t - HANG.y * side) * 100) / 100} ${Math.round((FIST.y + HANG.y * t + HANG.x * side) * 100) / 100}`;
-
-function GrippedPillow({ tint, line = 6 }: { tint: string; line?: number }) {
-  const center = { x: FIST.x + HANG.x * 15, y: FIST.y + HANG.y * 15 };
+function CanonKid({ who, pose, at, expression }: { who: KidId; pose: CanonPose; at: Placement; expression: Expression }) {
+  const model = PAJAMA_KIDS[who];
   return (
     <g>
-      <g transform={`translate(${Math.round(center.x * 10) / 10} ${Math.round(center.y * 10) / 10}) rotate(25)`}>
-        <Pillow x={0} y={0} w={54} tint={tint} line={line} />
-      </g>
-      <path d={`M${fromFist(6.5, 2.4)} L${fromFist(14, 6.8)} M${fromFist(6.5, -2.4)} L${fromFist(14, -6.8)}`} stroke={P.ink} strokeWidth={1.9} strokeLinecap="round" opacity={0.45} />
+      <ellipse cx={at.x} cy={at.feet} rx={at.h * 0.26} ry={at.h * 0.05} fill={P.ink} opacity={0.28} />
+      <Figure model={model} pose={pose} outfit={PAJAMA_OUTFIT} expression={expression} x={at.x} y={at.feet} height={(at.h * model.height) / UNIT} />
     </g>
   );
 }
@@ -258,20 +235,13 @@ function HitPanel({ locale }: { locale: Locale }) {
   const deco: Placement = { x: 172, feet: 97, h: 44, flip: true };
   const mila: Placement = { x: 132, feet: 108, h: 52 };
   const bruno: Placement = { x: 58, feet: 124, h: 64 };
-  const hand = local(bruno, HANDS["throw-s"]!);
+  const hand = local(bruno, KID_HANDS["throw-s"]);
   const hit = { x: mila.x - 10, y: mila.feet - 40 };
   const pillow = { x: Math.round((hand.x * 0.25 + hit.x * 0.75) * 10) / 10, y: Math.round((hand.y * 0.25 + hit.y * 0.75 - 8) * 10) / 10 };
   return (
     <Panel locale={locale}>
       <SideBed x={2} floor={98} w={58} teddy />
-      <ellipse cx={deco.x - 1} cy={deco.feet} rx={10} ry={2.2} fill={P.ink} opacity={0.28} />
-      <PosedKid
-        pose={WINDUP_DECO}
-        x={deco.x}
-        y={deco.feet - 43 * 0.224}
-        s={0.224}
-        front={<GrippedPillow tint={TINT.deco} />}
-      />
+      <CanonKid who="deco" pose={windup("deco")} at={deco} expression="neutral" />
       <g style={display}>
         <text x={deco.x + 13} y={deco.feet - 40} textAnchor="middle" fontSize="15" fill={P.tangerine} stroke={P.ink} strokeWidth="3.6" paintOrder="stroke" strokeLinejoin="round">
           !
@@ -355,18 +325,17 @@ function CastRug({ x, y, rx }: { x: number; y: number; rx: number }) {
 function IntroScene() {
   const bruno: Placement = { x: 154, feet: 140, h: 112 };
   const deco: Placement = { x: 50, feet: 200, h: 142 };
-  const mila = { x: 254, feet: 200, s: 0.69 };
-  const hand = local(deco, HANDS["throw-s"]!);
+  const mila: Placement = { x: 254, feet: 200, h: 142 };
+  const hand = local(deco, KID_HANDS["throw-s"]);
   const pillow = { x: 120, y: 96 };
   return (
     <>
       <Floorboards top={192} />
       <CastRug x={150} y={195} rx={100} />
       <SideBed x={92} floor={190} w={116} />
-      <HeldPillow who="bruno" pose="windup-s" at={bruno} w={36} />
+      <HeldPillow who="bruno" pose="windup-s" at={bruno} />
       <KidSprite who="bruno" pose="windup-s" at={bruno} shadow={false} />
-      <ellipse cx={mila.x - 3} cy={mila.feet} rx={31} ry={6.8} fill={P.ink} opacity={0.28} />
-      <PosedKid pose={WINDUP_MILA} x={mila.x} y={mila.feet - 43 * mila.s} s={mila.s} front={<GrippedPillow tint={TINT.mila} line={3.6} />} />
+      <CanonKid who="mila" pose={windup("mila")} at={mila} expression="angry" />
       <KidSprite who="deco" pose="throw-s" at={deco} />
       <path d={`M${hand.x + 6} ${hand.y - 6} Q${(hand.x + pillow.x) / 2 - 4} ${pillow.y + 4} ${pillow.x - 16} ${pillow.y + 8}`} fill="none" stroke={P.white} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="0.1 5" />
       <Speed d={`M${pillow.x - 22} ${pillow.y - 6} L${pillow.x - 36} ${pillow.y - 2} M${pillow.x - 22} ${pillow.y + 8} L${pillow.x - 38} ${pillow.y + 14}`} w={2.2} />
@@ -400,7 +369,7 @@ function DizzyStars({ x, y, s = 1 }: Pt & { s?: number }) {
 }
 
 function Flat({ who, pose, x, floor, h, dir }: { who: KidId; pose: Pose; x: number; floor: number; h: number; dir: 1 | -1 }) {
-  const s = h / SPRITE.tall;
+  const s = h / UNIT;
   const lift = 34 * s;
   const head = { x: x - dir * h * 0.86, y: floor - lift - 6 };
   return (
@@ -426,7 +395,7 @@ function WinScene({ winner }: { winner: KidId }) {
       <path d="M66 146 L58 141 M134 146 L142 141 M100 152 L100 158" stroke={P.ink} strokeWidth={CAST_LINE} strokeLinecap="round" />
       <g transform={`rotate(-7 ${champ.x} ${champ.feet})`}>
         <KidSprite who={winner} pose="cheer" at={champ} shadow={false} />
-        <HeldPillow who={winner} pose="cheer" at={champ} w={42} rotate={-14} />
+        <HeldPillow who={winner} pose="cheer" at={champ} />
       </g>
       <Star x={22} y={70} r={13} rotate={-14} line={2.2} />
       <Star x={180} y={108} r={10} rotate={12} line={2} />
