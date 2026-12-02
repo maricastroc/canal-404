@@ -1,0 +1,101 @@
+# Canonical characters
+
+Status: **pilot (Bruno only)**. Déco, Mila and Lina keep their current art until the pilot is approved. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `src/characters/canon/` | Shared system: units, skeleton (lengths + joints), limb and torso shapes, hands, face features, props, renderer (`Figure`), SVG export, validator |
+| `src/characters/bruno/` | Bruno's model: proportions (`model.ts`), head art per view (`heads.tsx`), pose library (`poses.ts`) |
+| `src/characters/catalog/` | Internal catalog (model sheet, expressions, poses, real scenes, validation) |
+| `/dev/characters` | The catalog page. Development only: it returns 404 in production and is disallowed in robots. Sections: real scenes, Recreio how-to cards, Phaser demo, comparison with today's sprites, mirroring, model sheet, expressions, validation, poses |
+| `src/characters/characters.test.ts` | Automated checks (validator + SVG export) |
+
+Before drawing a recurring character anywhere, open `/dev/characters` and start from an existing pose. Never copy head or body paths into another file.
+
+## Architecture
+
+- **Head: drawn art, one per view** (`front`, `threeQuarter`, `profile`, `back`), in the original 200-unit head box. The head carries the identity, so it is drawn by hand once and only placed by the system. Profile and three-quarter are drawn facing right and mirrored for left.
+- **Face: generated features.** An expression is data (`eyes`, `brows`, `mouth`, `blush`, `sweat`), rendered from per-view anchors, so the same expression works in every view. Profile has its own feature shapes.
+- **Body: rig with fixed lengths.** A pose is joint angles (or a reach target solved with two-bone IK). Segment lengths come from the model, so arms and legs cannot shrink or stretch; hands always come out of the sleeve; shoes always sit at the ankle.
+- **Contacts place the body.** A `ground` pose is lowered until the support sole touches the floor; a `seat` pose puts the hip on the seat height. Nothing floats by accident.
+- **Outfits are data.** `school` and `pajama` share the same body; only colours and details change.
+- **One source, two outputs.** React renders `Figure` inline (covers, how-to cards, cast cards). `figureSvg()` serializes the same tree to a standalone SVG string for Phaser textures or static files.
+
+Trade-offs: the rig makes poses cheap and consistent, but very expressive acting (a throw with a twisting torso, squash and stretch) may still need a custom shape on top. Heads are not articulated, so a new view means drawing a new head once. Static export keeps game performance identical to today's SVG sprites.
+
+## Units and scale
+
+- **Model unit (u):** the kid is 200 u from sole to the top of the hair mass (the cowlick goes above).
+- **Origin:** `(0, 0)` is the ground point under the pelvis; y grows downward, so the body lives in negative y.
+- **Head:** 76 u (38% of the height). Eye line −157, chin −124, neck base −113.
+- **Torso:** pelvis −62 to neck base −113 (51 u). Shirt hem 3 u above the pelvis, belt 5 u.
+- **Arm:** upper 23 u, forearm 21 u, hand ×1.15. A hanging hand ends at crotch level.
+- **Leg:** thigh 30 u, shin 25 u, ankle 7 u. Knee at −32.
+- **Line:** outline 3 u everywhere (head strokes are 5 at head scale 0.613, which gives the same 3 u), inner details 2.4 u, fine details 1.5 u.
+- **Frames:** `standard` (−110, −222, 220×232), `wide` for poses with the sword, `low` for lying, `bust` for portraits. Every frame of one animation uses the same frame so the origin never jumps.
+- **Scale in a scene:** pass `height` in scene units. Match the head size of the other kids in the same scene: never visibly bigger or smaller.
+- **Furniture:** a seat at 28 u keeps feet flat on the floor; anything higher leaves the feet hanging (allowed, reported by the validator).
+
+## Views, sides and mirroring
+
+- `facing: 1` looks to screen right. In profile and three-quarter, the **near** side is the character's right when facing right, and the left when facing left.
+- Asymmetric details are defined by **body side**, not screen side. Bruno's pocket with pens is on his **left** chest: visible in front view (screen right), on the far half in three-quarter right, near half in three-quarter left, hidden in profile right and in back view.
+- Heads may be mirrored. Bodies are never mirrored with a transform: set `facing` and let the renderer place the side details. To turn a pose around, use `turnAround(pose)` (`canon/mirror.ts`): it swaps near and far so a held object stays in the same hand (Bruno's sword stays in his right hand). Games load the left-facing frames as their own textures instead of `flipX`.
+- Shading: one flat shade tone on the far side (front view: screen right; profile: back edge). Mirroring flips it with the character.
+
+## Depth order
+
+Defaults per view (`DEFAULT_LAYERS` in `Figure.tsx`):
+
+- front: legs, torso, head, collar, arms
+- profile and three-quarter: far arm, far leg, near leg, torso, head, collar, near arm
+- back: legs, arms, torso, head, collar
+
+Arms are always drawn over the head, so a raised arm never disappears into the hair. A pose may override `layers` (for example the far arm in front of the torso when it holds the sword); say why in the pose.
+
+## Holding objects
+
+Props (`canon/props.tsx`) have a grip anchor at their origin and a `grip` kind:
+
+- `fist` (sword): hand palm, then the prop, then the fingers on top. The handle shows on both sides of the fist. The handle must cross the palm at 50°–130° to the forearm.
+- `edge` (notebook, pillow): the prop first, then a big hand sitting on its edge.
+
+A prop held by the hand moves with the hand. Never place a prop next to a hand and call it held.
+
+## Adding things
+
+- **A pose:** add it to `bruno/poses.ts` with angles in degrees (0 = straight down, +90 = forward, 180 = up), a `contact`, and a `frame`. Add it to `BRUNO_POSES`, open the catalog, and run the tests.
+- **An expression:** add it to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
+- **An outfit:** add it to `BRUNO.outfits`; reuse palette colours from `src/lib/palette.ts`.
+- **A new character:** copy the head art from its current canonical head, draw the missing views in the same 200-unit box, give it its own proportions in `model.ts` only where the character is meant to differ.
+
+## Validation
+
+Automated (`npx vitest run src/characters`, also on the catalog page):
+
+- segment lengths equal the model; foreshortening below 60% is flagged
+- elbows and knees bend the natural way
+- the support foot touches the ground; nothing goes through the floor; seated hips sit on the seat; the skull never goes below the floor
+- held props use the right hand shape and grip angle
+- every pose fits its frame
+- every pose × outfit × expression exports an SVG that parses, with the frame's viewBox and no NaN or broken references
+
+Visual (catalog toggles): guide lines and ruler, joint overlay, solid silhouette (does the pose read without detail?), face mask (is it still Bruno?), x-ray in the bed scene (do the hidden legs continue under the quilt?).
+
+## Spotting a violation
+
+An illustration breaks the contract when:
+
+- the head is a copy-pasted path instead of `Figure`/the head art, or its size differs from 38% of the figure
+- outlines on the body are thicker or thinner than on the head
+- a limb is shorter or longer than its pair without a foreshortening reason
+- a hand is a separate circle not attached to a sleeve, or uses another character's skin colour
+- an object touches a hand without the fingers wrapping or sitting on it
+- feet don't reach the floor or seat, or a body part is hidden only to avoid drawing it
+- side details (pocket, emblem) jump sides when the character turns
+
+## Migration
+
+See `docs/characters/MIGRATION.md`: inventory, order (Déco, Mila, Lina), work package per character, the exporter, and adoption per game. Existing sprites stay until their game is touched.

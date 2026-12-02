@@ -1,0 +1,90 @@
+# Character migration plan
+
+Companion to `docs/characters/README.md`. Nothing here starts before the Bruno pilot is approved.
+
+## Principles
+
+1. **New art first.** Covers, how-to cards, cast cards, posters and new games use the library from day one.
+2. **No big-bang swap.** An existing sprite is replaced only when its game is being changed anyway, or when the sprite has a known visual problem.
+3. **A sprite swap is a gameplay change.** Re-check hitboxes, per-pose offsets, effect anchors (slash, pillow, instruments) and run the game's smoke/bot check. Rules and boards stay as they are.
+4. **Same keys, same files.** Replacement textures keep today's file names and texture keys, so scenes don't change; only the exporter does.
+5. **Approval per character.** Model sheet, expressions, the comparison with today's sprites and two real scenes, approved before any game is touched.
+
+## Inventory
+
+Sprite files under `public/assets/<game>/` (from the audit, 2026-12-02):
+
+| Character | Lab | Rua | Ladeira | Lanche | Férias | Recreio | Pijama | Madrugada | Ao Vivo | Total |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Bruno | 2 | – | 15 | – | – | 15 | 28 | 22 | 5 | 87 |
+| Déco | – | 3 | 15 | 4 | 38 | 2 | 28 | – | 5 | 95 |
+| Mila | – | – | 15 | 3 | – | 2 | 28 | – | 5 | 53 |
+| Lina | 9 | 3 | 15 | – | – | 2 | – | – | 5 | 34 |
+
+React art and known inconsistencies:
+
+| Character | React sources | Inconsistencies found |
+|---|---|---|
+| Bruno | `Heads.tsx` BrunoHead, `PajamaKids.tsx` BrunoPajamaHead, `BrunoFigure.tsx`, `PajamaWarCover.tsx` rig pose | Front head copied in 4 places (and a 5th in `scripts/past-bedtime-art`); Lab head ≈46% of the height; Pijama sprites have a boxy torso and short legs; `BrunoFigure` hands use Mila's skin and body lines thicker than the head's; the Recreio hero's head is ≈44% and the sword changes hands when the sprite flips |
+| Déco | `Heads.tsx` DecoHead (front, a three-quarter labelled "side", back), `PajamaKids.tsx` DecoPajamaHead (true profile), `DecoFigure.tsx` (Férias), `FoodFightArt.tsx` body | Two bandage designs and two freckle layouts; head between 44% and 48% depending on the game |
+| Mila | `Heads.tsx` MilaHead (front only, always drawn with hair and shirt), `PajamaKids.tsx` MilaPajamaHead | Two hair lengths, two eyelid colours, two "happy" faces; skin `#f6dcc4` is not in the palette |
+| Lina | `Heads.tsx` LinaHead (front only) | No React profile, three-quarter or back view; hair colour is a literal |
+| 404 | `Mascot404.tsx` only | Already single-source; the game copies are exports of it. Needs a catalog entry, not a migration |
+
+Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: they are byte-identical copies shared between games. Making them shared assets is a separate cleanup, not part of the character system.
+
+## Order
+
+1. **Déco.** Most games (7) and files (95), the bandage inconsistency, and there are already front, three-quarter and profile heads to start from. Highest reuse.
+2. **Mila.** Five games. Needs a decision first: which hair length, eyelid colour and happy face are official.
+3. **Lina.** Fewest files, but every view other than the front has to be drawn, so it is the most drawing per file.
+
+## Work package per character (≈ 1–1.5 sessions each)
+
+1. Agree with the user on the reference versions (which head, outfit and details win).
+2. Move the existing head paths into `src/characters/<id>/heads.tsx` and draw the missing views in the same 200-unit box.
+3. Write `model.ts`: only the differences from the shared kid body (height, widths, outfits).
+4. Pose the poses its games use. Bruno's pose data is the template; the angles mostly carry over.
+5. Catalog: comparison with today's sprites, plus two real scenes using the existing art slots.
+6. Extend `characters.test.ts` to loop over every model.
+7. User approval.
+
+## Shared tooling (≈ 1 session, before the first game adoption)
+
+- A model registry (`CHARACTERS`) and a character switcher in the catalog.
+- An exporter script (`npm run art:characters`, jiti like the other art scripts) that reads a manifest: game, texture key, character, pose, expression, outfit, frame and pixel size. It writes the SVGs through `figureSvg()`. Left-facing frames are exported as their own keys instead of `flipX`.
+- A `layers` option on `Figure`, to export single parts (head, arm, body) for games that assemble paper dolls (Ladeira, Ao Vivo).
+
+## Adoption per game (only when the game is touched)
+
+| Game | What changes | Risk | Checks |
+|---|---|---|---|
+| Madrugada | `scripts/past-bedtime-art/characters.ts` front/side/back switch to `figureSvg()`. Its 8 faces need 4 new expressions (sneak, tense, breath, relief). Already the closest to the canonical proportions | Low | Visual run with the bot recipe |
+| Operação: Recreio | `hero-*` (12) from the run/jump/attack/hurt/cheer/fall poses, plus left-facing keys; `kid-*` epilogue sprites; cover and how-to (slots already exist) | Medium: slash/hit effects use the old sword tip, which must be recomputed from the pose; `player.ts` switches keys instead of `setFlipX` | e2e smoke, bot run, how-to cards |
+| Laboratório | Bruno cameo (2 sprites) | Low | Lab replay unaffected (art only) |
+| Guerra do Pijama | 28 sprites per kid in three views; cover, how-to and start card move off `PajamaWarRig` | Medium: pillow offsets per pose in `config.ts` | Bot match, cover/how-to review |
+| Ladeira Abaixo | Paper-doll rider (head, arm, body parts) | Medium: cart animation uses part anchors | Race bot |
+| Ao Vivo no 404 | Band bodies holding instruments (new props); heads from the library | Medium | Rhythm judge unaffected; stage review |
+| Rua Sem Saída | Déco/Lina idle, cheer, worried | Low, but the how-to cards were just redone, so wait | – |
+| Guerra de Lanche | Déco behind the table, Mila peeking (partially hidden framing) | Low, but the cards were just approved, so wait | – |
+| Férias Fora do Ar | Déco walk and bike in three views (38 files) | High: largest set, bike prop and seated poses | Last |
+
+Suggested adoption order after the models exist: Madrugada, Recreio, Laboratório, Pijama, then the rest as games are touched.
+
+## Effort (rough, in work sessions)
+
+| Item | Sessions |
+|---|---|
+| Shared tooling | 1 |
+| Déco / Mila / Lina models | 1.5 / 1 (+ decision) / 1.5 |
+| Madrugada / Recreio / Lab | 0.5 / 1 / 0.5 |
+| Pijama / Ladeira / Ao Vivo | 1.5 / 1 / 1 |
+| Rua / Lanche / Férias | 0.5 / 0.5 / 2 |
+
+## Done means
+
+- Model sheet in four views, eight expressions, the poses its games use, its outfits.
+- Comparison with today's sprites reviewed.
+- Two real scenes approved by the user.
+- Validator and export tests green.
+- For a game adoption: same texture keys, effects re-anchored, smoke/bot run, no rule or board change.
