@@ -222,10 +222,10 @@ function ChoosePanel({ locale }: { locale: Locale }) {
   );
 }
 
-const WINDUP_DECO: RigPose = {
-  who: "deco",
+const windupPose = (who: KidId, face: PajamaFace): RigPose => ({
+  who,
   torso: { neck: [-5, -54], tl: [-28, -48], tr: [18, -55], hl: [-24, 7], hr: [25, 9], placket: 0.4, bulge: [2, 2.5] },
-  head: { at: [-5, -53], tilt: 4, face: "normal", flip: true },
+  head: { at: [-5, -53], tilt: 4, face, flip: true },
   farArm: { a: [-24, -43], b: [-43, -47], c: [-60, -52], w: [6, 4.7, 4.1], hand: "open", thumb: -1, turn: 4 },
   nearArm: { a: [14, -48], b: [38, -44], c: [46, -63], w: [6, 4.7, 4.1], hand: "hold", thumb: -1, size: 1.3 },
   legs: [
@@ -233,18 +233,21 @@ const WINDUP_DECO: RigPose = {
     { a: [10, 4], b: [19, 19], c: [29, 31], w: [7.4, 6.2, 5.6], foot: 14, toe: -1 },
   ],
   order: ["farArm", "legs", "torso", "head", "front", "nearArm"],
-};
+});
+
+const WINDUP_DECO = windupPose("deco", "normal");
+const WINDUP_MILA = windupPose("mila", "fierce");
 
 const FIST: Pt = { x: 49.6, y: -71.5 };
 const HANG: Pt = { x: 0.574, y: 0.819 };
 const fromFist = (t: number, side: number) => `${Math.round((FIST.x + HANG.x * t - HANG.y * side) * 100) / 100} ${Math.round((FIST.y + HANG.y * t + HANG.x * side) * 100) / 100}`;
 
-function GrippedPillow({ tint }: { tint: string }) {
+function GrippedPillow({ tint, line = 6 }: { tint: string; line?: number }) {
   const center = { x: FIST.x + HANG.x * 15, y: FIST.y + HANG.y * 15 };
   return (
     <g>
       <g transform={`translate(${Math.round(center.x * 10) / 10} ${Math.round(center.y * 10) / 10}) rotate(25)`}>
-        <Pillow x={0} y={0} w={54} tint={tint} line={6} />
+        <Pillow x={0} y={0} w={54} tint={tint} line={line} />
       </g>
       <path d={`M${fromFist(6.5, 2.4)} L${fromFist(14, 6.8)} M${fromFist(6.5, -2.4)} L${fromFist(14, -6.8)}`} stroke={P.ink} strokeWidth={1.9} strokeLinecap="round" opacity={0.45} />
     </g>
@@ -352,7 +355,7 @@ function CastRug({ x, y, rx }: { x: number; y: number; rx: number }) {
 function IntroScene() {
   const bruno: Placement = { x: 154, feet: 140, h: 112 };
   const deco: Placement = { x: 50, feet: 200, h: 142 };
-  const mila: Placement = { x: 254, feet: 200, h: 136, flip: true };
+  const mila = { x: 254, feet: 200, s: 0.69 };
   const hand = local(deco, HANDS["throw-s"]!);
   const pillow = { x: 120, y: 96 };
   return (
@@ -362,8 +365,8 @@ function IntroScene() {
       <SideBed x={92} floor={190} w={116} />
       <HeldPillow who="bruno" pose="windup-s" at={bruno} w={36} />
       <KidSprite who="bruno" pose="windup-s" at={bruno} shadow={false} />
-      <HeldPillow who="mila" pose="windup-s" at={mila} w={42} />
-      <KidSprite who="mila" pose="windup-s" at={mila} />
+      <ellipse cx={mila.x - 3} cy={mila.feet} rx={31} ry={6.8} fill={P.ink} opacity={0.28} />
+      <PosedKid pose={WINDUP_MILA} x={mila.x} y={mila.feet - 43 * mila.s} s={mila.s} front={<GrippedPillow tint={TINT.mila} line={3.6} />} />
       <KidSprite who="deco" pose="throw-s" at={deco} />
       <path d={`M${hand.x + 6} ${hand.y - 6} Q${(hand.x + pillow.x) / 2 - 4} ${pillow.y + 4} ${pillow.x - 16} ${pillow.y + 8}`} fill="none" stroke={P.white} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="0.1 5" />
       <Speed d={`M${pillow.x - 22} ${pillow.y - 6} L${pillow.x - 36} ${pillow.y - 2} M${pillow.x - 22} ${pillow.y + 8} L${pillow.x - 38} ${pillow.y + 14}`} w={2.2} />
