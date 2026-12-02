@@ -11,12 +11,14 @@ function Eyes({
   gap = 22,
   lids = false,
   look = 0,
+  lookY = 0,
 }: {
   face: Face;
   y?: number;
   gap?: number;
   lids?: boolean;
   look?: number;
+  lookY?: number;
 }) {
   const lx = 100 - gap;
   const rx = 100 + gap;
@@ -33,10 +35,10 @@ function Eyes({
     <g>
       <ellipse cx={lx} cy={y} rx="12" ry={ry} fill={P.white} {...ink4} />
       <ellipse cx={rx} cy={y} rx="12" ry={ry} fill={P.white} {...ink4} />
-      <circle cx={lx + 2 + look} cy={y + (lids ? 4 : 1)} r={face === "wow" ? 5 : 6} fill={P.ink} />
-      <circle cx={rx + 2 + look} cy={y + (lids ? 4 : 1)} r={face === "wow" ? 5 : 6} fill={P.ink} />
-      <circle cx={lx + 4 + look} cy={y - 2} r="1.8" fill={P.white} />
-      <circle cx={rx + 4 + look} cy={y - 2} r="1.8" fill={P.white} />
+      <circle cx={lx + 2 + look} cy={y + (lids ? 4 : 1) + lookY} r={face === "wow" ? 5 : 6} fill={P.ink} />
+      <circle cx={rx + 2 + look} cy={y + (lids ? 4 : 1) + lookY} r={face === "wow" ? 5 : 6} fill={P.ink} />
+      <circle cx={lx + 4 + look} cy={y - 2 + lookY} r="1.8" fill={P.white} />
+      <circle cx={rx + 4 + look} cy={y - 2 + lookY} r="1.8" fill={P.white} />
       {lids && (
         <g>
           <path d={`M${lx - 13} ${y - 1} Q${lx} ${y - 18} ${lx + 13} ${y - 1} Z`} fill="#f2d6bd" {...ink4} />
@@ -170,7 +172,7 @@ export function BrunoHead({ face = "normal" }: { face?: Face }) {
   );
 }
 
-export function DecoHead({ face = "normal", view = "front", bare = false }: { face?: Face; view?: "front" | "side" | "back"; bare?: boolean }) {
+export function DecoHead({ face = "normal", view = "front", bare = false, look, brows = "M64 88 L90 94 M110 94 L136 86" }: { face?: Face; view?: "front" | "side" | "back"; bare?: boolean; look?: [number, number]; brows?: string }) {
   const skin = P.skinTan;
   const shade = P.skinTanShade;
   const hair = P.tangerineDeep;
@@ -211,8 +213,8 @@ export function DecoHead({ face = "normal", view = "front", bare = false }: { fa
       {fx > 0 && <path d="M46 98 L30 112 L50 116 L40 134 L58 126 Q52 112 56 100 Z" fill={hair} {...ink4} />}
       <path d="M78 40 L90 56 M120 34 L118 54 M58 60 L70 68" stroke={P.tangerine} strokeWidth="4" strokeLinecap="round" />
       <g transform={`translate(${fx} 0)`}>
-      <Eyes face={face} y={110} gap={fx ? 20 : 23} look={fx ? 5 : -1} />
-      <path d="M64 88 L90 94 M110 94 L136 86" fill="none" {...ink} strokeWidth={6} />
+      <Eyes face={face} y={110} gap={fx ? 20 : 23} look={look ? look[0] : fx ? 5 : -1} lookY={look ? look[1] : 0} />
+      <path d={brows} fill="none" {...ink} strokeWidth={6} />
       <g fill={shade}>
         <circle cx="68" cy="132" r="2.4" />
         <circle cx="62" cy="138" r="2.4" />

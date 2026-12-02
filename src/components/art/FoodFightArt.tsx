@@ -77,11 +77,7 @@ function Kid({ who, pose }: { who: "deco" | "mila"; pose: string }) {
 
 const EDGE = "ff-howto-edge";
 const SKIN = P.skinTan;
-const SKIN_SHADE = P.skinTanShade;
-const SHORTS = P.skyDeep;
 const MILA_SKIN = "#f6dcc4";
-const WALL = { mint: "#c8eadf", stripe: "#b9e0d3", tile: "#f7e7c2", grout: "#e8d3a3", floor: "#e8d3a3", check: "#d6bb88" };
-const TABLE = { top: "#e8b46a", shine: "#fff1d6", cloth: P.white, check: P.tomato, leg: P.steelDeep };
 
 function Panel({ cam, children }: { cam: Cam; children: React.ReactNode }) {
   const k = 200 / cam.w;
@@ -100,15 +96,6 @@ function Panel({ cam, children }: { cam: Cam; children: React.ReactNode }) {
       </defs>
       <g transform={`scale(${k}) translate(${-cam.x} ${-cam.y})`}>{children}</g>
     </svg>
-  );
-}
-
-function Limb({ d, color, w, line }: { d: string; color: string; w: number; line: number }) {
-  return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke={P.ink} strokeWidth={w + line * 2} />
-      <path d={d} stroke={color} strokeWidth={w} />
-    </g>
   );
 }
 
@@ -173,11 +160,6 @@ function DuckButton({ at, u, locale }: { at: Pt; u: number; locale: Locale }) {
   );
 }
 
-function Sparkle({ x, y, r, line }: Pt & { r: number; line: number }) {
-  const c = r * 0.22;
-  return <path d={`M${x} ${y - r} Q${x + c} ${y - c} ${x + r} ${y} Q${x + c} ${y + c} ${x} ${y + r} Q${x - c} ${y + c} ${x - r} ${y} Q${x - c} ${y - c} ${x} ${y - r} Z`} fill={P.sunPale} {...ink} strokeWidth={line} />;
-}
-
 function Pudding({ x, y, s, rotate = 0, line }: Pt & { s: number; rotate?: number; line: number }) {
   const w = line / s;
   return (
@@ -185,6 +167,45 @@ function Pudding({ x, y, s, rotate = 0, line }: Pt & { s: number; rotate?: numbe
       <path d="M10 54 L18 18 Q38 8 58 18 L66 54 Q38 62 10 54 Z" fill={P.sunPale} strokeWidth={w} />
       <path d="M18 18 Q38 8 58 18 L60 28 Q54 36 50 28 Q46 40 40 30 Q32 40 28 28 Q22 36 16 28 Z" fill="#b5652e" strokeWidth={w * 0.8} />
       <path d="M22 44 Q26 50 34 50" fill="none" stroke="#fff3c4" strokeWidth={w * 0.8} />
+    </g>
+  );
+}
+
+const DECO_BODY = {
+  torso: "M38 214 L162 214 L159 380 L41 380 Z",
+  torsoShade: "M142 220 L142 380 L159 380 L162 214 Z",
+  shoulders: "M36 222 Q38 186 70 176 L130 176 Q162 186 164 222 Z",
+  shouldersShade: "M142 184 Q160 194 162 222 L142 222 Z",
+  rest: "M50 222 Q20 252 32 284",
+  throwing: "M146 200 L192 180 L204 130",
+  hand: { x: 204, y: 122 },
+};
+
+function ThrowingDeco({ x, y }: Pt) {
+  const b = DECO_BODY;
+  const sleeve = 12;
+  const line = 5;
+  return (
+    <g transform={`translate(${x} ${y})`} filter={`url(#${EDGE})`}>
+      <g fill="none" stroke={P.ink} strokeWidth={sleeve + line * 2} strokeLinecap="round" strokeLinejoin="round">
+        <path d={b.rest} />
+        <path d={b.throwing} />
+      </g>
+      <path d={b.torso} fill={P.sun} />
+      <path d={b.torsoShade} fill={P.sunDeep} />
+      <path d="M40 312 L160 312" stroke={P.tomato} strokeWidth={10} />
+      <path d="M38 214 L41 380 M162 214 L159 380" fill="none" {...ink} strokeWidth={line} />
+      <path d={b.shoulders} fill={P.sun} {...ink} strokeWidth={line} />
+      <path d={b.shouldersShade} fill={P.sunDeep} />
+      <rect x={40} y={217} width={102} height={10} fill={P.sun} />
+      <rect x={142} y={217} width={18} height={10} fill={P.sunDeep} />
+      <path d="M38 206 Q100 197 162 206" fill="none" stroke={P.tomato} strokeWidth={9} />
+      <DecoHead bare face="happy" />
+      <g fill="none" stroke={P.sun} strokeWidth={sleeve} strokeLinecap="round" strokeLinejoin="round">
+        <path d={b.rest} />
+        <path d={b.throwing} />
+      </g>
+      <circle cx={34} cy={288} r={14} fill={SKIN} {...ink} strokeWidth={line} />
     </g>
   );
 }
@@ -213,13 +234,14 @@ function AimPanel() {
         <rect x={0} y={0} width={1920} height={rival.table + 20} />
       </clipPath>
       <Sprite name="rival-table" x={rival.x} y={rival.table} w={tw} h={SIZES.rivalTable.h * rival.s} ay={0} outline={EDGE} />
-      <Sprite name="deco-throw" x={DECO.x} y={DECO.standY} w={260} h={380} ay={330 / 380} outline={EDGE} />
+      <ThrowingDeco x={DECO.x - 100} y={DECO.standY - 330} />
       <ellipse cx={OUR_TABLE.x - 80} cy={OUR_TABLE.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
       <Sprite name="our-table" x={OUR_TABLE.x - 80} y={OUR_TABLE.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
       <FoodSprite food="grapes" x={230} y={AMMO_Y} outline={EDGE} />
       <FoodSprite food="apple" x={284} y={AMMO_Y} outline={EDGE} />
       <FoodSprite food="banana" x={348} y={AMMO_Y} rotate={-6} outline={EDGE} />
-      <FoodSprite food="sandwich" x={436} y={588} s={0.92} rotate={-16} outline={EDGE} />
+      <FoodSprite food="sandwich" x={DECO.x - 100 + DECO_BODY.hand.x + 4} y={DECO.standY - 330 + DECO_BODY.hand.y - 2} s={0.92} rotate={-10} outline={EDGE} />
+      <circle cx={DECO.x - 100 + DECO_BODY.hand.x} cy={DECO.standY - 330 + DECO_BODY.hand.y + 2} r={14} fill={SKIN} {...ink} strokeWidth={5} />
       <Dots pts={dots} r={1.25 * u} line={0.55 * u} />
       <path d="M-2.4 -2.6 L2 0 L-2.4 2.6 Z" transform={`translate(${to.x} ${to.y}) rotate(${tip}) scale(${u})`} fill={P.white} {...ink} strokeWidth={0.55} />
       <circle cx={face.x} cy={face.y} r={ring} fill="none" stroke={P.ink} strokeWidth={2.3 * u} />
@@ -235,175 +257,98 @@ function AimPanel() {
   );
 }
 
-function SideRoom({ floor }: { floor: number }) {
-  const band = floor - 250;
+function EdgeHand({ x, y, skin, line }: Pt & { skin: string; line: number }) {
   return (
-    <g>
-      <rect x={0} y={0} width={1000} height={band} fill={WALL.mint} />
-      {[40, 250, 460, 670, 880].map((x) => (
-        <rect key={x} x={x} y={0} width={80} height={band} fill={WALL.stripe} />
-      ))}
-      <rect x={0} y={band} width={1000} height={floor - band} fill={WALL.tile} />
-      <g stroke={WALL.grout} strokeWidth={3.5}>
-        {[1, 2, 3, 4].map((i) => (
-          <path key={`h${i}`} d={`M0 ${band + i * 46} L1000 ${band + i * 46}`} />
-        ))}
-        {Array.from({ length: 11 }, (_, i) => (
-          <path key={`v${i}`} d={`M${i * 92 + 40} ${band + 20} L${i * 92 + 40} ${floor}`} />
-        ))}
-      </g>
-      <rect x={0} y={band - 20} width={1000} height={20} fill={P.tomato} />
-      <path d={`M0 ${band - 20} L1000 ${band - 20} M0 ${band} L1000 ${band}`} stroke={P.ink} strokeWidth={4} />
-      <rect x={0} y={floor} width={1000} height={200} fill={WALL.floor} />
-      <g fill={WALL.check}>
-        {Array.from({ length: 9 }, (_, i) => (
-          <rect key={i} x={i * 120} y={floor} width={60} height={46} />
-        ))}
-        {Array.from({ length: 9 }, (_, i) => (
-          <rect key={`b${i}`} x={i * 120 + 60} y={floor + 46} width={60} height={46} />
-        ))}
-      </g>
-      <path d={`M0 ${floor} L1000 ${floor}`} stroke={P.ink} strokeWidth={5} />
+    <g transform={`translate(${x} ${y})`} {...ink} strokeWidth={line}>
+      <path d="M-14 -10 Q-15 -20 -2 -20 L8 -19 Q16 -17 15 -8 L15 6 Q14 12 7 12 L-8 12 Q-15 11 -14 4 Z" fill={skin} />
+      <path d="M-6 2 L-6 12 M2 2 L2 12 M9 2 L9 11" fill="none" strokeWidth={line * 0.55} />
     </g>
   );
 }
 
-function SideTable({ x0, x1, top, floor, line }: { x0: number; x1: number; top: number; floor: number; line: number }) {
-  const slab = 30;
-  const hem = floor - 78;
-  const cx0 = x0 + 10;
-  const cx1 = x1 - 10;
-  const n = 8;
-  const step = (cx1 - cx0) / n;
-  const scallops = Array.from({ length: n }, (_, i) => `Q${cx1 - step * (i + 0.5)} ${hem + 18} ${cx1 - step * (i + 1)} ${hem}`).join(" ");
-  const cloth = `M${cx0} ${top + slab} L${cx1} ${top + slab} L${cx1} ${hem} ${scallops} Z`;
-  const sq = 34;
+function PeekingDeco({ x, edge, face, look, brows }: { x: number; edge: number; face: "normal" | "wow"; look: [number, number]; brows?: string }) {
   return (
     <g>
-      <ellipse cx={(x0 + x1) / 2} cy={floor + 6} rx={(x1 - x0) * 0.56} ry={12} fill={P.ink} opacity={0.18} />
-      {[x0 + 46, x1 - 46].map((lx) => (
-        <g key={lx}>
-          <path d={`M${lx} ${hem} L${lx} ${floor - 6}`} stroke={P.ink} strokeWidth={16 + line * 2} strokeLinecap="round" />
-          <path d={`M${lx} ${hem} L${lx} ${floor - 6}`} stroke={TABLE.leg} strokeWidth={16} strokeLinecap="round" />
+      <clipPath id={`ff-peek-${x}`}>
+        <rect x={0} y={0} width={1920} height={edge + 8} />
+      </clipPath>
+      <g clipPath={`url(#ff-peek-${x})`}>
+        <g transform={`translate(${x - 100} ${edge - 122})`} filter={`url(#${EDGE})`}>
+          <DecoHead bare face={face} look={look} brows={brows} />
         </g>
-      ))}
-      <clipPath id="ff-side-cloth">
-        <path d={cloth} />
-      </clipPath>
-      <path d={cloth} fill={TABLE.cloth} />
-      <g clipPath="url(#ff-side-cloth)" fill={TABLE.check}>
-        {Array.from({ length: Math.ceil((hem + 20 - top - slab) / sq) }, (_, row) =>
-          Array.from({ length: Math.ceil((cx1 - cx0) / sq) }, (_, col) => ((col + row) % 2 === 0 ? <rect key={`${row}-${col}`} x={cx0 + col * sq} y={top + slab + row * sq} width={sq} height={sq} /> : null)),
-        )}
       </g>
-      <path d={cloth} fill="none" stroke={P.ink} strokeWidth={line} strokeLinejoin="round" />
-      <rect x={x0} y={top} width={x1 - x0} height={slab} rx={8} fill={TABLE.top} stroke={P.ink} strokeWidth={line} />
-      <path d={`M${x0 + 14} ${top + 9} L${x1 - 14} ${top + 9}`} stroke={TABLE.shine} strokeWidth={4} strokeLinecap="round" opacity={0.8} />
     </g>
   );
 }
 
-const DECO_PROFILE = {
-  skull: "M112 167 Q70 165 50 132 Q36 100 50 70 Q70 40 104 40 Q146 42 156 80 Q160 94 160 102 Q166 110 175 115 Q181 123 171 127 Q164 128 161 130 Q165 136 162 140 Q159 145 163 150 Q161 162 141 166 Q127 169 112 167 Z",
-  shade: "M58 126 Q78 158 118 162 Q82 150 66 124 Z",
-  hair: "M60 142 Q36 112 44 80 L18 70 L48 60 L34 30 L68 42 L70 8 L96 34 L114 2 L124 36 L150 18 L148 48 L176 46 L160 72 Q152 64 142 70 Q132 62 120 68 Q110 60 100 70 Q86 66 80 80 Q72 96 78 116 Q74 134 60 142 Z",
-  streaks: "M62 44 L76 62 M98 30 L102 54 M128 34 L122 58 M40 70 L60 76",
-};
-
-function DecoProfileHead({ line }: { line: number }) {
+function PeekingHands({ x, edge }: { x: number; edge: number }) {
   return (
-    <g {...ink}>
-      <path d="M90 146 L90 182 L116 182 L116 146 Z" fill={SKIN} strokeWidth={line} />
-      <path d={DECO_PROFILE.skull} fill={SKIN} strokeWidth={line * 1.1} />
-      <path d={DECO_PROFILE.shade} fill={SKIN_SHADE} stroke="none" opacity={0.55} />
-      <path d={DECO_PROFILE.hair} fill={P.tangerineDeep} strokeWidth={line * 1.1} />
-      <path d={DECO_PROFILE.streaks} stroke={P.tangerine} strokeWidth={line * 0.9} />
-      <ellipse cx={87} cy={116} rx={11} ry={15} fill={SKIN} strokeWidth={line * 0.9} />
-      <path d="M83 109 Q92 107 92 116 Q92 123 85 123" fill="none" strokeWidth={line * 0.6} />
-      <ellipse cx={143} cy={104} rx={9} ry={13} fill={P.white} strokeWidth={line * 0.85} />
-      <circle cx={140} cy={97} r={5.2} fill={P.ink} stroke="none" />
-      <circle cx={141.6} cy={95} r={1.6} fill={P.white} stroke="none" />
-      <path d="M124 80 Q137 68 153 73" fill="none" strokeWidth={line * 1.15} />
-      <g fill={SKIN_SHADE} stroke="none">
-        <circle cx={120} cy={134} r={2.6} />
-        <circle cx={114} cy={140} r={2.6} />
-        <circle cx={126} cy={141} r={2.6} />
-      </g>
-      <g transform="rotate(-18 136 128)">
-        <rect x={122} y={120} width={28} height={13} rx={5} fill={P.cream} strokeWidth={line * 0.6} />
-        <path d="M130 122 L130 131 M136 122 L136 131 M142 122 L142 131" stroke={P.cream3} strokeWidth={2} />
-      </g>
-      <path d="M136 138 Q149 134 162 137 L161 151 Q149 155 137 151 Z" fill={P.white} strokeWidth={line * 0.8} />
-      <path d="M137 144 L161 144 M145 137 L145 152 M153 136 L153 153" fill="none" strokeWidth={line * 0.5} />
-      <ellipse cx={128} cy={130} rx={10} ry={5.5} fill={P.blush} stroke="none" opacity={0.6} />
+    <g>
+      <EdgeHand x={x - 66} y={edge + 2} skin={SKIN} line={4.5} />
+      <EdgeHand x={x + 66} y={edge + 2} skin={SKIN} line={4.5} />
     </g>
   );
 }
 
-function CrouchedDeco({ x, floor, s }: { x: number; floor: number; s: number }) {
-  const line = 5;
-  const neck = { x: 14, y: -176 };
-  const tilt = 30;
-  const torso = "M-84 -96 Q-92 -150 -62 -180 Q-34 -204 8 -196 Q40 -188 50 -164 Q58 -134 44 -104 L-30 -66 Q-74 -62 -84 -96 Z";
-  return (
-    <g transform={`translate(${x} ${floor}) scale(${s})`}>
-      <path d="M-22 -24 L22 -24 Q46 -22 54 -9 Q56 0 46 0 L-20 0 Q-26 0 -26 -8 Z" fill={P.tomatoDeep} {...ink} strokeWidth={line} />
-      <path d={torso} fill={P.sun} {...ink} strokeWidth={line} />
-      <clipPath id="ff-duck-shirt">
-        <path d={torso} />
-      </clipPath>
-      <g clipPath="url(#ff-duck-shirt)">
-        <path d="M30 -112 Q54 -132 50 -172 L70 -172 L70 -100 Z" fill={P.sunDeep} />
-        <path d="M-100 -164 L70 -104" stroke={P.tomato} strokeWidth={15} />
-      </g>
-      <path d={torso} fill="none" {...ink} strokeWidth={line} />
-      <path d="M-90 -92 Q-96 -54 -60 -50 L28 -74 L18 -128 L-62 -122 Q-86 -118 -90 -92 Z" fill={SHORTS} {...ink} strokeWidth={line} />
-      <Limb d="M24 -101 L76 -116" color={SKIN} w={24} line={line} />
-      <Limb d="M80 -114 L28 -30" color={SKIN} w={22} line={line} />
-      <path d="M-2 -26 L42 -26 Q70 -24 78 -10 Q80 0 70 0 L0 0 Q-6 0 -6 -9 Z" fill={P.tomato} {...ink} strokeWidth={line} />
-      <path d="M1 -7 L74 -7" stroke={P.white} strokeWidth={4} strokeLinecap="round" />
-      <g transform={`translate(${neck.x} ${neck.y}) rotate(${tilt}) translate(-103 -178)`}>
-        <DecoProfileHead line={line} />
-      </g>
-      <Limb d="M6 -172 Q4 -122 34 -98 L84 -86" color={P.sun} w={18} line={line} />
-      <circle cx={90} cy={-86} r={15} fill={SKIN} {...ink} strokeWidth={line} />
-    </g>
-  );
-}
+const DUCK_SCENE = { cam: { x: 196, y: 400, w: 800 }, rival: { x: 850, up: 806, table: 790, s: 0.95 }, hand: { x: 926, y: 640 }, via: { x: 640, y: 420 }, standingFace: { x: 330, y: 566 } };
 
 function DuckPanel({ locale }: { locale: Locale }) {
-  const cam = { x: 0, y: 0, w: 1000 };
+  const { cam, rival, hand, via, standingFace } = DUCK_SCENE;
   const u = cam.w / 200;
-  const floor = 566;
-  const table = { x0: 560, x1: 900, top: 226 };
-  const pudding = { x: 512, y: 150 };
-  const deco = 418;
-  const trail = evenDots({ x: 1010, y: 190 }, { x: 800, y: 80 }, { x: pudding.x + 140, y: pudding.y - 10 }, 7.6 * u, 4 * u);
+  const tw = rival.s * SIZES.rivalTable.w;
+  const edge = OUR_TABLE.y;
+  const at = 0.66;
+  const pudding = quad(hand, via, standingFace, at);
+  const ahead = quad(hand, via, standingFace, at + 0.02);
+  const heading = (Math.atan2(ahead.y - pudding.y, ahead.x - pudding.x) * 180) / Math.PI;
+  const trail = evenDots(hand, via, pudding, 8 * u, 6 * u).filter((p) => Math.hypot(p.x - pudding.x, p.y - pudding.y) > 112);
+  const path = Array.from({ length: 13 }, (_, i) => quad(hand, via, standingFace, at + 0.04 + (i / 12) * (0.95 - at - 0.04)));
+  const back = (heading * Math.PI) / 180 + Math.PI;
+  const streak = (off: number, len: number) => {
+    const n = { x: -Math.sin(back), y: Math.cos(back) };
+    const s0 = { x: pudding.x + Math.cos(back) * 48 + n.x * off, y: pudding.y + Math.sin(back) * 48 + n.y * off };
+    return `M${s0.x} ${s0.y} L${s0.x + Math.cos(back) * len} ${s0.y + Math.sin(back) * len}`;
+  };
   return (
     <Panel cam={cam}>
-      <SideRoom floor={floor} />
-      <SideTable {...table} floor={floor} line={1.1 * u} />
-      <FoodSprite food="apple" x={640} y={table.top + 6} s={0.9} outline={EDGE} />
-      <FoodSprite food="grapes" x={720} y={table.top + 6} s={0.9} outline={EDGE} />
-      <ellipse cx={deco + 10} cy={floor + 4} rx={120} ry={11} fill={P.ink} opacity={0.18} />
-      <CrouchedDeco x={deco} floor={floor} s={0.94} />
+      <image href={`${ART}/cafeteria-bg.svg`} x={0} y={0} width={1920} height={1080} />
+      <ellipse cx={rival.x} cy={rival.table + SIZES.rivalTable.h * rival.s + 4} rx={tw * 0.52} ry={14} fill={P.ink} opacity={0.16} />
+      <clipPath id="ff-duck-rival">
+        <rect x={0} y={0} width={1920} height={rival.table + 20} />
+      </clipPath>
+      <g clipPath="url(#ff-duck-rival)">
+        <Sprite name="rival-cap-1-windup" x={rival.x} y={rival.up} w={SIZES.rival.w * rival.s} h={SIZES.rival.h * rival.s} outline={EDGE} />
+      </g>
+      <Sprite name="rival-table" x={rival.x} y={rival.table} w={tw} h={SIZES.rivalTable.h * rival.s} ay={0} outline={EDGE} />
+      <g transform={`translate(${DECO.x - 100} ${DECO.standY - 330})`} opacity={0.22}>
+        <DecoHead bare face="wow" />
+      </g>
+      <g stroke={P.ink} strokeWidth={0.9 * u} strokeLinecap="round" opacity={0.6}>
+        <path d={`M${DECO.x - 64} ${DECO.standY - 168} L${DECO.x - 64} ${DECO.standY - 112}`} />
+        <path d={`M${DECO.x + 64} ${DECO.standY - 168} L${DECO.x + 64} ${DECO.standY - 112}`} />
+      </g>
+      <PeekingDeco x={DECO.x} edge={edge} face="wow" look={[4, -4]} />
+      <ellipse cx={OUR_TABLE.x - 80} cy={OUR_TABLE.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
+      <Sprite name="our-table" x={OUR_TABLE.x - 80} y={OUR_TABLE.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
+      <PeekingHands x={DECO.x} edge={edge} />
+      <FoodSprite food="apple" x={500} y={AMMO_Y} outline={EDGE} />
+      <FoodSprite food="grapes" x={552} y={AMMO_Y} outline={EDGE} />
       <Dots pts={trail} r={1.1 * u} line={0.5 * u} />
-      <g stroke={P.ink} strokeWidth={1.1 * u} strokeLinecap="round">
-        <path d={`M${pudding.x + 58} ${pudding.y - 30} L${pudding.x + 112} ${pudding.y - 40}`} />
-        <path d={`M${pudding.x + 66} ${pudding.y + 4} L${pudding.x + 132} ${pudding.y}`} />
-        <path d={`M${pudding.x + 56} ${pudding.y + 36} L${pudding.x + 104} ${pudding.y + 38}`} />
+      <g fill="none" stroke={P.ink} strokeWidth={0.55 * u} strokeLinecap="round" strokeDasharray={`${1.4 * u} ${1.8 * u}`} opacity={0.55}>
+        <path d={`M${path[0].x} ${path[0].y} ${path.slice(1).map((p) => `L${p.x} ${p.y}`).join(" ")}`} />
       </g>
-      <Pudding x={pudding.x} y={pudding.y} s={1.3} rotate={-18} line={1.05 * u} />
-      <g {...ink} strokeWidth={0.8 * u} fill={P.skyPale}>
-        <path d="M0 -26 Q-10 -9 0 -4 Q10 -9 0 -26 Z" transform={`translate(${deco - 18} 300) rotate(-30)`} />
-        <path d="M0 -26 Q-10 -9 0 -4 Q10 -9 0 -26 Z" transform={`translate(${deco - 38} 336) rotate(-62) scale(0.8)`} />
+      <g stroke={P.ink} strokeWidth={1 * u} strokeLinecap="round">
+        <path d={streak(-22, 40)} />
+        <path d={streak(4, 56)} />
+        <path d={streak(28, 36)} />
       </g>
-      <DuckButton at={{ x: 82, y: 560 }} u={u} locale={locale} />
+      <Pudding x={pudding.x} y={pudding.y} s={1.05} rotate={heading - 180 + 14} line={1.05 * u} />
+      <DuckButton at={{ x: cam.x + 17 * u, y: cam.y + 111 * u }} u={u} locale={locale} />
     </Panel>
   );
 }
 
-const RELOAD = { cam: { x: 130, y: 470, w: 700 }, deco: 236, slots: [336, 378, 420, 462, 504, 548], table: { x: 470, y: 756 } };
+const RELOAD = { cam: { x: 130, y: 470, w: 700 }, deco: 236, foods: [{ food: "grapes", x: 350 }, { food: "apple", x: 400 }, { food: "banana", x: 452 }] as { food: Food; x: number }[], place: 514, table: { x: 470, y: 756 } };
 
 const MILA_BODY = {
   edge: 262,
@@ -411,28 +356,17 @@ const MILA_BODY = {
   shade: "M152 216 L181 216 L184 300 L156 300 Z",
   shoulder: { x: 40, y: 200 },
   elbow: { x: 2, y: 244 },
-  wrist: { x: -46, y: 250 },
+  wrist: { x: -46, y: 252 },
   restShoulder: { x: 160, y: 200 },
   restElbow: { x: 188, y: 238 },
   restHand: { x: 194, y: 262 },
 };
 
-function MilaRestingHand({ x, y, line }: Pt & { line: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`} {...ink} strokeWidth={line}>
-      <path d="M-14 -10 Q-15 -20 -2 -20 L8 -19 Q16 -17 15 -8 L15 6 Q14 12 7 12 L-8 12 Q-15 11 -14 4 Z" fill={MILA_SKIN} />
-      <path d="M-6 2 L-6 12 M2 2 L2 12 M9 2 L9 11" fill="none" strokeWidth={line * 0.55} />
-    </g>
-  );
-}
-
 function ReloadPanel({ locale }: { locale: Locale }) {
-  const { cam, deco, slots, table } = RELOAD;
+  const { cam, deco, foods, place, table } = RELOAD;
   const u = cam.w / 200;
   const line = 4.5;
-  const foods: Food[] = ["grapes", "apple", "banana", "apple"];
-  const fresh = slots[3];
-  const sandwich = { x: slots[4], bottom: AMMO_Y - 7, w: SIZES.sandwich.w * 0.7, h: SIZES.sandwich.h * 0.7 };
+  const sandwich = { x: place, bottom: AMMO_Y, w: SIZES.sandwich.w * 0.7, h: SIZES.sandwich.h * 0.7 };
   const origin = { x: sandwich.x + 90, y: table.y - MILA_BODY.edge };
   const m = (p: Pt) => ({ x: origin.x + p.x, y: origin.y + p.y });
   const b = MILA_BODY;
@@ -445,18 +379,11 @@ function ReloadPanel({ locale }: { locale: Locale }) {
   return (
     <Panel cam={cam}>
       <image href={`${ART}/cafeteria-bg.svg`} x={0} y={0} width={1920} height={1080} />
-      <Sprite name="splat-pudding" x={250} y={560} w={SIZES.splatPudding.w * 0.7} h={SIZES.splatPudding.h * 0.7} ay={0.5} rotate={-10} outline={null} opacity={0.85} />
+      <PeekingDeco x={deco} edge={table.y} face="normal" look={[7, 1]} brows="M64 86 Q77 79 90 86 M110 86 Q123 79 136 86" />
       <clipPath id="ff-reload-behind">
         <rect x={0} y={0} width={1920} height={table.y + 8} />
       </clipPath>
       <g clipPath="url(#ff-reload-behind)">
-        <Limb d={`M${deco - 66} ${table.y + 30} L${deco - 90} ${table.y - 34} L${deco - 44} ${table.y - 84}`} color={P.sun} w={12} line={line} />
-        <Limb d={`M${deco + 66} ${table.y + 30} L${deco + 90} ${table.y - 38} L${deco + 42} ${table.y - 90}`} color={P.sun} w={12} line={line} />
-        <g transform={`translate(${deco - 100} ${table.y - 124})`}>
-          <DecoHead bare face="wow" />
-        </g>
-        <circle cx={deco - 40} cy={table.y - 86} r={14} fill={SKIN} {...ink} strokeWidth={line} />
-        <circle cx={deco + 38} cy={table.y - 92} r={14} fill={SKIN} {...ink} strokeWidth={line} />
         <g fill="none" stroke={P.ink} strokeWidth={sleeve + line * 2} strokeLinecap="round" strokeLinejoin="round">
           <path d={reach} />
           <path d={rest} />
@@ -476,19 +403,14 @@ function ReloadPanel({ locale }: { locale: Locale }) {
       </g>
       <ellipse cx={table.x} cy={table.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
       <Sprite name="our-table" x={table.x} y={table.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
-      {foods.map((f, i) => (
-        <FoodSprite key={slots[i]} food={f} x={slots[i]} y={AMMO_Y} s={i === 3 ? 0.72 : 0.62} outline={EDGE} />
+      <PeekingHands x={deco} edge={table.y} />
+      {foods.map((f) => (
+        <FoodSprite key={f.x} food={f.food} x={f.x} y={AMMO_Y} outline={EDGE} />
       ))}
-      <g stroke={P.ink} strokeWidth={0.8 * u} strokeLinecap="round">
-        <path d={`M${fresh - 30} ${AMMO_Y - 50} L${fresh - 42} ${AMMO_Y - 62}`} />
-        <path d={`M${fresh} ${AMMO_Y - 64} L${fresh} ${AMMO_Y - 80}`} />
-      </g>
-      <Sparkle x={fresh - 40} y={AMMO_Y - 76} r={11} line={0.7 * u} />
-      <ellipse cx={sandwich.x} cy={AMMO_Y + 1} rx={sandwich.w * 0.42} ry={4} fill={P.ink} opacity={0.22} />
       <ellipse cx={grip.x + 3} cy={grip.y - 1} rx={14} ry={16} fill={MILA_SKIN} {...ink} strokeWidth={line} />
       <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
       <path d={`M${grip.x + 8} ${grip.y + 10} Q${grip.x - 8} ${grip.y + 13} ${grip.x - 13} ${grip.y + 6} Q${grip.x - 15} ${grip.y} ${grip.x - 6} ${grip.y - 1} Q${grip.x + 2} ${grip.y - 1} ${grip.x + 6} ${grip.y + 2}`} fill={MILA_SKIN} {...ink} strokeWidth={line} />
-      <MilaRestingHand x={rh.x} y={rh.y} line={line} />
+      <EdgeHand x={rh.x} y={rh.y} skin={MILA_SKIN} line={line} />
       <DuckButton at={{ x: cam.x + 17 * u, y: cam.y + 111 * u }} u={u} locale={locale} />
     </Panel>
   );
