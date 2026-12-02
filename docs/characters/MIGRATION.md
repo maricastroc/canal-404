@@ -2,14 +2,14 @@
 
 Companion to `docs/characters/README.md`.
 
-**Status (2026-12-02):** Bruno (#357), Déco (#358) and Mila (#359) merged. Lina modelled; waiting for approval. After her, the next step is adopting the models in games, one game at a time (see below).
+**Status (2026-12-02):** all four models merged (Bruno #357, Déco #358, Mila #359, Lina #360). Guerra do Pijama is the first game adopted: in-game sprites, HUD faces, cover, how-to cards, cast cards and the room TV all come from the library. Next adoptions follow the table below, one game at a time.
 
 ## Principles
 
 1. **New art first.** Covers, how-to cards, cast cards, posters and new games use the library from day one.
 2. **No big-bang swap.** An existing sprite is replaced only when its game is being changed anyway, or when the sprite has a known visual problem.
 3. **A sprite swap is a gameplay change.** Re-check hitboxes, per-pose offsets, effect anchors (slash, pillow, instruments) and run the game's smoke/bot check. Rules and boards stay as they are.
-4. **Same keys, same files.** Replacement textures keep today's file names and texture keys, so scenes don't change; only the exporter does.
+4. **Same keys.** Replacement textures keep today's texture keys and file names; left-facing ones are added with a `-l` suffix, and each file's frame and origin come from the generated manifest.
 5. **Approval per character.** Model sheet, expressions, the comparison with today's sprites and two real scenes, approved before any game is touched.
 
 ## Inventory
@@ -37,9 +37,9 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 
 ## Order
 
-1. **Déco (done, waiting for approval).** References chosen by majority: the `Heads.tsx` bandage and freckles, the Férias outfit (yellow long-sleeve tee with a red band, blue shorts, red sneakers), the Pijama pajamas. Found while modelling: every current profile sprite shows the bandage on his right cheek, while the front shows it on his left; current sprites have a bigger head (≈46%) and shorter legs than the shared kid body.
-2. **Mila (done, waiting for approval).** Decided with the user: long hair is official (the Pijama and Ladeira bob changes when those games are migrated); her "happy" is the heavy-lidded smile, and closed arc eyes are kept for "celebrating". Decided by the rules: eyelids in her skin colour, skin added to the palette (`skinFair`), the eye clip on her left side in every view (the current Ladeira profile shows it on the wrong side), the everyday outfit from Ao Vivo, Lanche and Recreio (dark top with two mint stripes, dark trousers, mint sneakers) and the Pijama pajamas.
-3. **Lina (done, waiting for approval).** References by majority: the Rua and Lab outfit (orange long-sleeve tee, mint pinafore with sun buttons, bare legs, purple sneakers), the Lab coat as a second outfit, the portal head (four puffs, goggles on the forehead, freckles). Her pencil sits behind her left ear in every view; the current Ladeira profile shows it on the wrong side. Covering the goggles with both hands (the Lab "cover" sprite) is out of reach with the model's arms; the library uses hands on cheeks instead.
+1. **Déco (done).** References chosen by majority: the `Heads.tsx` bandage and freckles, the Férias outfit (yellow long-sleeve tee with a red band, blue shorts, red sneakers), the Pijama pajamas. Found while modelling: every current profile sprite shows the bandage on his right cheek, while the front shows it on his left; current sprites have a bigger head (≈46%) and shorter legs than the shared kid body.
+2. **Mila (done).** Decided with the user: long hair is official (the Pijama and Ladeira bob changes when those games are migrated); her "happy" is the heavy-lidded smile, and closed arc eyes are kept for "celebrating". Decided by the rules: eyelids in her skin colour, skin added to the palette (`skinFair`), the eye clip on her left side in every view (the current Ladeira profile shows it on the wrong side), the everyday outfit from Ao Vivo, Lanche and Recreio (dark top with two mint stripes, dark trousers, mint sneakers) and the Pijama pajamas.
+3. **Lina (done).** References by majority: the Rua and Lab outfit (orange long-sleeve tee, mint pinafore with sun buttons, bare legs, purple sneakers), the Lab coat as a second outfit, the portal head (four puffs, goggles on the forehead, freckles). Her pencil sits behind her left ear in every view; the current Ladeira profile shows it on the wrong side. Covering the goggles with both hands (the Lab "cover" sprite) is out of reach with the model's arms; the library uses hands on cheeks instead.
 
 ## Work package per character (≈ 1–1.5 sessions each)
 
@@ -54,7 +54,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 ## Shared tooling (≈ 1 session, before the first game adoption)
 
 - A model registry (`CHARACTERS`) and a character switcher in the catalog.
-- An exporter script (`npm run art:characters`, jiti like the other art scripts) that reads a manifest: game, texture key, character, pose, expression, outfit, frame and pixel size. It writes the SVGs through `figureSvg()`. Left-facing frames are exported as their own keys instead of `flipX`.
+- An exporter script (`npm run art:characters`, `scripts/character-art/`). It reads a game's sprite set from `src/characters/sprites/` and writes the SVGs. Each file gets a tight frame around the figure, and left-facing frames are their own files (`-l`) instead of `flipX`, so side details stay on the right side. A generated manifest (`kidArt.ts` for Pijama) gives every key its frame (the ground point is the origin) plus the hand and held-object anchors, so games and React art place props from the pose instead of hand-tuned offsets. Done for Pijama.
 - A `layers` option on `Figure`, to export single parts (head, arm, body) for games that assemble paper dolls (Ladeira, Ao Vivo).
 
 ## Adoption per game (only when the game is touched)
@@ -64,14 +64,14 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 | Madrugada | `scripts/past-bedtime-art/characters.ts` front/side/back switch to `figureSvg()`. Its 8 faces need 4 new expressions (sneak, tense, breath, relief). Already the closest to the canonical proportions | Low | Visual run with the bot recipe |
 | Operação: Recreio | `hero-*` (12) from the run/jump/attack/hurt/cheer/fall poses, plus left-facing keys; `kid-*` epilogue sprites; cover and how-to (slots already exist) | Medium: slash/hit effects use the old sword tip, which must be recomputed from the pose; `player.ts` switches keys instead of `setFlipX` | e2e smoke, bot run, how-to cards |
 | Laboratório | Bruno cameo (2 sprites) | Low | Lab replay unaffected (art only) |
-| Guerra do Pijama | 28 sprites per kid in three views; cover, how-to and start card move off `PajamaWarRig` | Medium: pillow offsets per pose in `config.ts` | Bot match, cover/how-to review |
+| Guerra do Pijama | **Done.** 24 poses per kid in three views plus left-facing files, 4 HUD faces; cover, how-to, cast cards and the room TV moved off `PajamaWarRig`/`PajamaKids` (both deleted). Pillow anchors are generated from the hands | – | e2e smoke, full match, cover/how-to review |
 | Ladeira Abaixo | Paper-doll rider (head, arm, body parts) | Medium: cart animation uses part anchors | Race bot |
 | Ao Vivo no 404 | Band bodies holding instruments (new props); heads from the library | Medium | Rhythm judge unaffected; stage review |
 | Rua Sem Saída | Déco/Lina idle, cheer, worried | Low, but the how-to cards were just redone, so wait | – |
 | Guerra de Lanche | Déco behind the table, Mila peeking (partially hidden framing) | Low, but the cards were just approved, so wait | – |
 | Férias Fora do Ar | Déco walk and bike in three views (38 files) | High: largest set, bike prop and seated poses | Last |
 
-Suggested adoption order after the models exist: Madrugada, Recreio, Laboratório, Pijama, then the rest as games are touched.
+Suggested adoption order for the rest: Madrugada, Recreio, Laboratório, then the others as games are touched.
 
 ## Effort (rough, in work sessions)
 

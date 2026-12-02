@@ -1,6 +1,6 @@
 # Canonical characters
 
-Status: **Bruno, Déco and Mila are canonical; Lina is modelled and waiting for approval.** Existing game sprites keep their current art until their game is migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama is the first game drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 
@@ -12,6 +12,8 @@ Status: **Bruno, Déco and Mila are canonical; Lina is modelled and waiting for 
 | `src/characters/mila/` | Mila: model and outfits, head art per view with long hair in two layers, her lying variant |
 | `src/characters/lina/` | Lina: model with the everyday pinafore and the Lab coat, head art per view, her wrench and hands-on-cheeks poses |
 | `src/characters/index.ts` | `CHARACTERS`: the registry the catalog and the tests loop over |
+| `src/characters/sprites/` | Per-game sprite sets: which pose, expression and held object each texture key uses (`pajamaWar.ts`) |
+| `scripts/character-art/` | `npm run art:characters`: writes the game SVGs (own left-facing files, tight frames) and a generated manifest with frames, hand points and held-object anchors |
 | `src/characters/catalog/` | Internal catalog (model sheet, expressions, poses, real scenes, validation) |
 | `/dev/characters` | The catalog page. Development only: it returns 404 in production and is disallowed in robots. Sections: real scenes, Recreio how-to cards, Phaser demo, comparison with today's sprites, mirroring, model sheet, expressions, validation, poses |
 | `src/characters/characters.test.ts` | Automated checks (validator + SVG export) |
@@ -79,7 +81,7 @@ A prop held by the hand moves with the hand. Never place a prop next to a hand a
 
 - **A pose:** shared poses go in `canon/poses.ts`; character poses go in `<id>/poses.ts`. Angles are in degrees (0 = straight down, +90 = forward, 180 = up); add a `contact` and a `frame`, list it in the character's pose array, open the catalog and run the tests. The tests check every pose in both facings.
 - **An object resting in the scene:** put it in `items` with its position, and make the hand `reach` its grip point (Déco's suitcase stands on the floor and his hand reaches the handle).
-- **An expression:** add it to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
+- **An expression:** the shared set is neutral, happy, angry, scared, sad, tired, surprised, celebrating, hurt and dizzy. Add one to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
 - **An outfit:** add it to the model's `outfits`; reuse palette colours from `src/lib/palette.ts`.
 - **A character's look:** per-character expression tweaks live next to its head art (Déco's neutral face is his gap-toothed grin with cocky brows; `toothGap` and `browWidth` are face-layout options).
 - **A new character:** copy the head art from its current canonical head, draw the missing views in the same 200-unit box, reuse `KID_BODY` unless the character is meant to differ, add it to `CHARACTERS`, and add its comparison items and real scenes to the catalog. Déco took about one session this way.

@@ -343,7 +343,7 @@ function ArmLayer({ arm, sk, model, outfit, holds, far }: { arm: ArmJoints; sk: 
   const n2 = perp(d2);
   const cuff = add(arm.w, mul(d2, -3));
   const half = model.body.arm.w[2] + 0.2;
-  const propArt = held && prop && <g transform={holdTransform(arm, held, sk.facing)}>{prop.draw()}</g>;
+  const propArt = held && prop && <g transform={holdTransform(arm, held, sk.facing)}>{prop.draw({ tint: held.tint })}</g>;
   const edge = prop?.grip === "edge";
   return (
     <g>
@@ -384,7 +384,7 @@ function HeadLayer({ sk, model, expression, mask }: { sk: Skeleton; model: Chara
 function ItemArt({ item, facing }: { item: Item; facing: Facing }) {
   const prop = PROPS[item.prop];
   if (!prop) return null;
-  return <g transform={`translate(${pt(item.at)}) scale(${facing} 1) rotate(${item.angle ?? 0})`}>{prop.draw()}</g>;
+  return <g transform={`translate(${pt(item.at)}) scale(${facing} 1) rotate(${item.angle ?? 0})`}>{prop.draw({ tint: item.tint })}</g>;
 }
 
 export type FigureProps = {

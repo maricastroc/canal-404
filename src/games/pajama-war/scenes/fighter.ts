@@ -1,7 +1,9 @@
 import * as Phaser from "phaser";
-import { FORT, HIT, HP, KID_INFO, KID_SCALE, PILLOW, PILLOW_ANCHORS, SPRITE_ORIGIN_Y, STATS, type Dir, type KidId, type KidStats, type Pose } from "../config";
+import { FORT, HIT, HP, KID_INFO, KID_SCALE, PILLOW, STATS, type Dir, type KidId, type KidStats, type Pose } from "../config";
+import { PILLOW_ANCHORS } from "../kidArt";
 import { coast, drive, move } from "../motion";
 import { SPECIAL } from "../special";
+import { kidTexture } from "../sprites";
 import type { PajamaSfx } from "../sounds";
 import { KID_RES } from "./BootScene";
 
@@ -52,6 +54,7 @@ export class Fighter {
   private throwPoseUntil = 0;
   private regenAt = 0;
   private pose: Pose = "idle-f";
+  private texture = "";
   dir: Dir = "f";
   private throwDir: Dir = "s";
   private runClock = 0;
@@ -79,7 +82,8 @@ export class Fighter {
     this.contact = scene.add.image(x, y, "shade").setDisplaySize(80, 20).setAlpha(0.66).setDepth(30.5);
     this.ring = scene.add.graphics().setDepth(31);
     this.drawRing();
-    this.sprite = scene.add.image(x, y, `kid-${kid}-idle-f`).setOrigin(0.5, SPRITE_ORIGIN_Y).setScale(BASE);
+    this.sprite = scene.add.image(x, y, kidTexture(kid, "idle-f", 1).key).setScale(BASE);
+    this.applyTexture();
     this.held = scene.add.image(x, y, "pillow").setScale(HELD / 1.25).setTint(KID_INFO[kid].tint);
   }
 
@@ -353,7 +357,14 @@ export class Fighter {
     if (this.locked && !force && p !== this.locked) return;
     if (this.pose === p) return;
     this.pose = p;
-    this.sprite.setTexture(`kid-${this.kid}-${p}`);
+    this.applyTexture();
+  }
+
+  private applyTexture() {
+    const t = kidTexture(this.kid, this.pose, this.facing);
+    if (t.key === this.texture) return;
+    this.texture = t.key;
+    this.sprite.setTexture(t.key).setOrigin(t.ox, t.oy);
   }
 
   sync(t: number) {
@@ -363,7 +374,7 @@ export class Fighter {
     const sx = this.squash;
     const sy = (2 - sx) * bob;
     if (this.alive && !this.locked) this.sprite.setScale(BASE * sx, BASE * sy);
-    this.sprite.setFlipX(this.facing < 0);
+    this.applyTexture();
     const hop = running && !this.reduced ? Math.abs(Math.sin((this.runClock / 68) * Math.PI)) * 3 : 0;
     if (this.alive && !this.locked && !this.scene.tweens.isTweening(this.sprite)) this.sprite.setAngle(this.reduced ? 0 : this.lean);
     const depth = Math.max(this.y, this.depthFloor);

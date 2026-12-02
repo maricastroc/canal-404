@@ -8,7 +8,7 @@ export type PropArt = {
   label: string;
   bounds: { x: number; y: number; w: number; h: number };
   grip: "fist" | "edge";
-  draw: () => React.ReactNode;
+  draw: (opts?: { tint?: string }) => React.ReactNode;
 };
 
 const line = { stroke: INK, strokeWidth: LINE.outline, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -47,11 +47,11 @@ export const PROPS: Record<string, PropArt> = {
   pillow: {
     id: "pillow",
     label: "Travesseiro",
-    bounds: { x: -76, y: -8, w: 82, h: 62 },
+    bounds: { x: -74, y: -17, w: 83, h: 63 },
     grip: "fist",
-    draw: () => (
+    draw: (opts) => (
       <g transform="rotate(-36)">
-        <Pillow x={-36} y={22} w={72} tint="#ffe0d8" line={4.2} />
+        <Pillow x={-29} y={16.6} w={72} tint={opts?.tint ?? "#ffe0d8"} line={4.2} />
       </g>
     ),
   },
@@ -96,7 +96,7 @@ export const PROPS: Record<string, PropArt> = {
     label: "Travesseiro (duas mãos)",
     bounds: { x: -40, y: -28, w: 80, h: 56 },
     grip: "edge",
-    draw: () => <Pillow x={0} y={0} w={78} tint="#e6ddff" line={4.2} />,
+    draw: (opts) => <Pillow x={0} y={0} w={78} tint={opts?.tint ?? "#e6ddff"} line={4.2} />,
   },
   wrench: {
     id: "wrench",

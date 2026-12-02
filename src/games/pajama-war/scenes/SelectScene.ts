@@ -3,7 +3,9 @@ import type { GameHostContext } from "@/games/types";
 import type { Locale } from "@/i18n/locales";
 import { ARENAS } from "../arenas";
 import { COPY, type PajamaCopy } from "../copy";
-import { H, KID_INFO, KIDS, PILLOW_ANCHORS, SPRITE_ORIGIN_Y, STATS, W, type KidId } from "../config";
+import { H, KID_INFO, KIDS, STATS, W, type KidId, type Pose } from "../config";
+import { PILLOW_ANCHORS } from "../kidArt";
+import { kidTexture } from "../sprites";
 import type { Frame } from "../layout";
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { loadStats } from "../storage";
@@ -35,7 +37,7 @@ type Card = {
 
 type Spot = { cx: number; cardY: number; scale: number; spacing: number; carousel: boolean };
 
-type Act = { pose: string; x: number; facing: number; angle: number; sy: number; flyer: { x: number; y: number; angle: number } | null; lines: number; target: number; pop: number; showHeld: boolean };
+type Act = { pose: Pose; x: number; facing: number; angle: number; sy: number; flyer: { x: number; y: number; angle: number } | null; lines: number; target: number; pop: number; showHeld: boolean };
 
 const FLOOR_Y = 104;
 const LOOP: Record<KidId, number> = { deco: 1900, bruno: 2100, mila: 2300 };
@@ -298,7 +300,8 @@ export class SelectScene extends Phaser.Scene {
     const fx = this.add.graphics();
     parts.push(fx);
     const scale = CARD_KID / KID_RES;
-    const sprite = this.add.image(0, floorY, `kid-${kid}-idle-f`).setOrigin(0.5, SPRITE_ORIGIN_Y).setScale(scale);
+    const idle = kidTexture(kid, "idle-f", 1);
+    const sprite = this.add.image(0, floorY, idle.key).setOrigin(idle.ox, idle.oy).setScale(scale);
     const held = this.add.image(0, 0, "pillow").setScale((0.62 * 1.32) / 1.25).setTint(info.tint);
     const heldBack = this.add.image(0, 0, "pillow").setScale((0.62 * 1.32) / 1.25).setTint(info.tint);
     const flyer = this.add.image(0, 0, "pillow").setScale(0.5).setTint(kid === "mila" ? KID_INFO.bruno.tint : info.tint).setVisible(false);
@@ -435,7 +438,8 @@ export class SelectScene extends Phaser.Scene {
     this.registry.set("forcedKid", false);
     this.sfx("go", 0.9);
     const card = this.cards[this.index];
-    card.sprite.setTexture(`kid-${kid}-cheer`);
+    const cheer = kidTexture(kid, "cheer", 1);
+    card.sprite.setTexture(cheer.key).setOrigin(cheer.ox, cheer.oy);
     const fade = () => this.scene.start("arena", { mode: "play" });
     if (this.ctx.reducedMotion) {
       this.time.delayedCall(150, fade);
@@ -534,7 +538,8 @@ export class SelectScene extends Phaser.Scene {
       } else if (on && !reduced) act = this.perform(c.kid, (time - this.loopStart) % LOOP[c.kid]);
       const pose = act?.pose ?? (on && reduced ? "cheer" : "idle-f");
       const facing = act?.facing ?? 1;
-      c.sprite.setTexture(`kid-${c.kid}-${pose}`).setFlipX(facing < 0).setX(act?.x ?? 0).setAngle(act?.angle ?? 0);
+      const t = kidTexture(c.kid, pose, facing);
+      c.sprite.setTexture(t.key).setOrigin(t.ox, t.oy).setX(act?.x ?? 0).setAngle(act?.angle ?? 0);
       const bob = reduced ? 1 : 1 + Math.sin(time / 260 + j) * 0.02;
       c.sprite.setScale(scale, scale * bob * (act?.sy ?? 1));
       const anchor = PILLOW_ANCHORS[pose];

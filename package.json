@@ -16,6 +16,7 @@
     "art:bedtime": "jiti scripts/past-bedtime-art/build.ts",
     "art:talent": "jiti scripts/talent-show-art/build.ts",
     "art:downhill": "jiti scripts/downhill-art/build.ts",
+    "art:characters": "jiti scripts/character-art/build.ts",
     "seed:boards": "JITI_ALIAS=\"{\\\"@/\\\":\\\"$PWD/src/\\\"}\" jiti scripts/seed-boards.ts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d --wait db",

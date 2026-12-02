@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { KIDS, POSES } from "@/games/pajama-war/config";
 import { CHARACTERS } from ".";
 import { EXPRESSION_LABELS } from "./canon/face";
 import { figureSvg } from "./canon/export";
@@ -6,6 +7,7 @@ import { turnAround } from "./canon/mirror";
 import type { Expression } from "./canon/types";
 import { FRAMES } from "./canon/units";
 import { failing, validatePose } from "./canon/validate";
+import { PAJAMA_KIDS, PAJAMA_SPRITES } from "./sprites/pajamaWar";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -28,6 +30,19 @@ describe.each(CHARACTERS.map((c) => [c.model.name, c] as const))("%s canonical m
           expect(doc.documentElement.getAttribute("viewBox")).toBe(`${f.x} ${f.y} ${f.w} ${f.h}`);
         }
       }
+    }
+  });
+});
+
+describe("Guerra do Pijama sprite set", () => {
+  test("covers every pose key the game loads", () => {
+    expect(PAJAMA_SPRITES.map((s) => s.key).sort()).toEqual([...POSES].sort());
+  });
+
+  test.each(KIDS)("%s keeps anatomy, contact and frame in every sprite pose, both facings", (kid) => {
+    const model = PAJAMA_KIDS[kid];
+    for (const { key, pose } of PAJAMA_SPRITES) {
+      for (const p of [pose, turnAround(pose)]) expect([key, failing(validatePose(model, p)).map((c) => c.message)]).toEqual([key, []]);
     }
   });
 });

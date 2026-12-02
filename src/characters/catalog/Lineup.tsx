@@ -32,9 +32,6 @@ function decoItems(): Item[] {
     sprite("Perfil", "Férias (jogo)", "off-air-vacation/deco-idle-s"),
     sprite("Costas", "Férias (jogo)", "off-air-vacation/deco-idle-k"),
     sprite("Colega", "Recreio (jogo)", "operation-recess/kid-deco-b"),
-    sprite("Frente", "Pijama (jogo)", "pajama-war/kid-deco-idle-f"),
-    sprite("Perfil", "Pijama (jogo)", "pajama-war/kid-deco-idle-s"),
-    sprite("Costas", "Pijama (jogo)", "pajama-war/kid-deco-idle-k"),
   ];
 }
 
@@ -51,9 +48,6 @@ function milaItems(): Item[] {
   return [
     ...canonItems(MILA),
     sprite("Colega", "Recreio (jogo)", "operation-recess/kid-mila-a"),
-    sprite("Frente", "Pijama (jogo)", "pajama-war/kid-mila-idle-f"),
-    sprite("Perfil", "Pijama (jogo)", "pajama-war/kid-mila-idle-s"),
-    sprite("Costas", "Pijama (jogo)", "pajama-war/kid-mila-idle-k"),
   ];
 }
 
@@ -67,9 +61,6 @@ function brunoItems(): Item[] {
     sprite("Perfil · calmo", "Madrugada", "past-bedtime/bruno-side-calm"),
     sprite("Costas", "Madrugada", "past-bedtime/bruno-back"),
     sprite("Com prancheta", "Laboratório", "bad-ideas-lab/bruno-lab"),
-    sprite("Frente", "Pijama (jogo)", "pajama-war/kid-bruno-idle-f"),
-    sprite("Perfil", "Pijama (jogo)", "pajama-war/kid-bruno-idle-s"),
-    sprite("Costas", "Pijama (jogo)", "pajama-war/kid-bruno-idle-k"),
   ];
 }
 

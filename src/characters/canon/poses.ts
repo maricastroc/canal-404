@@ -244,6 +244,21 @@ export const THROW_RELEASE: Pose = {
   frame: "wide",
 };
 
+export const THROW_FOLLOW: Pose = {
+  id: "throw-follow",
+  label: "Arremesso com continuação",
+  view: "threeQuarter",
+  lean: 24,
+  pelvis: STAND,
+  head: { tilt: -14 },
+  near: { arm: arm(100, 106, "release"), leg: leg(-50, -76, 28) },
+  far: { arm: arm(-112, -80, "open"), leg: leg(54, 16, -6) },
+  layers: ["farArm", "farLeg", "nearLeg", "torso", "head", "collar", "nearArm"],
+  contact: ground,
+  frame: "wide",
+  notes: "Logo depois de soltar: corpo projetado, braço do arremesso esticado para o alvo abaixo do queixo, braço de trás para cima como contrapeso e o pé de trás na ponta.",
+};
+
 const PILLOW_AT: V = [0, -80];
 const PILLOW_TILT = -16;
 const pillowEnd = (x: number): V => add(PILLOW_AT, rotate([x, -4], PILLOW_TILT));

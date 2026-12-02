@@ -101,7 +101,7 @@ function ThreeQuarter({ expression, facing }: { expression: Expression; facing: 
         { at: [97, 111], sx: 1, inner: 1 },
         { at: [140, 110], sx: 0.72, inner: -1 },
       ],
-      mouth: { at: [124, 146], sx: 0.86 },
+      mouth: { at: [120, 146], sx: 0.84, far: 0.68, tilt: 6, sy: 0.85 },
       blush: [
         { at: [80, 134], rx: 9 },
         { at: [148, 133], rx: 5.5 },

@@ -17,8 +17,8 @@ export function PajamaScreen() {
       </g>
       <Feather x={170} y={70} rotate={-30} s={1.2} />
       <Feather x={120} y={120} rotate={20} s={1.1} />
-      <Head who="deco" x={20} y={66} size={92} face="fierce" rotate={-6} />
-      <Head who="mila" x={186} y={70} size={88} face="ouch" rotate={8} flip />
+      <Head who="deco" x={20} y={66} size={92} face="angry" rotate={-6} />
+      <Head who="mila" x={186} y={70} size={88} face="hurt" rotate={8} />
     </svg>
   );
 }
