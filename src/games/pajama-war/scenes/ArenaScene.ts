@@ -3,13 +3,13 @@ import type { GameHostContext, GameResult } from "@/games/types";
 import type { Locale } from "@/i18n/locales";
 import { getGameRecord } from "@/lib/progress/store";
 import { ARENAS } from "../arenas";
-import { freshFeats, settleChallenges, type MatchFeats } from "../challenges";
+import { freshFeats, NEED, settleChallenges, type MatchFeats } from "../challenges";
 import { BODY, ESCALATE, FORT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
 import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
-import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBodies, traceShot, type Box, type Point, type SteerOut } from "../nav";
+import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBodies, traceReaches, traceShot, type Box, type Point, type SteerOut } from "../nav";
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { SPECIAL, SpecialSpawner } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
@@ -883,7 +883,31 @@ export class ArenaScene extends Phaser.Scene {
     return { x: o.x + o.vx * k, y: o.y + o.vy * k };
   }
 
+  private bankAim(p: Fighter, angle: number): Aim | null {
+    if (p.special) return null;
+    const ox = p.x + Math.cos(angle) * 34;
+    const oy = p.y + 6;
+    const trace = traceShot(ox, oy, angle, this.room.boxes, ARENAS[this.levelIndex].bounds, { range: PILLOW.range });
+    const bounce = trace.bounce;
+    if (!bounce) return null;
+    let best: Fighter | null = null;
+    let bestD = Infinity;
+    for (const o of this.fighters) {
+      if (o === p || !o.alive || !traceReaches(trace, o.x, o.y, BODY.rx, BODY.ry, bounce.at)) continue;
+      const d = Math.hypot(o.x - bounce.x, o.y - bounce.y);
+      if (d < bestD) {
+        bestD = d;
+        best = o;
+      }
+    }
+    if (!best) return null;
+    const reach = PILLOW.range * 0.92;
+    return { angle, target: best, x: ox + Math.cos(angle) * reach, y: oy + Math.sin(angle) * reach * FLOOR_Y, free: false };
+  }
+
   private manualAim(p: Fighter, angle: number): Aim {
+    const bank = this.bankAim(p, angle);
+    if (bank) return bank;
     let best: Fighter | null = null;
     let bestDiff = 0.2;
     for (const o of this.fighters) {
@@ -919,6 +943,8 @@ export class ArenaScene extends Phaser.Scene {
       const gx = this.aim.x;
       const gy = this.aim.y + PILLOW.lift;
       const raw = this.angleTo(p, gx, gy);
+      const bank = this.bankAim(p, raw);
+      if (bank) return bank;
       let best: Fighter | null = null;
       let bestScore = Infinity;
       for (const o of this.fighters) {
@@ -1533,7 +1559,13 @@ export class ArenaScene extends Phaser.Scene {
       this.tweens.add({ targets: this.hurtFlash, alpha: 0, duration: 420, ease: "Quad.easeOut" });
     }
     this.feathers(f.x, y, f.alive ? 7 : ending ? 26 : 16, f.alive ? 80 : ending ? 190 : 140);
-    this.word(Phaser.Utils.Array.GetRandom(this.text.hitWords) as string, f.x + Phaser.Math.Between(-20, 20), f.top - 20, "#ffc83d", f.alive ? 46 : 56);
+    const banked = owner.isPlayer && p.bounces > 0 && this.mode === "play";
+    if (banked) {
+      const counting = ARENAS[this.levelIndex].feats.includes("bank") && this.feats.banks <= NEED.banks;
+      const text = counting ? this.text.bankCount(this.feats.banks, NEED.banks) : this.text.bankHit;
+      this.word(text, f.x, f.top - 20, "#9df0dc", f.alive ? 46 : 56);
+      this.ctx.onEvent({ type: "announce", message: text });
+    } else this.word(Phaser.Utils.Array.GetRandom(this.text.hitWords) as string, f.x + Phaser.Math.Between(-20, 20), f.top - 20, "#ffc83d", f.alive ? 46 : 56);
     this.sfx("hit", playerInvolved ? 0.95 : 0.55);
     if (f.isPlayer && this.time.now - this.lastOuch > 300) {
       this.lastOuch = this.time.now;
@@ -1765,7 +1797,7 @@ export class ArenaScene extends Phaser.Scene {
       achievements,
       level: { index: this.levelIndex, id: arena.id, title: arena.title[this.locale], total: ARENAS.length },
       copy,
-      summary: this.text.summary(fmt(this.matchTime), p.throws, hits),
+      summary: this.text.summary(fmt(this.matchTime), p.throws, hits, arena.mechanic === "ricochet" ? this.feats.banks : null),
       ...(won && stars < 3 ? { starHint: this.text.starHint(stars) } : {}),
       alt: this.text.alt,
       featured: p.kid,
