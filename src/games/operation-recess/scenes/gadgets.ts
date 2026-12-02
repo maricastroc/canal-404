@@ -11,6 +11,28 @@ export type HeroState = { x: number; feet: number; top: number; vx: number; vy: 
 const LOCKER_COLORS = [0xef4f43, 0x5cb9f0, 0x63d6c1, 0xffc83d];
 const LOCKER_RATTLE_MS = 460;
 const LOCKER_DEMO_MS = 900;
+const BUMP = { every: 150, open: 60, close: 75, crack: 0.72, push: 16 };
+const STUFF_DEPTH = { inside: 8.55, out: 13 };
+const STUFF_FADE = { delay: 1300, ms: 400 };
+const STUFF_OUT_MS = 60;
+
+type StuffDef = { key: string; scale: number; x: number; y: number; angle: number; land: number; spin: number; peek?: boolean; roll?: number; flutter?: boolean };
+type Stuff = StuffDef & { img: Phaser.GameObjects.Image };
+
+const LOCKER_STUFF: StuffDef[] = [
+  { key: "backpack", scale: 0.56, x: -6, y: -14, angle: 0, land: -66, spin: -28 },
+  { key: "paper", scale: 0.7, x: -14, y: -150, angle: 8, land: -128, spin: -70, flutter: true },
+  { key: "paper", scale: 0.7, x: 4, y: -178, angle: -6, land: -170, spin: 50, flutter: true },
+  { key: "ball", scale: 0.55, x: 22, y: -116, angle: 0, land: -34, spin: -300, peek: true, roll: -96 },
+];
+
+const RETURNS_STUFF: StuffDef[] = [
+  { key: "tower-book-3", scale: 0.55, x: -10, y: -30, angle: 0, land: -60, spin: -190 },
+  { key: "tower-book-6", scale: 0.55, x: 6, y: -78, angle: 4, land: -104, spin: -240 },
+  { key: "tower-book-1", scale: 0.55, x: -6, y: -128, angle: -4, land: -142, spin: -300 },
+  { key: "tower-book-8", scale: 0.55, x: 4, y: -170, angle: 6, land: -176, spin: -200 },
+  { key: "tower-book-4", scale: 0.55, x: 24, y: -100, angle: -78, land: -26, spin: -150, peek: true },
+];
 const LIGHT_TOP = 150;
 const LIGHT_LOCK_MS = 600;
 const LIGHT_ORANGE = 0xff9b3d;
@@ -87,13 +109,14 @@ export class Locker {
   private rattleFrom = 0;
   private hitUntil = 0;
   private alarm: Phaser.GameObjects.Text | null = null;
+  private stuff: Stuff[] = [];
 
   constructor(
     private api: StageApi,
     col: number,
     index: number,
     private demo = false,
-    private skin: "locker" | "returns" = "locker",
+    skin: "locker" | "returns" = "locker",
   ) {
     const scene = api.scene;
     const c = index % LOCKER_COLORS.length;
@@ -110,6 +133,9 @@ export class Locker {
     this.swing.setScale(1, 0.22).setY((FLOOR_Y + 2) * 0.78);
     const returns = skin === "returns";
     this.body = scene.add.image(this.x, FLOOR_Y, returns ? "returns-body" : `locker-body-${c}`).setOrigin(0.5, 1).setDepth(8.5);
+    if (returns) makeTowerTextures(scene);
+    this.stuff = (returns ? RETURNS_STUFF : LOCKER_STUFF).map((d) => ({ ...d, img: scene.add.image(0, 0, d.key).setOrigin(0.5, 1) }));
+    this.packStuff();
     this.door = scene.add.image(this.hinge, FLOOR_Y - 6, returns ? "returns-door" : `locker-door-${c}`).setOrigin(0, 1).setDepth(8.6);
     this.lock = scene.add.graphics().setDepth(8.7).setVisible(false);
     const lx = 0;
@@ -139,6 +165,18 @@ export class Locker {
     return this.state === "rattle";
   }
 
+  private packStuff() {
+    const scene = this.api.scene;
+    for (const s of this.stuff) {
+      scene.tweens.killTweensOf(s.img);
+      s.img.setPosition(this.x + s.x, FLOOR_Y + s.y).setAngle(s.angle).setScale(s.scale).setAlpha(1).setDepth(STUFF_DEPTH.inside).setVisible(true);
+    }
+  }
+
+  private get peek() {
+    return this.stuff.find((s) => s.peek) ?? null;
+  }
+
   private rattle(t: number, ms: number) {
     this.state = "rattle";
     this.rattleFrom = t;
@@ -146,10 +184,53 @@ export class Locker {
     this.alarm = this.api.warn(this.x, FLOOR_Y - 270, ms);
     this.api.sfx("alert", 0.55);
     this.swing.setVisible(true).setAlpha(0.15);
-    if (this.api.reduced) return;
-    const reps = Math.max(2, Math.round(ms / 90) - 1);
-    this.api.scene.tweens.add({ targets: this.door, x: this.hinge + 3, duration: 45, yoyo: true, repeat: reps, onComplete: () => this.door.setX(this.hinge) });
-    this.api.scene.tweens.add({ targets: this.body, angle: { from: -1.4, to: 1.4 }, duration: 70, yoyo: true, repeat: Math.round(ms / 140), onComplete: () => this.body.setAngle(0) });
+    this.packStuff();
+    const peek = this.peek;
+    if (this.api.reduced) {
+      this.door.setScale(BUMP.crack, 1);
+      peek?.img.setX(this.x + peek.x + BUMP.push);
+      return;
+    }
+    const scene = this.api.scene;
+    const bumps = Math.max(2, Math.floor(ms / BUMP.every));
+    const gap = ms / bumps;
+    for (let i = 0; i < bumps; i += 1) {
+      const delay = i * gap;
+      scene.tweens.add({ targets: this.door, scaleX: BUMP.crack, duration: BUMP.open, delay, yoyo: true, hold: 10, ease: "Quad.easeOut" });
+      if (peek) scene.tweens.add({ targets: peek.img, x: this.x + peek.x + BUMP.push, angle: peek.angle + 8, duration: BUMP.open, delay, yoyo: true, hold: 10, ease: "Quad.easeOut" });
+      scene.time.delayedCall(delay, () => {
+        if (this.state === "rattle") this.api.sfx("land", 0.3);
+      });
+    }
+    scene.tweens.add({ targets: this.body, angle: { from: -1.4, to: 1.4 }, duration: 70, yoyo: true, repeat: Math.round(ms / 140), onComplete: () => this.body.setAngle(0) });
+  }
+
+  private burst() {
+    const scene = this.api.scene;
+    scene.tweens.killTweensOf(this.door);
+    for (const [i, s] of this.stuff.entries()) {
+      const img = s.img;
+      scene.tweens.killTweensOf(img);
+      img.setDepth(STUFF_DEPTH.out);
+      const landX = this.hinge + s.land;
+      const done = () => scene.tweens.add({ targets: img, alpha: 0, delay: STUFF_FADE.delay + i * 90, duration: STUFF_FADE.ms, onComplete: () => img.setVisible(false) });
+      if (this.api.reduced) {
+        img.setPosition(landX, FLOOR_Y - 2).setAngle(s.angle + s.spin);
+        done();
+        continue;
+      }
+      const ms = 440 + i * 60;
+      const rise = s.flutter ? 70 : 34 + i * 10;
+      img.setDepth(STUFF_DEPTH.inside);
+      scene.time.delayedCall(STUFF_OUT_MS, () => img.setDepth(STUFF_DEPTH.out));
+      scene.tweens.add({ targets: img, x: landX, angle: s.angle + s.spin, duration: ms, delay: STUFF_OUT_MS, ease: s.flutter ? "Sine.easeOut" : "Quad.easeOut" });
+      scene.tweens.add({ targets: img, y: img.y - rise, duration: ms * 0.3, delay: STUFF_OUT_MS, ease: "Quad.easeOut", onComplete: () => {
+        scene.tweens.add({ targets: img, y: FLOOR_Y - 2, duration: ms * 0.7, ease: s.flutter ? "Sine.easeIn" : "Bounce.easeOut", onComplete: () => {
+          if (s.roll) scene.tweens.add({ targets: img, x: img.x + s.roll, angle: img.angle - 220, duration: 520, ease: "Quad.easeOut", onComplete: done });
+          else done();
+        } });
+      } });
+    }
   }
 
   update(t: number, h: HeroState) {
@@ -178,11 +259,9 @@ export class Locker {
         this.api.sfx("door", 0.9);
         this.api.impact(this.x, 1);
         this.api.word("BAM!", this.hinge - 50, FLOOR_Y - 230, "#ffc83d", 44);
+        this.burst();
         if (this.api.reduced) this.door.setScale(-1, 1);
-        else {
-          this.api.scene.tweens.add({ targets: this.door, scaleX: -1, duration: 110, ease: "Quad.easeOut" });
-          if (this.skin === "returns") this.spill();
-        }
+        else this.api.scene.tweens.add({ targets: this.door, scaleX: -1, duration: 110, ease: "Quad.easeOut" });
         return;
       }
       case "open":
@@ -195,18 +274,6 @@ export class Locker {
       case "closing":
         if (t >= this.until && (h.x < this.x - 360 || h.x > this.x + 60)) this.state = "idle";
         return;
-    }
-  }
-
-  private spill() {
-    const scene = this.api.scene;
-    makeTowerTextures(scene);
-    for (let i = 0; i < 3; i += 1) {
-      const book = scene.add.image(this.x - 10, FLOOR_Y - 150 + i * 46, `tower-book-${(i * 3 + 1) % 10}`).setDepth(13).setScale(0.55).setAngle(i * 40 - 30);
-      const land = FLOOR_Y - 8;
-      scene.tweens.add({ targets: book, x: book.x - 80 - i * 38, angle: book.angle - 200 - i * 60, duration: 520 + i * 70, ease: "Quad.easeOut" });
-      scene.tweens.add({ targets: book, y: land, duration: 520 + i * 70, ease: "Bounce.easeOut" });
-      scene.tweens.add({ targets: book, alpha: 0, delay: 1300 + i * 120, duration: 400, onComplete: () => book.destroy() });
     }
   }
 
@@ -226,6 +293,7 @@ export class Locker {
     this.alarm = null;
     this.api.scene.tweens.killTweensOf([this.door, this.body, this.swing]);
     this.door.setX(this.hinge).setScale(1, 1);
+    this.packStuff();
     this.body.setAngle(0);
     this.swing.setVisible(false);
     this.lock.setVisible(true);
