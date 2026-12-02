@@ -6,7 +6,9 @@ The portal had no analytics and no error reporting. Game errors were swallowed b
 
 ## Decision
 
-- All events go through one module, `src/lib/telemetry.ts`, with a closed list of typed events: `game_start`, `game_finish`, `game_abandon`, `game_load_error`, `board_submit` and `client_error`.
+- All events go through one module, `src/lib/telemetry.ts`, with a closed list of typed events: `game_start`, `game_finish`, `game_abandon`, `game_load_error`, `return_visit`, `board_submit` and `client_error`.
+- `return_visit` fires once, on the first visit of a new calendar day from a device that came before. It carries only the whole days since that device's first visit (capped at 365) and whether the device had already started a game. Both come from the progress already saved on the device, so no identifier is created or sent. It answers "how many players come back on another day", which Umami sessions cannot, since they reset every month and whenever the IP changes.
+- Events sent before the Umami script has loaded wait up to 10 seconds for it and are then dropped.
 - Events carry only the game, the level id, the attempt number in the session, the outcome, the score, the stars, a rounded duration and, for `board_submit`, what the board did with the result (`record`, `accepted`, `queued` and so on). No identifiers, no free text from players, no query strings, with one exception below. Error messages are truncated to 120 characters and each page reports at most 8 distinct errors, counting `game_load_error` and `client_error` together.
 - The shell (`GameShell.tsx`) is the only place that emits gameplay events, so games stay independent of analytics.
 - The destination is Umami, which is cookieless, honors Do Not Track and is open source. Its script only loads when `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set; without it, nothing leaves the browser.

@@ -6,6 +6,7 @@ export type TelemetryEvent =
   | { name: "game_finish"; game: string; level: string; attempt: number; won: boolean; score: number; stars: number; seconds: number }
   | { name: "game_abandon"; game: string; level: string; attempt: number; seconds: number; paused: boolean }
   | { name: "game_load_error"; game: string; message: string }
+  | { name: "return_visit"; days: number; played: boolean }
   | { name: "board_submit"; game: string; outcome: "record" | "accepted" | "ineligible" | "rejected" | "queued" | "unranked" | "not_joined" }
   | { name: "client_error"; source: string; message: string };
 
@@ -29,13 +30,37 @@ function clean(props: Record<string, unknown>): Props {
   return out;
 }
 
+const WAIT_MS = 500;
+const MAX_WAITS = 20;
+const pending: [string, Props][] = [];
+let waits = 0;
+let gaveUp = false;
+
+function flush() {
+  const umami = window.umami;
+  if (!umami) {
+    waits += 1;
+    if (waits < MAX_WAITS) {
+      window.setTimeout(flush, WAIT_MS);
+    } else {
+      gaveUp = true;
+      pending.length = 0;
+    }
+    return;
+  }
+  for (const [name, props] of pending.splice(0)) {
+    try {
+      umami.track(name, props);
+    } catch {}
+  }
+}
+
 export function track(event: TelemetryEvent) {
   if (typeof window === "undefined") return;
+  if (gaveUp && !window.umami) return;
   const { name, ...rest } = event;
-  const props = clean(rest);
-  try {
-    window.umami?.track(name, props);
-  } catch {}
+  pending.push([name, clean(rest)]);
+  if (pending.length === 1) flush();
 }
 
 export function errorMessage(error: unknown) {

@@ -271,15 +271,33 @@ export function dismissToast(id: number) {
   toastListeners.forEach((l) => l());
 }
 
-export function registerVisit() {
+export type ReturnVisit = { days: number; played: boolean };
+
+function localDay(at: number) {
+  const date = new Date(at);
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+}
+
+function returnVisit(previous: ProgressState, now: number): ReturnVisit | null {
+  if (previous.firstVisitAt === null || previous.lastVisitAt === null) return null;
+  const today = localDay(now);
+  if (localDay(previous.lastVisitAt) >= today) return null;
+  return {
+    days: Math.min(365, Math.max(1, today - localDay(previous.firstVisitAt))),
+    played: Object.values(previous.games).some((record) => record.plays > 0),
+  };
+}
+
+export function registerVisit(): ReturnVisit | null {
   fresh();
   let isNewSession = true;
   try {
     isNewSession = !window.sessionStorage.getItem("canal404:session");
     window.sessionStorage.setItem("canal404:session", "1");
   } catch {}
-  if (!isNewSession) return state;
+  if (!isNewSession) return null;
   const now = Date.now();
+  const back = returnVisit(state, now);
   const first = state.firstVisitAt === null;
   commit({
     ...state,
@@ -291,7 +309,7 @@ export function registerVisit() {
     lastVisitAt: now,
   });
   if (first) unlockAchievement("first-visit");
-  return state;
+  return back;
 }
 
 export function unlockAchievement(id: AchievementId) {

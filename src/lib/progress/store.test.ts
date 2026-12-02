@@ -45,6 +45,28 @@ describe("progress store", () => {
       expect(store.getSnapshot()).toEqual(store.DEFAULT_STATE);
     });
 
+    it("reports a return only on the first visit of a later day", async () => {
+      const day = 86_400_000;
+      const first = new Date(2026, 11, 1, 10).getTime();
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(first);
+        let store = await loadStore();
+        expect(store.registerVisit()).toBeNull();
+        store.recordGameStart("downhill-derby");
+        window.sessionStorage.clear();
+        vi.setSystemTime(first + 3 * 3_600_000);
+        expect(store.registerVisit()).toBeNull();
+        window.sessionStorage.clear();
+        vi.setSystemTime(first + 2 * day);
+        store = await loadStore();
+        expect(store.registerVisit()).toEqual({ days: 2, played: true });
+        expect(store.registerVisit()).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("backs up a corrupted save before it gets overwritten", async () => {
       const store = await loadStore("{not json");
       store.registerVisit();
