@@ -63,7 +63,41 @@ function Recorder({ pressed }: { pressed: boolean }) {
   );
 }
 
+function SlingshotArt() {
+  const stick = (d: string, fill: string) => (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} stroke={INK} strokeWidth={9} />
+      <path d={d} stroke={fill} strokeWidth={4.6} />
+    </g>
+  );
+  const band = (d: string, fill: string) => (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={INK} strokeWidth={5.2} />
+      <path d={d} stroke={fill} strokeWidth={2.2} />
+    </g>
+  );
+  return (
+    <g>
+      {stick("M-9 0 L21 0 L45 -12", P.wood)}
+      {band("M45 -12 Q38 -6 35 0", P.tomatoDeep)}
+      {stick("M21 0 L45 12", P.woodDeep)}
+      <circle cx="11" cy="0" r="2" fill={P.steel} stroke={INK} strokeWidth={LINE.fine} />
+      <rect x="30.5" y="-4.5" width="7" height="9" rx="2.5" fill={P.woodDeep} stroke={INK} strokeWidth={LINE.fine * 1.2} />
+      {band("M45 12 Q38 6 35 0", P.tomato)}
+      <circle cx="45" cy="-12" r="3" fill={P.mint} stroke={INK} strokeWidth={LINE.fine} />
+      <circle cx="45" cy="12" r="3" fill={P.mint} stroke={INK} strokeWidth={LINE.fine} />
+    </g>
+  );
+}
+
 export const PROPS: Record<string, PropArt> = {
+  slingshot: {
+    id: "slingshot",
+    label: "Estilingue",
+    bounds: { x: -14, y: -17, w: 65, h: 34 },
+    grip: "fist",
+    draw: () => <SlingshotArt />,
+  },
   sword: {
     id: "sword",
     label: "Espada de papelão",

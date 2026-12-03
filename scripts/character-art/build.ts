@@ -32,6 +32,12 @@ async function main() {
   for (const [name, svg] of Object.entries(recessSheet.files)) writeFileSync(join(root, "public", "assets", "operation-recess", `${name}.svg`), svg);
   writeFileSync(join(root, "src", "games", "operation-recess", "kidArt.ts"), recess.operationRecessManifest(recessSheet));
   console.log(`${Object.keys(recessSheet.files).length} kid files in public/assets/operation-recess`);
+
+  const street = await jiti.import<typeof import("./dead-end-street")>("./dead-end-street.tsx");
+  const streetSheet = street.deadEndStreetSheet();
+  for (const [name, svg] of Object.entries(streetSheet.files)) writeFileSync(join(root, "public", "assets", "dead-end-street", `${name}.svg`), svg);
+  writeFileSync(join(root, "src", "games", "dead-end-street", "kidArt.ts"), street.deadEndStreetManifest(streetSheet));
+  console.log(`${Object.keys(streetSheet.files).length} kid files in public/assets/dead-end-street`);
 }
 
 main();

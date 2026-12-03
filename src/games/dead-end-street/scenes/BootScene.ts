@@ -3,6 +3,7 @@ import { Angle, ArrowBigDown, ArrowLeftRight, Check, ChevronDown, ChevronUp, Dro
 import { loadIcons, type IconSpec } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
 import type { GameHostContext } from "@/games/types";
+import { KID_FRAMES } from "../kidArt";
 
 const BASE = "/assets/dead-end-street/";
 
@@ -14,12 +15,7 @@ export const ASSETS: [key: string, file: string, width: number, height: number][
   ["cloud-b", "cloud-b.svg", 210, 96],
   ["wagon", "wagon.svg", 280, 300],
   ["fork-front", "fork-front.svg", 280, 300],
-  ["deco", "deco.svg", 140, 230],
-  ["deco-cheer", "deco-cheer.svg", 140, 230],
-  ["deco-worried", "deco-worried.svg", 140, 230],
-  ["lina", "lina.svg", 140, 220],
-  ["lina-cheer", "lina-cheer.svg", 140, 220],
-  ["lina-worried", "lina-worried.svg", 140, 220],
+  ...(["deco", "lina"] as const).flatMap((kid) => ["", "-cheer", "-worried"].map((mood): [string, string, number, number] => [`${kid}${mood}`, `${kid}${mood}.svg`, KID_FRAMES[kid][2], KID_FRAMES[kid][3]])),
   ["arlindo", "arlindo.svg", 150, 140],
   ["shoe", "shoe.svg", 84, 50],
   ["balloon", "balloon.svg", 70, 80],

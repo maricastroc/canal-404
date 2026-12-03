@@ -12,6 +12,7 @@ import { BAND_KIDS, BAND_POSES, type BandKid } from "./sprites/talentShow";
 import { LAB_CAST, LAB_KIDS, LAB_SCENES, LAB_SPRITES } from "./sprites/badIdeasLab";
 import { LUNCH_KIDS, LUNCH_SCENES, LUNCH_SPRITES, MIRRORED } from "./sprites/foodFight";
 import { HERO_SPRITES, KID_SPRITES, RECESS_KIDS, RECESS_SCENES } from "./sprites/operationRecess";
+import { STREET_CAST, STREET_KIDS, STREET_SCENES, STREET_SPRITES } from "./sprites/deadEndStreet";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -75,5 +76,12 @@ describe("Operação: Recreio set", () => {
   test("keeps anatomy, contact and frame in every sprite, both hero facings and scene pose", () => {
     const poses = [...HERO_SPRITES.flatMap((s) => [s, { ...s, pose: turnAround(s.pose) }]), ...KID_SPRITES, ...Object.values(RECESS_SCENES)];
     for (const { kid, pose } of poses) expect([pose.id, failing(validatePose(RECESS_KIDS[kid], pose)).map((c) => c.message)]).toEqual([pose.id, []]);
+  });
+});
+
+describe("Rua Sem Saída set", () => {
+  test("keeps anatomy, contact, grip and frame in every sprite, wagon scene and cast pose", () => {
+    const poses = [...STREET_SPRITES, ...Object.values(STREET_SCENES), ...Object.values(STREET_CAST).flatMap((m) => Object.values(m))];
+    for (const { kid, pose } of poses) expect([pose.id, failing(validatePose(STREET_KIDS[kid], pose)).map((c) => c.message)]).toEqual([pose.id, []]);
   });
 });

@@ -26,7 +26,6 @@ function decoItems(): Item[] {
   return [
     ...canonItems(DECO),
     { label: "Figura da capa", where: "Férias (React)", src: legacy(toMarkup(createElement(DecoFigure, { pose: "walk", face: "curious", x: 80, feet: 213, h: 203 })), "0 0 160 220") },
-    sprite("Parado", "Rua Sem Saída", "dead-end-street/deco"),
     sprite("Frente", "Férias (jogo)", "off-air-vacation/deco-idle-f"),
     sprite("Perfil", "Férias (jogo)", "off-air-vacation/deco-idle-s"),
     sprite("Costas", "Férias (jogo)", "off-air-vacation/deco-idle-k"),
@@ -36,7 +35,6 @@ function decoItems(): Item[] {
 function linaItems(): Item[] {
   return [
     ...canonItems(LINA),
-    sprite("Com a chave", "Rua Sem Saída", "dead-end-street/lina"),
   ];
 }
 

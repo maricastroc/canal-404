@@ -24,6 +24,7 @@ import {
   type ProjectileId,
 } from "../config";
 import { COPY, type StreetCopy, type TipLine } from "../copy";
+import { KID_FRAMES } from "../kidArt";
 import { FULL_FRAME, type Frame, type FrameKind } from "../layout";
 import { PHASES, type Material, type PhaseDef, type PieceDef, type Point } from "../phases";
 import { ANGLE_STEPS, POWER_STEPS, StreetSim, type GadgetEvent, type SimImpact, type SimTarget, type StreetTally } from "../sim";
@@ -71,6 +72,12 @@ type PendingMiss = { mess: number; nearest: number; since: number };
 const SETTLE = { speed: 1.4, wait: 3200 };
 const UNTOUCHED = { speed: 4, delay: 700 };
 const FINALE_BEAT = { music: 950, farewell: 3000, overview: 4300, encore: 4700, result: 7000 };
+const KID_GROUND = GROUND_Y + 1;
+
+function standOnGround(img: Phaser.GameObjects.Image, kid: Kid) {
+  const [x, y, w, h] = KID_FRAMES[kid];
+  return img.setOrigin(-x / w, -y / h);
+}
 
 function tipDuration(text: string) {
   return 1800 + text.length * 55;
@@ -568,8 +575,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private buildLauncher() {
-    this.deco = this.add.image(78, GROUND_Y + 6, "deco").setOrigin(0.5, 1).setDepth(5);
-    this.lina = this.add.image(478, GROUND_Y + 6, "lina").setOrigin(0.5, 1).setDepth(5);
+    this.deco = standOnGround(this.add.image(78, KID_GROUND, "deco"), "deco").setDepth(5);
+    this.lina = standOnGround(this.add.image(478, KID_GROUND, "lina"), "lina").setDepth(5);
     this.add.image(WAGON.x, WAGON.y, "wagon").setOrigin(0).setDepth(6);
     this.bandBack = this.add.graphics().setDepth(7);
     this.bandFront = this.add.graphics().setDepth(9);
@@ -582,7 +589,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private hop(sprite: Phaser.GameObjects.Image, height = 26, times = 0) {
-    this.tweens.add({ targets: sprite, y: GROUND_Y + 6 - height, duration: 150, yoyo: true, repeat: times, ease: "Quad.easeOut" });
+    this.tweens.add({ targets: sprite, y: KID_GROUND - height, duration: 150, yoyo: true, repeat: times, ease: "Quad.easeOut" });
   }
 
   private kid(who: Kid) {

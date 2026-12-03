@@ -2,13 +2,14 @@ import dynamic from "next/dynamic";
 import { Figure } from "@/characters/canon/Figure";
 import { solve } from "@/characters/canon/skeleton";
 import { LAB_SCENES } from "@/characters/sprites/badIdeasLab";
+import { STREET_SCENES } from "@/characters/sprites/deadEndStreet";
 import { LUNCH_KIDS, LUNCH_OUTFIT, LUNCH_SCENES, type LunchScene } from "@/characters/sprites/foodFight";
-import { BrunoHead, DecoHead, LinaHead, type Face } from "@/components/characters/Heads";
 import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { arcPoint, Fork, House, Sparkle4 } from "./DeadEndStreetArt";
 import { LabFigure } from "./LabFigure";
+import { StreetFigure } from "./StreetFigure";
 
 const OffAirVacationCoverArt = dynamic(() => import("./OffAirVacationArt").then((m) => m.OffAirVacationCoverArt));
 const OperationRecessCoverArt = dynamic(() => import("./OperationRecessArt").then((m) => m.OperationRecessCoverArt));
@@ -18,22 +19,6 @@ const TalentShowCoverArt = dynamic(() => import("./TalentShowArt").then((m) => m
 const DownhillDerbyCoverArt = dynamic(() => import("./DownhillDerbyArt").then((m) => m.DownhillDerbyCoverArt));
 
 const ink = { stroke: P.ink, strokeWidth: 4, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
-
-type HeadProps = { x: number; y: number; size: number; face?: Face; rotate?: number; flip?: boolean };
-
-function Kid({ who, x, y, size, face = "happy", rotate = 0, flip = false }: HeadProps & { who: "lina" | "bruno" | "deco" }) {
-  const Head = { lina: LinaHead, bruno: BrunoHead, deco: DecoHead }[who];
-  const h = size * 1.11;
-  return (
-    <g transform={`rotate(${rotate} ${x + size / 2} ${y + h / 2})`}>
-      <svg x={x} y={y} width={size} height={h} viewBox="0 0 200 222" overflow="visible">
-        <g transform={flip ? "translate(200 0) scale(-1 1)" : undefined}>
-          <Head face={face} />
-        </g>
-      </svg>
-    </g>
-  );
-}
 
 function Burst({ cx, cy, color, count = 16, r = 360 }: { cx: number; cy: number; color: string; count?: number; r?: number }) {
   return (
@@ -107,14 +92,7 @@ function arcSpan(t0: number, t1: number) {
   return `M${a.x} ${a.y} Q${mix("x").toFixed(2)} ${mix("y").toFixed(2)} ${b.x} ${b.y}`;
 }
 
-function RimHand({ x, skin }: { x: number; skin: string }) {
-  return (
-    <g stroke={P.ink} strokeLinejoin="round" strokeLinecap="round">
-      <path d={`M${x - 8} 176 L${x - 8} 168 Q${x - 8} 162 ${x} 162 Q${x + 8} 162 ${x + 8} 168 L${x + 8} 176 Q${x} 179 ${x - 8} 176 Z`} fill={skin} strokeWidth={3} />
-      <path d={`M${x - 2.7} 170 L${x - 2.7} 175 M${x + 2.7} 170 L${x + 2.7} 175`} strokeWidth={2} />
-    </g>
-  );
-}
+const COVER_KIDS = { rim: 171, unit: 0.72, deco: 60, lina: 135, ground: 171 + 72 * 0.72 };
 
 function Pot({ cx, bottom, w, h, fill, rim }: { cx: number; bottom: number; w: number; h: number; fill: string; rim: string }) {
   const top = bottom - h;
@@ -230,8 +208,18 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
         </g>
         <g transform="translate(8 0)">
           <ellipse cx="114" cy="232" rx="108" ry="6" fill={P.ink} opacity={0.22} />
-          <Kid who="deco" x={30} y={98} size={76} face="happy" rotate={-4} />
-          <Kid who="lina" x={110} y={104} size={70} face="wow" rotate={4} />
+          <defs>
+            <clipPath id="des-cover-in-wagon">
+              <rect x={-20} y={-20} width={360} height={COVER_KIDS.rim + 22} />
+            </clipPath>
+            <clipPath id="des-cover-on-rim">
+              <rect x={-20} y={-20} width={360} height={COVER_KIDS.rim + 30} />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#des-cover-in-wagon)">
+            <StreetFigure scene={STREET_SCENES.coverDeco} x={COVER_KIDS.deco} y={COVER_KIDS.ground} unit={COVER_KIDS.unit} />
+            <StreetFigure scene={STREET_SCENES.coverLina} x={COVER_KIDS.lina} y={COVER_KIDS.ground} unit={COVER_KIDS.unit} />
+          </g>
           <g>
             <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.ink} strokeWidth={10} strokeLinecap="round" />
             <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.wood} strokeWidth={4.5} strokeLinecap="round" />
@@ -248,13 +236,13 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
             <path d="M54 211 Q58 207 64 208" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.7} />
             <path d="M160 211 Q164 207 170 208" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.7} />
           </g>
-          <RimHand x={50} skin={P.skinTan} />
-          <RimHand x={90} skin={P.skinTan} />
-          <RimHand x={128} skin={P.skinBrown} />
-          <RimHand x={166} skin={P.skinBrown} />
+          <g clipPath="url(#des-cover-on-rim)">
+            <StreetFigure scene={STREET_SCENES.coverDeco} x={COVER_KIDS.deco} y={COVER_KIDS.ground} unit={COVER_KIDS.unit} only={["arms"]} />
+            <StreetFigure scene={STREET_SCENES.coverLina} x={COVER_KIDS.lina} y={COVER_KIDS.ground} unit={COVER_KIDS.unit} only={["arms"]} />
+          </g>
           <Fork x={192} y={176} s={1.7} pouch={{ x: 2, y: -28 }} tension={0} />
         </g>
-        <Sparkle4 x={66} y={94} r={8} fill={P.sunPale} />
+        <Sparkle4 x={100} y={50} r={7} fill={P.sunPale} />
       </g>
     </Frame>
   );

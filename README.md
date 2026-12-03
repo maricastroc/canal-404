@@ -33,7 +33,7 @@ The code, file names and ids are in English. The portal and every game are in Br
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/dead-end-street.webp" alt="Rua Sem Saída: a tire hits the flamingo and the trash can lids"></td>
+    <td width="33%"><img src="docs/screenshots/dead-end-street.webp" alt="Rua Sem Saída: one sneaker knocks over the gnome and the flamingo for a combo while Déco and Lina cheer"></td>
     <td width="33%"><img src="docs/screenshots/bad-ideas-lab.webp" alt="Laboratório de Péssimas Ideias: the machine works and rings the bell"></td>
     <td width="33%"><img src="docs/screenshots/food-fight.webp" alt="Guerra de Lanche: Déco throws a sandwich, Mila cheers and a rival gets splatted"></td>
   </tr>
@@ -207,6 +207,8 @@ The portal handles loading with a real progress bar, the intro screen, pause, re
 A slingshot mounted on a wagon: pull back (mouse or touch) or use the arrow keys to aim and Space to launch. Nine levels in Seu Arlindo's yard, in three acts: aiming practice, chain reactions (dominoes, buckets, a hose, a drawbridge for a bowling ball) and Seu Arlindo's revenge (a leaf blower, a gate that turns after every launch and the Giant Gnome). Each level has an ammo stock and the player picks what to throw: the sneaker stays where it lands, the balloon soaks and shoves, the tire is heavy and the duck bounces. Stars measure how few launches it took; the yard gets messier from level to level and Seu Arlindo angrier.
 
 The levels are data (`phases.ts`) and the physics and rules live in `sim.ts`, outside Phaser, with timers counted in simulation steps. Each result carries the launches (step, angle, power and projectile), and the server replays them with the same simulation before the run enters that level's board ([decision 0009](docs/decisions/0009-street-replay.md), [decision 0011](docs/decisions/0011-street-campaign.md)).
+
+Déco and Lina are drawn from the canonical character library (`src/characters/sprites/deadEndStreet.ts`, exported by `npm run art:characters`), in the yard, in the phone speech cards, on the cover, in the how-to cards and behind the cast fence.
 
 ## Laboratório de Péssimas Ideias (`bad-ideas-lab`)
 

@@ -1,5 +1,6 @@
-import { DecoHead, LinaHead, type Face } from "@/components/characters/Heads";
+import { STREET_SCENES, WAGON_KIDS, type StreetScene } from "@/characters/sprites/deadEndStreet";
 import { P } from "@/lib/palette";
+import { StreetFigure } from "./StreetFigure";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const ink = { stroke: P.ink, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -267,19 +268,10 @@ function Tube({ d, color, w, edge }: { d: string; color: string; w: number; edge
   );
 }
 
-type Who = "deco" | "lina";
-type Hand = { kind: "rim"; x: number } | { kind: "reach"; to: Pt; bend: number; open?: boolean } | { kind: "fist"; to: Pt; bend: number };
-type Kids = { deco: Face; lina: Face; decoHands: [Hand, Hand]; linaHands: [Hand, Hand] };
+type Kids = { deco: StreetScene; lina: StreetScene };
 
-const HEAD = { deco: { cx: 27, size: 38, top: -44.5 }, lina: { cx: 63, size: 36, top: -42 } };
-const KIN = { deco: { skin: P.skinTan, shirt: P.sun }, lina: { skin: P.skinBrown, shirt: P.tangerine } };
 const FORK2 = { x: 91, crotch: -15, base: 8, back: { x: 84, y: -31 }, front: { x: 98, y: -31 } };
 const AT_REST: Pt = { x: 91, y: -25 };
-
-function shoulderOf(who: Who, side: -1 | 1): Pt {
-  const h = HEAD[who];
-  return { x: h.cx + side * h.size * 0.29, y: h.top + h.size * 0.95 };
-}
 
 function Wagon({ k, part, handle = true }: { k: number; part: "back" | "front"; handle?: boolean }) {
   const lw = (v: number) => v / k;
@@ -323,48 +315,15 @@ function Wagon({ k, part, handle = true }: { k: number; part: "back" | "front"; 
 }
 
 function kidLine(k: number) {
-  return (5 * HEAD.deco.size * k) / 200;
+  return 0.95 * k;
 }
 
-function KidHead({ who, face }: { who: Who; face: Face }) {
-  const h = HEAD[who];
-  const Head = who === "deco" ? DecoHead : LinaHead;
-  return (
-    <svg x={h.cx - h.size / 2} y={h.top} width={h.size} height={h.size * 1.11} viewBox="0 0 200 222" overflow="visible">
-      <Head face={face} />
-    </svg>
-  );
-}
-
-function KidHand({ who, side, hand, k }: { who: Who; side: -1 | 1; hand: Hand; k: number }) {
-  const lw = (v: number) => v / k;
-  const { skin, shirt } = KIN[who];
-  if (hand.kind === "rim") {
-    const x = hand.x;
-    return (
-      <g {...ink}>
-        <path d={`M${x - 3.8} 1.6 L${x - 3.8} -1.4 Q${x - 3.8} -4.4 ${x} -4.4 Q${x + 3.8} -4.4 ${x + 3.8} -1.4 L${x + 3.8} 1.6 Q${x} 2.8 ${x - 3.8} 1.6 Z`} fill={skin} strokeWidth={lw(W.mid)} />
-        <path d={`M${x - 1.3} -0.6 L${x - 1.3} 1.6 M${x + 1.3} -0.6 L${x + 1.3} 1.6`} strokeWidth={lw(W.fine)} />
-      </g>
-    );
-  }
-  const from = shoulderOf(who, side);
-  const to = hand.to;
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const len = Math.hypot(dx, dy);
-  const via = { x: (from.x + to.x) / 2 - (dy / len) * hand.bend, y: (from.y + to.y) / 2 + (dx / len) * hand.bend };
-  const elbow = arcPoint(from, via, to, 0.5);
-  const cuff = arcPoint(from, via, to, 0.3);
-  const arm = `M${from.x} ${from.y} Q${via.x} ${via.y} ${to.x} ${to.y}`;
-  const sleeve = `M${from.x} ${from.y} Q${((from.x + elbow.x) / 2 + (via.x - elbow.x) * 0.25).toFixed(2)} ${((from.y + elbow.y) / 2 + (via.y - elbow.y) * 0.25).toFixed(2)} ${cuff.x} ${cuff.y}`;
-  const r = hand.kind === "fist" ? 2.9 : 2.6;
+function WagonKids({ kids, only }: { kids: Kids; only?: "arms" }) {
   return (
     <g>
-      <Tube d={arm} color={skin} w={3} edge={lw(W.mid * 0.8)} />
-      <Tube d={sleeve} color={shirt} w={4.4} edge={lw(W.mid * 0.8)} />
-      <circle cx={to.x} cy={to.y} r={r} fill={skin} {...ink} strokeWidth={lw(W.mid * 0.8)} />
-      {hand.kind === "fist" && <path d={`M${to.x - 1.5} ${to.y - 0.9} L${to.x + 1.5} ${to.y - 0.9} M${to.x - 1.5} ${to.y + 0.9} L${to.x + 1.5} ${to.y + 0.9}`} {...ink} strokeWidth={lw(W.fine * 0.9)} />}
+      {(["deco", "lina"] as const).map((who) => (
+        <StreetFigure key={who} scene={kids[who]} x={WAGON_KIDS[who]} y={WAGON_KIDS.ground} unit={WAGON_KIDS.unit} only={only ? ["arms"] : undefined} />
+      ))}
     </g>
   );
 }
@@ -406,19 +365,27 @@ function Clamp({ k }: { k: number }) {
   );
 }
 
-function Rig({ x, y, k, kids, pouch, load, handle = true }: { x: number; y: number; k: number; kids: Kids; pouch: Pt; load?: SpriteName; handle?: boolean }) {
+function Rig({ id, x, y, k, kids, pouch, load, handle = true }: { id: string; x: number; y: number; k: number; kids: Kids; pouch: Pt; load?: SpriteName; handle?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${k})`}>
+      <defs>
+        <clipPath id={`${id}-in-wagon`}>
+          <rect x={-40} y={-120} width={180} height={120.5} />
+        </clipPath>
+        <clipPath id={`${id}-on-rim`}>
+          <rect x={-40} y={-120} width={180} height={128} />
+        </clipPath>
+      </defs>
       <Wagon k={k} part="back" handle={handle} />
-      <KidHead who="deco" face={kids.deco} />
-      <KidHead who="lina" face={kids.lina} />
+      <g clipPath={`url(#${id}-in-wagon)`}>
+        <WagonKids kids={kids} />
+      </g>
       <Slingshot k={k} pouch={pouch} load={load} />
       <Wagon k={k} part="front" />
       <Clamp k={k} />
-      <KidHand who="deco" side={-1} hand={kids.decoHands[0]} k={k} />
-      <KidHand who="deco" side={1} hand={kids.decoHands[1]} k={k} />
-      <KidHand who="lina" side={-1} hand={kids.linaHands[0]} k={k} />
-      <KidHand who="lina" side={1} hand={kids.linaHands[1]} k={k} />
+      <g clipPath={`url(#${id}-on-rim)`}>
+        <WagonKids kids={kids} only="arms" />
+      </g>
     </g>
   );
 }
@@ -471,22 +438,14 @@ const CHOOSE_AT = { x: 7, y: 82.6, k: 1.3 };
 
 function ChoosePanel() {
   const at = CHOOSE_AT;
-  const pull: Pt = { x: 79, y: -21 };
+  const pull: Pt = { x: WAGON_KIDS.pull[0], y: WAGON_KIDS.pull[1] };
   const duck = rigPoint(at, pull);
   return (
     <svg viewBox="0 0 200 130" className="h-full w-full" aria-hidden>
       <Yard grass={93} />
       <Cloud x={92} y={-14} s={0.42} />
       <AmmoBox x={158} ground={120} />
-      <Rig
-        x={at.x}
-        y={at.y}
-        k={at.k}
-        handle={false}
-        kids={{ deco: "happy", lina: "normal", decoHands: [{ kind: "rim", x: 17 }, { kind: "rim", x: 37 }], linaHands: [{ kind: "rim", x: 53 }, { kind: "reach", to: pull, bend: -5 }] }}
-        pouch={pull}
-        load="duck"
-      />
+      <Rig id="des-choose" x={at.x} y={at.y} k={at.k} handle={false} kids={{ deco: STREET_SCENES.chooseDeco, lina: STREET_SCENES.chooseLina }} pouch={pull} load="duck" />
       <Sparkle4 x={duck.x + 13} y={duck.y - 13} r={3.4} fill={P.white} sw={W.fine * 1.2} />
       <Sparkle4 x={duck.x - 4} y={duck.y - 17} r={2.4} fill={P.sunPale} sw={W.fine * 1.2} />
     </svg>
@@ -543,13 +502,7 @@ function ObservePanel() {
       <Rope d={`M${ring.x} ${ring.y} L${cut.x} ${cut.y - 3}`} />
       <Splash x={mouth.x - 0.5} y={mouth.y - 1} />
       <Sprite name="bucket" x={bucket.x} y={bucket.y} w={bucket.w} oy={0.5} rotate={bucket.rotate} />
-      <Rig
-        x={at.x}
-        y={at.y}
-        k={at.k}
-        kids={{ deco: "wow", lina: "happy", decoHands: [{ kind: "fist", to: { x: 5, y: -45 }, bend: 7 }, { kind: "rim", x: 37 }], linaHands: [{ kind: "rim", x: 53 }, { kind: "rim", x: 73 }] }}
-        pouch={AT_REST}
-      />
+      <Rig id="des-observe" x={at.x} y={at.y} k={at.k} kids={{ deco: STREET_SCENES.observeDeco, lina: STREET_SCENES.observeLina }} pouch={AT_REST} />
       <Trail from={{ x: tip.x + 3, y: tip.y - 4 }} via={{ x: 122, y: -8 }} to={{ x: cut.x - 7, y: cut.y - 4 }} />
       <Sprite name="shoe" x={cut.x + 3} y={cut.y + 0.5} w={13} oy={0.5} rotate={22} />
       <Sparkle4 x={cut.x - 2} y={cut.y - 6} r={3.4} fill={P.white} sw={W.fine * 1.2} />
@@ -585,18 +538,7 @@ function SavePanel() {
       <YardGnome x={120} y={ground - 2} w={22} ox={0.9} rotate={66} line={kidLine(at.k)} />
       <RollingTire x={97} y={ground + 0.6} w={22} rotate={-30} line={kidLine(at.k)} />
       <Whoosh d="M81 92 L71 92 M83 97.6 L69 97.6 M81 86.6 L74 86.6" />
-      <Rig
-        x={at.x}
-        y={at.y}
-        k={at.k}
-        kids={{
-          deco: "happy",
-          lina: "happy",
-          decoHands: [{ kind: "fist", to: { x: 5, y: -45 }, bend: 7 }, { kind: "rim", x: 37 }],
-          linaHands: [{ kind: "rim", x: 53 }, { kind: "fist", to: { x: 82, y: -44 }, bend: -7 }],
-        }}
-        pouch={AT_REST}
-      />
+      <Rig id="des-save" x={at.x} y={at.y} k={at.k} kids={{ deco: STREET_SCENES.saveDeco, lina: STREET_SCENES.saveLina }} pouch={AT_REST} />
       <RewardStar x={64} y={30} w={15} rotate={-12} line={W.mid} />
       <RewardStar x={83} y={23} w={18} line={W.mid} />
       <RewardStar x={102} y={30} w={15} rotate={12} line={W.mid} />
