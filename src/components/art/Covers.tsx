@@ -93,12 +93,14 @@ function arcSpan(t0: number, t1: number) {
 }
 
 const COVER_KIDS = { rim: 171, unit: 0.72, deco: 57, lina: 129, ground: 171 + 72 * 0.72 };
+const COVER_LINE = 3 * COVER_KIDS.unit;
+const COVER_DETAIL = 2.4 * COVER_KIDS.unit;
 
 function Pot({ cx, bottom, w, h, fill, rim }: { cx: number; bottom: number; w: number; h: number; fill: string; rim: string }) {
   const top = bottom - h;
   const lip = h * 0.32;
   return (
-    <g stroke={P.ink} strokeWidth={3} strokeLinejoin="round">
+    <g stroke={P.ink} strokeWidth={COVER_LINE} strokeLinejoin="round">
       <path d={`M${cx - w / 2 + 3} ${top + lip} L${cx + w / 2 - 3} ${top + lip} L${cx + w / 2 - 6} ${bottom} L${cx - w / 2 + 6} ${bottom} Z`} fill={fill} />
       <path d={`M${cx + w / 2 - 9} ${top + lip} L${cx + w / 2 - 3} ${top + lip} L${cx + w / 2 - 6} ${bottom} L${cx + w / 2 - 12} ${bottom} Z`} fill={P.ink} opacity={0.18} stroke="none" />
       <rect x={cx - w / 2} y={top} width={w} height={lip} rx={3} fill={rim} />
@@ -107,7 +109,7 @@ function Pot({ cx, bottom, w, h, fill, rim }: { cx: number; bottom: number; w: n
 }
 
 function CoverGnome({ x, y, s }: { x: number; y: number; s: number }) {
-  const w = 3 / s;
+  const w = COVER_LINE / s;
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`} stroke={P.ink} strokeWidth={w} strokeLinejoin="round" strokeLinecap="round">
       <path d="M-15 0 Q-16 -5 -12 -6 L-12 -9 L-3 -9 L-3 0 Z M15 0 Q16 -5 12 -6 L12 -9 L3 -9 L3 0 Z" fill={P.woodDeep} />
@@ -154,38 +156,38 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
             const f = (n: number) => n.toFixed(1);
             return <path key={i} d={`M${f(46 + Math.cos(a) * 28)} ${f(40 + Math.sin(a) * 28)} L${f(46 + Math.cos(a) * 36)} ${f(40 + Math.sin(a) * 36)}`} stroke={P.sunDeep} strokeWidth={4} strokeLinecap="round" />;
           })}
-          <circle cx="46" cy="40" r="20" fill={P.sun} {...ink} />
+          <circle cx="46" cy="40" r="20" fill={P.sun} {...ink} strokeWidth={COVER_LINE / 0.9} />
           <path d="M34 48 Q46 58 58 46" fill="none" stroke={P.sunDeep} strokeWidth={4} strokeLinecap="round" />
         </g>
         <g transform="translate(92 -2)">
-          <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={3} />
+          <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={COVER_LINE} />
           <path d="M36 58 Q60 52 98 56" fill="none" stroke={P.skyPale} strokeWidth={4} strokeLinecap="round" />
         </g>
         <g transform="translate(62 50) scale(0.6)">
-          <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={4.5} />
+          <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={COVER_LINE / 0.6} />
         </g>
         <g transform="translate(10 0) scale(-1 1)">
-          <House x={-28} w={66} h={42} peak={32} base={164} wall={P.plum300} roof={P.tomatoDeep} />
+          <House x={-28} w={66} h={42} peak={32} base={164} sw={COVER_LINE} wall={P.plum300} roof={P.tomatoDeep} />
         </g>
-        <House x={208} w={50} h={34} peak={24} base={164} wall={P.sunPale} roof={P.skyDeep} />
+        <House x={208} w={50} h={34} peak={24} base={164} sw={COVER_LINE} wall={P.sunPale} roof={P.skyDeep} />
         <g>
           {Array.from({ length: 17 }, (_, i) => i * 20 - 6).map((x) => (
             <g key={x}>
-              <path d={`M${x} 192 L${x} 158 L${x + 8} 149 L${x + 16} 158 L${x + 16} 192 Z`} fill={P.cream} stroke={P.ink} strokeWidth={3} strokeLinejoin="round" />
+              <path d={`M${x} 192 L${x} 158 L${x + 8} 149 L${x + 16} 158 L${x + 16} 192 Z`} fill={P.cream} stroke={P.ink} strokeWidth={COVER_LINE} strokeLinejoin="round" />
               <path d={`M${x + 9} 150 L${x + 16} 158 L${x + 16} 192 L${x + 9} 192 Z`} fill={P.cream2} />
-              <path d={`M${x + 16} 158 L${x + 16} 192`} stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
+              <path d={`M${x + 16} 158 L${x + 16} 192`} stroke={P.ink} strokeWidth={COVER_LINE} strokeLinecap="round" />
             </g>
           ))}
-          <path d="M-4 168 L324 168 L324 175 L-4 175 Z M-4 182 L324 182 L324 189 L-4 189 Z" fill={P.wood} stroke={P.ink} strokeWidth={3} strokeLinejoin="round" />
+          <path d="M-4 168 L324 168 L324 175 L-4 175 Z M-4 182 L324 182 L324 189 L-4 189 Z" fill={P.wood} stroke={P.ink} strokeWidth={COVER_LINE} strokeLinejoin="round" />
           <path d="M-4 173 L324 173 M-4 187 L324 187" stroke={P.woodDeep} strokeWidth={2} />
         </g>
         <rect y="192" width="320" height="14" fill={P.lime} />
-        <path d="M0 192 L320 192" stroke={P.ink} strokeWidth={3} />
+        <path d="M0 192 L320 192" stroke={P.ink} strokeWidth={COVER_LINE} />
         <rect y="192" width="320" height="5" fill={P.ink} opacity={0.14} />
-        <path d="M0 206 L320 206" stroke={P.ink} strokeWidth={3} />
+        <path d="M0 206 L320 206" stroke={P.ink} strokeWidth={COVER_LINE} />
         <rect y="206" width="320" height="34" fill="#d8a066" />
         <path d="M20 224 L40 224 M120 232 L146 232 M230 222 L256 222 M280 234 L304 234" stroke="#b97f45" strokeWidth={3} strokeLinecap="round" />
-        <g stroke={P.leafDeep} strokeWidth={3} strokeLinecap="round" fill="none">
+        <g stroke={P.leafDeep} strokeWidth={COVER_LINE} strokeLinecap="round" fill="none">
           <path d="M8 204 L6 197 M12 204 L14 196 M16 204 L20 198" />
           <path d="M232 204 L230 198 M236 204 L238 197 M240 204 L244 199" />
         </g>
@@ -194,17 +196,17 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
         <Pot cx={284} bottom={182} w={34} h={16} fill={P.sunDeep} rim={P.sun} />
         <ellipse cx="284" cy="167" rx="15" ry="2.6" fill={P.ink} opacity={0.25} />
         <CoverGnome x={284} y={167} s={0.9} />
-        <Sparkle4 x={298} y={40} r={7} fill={P.sunPale} />
-        <Sparkle4 x={112} y={30} r={5} fill={P.white} />
-        <path d={trail} fill="none" stroke={P.ink} strokeWidth={6.5} strokeLinecap="round" strokeDasharray="7 9" />
+        <Sparkle4 x={298} y={40} r={7} fill={P.sunPale} sw={COVER_LINE} />
+        <Sparkle4 x={112} y={30} r={5} fill={P.white} sw={COVER_LINE} />
+        <path d={trail} fill="none" stroke={P.ink} strokeWidth={3 + COVER_LINE * 2} strokeLinecap="round" strokeDasharray="7 9" />
         <path d={trail} fill="none" stroke={P.white} strokeWidth={3} strokeLinecap="round" strokeDasharray="7 9" />
         <g transform={`translate(${shoe.x.toFixed(1)} ${shoe.y.toFixed(1)}) rotate(${heading})`}>
-          <path d="M-34 -13 L-24 -13 M-38 -4 L-26 -4 M-32 5 L-24 5" stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
-          <path d="M-17 -14 L-3 -14 L3 -4 Q13 -3 19 -1 Q24 1 23 7 L-17 7 Z" fill={P.tomato} {...ink} strokeWidth={3} />
-          <path d="M-3 -14 L3 -4 L-6 -3 Z" fill={P.tomatoDeep} {...ink} strokeWidth={2} />
-          <path d="M-17 -14 L-17 7" stroke={P.ink} strokeWidth={3} strokeLinecap="round" />
+          <path d="M-34 -13 L-24 -13 M-38 -4 L-26 -4 M-32 5 L-24 5" stroke={P.ink} strokeWidth={COVER_LINE} strokeLinecap="round" />
+          <path d="M-17 -14 L-3 -14 L3 -4 Q13 -3 19 -1 Q24 1 23 7 L-17 7 Z" fill={P.tomato} {...ink} strokeWidth={COVER_LINE} />
+          <path d="M-3 -14 L3 -4 L-6 -3 Z" fill={P.tomatoDeep} {...ink} strokeWidth={COVER_DETAIL} />
+          <path d="M-17 -14 L-17 7" stroke={P.ink} strokeWidth={COVER_LINE} strokeLinecap="round" />
           <path d="M2 -6 L7 -9 M6 -3 L11 -6" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" />
-          <path d="M-19 7 L24 7 L24 12 L-19 12 Z" fill={P.white} {...ink} strokeWidth={3} />
+          <path d="M-19 7 L24 7 L24 12 L-19 12 Z" fill={P.white} {...ink} strokeWidth={COVER_LINE} />
         </g>
         <g transform="translate(8 0)">
           <ellipse cx="114" cy="232" rx="108" ry="6" fill={P.ink} opacity={0.22} />
@@ -221,10 +223,10 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
             <StreetFigure scene={STREET_SCENES.coverLina} x={COVER_KIDS.lina} y={COVER_KIDS.ground} unit={COVER_KIDS.unit} />
           </g>
           <g>
-            <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.ink} strokeWidth={10} strokeLinecap="round" />
+            <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.ink} strokeWidth={4.5 + COVER_LINE * 2} strokeLinecap="round" />
             <path d="M30 176 Q4 176 8 206" fill="none" stroke={P.wood} strokeWidth={4.5} strokeLinecap="round" />
-            <path d="M22 171 L208 171 L198 212 L32 212 Z" fill={P.tomato} {...ink} />
-            <path d="M22 171 L208 171 L207 180 L23 180 Z" fill={P.tomatoDeep} {...ink} strokeWidth={3} />
+            <path d="M22 171 L208 171 L198 212 L32 212 Z" fill={P.tomato} {...ink} strokeWidth={COVER_LINE} />
+            <path d="M22 171 L208 171 L207 180 L23 180 Z" fill={P.tomatoDeep} {...ink} strokeWidth={COVER_LINE} />
             <path d="M30 198 L200 198" stroke={P.tomatoDeep} strokeWidth={4} strokeLinecap="round" />
             <path d="M34 187 L90 187" stroke={P.blush} strokeWidth={3.5} strokeLinecap="round" opacity={0.8} />
             <circle cx="62" cy="218" r="15" fill={P.ink} />
@@ -240,9 +242,9 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
             <StreetFigure scene={STREET_SCENES.coverDeco} x={COVER_KIDS.deco} y={COVER_KIDS.ground} unit={COVER_KIDS.unit} only={["arms"]} />
             <StreetFigure scene={STREET_SCENES.coverLina} x={COVER_KIDS.lina} y={COVER_KIDS.ground} unit={COVER_KIDS.unit} only={["arms"]} />
           </g>
-          <Fork x={192} y={176} s={1.7} pouch={{ x: 2, y: -28 }} tension={0} />
+          <Fork x={192} y={176} s={1.7} pouch={{ x: 2, y: -28 }} tension={0} line={COVER_LINE} />
         </g>
-        <Sparkle4 x={100} y={50} r={7} fill={P.sunPale} />
+        <Sparkle4 x={100} y={50} r={7} fill={P.sunPale} sw={COVER_LINE} />
       </g>
     </Frame>
   );

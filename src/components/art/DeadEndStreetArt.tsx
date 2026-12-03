@@ -42,8 +42,8 @@ export function House({ x, wall, roof, w, h, peak, base = 150, sw = 3 }: { x: nu
   );
 }
 
-export function Fork({ x, y, s, pouch, tension = 0 }: { x: number; y: number; s: number; pouch: Pt; tension?: number }) {
-  const k = 1 / s;
+export function Fork({ x, y, s, pouch, tension = 0, line }: { x: number; y: number; s: number; pouch: Pt; tension?: number; line: number }) {
+  const o = line / s;
   const backTip = { x: -11, y: -46 };
   const frontTip = { x: 11, y: -46 };
   const hot = tension > 0.5;
@@ -55,23 +55,23 @@ export function Fork({ x, y, s, pouch, tension = 0 }: { x: number; y: number; s:
     const d = `M${tip.x} ${tip.y} Q${mx} ${my} ${pouch.x} ${pouch.y}`;
     return (
       <>
-        <path d={d} fill="none" stroke={P.ink} strokeWidth={5.6 * k * s} strokeLinecap="round" />
-        <path d={d} fill="none" stroke={color} strokeWidth={2.6 * k * s} strokeLinecap="round" />
+        <path d={d} fill="none" stroke={P.ink} strokeWidth={2.6 + o * 2} strokeLinecap="round" />
+        <path d={d} fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" />
       </>
     );
   };
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d={`M0 0 L0 -20 L${backTip.x} ${backTip.y}`} fill="none" stroke={P.ink} strokeWidth={8.5} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={`M0 0 L0 -20 L${backTip.x} ${backTip.y}`} fill="none" stroke={P.ink} strokeWidth={4.2 + o * 2} strokeLinecap="round" strokeLinejoin="round" />
       <path d={`M0 0 L0 -20 L${backTip.x} ${backTip.y}`} fill="none" stroke={P.wood} strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" />
       {band(backTip, P.tomatoDeep)}
-      <path d={`M0 -20 L${frontTip.x} ${frontTip.y}`} fill="none" stroke={P.ink} strokeWidth={8.5} strokeLinecap="round" />
+      <path d={`M0 -20 L${frontTip.x} ${frontTip.y}`} fill="none" stroke={P.ink} strokeWidth={4.2 + o * 2} strokeLinecap="round" />
       <path d={`M0 -20 L${frontTip.x} ${frontTip.y}`} fill="none" stroke={P.woodDeep} strokeWidth={4.2} strokeLinecap="round" />
-      <circle cx={backTip.x} cy={backTip.y} r={3.2} fill={P.mint} stroke={P.ink} strokeWidth={1.6} />
-      <circle cx={frontTip.x} cy={frontTip.y} r={3.2} fill={P.mint} stroke={P.ink} strokeWidth={1.6} />
-      <circle cx={0} cy={-10} r={2.2} fill={P.steel} stroke={P.ink} strokeWidth={1.4} />
+      <circle cx={backTip.x} cy={backTip.y} r={3.2} fill={P.mint} stroke={P.ink} strokeWidth={o} />
+      <circle cx={frontTip.x} cy={frontTip.y} r={3.2} fill={P.mint} stroke={P.ink} strokeWidth={o} />
+      <circle cx={0} cy={-10} r={2.2} fill={P.steel} stroke={P.ink} strokeWidth={o * 0.8} />
       <g transform={`translate(${pouch.x} ${pouch.y}) rotate(${deg})`}>
-        <rect x={-9} y={-5.5} width={9} height={11} rx={3} fill={P.woodDeep} stroke={P.ink} strokeWidth={2} />
+        <rect x={-9} y={-5.5} width={9} height={11} rx={3} fill={P.woodDeep} stroke={P.ink} strokeWidth={o} />
         <rect x={-7.5} y={-4} width={4} height={8} rx={1.5} fill={P.wood} />
       </g>
       {band(frontTip, hot ? P.sun : P.tomato)}
