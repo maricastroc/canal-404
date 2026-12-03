@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { HEAD_ANCHOR, HEAD_FRAME, RIDER_FRAMES, RIDER_HAIR, RIDER_HANDS, RIDER_HIPS, RIDER_NECKS } from "../kidArt";
 import type { CartId } from "../sim/carts";
 
 export const INK = 0x1d1830;
@@ -32,7 +33,7 @@ type Rig = {
 
 export const RIGS: Record<RiderId, Rig> = {
   deco: {
-    seat: [-30, -60],
+    seat: [-30, -73],
     back: { key: "cart-deco-back", x: -110, y: -160, w: 230, h: 140 },
     front: { key: "cart-deco-front", x: -110, y: -160, w: 230, h: 140 },
     wheels: [
@@ -44,7 +45,7 @@ export const RIGS: Record<RiderId, Rig> = {
     colors: [0xb06c3f, 0x7c4527, 0xef4f43],
   },
   lina: {
-    seat: [-22, -62],
+    seat: [-22, -75],
     back: { key: "cart-lina-back", x: -180, y: -160, w: 290, h: 140 },
     front: { key: "cart-lina-front", x: -180, y: -160, w: 290, h: 140 },
     wheels: [
@@ -56,7 +57,7 @@ export const RIGS: Record<RiderId, Rig> = {
     colors: [0x9aa6b8, 0x63d6c1, 0xef4f43],
   },
   bruno: {
-    seat: [-24, -68],
+    seat: [-24, -70],
     back: { key: "cart-bruno-back", x: -120, y: -210, w: 250, h: 190 },
     front: { key: "cart-bruno-front", x: -120, y: -210, w: 250, h: 190 },
     wheels: [
@@ -67,7 +68,7 @@ export const RIGS: Record<RiderId, Rig> = {
     colors: [0x5cb9f0, 0xffe39a, 0xff8a3d],
   },
   mila: {
-    seat: [-30, -82],
+    seat: [-30, -95],
     back: { key: "cart-mila-back", x: -180, y: -270, w: 320, h: 250 },
     front: { key: "cart-mila-front", x: -130, y: -270, w: 270, h: 250 },
     wheels: [
@@ -81,12 +82,19 @@ export const RIGS: Record<RiderId, Rig> = {
   },
 };
 
+type BodyPose = keyof (typeof RIDER_NECKS)["deco"];
+
+const HAIRED = new Set(Object.keys(RIDER_HAIR));
+
 export function artFiles(): { key: string; file: string; scale: number }[] {
   const out: { key: string; file: string; scale: number }[] = [];
+  for (const key of Object.keys(RIDER_FRAMES)) out.push({ key, file: key, scale: ART_RES });
   for (const who of Object.keys(RIGS) as RiderId[]) {
-    for (const e of EXPRESSIONS) out.push({ key: `${who}-head-${e}`, file: `${who}-head-${e}`, scale: ART_RES * HEAD_SCALE * 1.6 });
-    for (const a of ARM_POSES) out.push({ key: `${who}-arm-${a}`, file: `${who}-arm-${a}`, scale: ART_RES });
-    out.push({ key: `${who}-body`, file: `${who}-body`, scale: ART_RES });
+    for (const e of EXPRESSIONS) {
+      out.push({ key: `${who}-head-${e}`, file: `${who}-head-${e}`, scale: HEAD_TEX_SCALE });
+      if (HAIRED.has(who)) out.push({ key: `${who}-face-${e}`, file: `${who}-face-${e}`, scale: HEAD_TEX_SCALE });
+    }
+    if (HAIRED.has(who)) out.push({ key: `${who}-hair`, file: `${who}-hair`, scale: HEAD_TEX_SCALE });
     out.push({ key: `cart-${who}-back`, file: `cart-${who}-back`, scale: ART_RES });
     out.push({ key: `cart-${who}-front`, file: `cart-${who}-front`, scale: ART_RES });
   }
@@ -116,14 +124,36 @@ export type CartPose = {
 
 const POSE_LIFT = [0, 0, 38, 78];
 const POSE_FACE: Expression[] = ["normal", "happy", "wow", "smug"];
+const POSE_BODY: BodyPose[] = ["seat", "open", "stand", "fly"];
 
 const HEAD_TEX_SCALE = ART_RES * HEAD_SCALE * 1.6;
+const HEAD_ORIGIN = [(HEAD_ANCHOR[0] - HEAD_FRAME[0]) / HEAD_FRAME[2], (HEAD_ANCHOR[1] - HEAD_FRAME[1]) / HEAD_FRAME[3]] as const;
+const HELMET_LIFT = 61;
+const PADDLE_SWING = 0.4;
 
 const SUN = 0xffcf3f;
 const CREAM = 0xfbf5e6;
 const FLAG_LEN = 92;
 const FLAG_H = 36;
 const FLAG_STEPS = 8;
+
+function part(scene: Phaser.Scene, key: string) {
+  const [x, y, w, h] = RIDER_FRAMES[key];
+  return scene.add.image(0, 0, key).setOrigin(-x / w, -y / h).setScale(1 / ART_RES);
+}
+
+function setPart(img: Phaser.GameObjects.Image, key: string) {
+  const [x, y, w, h] = RIDER_FRAMES[key];
+  img.setTexture(key).setOrigin(-x / w, -y / h);
+}
+
+function frontKey(who: RiderId, body: BodyPose | "paddle", arm: ArmPose) {
+  return body === "seat" || body === "open" || body === "paddle" ? `${who}-arm-${arm}` : `${who}-arm-${arm}-${body}`;
+}
+
+function bodyKey(who: RiderId, body: BodyPose) {
+  return body === "seat" ? `${who}-body` : `${who}-body-${body}`;
+}
 
 function image(scene: Phaser.Scene, view: View) {
   const img = scene.add.image(0, 0, view.key);
@@ -150,7 +180,10 @@ export class CartView {
   private readonly head: Phaser.GameObjects.Image;
   private readonly arm: Phaser.GameObjects.Image;
   private readonly rope?: Phaser.GameObjects.Graphics;
-  private readonly leg: Phaser.GameObjects.Graphics;
+  private readonly leg: Phaser.GameObjects.Image;
+  private readonly hair: Phaser.GameObjects.Image | null;
+  private readonly cheer: Phaser.GameObjects.Image;
+  private readonly headKey: "head" | "face";
   private readonly images: Phaser.GameObjects.Image[];
   private squashT = 1;
   private squashAmount = 0;
@@ -173,8 +206,11 @@ export class CartView {
   private flyBlend = 0;
   private shownExpr: Expression | null = null;
   private shownArm: ArmPose | null = null;
+  private shownBody: BodyPose | "paddle" | "cheer" | null = null;
+  private shownFront = "";
   private flyers: Flyer[] = [];
   private helmet: Phaser.GameObjects.Image | null = null;
+  private helmetOn = false;
   private pennant: Phaser.GameObjects.Graphics | null = null;
   private pennantOn = false;
   private crashing = false;
@@ -205,12 +241,20 @@ export class CartView {
       this.rope = scene.add.graphics();
       layer.add(this.rope);
     }
-    this.leg = scene.add.graphics();
-    this.body = scene.add.image(0, 0, `${who}-body`).setOrigin(60 / 170, 100 / 130).setScale(1 / ART_RES);
-    this.head = scene.add.image(8, -62, `${who}-head-normal`).setOrigin(93 / 186, 176 / 190).setScale(HEAD_SCALE / HEAD_TEX_SCALE);
-    this.arm = scene.add.image(6, -54, `${who}-arm-steer`).setOrigin(60 / 130, 90 / 160).setScale(1 / ART_RES);
-    this.rider.add([this.leg, this.body, this.head, this.arm]);
-    this.images = [this.backImg, this.frontImg, ...this.wheels, this.body, this.head, this.arm, ...(this.fan ? [this.fan] : [])];
+    this.headKey = HAIRED.has(who) ? "face" : "head";
+    const reach = RIDER_FRAMES[`${who}-leg`];
+    this.leg = part(scene, `${who}-leg`).setPosition(RIDER_HIPS[who][0], -this.rig.seat[1] - reach[1] - reach[3]).setVisible(false);
+    this.hair = HAIRED.has(who) ? scene.add.image(0, 0, `${who}-hair`).setScale(HEAD_SCALE / HEAD_TEX_SCALE) : null;
+    if (this.hair) {
+      const [hx, hy, hw, hh] = RIDER_HAIR[who]!;
+      this.hair.setOrigin((HEAD_ANCHOR[0] - hx) / hw, (HEAD_ANCHOR[1] - hy) / hh);
+    }
+    this.body = part(scene, `${who}-body`);
+    this.head = scene.add.image(0, 0, `${who}-${this.headKey}-normal`).setOrigin(HEAD_ORIGIN[0], HEAD_ORIGIN[1]).setScale(HEAD_SCALE / HEAD_TEX_SCALE);
+    this.arm = part(scene, `${who}-arm-steer`);
+    this.cheer = part(scene, `${who}-cheer`).setVisible(false);
+    this.rider.add([this.leg, ...(this.hair ? [this.hair] : []), this.body, this.head, this.arm, this.cheer]);
+    this.images = [this.backImg, this.frontImg, ...this.wheels, this.leg, ...(this.hair ? [this.hair] : []), this.body, this.head, this.arm, this.cheer, ...(this.fan ? [this.fan] : [])];
     layer.add(this.back);
     layer.add(this.rider);
     layer.add(this.front);
@@ -269,6 +313,7 @@ export class CartView {
       this.helmet = this.scene.add.image(0, 0, "f-melancia-capacete").setOrigin(0.5, 0.8).setScale(0.8);
       this.rider.add(this.helmet);
     }
+    this.helmetOn = on;
     this.helmet?.setVisible(on);
   }
 
@@ -368,13 +413,30 @@ export class CartView {
   private setFace(expr: Expression) {
     if (expr === this.shownExpr) return;
     this.shownExpr = expr;
-    this.head.setTexture(`${this.who}-head-${expr}`);
+    this.head.setTexture(`${this.who}-${this.headKey}-${expr}`);
   }
 
-  private setArm(pose: ArmPose) {
-    if (pose === this.shownArm) return;
+  private setRig(body: BodyPose | "paddle" | "cheer", pose: ArmPose) {
     this.shownArm = pose;
-    this.arm.setTexture(`${this.who}-arm-${pose}`);
+    const cheering = body === "cheer";
+    if (body !== this.shownBody) {
+      this.shownBody = body;
+      this.cheer.setVisible(cheering);
+      for (const img of [this.body, this.head, this.arm, ...(this.hair ? [this.hair] : [])]) img.setVisible(!cheering);
+      this.leg.setVisible(body === "paddle");
+      if (!cheering) {
+        setPart(this.body, body === "paddle" ? `${this.who}-body-paddle` : bodyKey(this.who, body));
+        const [nx, ny] = RIDER_NECKS[this.who][body];
+        this.head.setPosition(nx, ny);
+        this.hair?.setPosition(nx, ny);
+      }
+    }
+    if (cheering) return;
+    const front = frontKey(this.who, body, pose);
+    if (front !== this.shownFront) {
+      this.shownFront = front;
+      setPart(this.arm, front);
+    }
   }
 
   private startCrash(x: number, y: number, angle: number, speed: number) {
@@ -533,12 +595,7 @@ export class CartView {
     }
     this.rider.setPosition(rx, ry);
     this.rider.setRotation(rr);
-    this.rider.setScale(sx, sy * (1 - this.crouchBlend * 0.22));
-    this.head.setRotation(-speedK * 0.12 + this.crouchBlend * 0.12 + Math.sin(pose.time * (12 + speedK * 26)) * speedK * 0.05 + (crashing ? Math.sin(pose.time * 20) * 0.3 : 0));
-    if (this.helmet?.visible) {
-      const hr = this.head.rotation;
-      this.helmet.setPosition(this.head.x + Math.sin(hr) * 56, this.head.y - Math.cos(hr) * 56).setRotation(hr);
-    }
+    this.rider.setScale(sx, sy);
     if (this.faceOverride) {
       this.faceOverride.left -= dt;
       if (this.faceOverride.left <= 0) this.faceOverride = null;
@@ -569,35 +626,39 @@ export class CartView {
     }
     if (!crashing && !this.hold && this.poseLevel === 0 && this.faceOverride) expr = this.faceOverride.expr;
     if (!crashing && !this.hold && this.poseLevel === 0 && this.armOverride) arm = this.armOverride.pose;
+    let body: BodyPose | "paddle" | "cheer" = this.crouchBlend > 0.5 ? "tuck" : "seat";
+    if (crashing) body = pose.crash > 0.76 ? "seat" : "tumble";
+    else if (this.hold?.pose === "up") body = "cheer";
+    else if (this.poseLevel > 0) body = POSE_BODY[this.poseLevel];
+    if (body === "seat" && arm === "up") body = "open";
+    if (body === "seat" && pose.paddling && !crashing) body = "paddle";
     this.setFace(expr);
-    this.setArm(arm);
-    this.leg.clear();
-    if (pose.paddling && !crashing) {
+    this.setRig(body, arm);
+    const neckTurn = body === "cheer" ? 0 : RIDER_NECKS[this.who][body === "paddle" ? "seat" : body][2];
+    const headTurn = neckTurn - speedK * 0.12 + Math.sin(pose.time * (12 + speedK * 26)) * speedK * 0.05 + (crashing ? Math.sin(pose.time * 20) * 0.3 : 0);
+    this.head.setRotation(headTurn);
+    this.hair?.setRotation(headTurn);
+    if (this.helmet) {
+      this.helmet.setVisible(this.helmetOn && body !== "cheer");
+      if (this.helmet.visible) this.helmet.setPosition(this.head.x + Math.sin(headTurn) * HELMET_LIFT, this.head.y - Math.cos(headTurn) * HELMET_LIFT).setRotation(headTurn);
+    }
+    if (body === "paddle") {
       const phase = Math.sin(pose.time * 14);
-      for (const [w, c] of [
-        [11, INK],
-        [6, 0x3d6fd1],
-      ] as const) {
-        this.leg.lineStyle(w, c, 1);
-        this.leg.beginPath();
-        this.leg.moveTo(20, -4);
-        this.leg.lineTo(-4 + phase * 30, 60);
-        this.leg.strokePath();
-      }
+      this.leg.setRotation(PADDLE_SWING * (0.75 - phase));
     }
     if (this.rope && this.rig.rope) {
       this.rope.clear();
-      if (!crashing && (this.shownArm === "steer" || this.shownArm === "grip")) {
+      const hand = RIDER_HANDS[this.shownFront];
+      if (!crashing && hand && (this.shownArm === "steer" || this.shownArm === "grip")) {
         const [px, py] = this.rig.rope;
         const ax = px * sx;
         const ay = py * sy;
         const fx = pose.x + ax * cos - ay * sin;
         const fy = cy + ax * sin + ay * cos;
-        const hand = this.shownArm === "grip" ? [36, 46] : [46, 30];
         const ra = Math.cos(rr);
         const rs = Math.sin(rr);
-        const hx0 = (6 + hand[0]) * sx;
-        const hy0 = (-54 + hand[1]) * sy * (1 - this.crouchBlend * 0.22);
+        const hx0 = hand[0] * sx;
+        const hy0 = hand[1] * sy;
         const hx = rx + hx0 * ra - hy0 * rs;
         const hy = ry + hx0 * rs + hy0 * ra;
         this.rope.lineStyle(7, INK, 1);

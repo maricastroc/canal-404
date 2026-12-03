@@ -38,6 +38,12 @@ async function main() {
   for (const [name, svg] of Object.entries(streetSheet.files)) writeFileSync(join(root, "public", "assets", "dead-end-street", `${name}.svg`), svg);
   writeFileSync(join(root, "src", "games", "dead-end-street", "kidArt.ts"), street.deadEndStreetManifest(streetSheet));
   console.log(`${Object.keys(streetSheet.files).length} kid files in public/assets/dead-end-street`);
+
+  const derby = await jiti.import<typeof import("./downhill-derby")>("./downhill-derby.tsx");
+  const derbySheet = derby.downhillDerbySheet();
+  for (const [name, svg] of Object.entries(derbySheet.files)) writeFileSync(join(root, "public", "assets", "downhill-derby", `${name}.svg`), svg);
+  writeFileSync(join(root, "src", "games", "downhill-derby", "kidArt.ts"), derby.downhillDerbyManifest(derbySheet));
+  console.log(`${Object.keys(derbySheet.files).length} rider files in public/assets/downhill-derby`);
 }
 
 main();
