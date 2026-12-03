@@ -1,7 +1,7 @@
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 
-export const GAME_SLUGS = ["dead-end-street", "bad-ideas-lab", "food-fight", "operation-recess", "pajama-war", "off-air-vacation", "downhill-derby", "past-bedtime", "talent-show"] as const;
+export const GAME_SLUGS = ["food-fight", "downhill-derby", "pajama-war", "operation-recess", "talent-show", "dead-end-street", "bad-ideas-lab", "past-bedtime", "off-air-vacation"] as const;
 
 export type GameSlug = (typeof GAME_SLUGS)[number];
 
