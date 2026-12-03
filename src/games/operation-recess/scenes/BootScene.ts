@@ -101,6 +101,7 @@ const MON: Record<string, string[]> = {
   whistle: ["walk-a", "walk-b", "puff", "blow", "hurt"],
   shield: ["walk-a", "walk-b", "block", "bash", "open", "hurt", "order"],
 };
+const MON_WIDTH: Record<string, number> = { "shield-bash": 312 };
 const FACES = ["watch", "spot", "lost"];
 const CAST: Record<string, { h: number; poses: string[] }> = {
   guard: { h: 256, poses: ["walk-a", "walk-b", "windup", "attack", "hurt", "point", "cross"] },
@@ -175,8 +176,9 @@ export class BootScene extends Phaser.Scene {
     for (const p of HERO) for (const side of ["", "-l"]) this.load.svg(`hero-${p}${side}`, `${BASE}hero-${p}${side}.svg`, { width: HERO_TEX.w, height: HERO_TEX.h });
     for (const [kind, poses] of Object.entries(MON)) {
       for (const p of poses) {
-        this.load.svg(`mon-${kind}-${p}`, `${BASE}mon-${kind}-${p}.svg`, { width: 260, height: 256 });
-        if (kind === "shield") this.load.svg(`mon-${kind}-${p}-l`, `${BASE}mon-${kind}-${p}-l.svg`, { width: 260, height: 256 });
+        const width = MON_WIDTH[`${kind}-${p}`] ?? 260;
+        this.load.svg(`mon-${kind}-${p}`, `${BASE}mon-${kind}-${p}.svg`, { width, height: 256 });
+        if (kind === "shield") this.load.svg(`mon-${kind}-${p}-l`, `${BASE}mon-${kind}-${p}-l.svg`, { width, height: 256 });
       }
     }
     for (const [art, { h, poses }] of Object.entries(CAST)) for (const p of poses) this.load.svg(`mon-${art}-${p}`, `${BASE}mon-${art}-${p}.svg`, { width: 260, height: h });
