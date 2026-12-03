@@ -4,7 +4,7 @@ import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
-import { Feather, Pillow } from "./PajamaWarProps";
+import { Pillow } from "./PajamaWarProps";
 import { Marquee } from "./TalentShowArt";
 
 const display = { fontFamily: "var(--font-luckiest)" };
@@ -191,9 +191,6 @@ function PajamaWarLogoArt({ className, locale }: { className?: string; locale: L
   return (
     <svg viewBox="-24 -22 412 214" className={className} role="img" aria-label={t.label}>
       <Pillow x={352} y={16} w={66} rotate={22} />
-      <Feather x={-6} y={26} rotate={-30} s={1.4} />
-      <Feather x={340} y={92} rotate={40} s={1.2} />
-      <Feather x={18} y={148} rotate={10} s={1.1} />
       <g style={display}>
         <g transform="rotate(-5 160 60)">
           <text x="164" y="84" textAnchor="middle" fontSize="80" fill={P.ink} letterSpacing="2">
@@ -202,7 +199,6 @@ function PajamaWarLogoArt({ className, locale }: { className?: string; locale: L
           <text x="158" y="78" textAnchor="middle" fontSize="80" fill={P.white} stroke={P.ink} strokeWidth="10" paintOrder="stroke" strokeLinejoin="round" letterSpacing="2">
             {t.first}
           </text>
-          <path d="M40 32 q10 -8 22 -6" stroke={P.sunPale} strokeWidth="6" fill="none" strokeLinecap="round" opacity="0.9" />
         </g>
         {t.tag ? (
           <g transform="rotate(-10 26 112)">
@@ -219,7 +215,6 @@ function PajamaWarLogoArt({ className, locale }: { className?: string; locale: L
           <text x={t.lastX} y="176" textAnchor="middle" fontSize={t.lastSize} fill={P.bubblegum} stroke={P.ink} strokeWidth="11" paintOrder="stroke" strokeLinejoin="round" letterSpacing="2">
             {t.last}
           </text>
-          <path d="M98 118 q10 -8 22 -6" stroke={P.white} strokeWidth="6" fill="none" strokeLinecap="round" opacity="0.8" />
         </g>
       </g>
     </svg>
