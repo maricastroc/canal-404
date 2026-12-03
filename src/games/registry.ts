@@ -50,29 +50,10 @@ type GameText = Pick<GameMeta, "title" | "tagline" | "description" | "tags" | "p
 };
 
 const BASE = {
-  "dead-end-street": {
-    category: "action",
-    status: "available",
-    accent: "sun",
-    cast: ["deco", "lina", "bruno"],
-    levelIds: ["warm-up", "sharp-aim", "up-high", "domino", "surprise-bath", "blocked-path", "counterattack", "free-for-all", "grand-mess"],
-    orientation: "any",
-  },
-  "bad-ideas-lab": { category: "puzzle", status: "available", accent: "plum", cast: ["lina", "bruno"], levelIds: ["test", "pixel", "toast", "juice", "remote", "finale", "kibble", "vinyl", "strike", "chain"], orientation: "any" },
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
+  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena"], levelWord: "pista", orientation: "any" },
   "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any" },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", hudScore: true, album: true },
-  "off-air-vacation": { category: "adventure", status: "available", accent: "mint", cast: ["deco", "404"], guestIds: ["bigodes", "marola", "tilt", "marisa", "psiu", "capi", "clique", "cavuca", "placar"], resumable: "canal404:off-air-vacation:v1", orientation: "upright" },
-  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena"], levelWord: "pista", orientation: "any" },
-  "past-bedtime": {
-    category: "puzzle",
-    status: "available",
-    accent: "sky",
-    cast: ["bruno"],
-    levelIds: ["doorway", "hallway", "stairs", "kitchen", "pantry", "laundry", "dining", "sofa", "living", "return"],
-    levelWord: "etapa",
-    orientation: "any",
-  },
   "talent-show": {
     category: "music",
     status: "available",
@@ -84,6 +65,25 @@ const BASE = {
     leanPhoneHeader: true,
     soundFirst: true,
   },
+  "dead-end-street": {
+    category: "action",
+    status: "available",
+    accent: "sun",
+    cast: ["deco", "lina", "bruno"],
+    levelIds: ["warm-up", "sharp-aim", "up-high", "domino", "surprise-bath", "blocked-path", "counterattack", "free-for-all", "grand-mess"],
+    orientation: "any",
+  },
+  "bad-ideas-lab": { category: "puzzle", status: "available", accent: "plum", cast: ["lina", "bruno"], levelIds: ["test", "pixel", "toast", "juice", "remote", "finale", "kibble", "vinyl", "strike", "chain"], orientation: "any" },
+  "past-bedtime": {
+    category: "puzzle",
+    status: "available",
+    accent: "sky",
+    cast: ["bruno"],
+    levelIds: ["doorway", "hallway", "stairs", "kitchen", "pantry", "laundry", "dining", "sofa", "living", "return"],
+    levelWord: "etapa",
+    orientation: "any",
+  },
+  "off-air-vacation": { category: "adventure", status: "available", accent: "mint", cast: ["deco", "404"], guestIds: ["bigodes", "marola", "tilt", "marisa", "psiu", "capi", "clique", "cavuca", "placar"], resumable: "canal404:off-air-vacation:v1", orientation: "upright" },
 } satisfies Record<string, GameBase>;
 
 export type GameSlug = keyof typeof BASE;
