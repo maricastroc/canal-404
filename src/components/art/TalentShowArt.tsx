@@ -197,12 +197,12 @@ function Truss({ width, lamps }: { width: number; lamps: number[] }) {
   );
 }
 
-function Beam({ x, from, to, w0, w1, floor }: { x: number; from: number; to: number; w0: number; w1: number; floor?: boolean }) {
+function Beam({ x, from, to, w0, w1, floor, aim = x }: { x: number; from: number; to: number; w0: number; w1: number; floor?: boolean; aim?: number }) {
   return (
     <g pointerEvents="none">
-      <polygon points={`${x - w0},${from} ${x + w0},${from} ${x + w1},${to} ${x - w1},${to}`} fill={P.sunPale} opacity={0.2} />
-      <polygon points={`${x - w0 * 0.5},${from} ${x + w0 * 0.5},${from} ${x + w1 * 0.6},${to} ${x - w1 * 0.6},${to}`} fill={P.sunPale} opacity={0.14} />
-      {floor && <ellipse cx={x} cy={to} rx={w1} ry={r1(w1 * 0.16)} fill={P.sunPale} opacity={0.4} />}
+      <polygon points={`${x - w0},${from} ${x + w0},${from} ${aim + w1},${to} ${aim - w1},${to}`} fill={P.sunPale} opacity={0.2} />
+      <polygon points={`${x - w0 * 0.5},${from} ${x + w0 * 0.5},${from} ${aim + w1 * 0.6},${to} ${aim - w1 * 0.6},${to}`} fill={P.sunPale} opacity={0.14} />
+      {floor && <ellipse cx={aim} cy={to} rx={w1} ry={r1(w1 * 0.16)} fill={P.sunPale} opacity={0.4} />}
     </g>
   );
 }
@@ -281,18 +281,29 @@ function Ball({ x, y, r, fill, opacity = 1 }: { x: number; y: number; r: number;
   );
 }
 
-function HitRing({ x, y, r }: { x: number; y: number; r: number }) {
+function HitRing({ x, y, r, progress = 0 }: { x: number; y: number; r: number; progress?: number }) {
+  const R = r + r * 0.26;
+  const a = (progress * 360 - 90) * (Math.PI / 180);
   return (
     <g fill="none">
-      <circle cx={x} cy={y} r={r1(r + r * 0.26)} stroke={P.cream} strokeWidth={r1(r * 0.2)} opacity={0.9} />
+      <circle cx={x} cy={y} r={r1(R)} stroke={P.cream} strokeWidth={r1(r * 0.2)} opacity={0.9} />
+      {progress > 0 && <path d={`M${x} ${r1(y - R)} A${r1(R)} ${r1(R)} 0 ${progress > 0.5 ? 1 : 0} 1 ${r1(x + Math.cos(a) * R)} ${r1(y + Math.sin(a) * R)}`} stroke={P.sun} strokeWidth={r1(r * 0.24)} strokeLinecap="round" />}
       <circle cx={x} cy={y} r={r1(r + r * 0.42)} stroke={P.ink} strokeWidth={r1(r * 0.08)} />
     </g>
   );
 }
 
-function Tail({ x0, x1, y, r, fill, opacity = 0.85 }: { x0: number; x1: number; y: number; r: number; fill: string; opacity?: number }) {
+function Tail({ x0, x1, y, r, fill }: { x0: number; x1: number; y: number; r: number; fill: string }) {
   const h = r * 0.9;
-  return <rect x={x0} y={r1(y - h / 2)} width={x1 - x0} height={r1(h)} rx={r1(h / 2)} fill={fill} stroke={P.ink} strokeWidth={r1(r * 0.1)} opacity={opacity} />;
+  const line = r1(r * 0.1);
+  return (
+    <g stroke={P.ink} strokeWidth={line}>
+      <rect x={x0 + 1} y={r1(y - h / 2 + 1.6)} width={x1 - x0} height={r1(h)} rx={r1(h / 2)} fill={P.ink} opacity={0.45} stroke="none" />
+      <rect x={x0} y={r1(y - h / 2)} width={x1 - x0} height={r1(h)} rx={r1(h / 2)} fill={fill} />
+      <rect x={x0 + 2} y={r1(y - h / 2 + 1.3)} width={x1 - x0 - 4 - h} height={r1(h * 0.18)} rx={r1(h * 0.09)} fill={P.paper} opacity={0.35} stroke="none" />
+      <circle cx={r1(x1 - h / 2)} cy={y} r={r1(h * 0.32)} fill={fill} />
+    </g>
+  );
 }
 
 function Diamond({ x, y, r }: { x: number; y: number; r: number }) {
@@ -377,8 +388,8 @@ export function TalentShowCoverArt() {
 }
 
 const PANEL = localized({
-  "pt-BR": { perfect: "Na mosca!", held: "Segurou!", turn: "Sua vez", noSignal: "SEM SINAL", noise: "Barulho!", shh: "Shhh!", inspector: "Inspetor" },
-  en: { perfect: "Bullseye!", held: "Held it!", turn: "Your turn", noSignal: "NO SIGNAL", noise: "Noise!", shh: "Shhh!", inspector: "Inspector" },
+  "pt-BR": { perfect: "Na mosca!", held: "Segurou!", noSignal: "SEM SINAL", noise: "Barulho!", shh: "Shhh!", inspector: "Inspetor" },
+  en: { perfect: "Bullseye!", held: "Held it!", noSignal: "NO SIGNAL", noise: "Noise!", shh: "Shhh!", inspector: "Inspector" },
 });
 
 function Panel({ children }: { children: React.ReactNode }) {
@@ -412,13 +423,29 @@ function Rays({ x, y, r0, r1: r2, color = P.sun }: { x: number; y: number; r0: n
   );
 }
 
-function Bubble({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children?: React.ReactNode }) {
+function Bubble({ x, y, w, h, foot, tip, children }: { x: number; y: number; w: number; h: number; foot: number; tip: { x: number; y: number }; children?: React.ReactNode }) {
+  const b = y + h;
   return (
     <g>
-      <path d={`M${r1(x + 6)} ${y + h - 1} L${x - 2} ${y + h + 8} L${r1(x + 14)} ${y + h - 1}`} fill={P.cream} stroke={P.ink} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d={`M${r1(foot - 3.4)} ${b - 1} L${tip.x} ${tip.y} L${r1(foot + 3.4)} ${b - 1}`} fill={P.cream} stroke={P.ink} strokeWidth={1.6} strokeLinejoin="round" />
       <rect x={x} y={y} width={w} height={h} rx={h / 2} fill={P.cream} stroke={P.ink} strokeWidth={1.6} />
-      <path d={`M${r1(x + 6.8)} ${y + h - 1.6} L${r1(x + 13.2)} ${y + h - 1.6}`} stroke={P.cream} strokeWidth={2} />
+      <path d={`M${r1(foot - 2.6)} ${r1(b - 1.6)} L${r1(foot + 2.6)} ${r1(b - 1.6)}`} stroke={P.cream} strokeWidth={2} />
       {children}
+    </g>
+  );
+}
+
+function Repeat({ x, y }: { x: number; y: number }) {
+  const step = 9;
+  return (
+    <g>
+      {[0, 1, 2].map((i) => (
+        <Diamond key={`c${i}`} x={x + i * step} y={y} r={4.2} />
+      ))}
+      <path d={`M${x + 24} ${y} L${x + 33} ${y} M${x + 30} ${y - 3} L${x + 33.4} ${y} L${x + 30} ${y + 3}`} fill="none" stroke={P.ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      {[0, 1, 2].map((i) => (
+        <circle key={`e${i}`} cx={x + 42 + i * step} cy={y} r={3.4} fill={P.sun} stroke={P.ink} strokeWidth={1.2} />
+      ))}
     </g>
   );
 }
@@ -447,33 +474,23 @@ function TapPanel({ locale }: { locale: Locale }) {
 
 function HoldPanel({ locale }: { locale: Locale }) {
   const t = PANEL[locale];
-  const turn = 126;
   return (
     <Panel>
       <Stage width={200} height={130} top={70} front={84} />
-      <Truss width={200} lamps={[40, 118]} />
-      <Kid who="lina" x={90} feet={82} s={0.14} face="happy" pose="hit" />
-      <Kid who="mila" x={144} feet={82} s={0.14} face="normal" pose="hit" />
-      <Bubble x={158} y={12} w={38} h={16}>
-        <Diamond x={168} y={20} r={4.2} />
-        <Diamond x={177} y={20} r={4.2} />
-        <Diamond x={186} y={20} r={4.2} />
+      <Truss width={200} lamps={[94]} />
+      <Beam x={94} aim={62} from={20} to={80} w0={5} w1={26} floor />
+      <Kid who="mila" x={170} feet={82} s={0.14} face="normal" pose="hit" />
+      <Kid who="lina" x={62} feet={82} s={0.14} face="happy" pose="hit" />
+      <Bubble x={112} y={3} w={78} h={16} foot={150} tip={{ x: 157, y: 25 }}>
+        <Repeat x={122} y={11} />
       </Bubble>
       <Lane>
-        <rect x={turn} y={LANE.y + 3} width={LANE.x + LANE.w - turn - 3} height={LANE.h - 6} fill={P.sun} opacity={0.14} />
-        <Tail x0={LANE.hit} x1={104} y={laneY} r={7.5} fill={P.bubblegum} />
+        <Tail x0={LANE.hit} x1={174} y={laneY} r={7.5} fill={P.bubblegum} />
         <Ball x={LANE.hit} y={laneY} r={7.5} fill={P.bubblegum} />
-        <circle cx={LANE.hit} cy={laneY} r={10.5} fill="none" stroke={P.sun} strokeWidth={1.6} opacity={0.85} />
-        <HitRing x={LANE.hit} y={laneY} r={7.5} />
-        {[18, 36, 54].map((dx) => (
-          <circle key={dx} cx={turn + dx} cy={laneY} r={5.2} fill="none" stroke={P.sun} strokeWidth={1.6} opacity={0.75} />
-        ))}
-        <text x={turn + 4} y={LANE.y + 10} fontSize={7} fill={P.sun} style={display}>
-          {t.turn}
-        </text>
+        <HitRing x={LANE.hit} y={laneY} r={7.5} progress={0.4} />
       </Lane>
       <Shout x={44} y={86} text={t.held} size={11} color={P.sun} rotate={-4} />
-      <PointingHand x={180} y={58} s={0.56} gesture="hold" />
+      <PointingHand x={118} y={50} s={0.56} gesture="hold" />
     </Panel>
   );
 }
@@ -518,7 +535,7 @@ function BeatPanel({ locale }: { locale: Locale }) {
   const t = PANEL[locale];
   const id = useId().replace(/:/g, "");
   const x0 = LANE.hit + 14;
-  const x1 = 140;
+  const x1 = LANE.x + LANE.w - 3;
   return (
     <Panel>
       <Stage width={200} height={130} top={70} front={84} />
@@ -530,11 +547,11 @@ function BeatPanel({ locale }: { locale: Locale }) {
       <Strip x={LANE.x} y={LANE.y} w={LANE.w} h={LANE.h}>
         <Snow id={id} x={x0} y={LANE.y + 3} w={x1 - x0} h={LANE.h - 6} />
         <Beats x0={LANE.hit} x1={LANE.x + LANE.w - 6} step={18} y={LANE.y} h={LANE.h} first={0} />
-        <Ball x={x1 - 18} y={laneY} r={7.5} fill={P.sun} opacity={0.42} />
-        <Ball x={LANE.hit + 126} y={laneY} r={7.5} fill={P.sun} />
+        <Ball x={LANE.hit + 36} y={laneY} r={7.5} fill={P.sun} opacity={0.5} />
+        <Ball x={LANE.hit} y={laneY} r={7.5} fill={P.sun} />
         <HitRing x={LANE.hit} y={laneY} r={7.5} />
         <Rays x={LANE.hit} y={laneY} r0={12.5} r1={15} />
-        <text x={(x0 + x1 - 26) / 2} y={laneY + 3.5} textAnchor="middle" fontSize={9.5} fill={P.cream} stroke={P.ink} strokeWidth={2.4} paintOrder="stroke" style={display}>
+        <text x={(LANE.hit + 46 + x1) / 2} y={laneY + 3.5} textAnchor="middle" fontSize={9.5} fill={P.cream} stroke={P.ink} strokeWidth={2.4} paintOrder="stroke" style={display}>
           {t.noSignal}
         </text>
       </Strip>
