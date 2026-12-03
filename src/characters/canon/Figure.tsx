@@ -6,7 +6,7 @@ import { solve, type ArmJoints, type LegJoints, type Skeleton } from "./skeleton
 import { Blob, bowOut, limbPath } from "./shapes";
 import type { BodySide, CharacterModel, Expression, Facing, Hold, Item, Layer, Outfit, Palette, Pose, Side, View } from "./types";
 import { INK, LINE } from "./units";
-import { add, dir, mix, mul, perp, pt, rd, sub, unit, type V } from "./vec";
+import { add, dir, dist, mix, mul, perp, pt, rd, sub, unit, type V } from "./vec";
 
 export const DEFAULT_LAYERS: Record<View, Layer[]> = {
   front: ["legs", "hairBack", "torso", "head", "collar", "arms"],
@@ -155,6 +155,74 @@ function Pinafore({ sk, p }: { sk: Skeleton; p: NonNullable<Outfit["pinafore"]> 
   );
 }
 
+function alongLeg(leg: LegJoints, t: number): V {
+  const thigh = dist(leg.h, leg.k);
+  const shin = dist(leg.k, leg.a);
+  const d = t * (thigh + shin);
+  return d <= thigh ? mix(leg.h, leg.k, d / thigh) : mix(leg.k, leg.a, (d - thigh) / shin);
+}
+
+function insidePolygon(poly: V[], [x, y]: V) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function DotsIn({ poly, color, step = 11, r = 2.2 }: { poly: V[]; color: string; step?: number; r?: number }) {
+  const ys = poly.map((p) => p[1]);
+  const xs = poly.map((p) => p[0]);
+  const dots: V[] = [];
+  for (let row = 0, y = Math.min(...ys) + step * 0.6; y < Math.max(...ys) - r; row++, y += step * 0.86) {
+    for (let x = Math.min(...xs) + (row % 2 ? step * 0.5 : 0) + step * 0.3; x < Math.max(...xs); x += step) {
+      const p: V = [x, y];
+      if (insidePolygon(poly, p) && insidePolygon(poly, add(p, [r + 1.6, 0])) && insidePolygon(poly, add(p, [-r - 1.6, 0])) && insidePolygon(poly, add(p, [0, r + 1.6]))) dots.push(p);
+    }
+  }
+  return (
+    <g fill={color}>
+      {dots.map((d) => (
+        <circle key={pt(d)} cx={rd(d[0])} cy={rd(d[1])} r={r} />
+      ))}
+    </g>
+  );
+}
+
+function gownShape(sk: Skeleton, gown: NonNullable<Outfit["gown"]>) {
+  const ends = [sk.legs.near, sk.legs.far].map((l) => alongLeg(l, gown.length));
+  const [hl, hr] = sk.hem.back[0] < sk.hem.front[0] ? [sk.hem.back, sk.hem.front] : [sk.hem.front, sk.hem.back];
+  const y = Math.max(ends[0][1], ends[1][1]) + 2;
+  const xs = ends.map((e) => e[0]);
+  const tl = add(hl, [0.4, -3]);
+  const tr = add(hr, [-0.4, -3]);
+  const bl: V = [Math.min(...xs, hl[0]) - gown.flare, y];
+  const br: V = [Math.max(...xs, hr[0]) + gown.flare, y];
+  const mid = add(mix(bl, br, 0.5), [0, 3]);
+  const sideR = bowOut(tr, br, 2);
+  const sideL = bowOut(bl, tl, 2);
+  const d = `M${pt(tl)} L${pt(tr)} Q${pt(sideR)} ${pt(br)} Q${pt(mid)} ${pt(bl)} Q${pt(sideL)} ${pt(tl)} Z`;
+  return { d, tl, tr, bl, br, mid, poly: [tl, tr, sideR, br, mid, bl, sideL] as V[] };
+}
+
+function Gown({ sk, gown }: { sk: Skeleton; gown: NonNullable<Outfit["gown"]> }) {
+  const g = gownShape(sk, gown);
+  const shade = shadeSide(sk) === "right" ? [mix(g.tl, g.tr, 0.72), g.tr, g.br, mix(g.bl, g.br, 0.72)] : [mix(g.tr, g.tl, 0.72), g.tl, g.bl, mix(g.br, g.bl, 0.72)];
+  const inset = (p: V, k: 1 | -1): V => add(p, [k * gown.flare * 0.35, -4.6]);
+  const trim = `M${pt(inset(g.bl, 1))} Q${pt(add(g.mid, [0, -4.6]))} ${pt(inset(g.br, -1))}`;
+  return (
+    <g>
+      <path d={g.d} fill={gown.main} />
+      <path d={`M${shade.map(pt).join(" L")} Z`} fill={gown.shade} opacity={0.75} />
+      {gown.dots && <DotsIn poly={g.poly} color={gown.dots} />}
+      <path d={trim} fill="none" stroke={gown.trim} strokeWidth={4.4} strokeLinecap="round" />
+      <path d={g.d} fill="none" stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />
+    </g>
+  );
+}
+
 function Coat({ sk, c }: { sk: Skeleton; c: Palette }) {
   const tails = skirtPath(sk, 9, 1.05);
   const open = CENTER[sk.view];
@@ -191,8 +259,10 @@ function Torso({ sk, outfit }: { sk: Skeleton; outfit: Outfit }) {
   const beltDrop: V = [0, 5];
   return (
     <g>
+      {outfit.gown && <Gown sk={sk} gown={outfit.gown} />}
       <path d={g.outline} fill={outfit.shirt.main} />
       <path d={shadeSide(sk) === "right" ? g.shadeRight : g.shadeLeft} fill={outfit.shirt.shade} />
+      {outfit.gown?.dots && <DotsIn poly={[g.tl, g.tr, g.br, g.bl]} color={outfit.gown.dots} />}
       {outfit.shirt.band && <Band g={g} band={outfit.shirt.band} side={shadeSide(sk)} />}
       {outfit.buttons && sk.view !== "back" && sk.view !== "profile" && (
         <g>

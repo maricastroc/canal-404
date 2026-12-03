@@ -14,6 +14,8 @@ export const FRAMES: Record<FrameName, { x: number; y: number; w: number; h: num
   wide: { x: -170, y: -222, w: 340, h: 232 },
   low: { x: -170, y: -160, w: 340, h: 176 },
   bust: { x: -62, y: -222, w: 124, h: 120 },
+  tall: { x: -140, y: -292, w: 280, h: 302 },
+  tallBust: { x: -70, y: -284, w: 140, h: 136 },
 };
 
 export const GUIDES = [

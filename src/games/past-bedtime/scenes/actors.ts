@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { Dir } from "../sim/types";
 import { artKey, hasArt } from "./art";
-import { ART_FILES } from "./artManifest";
+import { ART_FILES, GRAN_POINTS } from "./artManifest";
 
 const INK = 0x1d1830;
 
@@ -739,8 +739,17 @@ export class GrandmaView {
     this.scene.tweens.add({ targets: this.body, angle: { from: -6, to: 6 }, duration: duration / 2, yoyo: true, ease: "Sine.easeInOut", onComplete: () => this.body.setAngle(0) });
   }
 
+  private artY(y: number) {
+    return this.s * 0.36 + y * ((this.s * 0.78) / 100);
+  }
+
+  statusY() {
+    return this.sprite ? this.artY(GRAN_POINTS.top) - this.s * 0.17 : -this.s * 0.66;
+  }
+
   headPoint() {
-    return { x: this.container.x, y: this.container.y - this.s * (this.sprite ? 0.52 : 0.4) * this.container.scaleY };
+    const y = this.sprite ? this.artY(GRAN_POINTS.face[1]) : -this.s * 0.4;
+    return { x: this.container.x, y: this.container.y + y * this.container.scaleY };
   }
 
   private draw() {
@@ -749,12 +758,13 @@ export class GrandmaView {
     const look = lookOf(this.facing);
     const back = this.facing === 0;
     if (this.sprite) {
-      const pivots: Record<Dir, [number, number]> = { 0: [s * 0.2, -s * 0.02], 1: [s * 0.4, -s * 0.08], 2: [0, s * 0.14], 3: [-s * 0.4, -s * 0.08] };
+      const unit = (s * 0.78) / 100;
+      const { front, side, back: rear } = GRAN_POINTS.lens[this.mood === "shock" ? "shock" : "walk"];
+      const pivots: Record<Dir, readonly [number, number]> = { 0: rear, 1: side, 2: front, 3: [-side[0], side[1]] };
       const [px, py] = pivots[this.facing];
-      this.beamPivot.setPosition(px, py).setAngle(this.facing * 90);
-      const name = back ? "gran-back" : this.facing === 2 ? `gran-front-${this.mood}` : `gran-side-${this.mood}`;
-      fitArt(this.sprite, name, (s * 0.78) / 100);
-      this.sprite.setFlipX(this.facing === 3);
+      this.beamPivot.setPosition(px * unit, this.artY(py)).setAngle(this.facing * 90);
+      const name = back ? "gran-back" : this.facing === 2 ? `gran-front-${this.mood}` : `gran-side-${this.mood}${this.facing === 3 ? "-l" : ""}`;
+      fitArt(this.sprite, name, unit);
       g.clear();
       return;
     }
