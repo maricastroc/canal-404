@@ -1,6 +1,6 @@
 # Canonical characters
 
-Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo no 404 and Guerra de Lanche are drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo no 404, Guerra de Lanche and Laboratório de Péssimas Ideias are drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 

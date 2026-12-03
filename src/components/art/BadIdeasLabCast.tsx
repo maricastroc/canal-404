@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
-import { BrunoHead, LinaHead, type Face } from "@/components/characters/Heads";
+import { useId } from "react";
+import type { Layer } from "@/characters/canon/types";
+import { LAB_CAST, type LabKid } from "@/characters/sprites/badIdeasLab";
 import { P } from "@/lib/palette";
-import { Fist, Mitten, RaisedArm, castInk as ink, type Pt } from "./castParts";
+import { castInk as ink, type Pt } from "./castParts";
+import { LabFigure } from "./LabFigure";
 
 type Mood = "intro" | "win" | "lose";
 
@@ -11,41 +13,11 @@ const EDGE = 161;
 const FLOOR = 198;
 const SURFACE = 147;
 
-const KIDS = {
-  lina: { x: 28, y: 0, s: 0.7, skin: P.skinBrown, shirt: P.tangerine, shoulders: [{ x: 56, y: 136 }, { x: 140, y: 136 }] },
-  bruno: { x: 136, y: 3, s: 0.7, skin: P.skinLight, shirt: P.sky, shoulders: [{ x: 164, y: 139 }, { x: 248, y: 139 }] },
-} as const;
+const CAST = { unit: 1.05, ground: 146 + 70 * 1.05, x: { lina: 96, bruno: 206 } };
+const LIT: Record<Mood, boolean> = { intro: false, win: true, lose: false };
 
-type Who = keyof typeof KIDS;
-type Hand = { kind: "bench"; x: number } | { kind: "up"; to: Pt; bend: number; tool?: "wrench" };
-type Pose = { face: Face; hands: [Hand, Hand] };
-
-const POSES: Record<Mood, Record<Who, Pose> & { lit: boolean }> = {
-  intro: {
-    lina: { face: "happy", hands: [{ kind: "bench", x: 66 }, { kind: "bench", x: 124 }] },
-    bruno: { face: "wow", hands: [{ kind: "bench", x: 178 }, { kind: "bench", x: 234 }] },
-    lit: false,
-  },
-  win: {
-    lina: { face: "happy", hands: [{ kind: "up", to: { x: 22, y: 66 }, bend: -8, tool: "wrench" }, { kind: "bench", x: 124 }] },
-    bruno: { face: "happy", hands: [{ kind: "bench", x: 178 }, { kind: "up", to: { x: 280, y: 68 }, bend: 8 }] },
-    lit: true,
-  },
-  lose: {
-    lina: { face: "normal", hands: [{ kind: "bench", x: 66 }, { kind: "bench", x: 124 }] },
-    bruno: { face: "wow", hands: [{ kind: "bench", x: 178 }, { kind: "bench", x: 234 }] },
-    lit: false,
-  },
-};
-
-function Kid({ who, face }: { who: Who; face: Face }) {
-  const k = KIDS[who];
-  const Head = who === "lina" ? LinaHead : BrunoHead;
-  return (
-    <g transform={`translate(${k.x} ${k.y}) scale(${k.s})`}>
-      <Head face={face} />
-    </g>
-  );
+function Kid({ who, mood, only }: { who: LabKid; mood: Mood; only?: Layer[] }) {
+  return <LabFigure scene={LAB_CAST[mood][who]} x={CAST.x[who]} y={CAST.ground} unit={CAST.unit} only={only} />;
 }
 
 function Wrench({ at, angle }: { at: Pt; angle: number }) {
@@ -144,37 +116,33 @@ function Floor() {
 }
 
 export function BadIdeasLabCast({ mood, className }: { mood: Mood; className?: string }) {
-  const pose = POSES[mood];
-  const arms: ReactNode[] = [];
-  const front: ReactNode[] = [];
-  (["lina", "bruno"] as const).forEach((who) => {
-    const k = KIDS[who];
-    pose[who].hands.forEach((hand, side) => {
-      const key = `${who}-${side}`;
-      if (hand.kind === "up") {
-        arms.push(<RaisedArm key={key} from={k.shoulders[side]} to={hand.to} bend={hand.bend} skin={k.skin} shirt={k.shirt} />);
-        front.push(
-          <g key={key}>
-            {hand.tool === "wrench" ? <Wrench at={{ x: hand.to.x + 2, y: hand.to.y - 4 }} angle={-24} /> : null}
-            <Fist at={hand.to} skin={k.skin} line={LINE} />
-          </g>,
-        );
-      } else {
-        front.push(<Mitten key={key} x={hand.x} y={SURFACE - 1} skin={k.skin} line={LINE} />);
-      }
-    });
-  });
+  const id = useId().replace(/:/g, "");
+  const kids = ["lina", "bruno"] as const;
   return (
     <svg viewBox="0 0 300 210" className={className} aria-hidden overflow="visible">
-      {arms}
-      <Kid who="lina" face={pose.lina.face} />
-      <Kid who="bruno" face={pose.bruno.face} />
+      <defs>
+        <clipPath id={`${id}-behind`}>
+          <rect x={-40} y={-80} width={380} height={EDGE + 80} />
+        </clipPath>
+        <clipPath id={`${id}-top`}>
+          <rect x={-40} y={-80} width={380} height={TOP.front + 80} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id}-behind)`}>
+        {kids.map((who) => (
+          <Kid key={who} who={who} mood={mood} />
+        ))}
+      </g>
       <Floor />
       <Bench />
       <Spring x={30} />
-      <Prototype x={152} lit={pose.lit} />
+      <Prototype x={152} lit={LIT[mood]} />
       {mood === "win" ? null : <Wrench at={{ x: 270, y: SURFACE - 4 }} angle={78} />}
-      {front}
+      <g clipPath={`url(#${id}-top)`}>
+        {kids.map((who) => (
+          <Kid key={who} who={who} mood={mood} only={["arms"]} />
+        ))}
+      </g>
     </svg>
   );
 }

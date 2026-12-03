@@ -3,6 +3,8 @@ import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
 import { ICON_SPECS } from "../icons";
+import { KID_FRAMES } from "../kidArt";
+import { KID_TEXTURES } from "./lina";
 
 const BASE = "/assets/bad-ideas-lab/";
 
@@ -22,17 +24,6 @@ const ASSETS: [key: string, file: string, width: number, height: number][] = [
   ["juicer", "juicer.svg", 190, 130],
   ["remote", "remote.svg", 110, 40],
   ["tv", "tv.svg", 220, 186],
-  ["lina", "lina-lab.svg", 150, 220],
-  ["lina-yay", "lina-yay.svg", 150, 220],
-  ["lina-oops", "lina-oops.svg", 150, 220],
-  ["lina-watch", "lina-watch.svg", 150, 220],
-  ["lina-watch-eyes", "lina-watch-eyes.svg", 150, 220],
-  ["lina-flinch", "lina-flinch.svg", 150, 220],
-  ["lina-cover", "lina-cover.svg", 150, 220],
-  ["lina-close", "lina-close.svg", 150, 220],
-  ["lina-wow", "lina-wow.svg", 150, 220],
-  ["bruno", "bruno-lab.svg", 150, 220],
-  ["bruno-shock", "bruno-lab-shock.svg", 150, 220],
   ["feeder", "feeder.svg", 120, 48],
   ["hopper", "hopper.svg", 150, 200],
   ["bowl", "bowl.svg", 130, 50],
@@ -52,6 +43,7 @@ const ASSETS: [key: string, file: string, width: number, height: number][] = [
   ["puff", "puff.svg", 64, 50],
   ["spark", "spark.svg", 26, 26],
   ["drop", "drop.svg", 20, 26],
+  ...KID_TEXTURES.map(([key, file, kid]): [string, string, number, number] => [key, file, KID_FRAMES[kid][2], KID_FRAMES[kid][3]]),
 ];
 
 export class BootScene extends Phaser.Scene {

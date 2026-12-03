@@ -2,9 +2,9 @@ import { P } from "@/lib/palette";
 import type { Expression } from "./types";
 import { add, pt, rotate, type V } from "./vec";
 
-export type EyeShape = "open" | "wide" | "smile" | "closed" | "half" | "angry" | "squeeze" | "spiral";
+export type EyeShape = "open" | "wide" | "smile" | "closed" | "half" | "angry" | "squeeze" | "spiral" | "blank";
 export type BrowShape = "calm" | "raised" | "angry" | "worried" | "low" | "cocky" | "none";
-export type MouthShape = "smirk" | "smile" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth" | "ouch" | "wavy";
+export type MouthShape = "smirk" | "smile" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth" | "ouch" | "wavy" | "grit";
 
 export type FaceSpec = {
   eyes: EyeShape;
@@ -28,6 +28,8 @@ export const EXPRESSIONS: Record<Expression, FaceSpec> = {
   hurt: { eyes: "squeeze", look: [0, 0], brows: "worried", mouth: "ouch", sweat: true },
   dizzy: { eyes: "spiral", look: [0, 0], brows: "worried", mouth: "wavy" },
   defiant: { eyes: "half", look: [3, 1], brows: "angry", mouth: "teeth" },
+  grimace: { eyes: "squeeze", look: [0, 0], brows: "worried", mouth: "grit" },
+  watching: { eyes: "blank", look: [0, 0], brows: "raised", mouth: "o" },
 };
 
 export const EXPRESSION_LABELS: Record<Expression, string> = {
@@ -42,6 +44,8 @@ export const EXPRESSION_LABELS: Record<Expression, string> = {
   hurt: "Ai!",
   dizzy: "Tonto",
   defiant: "Desafiador",
+  grimace: "Careta",
+  watching: "Olhando (pupilas no jogo)",
 };
 
 export type MouthLayout = { at: V; sx: number; far?: number; tilt?: number; sy?: number };
@@ -95,8 +99,9 @@ function Eye({ at, sx, inner, spec, lid }: { at: V; sx: number; inner: 1 | -1; s
     );
   if (spec.eyes === "smile") return <path d={path(at, sx, 1, ["M", [-11, 3], "Q", [0, -10], [11, 3]])} fill="none" {...s5} strokeWidth={5.5} />;
   if (spec.eyes === "closed") return <path d={path(at, sx, 1, ["M", [-11, 1], "Q", [0, 9], [11, 1]])} fill="none" {...s5} />;
-  const wide = spec.eyes === "wide";
+  const wide = spec.eyes === "wide" || spec.eyes === "blank";
   const ry = wide ? 16 : 13.5;
+  if (spec.eyes === "blank") return <ellipse cx={x} cy={y} rx={12 * sx} ry={ry} fill={P.white} {...s4} />;
   const pr = wide ? 4.2 : 6;
   const [lx, ly] = spec.look;
   const px = x + lx * sx;
@@ -181,6 +186,13 @@ function Mouth({ layout, shape, gap }: { layout: MouthLayout; shape: MouthShape;
           <path d={d(["M", [-6, 8], "Q", [0, 5], [6, 8], "Q", [0, 10], [-6, 8], "Z"])} fill={P.bubblegum} />
         </g>
       );
+    case "grit":
+      return (
+        <g>
+          <path d={d(["M", [-16, -5], "Q", [0, -9], [16, -5], "Q", [19, 1], [16, 7], "Q", [0, 11], [-16, 7], "Q", [-19, 1], [-16, -5], "Z"])} fill={P.white} {...s4} />
+          <path d={d(["M", [-16, 1], "Q", [0, 3], [16, 1], "M", [-8, -6], "L", [-8, 8], "M", [0, -7], "L", [0, 9], "M", [8, -6], "L", [8, 8]])} fill="none" {...s4} strokeWidth={2.4} />
+        </g>
+      );
     case "wavy":
       return <path d={d(["M", [-15, 2], "Q", [-10, -5], [-5, 2], "Q", [0, 9], [5, 2], "Q", [10, -5], [15, 2]])} fill="none" {...s5} strokeWidth={4.5} />;
   }
@@ -227,8 +239,9 @@ export function ProfileEye({ at, spec, lid }: { at: V; spec: FaceSpec; lid: stri
     );
   if (spec.eyes === "smile") return <path d={`M${x - 12} ${y + 6} Q${x} ${y - 10} ${x + 12} ${y + 6}`} fill="none" {...s5} strokeWidth={5.5} />;
   if (spec.eyes === "closed") return <path d={`M${x - 11} ${y + 2} Q${x} ${y + 9} ${x + 11} ${y + 2}`} fill="none" {...s5} />;
-  const wide = spec.eyes === "wide";
+  const wide = spec.eyes === "wide" || spec.eyes === "blank";
   const ry = wide ? 15.5 : 13;
+  if (spec.eyes === "blank") return <ellipse cx={x} cy={y} rx={9} ry={ry} fill={P.white} {...s4} />;
   const px = x + 3.5 + Math.max(0, spec.look[0]) * 0.4;
   const py = y + 1 + spec.look[1] + (spec.eyes === "half" ? 3 : 0);
   return (
@@ -300,6 +313,13 @@ export function ProfileMouth({ shape, gap }: { shape: MouthShape; gap?: boolean 
           <path d="M164 136 Q154 133 144 139 Q145 156 162 155 Z" fill={INK} {...s4} />
           <path d="M161 138 Q153 136 147 140 L148 143 Q154 140 161 141 Z" fill={P.white} />
           <path d="M150 151 Q155 148 160 151" stroke={P.bubblegum} strokeWidth="3" fill="none" />
+        </g>
+      );
+    case "grit":
+      return (
+        <g>
+          <path d="M162 139 Q151 136 141 141 Q140 149 143 153 Q152 156 162 151 Z" fill={P.white} {...s4} />
+          <path d="M141 147 Q151 146 162 145 M148 139 L148 154 M155 138 L155 153" fill="none" {...s4} strokeWidth={2.4} />
         </g>
       );
     case "wavy":

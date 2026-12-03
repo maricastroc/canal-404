@@ -4,6 +4,7 @@ import type { LabCopy } from "../copy";
 import { LEVELS } from "../levels";
 import type { LabSfx } from "../sounds";
 import { Bubble, INK_HEX, cartoonText, type Fonts } from "../../kit/ui";
+import { standOnGround } from "./lina";
 import { BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE } from "./world";
 
 type Memento = "target" | "pixel" | "toaster" | "juice" | "tv" | "bell" | "pet" | "record" | "pins";
@@ -353,7 +354,7 @@ export class RoomView {
 
   private bruno(x: number, fx: Helpers) {
     const s = this.scene;
-    const img = s.add.image(this.reduced ? x : -120, FLOOR_Y + 4, "bruno").setOrigin(0.5, 1).setDepth(13.5);
+    const img = standOnGround(s.add.image(this.reduced ? x : -120, FLOOR_Y + 4, "bruno"), "bruno").setDepth(13.5);
     const react = () => {
       img.setTexture("bruno-shock");
       fx.sfx("gasp", 0.8);

@@ -1,12 +1,14 @@
 import dynamic from "next/dynamic";
 import { Figure } from "@/characters/canon/Figure";
 import { solve } from "@/characters/canon/skeleton";
+import { LAB_SCENES } from "@/characters/sprites/badIdeasLab";
 import { LUNCH_KIDS, LUNCH_OUTFIT, LUNCH_SCENES, type LunchScene } from "@/characters/sprites/foodFight";
 import { BrunoHead, DecoHead, LinaHead, type Face } from "@/components/characters/Heads";
 import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { arcPoint, Fork, House, Sparkle4 } from "./DeadEndStreetArt";
+import { LabFigure } from "./LabFigure";
 
 const OffAirVacationCoverArt = dynamic(() => import("./OffAirVacationArt").then((m) => m.OffAirVacationCoverArt));
 const OperationRecessCoverArt = dynamic(() => import("./OperationRecessArt").then((m) => m.OperationRecessCoverArt));
@@ -278,7 +280,21 @@ function Gear({ cx, cy, r, teeth, fill, spin = 0 }: { cx: number; cy: number; r:
   );
 }
 
-export function BadIdeasLabCover({ decorative, locale = DEFAULT_LOCALE, lina }: CoverProps & { lina?: React.ReactNode }) {
+const LAB_BUST = { x: 64, y: 44, size: 150, k: 76 / 124 };
+
+function LabBust() {
+  const { x, y, size, k } = LAB_BUST;
+  const h = size * 1.11;
+  return (
+    <g transform={`rotate(-4 ${x + size / 2} ${y + h / 2})`}>
+      <svg x={x} y={y} width={size} height={h} viewBox={`${-100 * k} ${-113 - 181 * k} ${200 * k} ${222 * k}`}>
+        <LabFigure scene={LAB_SCENES.cover} x={0} y={0} unit={1} />
+      </svg>
+    </g>
+  );
+}
+
+export function BadIdeasLabCover({ decorative, locale = DEFAULT_LOCALE }: CoverProps) {
   return (
     <Frame decorative={decorative} bg={P.plum700} label={COVER_ALT[locale]["bad-ideas-lab"]}>
       <Burst cx={160} cy={120} color={P.plum600} count={14} />
@@ -304,7 +320,7 @@ export function BadIdeasLabCover({ decorative, locale = DEFAULT_LOCALE, lina }: 
         <circle cx="222" cy="34" r="3" />
         <circle cx="238" cy="11" r="3.4" />
       </g>
-      {lina ?? <Kid who="lina" x={64} y={44} size={150} face="wow" rotate={-4} />}
+      <LabBust />
       <g transform="translate(0 -2)">
         <path d="M222 120 L222 80 L242 80 L242 120 L262 186 Q264 200 248 200 L216 200 Q200 200 202 186 Z" fill={P.lime} {...ink} />
         <path d="M206 170 L258 170 L262 186 Q264 200 248 200 L216 200 Q200 200 202 186 Z" fill={P.limeDeep} />

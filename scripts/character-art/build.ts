@@ -20,6 +20,12 @@ async function main() {
   for (const [name, svg] of Object.entries(lunchSheet.files)) writeFileSync(join(root, "public", "assets", "food-fight", `${name}.svg`), svg);
   writeFileSync(join(root, "src", "games", "food-fight", "kidArt.ts"), lunch.foodFightManifest(lunchSheet));
   console.log(`${Object.keys(lunchSheet.files).length} kid files in public/assets/food-fight`);
+
+  const lab = await jiti.import<typeof import("./bad-ideas-lab")>("./bad-ideas-lab.tsx");
+  const labSheet = lab.badIdeasLabSheet();
+  for (const [name, svg] of Object.entries(labSheet.files)) writeFileSync(join(root, "public", "assets", "bad-ideas-lab", `${name}.svg`), svg);
+  writeFileSync(join(root, "src", "games", "bad-ideas-lab", "kidArt.ts"), lab.badIdeasLabManifest(labSheet));
+  console.log(`${Object.keys(labSheet.files).length} kid files in public/assets/bad-ideas-lab`);
 }
 
 main();

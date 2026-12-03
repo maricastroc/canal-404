@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { CREAM_HEX, INK_HEX } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import type { Vec } from "../geometry";
+import { KID_FRAMES, LINA_EYES } from "../kidArt";
 
 export type Mood = "idle" | "yay" | "oops" | "watch" | "flinch" | "cover" | "close" | "wow";
 
@@ -16,11 +17,26 @@ export const LINA_TEXTURES: Record<Mood, string> = {
   wow: "lina-wow",
 };
 
-const SIZE = { w: 150, h: 220 };
-const EYES = [
-  { x: 58, y: 66 },
-  { x: 86, y: 66 },
+export const KID_TEXTURES: [key: string, file: string, kid: keyof typeof KID_FRAMES][] = [
+  ["lina", "lina-lab.svg", "lina"],
+  ["lina-yay", "lina-yay.svg", "lina"],
+  ["lina-oops", "lina-oops.svg", "lina"],
+  ["lina-watch", "lina-watch.svg", "lina"],
+  ["lina-watch-eyes", "lina-watch-eyes.svg", "lina"],
+  ["lina-flinch", "lina-flinch.svg", "lina"],
+  ["lina-cover", "lina-cover.svg", "lina"],
+  ["lina-close", "lina-close.svg", "lina"],
+  ["lina-wow", "lina-wow.svg", "lina"],
+  ["bruno", "bruno-lab.svg", "bruno"],
+  ["bruno-shock", "bruno-lab-shock.svg", "bruno"],
 ];
+
+export function standOnGround(img: Phaser.GameObjects.Image, kid: keyof typeof KID_FRAMES) {
+  const [x, y, w, h] = KID_FRAMES[kid];
+  return img.setOrigin(-x / w, -y / h);
+}
+
+const PUPIL = { r: 4.2 * LINA_EYES.scale, shine: 1.8 * LINA_EYES.scale, shineAt: { x: 2 * LINA_EYES.scale, y: -3 * LINA_EYES.scale } };
 const LOOK = { reach: 3.4, ease: 0.22 };
 const CUE = { x: 54, y: -164, w: 60, h: 40, gap: 10, tap: 14 };
 
@@ -42,7 +58,7 @@ export class LinaView {
     private readonly reduced: boolean,
     private readonly onMood: (kind: Mood) => void,
   ) {
-    this.img = scene.add.image(x, y, "lina").setOrigin(0.5, 1).setDepth(14);
+    this.img = standOnGround(scene.add.image(x, y, "lina"), "lina").setDepth(14);
     this.pupils = scene.add.graphics().setDepth(14.1).setVisible(false);
     if (!reduced) scene.tweens.add({ targets: this.img, scaleY: 0.97, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.cue = this.drawCue(x + CUE.x, y + CUE.y);
@@ -123,14 +139,14 @@ export class LinaView {
     this.pupils.setVisible(watching);
     if (!watching) return;
     const img = this.img;
+    const sx = img.scaleX;
     const sy = img.scaleY;
-    const left = img.x - (SIZE.w / 2) * img.scaleX;
-    const top = img.y - SIZE.h * sy;
+    const [left, right] = LINA_EYES.at;
     let dx = 0;
     let dy = 0;
     if (this.target && !this.reduced) {
-      const ex = left + ((EYES[0].x + EYES[1].x) / 2) * img.scaleX;
-      const ey = top + EYES[0].y * sy;
+      const ex = img.x + ((left[0] + right[0]) / 2) * sx;
+      const ey = img.y + left[1] * sy;
       const vx = this.target.x - ex;
       const vy = this.target.y - ey;
       const len = Math.hypot(vx, vy) || 1;
@@ -141,13 +157,13 @@ export class LinaView {
     this.look.y += (dy - this.look.y) * LOOK.ease;
     const g = this.pupils;
     g.clear();
-    for (const eye of EYES) {
-      const px = left + eye.x * img.scaleX + this.look.x;
-      const py = top + eye.y * sy + this.look.y;
+    for (const [ex, ey] of LINA_EYES.at) {
+      const px = img.x + ex * sx + this.look.x;
+      const py = img.y + ey * sy + this.look.y;
       g.fillStyle(INK_HEX, 1);
-      g.fillCircle(px, py, 4.4);
+      g.fillCircle(px, py, PUPIL.r);
       g.fillStyle(0xffffff, 1);
-      g.fillCircle(px + 1.4, py - 1.5, 1.5);
+      g.fillCircle(px + PUPIL.shineAt.x, py + PUPIL.shineAt.y, PUPIL.shine);
     }
   }
 
