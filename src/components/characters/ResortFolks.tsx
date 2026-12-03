@@ -1,6 +1,6 @@
 import { P } from "@/lib/palette";
 
-export type FolkMood = "normal" | "talk" | "look" | "happy" | "sad" | "surprised";
+export type FolkMood = "normal" | "talk" | "look" | "happy" | "sad" | "surprised" | "sly";
 export type FolkId = "bigodes" | "marola" | "tilt" | "marisa" | "psiu" | "lento" | "capi" | "clique" | "cavuca" | "chiado" | "placar";
 
 const ink = { stroke: P.ink, strokeWidth: 5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -63,11 +63,11 @@ export function Bigodes({ mood = "normal", blink = false, gaze }: { mood?: FolkM
         <circle cx={150 + look} cy={wide ? 96 : 100} r={wide ? 6 : 7} fill={P.ink} />
         {!wide && (
           <g>
-            <path d="M70 92 Q92 76 114 92 L114 80 Q92 70 70 80 Z" fill={fur} {...ink4} />
-            <path d="M126 92 Q148 76 170 92 L170 80 Q148 70 126 80 Z" fill={fur} {...ink4} />
+            <path d={mood === "sly" ? "M70 101 Q92 88 114 101 L114 80 Q92 70 70 80 Z" : "M70 92 Q92 76 114 92 L114 80 Q92 70 70 80 Z"} fill={fur} {...ink4} />
+            <path d={mood === "sly" ? "M126 90 Q148 72 170 90 L170 80 Q148 70 126 80 Z" : "M126 92 Q148 76 170 92 L170 80 Q148 70 126 80 Z"} fill={fur} {...ink4} />
           </g>
         )}
-        <path d={wide ? "M70 66 Q92 56 112 66 M128 66 Q148 56 170 66" : mood === "talk" ? "M68 76 L112 82 M128 82 L172 76" : "M68 72 L112 82 M128 82 L172 72"} fill="none" {...ink} strokeWidth={6} />
+        <path d={wide ? "M70 66 Q92 56 112 66 M128 66 Q148 56 170 66" : mood === "talk" ? "M68 76 L112 82 M128 82 L172 76" : mood === "sly" ? "M68 80 L112 86 M128 70 Q150 58 172 68" : "M68 72 L112 82 M128 82 L172 72"} fill="none" {...ink} strokeWidth={6} />
       </g>
       )}
       <path d="M110 112 L130 112 L120 124 Z" fill="#f28ba0" {...ink3} />
@@ -77,6 +77,8 @@ export function Bigodes({ mood = "normal", blink = false, gaze }: { mood?: FolkM
         <ellipse cx="120" cy="144" rx="10" ry={wide ? 10 : 7} fill={P.ink} />
       ) : mood === "happy" ? (
         <path d="M108 142 Q120 150 132 142" fill="none" {...ink4} />
+      ) : mood === "sly" ? (
+        <path d="M106 145 Q122 149 136 137" fill="none" {...ink4} />
       ) : (
         <path d="M108 146 Q120 138 132 146" fill="none" {...ink4} />
       )}
