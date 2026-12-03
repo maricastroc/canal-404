@@ -229,13 +229,6 @@ export const PROPS: Record<string, PropArt> = {
       </g>
     ),
   },
-  shake: {
-    id: "shake",
-    label: "Movimento do chocalho",
-    bounds: { x: -2, y: -12, w: 20, h: 24 },
-    grip: "edge",
-    draw: () => <path d="M0 -10 Q8 -2 2 8 M8 -12 Q17 -1 9 11" fill="none" stroke={INK} strokeWidth={LINE.inner} strokeLinecap="round" />,
-  },
   recorder: {
     id: "recorder",
     label: "Gravador",
