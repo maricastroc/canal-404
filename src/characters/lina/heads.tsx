@@ -75,7 +75,7 @@ function Goggles({ band, lenses }: { band: string; lenses: [number, number, numb
   );
 }
 
-const FRONT_FACE = {
+export const LINA_FRONT_FACE = {
   eyes: [
     { at: [78, 108] as [number, number], sx: 1, inner: 1 as const },
     { at: [122, 108] as [number, number], sx: 1, inner: -1 as const },
@@ -93,7 +93,7 @@ const FRONT_FACE = {
 };
 
 function Front({ expression }: { expression: Expression }) {
-  const f = faceParts(FRONT_FACE, spec(expression));
+  const f = faceParts(LINA_FRONT_FACE, spec(expression));
   return (
     <g>
       <Neck />

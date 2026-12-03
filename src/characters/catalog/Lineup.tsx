@@ -39,7 +39,6 @@ function linaItems(): Item[] {
   return [
     ...canonItems(LINA),
     sprite("Com a chave", "Rua Sem Saída", "dead-end-street/lina"),
-    sprite("Jaleco", "Laboratório", "bad-ideas-lab/lina-lab"),
     sprite("Colega", "Recreio (jogo)", "operation-recess/kid-lina-b"),
   ];
 }
@@ -60,7 +59,6 @@ function brunoItems(): Item[] {
     sprite("Frente · calmo", "Madrugada", "past-bedtime/bruno-front-calm"),
     sprite("Perfil · calmo", "Madrugada", "past-bedtime/bruno-side-calm"),
     sprite("Costas", "Madrugada", "past-bedtime/bruno-back"),
-    sprite("Com prancheta", "Laboratório", "bad-ideas-lab/bruno-lab"),
   ];
 }
 

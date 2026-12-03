@@ -5,13 +5,14 @@ import { CREAM_HEX, INK, INK_HEX, cartoonText } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { setIcon } from "../icons";
 import type { HudSetup, Mood, StarReveal, ViewState } from "./hud";
+import { KID_FRAMES, LINA_FACE } from "../kidArt";
 import { LINA_TEXTURES } from "./lina";
 import { DEPTH, PANEL_FILL, TouchHud, type RailButton } from "./touchHud";
 
 const SIZE = { pad: 8, gap: 8, chip: 30, chipW: 92, starsW: 54, usedW: 66, slotMax: 104, smallMin: 52, smallMax: 70, cam: 40, text: 15, portrait: 54, cardPad: 10 };
 
 
-const FACE = { x: 14, y: 8, size: 116 };
+const FACE = { x: LINA_FACE[0] - KID_FRAMES.lina[0], y: LINA_FACE[1] - KID_FRAMES.lina[1], size: LINA_FACE[2] };
 
 function fitLine(text: Phaser.GameObjects.Text, full: string, max: number, size: number, min: number) {
   text.setText(full).setFontSize(size);

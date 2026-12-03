@@ -2,7 +2,7 @@
 
 Companion to `docs/characters/README.md`.
 
-**Status (2026-12-02):** all four models merged (Bruno #357, Déco #358, Mila #359, Lina #360). Guerra do Pijama, Ao Vivo no 404 and Guerra de Lanche are adopted. In Pijama the in-game sprites, HUD faces, cover, how-to cards, cast cards and room TV come from the library. In Ao Vivo it is the band on stage, the cover, the how-to and cast cards, and the share image. In Lanche it is Déco and Mila in the cafeteria, the cover, the how-to and cast cards, and the share image. Next adoptions follow the table below, one game at a time.
+**Status (2026-12-02):** all four models merged (Bruno #357, Déco #358, Mila #359, Lina #360). Guerra do Pijama, Ao Vivo no 404, Guerra de Lanche and Laboratório are adopted. In Pijama the in-game sprites, HUD faces, cover, how-to cards, cast cards and room TV come from the library. In Ao Vivo it is the band on stage, the cover, the how-to and cast cards, and the share image. In Lanche it is Déco and Mila in the cafeteria, the cover, the how-to and cast cards, and the share image. In Laboratório it is Lina in the lab and in the phone HUD, Bruno's cameo, the cover, the how-to and cast cards, and the share image. Next adoptions follow the table below, one game at a time.
 
 ## Principles
 
@@ -63,7 +63,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 |---|---|---|---|
 | Madrugada | `scripts/past-bedtime-art/characters.ts` front/side/back switch to `figureSvg()`. Its 8 faces need 4 new expressions (sneak, tense, breath, relief). Already the closest to the canonical proportions | Low | Visual run with the bot recipe |
 | Operação: Recreio | `hero-*` (12) from the run/jump/attack/hurt/cheer/fall poses, plus left-facing keys; `kid-*` epilogue sprites; cover and how-to (slots already exist) | Medium: slash/hit effects use the old sword tip, which must be recomputed from the pose; `player.ts` switches keys instead of `setFlipX` | e2e smoke, bot run, how-to cards |
-| Laboratório | Bruno cameo (2 sprites) | Low | Lab replay unaffected (art only) |
+| Laboratório | **Done.** `art:characters` exports Lina's eight moods (all in front view, so swapping moods never jumps) and Bruno's cameo from `sprites/badIdeasLab.ts`. Each kid has one shared frame in `kidArt.ts` with the ground point as origin, plus the eye centres for the pupils the game draws while Lina watches the marble (new `watching` expression with blank eyes) and the HUD face crop. 1 unit = 1 px keeps her head top where it was, so bubbles, the bulb and the "…" cue keep their offsets. New shared `grimace` expression (squeezed eyes, clenched `grit` teeth) from the old Lab sprites. Cover bust, how-to cards and cast card (kids behind the bench, hands on the top) use the same library | – | e2e smoke, played levels 1, 6 and 10 on desktop, phone HUD, cover/how-to review |
 | Guerra do Pijama | **Done.** 24 poses per kid in three views plus left-facing files, 4 HUD faces; cover, how-to, cast cards and the room TV moved off `PajamaWarRig`/`PajamaKids` (both deleted). Pillow anchors are generated from the hands | – | e2e smoke, full match, cover/how-to review |
 | Ladeira Abaixo | Paper-doll rider (head, arm, body parts) | Medium: cart animation uses part anchors | Race bot |
 | Ao Vivo no 404 | **Done.** `art:talent` draws the band from `sprites/talentShow.ts` in four layers (`hair`, `body`, `head`, `front`) so the head bobs between body and collar. New props: bucket drum, spoons, keyboard, shaker, recorder. Frames come from `ART_FILES` (ground point origin), and the old portal busts and `band.ts` are deleted | – | e2e smoke, played song 1 on desktop and phone, cover/how-to review |
@@ -71,7 +71,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 | Guerra de Lanche | **Done.** `art:characters` exports Déco (idle on guard with a sandwich and a raised fist, throw with the other arm open for balance plus its own `-l` file for left throws on phones, splat with a pudding on his head, cheer) and Mila (peek, shout, cheer) from `sprites/foodFight.ts` with tight frames in `kidArt.ts`. The heads sit exactly where the old sprites put them (`KID_UNIT` 124/76, the old head box at scale 1), so the pudding target and the snack's release point are unchanged; the table now cuts Déco at the top of his shorts. New props: sandwich (a fist-grip prop, so the fingers wrap its bottom bun and the bun sits above the hand), pudding on the head, tray shield. Free hands stay clear of the food on the table, so no hand looks like it holds the next snack. Cover, how-to and cast cards use the same poses; hands gripping the table edge are canonical hands drawn over the edge | – | e2e smoke, desktop and phone match captures, hand zooms, cover/how-to review |
 | Férias Fora do Ar | Déco walk and bike in three views (38 files) | High: largest set, bike prop and seated poses | Last |
 
-Suggested adoption order for the rest: Madrugada, Recreio, Laboratório, then the others as games are touched.
+Suggested adoption order for the rest: Madrugada, Recreio, then the others as games are touched.
 
 ## Effort (rough, in work sessions)
 
