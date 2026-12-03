@@ -14,6 +14,12 @@ async function main() {
   for (const [name, svg] of Object.entries(sheet.files)) writeFileSync(join(out, `${name}.svg`), svg);
   writeFileSync(join(root, "src", "games", "pajama-war", "kidArt.ts"), pajama.pajamaWarManifest(sheet));
   console.log(`${Object.keys(sheet.files).length} files in public/assets/pajama-war`);
+
+  const lunch = await jiti.import<typeof import("./food-fight")>("./food-fight.tsx");
+  const lunchSheet = lunch.foodFightSheet();
+  for (const [name, svg] of Object.entries(lunchSheet.files)) writeFileSync(join(root, "public", "assets", "food-fight", `${name}.svg`), svg);
+  writeFileSync(join(root, "src", "games", "food-fight", "kidArt.ts"), lunch.foodFightManifest(lunchSheet));
+  console.log(`${Object.keys(lunchSheet.files).length} kid files in public/assets/food-fight`);
 }
 
 main();

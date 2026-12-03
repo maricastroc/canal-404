@@ -220,6 +220,65 @@ export const PROPS: Record<string, PropArt> = {
     grip: "edge",
     draw: () => <path d="M0 -8 Q6 0 0 8 M7 -14 Q15 0 7 14" fill="none" stroke={INK} strokeWidth={LINE.inner} strokeLinecap="round" />,
   },
+  sandwich: {
+    id: "sandwich",
+    label: "Sanduíche",
+    bounds: { x: -15, y: -27, w: 30, h: 27 },
+    grip: "fist",
+    draw: () => (
+      <g transform="translate(0 -9)">
+        <path d="M-12 4 L12 4 Q11.5 8.6 0 8.6 Q-11.5 8.6 -12 4 Z" fill={P.sunPale} stroke={INK} strokeWidth={LINE.inner} strokeLinejoin="round" />
+        <path d="M-13.4 0.4 L13.4 0.4 L12 4 L-12 4 Z" fill={P.tomato} stroke={INK} strokeWidth={LINE.fine} strokeLinejoin="round" />
+        <path d="M-14.6 -3 L14.6 -3 L13.6 -0.4 Q11 1.6 8.6 -0.2 Q6 1.8 3.4 -0.2 Q0.8 1.8 -1.8 -0.2 Q-4.4 1.8 -7 -0.2 Q-9.6 1.8 -12 -0.2 L-13.6 -0.4 Z" fill={P.lime} stroke={INK} strokeWidth={LINE.fine} strokeLinejoin="round" />
+        <path d="M-14.6 -3 Q-15.6 -16.6 0 -17.4 Q15.6 -16.6 14.6 -3 Z" fill={P.sunPale} {...line} />
+        <path d="M-8.6 -11 Q-4.6 -14 0.4 -13.4" fill="none" stroke={P.cream} strokeWidth={LINE.inner} strokeLinecap="round" />
+        <path d="M-15 -3 L-12 -3 L-13.4 0.4 L-12 4 Q-11.5 8.6 0 8.6 Q11.5 8.6 12 4 L13.4 0.4 L12 -3 L15 -3" fill="none" {...line} />
+      </g>
+    ),
+  },
+  puddingHead: {
+    id: "puddingHead",
+    label: "Pudim na cabeça",
+    bounds: { x: -54, y: -60, w: 108, h: 70 },
+    grip: "edge",
+    draw: () => (
+      <g>
+        <path d="M-38 -36 Q-40 -46 -28 -48 Q-12 -52 0 -50 Q14 -52 28 -48 Q40 -46 38 -36 Q37 -30 33 -26 Q31 -14 30 -6 Q29 0 26 -4 Q24 -14 22 -24 Q14 -27 8 -24 Q7 -18 5 -16 Q3 -19 2 -25 Q-8 -28 -18 -25 Q-21 -16 -24 -2 Q-26 6 -29 -2 Q-30 -14 -31 -26 Q-37 -30 -38 -36 Z" fill={P.sunPale} {...line} />
+        <g transform="rotate(-7 0 -44)">
+          <path d="M-32 -43 L-25 -55 Q0 -60 25 -55 L32 -43 Q0 -37 -32 -43 Z" fill={P.sunPale} {...line} />
+          <path d="M-25 -55 Q0 -60 25 -55 L27 -50.6 Q22.6 -46 18.6 -50.6 Q14 -44.6 9 -50 Q2 -43 -4 -50 Q-9 -44.6 -14 -50.6 Q-19.6 -46 -27 -50.6 Z" fill="#b5652e" stroke={INK} strokeWidth={LINE.inner} strokeLinejoin="round" />
+        </g>
+        <path d="M-31 -34 Q-32 -40 -26 -42" fill="none" stroke={P.cream} strokeWidth={LINE.inner} strokeLinecap="round" />
+        <circle cx="-47" cy="-46" r="3.6" fill={P.sunPale} stroke={INK} strokeWidth={LINE.inner} />
+        <circle cx="46" cy="-50" r="3" fill={P.sunPale} stroke={INK} strokeWidth={LINE.inner} />
+        <circle cx="37" cy="-56" r="2.2" fill="#b5652e" stroke={INK} strokeWidth={LINE.fine} />
+        <path d="M-46 -56 L-40 -52 M47 -40 L53 -38" stroke={INK} strokeWidth={LINE.inner} strokeLinecap="round" />
+      </g>
+    ),
+  },
+  trayShield: {
+    id: "trayShield",
+    label: "Bandeja-escudo melecada",
+    bounds: { x: -12, y: -50, w: 62, h: 96 },
+    grip: "edge",
+    draw: () => (
+      <g>
+        <rect x="-6" y="-44" width="46" height="86" rx="9" fill={P.steel} {...line} />
+        <rect x="2" y="-36" width="13" height="32" rx="4" fill={P.white} opacity="0.55" />
+        <rect x="2" y="2" width="13" height="32" rx="4" fill={P.white} opacity="0.55" />
+        <rect x="20" y="-36" width="12" height="70" rx="4" fill={P.white} opacity="0.55" />
+        <g transform="translate(18 -8)">
+          <path d="M-22 6 Q-28 -4 -18 -10 Q-16 -20 -4 -18 Q4 -26 14 -18 Q26 -20 24 -8 Q32 -2 24 6 Q14 12 0 10 Q-12 12 -22 6 Z" fill={P.sunPale} stroke={INK} strokeWidth={LINE.inner} strokeLinejoin="round" />
+          <path d="M14 -18 Q26 -20 24 -8 Q32 -2 24 6 Q20 8 16 8 Q24 -4 14 -18 Z" fill={P.sunDeep} opacity="0.6" />
+          <path d="M-16 -10 Q-10 -18 -2 -14 Q6 -22 14 -16 Q22 -16 20 -9 Q12 -5 4 -9 Q-6 -4 -16 -10 Z" fill="#9a5426" stroke={INK} strokeWidth={LINE.fine * 1.3} strokeLinejoin="round" />
+          <path d="M-12 -8 Q-13 2 -9 8 Q-5 4 -7 -7 M12 -9 Q12 0 16 4 Q19 0 17 -9" fill="#9a5426" stroke={INK} strokeWidth={LINE.fine} strokeLinejoin="round" />
+          <path d="M-6 10 Q-7 20 -3 24 Q1 20 0 10 M14 8 Q14 14 17 16 Q20 13 18 7" fill={P.sunPale} stroke={INK} strokeWidth={LINE.fine} strokeLinejoin="round" />
+          <circle cx="30" cy="-20" r="3" fill={P.sunPale} stroke={INK} strokeWidth={LINE.fine} />
+          <circle cx="34" cy="-8" r="2.2" fill="#9a5426" stroke={INK} strokeWidth={LINE.fine * 0.8} />
+        </g>
+      </g>
+    ),
+  },
   wrench: {
     id: "wrench",
     label: "Chave inglesa",

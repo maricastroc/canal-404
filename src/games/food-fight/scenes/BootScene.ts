@@ -4,6 +4,8 @@ import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
 import { RIVAL_KINDS, RIVAL_LOOKS, RIVAL_POSES } from "../config";
+import { KID_FRAMES } from "../kidArt";
+import { kidSize } from "../kids";
 
 const BASE = "/assets/food-fight/";
 
@@ -12,13 +14,10 @@ const ASSETS: [key: string, file: string, width: number, height: number][] = [
   ["cafeteria-top", "cafeteria-top.svg", 1920, 110],
   ["our-table", "our-table.svg", 680, 210],
   ["rival-table", "rival-table.svg", 380, 170],
-  ["deco-idle", "deco-idle.svg", 260, 380],
-  ["deco-throw", "deco-throw.svg", 260, 380],
-  ["deco-splat", "deco-splat.svg", 260, 380],
-  ["deco-cheer", "deco-cheer.svg", 260, 380],
-  ["mila-peek", "mila-peek.svg", 220, 290],
-  ["mila-shout", "mila-shout.svg", 220, 290],
-  ["mila-cheer", "mila-cheer.svg", 220, 290],
+  ...Object.keys(KID_FRAMES).map((key): [string, string, number, number] => {
+    const { width, height } = kidSize(key);
+    return [key, `${key}.svg`, width, height];
+  }),
   ...RIVAL_KINDS.flatMap((kind) =>
     RIVAL_LOOKS.flatMap((look) =>
       RIVAL_POSES.map((pose): [string, string, number, number] => [`rival-${kind}-${look}-${pose}`, `rival-${kind}-${look}-${pose}.svg`, 200, 250]),

@@ -1,5 +1,8 @@
 import dynamic from "next/dynamic";
-import { BrunoHead, DecoHead, LinaHead, MilaHead, type Face } from "@/components/characters/Heads";
+import { Figure } from "@/characters/canon/Figure";
+import { solve } from "@/characters/canon/skeleton";
+import { LUNCH_KIDS, LUNCH_OUTFIT, LUNCH_SCENES, type LunchScene } from "@/characters/sprites/foodFight";
+import { BrunoHead, DecoHead, LinaHead, type Face } from "@/components/characters/Heads";
 import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
@@ -16,8 +19,8 @@ const ink = { stroke: P.ink, strokeWidth: 4, strokeLinejoin: "round" as const, s
 
 type HeadProps = { x: number; y: number; size: number; face?: Face; rotate?: number; flip?: boolean };
 
-function Kid({ who, x, y, size, face = "happy", rotate = 0, flip = false }: HeadProps & { who: "lina" | "bruno" | "deco" | "mila" }) {
-  const Head = { lina: LinaHead, bruno: BrunoHead, deco: DecoHead, mila: MilaHead }[who];
+function Kid({ who, x, y, size, face = "happy", rotate = 0, flip = false }: HeadProps & { who: "lina" | "bruno" | "deco" }) {
+  const Head = { lina: LinaHead, bruno: BrunoHead, deco: DecoHead }[who];
   const h = size * 1.11;
   return (
     <g transform={`rotate(${rotate} ${x + size / 2} ${y + h / 2})`}>
@@ -334,35 +337,6 @@ export function BadIdeasLabCover({ decorative, locale = DEFAULT_LOCALE, lina }: 
   );
 }
 
-function Arm({ from, to, bend, sleeve, skin, w = 13 }: { from: { x: number; y: number }; to: { x: number; y: number }; bend: number; sleeve: string; skin: string; w?: number }) {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const len = Math.sqrt(dx * dx + dy * dy);
-  const via = { x: Math.round(((from.x + to.x) / 2 - (dy / len) * bend) * 10) / 10, y: Math.round(((from.y + to.y) / 2 + (dx / len) * bend) * 10) / 10 };
-  const d = `M${from.x} ${from.y} Q${via.x} ${via.y} ${to.x} ${to.y}`;
-  const cuff = { x: Math.round((0.5 * from.x + 0.5 * via.x) * 10) / 10, y: Math.round((0.5 * from.y + 0.5 * via.y) * 10) / 10 };
-  return (
-    <g>
-      <path d={d} fill="none" stroke={P.ink} strokeWidth={w + 7} strokeLinecap="round" />
-      <path d={d} fill="none" stroke={skin} strokeWidth={w} strokeLinecap="round" />
-      <path d={`M${from.x} ${from.y} L${cuff.x} ${cuff.y}`} fill="none" stroke={P.ink} strokeWidth={w + 11} strokeLinecap="round" />
-      <path d={`M${from.x} ${from.y} L${cuff.x} ${cuff.y}`} fill="none" stroke={sleeve} strokeWidth={w + 4} strokeLinecap="round" />
-    </g>
-  );
-}
-
-function CoverSandwich({ x, y, s = 1, rotate = 0 }: { x: number; y: number; s?: number; rotate?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`}>
-      <path d="M-26 6 Q-28 -16 0 -18 Q28 -16 26 6 Z" fill={P.sunPale} {...ink} />
-      <path d="M-12 -10 L-10 -12 M0 -12 L2 -14 M10 -9 L12 -11" stroke={P.cream3} strokeWidth="3" strokeLinecap="round" />
-      <path d="M-27 6 Q-18 2 -10 7 Q0 2 8 7 Q18 2 27 6 L25 12 L-25 12 Z" fill={P.lime} {...ink} strokeWidth={3} />
-      <path d="M-24 12 L24 12 L22 19 L-22 19 Z" fill={P.tomato} {...ink} strokeWidth={3} />
-      <path d="M-22 19 Q0 28 22 19 L20 23 Q0 31 -20 23 Z" fill={P.sunPale} {...ink} strokeWidth={3} />
-    </g>
-  );
-}
-
 function Grapes({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number }) {
   const g: [number, number][] = [[-7, -6], [7, -6], [0, 0], [-8, 7], [8, 7], [0, 13], [0, -12]];
   return (
@@ -379,9 +353,15 @@ function Grapes({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number })
   );
 }
 
+const FF_COVER = { deco: { x: 139, y: 276, unit: 1.1 }, mila: { x: 232, y: 269, unit: 0.85 } };
+
+function CoverKid({ art, x, y, unit }: { art: LunchScene; x: number; y: number; unit: number }) {
+  return <Figure model={LUNCH_KIDS[art.kid]} pose={art.pose} outfit={LUNCH_OUTFIT} expression={art.expression} x={x} y={y} height={200 * unit} />;
+}
+
 export function FoodFightCover({ decorative, locale = DEFAULT_LOCALE }: CoverProps) {
-  const deco = { skin: P.skinTan, shirt: P.sun };
-  const mila = { skin: "#f6dcc4", shirt: P.plum800 };
+  const [gx, gy] = solve(LUNCH_KIDS.deco.body, LUNCH_SCENES.coverDeco.pose).arms.far.grip;
+  const throwGrip = { x: FF_COVER.deco.x + gx * FF_COVER.deco.unit, y: FF_COVER.deco.y + (gy - 12) * FF_COVER.deco.unit };
   const flags = [P.tomato, P.sun, P.mint, P.plum500, P.bubblegum, P.sky];
   return (
     <Frame decorative={decorative} bg={P.tangerine} label={COVER_ALT[locale]["food-fight"]}>
@@ -407,29 +387,9 @@ export function FoodFightCover({ decorative, locale = DEFAULT_LOCALE }: CoverPro
       <g transform="translate(36 132) rotate(-18)">
         <path d="M-10 -10 Q-22 -4 -20 6 M-6 -16 Q-20 -14 -24 -6" fill="none" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
       </g>
-      <Kid who="deco" x={64} y={40} size={150} face="normal" rotate={-4} />
-      <Kid who="mila" x={198} y={104} size={98} face="wow" rotate={6} />
-      <Arm from={{ x: 94, y: 192 }} to={{ x: 58, y: 70 }} bend={-16} sleeve={deco.shirt} skin={deco.skin} />
-      <path d="M30 46 Q22 66 30 86 M18 54 Q12 70 18 84" fill="none" stroke={P.ink} strokeWidth="3.5" strokeLinecap="round" />
-      <CoverSandwich x={52} y={52} s={0.95} rotate={-28} />
-      <circle cx={58} cy={70} r={9} fill={deco.skin} {...ink} strokeWidth={3.5} />
-      <g transform="translate(250 104) rotate(-14)">
-        <rect x="-38" y="-20" width="76" height="40" rx="9" fill={P.steel} {...ink} strokeWidth={4} />
-        <rect x="-31" y="-13" width="28" height="12" rx="4" fill={P.white} opacity="0.55" />
-        <rect x="3" y="-13" width="28" height="12" rx="4" fill={P.white} opacity="0.55" />
-        <rect x="-31" y="3" width="62" height="10" rx="4" fill={P.white} opacity="0.55" />
-        <path d="M-22 6 Q-28 -4 -18 -10 Q-16 -20 -4 -18 Q4 -26 14 -18 Q26 -20 24 -8 Q32 -2 24 6 Q14 12 0 10 Q-12 12 -22 6 Z" fill={P.sunPale} {...ink} strokeWidth={3} />
-        <path d="M14 -18 Q26 -20 24 -8 Q32 -2 24 6 Q20 8 16 8 Q24 -4 14 -18 Z" fill={P.sunDeep} opacity="0.6" />
-        <path d="M-16 -10 Q-10 -18 -2 -14 Q6 -22 14 -16 Q22 -16 20 -9 Q12 -5 4 -9 Q-6 -4 -16 -10 Z" fill="#9a5426" {...ink} strokeWidth={2.5} />
-        <path d="M-12 -8 Q-13 2 -9 8 Q-5 4 -7 -7 M12 -9 Q12 0 16 4 Q19 0 17 -9" fill="#9a5426" {...ink} strokeWidth={2} />
-        <path d="M-6 -12 Q0 -15 6 -13" fill="none" stroke="#c97a3c" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="-34" cy="-14" r="3.4" fill={P.sunPale} {...ink} strokeWidth={2} />
-        <circle cx="34" cy="-22" r="3" fill={P.sunPale} {...ink} strokeWidth={2} />
-        <circle cx="-26" cy="-30" r="2.4" fill="#9a5426" {...ink} strokeWidth={1.6} />
-        <path d="M28 -16 L38 -22 M-26 -16 L-36 -20" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
-      </g>
-      <circle cx={214} cy={124} r={8} fill={mila.skin} {...ink} strokeWidth={3.5} />
-      <circle cx={286} cy={106} r={8} fill={mila.skin} {...ink} strokeWidth={3.5} />
+      <CoverKid art={LUNCH_SCENES.coverDeco} x={FF_COVER.deco.x} y={FF_COVER.deco.y} unit={FF_COVER.deco.unit} />
+      <path d={`M${throwGrip.x - 22} ${throwGrip.y - 22} Q${throwGrip.x - 30} ${throwGrip.y - 4} ${throwGrip.x - 24} ${throwGrip.y + 14} M${throwGrip.x - 34} ${throwGrip.y - 14} Q${throwGrip.x - 40} ${throwGrip.y} ${throwGrip.x - 34} ${throwGrip.y + 10}`} fill="none" stroke={P.ink} strokeWidth="3.5" strokeLinecap="round" />
+      <CoverKid art={LUNCH_SCENES.coverMila} x={FF_COVER.mila.x} y={FF_COVER.mila.y} unit={FF_COVER.mila.unit} />
       <path d="M302 132 Q312 140 306 152" fill="none" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
       <rect x="-6" y="194" width="332" height="50" fill="url(#ff-cover-cloth)" />
       <rect x="-6" y="194" width="332" height="10" fill={P.ink} opacity="0.18" />

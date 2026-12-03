@@ -45,6 +45,7 @@ import { Bubble, cartoonText } from "../../kit/ui";
 import { insetsOf } from "../../kit/insets";
 import { coarsePointer } from "../../kit/touch";
 import { eachKeyOnce } from "../../kit/keys";
+import { wearKid } from "../kids";
 import { Cook, LunchLady, Rival, type Reaction } from "./actors";
 import { LunchHud, type BannerTone } from "./hud";
 
@@ -321,8 +322,8 @@ export class LunchScene extends Phaser.Scene {
 
     this.ourMaskShape = this.make.graphics({}, false).fillRect(-W, -H, W * 3, H + 940);
     const ourMask = this.ourMaskShape.createGeometryMask();
-    this.deco = this.add.image(DECO.x, DECO.standY, "deco-idle").setOrigin(0.5, DECO.originY).setDepth(9).setMask(ourMask);
-    this.mila = this.add.image(MILA.x, MILA.y, "mila-peek").setOrigin(0.5, MILA.originY).setDepth(10).setMask(ourMask);
+    this.deco = wearKid(this.add.image(DECO.x, DECO.standY, "deco-idle"), "deco-idle", DECO.feet).setDepth(9).setMask(ourMask);
+    this.mila = wearKid(this.add.image(MILA.x, MILA.y, "mila-peek"), "mila-peek", MILA.feet).setDepth(10).setMask(ourMask);
     this.ourTable = this.add.image(OUR_TABLE.x, OUR_TABLE.y, "our-table").setOrigin(0.5, 0).setDepth(11);
     this.duckZone = this.add.zone(0, 0, DUCK_ZONE.width, 100).setOrigin(0).setDepth(11).setInteractive();
     this.buildTableProps();
@@ -577,7 +578,7 @@ export class LunchScene extends Phaser.Scene {
   private milaSay(text: string, ms = 1600, face: "peek" | "shout" | "cheer" = "shout", important = false) {
     if (!important && this.t < this.milaPriorityUntil) return;
     if (important) this.milaPriorityUntil = this.t + ms;
-    this.mila.setTexture(`mila-${face}`);
+    wearKid(this.mila, `mila-${face}`, MILA.feet);
     this.milaUntil = this.t + ms;
     if (this.frame.kind === "portrait") {
       this.sideBubble.say(text, SIDE_BUBBLE.x, SIDE_BUBBLE.y + this.frame.drop, ms);
@@ -651,8 +652,8 @@ export class LunchScene extends Phaser.Scene {
     });
   }
 
-  private setPose(pose: Pose, ms = 0) {
-    this.deco.setTexture(`deco-${pose}`).setFlipX(false);
+  private setPose(pose: Pose, ms = 0, left = false) {
+    wearKid(this.deco, `deco-${pose}${left ? "-l" : ""}`, DECO.feet);
     this.poseUntil = ms ? this.t + ms : 0;
   }
 
@@ -1236,7 +1237,7 @@ export class LunchScene extends Phaser.Scene {
     }
     if (this.ducking) {
       this.sfx("phew", 0.8);
-      this.word(this.copy.pudding.phew, DECO.x, DECO.standY - DECO.originY * 380 - 40 + this.frame.drop, "#9df0dc", 46);
+      this.word(this.copy.pudding.phew, DECO.x, DECO.phewY + this.frame.drop, "#9df0dc", 46);
       if (Math.random() < 0.5 && thrower.sulk()) thrower.taunt(Phaser.Utils.Array.GetRandom(this.copy.sulk) as string);
       if (tut) {
         this.milaSay(this.copy.tutorial.dodged, 1800, "cheer", true);
@@ -1372,7 +1373,6 @@ export class LunchScene extends Phaser.Scene {
     this.refreshAmmo(false);
     this.throws += 1;
     this.throwReadyAt = this.t + THROW_GAP_MS;
-    this.setPose("throw", 220);
     this.sfx("throw", 0.8);
     let to: Pt;
     let scaleTo = 0.8;
@@ -1387,7 +1387,7 @@ export class LunchScene extends Phaser.Scene {
       scaleTo = landscapeY(this.frame, target.y) < 700 ? 0.55 : 0.75;
     }
     const flip = this.frame.kind === "portrait" && to.x < DECO.x;
-    this.deco.setFlipX(flip);
+    this.setPose("throw", 220, flip);
     const from = { x: flip ? 2 * DECO.x - DECO.hand.x : DECO.hand.x, y: DECO.hand.y + this.frame.drop };
     const dist = Phaser.Math.Distance.Between(from.x, from.y, to.x, to.y);
     const fairX = target.kind === "rival" ? target.rival.slot.x : landscapeX(this.frame, to.x);
@@ -1754,7 +1754,7 @@ export class LunchScene extends Phaser.Scene {
       if (want) {
         this.sfx("duck", 0.6);
         this.hideBubbles();
-        if (this.poseUntil && this.deco.texture.key === "deco-throw") this.setPose("idle");
+        if (this.poseUntil && this.deco.texture.key.startsWith("deco-throw")) this.setPose("idle");
       } else if (this.frame.kind === "landscape" && this.bubble.container.visible) {
         this.tweens.add({ targets: this.bubble.container, y: MILA.y - 240, duration: ms + 30, ease: "Quad.easeOut" });
       }
@@ -1801,7 +1801,7 @@ export class LunchScene extends Phaser.Scene {
     this.mode = "ending";
     this.finishRound();
     this.setPose("cheer");
-    this.mila.setTexture("mila-cheer");
+    wearKid(this.mila, "mila-cheer", MILA.feet);
     this.milaUntil = 0;
     this.sfx("bell", 1);
     this.music.quiet();
@@ -1822,7 +1822,7 @@ export class LunchScene extends Phaser.Scene {
     this.mode = "ending";
     this.finishRound();
     this.setPose("splat");
-    this.mila.setTexture("mila-shout");
+    wearKid(this.mila, "mila-shout", MILA.feet);
     this.sfx("lose", 1);
     this.music.quiet();
     this.time.delayedCall(700, () => this.music.finale(false));
@@ -1994,11 +1994,11 @@ export class LunchScene extends Phaser.Scene {
     this.ladyWasActive = this.lunchLady.active;
     if (this.poseUntil && this.t >= this.poseUntil && this.mode !== "ending") {
       this.poseUntil = 0;
-      this.deco.setTexture("deco-idle").setFlipX(false);
+      this.setPose("idle");
     }
     if (this.milaUntil && this.t >= this.milaUntil && this.mode !== "ending") {
       this.milaUntil = 0;
-      this.mila.setTexture("mila-peek");
+      wearKid(this.mila, "mila-peek", MILA.feet);
     }
     this.updateClock();
     if (this.mode !== "playing") return;

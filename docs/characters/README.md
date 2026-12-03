@@ -1,6 +1,6 @@
 # Canonical characters
 
-Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama is the first game drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo no 404 and Guerra de Lanche are drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 
@@ -12,7 +12,7 @@ Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama is the fir
 | `src/characters/mila/` | Mila: model and outfits, head art per view with long hair in two layers, her lying variant |
 | `src/characters/lina/` | Lina: model with the everyday pinafore and the Lab coat, head art per view, her wrench and hands-on-cheeks poses |
 | `src/characters/index.ts` | `CHARACTERS`: the registry the catalog and the tests loop over |
-| `src/characters/sprites/` | Per-game sprite sets: which pose, expression and held object each texture key uses (`pajamaWar.ts`, `talentShow.ts`) |
+| `src/characters/sprites/` | Per-game sprite sets: which pose, expression and held object each texture key uses (`pajamaWar.ts`, `talentShow.ts`, `foodFight.ts`) |
 | `scripts/character-art/` | `npm run art:characters`: writes the game SVGs (own left-facing files, tight frames) and a generated manifest with frames, hand points and held-object anchors |
 | `src/characters/catalog/` | Internal catalog (model sheet, expressions, poses, real scenes, validation) |
 | `/dev/characters` | The catalog page. Development only: it returns 404 in production and is disallowed in robots. Sections: real scenes, Recreio how-to cards, Phaser demo, comparison with today's sprites, mirroring, model sheet, expressions, validation, poses |

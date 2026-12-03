@@ -9,6 +9,7 @@ import { FRAMES } from "./canon/units";
 import { failing, validatePose } from "./canon/validate";
 import { PAJAMA_KIDS, PAJAMA_SPRITES } from "./sprites/pajamaWar";
 import { BAND_KIDS, BAND_POSES, type BandKid } from "./sprites/talentShow";
+import { LUNCH_KIDS, LUNCH_SCENES, LUNCH_SPRITES, MIRRORED } from "./sprites/foodFight";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -51,5 +52,12 @@ describe("Guerra do Pijama sprite set", () => {
 describe("Ao Vivo no 404 band set", () => {
   test.each(Object.keys(BAND_KIDS) as BandKid[])("%s keeps anatomy, contact and frame in both band poses", (kid) => {
     for (const [name, pose] of Object.entries(BAND_POSES[kid])) expect([name, failing(validatePose(BAND_KIDS[kid], pose)).map((c) => c.message)]).toEqual([name, []]);
+  });
+});
+
+describe("Guerra de Lanche set", () => {
+  test("keeps anatomy, contact and frame in every sprite, mirrored throw and scene pose", () => {
+    const poses = [...LUNCH_SPRITES.flatMap((s) => (MIRRORED.includes(s.key) ? [s, { ...s, pose: turnAround(s.pose) }] : [s])), ...Object.values(LUNCH_SCENES)];
+    for (const { kid, pose } of poses) expect([pose.id, failing(validatePose(LUNCH_KIDS[kid], pose)).map((c) => c.message)]).toEqual([pose.id, []]);
   });
 });

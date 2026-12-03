@@ -1,5 +1,10 @@
 import { ArrowBigDown } from "lucide-react";
-import { DecoHead, MilaHead } from "@/components/characters/Heads";
+import { Figure } from "@/characters/canon/Figure";
+import { Hand } from "@/characters/canon/Hand";
+import { solve } from "@/characters/canon/skeleton";
+import type { Layer } from "@/characters/canon/types";
+import { LUNCH_KIDS, LUNCH_OUTFIT, LUNCH_SCENES, LUNCH_SPRITES, type LunchScene } from "@/characters/sprites/foodFight";
+import { DECO, KID_UNIT, MILA, OUR_TABLE } from "@/games/food-fight/config";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
@@ -8,14 +13,11 @@ const display = { fontFamily: "var(--font-luckiest)" };
 const ink = { stroke: P.ink, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
 type Pt = { x: number; y: number };
-export type MilaReloadSlot = (part: "body" | "arms", at: { neck: Pt; grip: Pt; rest: Pt; tableY: number }) => React.ReactNode;
 type Cam = { x: number; y: number; w: number };
 
 const ART = "/assets/food-fight";
 
 const SIZES = {
-  deco: { w: 260, h: 330 },
-  mila: { w: 220, h: 240 },
   rival: { w: 200, h: 250 },
   ourTable: { w: 680, h: 210 },
   rivalTable: { w: 380, h: 170 },
@@ -23,14 +25,27 @@ const SIZES = {
   apple: { w: 54, h: 60 },
   grapes: { w: 60, h: 64 },
   banana: { w: 80, h: 48 },
-  pudding: { w: 76, h: 62 },
   splatPudding: { w: 180, h: 130 },
 } as const;
 
-const DECO = { x: 330, standY: 800 };
-const MILA = { x: 590, y: 790 };
-const OUR_TABLE = { x: 400, y: 756 };
 const AMMO_Y = 772;
+const KID_HEIGHT = 200 * KID_UNIT;
+const DECO_GROUND = DECO.standY + DECO.feet;
+const MILA_GROUND = MILA.y + MILA.feet;
+const SPRITES = Object.fromEntries(LUNCH_SPRITES.map((s) => [s.key, s]));
+
+function LunchKid({ art, x, y, only, opacity }: { art: LunchScene; x: number; y: number; only?: Layer[]; opacity?: number }) {
+  return (
+    <g opacity={opacity}>
+      <Figure model={LUNCH_KIDS[art.kid]} pose={art.pose} outfit={LUNCH_OUTFIT} expression={art.expression} x={x} y={y} height={KID_HEIGHT} only={only} />
+    </g>
+  );
+}
+
+function gripAt(art: LunchScene, x: number, y: number): Pt {
+  const [gx, gy] = solve(LUNCH_KIDS[art.kid].body, art.pose).arms.near.grip;
+  return { x: x + gx * KID_UNIT * (art.pose.facing ?? 1), y: y + gy * KID_UNIT };
+}
 
 type Food = "sandwich" | "apple" | "grapes" | "banana";
 
@@ -67,18 +82,16 @@ function FoodSprite({ food, x, y, s = 0.62, rotate = 0, outline = "ff-outline" }
 }
 
 function Kid({ who, pose }: { who: "deco" | "mila"; pose: string }) {
-  const size = SIZES[who];
-  const at = who === "deco" ? { x: DECO.x, y: DECO.standY } : { x: MILA.x, y: MILA.y };
   return (
     <g clipPath="url(#ff-above-our-table)">
-      <Sprite name={`${who}-${pose}`} x={at.x} y={at.y} w={size.w} h={size.h} />
+      <g filter="url(#ff-outline)">
+        <LunchKid art={SPRITES[`${who}-${pose}`]} x={who === "deco" ? DECO.x : MILA.x} y={who === "deco" ? DECO_GROUND : MILA_GROUND} />
+      </g>
     </g>
   );
 }
 
 const EDGE = "ff-howto-edge";
-const SKIN = P.skinTan;
-const MILA_SKIN = "#f6dcc4";
 
 function Panel({ cam, children }: { cam: Cam; children: React.ReactNode }) {
   const k = 200 / cam.w;
@@ -172,49 +185,12 @@ function Pudding({ x, y, s, rotate = 0, line }: Pt & { s: number; rotate?: numbe
   );
 }
 
-const DECO_BODY = {
-  torso: "M38 214 L162 214 L159 380 L41 380 Z",
-  torsoShade: "M142 220 L142 380 L159 380 L162 214 Z",
-  shoulders: "M36 222 Q38 186 70 176 L130 176 Q162 186 164 222 Z",
-  shouldersShade: "M142 184 Q160 194 162 222 L142 222 Z",
-  rest: "M50 222 Q20 252 32 284",
-  throwing: "M146 200 L192 180 L204 130",
-  hand: { x: 204, y: 122 },
-};
-
-function ThrowingDeco({ x, y }: Pt) {
-  const b = DECO_BODY;
-  const sleeve = 12;
-  const line = 5;
-  return (
-    <g transform={`translate(${x} ${y})`} filter={`url(#${EDGE})`}>
-      <g fill="none" stroke={P.ink} strokeWidth={sleeve + line * 2} strokeLinecap="round" strokeLinejoin="round">
-        <path d={b.rest} />
-        <path d={b.throwing} />
-      </g>
-      <path d={b.torso} fill={P.sun} />
-      <path d={b.torsoShade} fill={P.sunDeep} />
-      <path d="M40 312 L160 312" stroke={P.tomato} strokeWidth={10} />
-      <path d="M38 214 L41 380 M162 214 L159 380" fill="none" {...ink} strokeWidth={line} />
-      <path d={b.shoulders} fill={P.sun} {...ink} strokeWidth={line} />
-      <path d={b.shouldersShade} fill={P.sunDeep} />
-      <rect x={40} y={217} width={102} height={10} fill={P.sun} />
-      <rect x={142} y={217} width={18} height={10} fill={P.sunDeep} />
-      <path d="M38 206 Q100 197 162 206" fill="none" stroke={P.tomato} strokeWidth={9} />
-      <DecoHead bare face="happy" />
-      <g fill="none" stroke={P.sun} strokeWidth={sleeve} strokeLinecap="round" strokeLinejoin="round">
-        <path d={b.rest} />
-        <path d={b.throwing} />
-      </g>
-      <circle cx={34} cy={288} r={14} fill={SKIN} {...ink} strokeWidth={line} />
-    </g>
-  );
-}
-
-const AIM = { cam: { x: 196, y: 400, w: 800 }, rival: { x: 850, up: 806, table: 790, s: 0.95 }, from: { x: 468, y: 544 }, via: { x: 630, y: 392 } };
+const AIM = { cam: { x: 196, y: 400, w: 800 }, rival: { x: 850, up: 806, table: 790, s: 0.95 }, via: { x: 630, y: 392 } };
 
 function AimPanel() {
-  const { cam, rival, from, via } = AIM;
+  const { cam, rival, via } = AIM;
+  const grip = gripAt(LUNCH_SCENES.aim, DECO.x, DECO_GROUND);
+  const from = { x: grip.x + 30, y: grip.y - 30 };
   const u = cam.w / 200;
   const face = { x: rival.x, y: rival.up - 136 };
   const ring = 116;
@@ -235,14 +211,14 @@ function AimPanel() {
         <rect x={0} y={0} width={1920} height={rival.table + 20} />
       </clipPath>
       <Sprite name="rival-table" x={rival.x} y={rival.table} w={tw} h={SIZES.rivalTable.h * rival.s} ay={0} outline={EDGE} />
-      <ThrowingDeco x={DECO.x - 100} y={DECO.standY - 330} />
+      <g filter={`url(#${EDGE})`}>
+        <LunchKid art={LUNCH_SCENES.aim} x={DECO.x} y={DECO_GROUND} />
+      </g>
       <ellipse cx={OUR_TABLE.x - 80} cy={OUR_TABLE.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
       <Sprite name="our-table" x={OUR_TABLE.x - 80} y={OUR_TABLE.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
       <FoodSprite food="grapes" x={230} y={AMMO_Y} outline={EDGE} />
       <FoodSprite food="apple" x={284} y={AMMO_Y} outline={EDGE} />
       <FoodSprite food="banana" x={348} y={AMMO_Y} rotate={-6} outline={EDGE} />
-      <FoodSprite food="sandwich" x={DECO.x - 100 + DECO_BODY.hand.x + 4} y={DECO.standY - 330 + DECO_BODY.hand.y - 2} s={0.92} rotate={-10} outline={EDGE} />
-      <circle cx={DECO.x - 100 + DECO_BODY.hand.x} cy={DECO.standY - 330 + DECO_BODY.hand.y + 2} r={14} fill={SKIN} {...ink} strokeWidth={5} />
       <Dots pts={dots} r={1.25 * u} line={0.55 * u} />
       <path d="M-2.4 -2.6 L2 0 L-2.4 2.6 Z" transform={`translate(${to.x} ${to.y}) rotate(${tip}) scale(${u})`} fill={P.white} {...ink} strokeWidth={0.55} />
       <circle cx={face.x} cy={face.y} r={ring} fill="none" stroke={P.ink} strokeWidth={2.3 * u} />
@@ -258,38 +234,32 @@ function AimPanel() {
   );
 }
 
-function EdgeHand({ x, y, skin, line }: Pt & { skin: string; line: number }) {
+function EdgeHands({ x, edge }: { x: number; edge: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} {...ink} strokeWidth={line}>
-      <path d="M-14 -10 Q-15 -20 -2 -20 L8 -19 Q16 -17 15 -8 L15 6 Q14 12 7 12 L-8 12 Q-15 11 -14 4 Z" fill={skin} />
-      <path d="M-6 2 L-6 12 M2 2 L2 12 M9 2 L9 11" fill="none" strokeWidth={line * 0.55} />
+    <g transform={`translate(${x} ${edge}) scale(${KID_UNIT})`}>
+      {[-1, 1].map((side) => (
+        <Hand key={side} at={[side * 40, -3]} deg={90} kind="hold" thumb={side as 1 | -1} skin={LUNCH_KIDS.deco.skin.main} />
+      ))}
     </g>
   );
 }
 
-function PeekingDeco({ x, edge, face, look, brows }: { x: number; edge: number; face: "normal" | "wow"; look: [number, number]; brows?: string }) {
+function PeekingDeco({ art, x, edge }: { art: LunchScene; x: number; edge: number }) {
   return (
     <g>
       <clipPath id={`ff-peek-${x}`}>
         <rect x={0} y={0} width={1920} height={edge + 8} />
       </clipPath>
       <g clipPath={`url(#ff-peek-${x})`}>
-        <g transform={`translate(${x - 100} ${edge - 122})`} filter={`url(#${EDGE})`}>
-          <DecoHead bare face={face} look={look} brows={brows} />
+        <g filter={`url(#${EDGE})`}>
+          <LunchKid art={art} x={x} y={edge + PEEK_DROP} />
         </g>
       </g>
     </g>
   );
 }
 
-function PeekingHands({ x, edge }: { x: number; edge: number }) {
-  return (
-    <g>
-      <EdgeHand x={x - 66} y={edge + 2} skin={SKIN} line={4.5} />
-      <EdgeHand x={x + 66} y={edge + 2} skin={SKIN} line={4.5} />
-    </g>
-  );
-}
+const PEEK_DROP = 59 + 113 * KID_UNIT;
 
 const DUCK_SCENE = { cam: { x: 196, y: 400, w: 800 }, rival: { x: 850, up: 806, table: 790, s: 0.95 }, hand: { x: 926, y: 640 }, via: { x: 640, y: 420 }, standingFace: { x: 330, y: 566 } };
 
@@ -321,17 +291,15 @@ function DuckPanel({ locale }: { locale: Locale }) {
         <Sprite name="rival-cap-1-windup" x={rival.x} y={rival.up} w={SIZES.rival.w * rival.s} h={SIZES.rival.h * rival.s} outline={EDGE} />
       </g>
       <Sprite name="rival-table" x={rival.x} y={rival.table} w={tw} h={SIZES.rivalTable.h * rival.s} ay={0} outline={EDGE} />
-      <g transform={`translate(${DECO.x - 100} ${DECO.standY - 330})`} opacity={0.22}>
-        <DecoHead bare face="wow" />
-      </g>
+      <LunchKid art={{ ...SPRITES["deco-idle"], expression: "surprised" }} x={DECO.x} y={DECO_GROUND} only={["head"]} opacity={0.22} />
       <g stroke={P.ink} strokeWidth={0.9 * u} strokeLinecap="round" opacity={0.6}>
         <path d={`M${DECO.x - 64} ${DECO.standY - 168} L${DECO.x - 64} ${DECO.standY - 112}`} />
         <path d={`M${DECO.x + 64} ${DECO.standY - 168} L${DECO.x + 64} ${DECO.standY - 112}`} />
       </g>
-      <PeekingDeco x={DECO.x} edge={edge} face="wow" look={[4, -4]} />
+      <PeekingDeco art={LUNCH_SCENES.duck} x={DECO.x} edge={edge} />
       <ellipse cx={OUR_TABLE.x - 80} cy={OUR_TABLE.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
       <Sprite name="our-table" x={OUR_TABLE.x - 80} y={OUR_TABLE.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
-      <PeekingHands x={DECO.x} edge={edge} />
+      <EdgeHands x={DECO.x} edge={edge} />
       <FoodSprite food="apple" x={500} y={AMMO_Y} outline={EDGE} />
       <FoodSprite food="grapes" x={552} y={AMMO_Y} outline={EDGE} />
       <Dots pts={trail} r={1.1 * u} line={0.5 * u} />
@@ -351,97 +319,47 @@ function DuckPanel({ locale }: { locale: Locale }) {
 
 const RELOAD = { cam: { x: 130, y: 470, w: 700 }, deco: 236, foods: [{ food: "grapes", x: 350 }, { food: "apple", x: 400 }, { food: "banana", x: 452 }] as { food: Food; x: number }[], place: 514, table: { x: 470, y: 756 } };
 
-const MILA_BODY = {
-  edge: 262,
-  torso: "M19 216 L181 216 L184 300 L16 300 Z",
-  shade: "M152 216 L181 216 L184 300 L156 300 Z",
-  shoulder: { x: 40, y: 200 },
-  elbow: { x: 2, y: 244 },
-  wrist: { x: -46, y: 252 },
-  restShoulder: { x: 160, y: 200 },
-  restElbow: { x: 188, y: 238 },
-  restHand: { x: 194, y: 262 },
-};
-
-function ReloadPanel({ locale, mila }: { locale: Locale; mila?: MilaReloadSlot }) {
+function ReloadPanel({ locale }: { locale: Locale }) {
   const { cam, deco, foods, place, table } = RELOAD;
   const u = cam.w / 200;
-  const line = 4.5;
   const sandwich = { x: place, bottom: AMMO_Y, w: SIZES.sandwich.w * 0.7, h: SIZES.sandwich.h * 0.7 };
-  const origin = { x: sandwich.x + 90, y: table.y - MILA_BODY.edge };
-  const m = (p: Pt) => ({ x: origin.x + p.x, y: origin.y + p.y });
-  const b = MILA_BODY;
-  const [sh, el, wr] = [m(b.shoulder), m(b.elbow), m(b.wrist)];
-  const [rs, re, rh] = [m(b.restShoulder), m(b.restElbow), m(b.restHand)];
   const grip = { x: sandwich.x + sandwich.w / 2 + 1, y: sandwich.bottom - sandwich.h * 0.5 };
-  const reach = `M${sh.x} ${sh.y} L${el.x} ${el.y} L${wr.x} ${wr.y}`;
-  const rest = `M${rs.x} ${rs.y} L${re.x} ${re.y} L${rh.x} ${rh.y - 10}`;
-  const sleeve = 13;
+  const mila = { x: grip.x + 76, y: table.y - 81 + 113 * KID_UNIT };
   return (
     <Panel cam={cam}>
       <image href={`${ART}/cafeteria-bg.svg`} x={0} y={0} width={1920} height={1080} />
-      <PeekingDeco x={deco} edge={table.y} face="normal" look={[7, 1]} brows="M64 86 Q77 79 90 86 M110 86 Q123 79 136 86" />
+      <PeekingDeco art={LUNCH_SCENES.watch} x={deco} edge={table.y} />
       <clipPath id="ff-reload-behind">
         <rect x={0} y={0} width={1920} height={table.y + 8} />
       </clipPath>
-      {mila ? (
-        <g clipPath="url(#ff-reload-behind)">{mila("body", { neck: m({ x: 100, y: 181 }), grip, rest: rh, tableY: table.y })}</g>
-      ) : (
       <g clipPath="url(#ff-reload-behind)">
-        <g fill="none" stroke={P.ink} strokeWidth={sleeve + line * 2} strokeLinecap="round" strokeLinejoin="round">
-          <path d={reach} />
-          <path d={rest} />
-        </g>
-        <g transform={`translate(${origin.x} ${origin.y})`}>
-          <path d={b.torso} fill={P.plum800} />
-          <path d={b.shade} fill={P.plum950} />
-          <path d="M19 216 L16 300 M181 216 L184 300" fill="none" {...ink} strokeWidth={5} />
-          <MilaHead face="happy" />
-          <rect x={21} y={219} width={131} height={7} fill={P.plum800} />
-          <rect x={152} y={219} width={27} height={7} fill={P.plum950} />
-        </g>
-        <g fill="none" strokeWidth={sleeve} strokeLinecap="round" strokeLinejoin="round">
-          <path d={reach} stroke={P.plum800} />
-          <path d={rest} stroke={P.plum950} />
-        </g>
+        <LunchKid art={LUNCH_SCENES.reload} x={mila.x} y={mila.y} only={["legs", "hairBack", "torso", "head", "collar"]} />
       </g>
-      )}
       <ellipse cx={table.x} cy={table.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
       <Sprite name="our-table" x={table.x} y={table.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
-      <PeekingHands x={deco} edge={table.y} />
+      <EdgeHands x={deco} edge={table.y} />
       {foods.map((f) => (
         <FoodSprite key={f.x} food={f.food} x={f.x} y={AMMO_Y} outline={EDGE} />
       ))}
-      {mila ? (
-        <>
-          <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
-          {mila("arms", { neck: m({ x: 100, y: 181 }), grip, rest: rh, tableY: table.y })}
-        </>
-      ) : (
-        <>
-          <ellipse cx={grip.x + 3} cy={grip.y - 1} rx={14} ry={16} fill={MILA_SKIN} {...ink} strokeWidth={line} />
-          <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
-          <path d={`M${grip.x + 8} ${grip.y + 10} Q${grip.x - 8} ${grip.y + 13} ${grip.x - 13} ${grip.y + 6} Q${grip.x - 15} ${grip.y} ${grip.x - 6} ${grip.y - 1} Q${grip.x + 2} ${grip.y - 1} ${grip.x + 6} ${grip.y + 2}`} fill={MILA_SKIN} {...ink} strokeWidth={line} />
-          <EdgeHand x={rh.x} y={rh.y} skin={MILA_SKIN} line={line} />
-        </>
-      )}
+      <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
+      <LunchKid art={LUNCH_SCENES.reload} x={mila.x} y={mila.y} only={["arms"]} />
       <DuckButton at={{ x: cam.x + 17 * u, y: cam.y + 111 * u }} u={u} locale={locale} />
     </Panel>
   );
 }
 
-export function FoodFightHowToPanel({ step, locale, mila }: { step: 0 | 1 | 2; locale: Locale; mila?: MilaReloadSlot }) {
+export function FoodFightHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale: Locale }) {
   if (step === 0) return <AimPanel />;
   if (step === 1) return <DuckPanel locale={locale} />;
-  return <ReloadPanel locale={locale} mila={mila} />;
+  return <ReloadPanel locale={locale} />;
 }
 
 type CastMood = "intro" | "win" | "lose";
 
-const CAST_POSES: Record<CastMood, { deco: string; mila: string; held: boolean; splat: boolean }> = {
-  intro: { deco: "throw", mila: "shout", held: true, splat: false },
-  win: { deco: "cheer", mila: "shout", held: false, splat: true },
-  lose: { deco: "splat", mila: "shout", held: false, splat: true },
+const CAST_POSES: Record<CastMood, { deco: string; mila: string; splat: boolean }> = {
+  intro: { deco: "idle", mila: "shout", splat: false },
+  win: { deco: "cheer", mila: "cheer", splat: true },
+  lose: { deco: "splat", mila: "shout", splat: true },
 };
 
 export function FoodFightCast({ mood, className }: { mood: CastMood; className?: string }) {
@@ -456,7 +374,6 @@ export function FoodFightCast({ mood, className }: { mood: CastMood; className?:
       <ellipse cx={table.x} cy={floor + 2} rx={table.w * 0.5} ry={12} fill={P.ink} opacity={0.22} />
       <Kid who="deco" pose={pose.deco} />
       <Kid who="mila" pose={pose.mila} />
-      {pose.held ? <Sprite name="pudding" x={440} y={578} w={SIZES.pudding.w * 0.95} h={SIZES.pudding.h * 0.95} rotate={-14} /> : null}
       <Sprite name="our-table" x={table.x} y={OUR_TABLE.y} w={table.w} h={SIZES.ourTable.h} ay={0} />
       <FoodSprite food="sandwich" x={226} y={AMMO_Y} s={0.85} rotate={-4} />
       <FoodSprite food="apple" x={300} y={AMMO_Y} s={0.85} />
