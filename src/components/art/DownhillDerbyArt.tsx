@@ -2,6 +2,7 @@ import { ArrowBigUp } from "lucide-react";
 import type React from "react";
 import { Figure } from "@/characters/canon/Figure";
 import { solve } from "@/characters/canon/skeleton";
+import type { Layer } from "@/characters/canon/types";
 import { DAZED, DERBY_FACES, DERBY_KIDS, DERBY_OUTFIT, RIDER_UNIT, riderPose, riderShift, type DerbyArm, type DerbyBody, type DerbyFace } from "@/characters/sprites/downhillDerby";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
@@ -97,9 +98,9 @@ function riderBody(arm: Arm, crouch: boolean, body?: DerbyBody): DerbyBody {
   return arm === "up" ? "open" : "seat";
 }
 
-function Rider({ who, face, arm, body, reach = 0 }: { who: RiderId; face: Face; arm: Arm; body: DerbyBody; reach?: number }) {
+function Rider({ who, face, arm, body, reach = 0, only }: { who: RiderId; face: Face; arm: Arm; body: DerbyBody; reach?: number; only?: Layer[] }) {
   const pose = riderPose(who, body, arm, reach);
-  return <Figure model={DERBY_KIDS[who]} pose={pose} outfit={DERBY_OUTFIT[who]} expression={DERBY_FACES[face]} height={200 * RIDER_UNIT} y={riderShift(body)} />;
+  return <Figure model={DERBY_KIDS[who]} pose={pose} outfit={DERBY_OUTFIT[who]} expression={DERBY_FACES[face]} height={200 * RIDER_UNIT} y={riderShift(body)} only={only} />;
 }
 
 const FIT: Record<RiderId, { cart: number; seat: Pt; floor: number }> = {
@@ -118,13 +119,13 @@ function handAt(who: RiderId, arm: Arm, body: DerbyBody, reach: number, seat: Pt
 
 const MESH = "#64708a";
 
+const TAPE = "#c9ccd6";
+
 function LiteFan({ at, spin }: { at: Pt; spin: number }) {
   return (
     <g transform={`translate(${at.x} ${at.y})`} strokeLinejoin="round" strokeLinecap="round">
-      <path d="M36 24 L14 12" stroke={P.ink} strokeWidth={12} />
-      <path d="M36 24 L14 12" stroke="#9aa6b8" strokeWidth={6} />
-      <path d="M22 44 Q-8 44 -18 58" fill="none" stroke={P.ink} strokeWidth={13} />
-      <path d="M22 44 Q-8 44 -18 58" fill="none" stroke={MESH} strokeWidth={7} />
+      <path d="M0 0 L56 4 M24 28 L60 56" stroke={P.ink} strokeWidth={11} />
+      <path d="M0 0 L56 4 M24 28 L60 56" stroke="#9aa6b8" strokeWidth={5} />
       <circle r={38} fill="#c9f5ea" stroke={P.ink} strokeWidth={5} />
       <g transform={`rotate(${spin})`}>
         {[0, 90, 180, 270].map((a) => (
@@ -132,6 +133,8 @@ function LiteFan({ at, spin }: { at: Pt; spin: number }) {
         ))}
       </g>
       <circle r={9} fill="#63d6c1" stroke={P.ink} strokeWidth={4} />
+      <rect x={46} y={-5} width={13} height={16} rx={3} fill={TAPE} stroke={P.ink} strokeWidth={3} />
+      <rect x={50} y={46} width={13} height={16} rx={3} fill={TAPE} stroke={P.ink} strokeWidth={3} transform="rotate(-8 56 54)" />
     </g>
   );
 }
@@ -142,7 +145,7 @@ function LiteBasket() {
       <path d="M-74 -30 L80 -30" stroke={MESH} strokeWidth={9} />
       <path d="M-58 -30 Q-64 -40 -56 -46 Q-48 -40 -56 -34 M60 -30 Q54 -40 62 -46 Q70 -40 62 -34" fill="none" stroke={P.ink} strokeWidth={3} />
       <path d="M-84 -116 L96 -116 L84 -46 L-74 -46 Z" fill="#9aa6b8" fillOpacity={0.42} stroke={P.ink} strokeWidth={5} />
-      <path d="M-64 -112 L-63 -46 M-42 -112 L-40 -46 M-20 -112 L-17 -46 M2 -112 L6 -46 M24 -112 L29 -46 M46 -112 L52 -46 M68 -112 L74 -46 M-80 -96 L93 -96 M-78 -79 L90 -79 M-76 -62 L87 -62" stroke={MESH} strokeWidth={3} />
+      <path d="M-56 -112 L-54 -46 M-26 -112 L-23 -46 M4 -112 L8 -46 M34 -112 L39 -46 M64 -112 L70 -46 M-80 -92 L92 -92 M-77 -69 L88 -69" stroke={MESH} strokeWidth={3} />
       <path d="M-84 -116 L96 -116" stroke={P.ink} strokeWidth={8} />
       <path d="M-84 -116 L96 -116" stroke="#9aa6b8" strokeWidth={4} />
       <path d="M-84 -116 L-104 -138 L-116 -138" fill="none" stroke={P.ink} strokeWidth={9} />
@@ -176,9 +179,9 @@ function LiteSoapbox() {
   );
 }
 
-type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean };
+type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean; rail?: number };
 
-function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false }: RacerProps) {
+function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail }: RacerProps) {
   const rig = RIGS[who];
   const fit = FIT[who];
   const k = fit.cart;
@@ -211,6 +214,18 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
           <image key={wx} href={`${ART}/wheel-${kind}.svg`} x={wx - WHEEL[kind] / 2} y={-wr - WHEEL[kind] / 2} width={WHEEL[kind]} height={WHEEL[kind]} />
         ))}
       </g>
+      {rail !== undefined && (
+        <g>
+          <clipPath id={`dd-rail-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_")}>
+            <rect x={-400} y={-600} width={800} height={600 + rail * k - 3} />
+          </clipPath>
+          <g clipPath={`url(#${`dd-rail-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_")})`}>
+            <g transform={`translate(${seat.x} ${seat.y}) rotate(${r1(deg(tilt))})`}>
+              <Rider who={who} face={face} arm={arm} body={pose} reach={reach} only={["nearArm"]} />
+            </g>
+          </g>
+        </g>
+      )}
       {rope && grip && (
         <g strokeLinecap="round">
           <path d={`M${rope.x} ${rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke={P.ink} strokeWidth={7} />
@@ -471,13 +486,14 @@ export function DownhillDerbyCoverArt() {
       <Kit name="sample/ipe" cx={276} ground={roadAt(road, 276) - (COVER_STREET + 26) * road.s + 2} k={0.16} w={448} h={486} />
       <rect width={320} height={240} fill={C.sky} opacity={0.16} />
       <Street road={road} width={COVER_STREET} />
-      <Shadow x={bruno.x} y={bruno.y} w={58} angle={a} />
-      <Racer who="bruno" x={bruno.x} y={bruno.y} s={far} angle={a} face="panic" arm="grip" lite />
+      <Shadow x={bruno.x + 2} y={bruno.y} w={50} angle={a} opacity={0.3} />
+      <Puff x={r1(bruno.x - 24)} y={r1(lane(bruno.x - 24, BACK_ROW) - 2)} r={2.8} opacity={0.85} />
+      <Racer who="bruno" x={bruno.x} y={bruno.y - 9} s={far} angle={a - 7} face="panic" arm="grip" lite />
       <Shadow x={mila.x} y={mila.y} w={64} angle={a} />
       <Racer who="mila" x={mila.x} y={mila.y} s={far} angle={a} face="smug" reach={18} />
       <Shadow x={lina.x} y={lina.y} w={70} angle={a} />
       <Dust x={lina.x - 36} y={lina.y} angle={a} r={4.2} />
-      <Racer who="lina" x={lina.x} y={lina.y} s={near} angle={a} face="strain" arm="steer" reach={-30} spin={20} lite />
+      <Racer who="lina" x={lina.x} y={lina.y} s={near} angle={a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} />
       <RoadHump road={road} x={bump.x} w={bump.w} h={bump.h} />
       <Shadow x={deco.x + 2} y={lane(deco.x + 2, -10)} w={48} angle={a} opacity={0.3} />
       <Puff x={crest.x + 2} y={crest.y + 4} r={3.4} opacity={0.85} />
@@ -533,8 +549,8 @@ function RollPanel({ locale }: { locale: Locale }) {
   const road: Road = { x0: -10, y0: 58, x1: 210, y1: 134, s: 0.36 };
   const a = roadAngle(road);
   const s = road.s;
-  const deco = { x: 82, y: roadAt(road, 82) };
-  const ramp = { x0: 126, len: 120, rise: 66 };
+  const deco = { x: 62, y: roadAt(road, 62) };
+  const ramp = { x0: 132, len: 120, rise: 66 };
   const lip = { x: ramp.x0 + ramp.len * s, y: roadAt(road, ramp.x0 + ramp.len * s) - ramp.rise * s };
   return (
     <Panel road={road}>
@@ -544,7 +560,7 @@ function RollPanel({ locale }: { locale: Locale }) {
       <Racer who="deco" x={deco.x} y={deco.y} s={s} angle={a} face="strain" arm="steer" crouch />
       <ChargeRing x={deco.x - 2} y={deco.y - 62} r={7} />
       <Arrow d={`M${lip.x} ${r1(lip.y - 24)} L${lip.x} ${r1(lip.y - 8)}`} head={`M${lip.x - 5} ${r1(lip.y - 13)} L${lip.x} ${r1(lip.y - 7)} L${lip.x + 5} ${r1(lip.y - 13)}`} color={P.sun} />
-      <Shout x={lip.x - 2} y={r1(lip.y - 30)} text={JUMP[locale]} size={14} color={P.sun} rotate={-6} />
+      <Shout x={r1(lip.x - 8)} y={r1(lip.y - 30)} text={JUMP[locale]} size={14} color={P.sun} rotate={-6} />
     </Panel>
   );
 }
@@ -579,29 +595,55 @@ function LandingGhost({ o, angle, s }: { o: Pt; angle: number; s: number }) {
   );
 }
 
+type Arc = { at: (u: number) => Pt; seg: (u0: number, u1: number) => { from: Pt; via: Pt; to: Pt } };
+
+function flight(lip: Pt, top: number, run: number): Arc {
+  const k2 = top / (run * run);
+  const k1 = 2 * top / run;
+  const at = (u: number) => ({ x: lip.x + u, y: lip.y - k1 * u + k2 * u * u });
+  const seg = (u0: number, u1: number) => {
+    const p0 = at(u0);
+    const half = (u1 - u0) / 2;
+    return { from: p0, via: { x: p0.x + half, y: p0.y + (2 * k2 * u0 - k1) * half }, to: at(u1) };
+  };
+  return { at, seg };
+}
+
+function landingRun(road: Road, lip: Pt, top: number, run: number) {
+  const k2 = top / (run * run);
+  const k1 = 2 * top / run;
+  const slope = (road.y1 - road.y0) / (road.x1 - road.x0);
+  const c = lip.y - roadAt(road, lip.x);
+  const b = -k1 - slope;
+  return (-b + Math.sqrt(b * b - 4 * k2 * c)) / (2 * k2);
+}
+
 function LandPanel({ locale }: { locale: Locale }) {
   const road: Road = { x0: -10, y0: 92, x1: 210, y1: 128, s: 0.34 };
   const a = roadAngle(road);
   const s = 0.25;
-  const tilt = a - 16;
-  const lina = { x: 72, y: 59 };
-  const land = { x: 156, y: roadAt(road, 156) };
+  const tilt = a - 22;
   const ramp = { x0: -16, len: 110, rise: 50 };
   const lip = { x: ramp.x0 + ramp.len * road.s, y: roadAt(road, ramp.x0 + ramp.len * road.s) - ramp.rise * road.s };
-  const rear = local(lina, tilt, s, -58 * FIT.lina.cart, 0);
+  const path = flight(lip, 24, 44);
+  const end = landingRun(road, lip, 24, 44);
+  const now = 56;
+  const lina = path.at(now);
+  const land = path.at(end);
   const hub = local(lina, tilt, s, 14, -66);
-  const spin = arcPath(hub, 31, tilt - 70, tilt + 2);
-  const belly = local(lina, tilt, s, 70, 0);
+  const spin = arcPath(hub, 33, tilt - 78, tilt + 14);
+  const behind = path.seg(3, now - 24);
+  const ahead = path.seg(now + 14, end - 22);
   return (
     <Panel road={road}>
       <Ramp road={road} x0={ramp.x0} len={ramp.len} rise={ramp.rise} back={-24} />
-      <Shadow x={lina.x + 6} y={roadAt(road, lina.x + 6) - 14 * road.s} w={44} angle={a} opacity={0.34} />
+      <Shadow x={lina.x + 4} y={roadAt(road, lina.x + 4) - 14 * road.s} w={44} angle={a} opacity={0.3} />
       <LandingGhost o={land} angle={a} s={s} />
-      <Trail from={{ x: lip.x + 1, y: lip.y - 2 }} via={{ x: lip.x + 12, y: rear.y - 6 }} to={{ x: rear.x - 4, y: rear.y - 1 }} w={1.1} dash="2.6 3" />
-      <Dots from={{ x: belly.x + 14, y: belly.y + 6 }} via={{ x: belly.x + 32, y: belly.y + 4 }} to={{ x: land.x - 26, y: land.y - 14 }} n={4} r={1.4} />
-      <Racer who="lina" x={lina.x} y={lina.y} s={s} angle={tilt} face="wow" arm="steer" reach={-30} lean={0.12} spin={30} />
+      <Trail from={behind.from} via={behind.via} to={behind.to} w={1.1} dash="2.6 3" />
+      <Dots from={ahead.from} via={ahead.via} to={ahead.to} n={4} r={1.4} />
+      <Racer who="lina" x={lina.x} y={lina.y} s={s} angle={tilt} face="wow" arm="steer" reach={44} lean={0.12} spin={30} lite rail={-116} />
       <Arrow d={spin.d} head={spin.head} color={P.sun} />
-      <Shout x={158} y={68} text={PERFECT[locale]} size={13} color={C.perfect} rotate={-6} />
+      <Shout x={r1(land.x + 4)} y={r1(land.y - 40)} text={PERFECT[locale]} size={12} color={C.perfect} rotate={r1(a)} />
     </Panel>
   );
 }
@@ -626,9 +668,9 @@ function ShowPanel({ locale }: { locale: Locale }) {
       </g>
       <Racer who="bruno" x={bruno.x} y={bruno.y} s={air} angle={flip} face="happy" arm="grip" crouch />
       <Arrow d={loop.d} head={loop.head} />
-      <Shout x={170} y={50} text={FLIP[locale]} size={11} color={P.white} rotate={-6} />
-      <Shout x={170} y={67} text={WHEELIE[locale]} size={10} color={P.white} rotate={-4} />
-      <Shout x={172} y={104} text="×5" size={27} color={P.sun} rotate={-8} />
+      <Shout x={166} y={34} text={FLIP[locale]} size={13} color={P.white} rotate={-6} />
+      <Shout x={102} y={101} text={WHEELIE[locale]} size={9.5} color={P.white} rotate={-14} />
+      <Shout x={184} y={116} text="×5" size={16} color={P.sun} rotate={-8} />
     </Panel>
   );
 }
