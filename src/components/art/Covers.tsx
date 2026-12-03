@@ -280,14 +280,14 @@ function Gear({ cx, cy, r, teeth, fill, spin = 0 }: { cx: number; cy: number; r:
   );
 }
 
-const LAB_BUST = { x: 64, y: 44, size: 150, k: 76 / 124 };
+const LAB_BUST = { x: 64, y: 32, size: 150, k: 76 / 124 };
 
 function LabBust() {
   const { x, y, size, k } = LAB_BUST;
-  const h = size * 1.11;
+  const h = size * 1.2;
   return (
     <g transform={`rotate(-4 ${x + size / 2} ${y + h / 2})`}>
-      <svg x={x} y={y} width={size} height={h} viewBox={`${-100 * k} ${-113 - 181 * k} ${200 * k} ${222 * k}`}>
+      <svg x={x} y={y} width={size} height={h} viewBox={`${-100 * k} ${-113 - 181 * k} ${200 * k} ${240 * k}`}>
         <LabFigure scene={LAB_SCENES.cover} x={0} y={0} unit={1} />
       </svg>
     </g>
