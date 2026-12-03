@@ -151,6 +151,21 @@ function Glow({ x, y, r, color }: { x: number; y: number; r: number; color: stri
   );
 }
 
+function Halo({ x, y, r, color }: { x: number; y: number; r: number; color: string }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <>
+      <defs>
+        <radialGradient id={`halo${id}`}>
+          <stop offset="0.35" stopColor={color} stopOpacity={0.4} />
+          <stop offset="1" stopColor={color} stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <circle cx={x} cy={y} r={r} fill={`url(#halo${id})`} />
+    </>
+  );
+}
+
 function Footprints({ steps }: { steps: { x: number; y: number }[] }) {
   return (
     <g>
@@ -181,15 +196,18 @@ export function PastBedtimeCoverArt() {
       </Room>
       <Glow x={283} y={110} r={26} color={P.mint} />
       <Sprite name="cat-idle" cx={267} base={98} w={34} flip />
+      <Halo x={286} y={182} r={38} color={P.sunPale} />
       <Sprite name="prop-vcr-1x1" cx={286} base={204} w={46} />
-      <Glow x={296} y={176} r={18} color={P.tomato} />
+      <Glow x={296} y={174} r={20} color={P.tomato} />
       <Beam points="75,161 196,184 190,238 79,172" spot={{ cx: 170, cy: 214, rx: 32, ry: 12 }} />
       <Sprite name="gran-side-alert" cx={46} base={220} w={84} />
       <Sprite name="dog-sleep" cx={244} base={236} w={60} />
       <Zzz x={248} y={212} size={12} />
       <path d="M178 172 Q182 164 188 168 M174 184 Q178 176 184 180" fill="none" stroke={P.sunPale} strokeWidth={2} strokeLinecap="round" />
-      <Bruno scene="cover" cx={214} base={204} w={62} />
-      <Dark width={320} height={240} cx={180} cy={150} />
+      <Bruno scene="cover" cx={208} base={204} w={62} />
+      <Dark width={320} height={240} cx={214} cy={150} />
+      <Twinkle x={268} y={156} r={3} />
+      <Twinkle x={308} y={162} r={2.4} />
       <Twinkle x={142} y={42} r={3} />
       <Twinkle x={190} y={34} r={2.4} />
     </>
@@ -197,7 +215,7 @@ export function PastBedtimeCoverArt() {
 }
 
 const CUCKOO = localized({ "pt-BR": "CUCO!", en: "CUCKOO!" });
-const CREAK = localized({ "pt-BR": "nhéc", en: "creak" });
+const CREAK = localized({ "pt-BR": "NHÉC", en: "CREAK" });
 const TARGET = localized({ "pt-BR": (n: number) => `Meta: ${n}`, en: (n: number) => `Target: ${n}` });
 
 function Panel({ children }: { children: React.ReactNode }) {
@@ -235,12 +253,8 @@ function QuietPanel({ locale }: { locale: Locale }) {
       <Zzz x={176} y={48} size={14} />
       <Sprite name="creak-1" cx={86} base={136} w={58} />
       <Bruno scene="cardQuiet" cx={84} base={118} w={34} />
-      <g>
-        <text x={118} y={108} fontSize={12} fill={N.creak} style={hand} opacity={0.9}>
-          {CREAK[locale]}
-        </text>
-        <path d="M116 104 L148 98" stroke={P.tomato} strokeWidth={2.4} strokeLinecap="round" />
-      </g>
+      <Shout x={129} y={110} text={CREAK[locale]} size={12} color={N.creak} rotate={-6} />
+      <path d="M110 107.5 L148 103.5" stroke={P.tomato} strokeWidth={1.8} strokeLinecap="round" />
       <Dark width={200} height={130} cx={100} cy={80} />
     </Panel>
   );
@@ -254,7 +268,8 @@ function TargetPanel({ locale }: { locale: Locale }) {
       </Room>
       <Sprite name="prop-vcr-1x1" cx={153} base={96} w={40} />
       <Glow x={160} y={72} r={14} color={P.tomato} />
-      <Bruno scene="cardTarget" cx={74} base={126} w={46} />
+      <Footprints steps={[{ x: 26, y: 122 }, { x: 46, y: 119 }, { x: 66, y: 116 }]} />
+      <Bruno scene="cardTarget" cx={98} base={126} w={46} />
       <Star x={34} y={30} r={11} rotate={-12} />
       <Star x={62} y={20} r={13} />
       <Star x={92} y={30} r={11} rotate={12} />
