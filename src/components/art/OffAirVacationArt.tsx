@@ -200,17 +200,28 @@ function Bang({ x, y, r }: { x: number; y: number; r: number }) {
   );
 }
 
+function QuestionMark({ x, y, s }: { x: number; y: number; s: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M-3.8 -3.6 Q-3.8 -8 0.2 -8 Q4.2 -8 4.2 -4.2 Q4.2 -1.6 1.6 -0.4 Q0.2 0.4 0.2 2.6" fill="none" stroke={P.plum500} strokeWidth="3.3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="0.2" cy="6.6" r="2" fill={P.plum500} />
+    </g>
+  );
+}
+
 function Balloon({ x, y, w, h, r, tail, sw }: { x: number; y: number; w: number; h: number; r: number; tail: { from: number; to: number; tip: Pt }; sw: number }) {
   const b = y + h;
+  const from = Math.max(x + r, Math.min(tail.from, tail.to));
+  const to = Math.min(x + w - r, Math.max(tail.from, tail.to));
   const d = [
     `M${x + r} ${y}`,
     `L${x + w - r} ${y}`,
     `Q${x + w} ${y} ${x + w} ${y + r}`,
     `L${x + w} ${b - r}`,
     `Q${x + w} ${b} ${x + w - r} ${b}`,
-    `L${tail.to} ${b}`,
+    `L${to} ${b}`,
     `L${tail.tip.x} ${tail.tip.y}`,
-    `L${tail.from} ${b}`,
+    `L${from} ${b}`,
     `L${x + r} ${b}`,
     `Q${x} ${b} ${x} ${b - r}`,
     `L${x} ${y + r}`,
@@ -794,10 +805,8 @@ function TalkPanel() {
       </g>
       <Bang x={TALK_CAT.x + 10} y={33} r={6.5} />
       <Deco scene={VACATION_SCENES.cardTalk} x={TALK_DECO.x} feet={TALK_DECO.feet} h={TALK_DECO.h} squash={0.3} />
-      <Balloon x={b.x} y={b.y} w={b.w} h={b.h} r={9} tail={{ from: b.x + 3, to: b.x + 12, tip: { x: b.x - 4, y: b.y + b.h + 9 } }} sw={2} />
-      <text x={b.x + b.w / 2} y={b.y + 18.5} textAnchor="middle" fontSize="18" fill={P.plum500} style={display}>
-        ?
-      </text>
+      <Balloon x={b.x} y={b.y} w={b.w} h={b.h} r={8} tail={{ from: b.x + 8, to: b.x + 17, tip: { x: b.x - 2, y: b.y + b.h + 7 } }} sw={2} />
+      <QuestionMark x={b.x + b.w / 2} y={b.y + b.h / 2 + 0.5} s={1.05} />
     </Panel>
   );
 }
