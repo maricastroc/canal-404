@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { PROJECTILE_ORDER, PROJECTILES, type ProjectileId } from "../config";
+import { KID_FACES } from "../kidArt";
 import { COPY, type StreetCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
 import type { PhaseDef } from "../phases";
@@ -59,8 +60,8 @@ const MUTED = 0x8a80a8;
 const WELL = 0x1f1740;
 const DEPTH = { panel: 40, ui: 41, pin: 43, card: 44, token: 45, coach: 46, banner: 47 };
 const FACE: Record<Speaker, { crop: [number, number, number]; fill: number; name: string }> = {
-  deco: { crop: [20, 2, 100], fill: 0xffb27a, name: "#c4352c" },
-  lina: { crop: [20, 4, 100], fill: 0x9df0dc, name: "#2f8f7e" },
+  deco: { crop: [KID_FACES.deco[0], KID_FACES.deco[1], KID_FACES.deco[2]], fill: 0xffb27a, name: "#c4352c" },
+  lina: { crop: [KID_FACES.lina[0], KID_FACES.lina[1], KID_FACES.lina[2]], fill: 0x9df0dc, name: "#2f8f7e" },
   arlindo: { crop: [25, 8, 100], fill: 0xf4c7c0, name: "#c4352c" },
 };
 
