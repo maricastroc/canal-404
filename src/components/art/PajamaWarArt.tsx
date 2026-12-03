@@ -1,7 +1,10 @@
 import type React from "react";
 import { Figure } from "@/characters/canon/Figure";
-import { IDLE_FRONT } from "@/characters/canon/poses";
+import { turnAround } from "@/characters/canon/mirror";
+import { IDLE_FRONT, SIT_FLOOR_DAZED } from "@/characters/canon/poses";
+import { solve } from "@/characters/canon/skeleton";
 import type { Expression } from "@/characters/canon/types";
+import { add, rotate } from "@/characters/canon/vec";
 import { PAJAMA_BUST, PAJAMA_KIDS, PAJAMA_OUTFIT } from "@/characters/sprites/pajamaWar";
 import { KID_FRAMES, KID_HANDS, PILLOW_ANCHORS, PILLOW_WIDTH } from "@/games/pajama-war/kidArt";
 import { localized } from "@/i18n/copy";
@@ -28,6 +31,24 @@ export const TINT = { deco: "#ffe0d8", bruno: "#dff2ff", mila: "#e6ddff" } as co
 type KidId = keyof typeof TINT;
 type Pose = "idle-f" | "windup-s" | "throw-s" | "hurt" | "cheer" | "ko" | "run-a-s";
 type Pt = { x: number; y: number };
+
+type V = readonly [number, number];
+
+const fmt = ([x, y]: V) => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
+
+export function arc(from: V, via: V, to: V) {
+  const at = (t: number): V => [(1 - t) ** 2 * from[0] + 2 * t * (1 - t) * via[0] + t ** 2 * to[0], (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * via[1] + t ** 2 * to[1]];
+  const dir = (t: number): V => {
+    const d: V = [2 * (1 - t) * (via[0] - from[0]) + 2 * t * (to[0] - via[0]), 2 * (1 - t) * (via[1] - from[1]) + 2 * t * (to[1] - via[1])];
+    const l = Math.hypot(d[0], d[1]);
+    return [d[0] / l, d[1] / l];
+  };
+  const span = (t0: number, t1: number) => {
+    const k = (i: 0 | 1) => (1 - t0) * (1 - t1) * from[i] + ((1 - t0) * t1 + t0 * (1 - t1)) * via[i] + t0 * t1 * to[i];
+    return `M${fmt(at(t0))} Q${fmt([k(0), k(1)])} ${fmt(at(t1))}`;
+  };
+  return { at, dir, span };
+}
 
 const UNIT = 212;
 
@@ -164,14 +185,26 @@ function Speed({ d, w }: { d: string; w: number }) {
   return <path d={d} fill="none" stroke={P.ink} strokeWidth={w} strokeLinecap="round" />;
 }
 
-function Badge({ x, y, r, fill, children }: Pt & { r: number; fill: string; children: React.ReactNode }) {
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+function Badge({ x, y, r, fill, toward, children }: Pt & { r: number; fill: string; toward: Pt; children: React.ReactNode }) {
+  const a = Math.atan2(toward.y - y, toward.x - x);
+  const at = (k: number, t: number) => `${r2(Math.cos(a + t) * k)} ${r2(Math.sin(a + t) * k)}`;
+  const d = `M${at(r, 0.5)} A${r} ${r} 0 1 1 ${at(r, -0.5)} L${at(r + 3.4, 0)} Z`;
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <circle cx={0.6} cy={0.8} r={r} fill={P.ink} />
-      <circle r={r} fill={fill} stroke={P.ink} strokeWidth={r * 0.22} />
+    <g transform={`translate(${r2(x)} ${r2(y)})`}>
+      <path d={d} fill={P.ink} transform="translate(0.6 0.8)" />
+      <path d={d} fill={fill} stroke={P.ink} strokeWidth={r * 0.22} strokeLinejoin="round" />
       {children}
     </g>
   );
+}
+
+function badgeBy(at: Placement, r: number) {
+  const head = { x: at.x, y: at.feet - at.h * 0.765 };
+  const reach = at.h * 0.24 + r + 2.6;
+  const a = (-22 * Math.PI) / 180;
+  return { x: head.x + Math.cos(a) * reach, y: head.y + Math.sin(a) * reach, r, toward: head };
 }
 
 function Panel({ locale, children }: { locale: Locale; children: React.ReactNode }) {
@@ -182,6 +215,8 @@ function Panel({ locale, children }: { locale: Locale; children: React.ReactNode
     </svg>
   );
 }
+
+const BADGE = 6.8;
 
 function ChoosePanel({ locale }: { locale: Locale }) {
   const bruno: Placement = { x: 118, feet: 96, h: 48 };
@@ -196,15 +231,15 @@ function ChoosePanel({ locale }: { locale: Locale }) {
       <ellipse cx={deco.x} cy={deco.feet} rx={deco.h * 0.355} ry={deco.h * 0.084} fill="none" stroke={P.ink} strokeWidth={3.4} />
       <ellipse cx={deco.x} cy={deco.feet} rx={deco.h * 0.355} ry={deco.h * 0.084} fill="none" stroke={P.sun} strokeWidth={1.8} />
       <KidSprite who="deco" pose="idle-f" at={deco} shadow={false} />
-      <Badge x={deco.x + deco.h * 0.45} y={deco.feet - deco.h * 0.92} r={7} fill={P.sun}>
-        <path d="M1 -5 L-3 1 L0 1 L-1 5 L3 -1 L0 -1 Z" fill={P.ink} />
+      <Badge {...badgeBy(deco, BADGE)} fill={P.tomato}>
+        <path d="M1.1 -5.4 L-3.2 1 L-0.2 1 L-1.1 5.4 L3.2 -1 L0.2 -1 Z" fill={P.sun} stroke={P.ink} strokeWidth={0.9} strokeLinejoin="round" />
       </Badge>
-      <Badge x={bruno.x + bruno.h * 0.41} y={bruno.feet - bruno.h} r={6.4} fill="#b9a6ef">
-        <Pillow x={1.4} y={0} w={7.6} tint={P.white} />
-        <path d="M-4.6 -1.8 L-2.4 -1.8 M-5.2 0.4 L-2.6 0.4 M-4.6 2.6 L-2.4 2.6" stroke={P.ink} strokeWidth={0.9} strokeLinecap="round" />
+      <Badge {...badgeBy(bruno, BADGE)} fill={P.sky}>
+        <Pillow x={1.5} y={0} w={8} tint={P.white} />
+        <path d="M-4.9 -1.9 L-2.5 -1.9 M-5.5 0.4 L-2.7 0.4 M-4.9 2.7 L-2.5 2.7" stroke={P.ink} strokeWidth={0.95} strokeLinecap="round" />
       </Badge>
-      <Badge x={mila.x + mila.h * 0.385} y={mila.feet - mila.h * 0.96} r={6.4} fill="#93cf4c">
-        <path d="M0 -3.6 L0 3.6 M-3.6 0 L3.6 0" stroke={P.ink} strokeWidth={1.8} strokeLinecap="round" />
+      <Badge {...badgeBy(mila, BADGE)} fill={P.mint}>
+        <path d="M0 -3.8 L0 3.8 M-3.8 0 L3.8 0" stroke={P.ink} strokeWidth={1.9} strokeLinecap="round" />
       </Badge>
       <g transform={`translate(${deco.x + 16} ${deco.feet - 12}) rotate(-24) scale(1.05)`}>
         <path d="M-6.4 -3 L-9.4 -5.2 M0 -6.2 L0 -9.6 M6.4 -3 L9.4 -5.2" stroke={P.ink} strokeWidth={1.2} strokeLinecap="round" />
@@ -224,7 +259,12 @@ function HitPanel({ locale }: { locale: Locale }) {
   const bruno: Placement = { x: 58, feet: 124, h: 64 };
   const hand = local(bruno, KID_HANDS["throw-s"]);
   const hit = { x: mila.x - 10, y: mila.feet - mila.h * 0.77 };
-  const pillow = { x: Math.round((hand.x * 0.25 + hit.x * 0.75) * 10) / 10, y: Math.round((hand.y * 0.25 + hit.y * 0.75 - 8) * 10) / 10 };
+  const flight = arc([hand.x + 4.5, hand.y - 1], [hand.x + 28, hit.y - 6], [hit.x - 1, hit.y - 1.5]);
+  const [px, py] = flight.at(0.62);
+  const pillow = { x: Math.round(px * 10) / 10, y: Math.round(py * 10) / 10 };
+  const heading = flight.dir(0.62);
+  const spin = Math.round((Math.atan2(heading[1], heading[0]) * 180) / Math.PI / 2);
+  const back = (k: number, side: number): V => [pillow.x - heading[0] * k - heading[1] * side, pillow.y - heading[1] * k + heading[0] * side];
   return (
     <Panel locale={locale}>
       <SideBed x={2} floor={98} w={58} teddy />
@@ -237,9 +277,9 @@ function HitPanel({ locale }: { locale: Locale }) {
       </g>
       <Rug x={108} y={116} rx={50} />
       <KidSprite who="mila" pose="hurt" at={mila} />
-      <path d={`M${hand.x + 6} ${hand.y - 2} Q${(hand.x + pillow.x) / 2} ${pillow.y - 16} ${pillow.x - 12} ${pillow.y}`} fill="none" stroke={P.white} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="0.1 4" />
-      <Speed d={`M${pillow.x - 16} ${pillow.y - 6} L${pillow.x - 30} ${pillow.y - 8} M${pillow.x - 17} ${pillow.y + 4} L${pillow.x - 32} ${pillow.y + 5}`} w={1.4} />
-      <Pillow x={pillow.x} y={pillow.y} w={20} rotate={-16} tint={TINT.bruno} />
+      <path d={flight.span(0.05, 0.39)} fill="none" stroke={P.white} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="0.1 4" />
+      <Speed d={`M${fmt(back(12, -6))} L${fmt(back(18, -6))} M${fmt(back(10.5, 6.2))} L${fmt(back(14.5, 6.2))}`} w={1.4} />
+      <Pillow x={pillow.x} y={pillow.y} w={20} rotate={spin} tint={TINT.bruno} />
       <Feather x={hit.x + 14} y={hit.y - 10} rotate={-40} s={0.8} />
       <Feather x={hit.x + 22} y={hit.y + 8} rotate={30} s={0.8} />
       <Feather x={hit.x - 2} y={hit.y + 18} rotate={-10} s={0.7} />
@@ -249,17 +289,38 @@ function HitPanel({ locale }: { locale: Locale }) {
   );
 }
 
+const DAZED = { 1: SIT_FLOOR_DAZED, [-1]: turnAround(SIT_FLOOR_DAZED) } as const;
+const DAZED_STARS: [number, number, number, number][] = [
+  [-32, 3, 0.8, -12],
+  [0, -9, 1, 8],
+  [32, -1, 0.85, 20],
+];
+
+function Dazed({ who, x, floor, h, dir }: { who: KidId; x: number; floor: number; h: number; dir: 1 | -1 }) {
+  const pose = DAZED[dir];
+  const s = h / 200;
+  const sk = solve(PAJAMA_KIDS[who].body, pose);
+  const top = add(sk.head.at, rotate([dir * 2, -95], sk.head.rotate));
+  return (
+    <g>
+      <ellipse cx={x + dir * h * 0.1} cy={floor} rx={h * 0.3} ry={h * 0.05} fill={P.ink} opacity={0.28} />
+      <Figure model={PAJAMA_KIDS[who]} pose={pose} x={x} y={floor} height={h} outfit={PAJAMA_OUTFIT} expression="dizzy" />
+      {DAZED_STARS.map(([dx, dy, k, r]) => (
+        <Star key={dx} x={r2(x + (top[0] + dir * dx) * s)} y={r2(floor + (top[1] + dy) * s)} r={r2(10 * k * s)} rotate={r} line={r2(3 * s)} />
+      ))}
+    </g>
+  );
+}
+
 function StandPanel({ locale }: { locale: Locale }) {
   const deco: Placement = { x: 104, feet: 116, h: 66 };
-  const bruno: Placement = { x: 44, feet: 126, h: 52 };
-  const mila: Placement = { x: 166, feet: 114, h: 50 };
   return (
     <Panel locale={locale}>
       <SideBed x={2} floor={98} w={58} teddy />
       <Rug x={104} y={116} rx={48} />
-      <KidSprite who="mila" pose="ko" at={mila} />
+      <Dazed who="mila" x={176} floor={112} h={58} dir={-1} />
       <KidSprite who="deco" pose="cheer" at={deco} />
-      <KidSprite who="bruno" pose="ko" at={bruno} />
+      <Dazed who="bruno" x={30} floor={122} h={62} dir={1} />
       <Feather x={58} y={42} rotate={-30} s={0.8} />
       <Feather x={142} y={46} rotate={24} s={0.8} />
       <g style={display} transform="rotate(-4 100 26)">

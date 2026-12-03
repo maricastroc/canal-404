@@ -215,6 +215,20 @@ export const SIT_IN_BED: Pose = {
   notes: "Assento = topo do colchão. As pernas continuam sob a coberta (use o raio-x).",
 };
 
+export const SIT_FLOOR_DAZED: Pose = {
+  id: "sit-floor-dazed",
+  label: "Sentado no chão, tonto",
+  view: "threeQuarter",
+  lean: -14,
+  pelvis: [0, -8],
+  head: { tilt: 12 },
+  near: { arm: arm(-22, -20, "open", { turn: 40 }), leg: leg(88, 93, -82) },
+  far: { arm: arm(-6, 8, "open"), leg: leg(85, 91, -82) },
+  contact: { kind: "seat", y: 0 },
+  frame: "wide",
+  notes: "Caiu sentado: quadril no chão, pernas esticadas para a frente com os calcanhares apoiados, uma mão espalmada no chão atrás do quadril segurando o tronco inclinado para trás, cabeça tombada para o lado.",
+};
+
 export const THROW_WINDUP: Pose = {
   id: "throw-windup",
   label: "Preparando o arremesso",

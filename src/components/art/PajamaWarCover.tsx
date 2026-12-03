@@ -5,17 +5,17 @@ import { BRUNO } from "@/characters/bruno/model";
 import { SIT_IN_BED } from "@/characters/bruno/poses";
 import { Figure } from "@/characters/canon/Figure";
 import { turnAround } from "@/characters/canon/mirror";
-import { THROW_FOLLOW } from "@/characters/canon/poses";
+import { arm, THROW_FOLLOW } from "@/characters/canon/poses";
 import { solve } from "@/characters/canon/skeleton";
 import { DECO } from "@/characters/deco/model";
 import { MILA } from "@/characters/mila/model";
 import { PILLOW_STANCE } from "@/characters/mila/poses";
-import { Room, Rug, TINT } from "./PajamaWarArt";
+import { arc, Room, Rug, TINT } from "./PajamaWarArt";
 import { Pillow } from "./PajamaWarProps";
 
 type V = readonly [number, number];
 
-const DECO_THROW = turnAround(THROW_FOLLOW);
+const DECO_THROW = turnAround({ ...THROW_FOLLOW, near: { ...THROW_FOLLOW.near, arm: arm(100, 104, "open", { turn: 22 }) } });
 const MILA_STANCE = turnAround(PILLOW_STANCE);
 const COVER = { deco: { x: 196, floor: 214.5, h: 122 }, mila: { x: 258, floor: 201, h: 110 }, bruno: { x: 52, seat: 176, h: 128 } };
 
@@ -32,20 +32,6 @@ const BED = { x0: 8, x1: 150, top: 184, side: 197, rail: 210, floor: 236, head: 
 const BED_LINE = 2.2;
 const ink = { stroke: P.ink, strokeWidth: BED_LINE, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 const p = ([x, y]: V) => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
-
-function arc(from: V, via: V, to: V) {
-  const at = (t: number): V => [(1 - t) ** 2 * from[0] + 2 * t * (1 - t) * via[0] + t ** 2 * to[0], (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * via[1] + t ** 2 * to[1]];
-  const dir = (t: number): V => {
-    const d: V = [2 * (1 - t) * (via[0] - from[0]) + 2 * t * (to[0] - via[0]), 2 * (1 - t) * (via[1] - from[1]) + 2 * t * (to[1] - via[1])];
-    const l = Math.hypot(d[0], d[1]);
-    return [d[0] / l, d[1] / l];
-  };
-  const span = (t0: number, t1: number) => {
-    const k = (i: 0 | 1) => (1 - t0) * (1 - t1) * from[i] + ((1 - t0) * t1 + t0 * (1 - t1)) * via[i] + t0 * t1 * to[i];
-    return `M${p(at(t0))} Q${p([k(0), k(1)])} ${p(at(t1))}`;
-  };
-  return { at, dir, span };
-}
 
 function BedBack() {
   const { x0, x1, top, side, floor, head } = BED;
@@ -130,7 +116,7 @@ export function PajamaWarCoverArt({ locale, bruno: brunoArt, deco: decoArt, mila
           <Figure model={DECO} pose={DECO_THROW} x={COVER.deco.x} y={COVER.deco.floor} height={COVER.deco.h} outfit="pajama" expression="angry" />
         </>
       )}
-      <path d={throwAt.span(0.02, 0.25)} fill="none" stroke={P.white} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="0.1 5" opacity={0.95} />
+      <path d={throwAt.span(0.045, 0.25)} fill="none" stroke={P.white} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="0.1 5" opacity={0.95} />
       <path d={`M${p(back(21, -8))} L${p(back(32, -8))} M${p(back(21, 8))} L${p(back(34, 8))}`} stroke={P.white} strokeWidth={1.7} strokeLinecap="round" opacity={0.85} />
       <Pillow x={pillow[0]} y={pillow[1]} w={38} rotate={spin} tint={TINT.deco} line={5} />
       <BedBack />
