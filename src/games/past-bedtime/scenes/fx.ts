@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import type { Fonts } from "@/games/kit/ui";
+import { drawBalloon, roundedRectPoints, type Fonts } from "@/games/kit/ui";
 import type { Layout } from "./layout";
 
 const INK = "#1d1830";
@@ -116,36 +116,14 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
   const edgeX = Math.max(-w / 2 + r, Math.min(w / 2 - r, tipX * 0.5));
   const edgeY = tipY > 0 ? h / 2 : -h / 2;
   const sideTail = Math.abs(tipY) < h / 2;
-  const baseA = sideTail ? { x: Math.sign(tipX) * (w / 2 - 2), y: -size * 0.35 } : { x: edgeX - size * 0.42, y: edgeY - Math.sign(edgeY) * 2 };
-  const baseB = sideTail ? { x: Math.sign(tipX) * (w / 2 - 2), y: size * 0.35 } : { x: edgeX + size * 0.42, y: edgeY - Math.sign(edgeY) * 2 };
+  const baseA = sideTail ? { x: Math.sign(tipX) * (w / 2), y: -size * 0.35 } : { x: edgeX - size * 0.42, y: edgeY };
+  const baseB = sideTail ? { x: Math.sign(tipX) * (w / 2), y: size * 0.35 } : { x: edgeX + size * 0.42, y: edgeY };
   const len = Math.hypot(tipX, tipY);
   const stop = Math.max(0, len - s * 0.1);
   const tip = { x: (tipX / Math.max(1, len)) * stop, y: (tipY / Math.max(1, len)) * stop };
   const tail = Math.abs(tip.x) > w / 2 + size * 0.4 || Math.abs(tip.y) > h / 2 + size * 0.4;
-  const shadow = (dx: number, dy: number) => {
-    g.fillStyle(INK_HEX, 0.85);
-    if (tone === "shout") g.fillPoints(burst(w, h).map((p) => ({ x: p.x + dx, y: p.y + dy })), true);
-    else g.fillRoundedRect(-w / 2 + dx, -h / 2 + dy, w, h, r);
-  };
-  shadow(4, 6);
-  if (tail) {
-    g.fillStyle(INK_HEX, 0.85);
-    g.fillTriangle(baseA.x + 4, baseA.y + 6, baseB.x + 4, baseB.y + 6, tip.x + 4, tip.y + 6);
-  }
-  g.fillStyle(fill, 1);
-  if (tone === "shout") g.fillPoints(burst(w, h), true);
-  else g.fillRoundedRect(-w / 2, -h / 2, w, h, r);
-  if (tail) g.fillTriangle(baseA.x, baseA.y, baseB.x, baseB.y, tip.x, tip.y);
-  g.lineStyle(lw, INK_HEX, 1);
-  if (tone === "shout") g.strokePoints(burst(w, h), true);
-  else g.strokeRoundedRect(-w / 2, -h / 2, w, h, r);
-  if (tail) {
-    g.fillStyle(fill, 1);
-    if (sideTail) g.fillRect(Math.sign(tipX) * (w / 2) - lw / 2 - 1, baseA.y + 2, lw + 2, baseB.y - baseA.y - 4);
-    else g.fillRect(Math.min(baseA.x, baseB.x) + 3, edgeY - (edgeY > 0 ? lw + 1 : lw / 2 + 1), Math.abs(baseB.x - baseA.x) - 6, lw * 1.5 + 2);
-    g.lineBetween(baseA.x, baseA.y, tip.x, tip.y);
-    g.lineBetween(baseB.x, baseB.y, tip.x, tip.y);
-  }
+  const shape = tone === "shout" ? burst(w, h) : roundedRectPoints(-w / 2, -h / 2, w, h, r);
+  drawBalloon(g, shape, tail ? [baseA.x, baseA.y, baseB.x, baseB.y, tip.x, tip.y] : null, { fill, line: lw, shadow: [4, 6], shadowAlpha: 0.85, shadowTail: true });
   if (tone === "scare") {
     g.lineStyle(2.5, 0xef4f43, 0.9);
     g.strokeRoundedRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, Math.max(4, r - 6));

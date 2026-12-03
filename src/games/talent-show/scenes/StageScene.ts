@@ -4,7 +4,7 @@ import type { Locale } from "@/i18n/locales";
 import { loadIcons } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
 import { pressed } from "@/games/kit/press";
-import { cartoonText } from "@/games/kit/ui";
+import { balloon, cartoonText, type BalloonTail } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
@@ -588,9 +588,6 @@ export class StageScene extends Phaser.Scene {
     const r = Math.min(h / 2, L.text.bubble * 0.85);
     const g = this.bubbleBg;
     g.clear();
-    g.fillStyle(C.ink, 1).fillRoundedRect(4, -h / 2 + 5, w, h, r);
-    g.fillStyle(C.cream, 1).fillRoundedRect(0, -h / 2, w, h, r);
-    g.lineStyle(5, C.ink, 1).strokeRoundedRect(0, -h / 2, w, h, r);
     const tx = mouth.x - best.x;
     const ty = mouth.y - best.y;
     const below = ty > h / 2;
@@ -602,16 +599,7 @@ export class StageScene extends Phaser.Scene {
     const reach = Math.min(Math.max(22, length - 10), Math.max(30, L.text.bubble * 2.4));
     const tip = { x: base.x + (dx / Math.max(1, length)) * reach, y: base.y + (dy / Math.max(1, length)) * reach };
     const side = below ? { x: 14, y: 0 } : { x: 0, y: 12 };
-    const sag = (d: number) => r - Math.sqrt(Math.max(0, r * r - d * d));
-    const onEdge = (p: { x: number; y: number }) =>
-      below
-        ? { x: p.x, y: p.y - sag(Math.max(0, r - p.x, p.x - (w - r))) }
-        : { x: p.x + (p.x === 0 ? 1 : -1) * sag(Math.max(0, Math.abs(p.y) - (h / 2 - r))), y: p.y };
-    const a = onEdge({ x: base.x - side.x, y: base.y - side.y });
-    const b = onEdge({ x: base.x + side.x, y: base.y + side.y });
-    const inset = below ? { x: 0, y: -6 } : { x: tx < w / 2 ? 6 : -6, y: 0 };
-    g.fillStyle(C.cream, 1).fillTriangle(a.x + inset.x, a.y + inset.y, b.x + inset.x, b.y + inset.y, tip.x, tip.y);
-    g.lineStyle(5, C.ink, 1).lineBetween(a.x, a.y, tip.x, tip.y).lineBetween(tip.x, tip.y, b.x, b.y);
+    balloon(g, 0, -h / 2, w, h, r, [base.x - side.x, base.y - side.y, base.x + side.x, base.y + side.y, tip.x, tip.y], { fill: C.cream, ink: C.ink, shadow: [4, 5] });
     this.bubble.setPosition(best.x, best.y).setVisible(true);
     this.bubbleUntil = performance.now() + ms;
   }
@@ -789,10 +777,8 @@ export class StageScene extends Phaser.Scene {
     const radius = line.think ? h / 2 : 16;
     const g = this.talkBg;
     g.clear();
-    g.fillStyle(C.ink, 1).fillRoundedRect(4, -h / 2 + 5, w, h, radius);
-    g.fillStyle(C.cream, 1).fillRoundedRect(0, -h / 2, w, h, radius);
-    g.lineStyle(4, C.ink, 1).strokeRoundedRect(0, -h / 2, w, h, radius);
     if (line.think) {
+      balloon(g, 0, -h / 2, w, h, radius, null, { fill: C.cream, ink: C.ink, line: 4, shadow: [4, 5] });
       for (const [k, dot] of [
         [0.34, 8],
         [0.68, 5],
@@ -803,18 +789,8 @@ export class StageScene extends Phaser.Scene {
         g.lineStyle(3, C.ink, 1).strokeCircle(cx, cy, dot);
       }
     } else {
-      const [a, b] = above
-        ? [
-            { x: bx - 12, y: h / 2 },
-            { x: bx + 12, y: h / 2 },
-          ]
-        : [
-            { x: side, y: -h * 0.16 },
-            { x: side, y: h * 0.24 },
-          ];
-      const inward = above ? { x: 0, y: -4 } : { x: toRight ? 4 : -4, y: 0 };
-      g.fillStyle(C.cream, 1).fillTriangle(a.x + inward.x, a.y + inward.y, b.x + inward.x, b.y + inward.y, tip.x, tip.y);
-      g.lineStyle(4, C.ink, 1).lineBetween(a.x, a.y, tip.x, tip.y).lineBetween(tip.x, tip.y, b.x, b.y);
+      const tail: BalloonTail = above ? [bx - 12, h / 2, bx + 12, h / 2, tip.x, tip.y] : [side, -h * 0.16, side, h * 0.24, tip.x, tip.y];
+      balloon(g, 0, -h / 2, w, h, radius, tail, { fill: C.cream, ink: C.ink, line: 4, shadow: [4, 5] });
     }
     this.talkText.setPosition(w / 2, 0);
     this.talk.setPosition(x, y).setAlpha(1).setVisible(true);
