@@ -110,9 +110,9 @@ export const LUNCH_SCENES = {
     expression: "scared",
     pose: lunch("mila-cover", {
       head: { tilt: -8 },
-      near: { arm: arm(90, 160, "hold"), leg: STANCE },
+      near: { arm: arm(62, 160, "grip"), leg: STANCE },
       far: { arm: RELAXED, leg: STANCE },
-      hold: [{ prop: "trayShield", side: "near", angle: -6 }],
+      hold: [{ prop: "pudding", side: "near", angle: 6 }],
     }),
   },
   duck: { kid: "deco", expression: "surprised", pose: peek("deco-duck", undefined) },
@@ -122,8 +122,10 @@ export const LUNCH_SCENES = {
     expression: "happy",
     pose: {
       ...lunch("mila-reload", {
-        near: { arm: { reach: [-46.6, -65.1], bend: 1, hand: "hold" }, leg: leg(3, 0) },
-        far: { arm: { reach: [35.6, -61.2], bend: -1, hand: "hold" }, leg: leg(3, 0) },
+        lean: 6,
+        near: { arm: arm(20, 65, "grip"), leg: leg(3, 0) },
+        far: { arm: { reach: [31, -62], bend: -1, hand: "hold" }, leg: leg(3, 0) },
+        hold: [{ prop: "sandwichSide", side: "near", angle: -6 }],
       }),
       facing: -1,
     },

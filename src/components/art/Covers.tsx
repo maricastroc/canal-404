@@ -57,7 +57,7 @@ const COVER_ALT = localized({
   "pt-BR": {
     "dead-end-street": "Capa de Rua Sem Saída: Déco e Lina num carrinho com um estilingue lançando um tênis em direção a um gnomo de jardim em cima de uma pilha de vasos",
     "bad-ideas-lab": "Capa de Laboratório de Péssimas Ideias: Lina atrás da bancada, com um frasco borbulhando, engrenagens e uma lâmpada acesa",
-    "food-fight": "Capa de Guerra de Lanche: na cantina, Déco se prepara para arremessar um sanduíche enquanto a Mila se protege de um pudim com uma bandeja",
+    "food-fight": "Capa de Guerra de Lanche: na cantina, Déco se prepara para arremessar um sanduíche enquanto a Mila, assustada, segura um pudim",
     "operation-recess": "Capa de Operação: Recreio: no corredor da escola, Bruno ergue a espada de papelão contra um monitor que apita bloqueando o caminho para a diretoria",
     "pajama-war": "Capa de Guerra do Pijama: Déco arremessa um travesseiro no Bruno, que se protege sentado na cama, enquanto a Mila prepara o contra-ataque com outro travesseiro",
     "off-air-vacation": "Capa de Férias Fora do Ar: Déco chega ao Resort 404 com mala e mapa e encara o Sr. Bigodes, sério demais atrás do balcão da recepção, enquanto o relógio da fachada está parado às 4:04 e a TV ao lado só mostra chuvisco",
@@ -68,7 +68,7 @@ const COVER_ALT = localized({
   en: {
     "dead-end-street": "Dead End Street cover: Déco and Lina in a cart with a slingshot, launching a sneaker at a garden gnome on top of a stack of flowerpots",
     "bad-ideas-lab": "Bad Ideas Lab cover: Lina behind the workbench, with a bubbling flask, gears and a lit light bulb",
-    "food-fight": "Food Fight cover: in the cafeteria, Déco gets ready to throw a sandwich while Mila blocks a pudding with a tray",
+    "food-fight": "Food Fight cover: in the cafeteria, Déco gets ready to throw a sandwich while a startled Mila holds a pudding",
     "operation-recess": "Operation: Recess cover: in the school hallway, Bruno raises his cardboard sword at a whistle-blowing hall monitor who blocks the way to the principal's office",
     "pajama-war": "Pajama War cover: Déco throws a pillow at Bruno, who shields himself sitting in bed, while Mila winds up a counterattack with another pillow",
     "off-air-vacation": "Off-Air Vacation cover: Déco arrives at Resort 404 with a suitcase and a map and faces Mr. Bigodes, far too serious behind the front desk, while the clock on the building is stuck at 4:04 and the TV next to it only shows static",
@@ -369,7 +369,7 @@ function Grapes({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number })
   );
 }
 
-const FF_COVER = { deco: { x: 139, y: 276, unit: 1.1 }, mila: { x: 232, y: 269, unit: 0.85 } };
+const FF_COVER = { deco: { x: 139, y: 276, unit: 1.1 }, mila: { x: 232, y: 262, unit: 0.85 } };
 
 function CoverKid({ art, x, y, unit }: { art: LunchScene; x: number; y: number; unit: number }) {
   return <Figure model={LUNCH_KIDS[art.kid]} pose={art.pose} outfit={LUNCH_OUTFIT} expression={art.expression} x={x} y={y} height={200 * unit} />;
@@ -399,14 +399,12 @@ export function FoodFightCover({ decorative, locale = DEFAULT_LOCALE }: CoverPro
       })}
       <path d="M268 50 L244 52 M264 64 L240 62" stroke={P.ink} strokeWidth="3.5" strokeLinecap="round" />
       <Grapes x={212} y={46} rotate={-30} />
-      <path d="M312 92 L290 96 M316 108 L294 106" stroke={P.ink} strokeWidth="3.5" strokeLinecap="round" />
       <g transform="translate(36 132) rotate(-18)">
         <path d="M-10 -10 Q-22 -4 -20 6 M-6 -16 Q-20 -14 -24 -6" fill="none" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
       </g>
       <CoverKid art={LUNCH_SCENES.coverDeco} x={FF_COVER.deco.x} y={FF_COVER.deco.y} unit={FF_COVER.deco.unit} />
       <path d={`M${throwGrip.x - 22} ${throwGrip.y - 22} Q${throwGrip.x - 30} ${throwGrip.y - 4} ${throwGrip.x - 24} ${throwGrip.y + 14} M${throwGrip.x - 34} ${throwGrip.y - 14} Q${throwGrip.x - 40} ${throwGrip.y} ${throwGrip.x - 34} ${throwGrip.y + 10}`} fill="none" stroke={P.ink} strokeWidth="3.5" strokeLinecap="round" />
       <CoverKid art={LUNCH_SCENES.coverMila} x={FF_COVER.mila.x} y={FF_COVER.mila.y} unit={FF_COVER.mila.unit} />
-      <path d="M302 132 Q312 140 306 152" fill="none" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
       <rect x="-6" y="194" width="332" height="50" fill="url(#ff-cover-cloth)" />
       <rect x="-6" y="194" width="332" height="10" fill={P.ink} opacity="0.18" />
       <rect x="-6" y="188" width="332" height="10" rx="3" fill="#e8b46a" {...ink} strokeWidth={4} />

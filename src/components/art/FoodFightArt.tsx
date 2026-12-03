@@ -119,8 +119,14 @@ function quad(a: Pt, c: Pt, b: Pt, t: number): Pt {
   return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y };
 }
 
-function evenDots(a: Pt, c: Pt, b: Pt, gap: number, skip = 0) {
-  const pts = Array.from({ length: 241 }, (_, i) => quad(a, c, b, i / 240));
+function cubic(p: readonly [Pt, Pt, Pt, Pt], t: number): Pt {
+  const v = 1 - t;
+  const k = [v * v * v, 3 * v * v * t, 3 * v * t * t, t * t * t];
+  return { x: p.reduce((sum, q, i) => sum + q.x * k[i], 0), y: p.reduce((sum, q, i) => sum + q.y * k[i], 0) };
+}
+
+function evenDots(curve: (t: number) => Pt, gap: number, skip = 0, from = 0, to = 1) {
+  const pts = Array.from({ length: 241 }, (_, i) => curve(from + ((to - from) * i) / 240));
   const out: Pt[] = [];
   let run = -skip;
   let next = 0;
@@ -144,9 +150,12 @@ function Dots({ pts, r, line }: { pts: Pt[]; r: number; line: number }) {
   );
 }
 
+const BUTTON_SCALE = 0.8;
+
 const DUCK = localized({ "pt-BR": "ABAIXAR", en: "DUCK" });
 
-function DuckButton({ at, u, locale }: { at: Pt; u: number; locale: Locale }) {
+function DuckButton({ at, u: unit, locale }: { at: Pt; u: number; locale: Locale }) {
+  const u = unit * BUTTON_SCALE;
   const r = 11 * u;
   return (
     <g>
@@ -183,7 +192,7 @@ function AimPanel() {
   const ring = 116;
   const enter = (218 * Math.PI) / 180;
   const to = { x: face.x + Math.cos(enter) * (ring + 18), y: face.y + Math.sin(enter) * (ring + 18) };
-  const dots = evenDots(from, via, to, 8.4 * u, 2 * u);
+  const dots = evenDots((t) => quad(from, via, to, t), 8.4 * u, 2 * u);
   const tail = quad(from, via, to, 0.97);
   const tip = Math.atan2(to.y - tail.y, to.x - tail.x) * (180 / Math.PI);
   const tw = rival.s * SIZES.rivalTable.w;
@@ -216,7 +225,7 @@ function AimPanel() {
         const s = Math.sin(t);
         return <path key={a} d={`M${face.x + c * (ring - 9)} ${face.y + s * (ring - 9)} L${face.x + c * (ring + 16)} ${face.y + s * (ring + 16)}`} stroke={P.ink} strokeWidth={1.3 * u} strokeLinecap="round" />;
       })}
-      <PointingHand x={rival.x + 22} y={rival.up - 40} rotate={-22} s={u * 0.44} gesture="none" />
+      <PointingHand x={rival.x + 30} y={rival.up - 38} rotate={-14} s={u * 0.34} gesture="none" />
     </Panel>
   );
 }
@@ -248,19 +257,20 @@ function PeekingDeco({ art, x, edge }: { art: LunchScene; x: number; edge: numbe
 
 const PEEK_DROP = 59 + 113 * KID_UNIT;
 
-const DUCK_SCENE = { cam: { x: 196, y: 400, w: 800 }, rival: { x: 850, up: 806, table: 790, s: 0.95 }, hand: { x: 926, y: 640 }, via: { x: 640, y: 420 }, standingFace: { x: 330, y: 566 } };
+const DUCK_SCENE = { cam: { x: 196, y: 400, w: 800 }, rival: { x: 850, up: 806, table: 790, s: 0.95 }, path: [{ x: 912, y: 626 }, { x: 875, y: 530 }, { x: 620, y: 530 }, { x: 130, y: 600 }], at: 0.756 } as const;
 
 function DuckPanel({ locale }: { locale: Locale }) {
-  const { cam, rival, hand, via, standingFace } = DUCK_SCENE;
+  const { cam, rival, path, at } = DUCK_SCENE;
+  const fly = (t: number) => cubic(path, t);
   const u = cam.w / 200;
   const tw = rival.s * SIZES.rivalTable.w;
   const edge = OUR_TABLE.y;
-  const at = 0.66;
-  const pudding = quad(hand, via, standingFace, at);
-  const ahead = quad(hand, via, standingFace, at + 0.02);
+  const pudding = fly(at);
+  const ahead = fly(at + 0.02);
   const heading = (Math.atan2(ahead.y - pudding.y, ahead.x - pudding.x) * 180) / Math.PI;
-  const trail = evenDots(hand, via, pudding, 8 * u, 6 * u).filter((p) => Math.hypot(p.x - pudding.x, p.y - pudding.y) > 112);
-  const path = Array.from({ length: 13 }, (_, i) => quad(hand, via, standingFace, at + 0.04 + (i / 12) * (0.95 - at - 0.04)));
+  const clear = (p: Pt) => Math.hypot(p.x - pudding.x, p.y - pudding.y) > 70;
+  const trail = evenDots(fly, 8 * u, 2 * u, 0, at).filter((p) => Math.hypot(p.x - pudding.x, p.y - pudding.y) > 112);
+  const next = evenDots(fly, 9 * u, 0, at, 1).filter(clear);
   const back = (heading * Math.PI) / 180 + Math.PI;
   const streak = (off: number, len: number) => {
     const n = { x: -Math.sin(back), y: Math.cos(back) };
@@ -278,10 +288,10 @@ function DuckPanel({ locale }: { locale: Locale }) {
         <Sprite name="rival-cap-1-windup" x={rival.x} y={rival.up} w={SIZES.rival.w * rival.s} h={SIZES.rival.h * rival.s} outline={EDGE} />
       </g>
       <Sprite name="rival-table" x={rival.x} y={rival.table} w={tw} h={SIZES.rivalTable.h * rival.s} ay={0} outline={EDGE} />
-      <LunchKid art={{ ...SPRITES["deco-idle"], expression: "surprised" }} x={DECO.x} y={DECO_GROUND} only={["head"]} opacity={0.22} />
-      <g stroke={P.ink} strokeWidth={0.9 * u} strokeLinecap="round" opacity={0.6}>
-        <path d={`M${DECO.x - 64} ${DECO.standY - 168} L${DECO.x - 64} ${DECO.standY - 112}`} />
-        <path d={`M${DECO.x + 64} ${DECO.standY - 168} L${DECO.x + 64} ${DECO.standY - 112}`} />
+      <LunchKid art={{ ...SPRITES["deco-idle"], expression: "surprised" }} x={DECO.x} y={DECO_GROUND} only={["head"]} opacity={0.14} />
+      <g stroke={P.ink} strokeWidth={0.8 * u} strokeLinecap="round" opacity={0.35}>
+        <path d={`M${DECO.x - 64} ${DECO.standY - 160} L${DECO.x - 64} ${DECO.standY - 116}`} />
+        <path d={`M${DECO.x + 64} ${DECO.standY - 160} L${DECO.x + 64} ${DECO.standY - 116}`} />
       </g>
       <PeekingDeco art={LUNCH_SCENES.duck} x={DECO.x} edge={edge} />
       <ellipse cx={OUR_TABLE.x - 80} cy={OUR_TABLE.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
@@ -289,29 +299,32 @@ function DuckPanel({ locale }: { locale: Locale }) {
       <EdgeHands x={DECO.x} edge={edge} />
       <FoodSprite food="apple" x={500} y={AMMO_Y} outline={EDGE} />
       <FoodSprite food="grapes" x={552} y={AMMO_Y} outline={EDGE} />
-      <Dots pts={trail} r={1.1 * u} line={0.5 * u} />
-      <g fill="none" stroke={P.ink} strokeWidth={0.55 * u} strokeLinecap="round" strokeDasharray={`${1.4 * u} ${1.8 * u}`} opacity={0.55}>
-        <path d={`M${path[0].x} ${path[0].y} ${path.slice(1).map((p) => `L${p.x} ${p.y}`).join(" ")}`} />
+      <g opacity={0.45}>
+        <Dots pts={next} r={0.9 * u} line={0.45 * u} />
       </g>
+      <Dots pts={trail} r={1.1 * u} line={0.5 * u} />
       <g stroke={P.ink} strokeWidth={1 * u} strokeLinecap="round">
-        <path d={streak(-22, 40)} />
-        <path d={streak(4, 56)} />
-        <path d={streak(28, 36)} />
+        <path d={streak(-16, 40)} />
+        <path d={streak(14, 52)} />
       </g>
       <Pudding x={pudding.x} y={pudding.y} s={1.05} rotate={heading - 180 + 14} line={1.05 * u} />
-      <DuckButton at={{ x: cam.x + 17 * u, y: cam.y + 111 * u }} u={u} locale={locale} />
+      <DuckButton at={{ x: cam.x + 15 * u, y: cam.y + 114 * u }} u={u} locale={locale} />
     </Panel>
   );
 }
 
-const RELOAD = { cam: { x: 130, y: 470, w: 700 }, deco: 236, foods: [{ food: "grapes", x: 350 }, { food: "apple", x: 400 }, { food: "banana", x: 452 }] as { food: Food; x: number }[], place: 514, table: { x: 470, y: 756 } };
+const SANDWICH_REACH = 11;
+
+const RELOAD = { cam: { x: 130, y: 470, w: 700 }, deco: 236, foods: [{ food: "grapes", x: 344 }, { food: "apple", x: 398 }, { food: "banana", x: 454 }] as { food: Food; x: number }[], spot: 514, table: { x: 470, y: 756 } };
 
 function ReloadPanel({ locale }: { locale: Locale }) {
-  const { cam, deco, foods, place, table } = RELOAD;
+  const { cam, deco, foods, spot, table } = RELOAD;
   const u = cam.w / 200;
-  const sandwich = { x: place, bottom: AMMO_Y, w: SIZES.sandwich.w * 0.7, h: SIZES.sandwich.h * 0.7 };
-  const grip = { x: sandwich.x + sandwich.w / 2 + 1, y: sandwich.bottom - sandwich.h * 0.5 };
-  const mila = { x: grip.x + 76, y: table.y - 81 + 113 * KID_UNIT };
+  const art = LUNCH_SCENES.reload;
+  const [gx, gy] = solve(LUNCH_KIDS.mila.body, art.pose).arms.near.grip;
+  const mila = { x: spot - (gx - SANDWICH_REACH) * KID_UNIT, y: table.y - 89 + 113 * KID_UNIT };
+  const held = { x: spot, y: mila.y + gy * KID_UNIT };
+  const arc = (dx: number, dy: number, w: number) => `M${held.x + dx - w} ${held.y + dy} Q${held.x + dx} ${held.y + dy - w * 0.45} ${held.x + dx + w} ${held.y + dy}`;
   return (
     <Panel cam={cam}>
       <image href={`${ART}/cafeteria-bg.svg`} x={0} y={0} width={1920} height={1080} />
@@ -320,7 +333,7 @@ function ReloadPanel({ locale }: { locale: Locale }) {
         <rect x={0} y={0} width={1920} height={table.y + 8} />
       </clipPath>
       <g clipPath="url(#ff-reload-behind)">
-        <LunchKid art={LUNCH_SCENES.reload} x={mila.x} y={mila.y} only={["legs", "hairBack", "torso", "head", "collar"]} />
+        <LunchKid art={art} x={mila.x} y={mila.y} only={["legs", "hairBack", "torso", "head", "collar"]} />
       </g>
       <ellipse cx={table.x} cy={table.y + SIZES.ourTable.h + 6} rx={SIZES.ourTable.w * 0.5} ry={16} fill={P.ink} opacity={0.18} />
       <Sprite name="our-table" x={table.x} y={table.y} w={SIZES.ourTable.w} h={SIZES.ourTable.h} ay={0} outline={EDGE} />
@@ -328,9 +341,13 @@ function ReloadPanel({ locale }: { locale: Locale }) {
       {foods.map((f) => (
         <FoodSprite key={f.x} food={f.food} x={f.x} y={AMMO_Y} outline={EDGE} />
       ))}
-      <FoodSprite food="sandwich" x={sandwich.x} y={sandwich.bottom} s={0.7} outline={EDGE} />
-      <LunchKid art={LUNCH_SCENES.reload} x={mila.x} y={mila.y} only={["arms"]} />
-      <DuckButton at={{ x: cam.x + 17 * u, y: cam.y + 111 * u }} u={u} locale={locale} />
+      <ellipse cx={spot} cy={AMMO_Y - 3} rx={24} ry={5} fill={P.ink} opacity={0.2} />
+      <g fill="none" stroke={P.ink} strokeWidth={0.8 * u} strokeLinecap="round">
+        <path d={arc(-6, -38, 14)} />
+        <path d={arc(-2, -50, 10)} />
+      </g>
+      <LunchKid art={art} x={mila.x} y={mila.y} only={["arms"]} />
+      <DuckButton at={{ x: cam.x + 15 * u, y: cam.y + 114 * u }} u={u} locale={locale} />
     </Panel>
   );
 }
