@@ -92,7 +92,7 @@ function arcSpan(t0: number, t1: number) {
   return `M${a.x} ${a.y} Q${mix("x").toFixed(2)} ${mix("y").toFixed(2)} ${b.x} ${b.y}`;
 }
 
-const COVER_KIDS = { rim: 171, unit: 0.72, deco: 60, lina: 135, ground: 171 + 72 * 0.72 };
+const COVER_KIDS = { rim: 171, unit: 0.72, deco: 57, lina: 129, ground: 171 + 72 * 0.72 };
 
 function Pot({ cx, bottom, w, h, fill, rim }: { cx: number; bottom: number; w: number; h: number; fill: string; rim: string }) {
   const top = bottom - h;
@@ -165,9 +165,9 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
           <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={4.5} />
         </g>
         <g transform="translate(10 0) scale(-1 1)">
-          <House x={-28} w={66} h={42} peak={32} wall={P.plum300} roof={P.tomatoDeep} />
+          <House x={-28} w={66} h={42} peak={32} base={164} wall={P.plum300} roof={P.tomatoDeep} />
         </g>
-        <House x={208} w={50} h={34} peak={24} wall={P.sunPale} roof={P.skyDeep} />
+        <House x={208} w={50} h={34} peak={24} base={164} wall={P.sunPale} roof={P.skyDeep} />
         <g>
           {Array.from({ length: 17 }, (_, i) => i * 20 - 6).map((x) => (
             <g key={x}>
