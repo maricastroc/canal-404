@@ -31,15 +31,15 @@ const C = {
 
 const FLOOR = 98;
 const PIPE_MOUTH: Pt = { x: 31, y: 27 };
-const SHELF_A = { from: { x: 20, y: 37 }, to: { x: 62, y: 41 } };
-const SHELF_B = { from: { x: 121, y: 71 }, to: { x: 157, y: 74 } };
-const AREA = { x: 64, y: 28, w: 52, h: 66 };
-const RAMP = { x: 90, y: 58, len: 42, angle: 30 };
+const SHELF_A = { from: { x: 18, y: 37 }, to: { x: 57, y: 41 } };
+const SHELF_B = { from: { x: 124, y: 80 }, to: { x: 156, y: 83 } };
+const AREA = { x: 60, y: 26, w: 60, h: 68 };
+const RAMP = { x: 90, y: 58, len: 49, angle: 30 };
 const BELL = { x: 172, top: 66, s: 0.22 };
 const TRAY = { x: 60, y: 104, w: 90, h: 22 };
 const SLOT = { x: 63, y: 107, w: 29, h: 16 };
 const RUN = { x: 111, y: 107, w: 36, h: 16 };
-const MARBLE_R = 3.4;
+const MARBLE_R = 4;
 const DIM = 0.42;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -63,17 +63,17 @@ function Outline() {
 
 function Pegboard() {
   const holes = [];
-  for (let x = 122; x <= 164; x += 7) for (let y = 13; y <= 37; y += 6) holes.push({ x, y });
+  for (let x = 132; x <= 168; x += 7) for (let y = 13; y <= 37; y += 6) holes.push({ x, y });
   return (
     <g opacity={0.5}>
-      <rect x={116} y={8} width={54} height={34} rx={2} fill={C.board} {...ink} strokeWidth={LINE.bg} />
+      <rect x={126} y={8} width={48} height={34} rx={2} fill={C.board} {...ink} strokeWidth={LINE.bg} />
       {holes.map((h) => (
         <circle key={`${h.x}-${h.y}`} cx={h.x} cy={h.y} r={0.7} fill={P.woodDeep} opacity={0.45} />
       ))}
       <g fill={P.woodDeep} opacity={0.5}>
-        <rect x={125.4} y={13} width={2.2} height={21} rx={1.1} />
-        <rect x={136} y={12} width={2} height={22} rx={1} />
-        <circle cx={155} cy={22} r={5} fill="none" stroke={P.woodDeep} strokeWidth={1.4} />
+        <rect x={134.4} y={13} width={2.2} height={21} rx={1.1} />
+        <rect x={144} y={12} width={2} height={22} rx={1} />
+        <circle cx={161} cy={22} r={5} fill="none" stroke={P.woodDeep} strokeWidth={1.4} />
       </g>
     </g>
   );
@@ -148,18 +148,11 @@ function BuildArea({ lit = false, label }: { lit?: boolean; label?: string }) {
 
 type Look = "idle" | "valid" | "selected";
 
-function Ramp({ x, y, len, angle, look = "idle", lifted = false, ghost = false }: { x: number; y: number; len: number; angle: number; look?: Look; lifted?: boolean; ghost?: boolean }) {
+function Ramp({ x, y, len, angle, look = "idle", lifted = false }: { x: number; y: number; len: number; angle: number; look?: Look; lifted?: boolean }) {
   const h = len > 30 ? 5.4 : 5;
   const half = len / 2;
   const ring = look === "valid" ? P.mint : P.sun;
   const ticks = Array.from({ length: Math.floor((len - 4) / 7) }, (_, i) => -half + 7 + i * 7);
-  if (ghost) {
-    return (
-      <g transform={`translate(${x} ${y}) rotate(${angle})`}>
-        <rect x={-half} y={-h / 2} width={len} height={h} rx={2.2} fill={P.white} opacity={0.35} stroke={P.ink} strokeWidth={0.9} strokeDasharray="2 2" />
-      </g>
-    );
-  }
   return (
     <g>
       {lifted && (
@@ -324,22 +317,33 @@ function Finger({ x, y, rotate = 0 }: Pt & { rotate?: number }) {
 }
 
 function ToolButton({ x, y, kind }: Pt & { kind: "rotate" | "remove" }) {
-  const r = 5.4;
+  const r = 4.3;
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle cx={0.6} cy={1.2} r={r} fill={P.ink} />
-      <circle cx={0} cy={0} r={r} fill={kind === "rotate" ? P.sun : P.tomato} {...ink} strokeWidth={LINE.mid} />
+      <circle cx={0.4} cy={0.9} r={r} fill={P.ink} opacity={0.45} />
+      <circle cx={0} cy={0} r={r} fill={kind === "rotate" ? P.sun : P.tomato} {...ink} strokeWidth={LINE.detail} />
       {kind === "rotate" ? (
-        <RotateCw x={-3.5} y={-3.5} width={7} height={7} stroke={P.ink} strokeWidth={3.2} />
+        <RotateCw x={-2.8} y={-2.8} width={5.6} height={5.6} stroke={P.ink} strokeWidth={3.2} />
       ) : (
-        <X x={-3.4} y={-3.4} width={6.8} height={6.8} stroke={P.white} strokeWidth={4} />
+        <X x={-2.6} y={-2.6} width={5.2} height={5.2} stroke={P.white} strokeWidth={4} />
       )}
     </g>
   );
 }
 
+function Tools({ x, y }: Pt) {
+  return (
+    <g>
+      <ToolButton x={x - 5.2} y={y} kind="rotate" />
+      <ToolButton x={x + 5.2} y={y} kind="remove" />
+    </g>
+  );
+}
+
+const HEAD = { len: 5.2, half: 3.7, inset: 3.8 };
+
 function Head({ tip, angle }: { tip: Pt; angle: number }) {
-  return <path d="M0 0 L-4.6 -3.2 L-4.6 3.2 Z" transform={`translate(${tip.x} ${tip.y}) rotate(${r1(angle)})`} fill={P.white} {...ink} strokeWidth={LINE.detail} />;
+  return <path d={`M0 0 L${-HEAD.len} ${-HEAD.half} L${-HEAD.len} ${HEAD.half} Z`} transform={`translate(${tip.x} ${tip.y}) rotate(${r1(angle)})`} fill={P.white} {...ink} strokeWidth={LINE.detail} />;
 }
 
 function Shaft({ d }: { d: string }) {
@@ -358,20 +362,19 @@ function CurveArrow({ from, via, to }: { from: Pt; via: Pt; to: Pt }) {
   return (
     <g>
       <Shaft d={`M${from.x} ${from.y} Q${via.x} ${via.y} ${to.x} ${to.y}`} />
-      <Head tip={{ x: r1(to.x + (dx / k) * 3.4), y: r1(to.y + (dy / k) * 3.4) }} angle={(Math.atan2(dy, dx) * 180) / Math.PI} />
+      <Head tip={{ x: r1(to.x + (dx / k) * HEAD.inset), y: r1(to.y + (dy / k) * HEAD.inset) }} angle={(Math.atan2(dy, dx) * 180) / Math.PI} />
     </g>
   );
 }
 
-function ArcArrow({ radius, from, to }: { radius: number; from: number; to: number }) {
+function ArcArrow({ radius, from, tip }: { radius: number; from: number; tip: number }) {
   const at = (deg: number) => ({ x: r1(RAMP.x + Math.cos(rad(deg)) * radius), y: r1(RAMP.y + Math.sin(rad(deg)) * radius) });
   const p0 = at(from);
-  const p1 = at(to);
-  const head = (3.4 / radius) * (180 / Math.PI);
+  const p1 = at(tip - (HEAD.inset / radius) * (180 / Math.PI));
   return (
     <g>
       <Shaft d={`M${p0.x} ${p0.y} A${radius} ${radius} 0 0 1 ${p1.x} ${p1.y}`} />
-      <Head tip={at(to + head)} angle={to + head + 90} />
+      <Head tip={at(tip)} angle={tip + 90} />
     </g>
   );
 }
@@ -395,61 +398,71 @@ function Stage({ lina, children, tray, cat, area, over }: { lina: LinaPose; chil
 }
 
 function BuildPanel({ locale }: { locale: Locale }) {
-  const held = { x: RAMP.x, y: 56 };
+  const held = { x: AREA.x + AREA.w / 2, y: 52 };
   const under = held.y + 2.7 + 2.6;
   return (
     <Stage lina="build" area={<BuildArea lit label={LABELS[locale].build} />} cat={<CatAsleep />} tray={<Tray focus="slot" label={LABELS[locale].run} />}>
       <Bell />
-      <CurveArrow from={{ x: SLOT.x + 10, y: SLOT.y - 3 }} via={{ x: SLOT.x + 1, y: 84 }} to={{ x: held.x - 14, y: under + 4.6 }} />
+      <CurveArrow from={{ x: 78, y: 103.5 }} via={{ x: 70, y: 84 }} to={{ x: 80, y: 66 }} />
       <Ramp x={held.x} y={held.y} len={RAMP.len} angle={0} look="valid" lifted />
-      <Finger x={held.x + 6} y={under} rotate={-6} />
+      <Finger x={held.x + 7} y={under} rotate={-6} />
     </Stage>
   );
 }
 
 function AdjustPanel({ locale }: { locale: Locale }) {
-  const touch = rampPoint(RAMP.angle, -7, -2.7 - 2.4);
+  const touch = rampPoint(RAMP.angle, -13, -2.7 - 2.4);
   return (
     <Stage lina="build" area={<BuildArea />} cat={<CatAsleep />} tray={<Tray focus="none" label={LABELS[locale].run} />}>
       <Bell />
-      <Ramp x={RAMP.x} y={RAMP.y} len={RAMP.len} angle={0} ghost />
       <Ramp x={RAMP.x} y={RAMP.y} len={RAMP.len} angle={RAMP.angle} look="selected" />
-      <ArcArrow radius={RAMP.len / 2 + 5} from={-40} to={RAMP.angle + 2} />
-      <ToolButton x={RAMP.x - 7} y={AREA.y + 7.6} kind="rotate" />
-      <ToolButton x={RAMP.x + 7} y={AREA.y + 7.6} kind="remove" />
+      <ArcArrow radius={17.5} from={-54} tip={8} />
+      <Tools x={RAMP.x} y={AREA.y + 9} />
       <Finger x={touch.x} y={touch.y} rotate={24} />
     </Stage>
   );
 }
 
+type Ledge = { from: Pt; to: Pt };
+
+const slope = (s: Ledge) => (Math.atan2(s.to.y - s.from.y, s.to.x - s.from.x) * 180) / Math.PI;
+const onShelf = (s: Ledge, x: number): Pt => ({ x, y: s.from.y + ((x - s.from.x) * (s.to.y - s.from.y)) / (s.to.x - s.from.x) });
+const rollOn = (s: Ledge, x: number): Pt => {
+  const p = onShelf(s, x);
+  const a = rad(slope(s));
+  return { x: r1(p.x + Math.sin(a) * MARBLE_R), y: r1(p.y - Math.cos(a) * MARBLE_R - 1.8) };
+};
+
 function TestPanel({ locale }: { locale: Locale }) {
-  const lift = (p: Pt, a: number) => ({ x: p.x + Math.sin(rad(a)) * MARBLE_R, y: p.y - Math.cos(rad(a)) * MARBLE_R - 1.8 });
-  const a0 = lift({ x: 34, y: 38.3 }, 5);
-  const a1 = lift(SHELF_A.to, 5);
+  const a0 = rollOn(SHELF_A, 35);
+  const a1 = rollOn(SHELF_A, SHELF_A.to.x);
   const b0 = rampPoint(RAMP.angle, -RAMP.len / 2 + 4, 2.7 + MARBLE_R);
   const b1 = rampPoint(RAMP.angle, RAMP.len / 2, 2.7 + MARBLE_R);
-  const c0 = lift({ x: SHELF_B.from.x + 3, y: SHELF_B.from.y + 0.3 }, 5);
-  const c1 = lift(SHELF_B.to, 5);
-  const hit = { x: 163.6, y: 77.4 };
+  const c0 = rollOn(SHELF_B, SHELF_B.from.x + 3);
+  const c1 = rollOn(SHELF_B, SHELF_B.to.x);
+  const ball = { x: 163, y: 79.4 };
   const trail = [
     `M${PIPE_MOUTH.x + 1} ${PIPE_MOUTH.y}`,
-    `Q${r1(a0.x)} ${PIPE_MOUTH.y} ${r1(a0.x)} ${r1(a0.y)}`,
-    `L${r1(a1.x)} ${r1(a1.y)}`,
-    `Q${r1(a1.x + 7)} ${r1(a1.y)} ${b0.x} ${b0.y}`,
+    `Q${a0.x} ${PIPE_MOUTH.y} ${a0.x} ${a0.y}`,
+    `L${a1.x} ${a1.y}`,
+    `Q${r1(a1.x + 7)} ${a1.y} ${b0.x} ${b0.y}`,
     `L${b1.x} ${b1.y}`,
-    `Q${r1(b1.x + 5)} ${r1(b1.y + 1)} ${r1(c0.x)} ${r1(c0.y)}`,
-    `L${r1(c1.x)} ${r1(c1.y)}`,
-    `Q${r1(c1.x + 4)} ${r1(c1.y - 1)} ${hit.x - 3} ${hit.y - 0.6}`,
+    `Q${r1(b1.x + 7)} ${r1(b1.y + 1)} ${c0.x} ${c0.y}`,
+    `L${c1.x} ${c1.y}`,
+    `Q${r1(c1.x + 3)} ${c1.y} ${ball.x} ${ball.y}`,
   ].join(" ");
   return (
     <Stage lina="yay" cat={<CatAwake />} tray={<Tray focus="run" label={LABELS[locale].run} />} over={<Finger x={RUN.x + RUN.w - 0.6} y={RUN.y + 12.6} rotate={-80} />}>
-      <path d={trail} fill="none" stroke={P.white} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="0.1 4.2" />
+      <g fill="none" strokeLinecap="round" strokeDasharray="0.1 4.4">
+        <path d={trail} stroke={P.ink} strokeWidth={3.1} opacity={0.3} />
+        <path d={trail} stroke={P.white} strokeWidth={2.2} />
+      </g>
       <Ramp x={RAMP.x} y={RAMP.y} len={RAMP.len} angle={RAMP.angle} />
-      <g transform={`translate(${hit.x + 4} ${hit.y - 1})`}>
-        <path d="M0 -8 L1.8 -3 L6.6 -4.6 L3.6 -0.6 L7.6 2.6 L2.6 2.8 L2.2 7.6 L-0.6 3.6 L-4.4 6.4 L-3.6 1.6 L-8 -0.4 L-3.4 -2 L-4.6 -6.6 L-1 -3.4 Z" fill={P.white} {...ink} strokeWidth={LINE.detail} />
+      <g transform={`translate(${ball.x + 5} ${ball.y - 4}) scale(0.72)`}>
+        <path d="M0 -8 L1.8 -3 L6.6 -4.6 L3.6 -0.6 L7.6 2.6 L2.6 2.8 L2.2 7.6 L-0.6 3.6 L-4.4 6.4 L-3.6 1.6 L-8 -0.4 L-3.4 -2 L-4.6 -6.6 L-1 -3.4 Z" fill={P.white} {...ink} strokeWidth={LINE.detail / 0.72} />
       </g>
       <Bell ringing />
-      <Marble x={hit.x - 3} y={hit.y - 0.6} />
+      <Marble x={ball.x} y={ball.y} />
       <text x={171} y={56} textAnchor="middle" fontSize={11} fill={P.sun} stroke={P.ink} strokeWidth={3} paintOrder="stroke" strokeLinejoin="round" style={display} transform="rotate(-8 171 56)">
         DING!
       </text>
