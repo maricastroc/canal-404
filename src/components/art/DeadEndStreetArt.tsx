@@ -205,11 +205,9 @@ function LoungerGnome({ x, y, w, line }: { x: number; y: number; w: number; line
         <circle cx="50" cy="42" r="13" fill={P.skinLight} />
         <path d="M34 37 L50 2 L66 37 Q50 31 34 37 Z" fill={P.tomato} />
         <path d="M43 22 Q48 14 50 9" stroke={P.blush} strokeWidth={3} fill="none" />
-        <path d="M38 40.5 L62 40.5" strokeWidth={o * 0.72} />
-        <ellipse cx="44" cy="41.5" rx="5" ry="3.6" fill={P.ink} strokeWidth={o * 0.43} />
-        <ellipse cx="56" cy="41.5" rx="5" ry="3.6" fill={P.ink} strokeWidth={o * 0.43} />
-        <circle cx="50" cy="48.5" r="4" fill={P.blush} strokeWidth={o * 0.72} />
-        <path d="M45 55 Q50 58 55 55" strokeWidth={o * 0.72} fill="none" />
+        <circle cx="43.5" cy="40" r="2.4" fill={P.ink} stroke="none" />
+        <circle cx="56.5" cy="40" r="2.4" fill={P.ink} stroke="none" />
+        <circle cx="50" cy="47.5" r="4.6" fill={P.blush} />
       </g>
     </Placed>
   );
