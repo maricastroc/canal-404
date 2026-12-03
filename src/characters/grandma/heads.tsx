@@ -1,3 +1,4 @@
+import type React from "react";
 import { P } from "@/lib/palette";
 import { faceParts, ProfileBrow, ProfileEye, ProfileMouth, specFor, type FaceLayout, type FaceSpec } from "../canon/face";
 import type { Expression, HeadArt, View } from "../canon/types";
@@ -65,6 +66,15 @@ function Pearl({ x, y }: { x: number; y: number }) {
   return <circle cx={x} cy={y} r={4.2} fill={P.white} stroke={P.ink} strokeWidth={2.6} />;
 }
 
+function Rim({ children }: { children: React.ReactElement<{ fill?: string }>[] | React.ReactElement<{ fill?: string }> }) {
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke={P.ink} strokeWidth={6.5}>{children}</g>
+      <g stroke={FRAME} strokeWidth={2.6}>{children}</g>
+    </g>
+  );
+}
+
 function Chain({ d }: { d: string }) {
   return <path d={d} fill="none" stroke={FRAME} strokeWidth={2.6} strokeDasharray="1 4.2" strokeLinecap="round" />;
 }
@@ -119,11 +129,15 @@ function Front({ expression }: { expression: Expression }) {
       {f.extras}
       {f.eyes}
       <g fill="none">
-        <circle cx="78" cy="112" r="18" fill={P.skyPale} fillOpacity="0.3" stroke={FRAME} strokeWidth={4.5} />
-        <circle cx="122" cy="112" r="18" fill={P.skyPale} fillOpacity="0.3" stroke={FRAME} strokeWidth={4.5} />
-        <path d="M96 110 Q100 105 104 110" stroke={FRAME} strokeWidth={4} strokeLinecap="round" />
-        <path d="M60 108 L52 104 M140 108 L148 104" stroke={FRAME} strokeWidth={4} strokeLinecap="round" />
-        <path d="M66 102 Q71 97 78 98" stroke={P.white} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="78" cy="112" r="17" fill={P.skyPale} fillOpacity="0.3" />
+        <circle cx="122" cy="112" r="17" fill={P.skyPale} fillOpacity="0.3" />
+        <Rim>
+          <circle cx="78" cy="112" r="17" />
+          <circle cx="122" cy="112" r="17" />
+          <path d="M95 110 Q100 105 105 110" />
+          <path d="M61 108 L52 104 M139 108 L148 104" />
+        </Rim>
+        <path d="M67 102 Q72 98 78 99" stroke={P.white} strokeWidth="3" strokeLinecap="round" />
         <path d="M56 118 L52 120 M144 118 L148 120" stroke={SHADE} strokeWidth="2.6" strokeLinecap="round" />
       </g>
       <Chain d="M52 106 Q40 150 66 176 M148 106 Q160 150 134 176" />
@@ -181,10 +195,14 @@ function ThreeQuarter({ expression }: { expression: Expression }) {
       {f.extras}
       {f.eyes}
       <g fill="none">
-        <ellipse cx="97" cy="112" rx="17.5" ry="18" fill={P.skyPale} fillOpacity="0.3" stroke={FRAME} strokeWidth={4.5} />
-        <ellipse cx="141" cy="111" rx="12.5" ry="17.5" fill={P.skyPale} fillOpacity="0.3" stroke={FRAME} strokeWidth={4.5} />
-        <path d="M115 109 Q120 104 128 108" stroke={FRAME} strokeWidth={4} strokeLinecap="round" />
-        <path d="M80 108 L66 104" stroke={FRAME} strokeWidth={4} strokeLinecap="round" />
+        <ellipse cx="97" cy="112" rx="16.5" ry="17" fill={P.skyPale} fillOpacity="0.3" />
+        <ellipse cx="141" cy="111" rx="11.5" ry="16.5" fill={P.skyPale} fillOpacity="0.3" />
+        <Rim>
+          <ellipse cx="97" cy="112" rx="16.5" ry="17" />
+          <ellipse cx="141" cy="111" rx="11.5" ry="16.5" />
+          <path d="M114 109 Q120 104 129 108" />
+          <path d="M80 108 L66 104" />
+        </Rim>
         <path d="M86 102 Q91 97 98 98" stroke={P.white} strokeWidth="3" strokeLinecap="round" />
         <path d="M76 118 L72 121" stroke={SHADE} strokeWidth="2.6" strokeLinecap="round" />
       </g>
@@ -229,8 +247,11 @@ function Profile({ expression }: { expression: Expression }) {
       <ellipse cx="136" cy="134" rx="9" ry="8" fill={P.blush} opacity={0.45} />
       {s.blush && <ellipse cx="138" cy="132" rx="9" ry="8" fill={P.blush} opacity={0.6} />}
       <ProfileEye at={[143, 107]} spec={s} lid={LID} />
-      <path d="M130 103 L94 107" fill="none" stroke={FRAME} strokeWidth={4.5} strokeLinecap="round" />
-      <ellipse cx="145" cy="107" rx="13.5" ry="17.5" fill={P.skyPale} fillOpacity="0.3" stroke={FRAME} strokeWidth={4.5} />
+      <ellipse cx="145" cy="107" rx="11.5" ry="16" fill={P.skyPale} fillOpacity="0.3" />
+      <Rim>
+        <path d="M133 104 L94 107" />
+        <ellipse cx="145" cy="107" rx="11.5" ry="16" />
+      </Rim>
       <path d="M126 113 L121 115" stroke={SHADE} strokeWidth="2.6" strokeLinecap="round" />
       <Chain d="M94 107 Q84 150 104 178" />
       <path d="M138 96 Q142 91 148 92" fill="none" stroke={P.white} strokeWidth="3.5" strokeLinecap="round" />

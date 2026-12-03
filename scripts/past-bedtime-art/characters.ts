@@ -82,6 +82,7 @@ function dadSitting(mood: string, look: Look) {
 export function characters(): Sheet {
   const out: Sheet = {};
   out["dad-bed-sleep"] = { svg: dadLying("sleep") };
+  out["dad-head-sleep"] = { svg: svg("30 14 140 160", dadHead("sleep", "down")) };
   out["dad-bed-stir"] = { svg: dadLying("stir") };
   for (const look of ["down", "left", "right", "up"] as const) {
     out[`dad-bed-startled-${look}`] = { svg: dadSitting("startled", look) };
