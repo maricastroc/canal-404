@@ -583,7 +583,7 @@ export class LunchScene extends Phaser.Scene {
     if (this.frame.kind === "portrait") {
       this.sideBubble.say(text, SIDE_BUBBLE.x, SIDE_BUBBLE.y + this.frame.drop, ms);
     } else {
-      this.bubble.say(text, MILA.x + 10, (this.ducking ? MILA.y - 70 : MILA.y - 236) - 4, ms);
+      this.bubble.say(text, MILA.x + 10, MILA.y + (this.ducking ? MILA.duckDrop : 0) - 240, ms);
     }
   }
 
