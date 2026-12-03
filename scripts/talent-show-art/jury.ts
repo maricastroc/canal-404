@@ -3,7 +3,7 @@ import type { Sheet } from "../past-bedtime-art/kit";
 type Swap = readonly [string, string];
 
 const INK = "#1d1830";
-const SWEAT = `<path d="M22 16 Q14 30 22 35 Q30 30 22 16 Z" fill="#9fd8f5" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+const SWEAT = `<path d="M22 16 Q14 30 22 35 Q30 30 22 16 Z" fill="#9fd8f5" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>`;
 
 const FACES: Record<string, { from: string; swaps: Swap[]; add?: string }> = {
   "jury-inspector-frown": {
@@ -13,7 +13,7 @@ const FACES: Record<string, { from: string; swaps: Swap[]; add?: string }> = {
       ['<circle cx="158" cy="94" r="5" fill="#1d1830"/><circle cx="210" cy="94" r="5" fill="#1d1830"/>', '<rect x="150" y="92" width="14" height="5" rx="2.5" fill="#1d1830"/><rect x="202" y="92" width="14" height="5" rx="2.5" fill="#1d1830"/>'],
       ['<path d="M160 158 Q184 144 208 158"', '<path d="M162 162 Q184 148 206 162"'],
     ],
-    add: `<path d="M172 46 Q180 40 188 46 M168 36 Q180 30 192 36" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" transform="translate(0 34)"/>`,
+    add: `<path d="M172 46 Q180 40 188 46 M168 36 Q180 30 192 36" fill="none" stroke="${INK}" stroke-width="5.6" stroke-linecap="round" transform="translate(0 34)"/>`,
   },
   "jury-inspector-nod": {
     from: "jury-inspector-neutral",
@@ -26,9 +26,9 @@ const FACES: Record<string, { from: string; swaps: Swap[]; add?: string }> = {
     from: "jury-arlindo-neutral",
     swaps: [
       ['<path d="M44 44 L66 52 M106 44 L84 52" stroke-width="7"/>', '<path d="M44 40 Q55 32 66 40 M84 40 Q95 32 106 40" fill="none" stroke-width="7"/>'],
-      ['<circle cx="60" cy="60" r="4" fill="#1d1830" stroke="none"/>', '<path d="M52 62 Q58 54 64 62" fill="none" stroke-width="4"/>'],
-      ['<circle cx="90" cy="60" r="4" fill="#1d1830" stroke="none"/>', '<path d="M86 62 Q92 54 98 62" fill="none" stroke-width="4"/>'],
-      ['<path d="M64 92 Q75 86 86 92" fill="none" stroke-width="4"/>', '<path d="M60 88 Q75 104 90 88 Z" fill="#1d1830" stroke-width="4"/><path d="M68 95 Q75 91 82 95" fill="none" stroke="#ef4f43" stroke-width="4"/>'],
+      ['<circle cx="60" cy="60" r="4" fill="#1d1830" stroke="none"/>', '<path d="M52 62 Q58 54 64 62" fill="none" stroke-width="3.7"/>'],
+      ['<circle cx="90" cy="60" r="4" fill="#1d1830" stroke="none"/>', '<path d="M86 62 Q92 54 98 62" fill="none" stroke-width="3.7"/>'],
+      ['<path d="M64 92 Q75 86 86 92" fill="none" stroke-width="3.7"/>', '<path d="M60 88 Q75 104 90 88 Z" fill="#1d1830" stroke-width="3.7"/><path d="M68 95 Q75 91 82 95" fill="none" stroke="#ef4f43" stroke-width="4"/>'],
     ],
     add: `<g fill="#ff9d8a" opacity="0.6"><ellipse cx="44" cy="74" rx="8" ry="5"/><ellipse cx="106" cy="74" rx="8" ry="5"/></g>`,
   },
@@ -38,7 +38,7 @@ const FACES: Record<string, { from: string; swaps: Swap[]; add?: string }> = {
       ['<path d="M44 44 L66 52 M106 44 L84 52" stroke-width="7"/>', '<path d="M44 40 L66 32 M106 40 L84 32" stroke-width="7"/>'],
       ['<circle cx="60" cy="60" r="4" fill="#1d1830" stroke="none"/>', '<circle cx="54" cy="56" r="3" fill="#1d1830" stroke="none"/>'],
       ['<circle cx="90" cy="60" r="4" fill="#1d1830" stroke="none"/>', '<circle cx="88" cy="56" r="3" fill="#1d1830" stroke="none"/>'],
-      ['<path d="M64 92 Q75 86 86 92" fill="none" stroke-width="4"/>', '<path d="M60 92 Q66 86 72 92 Q78 98 84 92 Q87 89 90 91" fill="none" stroke-width="4"/>'],
+      ['<path d="M64 92 Q75 86 86 92" fill="none" stroke-width="3.7"/>', '<path d="M60 92 Q66 86 72 92 Q78 98 84 92 Q87 89 90 91" fill="none" stroke-width="3.7"/>'],
     ],
     add: SWEAT,
   },
