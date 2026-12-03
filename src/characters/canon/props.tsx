@@ -3,6 +3,23 @@ import { Pillow } from "@/components/art/PajamaWarProps";
 import { P } from "@/lib/palette";
 import { INK, LINE } from "./units";
 
+function HeldPillow({ tint }: { tint: string }) {
+  const side = (k: 1 | -1) => `M${k * 26} -15.5 L${k * 30} -19.5 M${k * 26} 15.5 L${k * 30} 19.5`;
+  const folds = (k: 1 | -1) => `M${k * 27.5} -0.5 Q${k * 22} -2 ${k * 17.5} -6 M${k * 24} 4 Q${k * 18} 6.5 ${k * 12.5} 6`;
+  return (
+    <g>
+      <path d={`${side(1)} ${side(-1)}`} stroke={INK} strokeWidth={LINE.outline} strokeLinecap="round" />
+      <path
+        d="M-26 -15.5 Q-13 -20.5 0 -16.5 Q13 -20.5 26 -15.5 Q31 -11 30.2 -4.5 Q28.4 -1 30.4 3 Q32 10.5 26 15.5 Q13 20 0 17 Q-13 20 -26 15.5 Q-32 10.5 -30.4 3 Q-28.4 -1 -30.2 -4.5 Q-31 -11 -26 -15.5 Z"
+        fill={tint}
+        {...line}
+      />
+      <path d="M-22 12.5 Q-11 15.5 0 13 Q11 15.5 22 12.5 Q26.5 8 26 3.5 Q22 9 12 9.5 Q0 6.5 -12 9.5 Q-22 9 -26 3.5 Q-26.5 8 -22 12.5 Z" fill="#d8cdf0" opacity={0.8} />
+      <path d={`${folds(1)} ${folds(-1)}`} fill="none" stroke={INK} strokeWidth={LINE.fine} strokeLinecap="round" />
+    </g>
+  );
+}
+
 export type PropArt = {
   id: string;
   label: string;
@@ -117,6 +134,13 @@ export const PROPS: Record<string, PropArt> = {
     bounds: { x: -40, y: -28, w: 80, h: 56 },
     grip: "edge",
     draw: (opts) => <Pillow x={0} y={0} w={78} tint={opts?.tint ?? "#e6ddff"} line={4.2} />,
+  },
+  pillowHeld: {
+    id: "pillowHeld",
+    label: "Travesseiro apertado nas laterais",
+    bounds: { x: -36, y: -22, w: 72, h: 43 },
+    grip: "edge",
+    draw: (opts) => <HeldPillow tint={opts?.tint ?? "#e6ddff"} />,
   },
   bucketDrum: {
     id: "bucketDrum",

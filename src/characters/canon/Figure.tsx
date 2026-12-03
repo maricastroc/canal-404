@@ -335,7 +335,9 @@ function holdTransform(arm: ArmJoints, hold: Hold, facing: Facing) {
   return `translate(${pt(grip)}) rotate(${rd(angle)}) scale(1 ${facing}) translate(${-(hold.slide ?? 0)} 0)`;
 }
 
-function ArmLayer({ arm, sk, model, outfit, holds, far }: { arm: ArmJoints; sk: Skeleton; model: CharacterModel; outfit: Outfit; holds: Hold[]; far: boolean }) {
+type ArmPart = "all" | "sleeve" | "hand";
+
+function ArmLayer({ arm, sk, model, outfit, holds, far, part = "all" }: { arm: ArmJoints; sk: Skeleton; model: CharacterModel; outfit: Outfit; holds: Hold[]; far: boolean; part?: ArmPart }) {
   const held = holds.find((h) => h.side === arm.side);
   const prop = held ? PROPS[held.prop] : undefined;
   const hand = { at: arm.w, deg: arm.dir, kind: arm.hand, thumb: arm.thumb, skin: model.skin.main };
@@ -345,10 +347,11 @@ function ArmLayer({ arm, sk, model, outfit, holds, far }: { arm: ArmJoints; sk: 
   const half = model.body.arm.w[2] + 0.2;
   const propArt = held && prop && <g transform={holdTransform(arm, held, sk.facing)}>{prop.draw({ tint: held.tint })}</g>;
   const edge = prop?.grip === "edge";
+  if (part === "hand") return <Hand {...hand} />;
   return (
     <g>
       {edge && propArt}
-      <Hand {...hand} />
+      {part === "all" && <Hand {...hand} />}
       {!edge && propArt}
       {held && !edge && <HandWrap {...hand} />}
       <Blob parts={[limbPath({ a: arm.s, b: arm.e, c: arm.w, w: model.body.arm.w })]} fill={outfit.coat ? (far ? outfit.coat.shade : outfit.coat.main) : far ? outfit.shirt.shade : outfit.shirt.main} />
@@ -411,6 +414,18 @@ export function Figure({ model, pose, outfit, expression = "neutral", x = 0, y =
   const items = pose.items ?? [];
   const handsAt = layers.find((l) => l === "arms" || l === "nearArm");
   const farSide = pose.view === "profile" || pose.view === "threeQuarter";
+  const grips = items.filter((i) => i.depth === "grip");
+  const arm = (a: ArmJoints, part: ArmPart) => <ArmLayer key={`${a.side}-${part}`} arm={a} sk={sk} model={model} outfit={o} holds={holds} far={false} part={part} />;
+  const gripped = (arms: ArmJoints[]) => {
+    if (!grips.length) return arms.length === 1 ? arm(arms[0], "all") : <g>{arms.map((a) => arm(a, "all"))}</g>;
+    return (
+      <g>
+        {arms.map((a) => arm(a, "sleeve"))}
+        {grips.map((i, n) => <ItemArt key={n} item={i} facing={sk.facing} />)}
+        {arms.map((a) => arm(a, "hand"))}
+      </g>
+    );
+  };
   const parts: Record<Layer, React.ReactNode> = {
     legs: <LegsLayer sk={sk} model={model} outfit={o} which="both" />,
     farLeg: <LegsLayer sk={sk} model={model} outfit={o} which="far" />,
@@ -420,13 +435,8 @@ export function Figure({ model, pose, outfit, expression = "neutral", x = 0, y =
     head: <HeadLayer sk={sk} model={model} expression={expression} mask={maskFace} />,
     collar: pose.view === "back" && model.heads.back.coversCollar ? null : <Collar sk={sk} outfit={o} />,
     farArm: <ArmLayer arm={sk.arms.far} sk={sk} model={model} outfit={o} holds={holds} far={farSide} />,
-    nearArm: <ArmLayer arm={sk.arms.near} sk={sk} model={model} outfit={o} holds={holds} far={false} />,
-    arms: (
-      <g>
-        <ArmLayer arm={sk.arms.far} sk={sk} model={model} outfit={o} holds={holds} far={false} />
-        <ArmLayer arm={sk.arms.near} sk={sk} model={model} outfit={o} holds={holds} far={false} />
-      </g>
-    ),
+    nearArm: gripped([sk.arms.near]),
+    arms: gripped([sk.arms.far, sk.arms.near]),
   };
   return (
     <g transform={`translate(${rd(x)} ${rd(y)}) scale(${rd(s * 10000) / 10000})`}>

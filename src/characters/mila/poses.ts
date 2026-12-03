@@ -1,10 +1,9 @@
 import { CELEBRATE, CROUCH, FALL, ground, HOLD_PILLOW, IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER, JUMP, leg, LEAN_TABLE, LYING, POINT, RUN_CYCLE, RUN_THREE_QUARTER, SIT_PROFILE, SIT_THREE_QUARTER, STAND, THROW_RELEASE, THROW_WINDUP, WALK_PROFILE } from "../canon/poses";
 import type { Pose } from "../canon/types";
-import { add, rotate, type V } from "../canon/vec";
+import { add, type V } from "../canon/vec";
 
-const STANCE_PILLOW: V = [0, -70];
-const STANCE_TILT = -14;
-const stanceEnd = (x: number): V => add(STANCE_PILLOW, rotate([x, -4], STANCE_TILT));
+const STANCE_PILLOW: V = [2, -60];
+const stanceGrip = (x: number): V => add(STANCE_PILLOW, [x, 2.4]);
 
 export const PILLOW_STANCE: Pose = {
   id: "pillow-stance",
@@ -13,12 +12,12 @@ export const PILLOW_STANCE: Pose = {
   lean: 3,
   pelvis: STAND,
   head: { view: "threeQuarter", tilt: -6 },
-  near: { arm: { reach: stanceEnd(33), bend: -1, hand: "hold" }, leg: leg(50, 14, -8) },
-  far: { arm: { reach: stanceEnd(-33), bend: 1, hand: "hold" }, leg: leg(50, 14, -8) },
-  items: [{ prop: "pillowWide", at: STANCE_PILLOW, angle: STANCE_TILT, depth: "hands" }],
+  near: { arm: { reach: stanceGrip(36.7), bend: 1, len: [1, 0.69], hand: "hold", turn: 70 }, leg: leg(50, 14, -8) },
+  far: { arm: { reach: stanceGrip(-36.7), bend: -1, len: [1, 0.79], hand: "hold", turn: -70 }, leg: leg(50, 14, -8) },
+  items: [{ prop: "pillowHeld", at: STANCE_PILLOW, depth: "grip" }],
   contact: ground,
   frame: "wide",
-  notes: "Joelhos bem abertos e dobrados, uma mão em cada ponta do travesseiro na altura da barriga, cotovelos para fora e a cabeça virada para o adversário: pronta para o próximo golpe.",
+  notes: "Joelhos abertos e dobrados, travesseiro na frente da cintura. Os braços descem rentes ao corpo, os antebraços abrem até as laterais do travesseiro e as mãos apertam as bordas por fora, com os dedos sobre o tecido. A cabeça fica virada para o adversário.",
 };
 
 export const LYING_HAIR: Pose = { ...LYING, id: "lying", head: { tilt: -2 }, notes: "Com o cabelo comprido, o queixo fica mais encolhido para o cabelo, e não a nuca, encostar no chão." };
