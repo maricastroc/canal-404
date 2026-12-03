@@ -115,13 +115,13 @@ export function CharacterCatalog({ initial }: { initial?: string }) {
         <>
           <section id="tutorial" className="mb-10">
             <h2 className="mb-1 font-display text-2xl uppercase tracking-wide text-ink">Card de tutorial · Operação: Recreio</h2>
-            <p className="mb-3 max-w-3xl text-sm text-ink/70">Os três cards de “Como jogar” com a mesma arte, o mesmo texto e só o herói trocado.</p>
+            <p className="mb-3 max-w-3xl text-sm text-ink/70">Os três cards de “Como jogar” adotados no jogo, com as poses dos sprites de pulo, golpe e corrida.</p>
             <TutorialCards />
           </section>
 
           <section id="phaser" className="mb-10">
             <h2 className="mb-1 font-display text-2xl uppercase tracking-wide text-ink">Dentro do jogo (Phaser)</h2>
-            <p className="mb-3 max-w-3xl text-sm text-ink/70">Os quatro quadros de corrida com espada saem do mesmo componente React, viram SVG por <code>figureSvg()</code> e entram no Phaser como texturas, na mesma altura e no mesmo passo de animação do herói atual (um quadro a cada 52 px percorridos).</p>
+            <p className="mb-3 max-w-3xl text-sm text-ink/70">Os quatro quadros de corrida que o jogo carrega, exportados por <code>npm run art:characters</code> com um arquivo para cada lado, no mesmo passo de animação do herói (um quadro a cada 52 px percorridos).</p>
             <PhaserDemo />
           </section>
         </>

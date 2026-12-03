@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y, KID_SCALE, TILE } from "../config";
+import { KID_HANDS } from "../kidArt";
 import type { LevelDef } from "../levels";
 import { INK_HEX, cartoonText } from "../../kit/ui";
 import { makeTowerTextures } from "./bookTower";
@@ -469,7 +470,7 @@ export class Watcher {
   }
 }
 
-const ROPE_HAND = { x: 45, y: 132 };
+const ROPE_HAND = KID_HANDS.rope;
 const ROPE_TRAIL = 0.035;
 
 export class Rope {
@@ -498,8 +499,8 @@ export class Rope {
     this.x1 = cx(def.col + def.w);
     this.period = def.period;
     this.kids = [
-      scene.add.image(this.x0 - ROPE_HAND.x * KID_SCALE, FLOOR_Y, "kid-lina-a").setOrigin(0.5, 1).setDepth(8.6).setScale(KID_SCALE),
-      scene.add.image(this.x1 + ROPE_HAND.x * KID_SCALE, FLOOR_Y, "kid-mila-a").setOrigin(0.5, 1).setDepth(8.6).setScale(KID_SCALE).setFlipX(true),
+      scene.add.image(this.x0 - ROPE_HAND.x * KID_SCALE, FLOOR_Y, "kid-lina-rope-a").setOrigin(0.5, 1).setDepth(8.6).setScale(KID_SCALE),
+      scene.add.image(this.x1 + ROPE_HAND.x * KID_SCALE, FLOOR_Y, "kid-mila-rope-a").setOrigin(0.5, 1).setDepth(8.6).setScale(KID_SCALE),
     ];
     for (const kid of this.kids) scene.add.image(kid.x, FLOOR_Y + 3, "blob").setDepth(5.4).setDisplaySize(110, 22).setAlpha(0.55);
     this.shadow = scene.add.image((this.x0 + this.x1) / 2, FLOOR_Y - 4, "blob").setDepth(5.4).setDisplaySize(this.x1 - this.x0 + 40, 30).setAlpha(0);
@@ -559,7 +560,7 @@ export class Rope {
     const pose = low > 0 ? "a" : "b";
     const reduced = this.api.reduced;
     this.kids.forEach((kid, i) => {
-      const key = `kid-${i === 0 ? "lina" : "mila"}-${pose}`;
+      const key = `kid-${i === 0 ? "lina" : "mila"}-rope-${pose}`;
       if (kid.texture.key !== key) kid.setTexture(key);
       if (reduced) return;
       const lean = (i === 0 ? 1 : -1) * (2.5 * low - 7 * this.flinch);

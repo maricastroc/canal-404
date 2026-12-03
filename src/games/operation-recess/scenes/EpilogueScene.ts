@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { GameHostContext } from "@/games/types";
 import { FLOOR_Y, KID_SCALE, ZOOM } from "../config";
+import { KID_FRAME, KID_HANDS } from "../kidArt";
 import { STICKER_IDS, type StickerId } from "../album";
 import { COPY } from "../copy";
 import { RecessMusic } from "../music";
@@ -25,9 +26,9 @@ const KIDS_Y = MAIN + 26;
 const FRONT_Y = MAIN + 95;
 const BACK = FLOOR_Y + 24;
 const BOSS_K = 0.5;
-const KID_H = 212 * KID_SCALE;
-const RAISED = { x: 45 * KID_SCALE, y: 132 * KID_SCALE };
-const KITE_HAND = { x: 44 * KID_SCALE, y: 127 * KID_SCALE };
+const KID_H = KID_FRAME.h * KID_SCALE;
+const RAISED = { x: KID_HANDS.raised.x * KID_SCALE, y: KID_HANDS.raised.y * KID_SCALE };
+const KITE_HAND = { x: KID_HANDS.kite.x * KID_SCALE, y: KID_HANDS.kite.y * KID_SCALE };
 const TRAMP = { w: 340, h: 196, cx: 170, cy: 50, rx: 150, ry: 34, inRx: 128, inRy: 25, side: 12, top: 100, frontFoot: 6, backFoot: -30, bulge: 1.6 };
 const JUMPS: { height: number; pose: Pose }[] = [
   { height: 78, pose: "up" },

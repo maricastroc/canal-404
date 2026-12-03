@@ -1,33 +1,28 @@
-import type React from "react";
-import { OperationRecessCoverArt } from "@/components/art/OperationRecessArt";
+import { OperationRecessCast, OperationRecessCoverArt } from "@/components/art/OperationRecessArt";
 import { PajamaWarCoverArt } from "@/components/art/PajamaWarCover";
-import { P } from "@/lib/palette";
 import { BRUNO } from "../bruno/model";
-import { ATTACK, CHARGE_THREE_QUARTER, HOLD_SWORD, SIT_IN_BED } from "../bruno/poses";
+import { ATTACK, HOLD_SWORD, SIT_IN_BED } from "../bruno/poses";
+import { RECESS_SCENES } from "../sprites/operationRecess";
 import { Figure } from "../canon/Figure";
 import { solve } from "../canon/skeleton";
 import type { Pose } from "../canon/types";
 import type { Look } from "./Stage";
 
-const RECESS_HERO = { x: 84, feet: 234, h: 134 };
 const BED_SEAT = { x: 52, y: 176, h: 128 };
 
-function Pair({ title, note, before, after }: { title: string; note: string; before: React.ReactNode; after: React.ReactNode }) {
+function RecessAdopted({ look }: { look: Look }) {
   return (
-    <div className="mb-8">
-      <h3 className="font-display text-lg uppercase">{title}</h3>
-      <p className="mb-2 max-w-3xl text-sm text-ink/70">{note}</p>
-      <div className="flex flex-wrap gap-4" data-scene={title}>
-        {[
-          ["Atual", before],
-          ["Canônico", after],
-        ].map(([label, art]) => (
-          <figure key={label as string} className="flex flex-col items-center gap-1" data-variant={label as string}>
-            <svg viewBox="0 0 320 240" width={560} height={420} className="rounded-xl border-[3px] border-ink bg-white">
-              {art}
-            </svg>
-            <figcaption className="text-sm font-semibold">{label}</figcaption>
-          </figure>
+    <div className="mb-8" style={look.silhouette ? { filter: "brightness(0)" } : undefined}>
+      <h3 className="font-display text-lg uppercase">Operação: Recreio · capa e elenco</h3>
+      <p className="mb-2 max-w-3xl text-sm text-ink/70">Adotado no jogo: Bruno em três quartos com a espada na mão direita na capa, e as mesmas poses do jogo nos cards de abertura, vitória e derrota.</p>
+      <div className="flex flex-wrap gap-4" data-scene="Recreio">
+        <svg viewBox="0 0 320 240" width={560} height={420} className="rounded-xl border-[3px] border-ink bg-white">
+          <OperationRecessCoverArt />
+        </svg>
+        {(["intro", "win", "lose"] as const).map((mood) => (
+          <div key={mood} className="w-[300px] rounded-xl border-[3px] border-ink bg-cream p-4">
+            <OperationRecessCast mood={mood} locale="pt-BR" />
+          </div>
         ))}
       </div>
     </div>
@@ -58,25 +53,10 @@ function GripZoom({ pose, look, label }: { pose: Pose; look: Look; label: string
 }
 
 export function Scenes({ look, xray }: { look: Look; xray: boolean }) {
-  const shadow = <ellipse cx={RECESS_HERO.x + 4} cy={RECESS_HERO.feet} rx={RECESS_HERO.h * 0.3} ry={RECESS_HERO.h * 0.05} fill={P.ink} opacity={0.26} />;
   const sitter = (ghost: boolean) => <Canon pose={SIT_IN_BED} x={BED_SEAT.x} y={BED_SEAT.y} h={BED_SEAT.h} outfit="pajama" expression={look.expression === "neutral" ? "surprised" : look.expression} look={ghost ? { ...look, overlay: false } : look} />;
   return (
     <div>
-      <Pair
-        title="Operação: Recreio · capa"
-        note="Mesma capa, só o Bruno trocado. O atual é a cabeça frontal escalada sobre um corpo de tubos com mãos-círculo na cor de pele da Mila. O canônico usa o corpo oficial em três quartos, a espada presa no punho e o pé de apoio no chão."
-        before={<OperationRecessCoverArt />}
-        after={
-          <OperationRecessCoverArt
-            hero={
-              <g>
-                {shadow}
-                <Canon pose={CHARGE_THREE_QUARTER} x={RECESS_HERO.x} y={RECESS_HERO.feet} h={RECESS_HERO.h} expression={look.expression === "neutral" ? "angry" : look.expression} look={look} />
-              </g>
-            }
-          />
-        }
-      />
+      <RecessAdopted look={look} />
       {xray && (
         <div className="mb-8">
           <h3 className="font-display text-lg uppercase">Raio-x da cama</h3>
@@ -91,7 +71,7 @@ export function Scenes({ look, xray }: { look: Look; xray: boolean }) {
         <p className="mb-2 max-w-3xl text-sm text-ink/70">A mão é desenhada em duas camadas: palma atrás do cabo, dedos por cima. O cabo aparece dos dois lados do punho e atravessa a palma (o validador cobra entre 50° e 130° em relação ao antebraço).</p>
         <div className="flex flex-wrap gap-4">
           <GripZoom pose={HOLD_SWORD} look={look} label="Segurando · três quartos" />
-          <GripZoom pose={CHARGE_THREE_QUARTER} look={look} label="Investida · três quartos" />
+          <GripZoom pose={RECESS_SCENES.cover.pose} look={look} label="Investida · três quartos (capa do Recreio)" />
           <GripZoom pose={ATTACK} look={look} label="Atacando · perfil" />
         </div>
       </div>

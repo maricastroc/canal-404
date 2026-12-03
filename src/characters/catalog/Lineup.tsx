@@ -1,7 +1,6 @@
 "use client";
 
 import { createElement, useEffect, useRef } from "react";
-import { BrunoFigure } from "@/components/art/BrunoFigure";
 import { DecoFigure } from "@/components/art/DecoFigure";
 import { BRUNO } from "../bruno/model";
 import { IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER } from "../canon/poses";
@@ -31,7 +30,6 @@ function decoItems(): Item[] {
     sprite("Frente", "Férias (jogo)", "off-air-vacation/deco-idle-f"),
     sprite("Perfil", "Férias (jogo)", "off-air-vacation/deco-idle-s"),
     sprite("Costas", "Férias (jogo)", "off-air-vacation/deco-idle-k"),
-    sprite("Colega", "Recreio (jogo)", "operation-recess/kid-deco-b"),
   ];
 }
 
@@ -39,23 +37,18 @@ function linaItems(): Item[] {
   return [
     ...canonItems(LINA),
     sprite("Com a chave", "Rua Sem Saída", "dead-end-street/lina"),
-    sprite("Colega", "Recreio (jogo)", "operation-recess/kid-lina-b"),
   ];
 }
 
 function milaItems(): Item[] {
   return [
     ...canonItems(MILA),
-    sprite("Colega", "Recreio (jogo)", "operation-recess/kid-mila-a"),
   ];
 }
 
 function brunoItems(): Item[] {
   return [
     ...canonItems(BRUNO),
-    { label: "Figura da capa", where: "Recreio (React)", src: legacy(toMarkup(createElement(BrunoFigure, { pose: "ready", face: "proud", x: 150, feet: 211, h: 197 }))) },
-    sprite("Herói · parado", "Recreio (jogo)", "operation-recess/hero-idle"),
-    sprite("Herói · correndo", "Recreio (jogo)", "operation-recess/hero-run-b"),
     sprite("Frente · calmo", "Madrugada", "past-bedtime/bruno-front-calm"),
     sprite("Perfil · calmo", "Madrugada", "past-bedtime/bruno-side-calm"),
     sprite("Costas", "Madrugada", "past-bedtime/bruno-back"),

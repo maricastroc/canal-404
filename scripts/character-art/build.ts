@@ -26,6 +26,12 @@ async function main() {
   for (const [name, svg] of Object.entries(labSheet.files)) writeFileSync(join(root, "public", "assets", "bad-ideas-lab", `${name}.svg`), svg);
   writeFileSync(join(root, "src", "games", "bad-ideas-lab", "kidArt.ts"), lab.badIdeasLabManifest(labSheet));
   console.log(`${Object.keys(labSheet.files).length} kid files in public/assets/bad-ideas-lab`);
+
+  const recess = await jiti.import<typeof import("./operation-recess")>("./operation-recess.tsx");
+  const recessSheet = recess.operationRecessSheet();
+  for (const [name, svg] of Object.entries(recessSheet.files)) writeFileSync(join(root, "public", "assets", "operation-recess", `${name}.svg`), svg);
+  writeFileSync(join(root, "src", "games", "operation-recess", "kidArt.ts"), recess.operationRecessManifest(recessSheet));
+  console.log(`${Object.keys(recessSheet.files).length} kid files in public/assets/operation-recess`);
 }
 
 main();

@@ -234,6 +234,8 @@ Each phase has its own layered set: the corridor (rows of lockers, classroom doo
 
 The boss, the Inspetor do Silêncio, has three telegraphed attacks: a giant whistle wave to jump over, a charge that ends with him dizzy against the wall, and a clipboard slam that gets stuck. He blocks hits while guarding and can only be hit in those openings. Beating him frees recess and the kids celebrate.
 
+Bruno and his classmates are drawn from the canonical character library (`src/characters/sprites/operationRecess.ts`, exported by `npm run art:characters`). The hero has a separate file for each direction instead of a mirrored sprite, so the cardboard sword stays in his right hand when he runs left.
+
 ## Guerra do Pijama (`pajama-war`)
 
 A three-way pillow fight seen from above at a slight angle. The player picks Déco (faster), Bruno (throws faster) or Mila (recovers faster) and fights the other two, who also fight each other. WASD or arrows move, the mouse aims, and a click or Space throws (holding keeps throwing; quick taps are queued so none get lost). On touch screens a joystick appears where the left thumb touches and the right side of the screen throws with automatic aim. Kids are drawn facing front, back and sideways (mirrored for left), with a four-step run cycle, a lean when speeding up or braking, and windup and throw poses that follow the aim, not the movement.

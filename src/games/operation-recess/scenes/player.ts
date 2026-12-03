@@ -36,7 +36,6 @@ export type HeroFx = {
 
 const SLASH_SCALE = 1.06;
 const SOLE = 8;
-const CHEER_SOLE = 25;
 
 export class Hero {
   readonly rect: Phaser.GameObjects.Rectangle;
@@ -116,7 +115,7 @@ export class Hero {
   }
 
   private get sole() {
-    return (this.locked === "cheer" ? CHEER_SOLE : SOLE) * this.sc;
+    return SOLE * this.sc;
   }
 
   get top() {
@@ -265,7 +264,12 @@ export class Hero {
   private setPose(p: Pose) {
     if (this.pose === p) return;
     this.pose = p;
-    this.sprite.setTexture(`hero-${p}`);
+    this.skin();
+  }
+
+  private skin() {
+    const key = `hero-${this.pose}${this.facing < 0 ? "-l" : ""}`;
+    if (this.sprite.texture.key !== key) this.sprite.setTexture(key);
   }
 
   private animate(t: number, dt: number, ground: boolean) {
@@ -293,7 +297,8 @@ export class Hero {
 
   sync(t: number, invulnUntil: number) {
     const b = this.body;
-    this.sprite.setPosition(b.center.x, b.bottom + 2 + this.sole - this.hop).setFlipX(this.facing < 0);
+    this.sprite.setPosition(b.center.x, b.bottom + 2 + this.sole - this.hop);
+    this.skin();
     this.slash.setPosition(b.center.x + this.facing * 104 * this.k, b.center.y + 4 - (this.k - 1) * 50);
     if (t < invulnUntil && !this.locked) this.sprite.setAlpha(Math.floor(t / 70) % 2 ? 0.35 : 1);
     else this.sprite.setAlpha(1);
