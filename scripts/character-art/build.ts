@@ -44,6 +44,11 @@ async function main() {
   for (const [name, svg] of Object.entries(derbySheet.files)) writeFileSync(join(root, "public", "assets", "downhill-derby", `${name}.svg`), svg);
   writeFileSync(join(root, "src", "games", "downhill-derby", "kidArt.ts"), derby.downhillDerbyManifest(derbySheet));
   console.log(`${Object.keys(derbySheet.files).length} rider files in public/assets/downhill-derby`);
+
+  const vacation = await jiti.import<typeof import("./off-air-vacation")>("./off-air-vacation.tsx");
+  const vacationSheet = vacation.offAirVacationSheet();
+  for (const [name, svg] of Object.entries(vacationSheet.files)) writeFileSync(join(root, "public", "assets", "off-air-vacation", `${name}.svg`), svg);
+  console.log(`${Object.keys(vacationSheet.files).length} Déco files in public/assets/off-air-vacation`);
 }
 
 main();

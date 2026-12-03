@@ -100,6 +100,21 @@ function Bolt({ at, sx, fill }: { at: V; sx: number; fill: string }) {
   return <path d="M-1.5 -6 L4 -6 L1.5 -1.5 L5 -1.5 L-3 7 L-1 1 L-4.5 1 Z" transform={`translate(${pt(at)}) scale(${0.6 + sx * 0.4} 1)`} fill={fill} stroke={INK} strokeWidth={LINE.fine} strokeLinejoin="round" />;
 }
 
+const GLYPHS: Record<string, string> = {
+  "0": "M0 -4.6 Q2.6 -4.6 2.6 0 Q2.6 4.6 0 4.6 Q-2.6 4.6 -2.6 0 Q-2.6 -4.6 0 -4.6 Z",
+  "4": "M1.4 4.6 L1.4 -4.6 L-2.8 1.6 L3 1.6",
+};
+
+function BackPrint({ at, angle, print }: { at: V; angle: number; print: NonNullable<Outfit["backPrint"]> }) {
+  const chars = [...print.text];
+  const step = 7.6;
+  return (
+    <g transform={`translate(${pt(at)}) rotate(${rd(angle)})`} fill="none" stroke={print.fill} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+      {chars.map((c, i) => (GLYPHS[c] ? <path key={i} d={GLYPHS[c]} transform={`translate(${rd((i - (chars.length - 1) / 2) * step)} 0)`} /> : null))}
+    </g>
+  );
+}
+
 function torsoAt(sk: Skeleton, across: number, down: number): V {
   return mix(mix(sk.chest.back, sk.chest.front, across), mix(sk.hem.back, sk.hem.front, across), down);
 }
@@ -284,6 +299,7 @@ function Torso({ sk, outfit }: { sk: Skeleton; outfit: Outfit }) {
         </g>
       )}
       {emblem && outfit.emblem && (outfit.emblem.kind === "star" ? <Star at={onChest(sk, emblem.across, 18)} r={4.6 * (0.6 + emblem.sx * 0.4)} fill={outfit.emblem.fill} /> : outfit.emblem.kind === "bolt" ? <Bolt at={onChest(sk, emblem.across, 18)} sx={emblem.sx} fill={outfit.emblem.fill} /> : <Dots at={onChest(sk, emblem.across, 22)} sx={emblem.sx} fill={outfit.emblem.fill} />)}
+      {outfit.backPrint && sk.view === "back" && <BackPrint at={onChest(sk, 0, 15)} angle={sk.facing * sk.lean} print={outfit.backPrint} />}
       {belt && (
         <g>
           <path d={`M${pt(add(g.bl, [0.6, -0.6]))} L${pt(add(g.br, [-0.6, -0.6]))} L${pt(add(g.br, beltDrop))} L${pt(add(g.bl, beltDrop))} Z`} fill={belt.fill} stroke={INK} strokeWidth={LINE.outline} strokeLinejoin="round" />

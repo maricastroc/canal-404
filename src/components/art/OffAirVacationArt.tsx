@@ -1,7 +1,8 @@
 import type React from "react";
 import { Bigodes, Marisa } from "@/components/characters/ResortFolks";
 import { P } from "@/lib/palette";
-import { DecoFigure, type DecoFace, type DecoPose } from "./DecoFigure";
+import { Figure } from "@/characters/canon/Figure";
+import { faceView, TALK_REACH, VACATION_DECO, VACATION_OUTFIT, VACATION_SCENES, type VacationScene } from "@/characters/sprites/offAirVacation";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const ART = "/assets/off-air-vacation";
@@ -50,13 +51,24 @@ function Shadow({ x, y, rx, ry, opacity = 0.22 }: { x: number; y: number; rx: nu
   return <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={P.ink} opacity={opacity} />;
 }
 
-function Deco({ pose, face, x, feet, h, tilt, squash = 0.25 }: { pose: DecoPose; face: DecoFace; x: number; feet: number; h: number; tilt?: number; squash?: number }) {
+const SPIKES = 217;
+
+function Deco({ scene, x, feet, h, squash = 0.25 }: { scene: VacationScene; x: number; feet: number; h: number; squash?: number }) {
   const rx = h * 0.24;
   return (
     <g>
       <Shadow x={x - h * 0.04} y={feet - h * 0.004} rx={rx} ry={rx * squash} />
-      <DecoFigure pose={pose} face={face} x={x} feet={feet} h={h} tilt={tilt} />
+      <Figure model={VACATION_DECO} pose={scene.pose} outfit={VACATION_OUTFIT} expression={scene.expression} x={x} y={feet} height={(h * 200) / SPIKES} />
     </g>
+  );
+}
+
+export function OffAirVacationDecoBust({ className }: { className?: string }) {
+  const scene = VACATION_SCENES.castIntro;
+  return (
+    <svg viewBox={faceView().join(" ")} className={className} aria-hidden overflow="visible">
+      <Figure model={VACATION_DECO} pose={scene.pose} outfit={VACATION_OUTFIT} expression={scene.expression} />
+    </svg>
   );
 }
 
@@ -647,7 +659,7 @@ export function OffAirVacationCoverArt({ deco }: { deco?: React.ReactNode }) {
       />
       <Sprite name="fern" x={16} bottom={246} h={32} w0={220} h0={150} />
       <Sprite name="hibiscus" x={302} bottom={250} h={44} w0={296} h0={178} />
-      {deco ?? <Deco pose="arrive" face="puzzled" x={110} feet={232} h={120} tilt={6} />}
+      {deco ?? <Deco scene={VACATION_SCENES.cover} x={110} feet={232} h={128} />}
       <g transform="translate(128 99) rotate(-10)">
         <text textAnchor="middle" fontSize="20" fill={P.sun} stroke={P.ink} strokeWidth="4.5" paintOrder="stroke" strokeLinejoin="round" style={display}>
           ?
@@ -726,7 +738,7 @@ function ExplorePanel() {
       <Shadow x={138} y={99.5} rx={8} ry={1.5} />
       <Poster x={129} y={80} w={15} rotate={9} sw={1.4} />
       <Sparkle x={131} y={78} s={4.6} />
-      <Deco pose="walk" face="curious" x={62} feet={121} h={64} squash={0.3} />
+      <Deco scene={VACATION_SCENES.cardExplore} x={62} feet={121} h={64} squash={0.3} />
     </Panel>
   );
 }
@@ -760,6 +772,8 @@ function LobbyRoom({ wall, vp }: { wall: number; vp: Pt }) {
   );
 }
 
+const TALK_DECO = { feet: 127, h: 80, x: 88 - (TALK_REACH[0] * 80) / SPIKES };
+
 function TalkPanel() {
   const vp = { x: 40, y: 69 };
   return (
@@ -778,8 +792,8 @@ function TalkPanel() {
         <rect x="2" y="-6" width="7" height="12" rx="1" transform="rotate(8)" fill={P.bubblegum} stroke={P.ink} strokeWidth="1.4" />
       </g>
       <Bang x={150} y={17} r={7.5} />
-      <Deco pose="ask" face="ask" x={58} feet={127} h={80} squash={0.3} />
-      <g>
+      <Deco scene={VACATION_SCENES.cardTalk} x={TALK_DECO.x} feet={TALK_DECO.feet} h={TALK_DECO.h} squash={0.3} />
+      <g transform="translate(9 -1)">
         <path d="M86 42 L78 54 L94 44 Z" fill={P.white} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
         <rect x="82" y="20" width="26" height="24" rx="10" fill={P.white} stroke={P.ink} strokeWidth="2" />
         <path d="M86 43 L93 43" stroke={P.white} strokeWidth="2.4" />
@@ -924,7 +938,7 @@ export function OffAirVacationHowToPanel({ step }: { step: 0 | 1 | 2 }) {
   return <NotePanel />;
 }
 
-const CAST = { cx: 150, feet: 216, tall: 212, w: 300, h: 224 };
+const CAST = { feet: 176, x: 110, height: 143.7 };
 
 function OnAirSign({ lit }: { lit: boolean }) {
   const w = lit ? 76 : 98;
@@ -943,15 +957,11 @@ function OnAirSign({ lit }: { lit: boolean }) {
 
 export function OffAirVacationResult({ ending, className }: { ending: "on" | "off"; className?: string }) {
   const on = ending === "on";
-  const h = 162;
-  const s = h / CAST.tall;
   return (
     <svg viewBox="0 0 200 190" className={className} aria-hidden overflow="visible">
       <circle cx={100} cy={96} r={80} fill={on ? P.skyPale : "#c9eee3"} stroke={P.ink} strokeWidth={2.4} />
       <ellipse cx={104} cy={176} rx={46} ry={6} fill={P.ink} opacity={0.22} />
-      <g transform={`translate(110 176) scale(${s.toFixed(4)}) translate(${-CAST.cx} ${-CAST.feet})`}>
-        <image href={`${ART}/deco-cheer.svg`} width={CAST.w} height={CAST.h} />
-      </g>
+      <Figure model={VACATION_DECO} pose={VACATION_SCENES.castWin.pose} outfit={VACATION_OUTFIT} expression={VACATION_SCENES.castWin.expression} x={CAST.x} y={CAST.feet} height={CAST.height} />
       <OnAirSign lit={on} />
       <g fill={P.sun} stroke={P.ink} strokeWidth={1.8} strokeLinejoin="round">
         <path d="M178 66 l3 7 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1 z" />

@@ -48,7 +48,7 @@ export class Player {
   }
 
   get top() {
-    return this.y - (this.riding ? 256 : 220) * DECO_SCALE;
+    return this.y - (this.riding ? 234 : 220) * DECO_SCALE;
   }
 
   ride(on: boolean) {
@@ -142,6 +142,7 @@ export class Player {
       pose = `${STEPS[now % 4]}-${this.dir}`;
       if (now !== before && now % 2 === 0) this.onStep?.(now);
     }
+    if (pose.endsWith("-s") && this.facing < 0) pose = `${pose}-l`;
     if (pose !== this.pose) {
       this.pose = pose;
       this.sprite.setTexture(`deco-${pose}`).setOrigin(0.5, this.riding ? BIKE_FOOT : SPRITE_FOOT);
@@ -159,7 +160,6 @@ export class Player {
     this.sprite
       .setPosition(this.x, this.y - hop - jump)
       .setScale(BASE, BASE * breathe)
-      .setFlipX(this.facing < 0 && this.dir === "s")
       .setAngle(this.reduced ? 0 : this.lean)
       .setDepth(this.y);
     const wide = this.riding ? (this.dir === "s" ? 200 : 96) : 110;

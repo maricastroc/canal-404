@@ -18,6 +18,7 @@ export const DECO: CharacterModel = {
       label: "Dia a dia",
       shirt: { main: P.sun, shade: P.sunDeep, trim: P.sun, band: { color: P.tomato, shade: P.tomatoDeep, at: 0.48, width: 6 } },
       collar: "crew",
+      backPrint: { text: "404", fill: P.tomato },
       cuff: P.sunDeep,
       pants: { main: "#3f6fd8", shade: "#2d50a8", length: "shorts" },
       shoe: { kind: "sneaker", main: P.tomato, shade: P.tomatoDeep, sole: P.white },

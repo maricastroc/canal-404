@@ -1,45 +1,11 @@
-import type React from "react";
-import { OffAirVacationCoverArt } from "@/components/art/OffAirVacationArt";
-import { P } from "@/lib/palette";
+import { OffAirVacationCoverArt, OffAirVacationDecoBust, OffAirVacationHowToPanel, OffAirVacationResult } from "@/components/art/OffAirVacationArt";
 import { DECO } from "../deco/model";
-import { ARRIVE, THROW_WINDUP } from "../deco/poses";
+import { THROW_WINDUP } from "../deco/poses";
 import { Figure } from "../canon/Figure";
 import { turnAround } from "../canon/mirror";
 import { solve } from "../canon/skeleton";
-import type { Expression, Pose } from "../canon/types";
+import type { Pose } from "../canon/types";
 import type { Look } from "./Stage";
-
-const VACATION = { x: 110, feet: 232, h: 118 };
-
-function Pair({ title, note, before, after }: { title: string; note: string; before: React.ReactNode; after: React.ReactNode }) {
-  return (
-    <div className="mb-8">
-      <h3 className="font-display text-lg uppercase">{title}</h3>
-      <p className="mb-2 max-w-3xl text-sm text-ink/70">{note}</p>
-      <div className="flex flex-wrap gap-4" data-scene={title}>
-        {[
-          ["Atual", before],
-          ["Canônico", after],
-        ].map(([label, art]) => (
-          <figure key={label as string} className="flex flex-col items-center gap-1" data-variant={label as string}>
-            <svg viewBox="0 0 320 240" width={560} height={420} className="rounded-xl border-[3px] border-ink bg-white">
-              {art}
-            </svg>
-            <figcaption className="text-sm font-semibold">{label}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Canon({ pose, x, y, h, outfit, expression, look }: { pose: Pose; x: number; y: number; h: number; outfit: string; expression: Expression; look: Look }) {
-  return (
-    <g style={look.silhouette ? { filter: "brightness(0)" } : undefined}>
-      <Figure model={DECO} pose={pose} x={x} y={y} height={h} outfit={outfit} expression={expression} maskFace={look.mask} overlay={look.overlay} />
-    </g>
-  );
-}
 
 function GripZoom({ pose, look, label, outfit }: { pose: Pose; look: Look; label: string; outfit: string }) {
   const sk = solve(DECO.body, pose);
@@ -59,21 +25,28 @@ function GripZoom({ pose, look, label, outfit }: { pose: Pose; look: Look; label
 export function DecoScenes({ look }: { look: Look }) {
   return (
     <div>
-      <Pair
-        title="Férias Fora do Ar · capa"
-        note="Mesma capa, só o Déco trocado. A mala de rodinhas fica apoiada no chão e a mão alcança a alça; o mapa fica preso na mão do outro lado. O curativo fica na bochecha esquerda dele."
-        before={<OffAirVacationCoverArt />}
-        after={
-          <OffAirVacationCoverArt
-            deco={
-              <g>
-                <ellipse cx={VACATION.x - 4} cy={VACATION.feet} rx={VACATION.h * 0.28} ry={VACATION.h * 0.06} fill={P.ink} opacity={0.22} />
-                <Canon pose={ARRIVE} x={VACATION.x} y={VACATION.feet} h={VACATION.h} outfit="everyday" expression={look.expression === "neutral" ? "surprised" : look.expression} look={look} />
-              </g>
-            }
-          />
-        }
-      />
+      <div className="mb-8" style={look.silhouette ? { filter: "brightness(0)" } : undefined}>
+        <h3 className="font-display text-lg uppercase">Férias Fora do Ar · capa, como jogar e elenco</h3>
+        <p className="mb-2 max-w-3xl text-sm text-ink/70">Adotado no jogo: Déco chegando com a mala e o mapa na capa, apontando o pôster e apoiado no balcão nos cards, e as mesmas poses e caras do jogo no busto da abertura e na comemoração do resultado.</p>
+        <div className="flex flex-wrap gap-4" data-scene="Férias">
+          <svg viewBox="0 0 320 240" width={560} height={420} className="rounded-xl border-[3px] border-ink bg-white">
+            <OffAirVacationCoverArt />
+          </svg>
+          {([0, 1] as const).map((step) => (
+            <div key={step} className="w-[300px] overflow-hidden rounded-xl border-[3px] border-ink">
+              <OffAirVacationHowToPanel step={step} />
+            </div>
+          ))}
+          <div className="flex w-[300px] items-end justify-center rounded-xl border-[3px] border-ink bg-cream p-4">
+            <OffAirVacationDecoBust className="w-28" />
+          </div>
+          {(["on", "off"] as const).map((ending) => (
+            <div key={ending} className="w-[300px] rounded-xl border-[3px] border-ink bg-cream p-4">
+              <OffAirVacationResult ending={ending} />
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="mb-8">
         <h3 className="font-display text-lg uppercase">Travesseiro · pegada</h3>
         <p className="mb-2 max-w-3xl text-sm text-ink/70">O canto do travesseiro passa pelo punho fechado: o tecido aparece dos dois lados da mão, como no card de início do Pijama.</p>

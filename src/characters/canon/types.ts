@@ -51,6 +51,7 @@ export type Outfit = {
   pocket?: { side: BodySide; fill: string; pens: string[] };
   buttons?: string;
   emblem?: { kind: "star" | "bolt" | "dots"; fill: string; side: BodySide };
+  backPrint?: { text: string; fill: string };
   belt?: { fill: string; buckle: string };
   cuff: string;
   pants: Palette & { length?: "long" | "shorts" | "bare" };
