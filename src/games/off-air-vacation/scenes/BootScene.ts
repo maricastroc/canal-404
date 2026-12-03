@@ -29,7 +29,7 @@ function haloed(icon: IconNode): IconNode {
   return [...paint(icon, { stroke: INK, "stroke-width": 4.7, opacity: 0.35 }, true), ...paint(icon, { stroke: CREAM, "stroke-width": 2, opacity: 0.85 }, true)];
 }
 
-const DECO = [
+const DECO_POSES = [
   "idle-f",
   "idle-k",
   "idle-s",
@@ -41,6 +41,8 @@ const DECO = [
   ...["a", "b", "c", "d"].flatMap((step) => ["f", "k", "s"].map((dir) => `walk-${step}-${dir}`)),
   ...["idle", "a", "b", "c", "d"].flatMap((step) => ["f", "k", "s"].map((dir) => `bike-${step}-${dir}`)),
 ];
+
+const DECO = [...DECO_POSES, ...DECO_POSES.filter((pose) => pose.endsWith("-s")).map((pose) => `${pose}-l`)];
 
 const FOLK_FRAMES: Record<string, string[]> = {
   bigodes: ["normal", "look", "talk", "surprised", "happy", "blink", "gaze-l", "gaze-r", "party", "party-blink"],

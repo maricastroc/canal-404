@@ -1,11 +1,10 @@
 import type React from "react";
 import type { Locale } from "@/i18n/locales";
-import { KidBust } from "@/components/characters/Heads";
 import { BadIdeasLabCast } from "./BadIdeasLabCast";
 import { DeadEndStreetCast } from "./DeadEndStreetCast";
 import { DownhillDerbyCast } from "./DownhillDerbyArt";
 import { FoodFightCast } from "./FoodFightArt";
-import { OffAirVacationResult } from "./OffAirVacationArt";
+import { OffAirVacationDecoBust, OffAirVacationResult } from "./OffAirVacationArt";
 import { OperationRecessCast } from "./OperationRecessArt";
 import { PajamaWarCast } from "./PajamaWarArt";
 import { PastBedtimeCast } from "./PastBedtimeArt";
@@ -28,7 +27,7 @@ function ResortCast({ mood, featured }: { mood: CastMood; featured?: string }) {
     return (
       <div className="flex shrink-0 items-end">
         <FolkBust id="bigodes" mood="look" className="w-20 -rotate-6 sm:w-24" />
-        <KidBust who="deco" face="wow" className="-ml-4 w-20 sm:w-24" />
+        <OffAirVacationDecoBust className="-ml-4 w-20 sm:w-24" />
         <FolkBust id="marola" mood="happy" className="-ml-4 w-20 rotate-6 sm:w-24" />
       </div>
     );

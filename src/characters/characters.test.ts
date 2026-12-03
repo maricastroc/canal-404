@@ -16,6 +16,7 @@ import { HERO_SPRITES, KID_SPRITES, RECESS_KIDS, RECESS_SCENES } from "./sprites
 import { STREET_CAST, STREET_KIDS, STREET_SCENES, STREET_SPRITES } from "./sprites/deadEndStreet";
 import { DERBY_KIDS, DERBY_PARTS, DERBY_SCENES } from "./sprites/downhillDerby";
 import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_GRANDMA, BEDTIME_SCENES, BEDTIME_SPRITES, GRAN_SPRITES, GRANDMA_SCENES } from "./sprites/pastBedtime";
+import { VACATION_DECO, VACATION_SCENES, VACATION_SPRITES } from "./sprites/offAirVacation";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -110,5 +111,12 @@ describe("Madrugada set", () => {
     for (const pose of new Set([...GRAN_SPRITES, ...Object.values(GRANDMA_SCENES)].map((s) => s.pose))) {
       expect([pose.id, failing(validatePose(BEDTIME_GRANDMA, pose)).map((c) => c.message)]).toEqual([pose.id, []]);
     }
+  });
+});
+
+describe("Férias Fora do Ar set", () => {
+  test("keeps anatomy, contact and frame in every sprite, both side facings, rider and scene pose", () => {
+    const poses = [...VACATION_SPRITES.flatMap((s) => (s.key.endsWith("-s") ? [s.pose, turnAround(s.pose)] : [s.pose])), ...Object.values(VACATION_SCENES).map((s) => s.pose)];
+    for (const pose of poses) expect([pose.id, failing(validatePose(VACATION_DECO, pose)).map((c) => c.message)]).toEqual([pose.id, []]);
   });
 });

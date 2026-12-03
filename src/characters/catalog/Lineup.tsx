@@ -1,7 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useRef } from "react";
-import { DecoFigure } from "@/components/art/DecoFigure";
+import { useEffect, useRef } from "react";
 import { BRUNO } from "../bruno/model";
 import { IDLE_BACK, IDLE_FRONT, IDLE_PROFILE, IDLE_THREE_QUARTER } from "../canon/poses";
 import type { CharacterModel } from "../canon/types";
@@ -10,12 +9,11 @@ import { LINA } from "../lina/model";
 import { MILA } from "../mila/model";
 import { GRANDMA } from "../grandma/model";
 import { KID_HEIGHT } from "../canon/units";
-import { figureSvg, toMarkup } from "../canon/export";
+import { figureSvg } from "../canon/export";
 
 type Item = { label: string; where: string; src: string; canon?: boolean };
 
 const svgUri = (svg: string) => `data:image/svg+xml;base64,${btoa(svg)}`;
-const legacy = (inner: string, box = "0 0 300 214") => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${inner}</svg>`);
 
 function canonItems(model: CharacterModel): Item[] {
   const frame = model.height > KID_HEIGHT ? ("tall" as const) : undefined;
@@ -28,10 +26,6 @@ const sprite = (label: string, where: string, path: string): Item => ({ label, w
 function decoItems(): Item[] {
   return [
     ...canonItems(DECO),
-    { label: "Figura da capa", where: "Férias (React)", src: legacy(toMarkup(createElement(DecoFigure, { pose: "walk", face: "curious", x: 80, feet: 213, h: 203 })), "0 0 160 220") },
-    sprite("Frente", "Férias (jogo)", "off-air-vacation/deco-idle-f"),
-    sprite("Perfil", "Férias (jogo)", "off-air-vacation/deco-idle-s"),
-    sprite("Costas", "Férias (jogo)", "off-air-vacation/deco-idle-k"),
   ];
 }
 
