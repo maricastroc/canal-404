@@ -389,6 +389,7 @@ export function TalentShowCoverArt() {
   return (
     <>
       <Stage width={320} height={240} top={top} front={front} />
+      <Beam x={96} from={40} to={184} w0={8} w1={26} floor />
       <Marquee x={84} y={44} s={0.27} />
       <Curtain x={0} w={22} h={top} />
       <Curtain x={300} w={20} h={top} flip />

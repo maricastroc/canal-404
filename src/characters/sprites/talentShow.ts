@@ -1,6 +1,5 @@
 import { BRUNO } from "../bruno/model";
 import { arm, ground, leg, STAND } from "../canon/poses";
-import { solve } from "../canon/skeleton";
 import type { CharacterModel, Expression, Item, Layer, Pose } from "../canon/types";
 import { add, type V } from "../canon/vec";
 import { DECO } from "../deco/model";
@@ -32,20 +31,6 @@ const DRUM: Item = { prop: "bucketDrum", at: [0, 6], depth: "hands" };
 const KEYS: Item = { prop: "keyboard", at: [0, -66], depth: "hands" };
 const TAPE: V = [0, -78];
 const TAPE_UP: V = [0, -81];
-
-function shakeAt(pose: Pose): Item {
-  const grip = solve(BRUNO.body, pose).arms.near.grip;
-  return { prop: "shake", at: add(grip, [30, -8]), depth: "hands" };
-}
-
-const SHAKE_HIT = band("bruno-hit", {
-  near: { arm: arm(66, 96, "fist"), leg: STANCE },
-  far: { arm: arm(12, -98, "hold"), leg: STANCE },
-  hold: [
-    { prop: "shaker", side: "near", angle: -80 },
-    { prop: "notebook", side: "far", angle: 0 },
-  ],
-});
 
 export const BAND_POSES: Record<BandKid, Record<BandPose, Pose>> = {
   deco: {
@@ -89,7 +74,14 @@ export const BAND_POSES: Record<BandKid, Record<BandPose, Pose>> = {
         { prop: "notebook", side: "far", angle: 0 },
       ],
     }),
-    hit: { ...SHAKE_HIT, items: [shakeAt(SHAKE_HIT)] },
+    hit: band("bruno-hit", {
+      near: { arm: arm(66, 96, "fist"), leg: STANCE },
+      far: { arm: arm(12, -98, "hold"), leg: STANCE },
+      hold: [
+        { prop: "shaker", side: "near", angle: -80 },
+        { prop: "notebook", side: "far", angle: 0 },
+      ],
+    }),
   },
   mila: {
     ready: band("mila-ready", {
