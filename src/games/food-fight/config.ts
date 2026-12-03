@@ -10,7 +10,7 @@ export const INVULNERABLE_MS = 1200;
 
 export const KID_UNIT = 124 / 76;
 export const DECO = { x: 330, standY: 800, feet: 35, phewY: 430, duckDrop: 250, face: { x: 342, y: 560 }, hand: { x: 440, y: 594 } };
-export const MILA = { x: 590, y: 790, feet: 125, duckDrop: 170 };
+export const MILA = { x: 590, y: 710, feet: 125, duckDrop: 250 };
 export const OUR_TABLE = { x: 400, y: 756 };
 export const DUCK_ZONE = { width: 760, below: 34 };
 export const AMMO_SPOTS = [104, 140, 176, 212, 248, 284].map((x) => ({ x, y: 772 }));
