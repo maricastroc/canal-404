@@ -370,8 +370,8 @@ function PastBedtimeLogoArt({ className, locale }: { className?: string; locale:
 }
 
 const TALENT_SHOW = localized({
-  "pt-BR": { label: "Ao Vivo no 404", first: "AO VIVO", firstSize: 74, tag: "no", shine: "M52 54 q8 -8 18 -6" },
-  en: { label: "Live on 404", first: "LIVE", firstSize: 96, tag: "on", shine: "M98 42 q8 -8 18 -6" },
+  "pt-BR": { label: "Ao Vivo no 404", first: "AO VIVO", firstSize: 74, tag: "no" },
+  en: { label: "Live on 404", first: "LIVE", firstSize: 96, tag: "on" },
 });
 
 function TalentShowLogoArt({ className, locale }: { className?: string; locale: Locale }) {
@@ -386,7 +386,6 @@ function TalentShowLogoArt({ className, locale }: { className?: string; locale: 
           <text x="180" y="90" textAnchor="middle" fontSize={t.firstSize} fill={P.tomato} stroke={P.ink} strokeWidth="11" paintOrder="stroke" strokeLinejoin="round" letterSpacing="2">
             {t.first}
           </text>
-          <path d={t.shine} stroke={P.white} strokeWidth="6" fill="none" strokeLinecap="round" opacity="0.8" />
         </g>
         <Marquee x={218} y={166} s={0.5} edge={10} />
         <g transform="rotate(-10 50 160)">

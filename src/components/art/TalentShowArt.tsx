@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { PointingHand } from "./PointingHand";
 import { ART_FILES } from "@/games/talent-show/scenes/artManifest";
-import { HOST_BOX, KID_UNIT } from "@/games/talent-show/scenes/figure";
+import { HOST_BOX, JURY_ART, KID_UNIT, type PaddleHold } from "@/games/talent-show/scenes/figure";
 
 const ART = "/assets/talent-show";
 const display = { fontFamily: "var(--font-luckiest)" };
@@ -15,12 +15,6 @@ type Face = "normal" | "happy" | "wow";
 type Pose = "ready" | "hit";
 type HostMood = "neutral" | "happy" | "excited" | "surprised" | "sad" | "static" | "wave";
 type JudgeArt = "arlindo-neutral" | "arlindo-angry" | "lunch-neutral" | "lunch-angry" | "inspector-neutral" | "inspector-angry" | "inspector-shock";
-
-const JUDGE = {
-  arlindo: { w: 150, h: 140, crop: 140, scale: 1.2, originX: 0.48 },
-  lunch: { w: 220, h: 476, crop: 250, scale: 0.92, originX: 0.5 },
-  inspector: { w: 380, h: 476, crop: 290, scale: 0.78, originX: 0.45 },
-} as const;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -41,15 +35,54 @@ function Host({ x, feet, s, mood }: { x: number; feet: number; s: number; mood: 
   return <image href={`${ART}/host-${mood}.svg`} x={r1(x - (100 - HOST_BOX.x) * s)} y={r1(feet - (HOST_BOX.feet - HOST_BOX.y) * s)} width={r1(HOST_BOX.w * s)} height={r1(HOST_BOX.h * s)} />;
 }
 
-function Judge({ art, x, base, s }: { art: JudgeArt; x: number; base: number; s: number }) {
-  const a = JUDGE[art.split("-")[0] as keyof typeof JUDGE];
-  const k = a.scale * s;
-  const w = a.w * k;
-  const h = a.crop * k;
+const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
+const n4 = (n: number) => Number(n.toFixed(4));
+
+const RAISED_LEFT: PaddleHold = { fist: [284, 148], arm: [{ from: [264, 300], via: [306, 224], to: [285, 164], color: 0x6d6390, width: 19 }], skin: 0xf2c9a6, front: true };
+
+function Grip({ hold }: { hold: PaddleHold }) {
+  const [fx, fy] = hold.fist;
+  const arms = hold.arm.map(({ from, via, to, color, width }) => ({ d: `M${from} Q${via} ${to}`, color: hex(color), width }));
   return (
-    <svg x={r1(x - a.originX * w)} y={r1(base - h)} width={r1(w)} height={r1(h)} viewBox={`0 0 ${a.w} ${a.crop}`}>
-      <image href={`${ART}/jury-${art}.svg`} width={a.w} height={a.h} />
-    </svg>
+    <g fill="none" stroke={P.ink} strokeLinecap="round" strokeLinejoin="round">
+      {arms.map((a) => (
+        <path key={`o${a.d}`} d={a.d} strokeWidth={a.width + 8} />
+      ))}
+      {arms.map((a) => (
+        <path key={a.d} d={a.d} stroke={a.color} strokeWidth={a.width} />
+      ))}
+      {hold.skin !== null && (
+        <>
+          <rect x={fx - 13} y={fy - 15} width={26} height={30} rx={9} fill={hex(hold.skin)} strokeWidth={4} />
+          <path d={`M${r1(fx - 8.3)} ${r1(fy - 2.4)} h16.6 M${r1(fx - 8.3)} ${r1(fy + 5.4)} h16.6`} strokeWidth={2.5} />
+        </>
+      )}
+    </g>
+  );
+}
+
+function Judge({ art, x, base, s, score, hold, tilt = 0, plate = 0.24 }: { art: JudgeArt; x: number; base: number; s: number; score?: number; hold?: PaddleHold; tilt?: number; plate?: number }) {
+  const a = JURY_ART[art.split("-")[0] as keyof typeof JURY_ART];
+  const k = a.scale * s;
+  const left = r1(x - a.originX * a.w * k);
+  const top = r1(base - a.crop * k);
+  const grip = hold ?? a.hold;
+  const [fx, fy] = grip.fist;
+  const p = plate / k;
+  return (
+    <g>
+      <svg x={left} y={top} width={r1(a.w * k)} height={r1(a.crop * k)} viewBox={`0 0 ${a.w} ${a.crop}`}>
+        <image href={`${ART}/jury-${art}.svg`} width={a.w} height={a.h} />
+      </svg>
+      {score !== undefined && (
+        <g transform={`translate(${left} ${top}) scale(${n4(k)})`}>
+          <g transform={`rotate(${tilt} ${fx} ${fy})`}>
+            <Paddle x={fx} y={r1(fy - 106 * p)} s={n4(p)} score={score} />
+          </g>
+          <Grip hold={grip} />
+        </g>
+      )}
+    </g>
   );
 }
 
@@ -362,9 +395,8 @@ export function TalentShowCoverArt() {
       <Truss width={320} lamps={[152, 262]} />
       <Beam x={152} from={20} to={196} w0={6} w1={48} floor />
       <Beam x={262} from={20} to={118} w0={5} w1={34} />
-      <Paddle x={222} y={68} s={0.24} score={8} tilt={-10} />
       <Paddle x={276} y={70} s={0.27} score={10} tilt={-4} />
-      <Judge art="inspector-neutral" x={228} base={122} s={0.2} />
+      <Judge art="inspector-neutral" x={228} base={122} s={0.2} score={8} hold={RAISED_LEFT} tilt={-6} />
       <Judge art="arlindo-neutral" x={262} base={122} s={0.2} />
       <Judge art="lunch-neutral" x={298} base={122} s={0.2} />
       <Heart x={306} y={70} r={6} />
