@@ -47,9 +47,6 @@ function milaItems(): Item[] {
 function brunoItems(): Item[] {
   return [
     ...canonItems(BRUNO),
-    sprite("Frente · calmo", "Madrugada", "past-bedtime/bruno-front-calm"),
-    sprite("Perfil · calmo", "Madrugada", "past-bedtime/bruno-side-calm"),
-    sprite("Costas", "Madrugada", "past-bedtime/bruno-back"),
   ];
 }
 
