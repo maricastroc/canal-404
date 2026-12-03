@@ -525,7 +525,7 @@ const TEXT = gameText({
       ],
       howTo: [
         { title: "Pense antes de andar", text: "Cada passo conta como uma jogada, e a família se mexe junto com você. Veja para onde a luz vai antes de andar." },
-        { title: "Não acorde ninguém", text: "O chão range e a casa tem ouvidos. Pise na tábua solta quando o cuco cantar: o canto abafa o rangido." },
+        { title: "Não acorde ninguém", text: "Espere o cuco cantar para pisar na tábua solta. O canto esconde o rangido!" },
         { title: "Economize jogadas", text: "Conclua a etapa dentro da meta de jogadas para ganhar 3 estrelas. Foi pego? Desfaça a última jogada e tente outro caminho." },
       ],
       tips: [
@@ -1019,7 +1019,7 @@ const TEXT = gameText({
       ],
       howTo: [
         { title: "Think before you move", text: "Every step counts as a move, and the family moves with you. Check where the light is headed before you go." },
-        { title: "Don't wake anyone", text: "The floor creaks and the house has ears. Step on a creaky board when the cuckoo sings: the song drowns out the creak." },
+        { title: "Don't wake anyone", text: "Wait for the cuckoo to sing before you step on the creaky board. The song hides the creak!" },
         { title: "Save moves", text: "Finish the stage within the move target to earn 3 stars. Caught? Undo the last move and try another way." },
       ],
       tips: [
