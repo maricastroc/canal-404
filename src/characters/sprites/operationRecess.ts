@@ -174,15 +174,6 @@ export function swordTip({ kid, pose }: RecessScene): V {
   return add(sk.arms[hold.side].grip, rotate([SWORD_TIP, 0], angle));
 }
 
-const THRUST = hero("card-thrust", {
-  pelvis: STAND,
-  lean: 10,
-  head: { tilt: -4 },
-  near: { arm: arm(44, 52, "grip"), leg: leg(40, 6, -4) },
-  far: { arm: arm(-44, -14, "fist"), leg: leg(-32, -40, 12) },
-  hold: sword(-14),
-});
-
 const VICTORY = front("cast-win", {
   pelvis: [0, -62],
   frame: "wide",
@@ -194,9 +185,13 @@ const VICTORY = front("cast-win", {
 });
 
 export const RECESS_SCENES = {
-  cover: { kid: "bruno", expression: "angry", pose: { ...CHARGE_THREE_QUARTER, id: "recess-cover", near: { ...CHARGE_THREE_QUARTER.near, arm: arm(56, 66, "grip") }, hold: sword(-68) } },
+  cover: {
+    kid: "bruno",
+    expression: "angry",
+    pose: { ...CHARGE_THREE_QUARTER, id: "recess-cover", near: { arm: arm(56, 66, "grip"), leg: leg(-30, -96, 70) }, hold: sword(-68) },
+  },
   cardRun: sprite("jump"),
-  cardAttack: { kid: "bruno", expression: "angry", pose: THRUST },
+  cardAttack: sprite("attack-b"),
   cardAdvance: sprite("run-a"),
   castIntro: sprite("run-a"),
   castWin: { kid: "bruno", expression: "celebrating", pose: VICTORY },
