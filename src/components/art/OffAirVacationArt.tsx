@@ -1,5 +1,5 @@
 import type React from "react";
-import { Bigodes, Marisa } from "@/components/characters/ResortFolks";
+import { Bigodes, Marisa, type FolkMood } from "@/components/characters/ResortFolks";
 import { P } from "@/lib/palette";
 import { Figure } from "@/characters/canon/Figure";
 import { faceView, TALK_REACH, VACATION_DECO, VACATION_OUTFIT, VACATION_SCENES, type VacationScene } from "@/characters/sprites/offAirVacation";
@@ -72,10 +72,10 @@ export function OffAirVacationDecoBust({ className }: { className?: string }) {
   );
 }
 
-function Cat({ x, line, s, gaze = -7, base = 214 }: { x: number; line: number; s: number; gaze?: number; base?: number }) {
+function Cat({ x, line, s, gaze = -7, base = 214, mood = "normal" }: { x: number; line: number; s: number; gaze?: number; base?: number; mood?: FolkMood }) {
   return (
     <g transform={`translate(${x} ${line}) scale(${s}) translate(-120 ${-base})`}>
-      <Bigodes mood="normal" gaze={gaze} />
+      <Bigodes mood={mood} gaze={gaze} />
     </g>
   );
 }
@@ -153,7 +153,7 @@ function StaticScreen({ x, y, w, h, sw }: { x: number; y: number; w: number; h: 
   );
 }
 
-function OldTv({ x, bottom, w, sw }: { x: number; bottom: number; w: number; sw: number }) {
+function OldTv({ x, bottom, w, sw, ghost = false }: { x: number; bottom: number; w: number; sw: number; ghost?: boolean }) {
   const h = w * 0.8;
   const cab = w * 1.05;
   const top = bottom - cab - h;
@@ -170,6 +170,7 @@ function OldTv({ x, bottom, w, sw }: { x: number; bottom: number; w: number; sw:
       <circle cx={f(x + w * 0.1)} cy={f(bottom - cab * 0.5)} r={sw * 0.45} fill={P.ink} />
       <rect x={left} y={top} width={w} height={h} rx={sw * 1.6} fill={P.plum600} stroke={P.ink} strokeWidth={sw} />
       <StaticScreen x={left + w * 0.09} y={top + h * 0.13} w={w * 0.64} h={h * 0.74} sw={sw} />
+      {ghost && <image href={`${ART}/face-mascot-normal.svg`} x={left + w * 0.09} y={top + h * 0.13} width={w * 0.64} height={h * 0.74} preserveAspectRatio="xMidYMid meet" opacity="0.62" />}
       <circle cx={left + w * 0.86} cy={top + h * 0.3} r={w * 0.065} fill={P.sun} stroke={P.ink} strokeWidth={sw * 0.5} />
       <circle cx={left + w * 0.86} cy={top + h * 0.56} r={w * 0.065} fill={P.tomato} stroke={P.ink} strokeWidth={sw * 0.5} />
       <path d={`M${left + w * 0.8} ${top + h * 0.8} L${left + w * 0.92} ${top + h * 0.8}`} stroke={P.ink} strokeWidth={sw * 0.45} strokeLinecap="round" />
@@ -200,11 +201,19 @@ function Bang({ x, y, r }: { x: number; y: number; r: number }) {
   );
 }
 
-function QuestionMark({ x, y, s }: { x: number; y: number; s: number }) {
+const QUESTION = "M-3.8 -3.6 Q-3.8 -8 0.2 -8 Q4.2 -8 4.2 -4.2 Q4.2 -1.6 1.6 -0.4 Q0.2 0.4 0.2 2.6";
+
+function QuestionMark({ x, y, s, color = P.plum500, outline = false }: { x: number; y: number; s: number; color?: string; outline?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-3.8 -3.6 Q-3.8 -8 0.2 -8 Q4.2 -8 4.2 -4.2 Q4.2 -1.6 1.6 -0.4 Q0.2 0.4 0.2 2.6" fill="none" stroke={P.plum500} strokeWidth="3.3" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="0.2" cy="6.6" r="2" fill={P.plum500} />
+      {outline && (
+        <g>
+          <path d={QUESTION} fill="none" stroke={P.ink} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="0.2" cy="6.6" r="3.4" fill={P.ink} />
+        </g>
+      )}
+      <path d={QUESTION} fill="none" stroke={color} strokeWidth="3.3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="0.2" cy="6.6" r="2" fill={color} />
     </g>
   );
 }
@@ -325,27 +334,6 @@ function Awning({ x, y, w, h, sw }: { x: number; y: number; w: number; h: number
       {scallop}
       <path d={outline} fill="none" stroke={P.ink} strokeWidth={sw} strokeLinejoin="round" />
       <rect x={x - sw} y={y - sw * 1.2} width={w + sw * 2} height={sw * 1.6} rx={sw * 0.8} fill={P.plum700} stroke={P.ink} strokeWidth={sw * 0.6} />
-    </g>
-  );
-}
-
-function Pool({ x, y, w, h, sw }: { x: number; y: number; w: number; h: number; sw: number }) {
-  const lip = h * 0.2;
-  const ix = x + lip;
-  const iw = w - lip * 2;
-  const iy = y + lip * 0.75;
-  const ih = h - lip * 1.5;
-  return (
-    <g>
-      <rect x={x} y={y} width={w} height={h} rx={lip} fill={P.paper} stroke={P.ink} strokeWidth={sw} />
-      <rect x={ix} y={iy} width={iw} height={ih} rx={lip * 0.5} fill={C.water} stroke={P.ink} strokeWidth={sw * 0.7} />
-      <path d={`M${ix + sw * 0.35} ${iy + ih * 0.3} L${ix + iw - sw * 0.35} ${iy + ih * 0.3}`} stroke={C.waterDeep} strokeWidth={ih * 0.12} opacity="0.5" />
-      <rect x={ix} y={iy} width={iw} height={ih * 0.24} rx={lip * 0.4} fill={C.waterDeep} opacity="0.6" />
-      <WaveLines y={iy + ih * 0.66} from={ix + iw * 0.06} to={ix + iw * 0.8} gap={iw / 4.2} size={iw / 10} />
-      <g fill="none" strokeLinecap="round">
-        <path d={`M${f(ix + iw * 0.86)} ${f(y - h * 0.3)} L${f(ix + iw * 0.86)} ${f(iy + ih * 0.6)} M${f(ix + iw * 0.94)} ${f(y - h * 0.3)} L${f(ix + iw * 0.94)} ${f(iy + ih * 0.6)}`} stroke={P.ink} strokeWidth={sw * 1.5} />
-        <path d={`M${f(ix + iw * 0.86)} ${f(y - h * 0.3)} L${f(ix + iw * 0.86)} ${f(iy + ih * 0.6)} M${f(ix + iw * 0.94)} ${f(y - h * 0.3)} L${f(ix + iw * 0.94)} ${f(iy + ih * 0.6)}`} stroke={C.chrome} strokeWidth={sw * 0.6} />
-      </g>
     </g>
   );
 }
@@ -546,134 +534,206 @@ function Tufts({ spots, color = P.limeDeep }: { spots: [number, number, number][
   );
 }
 
-function CoverPath() {
-  const a = { x: 240, y: 172 };
-  const c = { x: 214, y: 212 };
-  const b = { x: 138, y: 244 };
-  const width = (y: number) => 56 + ((y - 172) / 72) * 78;
-  const left: Pt[] = [];
-  const right: Pt[] = [];
-  for (let i = 0; i <= 16; i += 1) {
-    const p = quad(a, c, b, i / 16);
-    const w = width(p.y);
-    left.push({ x: p.x - w / 2, y: p.y });
-    right.push({ x: p.x + w / 2, y: p.y });
-  }
-  const pts = (arr: Pt[]) => arr.map((p) => `${f(p.x)} ${f(p.y)}`).join(" L");
-  const stones = [0.1, 0.24, 0.38, 0.53, 0.68, 0.84, 0.98].map((t, i) => {
-    const p = quad(a, c, b, t);
-    const w = width(p.y);
-    const u = (p.y - 100) * 0.909;
-    const rx = u * 0.17;
-    return { x: p.x + (i % 2 ? 0.2 : -0.2) * w, y: p.y, rx, ry: rx * ((p.y - 100) / 300) };
-  });
+const HZ = 100;
+const VPX = 110;
+
+function gp(x: number, s: number): Pt {
+  return { x: VPX + x * s, y: HZ + 100 * s };
+}
+
+function poly(pts: Pt[]) {
+  return `M${pts.map((p) => `${f(p.x)} ${f(p.y)}`).join(" L")} Z`;
+}
+
+function AntennaHill() {
   return (
-    <g>
-      <path d={`M${pts(left)} L${pts([...right].reverse())} Z`} fill={C.pave} />
-      {stones.map((s) => (
-        <g key={s.y}>
-          <ellipse cx={f(s.x)} cy={f(s.y + s.ry * 0.35)} rx={f(s.rx)} ry={f(s.ry)} fill={P.ink} opacity="0.12" />
-          <ellipse cx={f(s.x)} cy={f(s.y)} rx={f(s.rx)} ry={f(s.ry)} fill={C.paveStone} stroke={P.ink} strokeWidth="1.5" />
-        </g>
-      ))}
-      <path d={`M${pts(left)}`} fill="none" stroke={P.ink} strokeWidth="2.4" strokeLinecap="round" />
-      <path d={`M${pts(right)}`} fill="none" stroke={P.ink} strokeWidth="2.4" strokeLinecap="round" />
+    <g transform="translate(-24 0)">
+      <path d="M78 101 Q98 86 118 87 Q136 88 152 101 Z" fill={P.leaf} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M92 96 Q102 91 112 93" fill="none" stroke={P.leafDeep} strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M124 88 L127 66 L130 88 M125 81 L129 81 M125.6 75 L128.4 75 M124.6 84 L129.4 78 M125.2 78 L128.8 72" fill="none" stroke={P.ink} strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx="127" cy="64.6" r="4.6" fill={P.tomato} opacity="0.22" />
+      <circle cx="127" cy="64.6" r="1.8" fill={P.tomato} stroke={P.ink} strokeWidth="0.9" />
     </g>
   );
 }
 
-function CoverBuilding() {
+const DIGITS: Record<string, string> = {
+  "0": "M0 -4.6 Q2.6 -4.6 2.6 0 Q2.6 4.6 0 4.6 Q-2.6 4.6 -2.6 0 Q-2.6 -4.6 0 -4.6 Z",
+  "4": "M1.4 4.6 L1.4 -4.6 L-2.8 1.6 L3 1.6",
+};
+
+function Clock404({ x, y, s, color }: { x: number; y: number; s: number; color: string }) {
+  return (
+    <g transform={`translate(${f(x)} ${f(y)}) scale(${f(s)})`} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d={DIGITS["4"]} transform="translate(-10.5 0)" />
+      <circle cx="-5" cy="-2" r="0.9" fill={color} stroke="none" />
+      <circle cx="-5" cy="2.2" r="0.9" fill={color} stroke="none" />
+      <path d={DIGITS["0"]} transform="translate(0.5 0)" />
+      <path d={DIGITS["4"]} transform="translate(8.5 0)" />
+    </g>
+  );
+}
+
+function WaveSign({ x, bottom, h }: { x: number; bottom: number; h: number }) {
+  const w = h * 0.95;
+  const top = bottom - h;
+  const board = h * 0.56;
   return (
     <g>
-      <path d="M140 39 L163 16 L336 16 L336 39 Z" fill={P.tomato} stroke={P.ink} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M155 24 L336 24 M147 31.5 L336 31.5" stroke={P.tomatoDeep} strokeWidth="1.8" />
-      {Array.from({ length: 19 }, (_, i) => (
-        <path key={i} d={`M${166 + i * 9.5} 16.5 L${165 + i * 9.5} 24 M${160 + i * 9.5 + 4.5} 24 L${159 + i * 9.5 + 4.5} 31.5 M${151 + i * 9.8} 31.5 L${150 + i * 9.8} 38.5`} stroke={P.tomatoDeep} strokeWidth="1.3" />
+      <Shadow x={x + 1} y={bottom} rx={w * 0.22} ry={h * 0.04} />
+      <path d={`M${x} ${bottom} L${x} ${top + board}`} stroke={P.ink} strokeWidth={h * 0.13} strokeLinecap="round" />
+      <path d={`M${x} ${bottom} L${x} ${top + board}`} stroke={P.wood} strokeWidth={h * 0.06} strokeLinecap="round" />
+      <rect x={x - w / 2} y={top} width={w} height={board} rx={h * 0.06} fill={P.paper} stroke={P.ink} strokeWidth={h * 0.075} />
+      <path d={`M${f(x - w * 0.34)} ${f(top + board * 0.36)} q${f(w * 0.09)} ${f(-board * 0.16)} ${f(w * 0.17)} 0 t${f(w * 0.17)} 0 t${f(w * 0.17)} 0 t${f(w * 0.17)} 0`} fill="none" stroke={P.skyDeep} strokeWidth={h * 0.06} strokeLinecap="round" />
+      <Clock404 x={x} y={top + board * 0.68} s={board * 0.034} color={P.tomato} />
+    </g>
+  );
+}
+
+function CoverPool() {
+  const coping = [gp(-108, 0.6), gp(-18, 0.6), gp(-18, 0.9), gp(-108, 0.9)];
+  const water = [gp(-100, 0.63), gp(-26, 0.63), gp(-26, 0.86), gp(-100, 0.86)];
+  const deep = [gp(-100, 0.63), gp(-26, 0.63), gp(-26, 0.68), gp(-100, 0.68)];
+  const ladder = [gp(-36, 0.61), gp(-30, 0.61)];
+  return (
+    <g>
+      <path d={poly(coping)} fill={P.paper} stroke={P.ink} strokeWidth="2.2" strokeLinejoin="round" />
+      <path d={poly(water)} fill={C.water} stroke={P.ink} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d={poly(deep)} fill={C.waterDeep} opacity="0.6" />
+      <WaveLines y={176} from={40} to={86} gap={14} size={7} />
+      <WaveLines y={169} from={52} to={88} gap={15} size={6} />
+      {ladder.map((p) => (
+        <g key={p.x} fill="none" strokeLinecap="round">
+          <path d={`M${f(p.x)} ${f(p.y - 9)} L${f(p.x)} ${f(p.y + 6)}`} stroke={P.ink} strokeWidth="3" />
+          <path d={`M${f(p.x)} ${f(p.y - 9)} L${f(p.x)} ${f(p.y + 6)}`} stroke={C.chrome} strokeWidth="1.2" />
+        </g>
       ))}
-      <rect x="136" y="37" width="200" height="5" fill={P.paper} stroke={P.ink} strokeWidth="2.4" />
-      <rect x="148" y="42" width="190" height="106" fill={C.wall} stroke={P.ink} strokeWidth="3" />
-      <rect x="149.5" y="43.5" width="7" height="103" fill={C.wallShade} />
-      <rect x="148" y="42" width="190" height="3" fill={P.ink} opacity="0.14" />
-      <rect x="148" y="78" width="190" height="4.5" fill={P.paper} stroke={P.ink} strokeWidth="2" />
-      <Window x={170} y={52} w={15} h={19} sw={2} />
-      <Window x={302} y={52} w={15} h={19} sw={2} />
-      <StoppedClock cx={240} cy={61} r={8.6} sw={2.2} />
-      <Window x={164} y={102} w={15} h={21} sw={2} box={false} />
-      <Window x={304} y={102} w={15} h={21} sw={2} />
-      <path d="M212 148 L212 104 Q240 90 268 104 L268 148 Z" fill={P.paper} stroke={P.ink} strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M216 148 L216 106 Q240 94 264 106 L264 148 Z" fill={P.plum800} stroke={P.ink} strokeWidth="2" strokeLinejoin="round" />
-      <path d="M220 148 L220 116 L260 116 L260 148 Z" fill={P.plum700} opacity="0.55" />
-      <path d="M216 106 L225 111 L225 146 L216 148 Z M264 106 L255 111 L255 146 L264 148 Z" fill={C.shutter} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M219 116 L222 117.5 L222 140 L219 141 Z M261 116 L258 117.5 L258 140 L261 141 Z" fill={P.skyPale} opacity="0.8" />
-      <Awning x={206} y={84} w={68} h={9} sw={2.2} />
-      <rect x="148" y="144.5" width="190" height="4.5" fill={C.plinth} stroke={P.ink} strokeWidth="2" />
-      <ResortSign x={182} y={6} w={116} h={22} />
+    </g>
+  );
+}
+
+function CoverPathway() {
+  const l0 = { x: 98, y: 240 };
+  const r0 = { x: 202, y: 240 };
+  const l1 = { x: 226, y: 168 };
+  const r1 = { x: 270, y: 168 };
+  const at = (a: Pt, b: Pt, t: number): Pt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  const rows = [0.2, 0.42, 0.6, 0.75, 0.87].map((t) => `M${f(at(l0, l1, t).x)} ${f(at(l0, l1, t).y)} L${f(at(r0, r1, t).x)} ${f(at(r0, r1, t).y)}`);
+  const mid = `M${f((l0.x + r0.x) / 2)} 240 L${f((l1.x + r1.x) / 2)} 163`;
+  return (
+    <g>
+      <path d={poly([l0, r0, r1, l1])} fill={C.pave} />
+      <path d={[...rows, mid].join(" ")} stroke={C.paveJoint} strokeWidth="1.2" />
+      <path d={`M${l0.x} ${l0.y} L${l1.x} ${l1.y} M${r0.x} ${r0.y} L${r1.x} ${r1.y}`} stroke={P.ink} strokeWidth="2.2" strokeLinecap="round" />
+    </g>
+  );
+}
+
+const LOBBY = { x0: 200, x1: 292, top: 86, base: 160, back: 154, backRight: 274 };
+
+function LobbyInside() {
+  const L = LOBBY;
+  const floor = [{ x: L.x0, y: L.back }, { x: L.backRight, y: L.back }, { x: L.x1, y: L.base }, { x: L.x0, y: L.base }];
+  const reveal = [{ x: L.backRight, y: L.top }, { x: L.x1, y: L.top - 2 }, { x: L.x1, y: L.base }, { x: L.backRight, y: L.back }];
+  return (
+    <g>
+      <rect x={L.x0} y={L.top - 4} width={L.backRight - L.x0} height={L.back - L.top + 4} fill={C.lobby} />
+      {[206, 218, 230, 242, 254, 266].map((x) => (
+        <rect key={x} x={x} y={L.top - 4} width="5" height={L.back - L.top + 4} fill={C.lobbyLight} opacity="0.5" />
+      ))}
+      <rect x={L.x0} y={L.back - 7} width={L.backRight - L.x0} height="7" fill={P.woodDeep} />
+      <path d={poly(reveal)} fill={C.wallShade} />
+      <path d={poly(floor)} fill={C.floorA} />
+      <path d={`M${L.x0} ${L.back} L${L.backRight} ${L.back} M${L.backRight} ${L.back} L${L.backRight} ${L.top - 2}`} stroke={P.ink} strokeWidth="1.2" opacity="0.6" />
+      <Sprite name="key-rack" x={262} bottom={112} h={11} w0={300} h0={200} />
+      <Cat x={243} line={133} s={0.12} gaze={-8} mood="sly" />
+      <CounterBox x={226} base={158} w={48} h={30} vp={{ x: VPX, y: HZ }} depth={0.05} sw={1.5} />
+      <Sprite name="desk-bell" x={266} bottom={128.4} h={5} w0={80} h0={64} />
+      <Sprite name="guest-book" x={236} bottom={128.6} h={5.4} w0={124} h0={96} />
+      <OldTv x={212} bottom={159} w={17} sw={1.4} ghost />
+      <rect x={L.x0} y={L.top - 4} width={L.x1 - L.x0} height="12" fill={P.ink} opacity="0.14" />
+    </g>
+  );
+}
+
+function CoverHotel() {
+  const L = LOBBY;
+  const arch = `M${L.x0} ${L.base} L${L.x0} ${L.top + 8} Q${L.x0} ${L.top - 6} ${(L.x0 + L.x1) / 2} ${L.top - 7} Q${L.x1} ${L.top - 6} ${L.x1} ${L.top + 8} L${L.x1} ${L.base} Z`;
+  const facade = `M162 30 L336 30 L336 ${L.base} L162 ${L.base} Z`;
+  return (
+    <g>
+      <path d="M153 41 L162 30 L162 160 L153 151 Z" fill={C.wallShade} stroke={P.ink} strokeWidth="2.2" strokeLinejoin="round" />
+      <LobbyInside />
+      <path d={`${facade} ${arch}`} fill={C.wall} fillRule="evenodd" />
+      <rect x="163.5" y="31.5" width="6" height="127" fill={C.wallShade} opacity="0.7" />
+      <path d={`${facade} ${arch}`} fill="none" stroke={P.ink} strokeWidth="2.6" strokeLinejoin="round" />
+      <path d={arch} fill="none" stroke={P.paper} strokeWidth="4.4" />
+      <rect x="162" y="78" width="174" height="5" fill={P.paper} stroke={P.ink} strokeWidth="1.8" />
+      <path d="M150 34 L170 14 L336 14 L336 34 Z" fill={P.tomato} stroke={P.ink} strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M160 22 L336 22 M154 28.5 L336 28.5" stroke={P.tomatoDeep} strokeWidth="1.6" />
+      <rect x="148" y="31" width="190" height="5" fill={P.paper} stroke={P.ink} strokeWidth="2.2" />
+      <Window x={176} y={44} w={15} h={20} sw={2} />
+      <Window x={304} y={44} w={15} h={20} sw={2} />
+      <StoppedClock cx={246} cy={56} r={11.5} sw={2.2} />
+      <Window x={172} y={100} w={15} h={22} sw={2} box={false} />
+      <Window x={306} y={100} w={15} h={22} sw={2} />
+      <Awning x={194} y={84} w={104} h={9} sw={2.1} />
+      <rect x="162" y={L.base - 4} width="174" height="4" fill={C.plinth} />
+      <path d={`M162 ${L.base} L336 ${L.base}`} stroke={P.ink} strokeWidth="2.2" />
+      <ResortSign x={188} y={0} w={116} h={22} />
+      <path d={`M${L.x0 - 6} ${L.base} L${L.x1 + 6} ${L.base} L${L.x1 + 9} ${L.base + 4} L${L.x0 - 9} ${L.base + 4} Z`} fill={P.paper} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d={`M${L.x0 - 9} ${L.base + 4} L${L.x1 + 9} ${L.base + 4} L${L.x1 + 12} ${L.base + 8} L${L.x0 - 12} ${L.base + 8} Z`} fill={C.paveStone} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d={`M${L.x0 - 12} ${L.base + 9.4} L${L.x1 + 12} ${L.base + 9.4}`} stroke={P.ink} strokeWidth="2.4" opacity="0.14" />
+      <Sprite name="plant-tall" x={179} bottom={L.base + 4} h={30} w0={276} h0={348} />
+      <Sprite name="plant-tall" x={318} bottom={L.base + 4} h={30} w0={276} h0={348} />
     </g>
   );
 }
 
 export function OffAirVacationCoverArt({ deco }: { deco?: React.ReactNode }) {
-  const counterBase = 166;
-  const counterTop = 143;
-  const vp = { x: 170, y: 100 };
   return (
     <>
       <rect width="320" height="240" fill={P.sky} />
-      <path d="M0 66 Q90 58 180 66 Q260 72 320 62 L320 104 L0 104 Z" fill={P.skyPale} opacity="0.75" />
-      <circle cx="100" cy="34" r="30" fill={P.sunPale} opacity="0.4" />
-      <circle cx="100" cy="34" r="17" fill={P.sunPale} stroke={P.sun} strokeWidth="5" />
-      <Cloud x={150} y={16} s={0.75} />
-      <Cloud x={30} y={22} s={0.8} />
-      <rect y="100" width="320" height="20" fill={P.skyDeep} />
-      <rect y="100" width="320" height="5" fill={P.sky} opacity="0.7" />
-      <path d="M0 100 L320 100" stroke={P.ink} strokeWidth="2.4" />
-      <WaveLines y={108} from={8} to={150} gap={32} size={10} />
-      <WaveLines y={114.5} from={24} to={150} gap={38} size={12} />
-      <path d="M0 116 Q80 111 160 117 L160 156 L0 156 Z" fill={SAND} />
-      <path d="M0 118.5 Q80 113.5 160 119.5" fill="none" stroke={SAND_WET} strokeWidth="3" />
-      <path d="M0 116 Q80 111 160 117" fill="none" stroke={P.ink} strokeWidth="2.2" />
-      <Umbrella x={60} bottom={126} h={36} sw={1.8} />
-      <Lounge x={62} bottom={129} w={34} sw={1.6} />
-      <Gull x={10} feet={129} h={25} />
-      <Palm x={30} y={136} h={112} lean={16} sw={2.2} />
-      <path d="M0 150 Q100 145 200 148 L320 148 L320 240 L0 240 Z" fill={P.lime} />
-      <path d="M0 150 Q100 145 200 148 L320 148" fill="none" stroke={P.ink} strokeWidth="2.2" />
-      <path d="M-4 147 L138 147 L152 198 L-4 198 Z" fill={C.pave} stroke={P.ink} strokeWidth="2.2" strokeLinejoin="round" />
-      <path d={[0, 1, 2, 3].map((i) => `M-4 ${147 + i * 13 + i * i * 0.6} L${139 + i * 3.8} ${147 + i * 13 + i * i * 0.6}`).join(" ")} stroke={C.paveJoint} strokeWidth="1.2" />
-      <path d={[-60, -10, 40, 90, 140].map((x) => `M${f(vp.x + (x - vp.x) * 0.47)} 147 L${f(vp.x + (x - vp.x) * 0.98)} 198`).join(" ")} stroke={C.paveJoint} strokeWidth="1.2" />
-      <Pool x={-12} y={158} w={130} h={27} sw={2.2} />
-      <CoverBuilding />
-      <path d="M186 148 L300 148 L312 174 L174 174 Z" fill={C.pave} stroke={P.ink} strokeWidth="2.2" strokeLinejoin="round" />
-      <path d={[[208, 202], [232, 228], [256, 254], [280, 280]].map(([x]) => `M${x} 148 L${f(vp.x + (x - vp.x) * (74 / 48))} 174`).join(" ") + " M181 161 L306 161"} stroke={C.paveJoint} strokeWidth="1.2" />
-      <OldTv x={190} bottom={165} w={18} sw={1.8} />
-      <Cat x={240} line={counterTop - 2} s={0.255} gaze={-7} />
-      <CounterBox x={202} base={counterBase} w={76} h={counterBase - counterTop} vp={vp} depth={0.06} sw={2.2} />
-      <Sprite name="desk-bell" x={266} bottom={141.6} h={6.5} w0={80} h0={64} />
-      <Sprite name="guest-book" x={214} bottom={142} h={7} w0={124} h0={96} />
-      <Shadow x={293} y={164} rx={9} ry={1.6} />
-      <Sprite name="plant-tall" x={292} bottom={166} h={34} w0={276} h0={348} />
-      <Sprite name="hibiscus" x={178} bottom={180} h={19} w0={296} h0={178} />
-      <CoverPath />
+      <path d="M0 62 Q90 54 180 62 Q260 68 320 58 L320 101 L0 101 Z" fill={P.skyPale} opacity="0.75" />
+      <circle cx="96" cy="32" r="28" fill={P.sunPale} opacity="0.4" />
+      <circle cx="96" cy="32" r="16" fill={P.sunPale} stroke={P.sun} strokeWidth="5" />
+      <Cloud x={20} y={18} s={0.78} />
+      <AntennaHill />
+      <rect y={HZ} width="320" height="20" fill={P.skyDeep} />
+      <rect y={HZ} width="320" height="4" fill={P.sky} opacity="0.7" />
+      <path d={`M0 ${HZ} L320 ${HZ}`} stroke={P.ink} strokeWidth="2.2" />
+      <WaveLines y={107} from={6} to={150} gap={30} size={9} />
+      <path d="M0 113 Q80 109 160 114 L160 140 L0 140 Z" fill={SAND} />
+      <path d="M0 115.5 Q80 111.5 160 116.5" fill="none" stroke={SAND_WET} strokeWidth="2.6" />
+      <path d="M0 113 Q80 109 160 114" fill="none" stroke={P.ink} strokeWidth="2" />
+      <Umbrella x={46} bottom={124} h={30} sw={1.6} />
+      <Lounge x={50} bottom={127} w={26} sw={1.4} />
+      <Gull x={78} feet={125} h={19} />
+      <WaveSign x={143} bottom={127} h={18} />
+      <path d="M0 130 Q80 125 160 129 L160 240 L0 240 Z M160 138 L320 138 L320 240 L160 240 Z" fill={P.lime} />
+      <path d="M0 130 Q80 125 160 129" fill="none" stroke={P.ink} strokeWidth="2" />
+      <path d={poly([gp(-124, 0.56), gp(24, 0.56), gp(24, 0.96), gp(-124, 0.96)])} fill={C.pave} stroke={P.ink} strokeWidth="2.2" strokeLinejoin="round" />
+      <CoverPool />
+      <Palm x={20} y={160} h={118} lean={14} sw={2.2} />
+      <CoverHotel />
+      <CoverPathway />
+      <Shadow x={146} y={186} rx={10} ry={1.8} opacity={0.16} />
+      <Sprite name="hibiscus" x={142} bottom={186} h={18} w0={296} h0={178} />
       <Tufts
         spots={[
-          [176, 196, 2.6],
-          [292, 190, 2.6],
-          [268, 214, 3.2],
-          [40, 214, 3.4],
-          [22, 236, 4],
-          [250, 236, 4],
-          [300, 222, 3.4],
-          [160, 186, 2.4],
+          [150, 200, 2.6],
+          [292, 190, 2.8],
+          [264, 214, 3.2],
+          [30, 214, 3.4],
+          [14, 234, 4],
+          [244, 234, 4],
+          [306, 222, 3.4],
         ]}
       />
-      <Sprite name="fern" x={16} bottom={246} h={32} w0={220} h0={150} />
+      <Sprite name="fern" x={14} bottom={246} h={32} w0={220} h0={150} />
       <Sprite name="hibiscus" x={302} bottom={250} h={44} w0={296} h0={178} />
-      {deco ?? <Deco scene={VACATION_SCENES.cover} x={110} feet={232} h={128} />}
-      <g transform="translate(128 99) rotate(-10)">
-        <text textAnchor="middle" fontSize="20" fill={P.sun} stroke={P.ink} strokeWidth="4.5" paintOrder="stroke" strokeLinejoin="round" style={display}>
-          ?
-        </text>
-      </g>
+      {deco ?? <Deco scene={VACATION_SCENES.cover} x={104} feet={230} h={128} />}
+      <QuestionMark x={131} y={96} s={1.1} color={P.sun} outline />
     </>
   );
 }
@@ -691,27 +751,38 @@ function towards(vp: Pt, x: number, y0: number, y1: number) {
   return f(vp.x + ((x - vp.x) * (y1 - vp.y)) / (y0 - vp.y));
 }
 
+const CARD_HZ = 44;
+const CARD_VP = 100;
+
+function cp(x: number, s: number): Pt {
+  return { x: CARD_VP + x * s, y: CARD_HZ + 86 * s };
+}
+
 function ExplorePanel() {
-  const vp = { x: 100, y: 44 };
-  const far = 97;
-  const near = 128;
+  const walk = [cp(-200, 0.63), cp(200, 0.63), cp(200, 1), cp(-200, 1)];
+  const joints = [-150, -100, -50, 0, 50, 100, 150].map((x) => `M${f(cp(x, 0.63).x)} ${f(cp(x, 0.63).y)} L${f(cp(x, 1).x)} 130`).join(" ") + ` M0 ${f(cp(0, 0.8).y)} L200 ${f(cp(0, 0.8).y)}`;
+  const coping = [cp(-24, 0.29), cp(84, 0.29), cp(84, 0.5), cp(-24, 0.5)];
+  const water = [cp(-18, 0.31), cp(78, 0.31), cp(78, 0.47), cp(-18, 0.47)];
+  const glow = { x: 150.5, y: 74 };
   return (
     <Panel>
-      <path d="M0 28 Q100 22 200 30 L200 46 L0 46 Z" fill={P.skyPale} opacity="0.75" />
-      <Cloud x={118} y={14} s={0.7} />
-      <rect y="44" width="200" height="13" fill={P.skyDeep} />
-      <rect y="44" width="200" height="3.5" fill={P.sky} opacity="0.7" />
-      <path d="M0 44 L200 44" stroke={P.ink} strokeWidth="2" />
+      <path d="M0 26 Q100 20 200 28 L200 45 L0 45 Z" fill={P.skyPale} opacity="0.75" />
+      <Cloud x={112} y={12} s={0.66} />
+      <rect y={CARD_HZ} width="200" height="13" fill={P.skyDeep} />
+      <rect y={CARD_HZ} width="200" height="3.5" fill={P.sky} opacity="0.7" />
+      <path d={`M0 ${CARD_HZ} L200 ${CARD_HZ}`} stroke={P.ink} strokeWidth="2" />
       <WaveLines y={51} from={84} to={200} gap={26} size={8} />
-      <path d="M60 55 Q130 51 200 57 L200 76 L60 76 Z" fill={SAND} />
-      <path d="M60 57 Q130 53 200 59" fill="none" stroke={SAND_WET} strokeWidth="2.4" />
-      <path d="M60 55 Q130 51 200 57" fill="none" stroke={P.ink} strokeWidth="2" />
-      <Palm x={184} y={74} h={88} lean={-12} sw={1.8} />
-      <path d="M0 72 L200 70 L200 130 L0 130 Z" fill={P.lime} />
-      <path d="M96 62 L204 60 L204 86 L92 88 Z" fill={C.pave} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
-      <path d={[118, 140, 162, 184].map((x) => `M${x} ${f(62 - (x - 96) * 0.0185)} L${towards(vp, x, 62, 88)} 88`).join(" ")} stroke={C.paveJoint} strokeWidth="1" />
-      <Pool x={128} y={64} w={82} h={17} sw={1.8} />
-      <Umbrella x={150} bottom={66} h={28} sw={1.5} color={P.tangerine} />
+      <path d="M70 55 Q135 51 200 57 L200 70 L70 70 Z" fill={SAND} />
+      <path d="M70 57 Q135 53 200 59" fill="none" stroke={SAND_WET} strokeWidth="2.2" />
+      <path d="M70 55 Q135 51 200 57" fill="none" stroke={P.ink} strokeWidth="1.8" />
+      <path d="M0 66 L200 64 L200 130 L0 130 Z" fill={P.lime} />
+      <path d="M70 66 L200 64" stroke={P.ink} strokeWidth="1.6" opacity="0.5" />
+      <path d={poly(coping)} fill={P.paper} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d={poly(water)} fill={C.water} stroke={P.ink} strokeWidth="1.3" strokeLinejoin="round" />
+      <WaveLines y={78} from={98} to={150} gap={14} size={6} />
+      <Umbrella x={168} bottom={66} h={26} sw={1.5} color={P.tangerine} />
+      <Palm x={192} y={86} h={88} lean={-12} sw={1.8} />
+      <path d="M74 28 L78.5 33 L78.5 88 L74 92 Z" fill={C.wallShade} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
       <rect x="-4" y="26" width="78" height="66" fill={C.wall} stroke={P.ink} strokeWidth="2.4" />
       <rect x="65" y="27.5" width="7.5" height="63" fill={C.wallShade} />
       <rect x="-4" y="26" width="78" height="3.5" fill={P.ink} opacity="0.16" />
@@ -723,31 +794,30 @@ function ExplorePanel() {
       <rect x="13.5" y="48" width="15" height="17" rx="1.5" fill={P.mintDeep} stroke={P.ink} strokeWidth="1.2" />
       <rect x="13.5" y="69" width="15" height="17" rx="1.5" fill={P.mintDeep} stroke={P.ink} strokeWidth="1.2" />
       <rect x="15.5" y="38" width="11" height="6" rx="1.2" fill={P.sun} stroke={P.ink} strokeWidth="1.2" />
-      <path d="M18 41 L24 41" stroke={P.ink} strokeWidth="1" strokeLinecap="round" opacity="0.6" />
       <circle cx="28.5" cy="68" r="1.6" fill={P.sun} stroke={P.ink} strokeWidth="1" />
       <Window x={46} y={50} w={14} h={19} sw={1.7} />
       <rect x="-4" y="88" width="78" height="5" fill={C.plinth} stroke={P.ink} strokeWidth="1.8" />
-      <path d={`M0 ${far} L200 ${far} L200 ${near} L0 ${near} Z`} fill={C.pave} />
-      <path d={[-60, -30, 0, 30, 60, 90, 120, 150, 180, 210, 240, 270].map((x) => `M${x} ${far} L${towards(vp, x, far, near)} ${near}`).join(" ") + ` M0 111 L200 111`} stroke={C.paveJoint} strokeWidth="1.1" />
-      <path d={`M0 ${far} L200 ${far} M0 ${near} L200 ${near}`} stroke={P.ink} strokeWidth="2" />
-      <Tufts spots={[[84, 92, 2], [196, 93, 2], [6, 95, 2], [130, 94, 1.8]]} />
-      <Sprite name="hibiscus" x={50} bottom={97} h={14} w0={296} h0={178} />
+      <path d={poly(walk)} fill={C.pave} />
+      <path d={joints} stroke={C.paveJoint} strokeWidth="1.1" />
+      <path d={`M0 ${f(cp(0, 0.63).y)} L200 ${f(cp(0, 0.63).y)}`} stroke={P.ink} strokeWidth="2" />
       <g>
-        <Shadow x={109} y={97} rx={6} ry={1.4} />
-        <path d="M108 97 L108 38" stroke={P.ink} strokeWidth="5" strokeLinecap="round" />
-        <path d="M108 97 L108 38" stroke={P.wood} strokeWidth="2.4" strokeLinecap="round" />
-        <SignArrow x={102} y={41} w={28} dir={1} color={P.mint} icon="wave" sw={1.6} />
-        <SignArrow x={86} y={55} w={28} dir={-1} color={P.sun} icon="bell" sw={1.6} />
+        <Shadow x={68} y={98} rx={6} ry={1.3} />
+        <path d="M67 98 L67 40" stroke={P.ink} strokeWidth="5" strokeLinecap="round" />
+        <path d="M67 98 L67 40" stroke={P.wood} strokeWidth="2.4" strokeLinecap="round" />
+        <SignArrow x={61} y={43} w={28} dir={1} color={P.mint} icon="wave" sw={1.6} />
+        <SignArrow x={45} y={57} w={28} dir={-1} color={P.sun} icon="bell" sw={1.6} />
       </g>
-      <Shadow x={170} y={99.5} rx={27} ry={2.4} />
-      <rect x="146" y="84" width="48" height="15" rx="1.6" fill={P.wood} stroke={P.ink} strokeWidth="1.9" />
-      <path d="M146 89 L194 89 M146 94 L194 94" stroke={P.woodDeep} strokeWidth="1.1" />
-      <rect x="146" y="84" width="48" height="2.6" fill={P.woodDark} />
-      <Sprite name="hibiscus" x={170} bottom={88} h={14} w0={296} h0={178} />
-      <Shadow x={138} y={99.5} rx={8} ry={1.5} />
-      <Poster x={129} y={80} w={15} rotate={9} sw={1.4} />
-      <Sparkle x={131} y={78} s={4.6} />
-      <Deco scene={VACATION_SCENES.cardExplore} x={62} feet={121} h={64} squash={0.3} />
+      <Shadow x={168} y={99} rx={28} ry={2.2} />
+      <Sprite name="shed" x={168} bottom={99.5} h={66} w0={380} h0={430} />
+      <circle cx={glow.x} cy={glow.y} r="11" fill={P.sunPale} opacity="0.55" />
+      <circle cx={glow.x} cy={glow.y} r="7" fill={P.white} opacity="0.5" />
+      <Poster x={146} y={67} w={9} rotate={-4} sw={1.1} />
+      <path d="M150.5 66.4 L150.5 68.4" stroke={P.tomato} strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M139 64 L142 66.5 M162 64 L159 66.5 M140 84 L143 81.5 M161 84 L158 81.5" stroke={P.sun} strokeWidth="1.4" strokeLinecap="round" />
+      <Sparkle x={157} y={66} s={3.8} />
+      <Sprite name="hibiscus" x={88} bottom={99} h={12} w0={296} h0={178} />
+      <Tufts spots={[[132, 98, 1.8], [192, 100, 2], [8, 97, 2]]} />
+      <Deco scene={VACATION_SCENES.cardExplore} x={104} feet={124} h={66} squash={0.3} />
     </Panel>
   );
 }
@@ -781,31 +851,36 @@ function LobbyRoom({ wall, vp }: { wall: number; vp: Pt }) {
   );
 }
 
-const TALK_DECO = { feet: 127, h: 86, x: 88 - (TALK_REACH[0] * 86) / SPIKES };
-const TALK_CAT = { x: 146, line: 88.6, s: 0.21 };
-const TALK_BUBBLE = { x: 94, y: 14, w: 26, h: 23 };
+const TALK_COUNTER = { x: 84, base: 120, top: 84 };
+const TALK_DECO = { feet: 127, h: 86, x: TALK_COUNTER.x + 10 - (TALK_REACH[0] * 86) / SPIKES };
+const TALK_CAT = { x: 148, line: 80, s: 0.21 };
+const TALK_BUBBLE = { x: 96, y: 10, w: 26, h: 23 };
 
 function TalkPanel() {
   const vp = { x: 40, y: 69 };
   const b = TALK_BUBBLE;
+  const k = TALK_COUNTER;
   return (
     <Panel bg={C.lobby}>
       <LobbyRoom wall={102} vp={vp} />
       <Sprite name="lobby-window-a" x={18} bottom={88} h={52} w0={220} h0={320} />
-      <StoppedClock cx={186} cy={21} r={7} sw={1.7} />
-      <Sprite name="key-rack" x={186} bottom={60} h={23} w0={300} h0={200} />
-      <Cat x={TALK_CAT.x} line={TALK_CAT.line} s={TALK_CAT.s} gaze={-8} />
-      <CounterBox x={84} base={120} w={220} h={27} vp={vp} depth={0.15} sw={2} />
-      <Sprite name="desk-bell" x={103} bottom={91.2} h={7.5} w0={80} h0={64} />
-      <g transform="translate(188 77)">
-        <path d="M-9 14 L9 14 L7 4 L-7 4 Z" fill={P.plum600} stroke={P.ink} strokeWidth="1.6" strokeLinejoin="round" />
-        <rect x="-8" y="-6" width="7" height="12" rx="1" transform="rotate(-8)" fill={P.mint} stroke={P.ink} strokeWidth="1.4" />
-        <rect x="-3" y="-8" width="7" height="13" rx="1" fill={P.sun} stroke={P.ink} strokeWidth="1.4" />
-        <rect x="2" y="-6" width="7" height="12" rx="1" transform="rotate(8)" fill={P.bubblegum} stroke={P.ink} strokeWidth="1.4" />
+      <StoppedClock cx={184} cy={20} r={8} sw={1.8} />
+      <Sprite name="key-rack" x={184} bottom={58} h={22} w0={300} h0={200} />
+      <g transform={`rotate(-6 ${TALK_CAT.x} ${TALK_CAT.line})`}>
+        <Cat x={TALK_CAT.x} line={TALK_CAT.line} s={TALK_CAT.s} gaze={-9} mood="sly" />
       </g>
-      <Bang x={TALK_CAT.x + 10} y={33} r={6.5} />
+      <CounterBox x={k.x} base={k.base} w={220} h={k.base - k.top} vp={vp} depth={0.15} sw={2} />
+      <Sprite name="guest-book" x={128} bottom={k.top - 0.6} h={8} w0={124} h0={96} />
+      <Sprite name="desk-bell" x={170} bottom={k.top - 0.4} h={7} w0={80} h0={64} />
+      <g transform={`translate(190 ${k.top - 7})`}>
+        <path d="M-8 7 L8 7 L6.4 -1 L-6.4 -1 Z" fill={P.plum600} stroke={P.ink} strokeWidth="1.5" strokeLinejoin="round" />
+        <rect x="-7" y="-10" width="6" height="10" rx="1" transform="rotate(-8)" fill={P.mint} stroke={P.ink} strokeWidth="1.3" />
+        <rect x="-2.6" y="-12" width="6" height="11" rx="1" fill={P.sun} stroke={P.ink} strokeWidth="1.3" />
+        <rect x="1.8" y="-10" width="6" height="10" rx="1" transform="rotate(8)" fill={P.bubblegum} stroke={P.ink} strokeWidth="1.3" />
+      </g>
+      <Bang x={TALK_CAT.x + 6} y={24} r={6.5} />
       <Deco scene={VACATION_SCENES.cardTalk} x={TALK_DECO.x} feet={TALK_DECO.feet} h={TALK_DECO.h} squash={0.3} />
-      <Balloon x={b.x} y={b.y} w={b.w} h={b.h} r={8} tail={{ from: b.x + 8, to: b.x + 17, tip: { x: b.x - 2, y: b.y + b.h + 7 } }} sw={2} />
+      <Balloon x={b.x} y={b.y} w={b.w} h={b.h} r={8} tail={{ from: b.x + 8, to: b.x + 17, tip: { x: b.x - 3, y: b.y + b.h + 8 } }} sw={2} />
       <QuestionMark x={b.x + b.w / 2} y={b.y + b.h / 2 + 0.5} s={1.05} />
     </Panel>
   );
@@ -839,7 +914,7 @@ function Diary() {
       <path d="M-75 -40 L-2 -38 L-2 40 L-75 41 Z" fill={P.paper} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M2 -38 L75 -40 L75 41 L2 40 Z" fill={P.paper} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M-10 -38 L-2 -38 L-2 40 L-10 40 Z M2 -38 L10 -38 L10 40 L2 40 Z" fill={P.ink} opacity="0.08" />
-      {[5.5, 23.5].map((y) => rule(-66, -8, y))}
+      {[11, 23.5, 36].map((y) => rule(-66, -8, y))}
       <path d="M-64 -36 L-64 38" stroke="#ef8f86" strokeWidth="1" />
       {[-26, -4, 18].map((y) => (
         <ellipse key={y} cx="0" cy={y} rx="3.4" ry="1.8" fill="none" stroke="#9aa6b8" strokeWidth="1.6" />
@@ -848,12 +923,20 @@ function Diary() {
       <rect x="-60" y="-23" width="50" height="17" rx="3.5" fill={P.sunPale} stroke={P.ink} strokeWidth="1.5" />
       <path d="M-51.5 -19.5 L-49.9 -16 L-46.1 -15.6 L-49 -13.1 L-48.1 -9.4 L-51.5 -11.3 L-54.9 -9.4 L-54 -13.1 L-56.9 -15.6 L-53.1 -16 Z" fill={P.sun} stroke={P.ink} strokeWidth="1" strokeLinejoin="round" />
       <path d="M-42 -17 L-16 -17 M-42 -11.5 L-24 -11.5" stroke={P.inkSoft} strokeWidth="1.9" strokeLinecap="round" />
-      {[4, 22].map((y, i) => (
-        <g key={y}>
-          <rect x="-59" y={y - 8} width="8" height="8" rx="1.5" fill={P.white} stroke={P.ink} strokeWidth="1.3" />
-          {i === 0 && <path d={`M-57.6 ${y - 4} L-55.4 ${y - 1.8} L-51.6 ${y - 7.4}`} fill="none" stroke={P.mintDeep} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />}
-          <path d={`M-46 ${y - 4} L${i ? -20 : -14} ${y - 4}`} stroke={P.inkSoft} strokeWidth="1.9" strokeLinecap="round" opacity="0.85" />
-        </g>
+      <path d="M-58 -2.6 L-34 -2.6" stroke={P.ink} strokeWidth="2.4" strokeLinecap="round" opacity="0.75" />
+      <g transform="translate(-53 7)">
+        <circle r="4.6" fill={P.paper} stroke={P.ink} strokeWidth="1.2" />
+        <path d="M0 0 L1.6 1 M0 0 L0.5 -3.4" stroke={P.ink} strokeWidth="1" strokeLinecap="round" />
+        <path d="M-7.8 -1 Q-7.4 -7.6 0 -7.4 Q7.8 -7 7.6 0.4 Q7.2 7.4 -0.4 7.2 Q-7.6 6.8 -8.2 -2.4" fill="none" stroke={P.tomato} strokeWidth="1.3" strokeLinecap="round" />
+      </g>
+      <g transform="translate(-53 19)">
+        <rect x="-4.6" y="-3.6" width="9.2" height="7.2" rx="1.6" fill={P.plum600} stroke={P.ink} strokeWidth="1" />
+        <rect x="-3.2" y="-2.4" width="5.4" height="4.8" rx="0.8" fill="#c9d0de" />
+        <path d="M-2.6 -1 L0 -1 M-1.4 0.8 L1.6 0.8" stroke={P.white} strokeWidth="0.9" />
+      </g>
+      <path d="M-57.5 31 q2 -2.6 4 0 t4 0 M-57.5 34.4 q2 -2.6 4 0 t4 0" fill="none" stroke={P.skyDeep} strokeWidth="1.3" strokeLinecap="round" />
+      {[7, 19, 32].map((y, i) => (
+        <path key={y} d={`M-44 ${y} L${i === 0 ? -14 : i === 1 ? -20 : -24} ${y}`} stroke={P.inkSoft} strokeWidth="1.9" strokeLinecap="round" opacity="0.85" />
       ))}
       <g>
         <rect x="8" y="-35" width="62" height="46" rx="2" fill={P.sky} stroke={P.ink} strokeWidth="1.5" />
@@ -867,6 +950,8 @@ function Diary() {
           <circle r="4.6" fill={P.white} stroke={P.tomato} strokeWidth="1.8" />
           <circle r="1.8" fill={P.tomato} />
         </g>
+        <ellipse cx="25" cy="-11" rx="12" ry="9" fill="none" stroke={P.tomato} strokeWidth="1.4" strokeDasharray="3 2.2" strokeLinecap="round" />
+        <QuestionMark x={12} y={-22} s={0.62} color={P.tomato} />
       </g>
       <g transform="translate(26 17) rotate(-5)">
         <Poster x={0} y={0} w={16} sw={1.3} />
@@ -894,14 +979,15 @@ function NotePanel() {
       <path d="M0 34 L200 34" stroke={P.ink} strokeWidth="1.8" />
       <path d="M0 50 Q60 46 120 52 T200 48 M0 74 Q50 70 110 76 T200 72 M0 100 Q70 96 130 102 T200 98 M0 122 Q60 118 120 124 T200 120" fill="none" stroke={C.tableGrain} strokeWidth="1.3" opacity="0.8" />
       <g transform="translate(100 83) scale(1 0.88) translate(-100 -83)">
-        <g transform="translate(-18 36) rotate(-9)">
-          <rect x="1.4" y="1.8" width="70" height="47" rx="1.6" fill={P.ink} opacity="0.22" />
-          <rect x="0" y="0" width="70" height="47" rx="1.6" fill={P.white} stroke={P.ink} strokeWidth="1.5" />
-          <rect x="4" y="4" width="62" height="39" fill={P.sky} />
-          <rect x="4" y="27" width="62" height="16" fill={P.skyDeep} />
-          <circle cx="44" cy="25" r="8" fill={P.sunPale} stroke={P.sun} strokeWidth="1.6" />
-          <path d="M12 43 Q15 26 21 17 M21 17 q-8 -2 -12 4 M21 17 q7 -5 13 -2 M21 17 q-3 -7 -9 -8 M21 17 q5 -1 9 5" fill="none" stroke={P.leafDeep} strokeWidth="2" strokeLinecap="round" />
-          <rect x="4" y="4" width="62" height="39" fill="none" stroke={P.ink} strokeWidth="1" />
+        <g transform="translate(-16 27) rotate(-12)">
+          <rect x="1.6" y="2" width="44" height="52" rx="1.6" fill={P.ink} opacity="0.22" />
+          <rect x="0" y="0" width="44" height="52" rx="1.6" fill={P.white} stroke={P.ink} strokeWidth="1.5" />
+          <rect x="4" y="4" width="36" height="33" fill={P.sky} />
+          <rect x="4" y="21" width="36" height="16" fill={P.skyDeep} />
+          <path d="M4 26 Q12 14 22 20 Q16 22 18 27 Q26 18 34 24 L40 24 L40 37 L4 37 Z" fill={P.mint} stroke={P.ink} strokeWidth="1" strokeLinejoin="round" />
+          <path d="M8 29 q3 -2 6 0 t6 0 M22 32 q3 -2 6 0 t6 0" fill="none" stroke={P.white} strokeWidth="1.2" strokeLinecap="round" />
+          <rect x="4" y="4" width="36" height="33" fill="none" stroke={P.ink} strokeWidth="1" />
+          <Clock404 x={19} y={44.6} s={0.66} color={P.ink} />
         </g>
         <g transform="translate(166 34) rotate(9)">
           <rect x="1.4" y="1.8" width="40" height="48" rx="1.6" fill={P.ink} opacity="0.22" />

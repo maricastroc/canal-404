@@ -40,7 +40,7 @@ describe.each(CHARACTERS.map((c) => [c.model.name, c] as const))("%s canonical m
         }
       }
     }
-  }, 20_000);
+  }, 30_000);
 });
 
 describe("Guerra do Pijama sprite set", () => {

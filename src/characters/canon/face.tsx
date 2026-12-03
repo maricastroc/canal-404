@@ -35,6 +35,8 @@ export const EXPRESSIONS: Record<Expression, FaceSpec> = {
   sneaky: { eyes: "open", look: [6, 2], brows: "low", mouth: "flat" },
   holdingBreath: { eyes: "squeeze", look: [0, 0], brows: "worried", mouth: "puff", blush: true },
   relieved: { eyes: "closed", look: [0, 0], brows: "raised", mouth: "phew", blush: true, sweat: true },
+  curious: { eyes: "wide", look: [4, 1], brows: "raised", mouth: "smile" },
+  puzzled: { eyes: "open", look: [4, -1], brows: "cocky", mouth: "wavy" },
   suspicious: { eyes: "half", look: [5, 1], brows: "angry", mouth: "flat" },
   satisfied: { eyes: "smile", look: [0, 0], brows: "raised", mouth: "smile", blush: true, sweat: true },
 };
@@ -58,6 +60,8 @@ export const EXPRESSION_LABELS: Record<Expression, string> = {
   sneaky: "Sorrateiro",
   holdingBreath: "Prendendo o ar",
   relieved: "Aliviado",
+  curious: "Curioso",
+  puzzled: "Intrigado",
   suspicious: "Desconfiado",
   satisfied: "Satisfeito",
 };

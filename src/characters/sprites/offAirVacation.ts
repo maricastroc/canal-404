@@ -206,18 +206,35 @@ export function faceView(): readonly [number, number, number, number] {
   return [r2(sk.head.at[0] - k * ax), r2(sk.head.at[1] - k * ay), r2(FACE_SIZE.w * k), r2(FACE_SIZE.h * k)];
 }
 
-export const TALK_REACH: V = [37, -92];
-
-const TALK: Pose = pose("talk", "profile", {
+const EXPLORE: Pose = pose("explore", "profile", {
   pelvis: STAND,
-  lean: 2,
-  head: { tilt: -4 },
-  near: { arm: { reach: TALK_REACH, bend: 1, hand: "hold" }, leg: leg(4, 0) },
-  far: { arm: arm(10, 18), leg: leg(-5, -2) },
+  lean: 9,
+  head: { tilt: -12 },
+  near: { arm: arm(58, 96, "open"), leg: leg(-16, -30, 10) },
+  far: { arm: arm(-18, 2), leg: leg(18, 6, -4) },
   contact: ground,
 });
 
-const ARRIVE_COVER: Pose = { ...ARRIVE, id: "vacation-cover" };
+export const TALK_REACH: V = [44, -107];
+
+const TALK: Pose = pose("talk", "profile", {
+  pelvis: STAND,
+  lean: 7,
+  head: { tilt: -12 },
+  near: { arm: { reach: TALK_REACH, bend: 1, hand: "hold" }, leg: leg(6, 2) },
+  far: { arm: arm(8, 16), leg: leg(-10, -26, 8) },
+  contact: ground,
+});
+
+const ARRIVE_COVER: Pose = {
+  ...ARRIVE,
+  id: "vacation-cover",
+  label: "Férias · chegando, consultando o mapa",
+  lean: -2,
+  head: { tilt: -9 },
+  far: { arm: arm(52, 128, "hold"), leg: leg(6, 1) },
+  hold: [{ prop: "map", side: "far", angle: -22 }],
+};
 
 export type VacationScene = { pose: Pose; expression: Expression };
 
@@ -227,9 +244,9 @@ const spriteScene = (key: string): VacationScene => {
 };
 
 export const VACATION_SCENES = {
-  cover: { pose: ARRIVE_COVER, expression: "surprised" },
-  cardExplore: spriteScene("walk-a-s"),
-  cardTalk: { pose: TALK, expression: "neutral" },
+  cover: { pose: ARRIVE_COVER, expression: "puzzled" },
+  cardExplore: { pose: EXPLORE, expression: "curious" },
+  cardTalk: { pose: TALK, expression: "curious" },
   castIntro: { pose: FACE_POSE, expression: "surprised" },
   castWin: spriteScene("cheer"),
 } satisfies Record<string, VacationScene>;
