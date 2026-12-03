@@ -283,12 +283,10 @@ export function OperationRecessCoverArt() {
           !
         </text>
       </g>
-      <Speed d="M60 206 Q50 198 46 188 M54 210 Q34 206 26 186" w={1.5} />
       <Sheet x={46} y={180} s={0.28} a={-30} />
       <Sheet x={24} y={176} s={0.22} a={34} />
       <path d="M44 222 Q36 214 42 210 Q46 204 52 210 Q58 208 58 216 Z M24 230 Q18 224 23 220 Q27 216 31 221 Q36 220 35 226 Z" fill={P.white} stroke={P.ink} strokeWidth={2} strokeLinejoin="round" />
       <Hero scene={RECESS_SCENES.cover} at={bruno} />
-      <Speed d="M114 222 L122 220 M112 229 L119 228" w={1.6} />
       <Sheet x={132} y={218} s={0.28} a={74} />
       <Sheet x={182} y={232} s={0.26} a={-14} />
       <g transform="rotate(-12 24 236)">
