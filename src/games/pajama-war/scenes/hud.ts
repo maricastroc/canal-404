@@ -3,7 +3,7 @@ import type { CallSide } from "../arenas";
 import { HP, KID_INFO, W, type KidId } from "../config";
 import type { PajamaCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
-import { INK, INK_HEX, cartoonText, type Fonts } from "../../kit/ui";
+import { INK, INK_HEX, balloon, cartoonText, type BalloonTail, type Fonts } from "../../kit/ui";
 import { isTouchPointer } from "../../kit/touch";
 
 type PortraitStyle = "row" | "big" | "ring";
@@ -278,25 +278,11 @@ export class PajamaHud {
     const w = this.callText.width + 48;
     const h = this.callText.height + 26;
     this.callSize = { w, h };
-    const tail =
-      side === "left" ? [-w / 2 + 10, -12, -w / 2 + 10, 12, -w / 2 - 24, 0] : side === "right" ? [w / 2 - 10, -12, w / 2 - 10, 12, w / 2 + 24, 0] : [-14, h / 2 - 10, 14, h / 2 - 10, 0, h / 2 + 24];
-    const [ax, ay, bx, by, cx, cy] = tail;
+    const tail: BalloonTail =
+      side === "left" ? [-w / 2, -12, -w / 2, 12, -w / 2 - 24, 0] : side === "right" ? [w / 2, -12, w / 2, 12, w / 2 + 24, 0] : [-14, h / 2, 14, h / 2, 0, h / 2 + 24];
     const g = this.callBg;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
-    g.fillRoundedRect(-w / 2 + 5, -h / 2 + 6, w, h, 16);
-    g.fillStyle(0xfbf5e6, 1);
-    g.fillTriangle(ax, ay, bx, by, cx, cy);
-    g.lineStyle(5, INK_HEX, 1);
-    g.strokeTriangle(ax, ay, bx, by, cx, cy);
-    g.fillStyle(0xfbf5e6, 1);
-    g.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
-    g.lineStyle(5, INK_HEX, 1);
-    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
-    g.fillStyle(0xfbf5e6, 1);
-    if (side === "left") g.fillRect(-w / 2 - 3, -9, 10, 18);
-    else if (side === "right") g.fillRect(w / 2 - 7, -9, 10, 18);
-    else g.fillRect(-11, h / 2 - 7, 22, 10);
+    balloon(g, -w / 2, -h / 2, w, h, 16, tail);
     this.call.setVisible(true).setAlpha(1).setAngle(side === "right" ? 1.5 : -1.5);
     const scale = this.placeCall();
     if (!this.reduced) {

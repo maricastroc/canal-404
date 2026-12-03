@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { Fonts } from "@/games/kit/ui";
+import { balloon, type Fonts } from "@/games/kit/ui";
 import type { NightCopy } from "../copy";
 import { artKey } from "./art";
 import type { Layout } from "./layout";
@@ -70,16 +70,13 @@ function bubble(scene: Phaser.Scene, x: number, y: number, maxW: number, text: s
   const h = label.height + size * 0.7;
   const g = scene.add.graphics();
   const tx = tailLeft ? -w * 0.22 : w * 0.22;
-  g.fillStyle(INK, 0.45);
-  g.fillRoundedRect(-w / 2 + 3, -h / 2 + 4, w, h, size * 0.6);
-  g.fillStyle(CREAM, 1);
-  g.lineStyle(Math.max(2.5, size * 0.12), INK, 1);
-  g.fillTriangle(tx - size * 0.4, h / 2 - 2, tx + size * 0.4, h / 2 - 2, tx + (tailLeft ? -size * 0.5 : size * 0.5), h / 2 + size * 0.8);
-  g.strokeTriangle(tx - size * 0.4, h / 2 - 2, tx + size * 0.4, h / 2 - 2, tx + (tailLeft ? -size * 0.5 : size * 0.5), h / 2 + size * 0.8);
-  g.fillRoundedRect(-w / 2, -h / 2, w, h, size * 0.6);
-  g.strokeRoundedRect(-w / 2, -h / 2, w, h, size * 0.6);
-  g.fillStyle(CREAM, 1);
-  g.fillRect(tx - size * 0.36, h / 2 - 5, size * 0.72, 7);
+  balloon(g, -w / 2, -h / 2, w, h, size * 0.6, [tx - size * 0.4, h / 2, tx + size * 0.4, h / 2, tx + (tailLeft ? -size * 0.5 : size * 0.5), h / 2 + size * 0.8], {
+    fill: CREAM,
+    ink: INK,
+    line: Math.max(2.5, size * 0.12),
+    shadow: [3, 4],
+    shadowAlpha: 0.45,
+  });
   return scene.add.container(x, y, [g, label]);
 }
 

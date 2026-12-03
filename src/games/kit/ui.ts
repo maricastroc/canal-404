@@ -75,6 +75,91 @@ export function darkPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, 
   g.strokeRoundedRect(x, y, w, h, 22);
 }
 
+export type BalloonTail = readonly [number, number, number, number, number, number];
+
+export type Point = { x: number; y: number };
+
+export type BalloonStyle = { fill?: number; ink?: number; line?: number; shadow?: readonly [number, number]; shadowAlpha?: number; shadowTail?: boolean };
+
+export function roundedRectPoints(x: number, y: number, w: number, h: number, r: number) {
+  const k = Math.max(0, Math.min(r, w / 2, h / 2));
+  const steps = Math.max(3, Math.ceil(k / 2.5));
+  const pts: Point[] = [];
+  const corners = [
+    [x + w - k, y + k, -Math.PI / 2],
+    [x + w - k, y + h - k, 0],
+    [x + k, y + h - k, Math.PI / 2],
+    [x + k, y + k, Math.PI],
+  ];
+  for (const [cx, cy, from] of corners) {
+    for (let i = 0; i <= steps; i += 1) {
+      const a = from + (i / steps) * (Math.PI / 2);
+      pts.push({ x: cx + Math.cos(a) * k, y: cy + Math.sin(a) * k });
+    }
+  }
+  return dedupe(pts);
+}
+
+function withTail(points: readonly Point[], tail: BalloonTail) {
+  const n = points.length;
+  const nearest = (px: number, py: number) => {
+    let best = { u: 0, x: points[0].x, y: points[0].y, d: Infinity };
+    for (let i = 0; i < n; i += 1) {
+      const a = points[i];
+      const b = points[(i + 1) % n];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const t = Phaser.Math.Clamp(((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      const x = a.x + dx * t;
+      const y = a.y + dy * t;
+      const d = (px - x) ** 2 + (py - y) ** 2;
+      if (d < best.d) best = { u: i + t, x, y, d };
+    }
+    return best;
+  };
+  let a = nearest(tail[0], tail[1]);
+  let b = nearest(tail[2], tail[3]);
+  if ((b.u - a.u + n) % n > n / 2) [a, b] = [b, a];
+  const out: Point[] = [
+    { x: a.x, y: a.y },
+    { x: tail[4], y: tail[5] },
+    { x: b.x, y: b.y },
+  ];
+  const span = (a.u - b.u + n) % n;
+  for (let j = Math.floor(b.u) + 1; j - b.u < span; j += 1) out.push({ x: points[j % n].x, y: points[j % n].y });
+  return dedupe(out);
+}
+
+function dedupe(pts: Point[]) {
+  const out = pts.filter((p, i) => i === 0 || Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) > 0.05);
+  while (out.length > 2 && Math.hypot(out[0].x - out[out.length - 1].x, out[0].y - out[out.length - 1].y) <= 0.05) out.pop();
+  return out;
+}
+
+export function drawBalloon(g: Phaser.GameObjects.Graphics, shape: readonly Point[], tail: BalloonTail | null, style: BalloonStyle = {}) {
+  const { fill = CREAM_HEX, ink = INK_HEX, line = 5, shadow = [5, 6], shadowAlpha = 1, shadowTail = false } = style;
+  const outline = tail ? withTail(shape, tail) : [...shape];
+  if (shadow[0] || shadow[1]) {
+    g.fillStyle(ink, shadowAlpha);
+    g.fillPoints(
+      (shadowTail ? outline : shape).map((p) => ({ x: p.x + shadow[0], y: p.y + shadow[1] })),
+      true,
+      true,
+    );
+  }
+  g.fillStyle(fill, 1);
+  g.fillPoints(outline, true, true);
+  if (line <= 0) return;
+  g.lineStyle(line, ink, 1);
+  g.strokePoints(outline, true, true);
+  g.fillStyle(ink, 1);
+  for (const p of outline) g.fillCircle(p.x, p.y, line / 2);
+}
+
+export function balloon(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, tail: BalloonTail | null, style?: BalloonStyle) {
+  drawBalloon(g, roundedRectPoints(x, y, w, h, r), tail, style);
+}
+
 export type BubbleSide = "above" | "right";
 
 export class Bubble {
@@ -139,22 +224,7 @@ export class Bubble {
     const { w, h, left, top, cx, cy } = this.layout(text, x, y, side);
     const g = this.gfx;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
-    g.fillRoundedRect(left + 5, top + 6, w, h, 18);
-    g.fillStyle(CREAM_HEX, 1);
-    g.fillRoundedRect(left, top, w, h, 18);
-    g.lineStyle(5, INK_HEX, 1);
-    g.strokeRoundedRect(left, top, w, h, 18);
-    g.fillStyle(CREAM_HEX, 1);
-    if (side === "right") {
-      g.fillTriangle(left + 3, -14, left + 3, 14, 0, 0);
-      g.lineBetween(left, -14, 0, 0);
-      g.lineBetween(left, 14, 0, 0);
-    } else {
-      g.fillTriangle(-14, -27, 14, -27, 0, 0);
-      g.lineBetween(-14, -24, 0, 0);
-      g.lineBetween(14, -24, 0, 0);
-    }
+    balloon(g, left, top, w, h, 18, side === "right" ? [left, -14, left, 14, 0, 0] : [-14, top + h, 14, top + h, 0, 0]);
     this.text.setPosition(left + w / 2, top + h / 2);
     const s = this.baseScale;
     this.container.setPosition(cx, cy);

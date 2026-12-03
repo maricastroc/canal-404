@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { CREAM_HEX, INK_HEX } from "../../kit/ui";
+import { INK_HEX, balloon } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import type { Vec } from "../geometry";
 import { KID_FRAMES, LINA_EYES } from "../kidArt";
@@ -172,16 +172,7 @@ export class LinaView {
     const left = gap;
     const top = -h - gap;
     const g = this.scene.add.graphics();
-    g.fillStyle(INK_HEX, 1);
-    g.fillRoundedRect(left + 3, top + 4, w, h, 14);
-    g.fillStyle(CREAM_HEX, 1);
-    g.fillRoundedRect(left, top, w, h, 14);
-    g.lineStyle(4, INK_HEX, 1);
-    g.strokeRoundedRect(left, top, w, h, 14);
-    g.fillStyle(CREAM_HEX, 1);
-    g.fillTriangle(left + 4, top + h - 3, left + 20, top + h - 3, 0, 0);
-    g.lineBetween(left + 4, top + h, 0, 0);
-    g.lineBetween(left + 20, top + h, 0, 0);
+    balloon(g, left, top, w, h, 14, [left + 4, top + h, left + 20, top + h, 0, 0], { line: 4, shadow: [3, 4] });
     g.fillStyle(INK_HEX, 1);
     for (let i = -1; i <= 1; i += 1) g.fillCircle(left + w / 2 + i * 14, top + h / 2, 4.5);
     const hit = new Phaser.Geom.Rectangle(0, top, left + w, h + gap);

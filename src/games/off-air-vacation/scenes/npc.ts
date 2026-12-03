@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { balloon } from "../../kit/ui";
 import { CHAR_RES } from "../config";
 import type { FolkKey } from "../save";
 import type { Mood } from "../story";
@@ -12,17 +13,7 @@ export function barkBubble(scene: Phaser.Scene, text: string, font: string, redu
   const w = t.width + 40;
   const h = t.height + 22;
   const g = scene.add.graphics();
-  g.fillStyle(0x1d1830, 1);
-  g.fillRoundedRect(-w / 2 + 4, -h + 5, w, h, 18);
-  g.fillStyle(0xfbf5e6, 1);
-  g.fillRoundedRect(-w / 2, -h, w, h, 18);
-  g.lineStyle(5, 0x1d1830, 1);
-  g.strokeRoundedRect(-w / 2, -h, w, h, 18);
-  g.fillStyle(0xfbf5e6, 1);
-  g.fillTriangle(-12, -2, 12, -2, 0, 18);
-  g.lineStyle(5, 0x1d1830, 1);
-  g.lineBetween(-12, 0, 0, 18);
-  g.lineBetween(12, 0, 0, 18);
+  balloon(g, -w / 2, -h, w, h, 18, [-12, 0, 12, 0, 0, 18], { shadow: [4, 5] });
   t.setY(-11);
   const box = scene.add.container(0, 0, [g, t]).setDepth(5860);
   if (!reduced) {
@@ -135,17 +126,7 @@ export class Npc {
     this.bubble = null;
     if (!kind) return;
     const g = this.scene.add.graphics();
-    g.fillStyle(0x1d1830, 1);
-    g.fillCircle(3, 4, 26);
-    g.fillStyle(kind === "?" ? 0xb9a6ef : 0xffc83d, 1);
-    g.fillCircle(0, 0, 26);
-    g.lineStyle(5, 0x1d1830, 1);
-    g.strokeCircle(0, 0, 26);
-    g.fillStyle(kind === "?" ? 0xb9a6ef : 0xffc83d, 1);
-    g.fillTriangle(-8, 22, 8, 22, 0, 36);
-    g.lineStyle(5, 0x1d1830, 1);
-    g.lineBetween(-8, 24, 0, 36);
-    g.lineBetween(8, 24, 0, 36);
+    balloon(g, -26, -26, 52, 52, 26, [-8, 24, 8, 24, 0, 36], { fill: kind === "?" ? 0xb9a6ef : 0xffc83d, shadow: [3, 4] });
     const t = this.scene.add.text(0, 4, kind, { fontFamily: this.font, fontSize: "34px", color: "#1d1830" }).setOrigin(0.5);
     this.bubble = this.scene.add.container(this.x, this.topY - 40, [g, t]).setDepth(5800);
   }

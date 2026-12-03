@@ -13,7 +13,7 @@ import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBo
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { SPECIAL, SpecialSpawner } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
-import { cartoonText } from "../../kit/ui";
+import { balloon, cartoonText } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { Brain, type BrainView } from "./brain";
 import { fortStage } from "./forts";
@@ -681,17 +681,7 @@ export class ArenaScene extends Phaser.Scene {
     const label = cartoonText(this, 0, 0, this.text.you, { size: 30, color: "#1d1830", font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const g = this.add.graphics();
     const w = label.width + 26;
-    g.fillStyle(0x1d1830, 1);
-    g.fillRoundedRect(-w / 2 + 3, -22 + 4, w, 42, 10);
-    g.fillStyle(0xffc83d, 1);
-    g.fillRoundedRect(-w / 2, -22, w, 42, 10);
-    g.lineStyle(4, 0x1d1830, 1);
-    g.strokeRoundedRect(-w / 2, -22, w, 42, 10);
-    g.fillStyle(0xffc83d, 1);
-    g.fillTriangle(-12, 19, 12, 19, 0, 34);
-    g.lineStyle(4, 0x1d1830, 1);
-    g.lineBetween(-12, 21, 0, 34);
-    g.lineBetween(12, 21, 0, 34);
+    balloon(g, -w / 2, -22, w, 42, 10, [-12, 20, 12, 20, 0, 34], { fill: 0xffc83d, line: 4, shadow: [3, 4] });
     this.youTag = this.add.container(p.x, p.top - 40, [g, label]).setDepth(1500);
     this.time.delayedCall(2600, () => {
       const tag = this.youTag;
