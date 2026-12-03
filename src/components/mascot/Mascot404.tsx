@@ -16,7 +16,7 @@ export type MascotExpression =
   | "love"
   | "static";
 
-export type MascotPose = "head" | "peek" | "full" | "controller" | "wave" | "bust";
+export type MascotPose = "head" | "peek" | "full" | "controller" | "wave";
 
 type Props = {
   expression?: MascotExpression;
@@ -339,9 +339,9 @@ function Fist() {
   );
 }
 
-function Mic({ at = "translate(142 214) rotate(-24)" }: { at?: string }) {
+function Mic() {
   return (
-    <g transform={at}>
+    <g transform="translate(142 214) rotate(-24)">
       <path d="M-5 30 L-7 -18 L7 -18 L5 30 Q5 34 0 34 Q-5 34 -5 30 Z" fill={P.inkSoft} stroke={P.ink} strokeWidth="4" strokeLinejoin="round" />
       <path d="M-2.5 26 L-3.5 18" stroke={P.white} strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
       <rect x="-9" y="-25" width="18" height="8" rx="2.5" fill={P.tomato} stroke={P.ink} strokeWidth="4" />
@@ -403,30 +403,6 @@ function FreeHand({ free }: { free: FreeArm }) {
     );
   }
   return null;
-}
-
-function BustBody() {
-  return (
-    <g>
-      <path d="M18 222 Q22 184 64 174 L136 174 Q178 184 182 222 Z" fill={P.plum500} stroke={P.ink} strokeWidth={S} strokeLinejoin="round" />
-      <path d="M150 182 Q176 192 178 222 L150 222 Z" fill={P.plum600} />
-      <rect x="85" y="156" width="30" height="26" rx="5" fill={P.steelDeep} stroke={P.ink} strokeWidth="4.5" />
-      <path d="M87 172 L113 172" stroke={P.ink} strokeWidth="3" />
-      <text x="84" y="210" textAnchor="middle" fontSize="18" fill={P.sun} stroke={P.ink} strokeWidth="3" paintOrder="stroke" style={{ fontFamily: "var(--font-luckiest)" }}>
-        404
-      </text>
-    </g>
-  );
-}
-
-function BustMic() {
-  return (
-    <g>
-      <path d="M172 232 Q168 216 152 210" fill="none" stroke={P.ink} strokeWidth="10.5" strokeLinecap="round" />
-      <path d="M172 232 Q168 216 152 210" fill="none" stroke={P.plum500} strokeWidth="5" strokeLinecap="round" />
-      <Mic at="translate(146 207) rotate(-18) scale(0.8)" />
-    </g>
-  );
 }
 
 function Body({ pose, free }: { pose: MascotPose; free: FreeArm }) {
@@ -492,7 +468,7 @@ export function Mascot404({
   const hasBody = pose === "full" || pose === "controller" || pose === "wave";
   const free = freeArmFor(pose, expression);
   const viewBox =
-    pose === "head" ? "0 -6 200 182" : pose === "peek" ? "0 -6 200 200" : pose === "bust" ? "0 0 200 222" : "0 -6 200 304";
+    pose === "head" ? "0 -6 200 182" : pose === "peek" ? "0 -6 200 200" : "0 -6 200 304";
   return (
     <svg
       viewBox={viewBox}
@@ -509,20 +485,7 @@ export function Mascot404({
         </pattern>
       </defs>
       {hasBody && <Body pose={pose} free={free} />}
-      {pose === "bust" ? (
-        <g clipPath={`url(#${id}-bust)`}>
-          <clipPath id={`${id}-bust`}>
-            <rect x="-20" y="-20" width="240" height="242" />
-          </clipPath>
-          <BustBody />
-          <g transform="translate(20 38) scale(0.8)">
-            <Head expression={expression} look={look} closed={closed} id={id} wiggle={wiggle} feet={false} />
-          </g>
-          <BustMic />
-        </g>
-      ) : (
-        <Head expression={expression} look={look} closed={closed} id={id} wiggle={wiggle} feet={!hasBody} />
-      )}
+      <Head expression={expression} look={look} closed={closed} id={id} wiggle={wiggle} feet={!hasBody} />
       {hasBody && pose !== "controller" && <FreeHand free={free} />}
       {pose === "peek" && (
         <g>

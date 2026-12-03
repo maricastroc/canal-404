@@ -14,10 +14,10 @@ import { CHARACTERS, type CharacterId } from "@/lib/characters";
 import { gamesIn } from "@/games/registry";
 import { KidBust, type Face } from "./Heads";
 
-function Portrait({ id, face, bust = false, className }: { id: CharacterId; face: Face; bust?: boolean; className?: string }) {
+function Portrait({ id, face, compact = false, className }: { id: CharacterId; face: Face; compact?: boolean; className?: string }) {
   if (id === "404") {
     const map: Record<Face, MascotExpression> = { normal: "happy", happy: "excited", wow: "surprised" };
-    return <Mascot404 expression={map[face]} pose={bust ? "bust" : "full"} className={className} />;
+    return <Mascot404 expression={map[face]} pose={compact ? "peek" : "full"} className={className} />;
   }
   return <KidBust who={id} face={face} className={className} />;
 }
@@ -150,7 +150,7 @@ export function CharacterSelect() {
             >
               <span className="relative block h-24 w-full sm:h-32">
                 <span className="absolute inset-x-2 bottom-0 top-1">
-                  <Portrait id={c.id} face={active ? "happy" : "normal"} bust className="h-full w-full" />
+                  <Portrait id={c.id} face={active ? "happy" : "normal"} compact className="h-full w-full" />
                 </span>
               </span>
               <span className="mt-1 font-display text-lg uppercase leading-none text-ink sm:text-xl">{c.name}</span>
