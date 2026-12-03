@@ -328,20 +328,6 @@ function Cat({ beat, offset }: { beat: Beat; offset: number }) {
   );
 }
 
-function MicStand() {
-  return (
-    <svg viewBox="0 0 294 246" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <ellipse cx="176" cy="161" rx="11" ry="3" fill={P.ink} />
-      <path d="M176 160 L176 121 L156 109" fill="none" stroke={P.ink} strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M176 160 L176 121 L156 109" fill="none" stroke={P.steelDeep} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      <g transform="rotate(-58 151 106)">
-        <rect x="145" y="100" width="12" height="17" rx="6" fill={P.steel} stroke={P.ink} strokeWidth="2.4" />
-        <path d="M147 106 L155 106 M147 110 L155 110" stroke={P.steelDeep} strokeWidth="1.4" />
-      </g>
-    </svg>
-  );
-}
-
 function curtainMotion(beat: Beat, offset: number) {
   const ease = `${beat.kind === "score" ? 750 : 600}ms cubic-bezier(.6,0,.25,1) ${-offset}ms both`;
   if (isFirstSyllable(beat)) return { open: false, drape: `karaoke-curtain ${ease}`, spot: `karaoke-fade-out 400ms ease-out ${-offset}ms both` };
@@ -703,7 +689,6 @@ function KaraokeScreen() {
         <Cat beat={beat} offset={offset} />
         <Singer beat={beat} phase={phase} offset={offset} section={section} sectionOffset={sectionOffset} />
         <div className="absolute inset-0 z-[2]">
-          <MicStand />
           <Curtain beat={beat} offset={offset} uid={uid} />
         </div>
         {finale && <Confetti sectionOffset={sectionOffset} />}

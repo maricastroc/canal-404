@@ -304,7 +304,108 @@ function Glove({ x, y, flip = false, rotate = 0 }: { x: number; y: number; flip?
   );
 }
 
-function Body({ pose }: { pose: MascotPose }) {
+type FreeArm = "hip" | "tummy" | "up" | "wave" | "smack";
+
+function freeArmFor(pose: MascotPose, expression: MascotExpression): FreeArm {
+  if (pose === "wave") return "wave";
+  if (expression === "excited") return "up";
+  if (expression === "static") return "smack";
+  if (expression === "sad" || expression === "sleepy" || expression === "dizzy") return "tummy";
+  return "hip";
+}
+
+function Arm({ d }: { d: string }) {
+  return (
+    <g>
+      <path d={d} fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
+      <path d={d} fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function Fist() {
+  return (
+    <g>
+      <path
+        d="M-14 -9 Q-15 -16 -8 -16 L8 -16 Q16 -16 16 -8 L16 8 Q16 16 8 16 L-8 16 Q-15 16 -14 9 Z"
+        fill={P.sun}
+        stroke={P.ink}
+        strokeWidth="4.5"
+        strokeLinejoin="round"
+      />
+      <path d="M-14 -5 L4 -5 M-14 4 L4 4" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
+      <path d="M-10 12 Q2 14 13 9" fill="none" stroke={P.sunDeep} strokeWidth="3" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function Mic() {
+  return (
+    <g transform="translate(142 214) rotate(-24)">
+      <path d="M-5 30 L-7 -18 L7 -18 L5 30 Q5 34 0 34 Q-5 34 -5 30 Z" fill={P.inkSoft} stroke={P.ink} strokeWidth="4" strokeLinejoin="round" />
+      <path d="M-2.5 26 L-3.5 18" stroke={P.white} strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+      <rect x="-9" y="-25" width="18" height="8" rx="2.5" fill={P.tomato} stroke={P.ink} strokeWidth="4" />
+      <circle cx="0" cy="-38" r="14" fill={P.steel} stroke={P.ink} strokeWidth="4.5" />
+      <path d="M14 -38 A14 14 0 0 1 -6 -25.3 Q8 -28 11 -42 Z" fill={P.steelDeep} opacity="0.7" />
+      <path
+        d="M-12 -38 Q0 -33 12 -38 M-9 -47 Q0 -44 9 -47 M-9 -29 Q0 -26 9 -29 M0 -51 L0 -25 M-7 -50 Q-10 -38 -7 -26 M7 -50 Q10 -38 7 -26"
+        fill="none"
+        stroke={P.ink}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        opacity="0.55"
+      />
+      <path d="M-9 -44 Q-6 -49 -1 -50" fill="none" stroke={P.white} strokeWidth="3" strokeLinecap="round" opacity="0.85" />
+      <Fist />
+    </g>
+  );
+}
+
+function MicArms({ free }: { free: FreeArm }) {
+  return (
+    <g>
+      {free === "hip" ? (
+        <g>
+          <Arm d="M61 180 Q12 206 48 234" />
+          <Glove x={52} y={238} rotate={118} flip />
+        </g>
+      ) : free === "tummy" ? (
+        <g>
+          <Arm d="M61 180 Q18 214 66 232" />
+          <Glove x={74} y={232} rotate={96} flip />
+        </g>
+      ) : free === "smack" ? (
+        <Arm d="M61 180 Q8 200 18 168" />
+      ) : (
+        <Arm d="M61 180 Q18 186 4 156" />
+      )}
+      <Arm d="M139 180 Q186 224 158 220" />
+      <Mic />
+    </g>
+  );
+}
+
+function FreeHand({ free }: { free: FreeArm }) {
+  if (free === "up") return <Glove x={0} y={146} rotate={-22} />;
+  if (free === "wave") {
+    return (
+      <g style={{ transformOrigin: "4px 156px", animation: "wobble 0.9s ease-in-out infinite" }}>
+        <Glove x={0} y={146} rotate={10} />
+      </g>
+    );
+  }
+  if (free === "smack") {
+    return (
+      <g>
+        <Glove x={22} y={152} rotate={24} />
+        <path d="M-6 128 Q-14 142 -8 156 M-15 134 Q-20 142 -16 150" fill="none" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
+      </g>
+    );
+  }
+  return null;
+}
+
+function Body({ pose, free }: { pose: MascotPose; free: FreeArm }) {
   return (
     <g>
       <path d="M78 262 L74 284" stroke={P.ink} strokeWidth="9" strokeLinecap="round" />
@@ -326,18 +427,7 @@ function Body({ pose }: { pose: MascotPose }) {
       <text x="100" y="208" textAnchor="middle" fontSize="20" fill={P.sun} stroke={P.ink} strokeWidth="3" paintOrder="stroke" style={{ fontFamily: "var(--font-luckiest)" }}>
         404
       </text>
-      {pose === "wave" ? (
-        <g>
-          <path d="M64 190 Q40 210 46 236" fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
-          <path d="M64 190 Q40 210 46 236" fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
-          <Glove x={48} y={244} rotate={10} />
-          <path d="M136 190 Q182 194 194 162" fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
-          <path d="M136 190 Q182 194 194 162" fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
-          <g style={{ transformOrigin: "194px 162px", animation: "wobble 0.9s ease-in-out infinite" }}>
-            <Glove x={198} y={150} flip rotate={-14} />
-          </g>
-        </g>
-      ) : pose === "controller" ? (
+      {pose === "controller" ? (
         <g>
           <path d="M64 192 Q50 220 76 232" fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
           <path d="M64 192 Q50 220 76 232" fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
@@ -357,14 +447,7 @@ function Body({ pose }: { pose: MascotPose }) {
           <Glove x={130} y={236} flip rotate={20} />
         </g>
       ) : (
-        <g>
-          <path d="M64 190 Q44 214 52 240" fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
-          <path d="M64 190 Q44 214 52 240" fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
-          <path d="M136 190 Q156 214 148 240" fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
-          <path d="M136 190 Q156 214 148 240" fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
-          <Glove x={54} y={248} rotate={20} />
-          <Glove x={146} y={248} flip rotate={-20} />
-        </g>
+        <MicArms free={free} />
       )}
     </g>
   );
@@ -383,6 +466,7 @@ export function Mascot404({
   const id = `m${raw.replace(/[^a-zA-Z0-9]/g, "")}`;
   const closed = useBlink(expression !== "sleepy" && expression !== "static" && expression !== "dizzy");
   const hasBody = pose === "full" || pose === "controller" || pose === "wave";
+  const free = freeArmFor(pose, expression);
   const viewBox =
     pose === "head" ? "0 -6 200 182" : pose === "peek" ? "0 -6 200 200" : "0 -6 200 304";
   return (
@@ -400,8 +484,9 @@ export function Mascot404({
           <rect width="4" height="1.3" fill={P.ink} opacity="0.25" />
         </pattern>
       </defs>
-      {hasBody && <Body pose={pose} />}
+      {hasBody && <Body pose={pose} free={free} />}
       <Head expression={expression} look={look} closed={closed} id={id} wiggle={wiggle} feet={!hasBody} />
+      {hasBody && pose !== "controller" && <FreeHand free={free} />}
       {pose === "peek" && (
         <g>
           <Glove x={44} y={176} rotate={-8} />

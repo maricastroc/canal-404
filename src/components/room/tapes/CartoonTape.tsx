@@ -131,10 +131,10 @@ function Furniture() {
 function Scarf() {
   return (
     <svg viewBox="0 -6 200 304" className="absolute inset-0 h-full w-full" overflow="visible" aria-hidden>
-      <path d="M128 172 L146 220 L126 227 L114 177 Z" fill={P.tomato} stroke={P.ink} strokeWidth="4" strokeLinejoin="round" />
-      <path d="M118 198 L138 191 M122 212 L142 205" stroke={P.cream} strokeWidth="5" />
-      <path d="M128 172 L146 220 L126 227 L114 177 Z" fill="none" stroke={P.ink} strokeWidth="4" strokeLinejoin="round" />
-      <path d="M128 227 L127 235 M135 225 L135 233 M142 222 L144 230" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
+      <path d="M72 172 L60 208 L75 214 L86 177 Z" fill={P.tomato} stroke={P.ink} strokeWidth="4" strokeLinejoin="round" />
+      <path d="M81 192 L66 187 M78 203 L63 197" stroke={P.cream} strokeWidth="5" />
+      <path d="M72 172 L60 208 L75 214 L86 177 Z" fill="none" stroke={P.ink} strokeWidth="4" strokeLinejoin="round" />
+      <path d="M63 210 L62 217 M68 212 L68 219 M73 214 L74 221" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
       <path d="M54 162 Q100 152 146 162 L148 178 Q100 190 52 178 Z" fill={P.tomato} />
       <path d="M74 160 L74 181 M96 158 L96 184 M118 158 L118 184 M138 161 L138 180" stroke={P.cream} strokeWidth="6" />
       <path d="M54 162 Q100 152 146 162 L148 178 Q100 190 52 178 Z" fill="none" stroke={P.ink} strokeWidth="4.5" strokeLinejoin="round" />
