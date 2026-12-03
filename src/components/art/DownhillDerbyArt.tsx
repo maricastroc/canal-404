@@ -403,7 +403,7 @@ const BACK_ROW = -250;
 const HOUSE_K = 0.175;
 
 function CoverHouse({ name, x, w, h, road, k = HOUSE_K, flip }: { name: string; x: number; w: number; h: number; road: Road; k?: number; flip?: boolean }) {
-  const ground = roadAt(road, x) - (COVER_STREET + 26) * road.s + 3;
+  const ground = roadAt(road, x + (w * k) / 2) - (COVER_STREET + 26) * road.s + 3;
   return <Kit name={`sample/${name}`} cx={x} ground={ground} k={k} w={w} h={h} flip={flip} />;
 }
 
@@ -463,13 +463,13 @@ export function DownhillDerbyCoverArt() {
   const near = 0.4;
   const far = 0.36;
   const lane = (x: number, l: number) => roadAt(road, x) + l * road.s;
-  const bump = { x: 216, w: 42, h: 9 };
+  const bump = { x: 206, w: 42, h: 9 };
   const crest = { x: bump.x + 4, y: lane(bump.x + 4, -6) - bump.h };
-  const bruno = { x: 124, y: lane(124, BACK_ROW) };
-  const mila = { x: 214, y: lane(214, BACK_ROW) };
+  const bruno = { x: 110, y: lane(110, BACK_ROW) };
+  const mila = { x: 204, y: lane(204, BACK_ROW) };
   const lina = { x: 78, y: lane(78, -8) };
   const jump = a - 9;
-  const deco = { x: 272, y: lane(272, 0) - 24 };
+  const deco = { x: 262, y: lane(262, 0) - 24 };
   const rear = local(deco, jump, near, -58, 0);
   return (
     <>
@@ -477,7 +477,7 @@ export function DownhillDerbyCoverArt() {
       <circle cx={282} cy={32} r={19} fill={C.sun} />
       <Cloud x={118} y={26} s={0.5} opacity={0.9} />
       <path d="M-10 84 C 50 60, 120 58, 172 70 S 262 56, 330 68 L 330 170 L -10 170 Z" fill="#cde9cf" />
-      <Kit name="antena/antena-404" cx={246} ground={60} k={0.045} w={648} h={1196} opacity={0.85} />
+      <Kit name="antena/antena-404" cx={246} ground={73} k={0.045} w={648} h={1196} opacity={0.85} />
       <CoverHouse road={road} name="facade-terrea-amarelo" x={10} w={468} h={390} />
       <CoverHouse road={road} name="muro-rosa" x={86} w={328} h={276} />
       <CoverHouse road={road} name="facade-arlindo" x={140} w={424} h={416} />
@@ -487,7 +487,7 @@ export function DownhillDerbyCoverArt() {
       <rect width={320} height={240} fill={C.sky} opacity={0.16} />
       <Street road={road} width={COVER_STREET} />
       <Shadow x={bruno.x + 2} y={bruno.y} w={50} angle={a} opacity={0.3} />
-      <Puff x={r1(bruno.x - 24)} y={r1(lane(bruno.x - 24, BACK_ROW) - 2)} r={2.8} opacity={0.85} />
+      <Puff x={r1(bruno.x - 14)} y={r1(lane(bruno.x - 14, BACK_ROW) - 2)} r={2.6} opacity={0.85} />
       <Racer who="bruno" x={bruno.x} y={bruno.y - 9} s={far} angle={a - 7} face="panic" arm="grip" lite />
       <Shadow x={mila.x} y={mila.y} w={64} angle={a} />
       <Racer who="mila" x={mila.x} y={mila.y} s={far} angle={a} face="smug" reach={18} />
