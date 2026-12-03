@@ -43,6 +43,7 @@ const ART: Record<JuryId, Partial<Record<JuryFace, string>>> = {
 };
 const BADGE_ART: Record<Badge, string> = { heart: "icon-heart", up: "icon-thumbs-up", down: "icon-thumbs-down" };
 const BADGE_SIZE = 58;
+const INK = 5.5;
 const PLATE_STAGGER: Record<JuryId, number> = { inspector: 0, arlindo: 220, lunch: 110 };
 
 export function plateBase(points: number, max: number) {
@@ -289,7 +290,6 @@ export class Jury {
   }
 
   private drawHold(g: Phaser.GameObjects.Graphics, hold: PaddleHold, local: (x: number, y: number) => { x: number; y: number }, scale: number) {
-    const ink = 4 * scale;
     const curves = hold.arm.map((s) => {
       const [a, b, c] = [s.from, s.via, s.to].map(([x, y]) => local(x, y));
       return { points: new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(a.x, a.y), new Phaser.Math.Vector2(b.x, b.y), new Phaser.Math.Vector2(c.x, c.y)).getPoints(18), color: s.color, width: s.width * scale };
@@ -298,14 +298,14 @@ export class Jury {
       g.lineStyle(width, color, 1).strokePoints(points, false, false);
       g.fillStyle(color, 1).fillCircle(points[0].x, points[0].y, width / 2).fillCircle(points[points.length - 1].x, points[points.length - 1].y, width / 2);
     };
-    for (const c of curves) stroke(c.points, C.ink, c.width + ink * 2);
+    for (const c of curves) stroke(c.points, C.ink, c.width + INK * 2);
     for (const c of curves) stroke(c.points, c.color, c.width);
     if (hold.skin === null) return;
     const f = local(hold.fist[0], hold.fist[1]);
     const w = 26 * scale;
     const h = 30 * scale;
     g.fillStyle(hold.skin, 1).fillRoundedRect(f.x - w / 2, f.y - h / 2, w, h, 9 * scale);
-    g.lineStyle(ink, C.ink, 1).strokeRoundedRect(f.x - w / 2, f.y - h / 2, w, h, 9 * scale);
-    g.lineStyle(2.5 * scale, C.ink, 1).lineBetween(f.x - w * 0.32, f.y - h * 0.08, f.x + w * 0.32, f.y - h * 0.08).lineBetween(f.x - w * 0.32, f.y + h * 0.18, f.x + w * 0.32, f.y + h * 0.18);
+    g.lineStyle(INK, C.ink, 1).strokeRoundedRect(f.x - w / 2, f.y - h / 2, w, h, 9 * scale);
+    g.lineStyle(INK / 2, C.ink, 1).lineBetween(f.x - w * 0.32, f.y - h * 0.08, f.x + w * 0.32, f.y - h * 0.08).lineBetween(f.x - w * 0.32, f.y + h * 0.18, f.x + w * 0.32, f.y + h * 0.18);
   }
 }
