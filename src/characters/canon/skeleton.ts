@@ -18,7 +18,7 @@ export type Skeleton = {
   hem: { back: V; front: V };
   arms: Record<Side, ArmJoints>;
   legs: Record<Side, LegJoints>;
-  head: { at: V; rotate: number; view: View; flip: boolean };
+  head: { at: V; rotate: number; view: View; flip: boolean; facing: Facing };
 };
 
 const frameOf = (facing: Facing, lean: number) => {
@@ -98,6 +98,7 @@ function solveAt(model: BodyModel, pose: Pose, pelvis: V): Skeleton {
   const hip = { near: atHip(pelvis, shape.hip.near), far: atHip(pelvis, shape.hip.far) };
   const headView = pose.head?.view ?? pose.view;
   const native = headView === "profile" || headView === "threeQuarter";
+  const headFacing = (pose.head?.back ? -facing : facing) as Facing;
   return {
     view: pose.view,
     facing,
@@ -116,7 +117,7 @@ function solveAt(model: BodyModel, pose: Pose, pelvis: V): Skeleton {
       near: solveLeg(model, "near", hip.near, pose.near.leg, sideFacing(pose.view, "near", facing)),
       far: solveLeg(model, "far", hip.far, pose.far.leg, sideFacing(pose.view, "far", facing)),
     },
-    head: { at: neck, rotate: facing * ((pose.head?.tilt ?? 0) + lean * 0.35), view: headView, flip: native && facing === -1 },
+    head: { at: neck, rotate: facing * ((pose.head?.tilt ?? 0) + lean * 0.35), view: headView, flip: native && headFacing === -1, facing: headFacing },
   };
 }
 

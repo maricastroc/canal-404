@@ -55,19 +55,6 @@ const SIDE: Pose = {
 
 const BACK: Pose = { ...IDLE_BACK, id: "bedtime-back", label: "Madrugada · costas" };
 
-const TIPTOE: Pose = {
-  id: "bedtime-tiptoe",
-  label: "Madrugada · na ponta dos pés",
-  view: "profile",
-  pelvis: [0, -59],
-  lean: 7,
-  head: { tilt: -2 },
-  near: { arm: arm(10, 96), leg: leg(24, -16, 34) },
-  far: { arm: arm(16, 86, "hold"), leg: leg(-12, -26, 44) },
-  hold: [{ prop: "notebook", side: "far", angle: -6 }],
-  contact: ground,
-};
-
 const withTape = (id: string, a: number, b: number): Pose => ({ ...FRONT, id: `bedtime-${id}`, label: `Madrugada · ${id}`, far: { arm: arm(a, b, "grip"), leg: leg(2, 0) } });
 
 export const BEDTIME_TAPE_HOLDERS = ["bruno-ending-night", "bruno-ending-morning"] as const;
@@ -93,11 +80,51 @@ const sprite = (key: string): BedtimeScene => {
   return { pose: spec.pose, expression: spec.expression };
 };
 
+const scene = (id: string, label: string, body: Omit<Pose, "id" | "label" | "contact">): Pose => ({ id: `bedtime-${id}`, label: `Madrugada · ${label}`, contact: ground, ...body });
+
+const COVER_SNEAK = scene("cover-sneak", "capa, fita na mão olhando para trás", {
+  view: "profile",
+  pelvis: [0, -57],
+  lean: 13,
+  head: { tilt: -6, back: true, view: "threeQuarter" },
+  near: { arm: arm(2, 118, "hold"), leg: leg(26, -14, 24) },
+  far: { arm: arm(-34, 24, "open"), leg: leg(-18, -34, 28) },
+  hold: [{ prop: "vhs", side: "near", angle: -22 }],
+});
+
+const CARD_PLAN = scene("card-plan", "planejando", {
+  view: "threeQuarter",
+  pelvis: STAND,
+  lean: 2,
+  head: { tilt: 4 },
+  near: { arm: arm(40, 165, "open"), leg: leg(-3, 0) },
+  far: { arm: arm(18, 96, "hold"), leg: leg(4, 1) },
+  hold: [{ prop: "notebook", side: "far", angle: -20 }],
+});
+
+const CARD_QUIET = scene("card-quiet", "pisando com cuidado", {
+  view: "profile",
+  pelvis: [0, -60],
+  lean: -4,
+  head: { tilt: 9 },
+  near: { arm: arm(60, 96, "open"), leg: leg(30, -6, 24) },
+  far: { arm: arm(-60, -40, "open"), leg: leg(-14, -30, 30) },
+});
+
+const CARD_TARGET = scene("card-target", "missão cumprida", {
+  view: "front",
+  pelvis: STAND,
+  head: { tilt: -3 },
+  near: { arm: arm(14, -110, "hold"), leg: leg(4, 0) },
+  far: { arm: arm(20, 152, "fist"), leg: leg(4, 0) },
+  hold: [{ prop: "vhs", side: "near", angle: 180 }],
+});
+
 export const BEDTIME_SCENES = {
-  cover: { pose: TIPTOE, expression: "worried" },
-  cardPlan: sprite("bruno-side-sneak"),
-  cardQuiet: sprite("bruno-side-tense"),
-  cardTarget: sprite("bruno-front-happy"),
+  cover: { pose: COVER_SNEAK, expression: "worried" },
+  cardPlan: { pose: CARD_PLAN, expression: "sneaky" },
+  cardQuiet: { pose: CARD_QUIET, expression: "worried" },
+  cardTarget: { pose: CARD_TARGET, expression: "satisfied" },
   castIntro: sprite("bruno-front-sneak"),
   castWin: sprite("bruno-front-happy"),
   castLose: sprite("bruno-front-caught"),
@@ -105,11 +132,32 @@ export const BEDTIME_SCENES = {
 
 export const BEDTIME_GRANDMA = GRANDMA;
 
-const COVER_GRANDMA: Pose = { ...PATROL_SIDE, id: "bedtime-grandma-cover", near: { ...PATROL_SIDE.near, arm: arm(14, 18, "grip") }, hold: [{ prop: "flashlight", side: "near", angle: 20 }] };
+const COVER_GRANDMA: Pose = {
+  ...PATROL_SIDE,
+  id: "bedtime-grandma-cover",
+  label: "Madrugada · Vó procurando o barulho",
+  lean: 14,
+  head: { tilt: -8 },
+  near: { arm: arm(66, 124, "grip"), leg: leg(18, 2) },
+  far: { arm: arm(-50, 40), leg: leg(-12, -10, 10) },
+  hold: [{ prop: "flashlight", side: "near", angle: 30 }],
+};
+
+const CARD_GRANDMA: Pose = {
+  ...PATROL_SIDE,
+  id: "bedtime-grandma-card",
+  label: "Madrugada · Vó na ronda",
+  facing: -1,
+  lean: 6,
+  head: { tilt: -4 },
+  near: { arm: arm(40, 70, "grip"), leg: leg(16, 4) },
+  far: { arm: arm(-40, 30), leg: leg(-12, -10, 8) },
+  hold: [{ prop: "flashlight", side: "near", angle: 76 }],
+};
 
 export const GRANDMA_SCENES = {
-  cover: { pose: COVER_GRANDMA, expression: "surprised" },
-  cardPlan: { pose: PATROL_FRONT, expression: "neutral" },
+  cover: { pose: COVER_GRANDMA, expression: "suspicious" },
+  cardPlan: { pose: CARD_GRANDMA, expression: "neutral" },
   castIntro: { pose: PATROL_FRONT, expression: "neutral" },
 } satisfies Record<string, BedtimeScene>;
 

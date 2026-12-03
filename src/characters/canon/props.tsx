@@ -130,6 +130,22 @@ export const PROPS: Record<string, PropArt> = {
       </g>
     ),
   },
+  vhs: {
+    id: "vhs",
+    label: "Fita VHS",
+    bounds: { x: -4, y: -11, w: 36, h: 22 },
+    grip: "edge",
+    draw: () => (
+      <g>
+        <rect x="-2" y="-9.5" width="32" height="19" rx="2" fill="#26213a" {...line} />
+        <rect x="3" y="-7" width="22" height="6" rx="1" fill={P.cream} stroke={INK} strokeWidth={LINE.fine} />
+        <path d="M6 -4 L20 -4" stroke={P.tomato} strokeWidth={LINE.fine * 1.2} strokeLinecap="round" />
+        <rect x="6" y="1" width="16" height="6" rx="2" fill="#4a4266" stroke={INK} strokeWidth={LINE.fine} />
+        <circle cx="10" cy="4" r="1.8" fill={P.cream} />
+        <circle cx="18" cy="4" r="1.8" fill={P.cream} />
+      </g>
+    ),
+  },
   notebook: {
     id: "notebook",
     label: "Caderno",

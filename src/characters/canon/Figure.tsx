@@ -456,7 +456,7 @@ function headTransform(sk: Skeleton, model: CharacterModel) {
 function HairBackLayer({ sk, model }: { sk: Skeleton; model: CharacterModel }) {
   const art = model.heads[sk.head.view];
   if (!art.drawBack || Math.abs(sk.lean) >= 60) return null;
-  return <g transform={headTransform(sk, model)}>{art.drawBack({ facing: sk.facing })}</g>;
+  return <g transform={headTransform(sk, model)}>{art.drawBack({ facing: sk.head.facing })}</g>;
 }
 
 function HeadLayer({ sk, model, expression, blink, mask }: { sk: Skeleton; model: CharacterModel; expression: Expression; blink?: boolean; mask?: boolean }) {
@@ -464,7 +464,7 @@ function HeadLayer({ sk, model, expression, blink, mask }: { sk: Skeleton; model
   const [mx, my, mrx, mry] = art.mask;
   return (
     <g transform={headTransform(sk, model)}>
-      {art.draw({ expression, facing: sk.facing, blink })}
+      {art.draw({ expression, facing: sk.head.facing, blink })}
       {mask && mrx > 0 && <ellipse cx={mx} cy={my} rx={mrx} ry={mry} fill="#9a95a8" />}
     </g>
   );

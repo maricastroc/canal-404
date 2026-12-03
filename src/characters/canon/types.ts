@@ -6,7 +6,7 @@ export type Facing = 1 | -1;
 export type Side = "near" | "far";
 export type BodySide = "left" | "right";
 export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist" | "release";
-export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating" | "hurt" | "dizzy" | "defiant" | "grimace" | "watching" | "worried" | "smug" | "sneaky" | "holdingBreath" | "relieved";
+export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating" | "hurt" | "dizzy" | "defiant" | "grimace" | "watching" | "worried" | "smug" | "sneaky" | "holdingBreath" | "relieved" | "suspicious" | "satisfied";
 export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "hairBack" | "torso" | "head" | "collar" | "nearArm" | "arms";
 
 export type ArmPose =
@@ -28,7 +28,7 @@ export type Pose = {
   facing?: Facing;
   pelvis: V;
   lean?: number;
-  head?: { view?: View; tilt?: number; nod?: number };
+  head?: { view?: View; tilt?: number; nod?: number; back?: boolean };
   near: { arm: ArmPose; leg: LegPose };
   far: { arm: ArmPose; leg: LegPose };
   hold?: Hold[];
