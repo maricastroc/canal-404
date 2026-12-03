@@ -4,7 +4,8 @@ import type { V } from "./vec";
 const other = (s: Side): Side => (s === "near" ? "far" : "near");
 
 function turnArm(arm: ArmPose, flip: (p: V) => V): ArmPose {
-  return "reach" in arm ? { ...arm, reach: flip(arm.reach), bend: (-arm.bend) as 1 | -1 } : arm;
+  const mirrored = arm.turn === undefined ? arm : { ...arm, turn: -arm.turn };
+  return "reach" in mirrored ? { ...mirrored, reach: flip(mirrored.reach), bend: (-mirrored.bend) as 1 | -1 } : mirrored;
 }
 
 export function turnAround(pose: Pose): Pose {

@@ -42,11 +42,12 @@ function solveArm(model: BodyModel, side: Side, s: V, pose: ArmPose, facing: Fac
   const { upper, fore } = model.arm;
   const thumbBase: Facing = facing;
   if ("reach" in pose) {
-    const { e, miss } = twoBone(s, pose.reach, upper, fore + PALM, pose.bend);
+    const [k1, k2] = pose.len ?? [1, 1];
+    const { e, miss } = twoBone(s, pose.reach, upper * k1, fore * k2 + PALM, pose.bend);
     const d2 = unit(sub(pose.reach, e));
-    const w = add(e, mul(d2, fore));
+    const w = add(e, mul(d2, fore * k2));
     const thumb = (pose.flipThumb ? -thumbBase : thumbBase) as Facing;
-    return { side, s, e, w, grip: add(w, mul(d2, PALM)), dir: angleOf(e, w) + (pose.turn ?? 0), hand: pose.hand, thumb, reach: { target: pose.reach, miss }, ratio: [1, 1] };
+    return { side, s, e, w, grip: add(w, mul(d2, PALM)), dir: angleOf(e, w) + (pose.turn ?? 0), hand: pose.hand, thumb, reach: { target: pose.reach, miss }, ratio: [k1, k2] };
   }
   const [k1, k2] = pose.len ?? [1, 1];
   const e = add(s, mul(fromDown(pose.deg[0], facing), upper * k1));

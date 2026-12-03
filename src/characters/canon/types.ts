@@ -11,13 +11,13 @@ export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "hairBack" | "tor
 
 export type ArmPose =
   | { deg: readonly [number, number]; len?: readonly [number, number]; hand: HandKind; turn?: number; flipThumb?: boolean }
-  | { reach: V; bend: 1 | -1; hand: HandKind; turn?: number; flipThumb?: boolean };
+  | { reach: V; bend: 1 | -1; len?: readonly [number, number]; hand: HandKind; turn?: number; flipThumb?: boolean };
 
 export type LegPose = { deg: readonly [number, number]; len?: readonly [number, number]; foot?: number };
 
 export type Hold = { prop: string; side: Side; angle: number; slide?: number; tint?: string };
 
-export type Item = { prop: string; at: V; angle?: number; depth?: "behind" | "hands" | "front"; tint?: string };
+export type Item = { prop: string; at: V; angle?: number; depth?: "behind" | "hands" | "grip" | "front"; tint?: string };
 
 export type Contact = { kind: "ground" } | { kind: "air"; min: number } | { kind: "seat"; y: number } | { kind: "lying"; y: number };
 
