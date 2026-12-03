@@ -133,9 +133,9 @@ function CoverGnome({ x, y, s }: { x: number; y: number; s: number }) {
       <path d="M-9.5 -51 Q-7 -53 -4.5 -51" fill="none" strokeWidth={w * 0.8} />
       <circle cx="6.8" cy="-51.3" r="1.8" fill={P.ink} stroke="none" />
       <path d="M4 -55 Q7 -56.8 10 -55.2" fill="none" strokeWidth={w * 0.7} />
-      <path d="M-15 -54 Q-12 -70 -4 -82 Q3 -92 17 -93 Q9 -87 8.5 -78 Q9 -68 15 -60 Q0 -60 -15 -54 Z" fill={P.tomato} />
-      <path d="M-9 -63 Q-6.5 -72 -1.5 -79" fill="none" stroke={P.blush} strokeWidth={w * 0.8} />
-      <path d="M-15 -54 Q0 -60 15 -60" fill="none" stroke={P.tomatoDeep} strokeWidth={w * 0.8} />
+      <path d="M-15 -56 Q-9 -82 5 -94 Q9 -74 15 -56 Q0 -62 -15 -56 Z" fill={P.tomato} />
+      <path d="M5 -94 Q9 -74 15 -56 Q11 -58.6 7.4 -59.4 Q7.6 -76 5 -94 Z" fill={P.ink} opacity={0.18} stroke="none" />
+      <path d="M-10 -61 Q-6.5 -76 0 -84" fill="none" stroke={P.blush} strokeWidth={w * 0.8} />
     </g>
   );
 }
@@ -161,7 +161,6 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
         </g>
         <g transform="translate(92 -2)">
           <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={COVER_LINE} />
-          <path d="M36 58 Q60 52 98 56" fill="none" stroke={P.skyPale} strokeWidth={4} strokeLinecap="round" />
         </g>
         <g transform="translate(62 50) scale(0.6)">
           <path d="M30 60 Q28 44 46 44 Q52 30 68 36 Q80 26 92 40 Q108 40 104 58 Z" fill={P.white} {...ink} strokeWidth={COVER_LINE / 0.6} />
@@ -205,7 +204,6 @@ export function DeadEndStreetCover({ decorative, locale = DEFAULT_LOCALE }: Cove
           <path d="M-17 -14 L-3 -14 L3 -4 Q13 -3 19 -1 Q24 1 23 7 L-17 7 Z" fill={P.tomato} {...ink} strokeWidth={COVER_LINE} />
           <path d="M-3 -14 L3 -4 L-6 -3 Z" fill={P.tomatoDeep} {...ink} strokeWidth={COVER_DETAIL} />
           <path d="M-17 -14 L-17 7" stroke={P.ink} strokeWidth={COVER_LINE} strokeLinecap="round" />
-          <path d="M2 -6 L7 -9 M6 -3 L11 -6" stroke={P.white} strokeWidth={2.5} strokeLinecap="round" />
           <path d="M-19 7 L24 7 L24 12 L-19 12 Z" fill={P.white} {...ink} strokeWidth={COVER_LINE} />
         </g>
         <g transform="translate(8 0)">
