@@ -3,6 +3,7 @@ import { useId } from "react";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
+import { PointingHand } from "./PointingHand";
 import { ART_FILES } from "@/games/talent-show/scenes/artManifest";
 import { HOST_BOX, KID_UNIT } from "@/games/talent-show/scenes/figure";
 
@@ -247,17 +248,6 @@ function Confetti({ x, y, a, c }: { x: number; y: number; a: number; c: string }
   return <rect x={x - 4} y={y - 2.5} width={8} height={5} rx={1.2} fill={c} stroke={P.ink} strokeWidth={1.2} transform={`rotate(${a} ${x} ${y})`} />;
 }
 
-function Hits({ x, y, r, color = P.sunPale }: { x: number; y: number; r: number; color?: string }) {
-  return (
-    <g stroke={color} strokeWidth={r1(r * 0.16)} strokeLinecap="round">
-      {[-150, -110, -70, -30].map((a) => {
-        const rad = (a * Math.PI) / 180;
-        return <path key={a} d={`M${r1(x + Math.cos(rad) * r * 0.55)} ${r1(y + Math.sin(rad) * r * 0.55)} L${r1(x + Math.cos(rad) * r)} ${r1(y + Math.sin(rad) * r)}`} />;
-      })}
-    </g>
-  );
-}
-
 function Strip({ x, y, w, h, line = 2.4, children }: { x: number; y: number; w: number; h: number; line?: number; children?: React.ReactNode }) {
   return (
     <g>
@@ -323,22 +313,6 @@ function Static({ x, y, w, h, cell }: { x: number; y: number; w: number; h: numb
           return <rect key={`${i}-${j}`} x={r1(x + i * cell)} y={r1(y + j * cell)} width={cell} height={cell} fill={tones[v % tones.length]} opacity={v % 3 === 0 ? 0.9 : 0.55} />;
         }),
       )}
-    </g>
-  );
-}
-
-function Hand({ x, y, s, hold = false }: { x: number; y: number; s: number; hold?: boolean }) {
-  return (
-    <g transform={`translate(${r1(x)} ${r1(y)}) scale(${s})`} stroke={P.ink} strokeLinejoin="round" strokeLinecap="round">
-      {hold ? (
-        <circle cx={0} cy={0} r={11} fill="none" stroke={P.sun} strokeWidth={3} strokeDasharray="46 24" transform="rotate(-90)" />
-      ) : (
-        <Hits x={0} y={-1} r={13} />
-      )}
-      <rect x={-8} y={35} width={27} height={12} rx={3} fill={P.sky} strokeWidth={2.2} />
-      <path d="M-4.5 16 L-4.5 4 Q-4.5 -1 0 -1 Q4.5 -1 4.5 4 L4.5 12 Q8 9 11 12 Q14 10 17 13 Q20 13 20 18 L20 28 Q20 38 10 38 L0 38 Q-8 38 -10 30 L-14 20 Q-15 15 -11 15 Q-8 15 -6 19 Z" fill={P.skinLight} strokeWidth={2.2} />
-      <path d="M11 12 L11 19 M17 13 L17 19" strokeWidth={1.6} />
-      <path d="M-2 2 Q0 1 2 2" stroke={P.white} strokeWidth={1.4} opacity={0.8} />
     </g>
   );
 }
@@ -466,7 +440,7 @@ function TapPanel({ locale }: { locale: Locale }) {
         <Rays x={LANE.hit} y={laneY} r0={12.5} r1={15} />
       </Lane>
       <Shout x={42} y={86} text={t.perfect} size={12} color={P.sun} rotate={-6} />
-      <Hand x={164} y={52} s={0.62} />
+      <PointingHand x={164} y={52} s={0.62} />
     </Panel>
   );
 }
@@ -499,7 +473,7 @@ function HoldPanel({ locale }: { locale: Locale }) {
         </text>
       </Lane>
       <Shout x={44} y={86} text={t.held} size={11} color={P.sun} rotate={-4} />
-      <Hand x={180} y={58} s={0.56} hold />
+      <PointingHand x={180} y={58} s={0.56} gesture="hold" />
     </Panel>
   );
 }

@@ -8,6 +8,7 @@ import { DECO, KID_UNIT, MILA, OUR_TABLE } from "@/games/food-fight/config";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
+import { PointingHand } from "./PointingHand";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const ink = { stroke: P.ink, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -143,20 +144,6 @@ function Dots({ pts, r, line }: { pts: Pt[]; r: number; line: number }) {
   );
 }
 
-function Finger({ x, y, rotate = 0, press = false, s }: Pt & { rotate?: number; press?: boolean; s: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`}>
-      {press && <path d="M-6 -3.4 L-8.8 -5.4 M0 -5.8 L0 -9 M6 -3.4 L8.8 -5.4" stroke={P.ink} strokeWidth={0.9} strokeLinecap="round" />}
-      <g {...ink} strokeWidth={0.9} fill={P.white}>
-        <path d="M-1.9 6 L-1.9 1.2 Q-1.9 -0.8 0 -0.8 Q1.9 -0.8 1.9 1.2 L1.9 6" />
-        <path d="M-1.9 6 Q-6.2 5.4 -5.6 9 L-4.6 12.6 Q-4 15.6 -0.6 15.6 L3.6 15.6 Q6.6 15.6 6.6 12.4 L6.6 8.2 Q6.6 6.2 4.6 6.4 Q4.4 4.6 2.6 5 Q1.9 5 1.9 6 Z" />
-        <path d="M4.6 6.4 L4.6 9 M1.9 6 L1.9 9" fill="none" strokeWidth={0.6} />
-        <rect x={-3.6} y={15.4} width={9.4} height={3.4} rx={1} fill={P.sky} />
-      </g>
-    </g>
-  );
-}
-
 const DUCK = localized({ "pt-BR": "ABAIXAR", en: "DUCK" });
 
 function DuckButton({ at, u, locale }: { at: Pt; u: number; locale: Locale }) {
@@ -169,7 +156,7 @@ function DuckButton({ at, u, locale }: { at: Pt; u: number; locale: Locale }) {
       <text x={at.x} y={at.y + 5.6 * u} textAnchor="middle" fontSize={3 * u} fill={P.ink} style={display}>
         {DUCK[locale]}
       </text>
-      <Finger x={at.x + 7.4 * u} y={at.y + 6 * u} rotate={-48} s={u * 1.05} />
+      <PointingHand x={at.x + 7.4 * u} y={at.y + 6 * u} rotate={-48} s={u * 0.42} gesture="none" />
     </g>
   );
 }
@@ -229,7 +216,7 @@ function AimPanel() {
         const s = Math.sin(t);
         return <path key={a} d={`M${face.x + c * (ring - 9)} ${face.y + s * (ring - 9)} L${face.x + c * (ring + 16)} ${face.y + s * (ring + 16)}`} stroke={P.ink} strokeWidth={1.3 * u} strokeLinecap="round" />;
       })}
-      <Finger x={rival.x + 22} y={rival.up - 40} rotate={-22} s={u * 1.1} />
+      <PointingHand x={rival.x + 22} y={rival.up - 40} rotate={-22} s={u * 0.44} gesture="none" />
     </Panel>
   );
 }
