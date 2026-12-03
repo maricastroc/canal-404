@@ -123,14 +123,25 @@ function Trail({ d }: { d: string }) {
   );
 }
 
+function Dust({ x, y, s = 1, flip = false }: { x: number; y: number; s?: number; flip?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} fill={P.white} stroke={P.ink} strokeWidth={1.1}>
+      <circle cx={-5} cy={-2.5} r={2.6} />
+      <circle cx={-1} cy={-4.2} r={3.4} />
+      <circle cx={3.4} cy={-2.4} r={2.4} />
+    </g>
+  );
+}
+
 function RunPanel() {
   const ground = 119;
-  const bruno: At = { x: 104, feet: 76, h: 50 };
-  const from = 44;
-  const to = 166;
+  const puddle = 110;
+  const bruno: At = { x: puddle, feet: 84, h: 50 };
+  const from = puddle - 46;
+  const to = puddle + 46;
   const peak = 2 * (bruno.feet - 6) - ground;
-  const ux = to - bruno.x + 4;
-  const uy = ground - peak;
+  const ux = to - bruno.x;
+  const uy = ground - 1 - peak;
   const k = Math.hypot(ux, uy);
   const head = (side: number) => `${(to - (7 * ux) / k + (side * 4 * uy) / k).toFixed(1)} ${(ground - 1 - (7 * uy) / k - (side * 4 * ux) / k).toFixed(1)}`;
   return (
@@ -140,21 +151,22 @@ function RunPanel() {
       <Prop name="lockers-a" x={18} bottom={102} h={58} w0={342} h0={244} />
       <Prop name="poster-norun" x={150} bottom={66} h={32} w0={180} h0={230} />
       <Prop name="door-class-a" x={188} bottom={102} h={64} w0={180} h0={276} />
-      <Prop name="puddle" x={110} bottom={ground + 5} h={10} w0={240} h0={40} />
-      <Prop name="cone" x={76} bottom={ground + 2} h={22} w0={90} h0={130} />
+      <Prop name="cone" x={34} bottom={ground + 2} h={22} w0={90} h0={130} />
+      <Prop name="puddle" x={puddle} bottom={ground + 5} h={10} w0={240} h0={40} />
       <ellipse cx={bruno.x} cy={ground} rx={9} ry={2} fill={P.ink} opacity={0.18} />
-      <Trail d={`M${from} ${ground - 1} Q${bruno.x - 4} ${peak} ${to} ${ground - 1}`} />
+      <Trail d={`M${from} ${ground - 1} Q${bruno.x} ${peak} ${to} ${ground - 1}`} />
       <path d={`M${head(1)} L${to} ${ground - 1} L${head(-1)}`} fill="none" stroke={P.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={`M${from - 8} ${ground + 1} Q${from - 12} ${ground - 5} ${from - 7} ${ground - 7} Q${from - 4} ${ground - 11} ${from} ${ground - 7} Q${from + 5} ${ground - 8} ${from + 4} ${ground - 2} Z`} fill={P.white} stroke={P.ink} strokeWidth={1.1} strokeLinejoin="round" />
-      <Speed d={`M${bruno.x - 30} ${bruno.feet - 34} L${bruno.x - 40} ${bruno.feet - 33} M${bruno.x - 32} ${bruno.feet - 24} L${bruno.x - 44} ${bruno.feet - 23} M${bruno.x - 30} ${bruno.feet - 14} L${bruno.x - 38} ${bruno.feet - 13}`} w={1.4} />
+      <Dust x={from - 3} y={ground + 1} s={0.9} flip />
+      <Speed d={`M${to + 4} ${ground - 4} L${to + 9} ${ground - 8} M${to + 6} ${ground + 1} L${to + 12} ${ground}`} w={1.2} />
+      <Speed d={`M${bruno.x - 22} ${bruno.feet - 34} L${bruno.x - 32} ${bruno.feet - 33} M${bruno.x - 24} ${bruno.feet - 24} L${bruno.x - 36} ${bruno.feet - 23} M${bruno.x - 22} ${bruno.feet - 14} L${bruno.x - 30} ${bruno.feet - 13}`} w={1.4} />
       <Hero scene={RECESS_SCENES.cardRun} at={bruno} shadow={false} />
     </Panel>
   );
 }
 
 function AttackPanel({ locale }: { locale: Locale }) {
-  const bruno: At = { x: 66, feet: 122, h: 66 };
-  const mon: At = { x: 146, feet: 122, h: 86 };
+  const bruno: At = { x: 74, feet: 122, h: 66 };
+  const mon: At = { x: 148, feet: 122, h: 86 };
   const [tx, ty] = swordTip(RECESS_SCENES.cardAttack);
   const s = bruno.h / 200;
   const tip = { x: Math.round((bruno.x + tx * s) * 10) / 10, y: Math.round((bruno.feet + ty * s) * 10) / 10 };
@@ -204,19 +216,19 @@ function Rays({ x, y, r0, r1, n }: { x: number; y: number; r0: number; r1: numbe
 }
 
 function AdvancePanel({ locale }: { locale: Locale }) {
-  const bruno: At = { x: 72, feet: 120, h: 54 };
-  const got = { x: 80, y: 42 };
+  const bruno: At = { x: 62, feet: 120, h: 54 };
+  const got = { x: 96, y: 70 };
   return (
     <Panel>
       <Prop name="hall-light" x={24} bottom={28} h={16} w0={140} h0={100} />
       <Prop name="lockers-a" x={0} bottom={102} h={52} w0={342} h0={244} />
       <Prop name="door-class-c" x={186} bottom={102} h={64} w0={180} h0={276} />
-      <Sticker id="marbles" x={126} y={72} size={20} tilt={-8} glow />
-      <Sticker id="top" x={156} y={54} size={20} tilt={8} glow />
-      <Rays x={got.x} y={got.y} r0={17} r1={24} n={10} />
-      <Sticker id="yoyo" x={got.x} y={got.y} size={28} tilt={-10} />
-      <g style={display} transform={`translate(${got.x + 22} ${got.y - 8}) rotate(-6)`}>
-        <text textAnchor="start" fontSize="10.5" fill={P.bubblegum} stroke={P.ink} strokeWidth="3" paintOrder="stroke" strokeLinejoin="round">
+      <Sticker id="marbles" x={136} y={84} size={18} tilt={-8} glow />
+      <Sticker id="top" x={166} y={66} size={18} tilt={8} glow />
+      <Rays x={got.x} y={got.y} r0={14} r1={20} n={10} />
+      <Sticker id="yoyo" x={got.x} y={got.y} size={22} tilt={-10} />
+      <g style={display} transform={`translate(${got.x - 6} ${got.y - 26}) rotate(-6)`}>
+        <text textAnchor="middle" fontSize="10.5" fill={P.bubblegum} stroke={P.ink} strokeWidth="3" paintOrder="stroke" strokeLinejoin="round">
           {NEW_STICKER[locale]}
         </text>
       </g>
@@ -244,10 +256,14 @@ function DirectionSign({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   );
 }
 
+function Sheet({ x, y, s, a }: { x: number; y: number; s: number; a: number }) {
+  return <image href={`${ART}/paper.svg`} x={-20} y={-25} width={40} height={50} transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`} />;
+}
+
 export function OperationRecessCoverArt() {
   const bruno: At = { x: 88, feet: 234, h: 128 };
-  const mon: At = { x: 208, feet: 212, h: 116, flip: true };
-  const back: At = { x: 284, feet: 194, h: 84 };
+  const mon: At = { x: 202, feet: 212, h: 116, flip: true };
+  const back: At = { x: 294, feet: 194, h: 84 };
   return (
     <>
       <Corridor w={320} h={240} ceil={20} wain={128} floor={178} />
@@ -260,17 +276,24 @@ export function OperationRecessCoverArt() {
       <Prop name="door-class-b" x={164} bottom={180} h={102} w0={180} h0={276} />
       <DirectionSign x={272} y={56} s={0.72} />
       <Monitor name="mon-shield-walk-a-l" at={back} />
-      <Prop name="paper-pile" x={150} bottom={222} h={12} w0={120} h0={50} />
+      <Prop name="paper-pile" x={156} bottom={224} h={12} w0={120} h0={50} />
       <Monitor name="mon-whistle-blow-still" at={mon} />
       <g style={display} transform={`translate(${mon.x + 10} ${mon.feet - mon.h - 6}) rotate(6)`}>
         <text textAnchor="middle" fontSize="34" fill={P.tomato} stroke={P.ink} strokeWidth="6" paintOrder="stroke" strokeLinejoin="round">
           !
         </text>
       </g>
+      <Speed d="M60 206 Q50 198 46 188 M54 210 Q34 206 26 186" w={1.5} />
+      <Sheet x={46} y={180} s={0.28} a={-30} />
+      <Sheet x={24} y={176} s={0.22} a={34} />
       <path d="M44 222 Q36 214 42 210 Q46 204 52 210 Q58 208 58 216 Z M24 230 Q18 224 23 220 Q27 216 31 221 Q36 220 35 226 Z" fill={P.white} stroke={P.ink} strokeWidth={2} strokeLinejoin="round" />
       <Hero scene={RECESS_SCENES.cover} at={bruno} />
-      <Speed d="M150 150 L162 148 M152 162 L166 162 M150 174 L162 176" w={2.6} />
-      <Prop name="backpack" x={24} bottom={236} h={40} w0={100} h0={110} />
+      <Speed d="M114 222 L122 220 M112 229 L119 228" w={1.6} />
+      <Sheet x={132} y={218} s={0.28} a={74} />
+      <Sheet x={182} y={232} s={0.26} a={-14} />
+      <g transform="rotate(-12 24 236)">
+        <Prop name="backpack" x={24} bottom={236} h={40} w0={100} h0={110} />
+      </g>
     </>
   );
 }
