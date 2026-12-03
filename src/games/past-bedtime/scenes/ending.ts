@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { balloon, type Fonts } from "@/games/kit/ui";
 import type { NightCopy } from "../copy";
 import { artKey } from "./art";
+import { BRUNO_TAPE_HANDS } from "./artManifest";
 import type { Layout } from "./layout";
 
 export const DECO_KEY = "pb-ending-deco";
@@ -62,6 +63,13 @@ function tape(scene: Phaser.Scene, x: number, y: number, w: number, label: strin
   g.fillCircle(w * 0.17, h * 0.19, h * 0.09);
   const text = scene.add.text(0, -h * 0.23, label, { fontFamily: font, fontStyle: "700", fontSize: `${Math.max(8, Math.round(h * 0.17))}px`, color: "#c4352c" }).setOrigin(0.5);
   return scene.add.container(x, y, [g, text]);
+}
+
+function heldTape(scene: Phaser.Scene, holder: string, img: Phaser.GameObjects.Image, w: number, label: string, font: string, [dx, dy]: readonly [number, number]) {
+  const [fx, fy] = BRUNO_TAPE_HANDS[holder];
+  const x = img.x - img.displayWidth / 2 + fx * img.displayWidth + dx * w;
+  const y = img.y - img.displayHeight + fy * img.displayHeight + dy * w * 0.6;
+  return tape(scene, x, y, w, label, font);
 }
 
 function bubble(scene: Phaser.Scene, x: number, y: number, maxW: number, text: string, font: string, size: number, tailLeft: boolean) {
@@ -130,9 +138,8 @@ function nightPanel(scene: Phaser.Scene, r: Rect, copy: NightCopy, fonts: Fonts,
   parts.push(moon);
   const bed = sprite(scene, artKey("bed"), r.x + r.w * 0.7, r.y + r.h * 0.93, r.h * 0.62);
   if (bed) parts.push(bed);
-  const bruno = sprite(scene, artKey("bruno-front-relief"), r.x + r.w * 0.33, r.y + r.h * 0.95, r.h * 0.68);
-  if (bruno) parts.push(bruno);
-  parts.push(tape(scene, r.x + r.w * 0.47, r.y + r.h * 0.66, r.h * 0.2, copy.ending.label, round));
+  const bruno = sprite(scene, artKey("bruno-ending-night"), r.x + r.w * 0.36, r.y + r.h * 0.95, r.h * 0.68);
+  if (bruno) parts.push(heldTape(scene, "bruno-ending-night", bruno, r.h * 0.2, copy.ending.label, round, [-0.42, -0.2]), bruno);
   const size = Math.max(13, r.h * 0.065);
   parts.push(caption(scene, r, copy.ending.night, round, size));
   parts.push(outline(scene, r, k));
@@ -159,9 +166,8 @@ function morningPanel(scene: Phaser.Scene, r: Rect, copy: NightCopy, fonts: Font
   parts.push(ground);
   const deco = sprite(scene, DECO_KEY, r.x + r.w * 0.28, r.y + r.h * 0.96, r.h * 0.54);
   if (deco) parts.push(deco);
-  const bruno = sprite(scene, artKey("bruno-front-happy"), r.x + r.w * 0.7, r.y + r.h * 0.96, r.h * 0.57);
-  if (bruno) parts.push(bruno);
-  parts.push(tape(scene, r.x + r.w * 0.8, r.y + r.h * 0.66, r.h * 0.15, copy.ending.label, round));
+  const bruno = sprite(scene, artKey("bruno-ending-morning"), r.x + r.w * 0.72, r.y + r.h * 0.96, r.h * 0.57);
+  if (bruno) parts.push(heldTape(scene, "bruno-ending-morning", bruno, r.h * 0.15, copy.ending.label, round, [-0.1, -0.4]), bruno);
   const size = Math.max(13, r.h * 0.065);
   parts.push(caption(scene, r, copy.ending.morning, round, size));
   parts.push(outline(scene, r, k));

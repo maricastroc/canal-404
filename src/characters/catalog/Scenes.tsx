@@ -1,4 +1,5 @@
 import { OperationRecessCast, OperationRecessCoverArt } from "@/components/art/OperationRecessArt";
+import { PastBedtimeCast, PastBedtimeCoverArt, PastBedtimeHowToPanel } from "@/components/art/PastBedtimeArt";
 import { PajamaWarCoverArt } from "@/components/art/PajamaWarCover";
 import { BRUNO } from "../bruno/model";
 import { ATTACK, HOLD_SWORD, SIT_IN_BED } from "../bruno/poses";
@@ -22,6 +23,30 @@ function RecessAdopted({ look }: { look: Look }) {
         {(["intro", "win", "lose"] as const).map((mood) => (
           <div key={mood} className="w-[300px] rounded-xl border-[3px] border-ink bg-cream p-4">
             <OperationRecessCast mood={mood} locale="pt-BR" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BedtimeAdopted({ look }: { look: Look }) {
+  return (
+    <div className="mb-8" style={look.silhouette ? { filter: "brightness(0)" } : undefined}>
+      <h3 className="font-display text-lg uppercase">Madrugada · capa, como jogar e elenco</h3>
+      <p className="mb-2 max-w-3xl text-sm text-ink/70">Adotado no jogo: Bruno de pijama com o caderno na mão esquerda, de perfil na capa e nos cards de plano e silêncio, de frente na meta e no elenco, com as mesmas poses e caras do jogo.</p>
+      <div className="flex flex-wrap gap-4" data-scene="Madrugada">
+        <svg viewBox="0 0 320 240" width={560} height={420} className="rounded-xl border-[3px] border-ink bg-white">
+          <PastBedtimeCoverArt />
+        </svg>
+        {([0, 1, 2] as const).map((step) => (
+          <div key={step} className="w-[300px] overflow-hidden rounded-xl border-[3px] border-ink">
+            <PastBedtimeHowToPanel step={step} locale="pt-BR" />
+          </div>
+        ))}
+        {(["intro", "win", "lose"] as const).map((mood) => (
+          <div key={mood} className="w-[300px] rounded-xl border-[3px] border-ink bg-cream p-4">
+            <PastBedtimeCast mood={mood} />
           </div>
         ))}
       </div>
@@ -57,6 +82,7 @@ export function Scenes({ look, xray }: { look: Look; xray: boolean }) {
   return (
     <div>
       <RecessAdopted look={look} />
+      <BedtimeAdopted look={look} />
       {xray && (
         <div className="mb-8">
           <h3 className="font-display text-lg uppercase">Raio-x da cama</h3>

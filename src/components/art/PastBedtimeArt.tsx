@@ -1,5 +1,7 @@
 import type React from "react";
 import { useId } from "react";
+import { Figure } from "@/characters/canon/Figure";
+import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_OUTFIT, BEDTIME_SCENES } from "@/characters/sprites/pastBedtime";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
@@ -22,12 +24,6 @@ const N = {
 };
 
 const SIZES = {
-  "bruno-side-sneak": [142, 244],
-  "bruno-side-tense": [142, 244],
-  "bruno-front-sneak": [142, 244],
-  "bruno-front-happy": [142, 244],
-  "bruno-front-caught": [142, 244],
-  "bruno-front-scared": [142, 244],
   "gran-side-alert": [104, 164],
   "gran-front-walk": [104, 164],
   "gran-front-shock": [116, 178],
@@ -55,6 +51,13 @@ function Sprite({ name, cx, base, w, flip = false }: { name: SpriteName; cx: num
   const x = r1(cx - w / 2);
   const y = r1(base - h);
   return <image href={`${ART}/${name}.svg`} x={x} y={y} width={w} height={h} transform={flip ? `translate(${r1(cx * 2)} 0) scale(-1 1)` : undefined} />;
+}
+
+function Bruno({ scene, cx, base, w }: { scene: keyof typeof BEDTIME_SCENES; cx: number; base: number; w: number }) {
+  const f = BEDTIME_FRAME;
+  const k = w / f.w;
+  const { pose, expression } = BEDTIME_SCENES[scene];
+  return <Figure model={BEDTIME_BRUNO} pose={pose} outfit={BEDTIME_OUTFIT} expression={expression} x={r1(cx + (f.ground[0] - f.x - f.w / 2) * k)} y={r1(base - (f.y + f.h - f.ground[1]) * k)} height={200 * f.unit * k} />;
 }
 
 function Room({ width, height, floorY, children }: { width: number; height: number; floorY: number; children?: React.ReactNode }) {
@@ -185,7 +188,7 @@ export function PastBedtimeCoverArt() {
       <Sprite name="dog-sleep" cx={244} base={236} w={60} />
       <Zzz x={248} y={212} size={12} />
       <path d="M178 172 Q182 164 188 168 M174 184 Q178 176 184 180" fill="none" stroke={P.sunPale} strokeWidth={2} strokeLinecap="round" />
-      <Sprite name="bruno-side-sneak" cx={214} base={204} w={62} />
+      <Bruno scene="cover" cx={214} base={204} w={62} />
       <Dark width={320} height={240} cx={180} cy={150} />
       <Twinkle x={142} y={42} r={3} />
       <Twinkle x={190} y={34} r={2.4} />
@@ -214,7 +217,7 @@ function PlanPanel() {
       <Beam points="62,84 30,128 96,128" spot={{ cx: 63, cy: 124, rx: 30, ry: 6 }} />
       <Sprite name="gran-front-walk" cx={62} base={100} w={36} />
       <Footprints steps={[{ x: 96, y: 112 }, { x: 116, y: 108 }, { x: 136, y: 104 }, { x: 156, y: 100 }]} />
-      <Sprite name="bruno-side-sneak" cx={22} base={118} w={34} />
+      <Bruno scene="cardPlan" cx={22} base={118} w={34} />
       <Dark width={200} height={130} cx={110} cy={90} />
     </Panel>
   );
@@ -231,7 +234,7 @@ function QuietPanel({ locale }: { locale: Locale }) {
       <Sprite name="dad-bed-sleep" cx={168} base={128} w={42} />
       <Zzz x={176} y={48} size={14} />
       <Sprite name="creak-1" cx={86} base={136} w={58} />
-      <Sprite name="bruno-side-tense" cx={84} base={118} w={34} />
+      <Bruno scene="cardQuiet" cx={84} base={118} w={34} />
       <g>
         <text x={118} y={108} fontSize={12} fill={N.creak} style={hand} opacity={0.9}>
           {CREAK[locale]}
@@ -251,7 +254,7 @@ function TargetPanel({ locale }: { locale: Locale }) {
       </Room>
       <Sprite name="prop-vcr-1x1" cx={153} base={96} w={40} />
       <Glow x={160} y={72} r={14} color={P.tomato} />
-      <Sprite name="bruno-front-happy" cx={74} base={126} w={46} />
+      <Bruno scene="cardTarget" cx={74} base={126} w={46} />
       <Star x={34} y={30} r={11} rotate={-12} />
       <Star x={62} y={20} r={13} />
       <Star x={92} y={30} r={11} rotate={12} />
@@ -285,7 +288,7 @@ function CastIntro() {
       <Sprite name="dog-sleep" cx={226} base={196} w={64} />
       <Zzz x={238} y={160} size={16} />
       <ellipse cx={150} cy={196} rx={36} ry={6} fill={P.ink} opacity={0.25} />
-      <Sprite name="bruno-front-sneak" cx={150} base={198} w={84} />
+      <Bruno scene="castIntro" cx={150} base={198} w={84} />
     </>
   );
 }
@@ -298,7 +301,7 @@ function CastWin() {
       <Sprite name="prop-vcr-1x1" cx={150} base={176} w={44} />
       <Glow x={158} y={150} r={14} color={P.tomato} />
       <ellipse cx={92} cy={178} rx={34} ry={5} fill={P.ink} opacity={0.25} />
-      <Sprite name="bruno-front-happy" cx={90} base={180} w={84} />
+      <Bruno scene="castWin" cx={90} base={180} w={84} />
       <Star x={36} y={56} r={11} rotate={-14} />
       <Star x={164} y={52} r={13} rotate={10} />
       <Star x={100} y={20} r={9} />
@@ -314,7 +317,7 @@ function CastLose() {
       <circle cx={100} cy={94} r={82} fill={N.night} stroke={P.ink} strokeWidth={4} />
       <polygon points="200,40 70,110 120,190 200,150" fill={N.beam} opacity={0.4} />
       <ellipse cx={96} cy={178} rx={34} ry={5} fill={P.ink} opacity={0.25} />
-      <Sprite name="bruno-front-caught" cx={94} base={180} w={84} />
+      <Bruno scene="castLose" cx={94} base={180} w={84} />
       <Shout x={150} y={52} text="!" size={34} color={P.tomato} rotate={8} />
     </>
   );

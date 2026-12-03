@@ -4,7 +4,7 @@ import { add, pt, rotate, type V } from "./vec";
 
 export type EyeShape = "open" | "wide" | "smile" | "closed" | "half" | "angry" | "squeeze" | "spiral" | "blank";
 export type BrowShape = "calm" | "raised" | "angry" | "worried" | "low" | "cocky" | "none";
-export type MouthShape = "smirk" | "smile" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth" | "ouch" | "wavy" | "grit";
+export type MouthShape = "smirk" | "smile" | "grin" | "laugh" | "o" | "gasp" | "frown" | "flat" | "teeth" | "ouch" | "wavy" | "grit" | "puff" | "phew";
 
 export type FaceSpec = {
   eyes: EyeShape;
@@ -32,6 +32,9 @@ export const EXPRESSIONS: Record<Expression, FaceSpec> = {
   watching: { eyes: "blank", look: [0, 0], brows: "raised", mouth: "o" },
   worried: { eyes: "wide", look: [0, 0], brows: "worried", mouth: "wavy", sweat: true },
   smug: { eyes: "half", look: [3, 1], brows: "cocky", mouth: "smile", blush: true },
+  sneaky: { eyes: "open", look: [6, 2], brows: "low", mouth: "flat" },
+  holdingBreath: { eyes: "squeeze", look: [0, 0], brows: "worried", mouth: "puff", blush: true },
+  relieved: { eyes: "closed", look: [0, 0], brows: "raised", mouth: "phew", blush: true, sweat: true },
 };
 
 export const EXPRESSION_LABELS: Record<Expression, string> = {
@@ -50,6 +53,9 @@ export const EXPRESSION_LABELS: Record<Expression, string> = {
   watching: "Olhando (pupilas no jogo)",
   worried: "Preocupado",
   smug: "Convencido",
+  sneaky: "Sorrateiro",
+  holdingBreath: "Prendendo o ar",
+  relieved: "Aliviado",
 };
 
 export type MouthLayout = { at: V; sx: number; far?: number; tilt?: number; sy?: number };
@@ -199,6 +205,20 @@ function Mouth({ layout, shape, gap }: { layout: MouthLayout; shape: MouthShape;
       );
     case "wavy":
       return <path d={d(["M", [-15, 2], "Q", [-10, -5], [-5, 2], "Q", [0, 9], [5, 2], "Q", [10, -5], [15, 2]])} fill="none" {...s5} strokeWidth={4.5} />;
+    case "puff":
+      return (
+        <g fill="none">
+          <path d={d(["M", [-7, 0], "L", [7, 0]])} {...s5} strokeWidth={4.5} />
+          <path d={d(["M", [-13, -7], "Q", [-19, 0], [-13, 7], "M", [13, -7], "Q", [19, 0], [13, 7]])} {...s4} strokeWidth={3} />
+        </g>
+      );
+    case "phew":
+      return (
+        <g>
+          <ellipse cx={place([3, 0])[0]} cy={place([3, 0])[1]} rx={5.5 * sx} ry={5} fill={INK} />
+          <path d={d(["M", [15, -2], "Q", [22, -9], [29, -3], "Q", [37, -6], [39, 2], "Q", [36, 10], [27, 8], "Q", [19, 10], [15, 4], "Z"])} fill={P.white} {...s4} strokeWidth={2.5} />
+        </g>
+      );
   }
 }
 
@@ -212,8 +232,11 @@ function Sweat({ at }: { at: V }) {
   );
 }
 
-export function specFor(expression: Expression, overrides?: Partial<Record<Expression, Partial<FaceSpec>>>): FaceSpec {
-  return { ...EXPRESSIONS[expression], ...overrides?.[expression] };
+const BLINKS: readonly EyeShape[] = ["open", "wide", "half", "angry", "blank"];
+
+export function specFor(expression: Expression, overrides?: Partial<Record<Expression, Partial<FaceSpec>>>, blink?: boolean): FaceSpec {
+  const spec = { ...EXPRESSIONS[expression], ...overrides?.[expression] };
+  return blink && BLINKS.includes(spec.eyes) ? { ...spec, eyes: "closed" } : spec;
 }
 
 export function faceParts(layout: FaceLayout, spec: FaceSpec) {
@@ -328,5 +351,19 @@ export function ProfileMouth({ shape, gap }: { shape: MouthShape; gap?: boolean 
       );
     case "wavy":
       return <path d="M143 147 Q147 141 151 147 Q155 153 161 144" fill="none" {...s5} strokeWidth={4.5} />;
+    case "puff":
+      return (
+        <g fill="none">
+          <path d="M152 146 L162 145" {...s5} strokeWidth={4.5} />
+          <path d="M147 139 Q140 146 147 153" {...s4} strokeWidth={3} />
+        </g>
+      );
+    case "phew":
+      return (
+        <g>
+          <ellipse cx="159" cy="146" rx="4.5" ry="5" fill={INK} />
+          <path d="M168 144 Q174 137 181 142 Q189 139 191 147 Q188 155 179 153 Q171 155 168 149 Z" fill={P.white} {...s4} strokeWidth={2.5} />
+        </g>
+      );
   }
 }

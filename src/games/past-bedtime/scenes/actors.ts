@@ -391,16 +391,15 @@ export class BrunoView {
   private draw() {
     if (this.sprite) {
       let name: string;
-      let flip = false;
       if (this.facing === 0) name = "bruno-back";
       else if (this.facing === 2 && this.glanceX === null) {
         name = `bruno-front-${this.mood}`;
         if (this.blinking && hasArt(`${name}-blink`)) name = `${name}-blink`;
       } else {
-        name = `bruno-side-${this.mood}`;
-        flip = this.glanceX !== null ? this.glanceX < 0 : this.facing === 3;
+        const left = this.glanceX !== null ? this.glanceX < 0 : this.facing === 3;
+        name = `bruno-side-${this.mood}${left ? "-l" : ""}`;
       }
-      if (hasArt(name)) this.sprite.setTexture(artKey(name)).setFlipX(flip);
+      if (hasArt(name)) this.sprite.setTexture(artKey(name));
       return;
     }
     const g = this.gfx;

@@ -39,8 +39,8 @@ const FRONT_FACE: FaceLayout = {
   lid: LID,
 };
 
-function Front({ expression }: { expression: Expression }) {
-  const f = faceParts(FRONT_FACE, specFor(expression));
+function Front({ expression, blink }: { expression: Expression; blink?: boolean }) {
+  const f = faceParts(FRONT_FACE, specFor(expression, undefined, blink));
   return (
     <g>
       <Neck />
@@ -83,8 +83,8 @@ const TQ_FACE: FaceLayout = {
   lid: LID,
 };
 
-function ThreeQuarter({ expression }: { expression: Expression }) {
-  const f = faceParts(TQ_FACE, specFor(expression));
+function ThreeQuarter({ expression, blink }: { expression: Expression; blink?: boolean }) {
+  const f = faceParts(TQ_FACE, specFor(expression, undefined, blink));
   return (
     <g>
       <Neck x={98} />
@@ -114,8 +114,8 @@ function ThreeQuarter({ expression }: { expression: Expression }) {
   );
 }
 
-function Profile({ expression }: { expression: Expression }) {
-  const spec = specFor(expression);
+function Profile({ expression, blink }: { expression: Expression; blink?: boolean }) {
+  const spec = specFor(expression, undefined, blink);
   return (
     <g>
       <path d="M90 146 L90 190 L116 190 L116 146 Z" fill={SKIN} {...ink} />
@@ -170,8 +170,8 @@ function Back() {
 const FRONT_SCALE = 76 / 124;
 
 export const BRUNO_HEADS: Record<View, HeadArt> = {
-  front: { box: { scale: FRONT_SCALE, anchor: [100, 181] }, mask: [100, 108, 50, 50], bounds: [36, 18, 128, 176], skull: [100, 102, 62], draw: ({ expression }) => <Front expression={expression} />, native: 1 },
-  threeQuarter: { box: { scale: FRONT_SCALE, anchor: [98, 181] }, mask: [112, 110, 44, 50], bounds: [32, 14, 132, 180], skull: [104, 102, 62], draw: ({ expression }) => <ThreeQuarter expression={expression} />, native: 1 },
-  profile: { box: { scale: 76 / 137, anchor: [103, 188] }, mask: [138, 112, 40, 52], bounds: [28, 8, 156, 184], skull: [104, 100, 66], draw: ({ expression }) => <Profile expression={expression} />, native: 1 },
+  front: { box: { scale: FRONT_SCALE, anchor: [100, 181] }, mask: [100, 108, 50, 50], bounds: [36, 18, 128, 176], skull: [100, 102, 62], draw: ({ expression, blink }) => <Front expression={expression} blink={blink} />, native: 1 },
+  threeQuarter: { box: { scale: FRONT_SCALE, anchor: [98, 181] }, mask: [112, 110, 44, 50], bounds: [32, 14, 132, 180], skull: [104, 102, 62], draw: ({ expression, blink }) => <ThreeQuarter expression={expression} blink={blink} />, native: 1 },
+  profile: { box: { scale: 76 / 137, anchor: [103, 188] }, mask: [138, 112, 40, 52], bounds: [28, 8, 156, 184], skull: [104, 100, 66], draw: ({ expression, blink }) => <Profile expression={expression} blink={blink} />, native: 1 },
   back: { box: { scale: FRONT_SCALE, anchor: [100, 181] }, mask: [100, 100, 0, 0], bounds: [36, 20, 128, 172], skull: [100, 102, 62], draw: () => <Back />, native: 1 },
 };

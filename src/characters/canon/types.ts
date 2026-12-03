@@ -6,7 +6,7 @@ export type Facing = 1 | -1;
 export type Side = "near" | "far";
 export type BodySide = "left" | "right";
 export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist" | "release";
-export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating" | "hurt" | "dizzy" | "defiant" | "grimace" | "watching" | "worried" | "smug";
+export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating" | "hurt" | "dizzy" | "defiant" | "grimace" | "watching" | "worried" | "smug" | "sneaky" | "holdingBreath" | "relieved";
 export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "hairBack" | "torso" | "head" | "collar" | "nearArm" | "arms";
 
 export type ArmPose =
@@ -65,7 +65,7 @@ export type HeadArt = {
   bounds: readonly [number, number, number, number];
   skull: readonly [number, number, number];
   hull?: readonly string[];
-  draw: (props: { expression: Expression; facing: Facing }) => React.ReactNode;
+  draw: (props: { expression: Expression; facing: Facing; blink?: boolean }) => React.ReactNode;
   drawBack?: (props: { facing: Facing }) => React.ReactNode;
   coversCollar?: boolean;
   native: Facing;

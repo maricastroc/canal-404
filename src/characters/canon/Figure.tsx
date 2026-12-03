@@ -373,12 +373,12 @@ function HairBackLayer({ sk, model }: { sk: Skeleton; model: CharacterModel }) {
   return <g transform={headTransform(sk, model)}>{art.drawBack({ facing: sk.facing })}</g>;
 }
 
-function HeadLayer({ sk, model, expression, mask }: { sk: Skeleton; model: CharacterModel; expression: Expression; mask?: boolean }) {
+function HeadLayer({ sk, model, expression, blink, mask }: { sk: Skeleton; model: CharacterModel; expression: Expression; blink?: boolean; mask?: boolean }) {
   const art = model.heads[sk.head.view];
   const [mx, my, mrx, mry] = art.mask;
   return (
     <g transform={headTransform(sk, model)}>
-      {art.draw({ expression, facing: sk.facing })}
+      {art.draw({ expression, facing: sk.facing, blink })}
       {mask && mrx > 0 && <ellipse cx={mx} cy={my} rx={mrx} ry={mry} fill="#9a95a8" />}
     </g>
   );
@@ -395,6 +395,7 @@ export type FigureProps = {
   pose: Pose;
   outfit?: string;
   expression?: Expression;
+  blink?: boolean;
   x?: number;
   y?: number;
   height?: number;
@@ -403,7 +404,7 @@ export type FigureProps = {
   only?: Layer[];
 };
 
-export function Figure({ model, pose, outfit, expression = "neutral", x = 0, y = 0, height, maskFace, overlay, only }: FigureProps) {
+export function Figure({ model, pose, outfit, expression = "neutral", blink, x = 0, y = 0, height, maskFace, overlay, only }: FigureProps) {
   const sk = solve(model.body, pose);
   const o = model.outfits[outfit ?? model.defaultOutfit];
   const s = (height ?? model.height) / model.height;
@@ -432,7 +433,7 @@ export function Figure({ model, pose, outfit, expression = "neutral", x = 0, y =
     nearLeg: <LegsLayer sk={sk} model={model} outfit={o} which="near" />,
     hairBack: <HairBackLayer sk={sk} model={model} />,
     torso: <Torso sk={sk} outfit={o} />,
-    head: <HeadLayer sk={sk} model={model} expression={expression} mask={maskFace} />,
+    head: <HeadLayer sk={sk} model={model} expression={expression} blink={blink} mask={maskFace} />,
     collar: pose.view === "back" && model.heads.back.coversCollar ? null : <Collar sk={sk} outfit={o} />,
     farArm: <ArmLayer arm={sk.arms.far} sk={sk} model={model} outfit={o} holds={holds} far={farSide} />,
     nearArm: gripped([sk.arms.near]),

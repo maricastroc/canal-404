@@ -6,7 +6,8 @@ import { figureSvg } from "./canon/export";
 import { turnAround } from "./canon/mirror";
 import type { Expression } from "./canon/types";
 import { FRAMES } from "./canon/units";
-import { failing, validatePose } from "./canon/validate";
+import { solve } from "./canon/skeleton";
+import { failing, figureBounds, validatePose } from "./canon/validate";
 import { PAJAMA_KIDS, PAJAMA_SPRITES } from "./sprites/pajamaWar";
 import { BAND_KIDS, BAND_POSES, type BandKid } from "./sprites/talentShow";
 import { LAB_CAST, LAB_KIDS, LAB_SCENES, LAB_SPRITES } from "./sprites/badIdeasLab";
@@ -14,6 +15,7 @@ import { LUNCH_KIDS, LUNCH_SCENES, LUNCH_SPRITES, MIRRORED } from "./sprites/foo
 import { HERO_SPRITES, KID_SPRITES, RECESS_KIDS, RECESS_SCENES } from "./sprites/operationRecess";
 import { STREET_CAST, STREET_KIDS, STREET_SCENES, STREET_SPRITES } from "./sprites/deadEndStreet";
 import { DERBY_KIDS, DERBY_PARTS, DERBY_SCENES } from "./sprites/downhillDerby";
+import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_SCENES, BEDTIME_SPRITES } from "./sprites/pastBedtime";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -90,5 +92,17 @@ describe("Rua Sem Saída set", () => {
 describe("Ladeira Abaixo set", () => {
   test("keeps anatomy, contact and frame in every rider part, cheer, dazed and page pose", () => {
     for (const { kid, pose } of [...DERBY_PARTS, ...DERBY_SCENES]) expect([pose.id, failing(validatePose(DERBY_KIDS[kid], pose)).map((c) => c.message)]).toEqual([pose.id, []]);
+  });
+});
+
+describe("Madrugada set", () => {
+  test("keeps anatomy, contact and the game frame in every sprite and scene pose", () => {
+    const f = BEDTIME_FRAME;
+    const inside = { x0: (f.x - f.ground[0]) / f.unit, y0: (f.y - f.ground[1]) / f.unit, x1: (f.x + f.w - f.ground[0]) / f.unit, y1: (f.y + f.h - f.ground[1]) / f.unit };
+    for (const pose of new Set([...BEDTIME_SPRITES, ...Object.values(BEDTIME_SCENES)].map((s) => s.pose))) {
+      const b = figureBounds(BEDTIME_BRUNO, pose, solve(BEDTIME_BRUNO.body, pose));
+      expect([pose.id, failing(validatePose(BEDTIME_BRUNO, pose)).map((c) => c.message)]).toEqual([pose.id, []]);
+      expect([pose.id, b.x0 >= inside.x0 && b.x1 <= inside.x1 && b.y0 >= inside.y0 && b.y1 <= inside.y1]).toEqual([pose.id, true]);
+    }
   });
 });
