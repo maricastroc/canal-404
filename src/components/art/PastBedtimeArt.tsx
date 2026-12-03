@@ -116,7 +116,7 @@ function beamFrom([lx, ly]: readonly [number, number], far: string, [dx, dy]: re
 }
 
 const COVER_GRANDMA: GrandmaSpot = { scene: "cover", x: 42, y: 217, k: 0.56 };
-const CARD_GRANDMA: GrandmaSpot = { scene: "cardPlan", x: 61, y: 98, k: 0.25 };
+const CARD_GRANDMA: GrandmaSpot = { scene: "cardPlan", x: 112, y: 101, k: 0.26 };
 const CAST_GRANDMA: GrandmaSpot = { scene: "castIntro", x: 69, y: 168, k: 0.42 };
 
 function Room({ width, height, floorY, line, children }: { width: number; height: number; floorY: number; line: number; children?: React.ReactNode }) {
@@ -225,17 +225,92 @@ function Halo({ x, y, r, color }: { x: number; y: number; r: number; color: stri
   );
 }
 
-function Footprints({ steps, line }: { steps: { x: number; y: number }[]; line: number }) {
+type Step = { x: number; y: number; label?: string };
+
+function Footprints({ steps, line, fade = true }: { steps: Step[]; line: number; fade?: boolean }) {
   return (
     <g>
       {steps.map((s, i) => (
         <g key={i}>
-          <ellipse cx={s.x} cy={s.y} rx={6} ry={3} fill={P.sun} stroke={P.ink} strokeWidth={line} opacity={1 - i * 0.16} />
-          <text x={s.x} y={s.y - 6} textAnchor="middle" fontSize={9} fill={P.sunPale} style={hand}>
-            {i + 1}
+          <ellipse cx={s.x} cy={s.y} rx={6} ry={2.6} fill={P.sun} stroke={P.ink} strokeWidth={line} opacity={fade ? 1 - i * 0.12 : 1} />
+          <text x={s.x} y={s.y - 5} textAnchor="middle" fontSize={8.5} fill={P.sunPale} stroke={P.ink} strokeWidth={1.6} paintOrder="stroke" style={hand}>
+            {s.label ?? i + 1}
           </text>
         </g>
       ))}
+    </g>
+  );
+}
+
+function Route({ steps }: { steps: Step[] }) {
+  return <path d={`M${steps.map((s) => `${s.x} ${s.y}`).join(" L")}`} fill="none" stroke={P.sunPale} strokeWidth={1.1} strokeDasharray="1.5 3" strokeLinecap="round" opacity={0.7} />;
+}
+
+function Shadow({ x, y, rx, ry }: { x: number; y: number; rx: number; ry?: number }) {
+  return <ellipse cx={x} cy={y} rx={rx} ry={ry ?? rx * 0.22} fill={N.nightDeep} opacity={0.45} />;
+}
+
+type Pool = { cx: number; cy: number; rx: number; ry: number };
+
+function LightCone({ from: [lx, ly], pool }: { from: readonly [number, number]; pool: Pool }) {
+  const id = useId().replace(/:/g, "");
+  const pts = Array.from({ length: 48 }, (_, i) => {
+    const a = (i / 48) * Math.PI * 2;
+    return [pool.cx + Math.cos(a) * pool.rx, pool.cy + Math.sin(a) * pool.ry] as const;
+  });
+  const angles = pts.map(([x, y]) => Math.atan2(y - ly, x - lx));
+  const lo = pts[angles.indexOf(Math.min(...angles))];
+  const hi = pts[angles.indexOf(Math.max(...angles))];
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`cone${id}`} gradientUnits="userSpaceOnUse" x1={lx} y1={ly} x2={pool.cx} y2={pool.cy}>
+          <stop offset="0" stopColor={N.beam} stopOpacity={0.62} />
+          <stop offset="1" stopColor={N.beam} stopOpacity={0.22} />
+        </linearGradient>
+        <radialGradient id={`pool${id}`}>
+          <stop offset="0" stopColor={N.beam} stopOpacity={0.7} />
+          <stop offset="1" stopColor={N.beam} stopOpacity={0.3} />
+        </radialGradient>
+      </defs>
+      <polygon points={`${r1(lx)},${r1(ly)} ${r1(lo[0])},${r1(lo[1])} ${r1(hi[0])},${r1(hi[1])}`} fill={`url(#cone${id})`} />
+      <ellipse cx={pool.cx} cy={pool.cy} rx={pool.rx} ry={pool.ry} fill={`url(#pool${id})`} />
+    </g>
+  );
+}
+
+function ClockHands({ cx, base, w, line }: { cx: number; base: number; w: number; line: number }) {
+  const k = w / 80;
+  const fx = cx;
+  const fy = base - (40 - 12) * k;
+  return (
+    <g stroke={P.ink} strokeLinecap="round">
+      <path d={`M${r1(fx)} ${r1(fy)} L${r1(fx)} ${r1(fy - 12 * k)}`} strokeWidth={line} />
+      <path d={`M${r1(fx)} ${r1(fy)} L${r1(fx + 8.5 * k)} ${r1(fy)}`} strokeWidth={line * 1.25} />
+      <circle cx={r1(fx)} cy={r1(fy)} r={r1(1.8 * k + 0.4)} fill={P.tomato} strokeWidth={0} />
+    </g>
+  );
+}
+
+function SoundArcs({ x, y, radii, from, to, color, width }: { x: number; y: number; radii: number[]; from: number; to: number; color: string; width: number }) {
+  const at = (r: number, deg: number) => `${r1(x + Math.cos((deg * Math.PI) / 180) * r)} ${r1(y + Math.sin((deg * Math.PI) / 180) * r)}`;
+  return (
+    <g fill="none" stroke={color} strokeWidth={width} strokeLinecap="round">
+      {radii.map((r, i) => (
+        <path key={r} d={`M${at(r, from)} A${r} ${r} 0 0 1 ${at(r, to)}`} opacity={0.95 - i * 0.07} />
+      ))}
+    </g>
+  );
+}
+
+function Note({ x, y, size, fill = P.sun }: { x: number; y: number; size: number; fill?: string }) {
+  const k = size / 10;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k})`}>
+      <path d="M2 -9 L2 2 M2 -9 L8 -11 L8 -2" fill="none" stroke={P.ink} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2 -9 L2 2 M2 -9 L8 -11 L8 -2" fill="none" stroke={fill} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+      <ellipse cx="0" cy="2" rx="2.6" ry="2" fill={fill} stroke={P.ink} strokeWidth={1.2} />
+      <ellipse cx="6" cy="-2" rx="2.6" ry="2" fill={fill} stroke={P.ink} strokeWidth={1.2} />
     </g>
   );
 }
@@ -244,9 +319,9 @@ export function PastBedtimeCoverArt() {
   return (
     <>
       <Room width={320} height={240} floorY={168} line={COVER_LINE}>
-        <polygon points="128,72 206,72 236,168 104,168" fill={N.moon} opacity={0.1} />
         <Sprite name="window-curtain-160x90" cx={167} base={76} w={96} line={COVER_LINE} />
         <Sprite name="clock-body" cx={94} base={70} w={38} line={COVER_LINE} />
+        <ClockHands cx={94} base={70} w={38} line={COVER_LINE * 0.8} />
         <path d="M94 70 L94 92" stroke={P.ink} strokeWidth={COVER_LINE} />
         <circle cx={94} cy={95} r={4} fill={P.sun} stroke={P.ink} strokeWidth={COVER_LINE} />
         <Sprite name="clock-bird" cx={94} base={40} w={20} line={COVER_LINE} />
@@ -256,18 +331,26 @@ export function PastBedtimeCoverArt() {
         <rect x={252} y={150} width={68} height={56} fill={P.woodDark} stroke={P.ink} strokeWidth={COVER_LINE} />
         <Sprite name="prop-tv-1x1" cx={284} base={152} w={54} line={COVER_LINE} />
       </Room>
-      <Glow x={283} y={110} r={26} color={P.mint} />
+      <Shadow x={286} y={207} rx={36} ry={5} />
       <Sprite name="cat-idle" cx={267} base={98} w={34} line={COVER_LINE} flip />
-      <Halo x={286} y={182} r={38} color={P.sunPale} />
+      <rect width={320} height={240} fill={N.nightDeep} opacity={0.28} pointerEvents="none" />
+      <polygon points="128,72 206,72 236,168 104,168" fill={N.moon} opacity={0.12} />
+      <ellipse cx={170} cy={176} rx={60} ry={8} fill={N.moon} opacity={0.12} />
+      <Halo x={284} y={106} r={44} color={P.mint} />
+      <Halo x={286} y={184} r={40} color={P.sunPale} />
+      <Shadow x={286} y={205} rx={24} ry={4} />
       <Sprite name="prop-vcr-1x1" cx={286} base={204} w={46} line={COVER_LINE} />
-      <Glow x={296} y={174} r={20} color={P.tomato} />
-      <Beam points={beamFrom(lensAt(COVER_GRANDMA), "196,184 190,238")} spot={{ cx: 170, cy: 214, rx: 32, ry: 12 }} />
-      <Grandma {...COVER_GRANDMA} line={COVER_LINE} />
+      <Glow x={296} y={174} r={16} color={P.tomato} />
+      <Shadow x={244} y={235} rx={30} ry={5} />
       <Sprite name="dog-sleep" cx={244} base={236} w={60} line={COVER_LINE} />
       <Zzz x={248} y={212} size={12} />
-      <path d="M178 172 Q182 164 188 168 M174 184 Q178 176 184 180" fill="none" stroke={P.sunPale} strokeWidth={2} strokeLinecap="round" />
-      <Bruno scene="cover" cx={208} base={204} w={62} line={COVER_LINE} />
-      <Dark width={320} height={240} cx={214} cy={150} />
+      <Shadow x={42} y={217} rx={26} />
+      <LightCone from={lensAt(COVER_GRANDMA)} pool={{ cx: 168, cy: 208, rx: 28, ry: 9 }} />
+      <Grandma {...COVER_GRANDMA} line={COVER_LINE} />
+      <Shadow x={206} y={204} rx={17} />
+      <path d="M180 196 l3 -3 l3 3 l3 -3 M184 188 l3 -3 l3 3 l3 -3" fill="none" stroke={N.creak} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      <Bruno scene="cover" cx={208} base={208} w={62} line={COVER_LINE} />
+      <Dark width={320} height={240} cx={200} cy={150} />
       <Twinkle x={268} y={156} r={3} />
       <Twinkle x={308} y={162} r={2.4} />
       <Twinkle x={142} y={42} r={3} />
@@ -288,20 +371,42 @@ function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
+const PLAN_STEPS: Step[] = [
+  { x: 46, y: 125 },
+  { x: 74, y: 127 },
+  { x: 102, y: 125 },
+  { x: 130, y: 117 },
+  { x: 160, y: 104 },
+];
+
 function PlanPanel() {
   return (
     <Panel>
       <Room width={200} height={130} floorY={92} line={CARD_LINE}>
         <Sprite name="door-plain-88x170" cx={176} base={92} w={36} line={CARD_LINE} />
-        <Sprite name="frame-1-60x55" cx={114} base={54} w={26} line={CARD_LINE} />
-        <Sprite name="crookedFrame" cx={30} base={44} w={22} line={CARD_LINE} />
+        <Sprite name="frame-1-60x55" cx={118} base={52} w={24} line={CARD_LINE} />
+        <Sprite name="crookedFrame" cx={58} base={44} w={22} line={CARD_LINE} />
       </Room>
+      <rect width={200} height={130} fill={N.nightDeep} opacity={0.2} pointerEvents="none" />
+      <Shadow x={112} y={101} rx={10} />
+      <LightCone from={lensAt(CARD_GRANDMA)} pool={{ cx: 74, cy: 106, rx: 21, ry: 5.5 }} />
+      <Eye x={74} y={106} />
       <Grandma {...CARD_GRANDMA} line={CARD_LINE} />
-      <Beam points={beamFrom(lensAt(CARD_GRANDMA), "96,128 30,128", [2, 0])} spot={{ cx: 63, cy: 124, rx: 30, ry: 6 }} />
-      <Footprints steps={[{ x: 96, y: 112 }, { x: 116, y: 108 }, { x: 136, y: 104 }, { x: 156, y: 100 }]} line={CARD_LINE} />
-      <Bruno scene="cardPlan" cx={22} base={118} w={34} line={CARD_LINE} />
-      <Dark width={200} height={130} cx={110} cy={90} />
+      <Route steps={[{ x: 26, y: 124 }, ...PLAN_STEPS]} />
+      <Footprints steps={PLAN_STEPS} line={CARD_LINE} />
+      <Shadow x={24} y={124} rx={9} />
+      <Bruno scene="cardPlan" cx={24} base={127} w={36} line={CARD_LINE} />
+      <Dark width={200} height={130} cx={100} cy={90} />
     </Panel>
+  );
+}
+
+function Eye({ x, y }: { x: number; y: number }) {
+  return (
+    <g opacity={0.9}>
+      <path d={`M${x - 6} ${y} Q${x} ${y - 4.6} ${x + 6} ${y} Q${x} ${y + 4.6} ${x - 6} ${y} Z`} fill={P.white} stroke={P.ink} strokeWidth={CARD_LINE} strokeLinejoin="round" />
+      <circle cx={x} cy={y} r={1.9} fill={P.ink} />
+    </g>
   );
 }
 
@@ -324,14 +429,15 @@ function SideBed({ x, floor, line }: { x: number; floor: number; line: number })
   );
 }
 
-function LooseBoard({ x, y, line }: { x: number; y: number; line: number }) {
+function FloorBoard({ x0, x1, top, bottom, line }: { x0: number; x1: number; top: number; bottom: number; line: number }) {
   const ink = { stroke: P.ink, strokeWidth: line, strokeLinejoin: "round" as const };
   return (
     <g>
-      <path d={`M${x} ${y} L${x + 36} ${y - 3} L${x + 37} ${y + 2} L${x + 1} ${y + 5} Z`} fill="#d9ab73" {...ink} />
-      <circle cx={x + 4} cy={y + 2} r={0.9} fill={P.ink} />
-      <circle cx={x + 32} cy={y - 0.5} r={0.9} fill={P.ink} />
-      <path d={`M${x + 38} ${y - 9} q2 -2 4 0 t4 0 M${x + 36} ${y - 13} q2 -2 4 0 t4 0`} fill="none" stroke={N.creak} strokeWidth={1.3} strokeLinecap="round" />
+      <path d={`M${x0 + 16} ${bottom} L${x1} ${bottom - 2.6} L${x1} ${bottom} Z`} fill={N.nightDeep} />
+      <path d={`M${x0} ${top} L${x1} ${top - 2.6} L${x1} ${bottom - 2.6} L${x0} ${bottom} Z`} fill="#8c6145" {...ink} />
+      <path d={`M${x0 + 2} ${top + 2} L${x1 - 6} ${top - 0.4}`} stroke="#ad7d58" strokeWidth={1.2} strokeLinecap="round" />
+      <circle cx={x0 + 3} cy={(top + bottom) / 2} r={0.9} fill={P.ink} />
+      <circle cx={x1 - 3} cy={(top + bottom) / 2 - 2.2} r={0.9} fill={P.ink} />
     </g>
   );
 }
@@ -341,40 +447,67 @@ function QuietPanel({ locale }: { locale: Locale }) {
     <Panel>
       <Room width={200} height={130} floorY={92} line={CARD_LINE}>
         <Sprite name="clock-body" cx={34} base={58} w={34} line={CARD_LINE} />
+        <ClockHands cx={34} base={58} w={34} line={CARD_LINE * 0.8} />
         <Sprite name="clock-bird" cx={48} base={36} w={18} line={CARD_LINE} />
-        <Sprite name="frame-3-60x50" cx={118} base={60} w={24} line={CARD_LINE} />
       </Room>
-      <Shout x={98} y={22} text={CUCKOO[locale]} size={15} color={P.sun} rotate={-8} />
+      <rect width={200} height={130} fill={N.nightDeep} opacity={0.2} pointerEvents="none" />
+      <FloorBoard x0={44} x1={88} top={116} bottom={128} line={CARD_LINE} />
+      <g opacity={0.7}>
+        <path d="M90 113 l2.4 -2.4 l2.4 2.4 l2.4 -2.4 M92 107.5 l2.4 -2.4 l2.4 2.4 l2.4 -2.4" fill="none" stroke={N.creak} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
+        <text x={102} y={112} fontSize={7} fill={N.creak} style={display}>
+          {CREAK[locale].toLowerCase()}
+        </text>
+      </g>
+      <SoundArcs x={50} y={28} radii={[13, 25, 39, 55, 73, 94]} from={26} to={58} color={P.sun} width={1.3} />
+      <Note x={92} y={50} size={8.5} />
+      <Note x={118} y={80} size={7.5} />
+      <Shout x={98} y={20} text={CUCKOO[locale]} size={14} color={P.sun} rotate={-8} />
       <SideBed x={128} floor={112} line={CARD_LINE} />
       <Zzz x={170} y={52} size={13} />
-      <LooseBoard x={54} y={114} line={CARD_LINE} />
-      <Bruno scene="cardQuiet" cx={72} base={118} w={34} line={CARD_LINE} />
-      <Shout x={106} y={96} text={CREAK[locale]} size={11} color={N.creak} rotate={-6} />
+      <Shadow x={64} y={123} rx={9} />
+      <Bruno scene="cardQuiet" cx={64} base={126} w={36} line={CARD_LINE} />
       <Dark width={200} height={130} cx={100} cy={80} />
     </Panel>
   );
 }
 
+const TARGET_STEPS: Step[] = [
+  { x: 26, y: 124, label: "14" },
+  { x: 48, y: 122, label: "15" },
+  { x: 70, y: 120, label: "16" },
+];
+
 function TargetPanel({ locale }: { locale: Locale }) {
   return (
     <Panel>
       <Room width={200} height={130} floorY={96} line={CARD_LINE}>
+        <Sprite name="frame-3-60x50" cx={36} base={48} w={24} line={CARD_LINE} />
         <rect x={120} y={66} width={66} height={30} fill={P.woodDark} stroke={P.ink} strokeWidth={CARD_LINE} />
+        <g transform="rotate(-4 154 36)">
+          <rect x={124} y={24} width={58} height={22} rx={2} fill={P.paper} stroke={P.ink} strokeWidth={CARD_LINE} />
+          <rect x={145} y={20} width={16} height={6} fill="#e9dfc4" opacity={0.85} />
+          <text x={151} y={39} textAnchor="middle" fontSize={10.5} fill={P.ink} style={hand}>
+            {TARGET[locale](16)}
+          </text>
+          <circle cx={182} cy={46} r={5.5} fill={P.mint} stroke={P.ink} strokeWidth={CARD_LINE} />
+          <path d="M179.4 46.2 L181.4 48.2 L184.8 44" fill="none" stroke={P.ink} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+        </g>
       </Room>
-      <Sprite name="prop-vcr-1x1" cx={153} base={96} w={40} line={CARD_LINE} />
-      <Glow x={160} y={72} r={14} color={P.tomato} />
-      <Footprints steps={[{ x: 26, y: 122 }, { x: 46, y: 119 }, { x: 66, y: 116 }]} line={CARD_LINE} />
-      <Bruno scene="cardTarget" cx={98} base={126} w={46} line={CARD_LINE} />
-      <Star x={34} y={30} r={11} rotate={-12} line={CARD_LINE} />
-      <Star x={62} y={20} r={13} line={CARD_LINE} />
-      <Star x={92} y={30} r={11} rotate={12} line={CARD_LINE} />
-      <g transform="rotate(-4 150 30)">
-        <rect x={120} y={16} width={62} height={26} rx={3} fill={P.paper} stroke={P.ink} strokeWidth={CARD_LINE} />
-        <text x={151} y={34} textAnchor="middle" fontSize={13} fill={P.ink} style={hand}>
-          {TARGET[locale](16)}
-        </text>
-      </g>
-      <Dark width={200} height={130} cx={90} cy={80} />
+      <rect width={200} height={130} fill={N.nightDeep} opacity={0.2} pointerEvents="none" />
+      <Halo x={153} y={84} r={30} color={P.sunPale} />
+      <Shadow x={153} y={97} rx={20} ry={3} />
+      <Sprite name="prop-vcr-1x1" cx={153} base={98} w={40} line={CARD_LINE} />
+      <Glow x={160} y={74} r={12} color={P.tomato} />
+      <Route steps={[...TARGET_STEPS, { x: 96, y: 121 }]} />
+      <Footprints steps={TARGET_STEPS} line={CARD_LINE} fade={false} />
+      <Shadow x={98} y={122} rx={9} />
+      <Bruno scene="cardTarget" cx={98} base={125} w={36} line={CARD_LINE} />
+      <Star x={78} y={50} r={8} rotate={-14} line={CARD_LINE} />
+      <Star x={98} y={40} r={10} line={CARD_LINE} />
+      <Star x={118} y={50} r={8} rotate={14} line={CARD_LINE} />
+      <Twinkle x={66} y={64} r={2.4} />
+      <Twinkle x={130} y={64} r={2} />
+      <Dark width={200} height={130} cx={100} cy={80} />
     </Panel>
   );
 }
