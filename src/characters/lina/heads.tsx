@@ -99,13 +99,13 @@ function Front({ expression }: { expression: Expression }) {
       <Neck />
       <Puffs at={[[42, 66, 26], [158, 66, 26], [30, 96, 20], [170, 96, 20]]} />
       <path d="M28 62 Q32 52 42 48 M172 62 Q168 52 158 48" fill="none" stroke={SHINE} strokeWidth="4" strokeLinecap="round" />
+      <Pencil x={161} y={98} turn={28} />
       <ellipse cx="50" cy="112" rx="11" ry="14" fill={SKIN} {...ink4} />
       <ellipse cx="150" cy="112" rx="11" ry="14" fill={SKIN} {...ink4} />
       <path d="M48 104 Q46 52 100 48 Q154 52 152 104 Q154 160 100 162 Q46 160 48 104 Z" fill={SKIN} {...ink} />
       <path d="M140 80 Q156 116 136 150 Q122 160 104 160 Q140 140 140 80 Z" fill={SHADE} opacity="0.7" />
       <path d="M50 82 Q60 40 100 40 Q140 40 150 82 Q130 62 112 72 Q100 56 84 70 Q66 60 50 82 Z" fill={HAIR} {...ink} />
       <Goggles band="M46 78 Q100 62 154 78" lenses={[[80, 70, 15, 15], [120, 70, 15, 15]]} />
-      <Pencil x={146.7} y={108} turn={-30} />
       {f.extras}
       {f.eyes}
       {f.brows}
@@ -141,15 +141,15 @@ function ThreeQuarter({ expression, facing }: { expression: Expression; facing: 
     <g>
       <Neck x={98} />
       <Puffs at={[[152, 58, 22], [164, 88, 16]]} />
-      {leftIsFar && <Pencil x={160} y={100} turn={-24} length={42} />}
+      {leftIsFar && <Pencil x={163} y={92} turn={28} length={42} />}
       <Puffs at={[[42, 64, 27], [32, 98, 21]]} />
       <path d="M116 163 Q143 159 151 136 Q158 114 153 92 Q146 50 102 48 Q58 50 53 102 Q52 136 74 153 Q92 165 116 163 Z" fill={SKIN} {...ink} />
       <path d="M147 88 Q161 118 141 151 Q129 161 113 162 Q147 140 147 88 Z" fill={SHADE} opacity="0.7" />
       <path d="M52 112 Q46 70 66 52 Q86 38 106 40 Q146 40 156 84 Q138 64 122 72 Q110 60 96 70 Q82 70 77 88 L77 108 Q73 112 70 106 L70 98 Q62 96 58 102 Q54 108 52 112 Z" fill={HAIR} {...ink} />
       <path d="M64 58 Q74 48 88 46" fill="none" stroke={SHINE} strokeWidth="4" strokeLinecap="round" />
+      {!leftIsFar && <Pencil x={46} y={106} turn={-62} length={36} />}
       <ellipse cx="62" cy="113" rx="10" ry="14" fill={SKIN} {...ink4} strokeWidth={4.5} />
       <path d="M59 106 Q67 105 67 113 Q67 120 61 120" fill="none" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
-      {!leftIsFar && <Pencil x={66} y={98} turn={-58} length={42} />}
       <Goggles band="M54 92 Q100 60 158 74" lenses={[[98, 68, 15, 15], [139, 67, 11, 15]]} />
       {f.extras}
       {f.eyes}
@@ -180,9 +180,9 @@ function Profile({ expression, facing }: { expression: Expression; facing: Facin
       <Puffs at={[[56, 58, 30], [40, 92, 22]]} />
       <path d="M48 50 Q56 42 66 44" fill="none" stroke={SHINE} strokeWidth="4" strokeLinecap="round" />
       <Goggles band="M66 98 Q80 46 152 62" lenses={[[136, 58, 16, 16]]} />
+      {leftVisible && <Pencil x={70} y={110} turn={-60} length={36} />}
       <ellipse cx="87" cy="116" rx="11" ry="15" fill={SKIN} {...ink4} strokeWidth={4.5} />
       <path d="M83 109 Q92 107 92 116 Q92 123 85 123" fill="none" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
-      {leftVisible && <Pencil x={90} y={102} turn={-58} length={40} />}
       {s.blush && <ellipse cx="124" cy="132" rx="9" ry="7" fill={P.blush} opacity={0.5} />}
       <ProfileEye at={[143, 105]} spec={s} lid={LID} />
       <ProfileBrow shape={s.brows} drop={6} />
