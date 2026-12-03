@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { balloon } from "../../kit/ui";
 import type { RaceCopy } from "../copy";
 import { BAG_SHIFTS, BAG_SWING, bagPhase } from "../sim/antena";
 import type { AntenaSet, ArlindoSet, Course, FeiraSet } from "../sim/course";
@@ -19,6 +20,67 @@ type Actor = {
 };
 
 const CALL_LIFE = 1.9;
+const CALL_POP = 0.32;
+const CALL_WRAP = 400;
+const CALL_LINE = 6;
+const CALL_SHADOW = { x: 7, y: 9 };
+
+const CALL_TONES: Record<string, { win: number; lose: number }> = {
+  arlindo: { win: 0xf2a93b, lose: 0xfbe6c4 },
+  feira: { win: 0xef4f43, lose: 0xffdcd4 },
+  antena: { win: 0x43b864, lose: 0xd8f2df },
+  default: { win: 0xffcf3f, lose: 0xfbf5e6 },
+};
+
+function burstPoints(rx: number, ry: number) {
+  const n = 15;
+  return Array.from({ length: n * 2 }, (_, i) => {
+    const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 === 0 ? 1 + ((i * 7) % 5) * 0.03 : 0.74;
+    return new Phaser.Math.Vector2(Math.cos(a) * rx * r, Math.sin(a) * ry * r);
+  });
+}
+
+function sparkle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, fill: number) {
+  const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    const rr = i % 2 === 0 ? r : r * 0.32;
+    return new Phaser.Math.Vector2(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  });
+  g.fillStyle(fill, 1);
+  g.fillPoints(pts, true);
+  g.lineStyle(3, INK, 1);
+  g.strokePoints(pts, true, true);
+}
+
+function drawBurst(g: Phaser.GameObjects.Graphics, rx: number, ry: number, fill: number) {
+  const pts = burstPoints(rx, ry);
+  g.fillStyle(INK, 1);
+  g.fillPoints(pts.map((p) => new Phaser.Math.Vector2(p.x + CALL_SHADOW.x, p.y + CALL_SHADOW.y)), true);
+  g.fillStyle(fill, 1);
+  g.fillPoints(pts, true);
+  g.fillStyle(0xffffff, 0.22);
+  g.fillEllipse(-rx * 0.2, -ry * 0.38, rx * 1.1, ry * 0.5);
+  g.lineStyle(CALL_LINE, INK, 1);
+  g.strokePoints(pts, true, true);
+  sparkle(g, -rx - 14, -ry * 0.45, 15, 0xfffaf0);
+  sparkle(g, rx + 12, -ry * 0.7, 12, 0xffcf3f);
+  sparkle(g, rx * 0.78, ry + 8, 10, 0xfffaf0);
+  return { w: rx * 2 + 60, h: ry * 2 + 20 };
+}
+
+function drawBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number) {
+  const left = -w * 0.3;
+  balloon(g, -w / 2, -h / 2, w, h, Math.min(26, h / 2), [left, h / 2, left + 30, h / 2, left - 14, h / 2 + 30], {
+    fill,
+    ink: INK,
+    line: CALL_LINE,
+    shadow: [CALL_SHADOW.x, CALL_SHADOW.y],
+    shadowTail: true,
+  });
+  return { w, h: h + 34 };
+}
+
 const BAG_SCALE = 0.75;
 const BAG_LIFT = 6;
 
@@ -45,7 +107,8 @@ export class Ambient {
   private lights: Phaser.GameObjects.Graphics | null = null;
   private lit = 0;
   private finishMascot: Phaser.GameObjects.Image | null = null;
-  private call: { text: Phaser.GameObjects.Text; life: number } | null = null;
+  private call: { root: Phaser.GameObjects.Container; w: number; h: number; win: boolean; scale: number; life: number } | null = null;
+  private readonly trackId: string;
   private finishJump = 0;
   private readonly cast = new CastPlanner(3800);
   private flockState: ((clean: boolean) => void) | null = null;
@@ -60,6 +123,7 @@ export class Ambient {
     this.b = b;
     this.layer = layer;
     this.copy = copy;
+    this.trackId = track.id;
     if (track.set?.kind === "antena") {
       this.hill(track, track.set);
       if (b.sampleSpots) this.neighbors(b.sampleSpots);
@@ -1153,14 +1217,19 @@ export class Ambient {
     for (const f of this.fans) if (Math.abs(f.x - x) < 1700) f.cheer = Math.max(f.cheer, 0.8 + power * 0.6);
   }
 
-  finishLine(call: string) {
+  finishLine(call: string, win: boolean) {
     this.finishJump = 1.6;
     this.cheer(this.finishMascot?.x ?? 0, 1.5);
-    this.call?.text.destroy();
-    const size = 40;
-    const t = this.add(this.b.scene.add.text(0, 0, call, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: "#1d1830", backgroundColor: "#fbf5e6", padding: { x: 12, y: 5 } }));
-    t.setOrigin(0.5, 1).setDepth(11).setScale(this.bubbleMin > size ? this.bubbleMin / size : 1).setAlpha(0);
-    this.call = { text: t, life: 0 };
+    this.call?.root.destroy();
+    const scene = this.b.scene;
+    const size = 44;
+    const text = scene.add.text(0, 0, call, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: win ? "#fffaf0" : "#1d1830", align: "center", lineSpacing: -6, wordWrap: { width: CALL_WRAP }, ...(win ? { stroke: "#1d1830", strokeThickness: 10 } : {}) }).setOrigin(0.5, 0.5);
+    const tone = CALL_TONES[this.trackId] ?? CALL_TONES.default;
+    const g = scene.add.graphics();
+    const box = win ? drawBurst(g, text.width / 2 + 52, text.height / 2 + 42, tone.win) : drawBalloon(g, text.width + 56, text.height + 30, tone.lose);
+    const root = scene.add.container(0, 0, [g, text]).setDepth(11).setAlpha(0);
+    this.add(root);
+    this.call = { root, w: box.w, h: box.h, win, scale: this.bubbleMin > size ? this.bubbleMin / size : 1, life: 0 };
   }
 
   private updateCall(dt: number, camX: number, halfW: number) {
@@ -1168,22 +1237,27 @@ export class Ambient {
     if (!c) return;
     c.life += dt;
     if (c.life >= CALL_LIFE) {
-      c.text.destroy();
+      c.root.destroy();
       this.call = null;
       return;
     }
-    const half = (c.text.width * c.text.scaleX) / 2 + 20;
+    const k = Math.min(1, c.life / CALL_POP);
+    const pop = c.win ? 0.45 + 0.55 * Phaser.Math.Easing.Back.Out(k) : 0.9 + 0.1 * Phaser.Math.Easing.Sine.Out(k);
+    const scale = c.scale * pop;
+    const half = (c.w * scale) / 2 + 20;
     const x = Phaser.Math.Clamp(camX + halfW * 0.22, camX - halfW + half, Math.max(camX - halfW + half, camX + halfW - half));
-    const rise = Math.min(1, c.life / 0.25);
-    c.text.setPosition(x, this.callY + (1 - rise) * 30);
-    c.text.setAlpha(Math.min(rise, Math.max(0, (CALL_LIFE - c.life) / 0.5)));
+    const drop = c.win ? 0 : (1 - Phaser.Math.Easing.Bounce.Out(k)) * -36 * c.scale;
+    const wiggle = c.win ? Math.sin(c.life * 15) * 0.05 * Math.max(0, 1 - c.life / 1.1) : Math.sin(c.life * 3) * 0.015;
+    c.root.setPosition(x, this.callY - (c.h / 2) * c.scale + drop);
+    c.root.setScale(scale).setRotation((c.win ? -0.06 : 0.05) + wiggle);
+    c.root.setAlpha(Math.min(1, c.life / 0.12, Math.max(0, (CALL_LIFE - c.life) / 0.5)));
   }
 
   reset() {
     for (const a of this.actors) a.reset();
     for (const f of this.fans) f.cheer = 0;
     this.finishJump = 0;
-    this.call?.text.destroy();
+    this.call?.root.destroy();
     this.call = null;
     this.setLights(0);
   }

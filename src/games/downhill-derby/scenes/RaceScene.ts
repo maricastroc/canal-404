@@ -1355,7 +1355,7 @@ export class RaceScene extends Phaser.Scene {
       };
     }
     const place = placeOf(time, this.rivals.map((r) => this.rivalTime(r)));
-    this.ambient.finishLine(this.copy.finishCalls[this.track.id][place === 1 ? "win" : "lose"]);
+    this.ambient.finishLine(this.copy.finishCalls[this.track.id][place === 1 ? "win" : "lose"], place === 1);
     this.music.finale(place);
     this.hum.stop();
     if (place === 1) this.bridge.records.win(this.track.id, this.player);
