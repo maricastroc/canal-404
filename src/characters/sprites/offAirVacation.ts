@@ -208,13 +208,12 @@ export function faceView(): readonly [number, number, number, number] {
 
 export const TALK_REACH: V = [37, -92];
 
-const EXPLORE: Pose = { ...WALK_PROFILE, id: "vacation-explore", label: "Férias · apontando o pôster", near: { arm: arm(72, 80, "point"), leg: WALK_PROFILE.near.leg } };
-
-const TALK: Pose = pose("talk", "threeQuarter", {
+const TALK: Pose = pose("talk", "profile", {
   pelvis: STAND,
-  lean: 3,
-  near: { arm: { reach: TALK_REACH, bend: 1, hand: "hold" }, leg: leg(-4, 0) },
-  far: { arm: arm(10, 14), leg: leg(6, 1) },
+  lean: 2,
+  head: { tilt: -4 },
+  near: { arm: { reach: TALK_REACH, bend: 1, hand: "hold" }, leg: leg(4, 0) },
+  far: { arm: arm(10, 18), leg: leg(-5, -2) },
   contact: ground,
 });
 
@@ -229,7 +228,7 @@ const spriteScene = (key: string): VacationScene => {
 
 export const VACATION_SCENES = {
   cover: { pose: ARRIVE_COVER, expression: "surprised" },
-  cardExplore: { pose: EXPLORE, expression: "surprised" },
+  cardExplore: spriteScene("walk-a-s"),
   cardTalk: { pose: TALK, expression: "neutral" },
   castIntro: { pose: FACE_POSE, expression: "surprised" },
   castWin: spriteScene("cheer"),

@@ -66,7 +66,7 @@ function Deco({ scene, x, feet, h, squash = 0.25 }: { scene: VacationScene; x: n
 export function OffAirVacationDecoBust({ className }: { className?: string }) {
   const scene = VACATION_SCENES.castIntro;
   return (
-    <svg viewBox={faceView().join(" ")} className={className} aria-hidden overflow="visible">
+    <svg viewBox={faceView().join(" ")} className={className} aria-hidden overflow="hidden">
       <Figure model={VACATION_DECO} pose={scene.pose} outfit={VACATION_OUTFIT} expression={scene.expression} />
     </svg>
   );
@@ -95,11 +95,6 @@ function Gull({ x, feet, h }: { x: number; feet: number; h: number }) {
 function polar(cx: number, cy: number, deg: number, len: number): Pt {
   const a = ((deg - 90) * Math.PI) / 180;
   return { x: cx + Math.cos(a) * len, y: cy + Math.sin(a) * len };
-}
-
-function handPath(cx: number, cy: number, deg: number, len: number) {
-  const p = polar(cx, cy, deg, len);
-  return `M${cx} ${cy} L${f(p.x)} ${f(p.y)}`;
 }
 
 function taperedHand(cx: number, cy: number, deg: number, len: number, width: number) {
@@ -205,21 +200,35 @@ function Bang({ x, y, r }: { x: number; y: number; r: number }) {
   );
 }
 
-function KeyPrompt({ x, y, s }: { x: number; y: number; s: number }) {
+function QuestionMark({ x, y, s }: { x: number; y: number; s: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <rect x="0" y="0" width="30" height="14" rx="7" fill={P.ink} opacity="0.92" />
-      <rect x="2.5" y="2" width="10" height="10" rx="2.5" fill={P.sun} stroke={P.ink} strokeWidth="1.2" />
-      <text x="7.5" y="10.6" textAnchor="middle" fontSize="8.4" fill={P.ink} style={display}>
-        E
-      </text>
-      <g fill={P.cream}>
-        <circle cx="17" cy="7" r="1.4" />
-        <circle cx="21.5" cy="7" r="1.4" />
-        <circle cx="26" cy="7" r="1.4" />
-      </g>
+      <path d="M-3.8 -3.6 Q-3.8 -8 0.2 -8 Q4.2 -8 4.2 -4.2 Q4.2 -1.6 1.6 -0.4 Q0.2 0.4 0.2 2.6" fill="none" stroke={P.plum500} strokeWidth="3.3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="0.2" cy="6.6" r="2" fill={P.plum500} />
     </g>
   );
+}
+
+function Balloon({ x, y, w, h, r, tail, sw }: { x: number; y: number; w: number; h: number; r: number; tail: { from: number; to: number; tip: Pt }; sw: number }) {
+  const b = y + h;
+  const from = Math.max(x + r, Math.min(tail.from, tail.to));
+  const to = Math.min(x + w - r, Math.max(tail.from, tail.to));
+  const d = [
+    `M${x + r} ${y}`,
+    `L${x + w - r} ${y}`,
+    `Q${x + w} ${y} ${x + w} ${y + r}`,
+    `L${x + w} ${b - r}`,
+    `Q${x + w} ${b} ${x + w - r} ${b}`,
+    `L${to} ${b}`,
+    `L${tail.tip.x} ${tail.tip.y}`,
+    `L${from} ${b}`,
+    `L${x + r} ${b}`,
+    `Q${x} ${b} ${x} ${b - r}`,
+    `L${x} ${y + r}`,
+    `Q${x} ${y} ${x + r} ${y}`,
+    "Z",
+  ].join(" ");
+  return <path d={d} fill={P.white} stroke={P.ink} strokeWidth={sw} strokeLinejoin="round" />;
 }
 
 function Window({ x, y, w, h, sw, box = true }: { x: number; y: number; w: number; h: number; sw: number; box?: boolean }) {
@@ -772,36 +781,32 @@ function LobbyRoom({ wall, vp }: { wall: number; vp: Pt }) {
   );
 }
 
-const TALK_DECO = { feet: 127, h: 80, x: 88 - (TALK_REACH[0] * 80) / SPIKES };
+const TALK_DECO = { feet: 127, h: 86, x: 88 - (TALK_REACH[0] * 86) / SPIKES };
+const TALK_CAT = { x: 146, line: 88.6, s: 0.21 };
+const TALK_BUBBLE = { x: 94, y: 14, w: 26, h: 23 };
 
 function TalkPanel() {
   const vp = { x: 40, y: 69 };
+  const b = TALK_BUBBLE;
   return (
     <Panel bg={C.lobby}>
       <LobbyRoom wall={102} vp={vp} />
       <Sprite name="lobby-window-a" x={18} bottom={88} h={52} w0={220} h0={320} />
       <StoppedClock cx={186} cy={21} r={7} sw={1.7} />
       <Sprite name="key-rack" x={186} bottom={60} h={23} w0={300} h0={200} />
-      <Cat x={142} line={88.6} s={0.275} gaze={-8} />
+      <Cat x={TALK_CAT.x} line={TALK_CAT.line} s={TALK_CAT.s} gaze={-8} />
       <CounterBox x={84} base={120} w={220} h={27} vp={vp} depth={0.15} sw={2} />
-      <Sprite name="desk-bell" x={101} bottom={91.2} h={7.5} w0={80} h0={64} />
+      <Sprite name="desk-bell" x={103} bottom={91.2} h={7.5} w0={80} h0={64} />
       <g transform="translate(188 77)">
         <path d="M-9 14 L9 14 L7 4 L-7 4 Z" fill={P.plum600} stroke={P.ink} strokeWidth="1.6" strokeLinejoin="round" />
         <rect x="-8" y="-6" width="7" height="12" rx="1" transform="rotate(-8)" fill={P.mint} stroke={P.ink} strokeWidth="1.4" />
         <rect x="-3" y="-8" width="7" height="13" rx="1" fill={P.sun} stroke={P.ink} strokeWidth="1.4" />
         <rect x="2" y="-6" width="7" height="12" rx="1" transform="rotate(8)" fill={P.bubblegum} stroke={P.ink} strokeWidth="1.4" />
       </g>
-      <Bang x={150} y={17} r={7.5} />
+      <Bang x={TALK_CAT.x + 10} y={33} r={6.5} />
       <Deco scene={VACATION_SCENES.cardTalk} x={TALK_DECO.x} feet={TALK_DECO.feet} h={TALK_DECO.h} squash={0.3} />
-      <g transform="translate(9 -1)">
-        <path d="M86 42 L78 54 L94 44 Z" fill={P.white} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
-        <rect x="82" y="20" width="26" height="24" rx="10" fill={P.white} stroke={P.ink} strokeWidth="2" />
-        <path d="M86 43 L93 43" stroke={P.white} strokeWidth="2.4" />
-        <text x="95" y="39" textAnchor="middle" fontSize="18" fill={P.plum500} style={display}>
-          ?
-        </text>
-      </g>
-      <KeyPrompt x={38} y={26} s={0.9} />
+      <Balloon x={b.x} y={b.y} w={b.w} h={b.h} r={8} tail={{ from: b.x + 8, to: b.x + 17, tip: { x: b.x - 2, y: b.y + b.h + 7 } }} sw={2} />
+      <QuestionMark x={b.x + b.w / 2} y={b.y + b.h / 2 + 0.5} s={1.05} />
     </Panel>
   );
 }
@@ -823,68 +828,52 @@ function Pencil({ x, y, len, t, rotate }: { x: number; y: number; len: number; t
 
 function Diary() {
   const tabs = [P.sun, P.mint, P.bubblegum, P.sky, P.lime];
-  const rule = (x1: number, x2: number, y: number) => <path key={`${x1}-${y}`} d={`M${x1} ${y} L${x2} ${y}`} stroke="#d9c39a" strokeWidth="0.9" />;
+  const rule = (x1: number, x2: number, y: number) => <path key={`${x1}-${y}`} d={`M${x1} ${y} L${x2} ${y}`} stroke="#e2d0ab" strokeWidth="0.9" />;
   return (
-    <g transform="translate(100 83) rotate(-3) scale(0.84)">
+    <g transform="translate(100 82) rotate(-3)">
       <rect x="-80" y="-41" width="164" height="90" rx="6" fill={P.ink} opacity="0.28" />
       {tabs.map((c, i) => (
-        <rect key={c} x={6 + i * 14} y={i === 0 ? -53 : -50} width="12" height="14" rx="2.4" fill={c} stroke={P.ink} strokeWidth="1.5" />
+        <rect key={c} x={8 + i * 14} y={i === 0 ? -53 : -50} width="12" height="14" rx="2.4" fill={c} stroke={P.ink} strokeWidth="1.5" />
       ))}
       <rect x="-80" y="-44" width="160" height="88" rx="6" fill={P.woodDeep} stroke={P.ink} strokeWidth="2.2" />
       <path d="M-75 -40 L-2 -38 L-2 40 L-75 41 Z" fill={P.paper} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M2 -38 L75 -40 L75 41 L2 40 Z" fill={P.paper} stroke={P.ink} strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M-10 -38 L-2 -38 L-2 40 L-10 40 Z M2 -38 L10 -38 L10 40 L2 40 Z" fill={P.ink} opacity="0.08" />
-      {[-30, -20, -10, 0, 10, 20, 30].map((y) => rule(-70, -6, y))}
-      {[-30, -20, -10, 0, 10, 20, 30].map((y) => rule(6, 70, y))}
-      <path d="M-62 -36 L-62 38" stroke="#ef8f86" strokeWidth="1" />
-      {[-30, -15, 0, 15, 30].map((y) => (
+      {[5.5, 23.5].map((y) => rule(-66, -8, y))}
+      <path d="M-64 -36 L-64 38" stroke="#ef8f86" strokeWidth="1" />
+      {[-26, -4, 18].map((y) => (
         <ellipse key={y} cx="0" cy={y} rx="3.4" ry="1.8" fill="none" stroke="#9aa6b8" strokeWidth="1.6" />
       ))}
-      <path d="M-58 -31 L-30 -31" stroke={P.ink} strokeWidth="2.6" strokeLinecap="round" />
-      <rect x="-60" y="-25" width="52" height="15" rx="3" fill={P.sunPale} stroke={P.ink} strokeWidth="1.4" />
-      <path d="M-53 -21.5 L-51.6 -18.4 L-48.3 -18 L-50.8 -15.8 L-50 -12.6 L-53 -14.3 L-56 -12.6 L-55.2 -15.8 L-57.7 -18 L-54.4 -18.4 Z" fill={P.sun} stroke={P.ink} strokeWidth="0.9" strokeLinejoin="round" />
-      <path d="M-45 -20 L-14 -20 M-45 -15 L-24 -15" stroke={P.inkSoft} strokeWidth="1.6" strokeLinecap="round" />
-      {[0, 10].map((y, i) => (
+      <path d="M-58 -30 L-26 -30" stroke={P.ink} strokeWidth="3" strokeLinecap="round" />
+      <rect x="-60" y="-23" width="50" height="17" rx="3.5" fill={P.sunPale} stroke={P.ink} strokeWidth="1.5" />
+      <path d="M-51.5 -19.5 L-49.9 -16 L-46.1 -15.6 L-49 -13.1 L-48.1 -9.4 L-51.5 -11.3 L-54.9 -9.4 L-54 -13.1 L-56.9 -15.6 L-53.1 -16 Z" fill={P.sun} stroke={P.ink} strokeWidth="1" strokeLinejoin="round" />
+      <path d="M-42 -17 L-16 -17 M-42 -11.5 L-24 -11.5" stroke={P.inkSoft} strokeWidth="1.9" strokeLinecap="round" />
+      {[4, 22].map((y, i) => (
         <g key={y}>
-          <rect x="-59" y={y - 6} width="6" height="6" rx="1.2" fill={P.white} stroke={P.ink} strokeWidth="1.1" />
-          {i === 0 && <path d={`M-58 ${y - 3} L-56.4 ${y - 1.2} L-53.4 ${y - 5.6}`} fill="none" stroke={P.mintDeep} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />}
-          <path d={`M-49 ${y - 3} L${i ? -22 : -16} ${y - 3}`} stroke={P.inkSoft} strokeWidth="1.5" strokeLinecap="round" opacity="0.8" />
+          <rect x="-59" y={y - 8} width="8" height="8" rx="1.5" fill={P.white} stroke={P.ink} strokeWidth="1.3" />
+          {i === 0 && <path d={`M-57.6 ${y - 4} L-55.4 ${y - 1.8} L-51.6 ${y - 7.4}`} fill="none" stroke={P.mintDeep} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />}
+          <path d={`M-46 ${y - 4} L${i ? -20 : -14} ${y - 4}`} stroke={P.inkSoft} strokeWidth="1.9" strokeLinecap="round" opacity="0.85" />
         </g>
       ))}
-      <g transform="translate(-56 24)">
-        <circle cx="0" cy="-1" r="3.4" fill={P.sunPale} stroke={P.ink} strokeWidth="1" />
-        <rect x="-1.8" y="2" width="3.6" height="2.4" rx="0.6" fill={P.ink} />
-      </g>
-      <path d="M-49 23 L-34 23" stroke={P.inkSoft} strokeWidth="1.5" strokeLinecap="round" opacity="0.8" />
-      <g transform="translate(-22 25)">
-        <circle cx="0" cy="0" r="7" fill="none" stroke={P.ink} strokeWidth="1.2" />
-        <path d={`${handPath(0, 0, 122, 3.6)} ${handPath(0, 0, 24, 5.4)}`} stroke={P.ink} strokeWidth="1.2" strokeLinecap="round" />
-        <path d="M8 -6 L11 -9 M9 -1 L13 -2" stroke={P.tomato} strokeWidth="1.1" strokeLinecap="round" />
-      </g>
       <g>
-        <rect x="9" y="-35" width="60" height="38" rx="2" fill={P.sky} stroke={P.ink} strokeWidth="1.4" />
-        <image href={`${ART}/map-island.svg`} x="9" y="-35" width="60" height="38" preserveAspectRatio="xMidYMid slice" />
-        <rect x="9" y="-35" width="60" height="38" rx="2" fill="none" stroke={P.ink} strokeWidth="1.4" />
-        <g transform="translate(27 -16)">
+        <rect x="8" y="-35" width="62" height="46" rx="2" fill={P.sky} stroke={P.ink} strokeWidth="1.5" />
+        <image href={`${ART}/map-island.svg`} x="8" y="-35" width="62" height="46" preserveAspectRatio="xMidYMid slice" />
+        <rect x="8" y="-35" width="62" height="46" rx="2" fill="none" stroke={P.ink} strokeWidth="1.5" />
+        <g transform="translate(28 -12) scale(1.3)">
           <path d="M0 0 C-4 -1 -5 -7 0 -8 C5 -7 4 -1 0 0 Z" transform="translate(0 2)" fill={P.tomato} stroke={P.ink} strokeWidth="1.1" />
           <circle cx="0" cy="-4" r="1.4" fill={P.white} />
         </g>
-        <g transform="translate(52 -24)">
-          <circle r="4" fill={P.white} stroke={P.tomato} strokeWidth="1.6" />
-          <circle r="1.6" fill={P.tomato} />
+        <g transform="translate(54 -22)">
+          <circle r="4.6" fill={P.white} stroke={P.tomato} strokeWidth="1.8" />
+          <circle r="1.8" fill={P.tomato} />
         </g>
       </g>
-      <g transform="translate(24 22) rotate(-4)">
-        <rect x="-11" y="-12" width="22" height="26" rx="2" fill="none" stroke={P.inkSoft} strokeWidth="1.1" strokeDasharray="2.4 2" />
-        <text x="0" y="6" textAnchor="middle" fontSize="13" fill="#a8822f" style={display}>
-          ?
-        </text>
-      </g>
-      <g transform="translate(46 8) rotate(6)">
-        <Poster x={0} y={0} w={20} sw={1.3} />
+      <g transform="translate(26 17) rotate(-5)">
+        <Poster x={0} y={0} w={16} sw={1.3} />
         <rect x="-3" y="-3" width="9" height="5" fill={P.white} opacity="0.75" transform="rotate(-30 1 -1)" />
-        <rect x="15" y="-3" width="9" height="5" fill={P.white} opacity="0.75" transform="rotate(30 19 -1)" />
+        <rect x="11" y="-3" width="9" height="5" fill={P.white} opacity="0.75" transform="rotate(30 15 -1)" />
       </g>
+      <path d="M48 22 L66 22 M48 29 L60 29" stroke={P.inkSoft} strokeWidth="1.9" strokeLinecap="round" opacity="0.85" />
     </g>
   );
 }
@@ -905,7 +894,7 @@ function NotePanel() {
       <path d="M0 34 L200 34" stroke={P.ink} strokeWidth="1.8" />
       <path d="M0 50 Q60 46 120 52 T200 48 M0 74 Q50 70 110 76 T200 72 M0 100 Q70 96 130 102 T200 98 M0 122 Q60 118 120 124 T200 120" fill="none" stroke={C.tableGrain} strokeWidth="1.3" opacity="0.8" />
       <g transform="translate(100 83) scale(1 0.88) translate(-100 -83)">
-        <g transform="translate(-2 40) rotate(-9)">
+        <g transform="translate(-18 36) rotate(-9)">
           <rect x="1.4" y="1.8" width="70" height="47" rx="1.6" fill={P.ink} opacity="0.22" />
           <rect x="0" y="0" width="70" height="47" rx="1.6" fill={P.white} stroke={P.ink} strokeWidth="1.5" />
           <rect x="4" y="4" width="62" height="39" fill={P.sky} />
@@ -914,7 +903,7 @@ function NotePanel() {
           <path d="M12 43 Q15 26 21 17 M21 17 q-8 -2 -12 4 M21 17 q7 -5 13 -2 M21 17 q-3 -7 -9 -8 M21 17 q5 -1 9 5" fill="none" stroke={P.leafDeep} strokeWidth="2" strokeLinecap="round" />
           <rect x="4" y="4" width="62" height="39" fill="none" stroke={P.ink} strokeWidth="1" />
         </g>
-        <g transform="translate(157 38) rotate(9)">
+        <g transform="translate(166 34) rotate(9)">
           <rect x="1.4" y="1.8" width="40" height="48" rx="1.6" fill={P.ink} opacity="0.22" />
           <rect x="0" y="0" width="40" height="48" rx="1.6" fill={P.white} stroke={P.ink} strokeWidth="1.5" />
           <rect x="4" y="4" width="32" height="32" fill={P.tomato} />
@@ -922,11 +911,11 @@ function NotePanel() {
           <rect x="4" y="4" width="32" height="32" fill="none" stroke={P.ink} strokeWidth="1" />
         </g>
         <Diary />
-        <g transform="translate(26 118) rotate(-26)">
+        <g transform="translate(20 121) rotate(-26)">
           <ellipse cx="2" cy="4" rx="14" ry="4" fill={P.ink} opacity="0.2" />
           <image href={`${ART}/item-key.svg`} x="-17" y="-17" width="34" height="34" />
         </g>
-        <Pencil x={112} y={124} len={84} t={4.2} rotate={-13} />
+        <Pencil x={120} y={130} len={84} t={4.2} rotate={-13} />
       </g>
     </Panel>
   );
