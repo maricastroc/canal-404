@@ -1,7 +1,7 @@
 import type React from "react";
 import { useId } from "react";
 import { Figure } from "@/characters/canon/Figure";
-import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_OUTFIT, BEDTIME_SCENES } from "@/characters/sprites/pastBedtime";
+import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_GRANDMA, BEDTIME_OUTFIT, BEDTIME_SCENES, flashlightLens, GRANDMA_SCENES } from "@/characters/sprites/pastBedtime";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
@@ -24,43 +24,95 @@ const N = {
 };
 
 const SIZES = {
-  "gran-side-alert": [104, 164],
-  "gran-front-walk": [104, 164],
-  "gran-front-shock": [116, 178],
-  "dad-bed-sleep": [100, 210],
-  "dog-sleep": [100, 62],
-  "dog-alert": [140, 110],
-  "cat-idle": [96, 90],
-  "clock-body": [80, 92],
-  "clock-bird": [28, 28],
-  "prop-vcr-1x1": [100, 96],
-  "prop-tv-1x1": [100, 146],
-  "creak-1": [100, 100],
-  "window-curtain-160x90": [184, 114],
-  "door-plain-88x170": [102, 179],
-  "hide-plant-front": [160, 106],
+  "dad-bed-sleep": [100, 210, 3.5],
+  "dog-sleep": [100, 62, 3],
+  "cat-idle": [96, 90, 3.2],
+  "clock-body": [80, 92, 3],
+  "clock-bird": [28, 28, 2.5],
+  "prop-vcr-1x1": [100, 96, 3],
+  "prop-tv-1x1": [100, 146, 3],
+  "creak-1": [100, 100, 3],
+  "window-curtain-160x90": [184, 114, 2.5],
+  "door-plain-88x170": [102, 179, 2.5],
 } as const;
 
 type SpriteName = keyof typeof SIZES;
 
+const LINE = { fg: 2.1, mid: 1.7, bg: 1.3 } as const;
+const CAST_LINE = 2.4;
+
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-function Sprite({ name, cx, base, w, flip = false }: { name: SpriteName; cx: number; base: number; w: number; flip?: boolean }) {
-  const [vw, vh] = SIZES[name];
+function Outlined({ grow, children }: { grow: number; children: React.ReactNode }) {
+  const id = useId().replace(/:/g, "");
+  if (grow < 0.05) return <>{children}</>;
+  return (
+    <>
+      <defs>
+        <filter id={`edge${id}`} x="-20%" y="-20%" width="140%" height="140%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius={r1(grow * 10) / 10} result="grown" />
+          <feFlood floodColor={P.ink} />
+          <feComposite in2="grown" operator="in" result="edge" />
+          <feMerge>
+            <feMergeNode in="edge" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g filter={`url(#edge${id})`}>{children}</g>
+    </>
+  );
+}
+
+function Sprite({ name, cx, base, w, line, flip = false }: { name: SpriteName; cx: number; base: number; w: number; line: number; flip?: boolean }) {
+  const [vw, vh, own] = SIZES[name];
   const h = r1((w * vh) / vw);
   const x = r1(cx - w / 2);
   const y = r1(base - h);
-  return <image href={`${ART}/${name}.svg`} x={x} y={y} width={w} height={h} transform={flip ? `translate(${r1(cx * 2)} 0) scale(-1 1)` : undefined} />;
+  return (
+    <Outlined grow={line - (own * w) / vw}>
+      <image href={`${ART}/${name}.svg`} x={x} y={y} width={w} height={h} transform={flip ? `translate(${r1(cx * 2)} 0) scale(-1 1)` : undefined} />
+    </Outlined>
+  );
 }
 
-function Bruno({ scene, cx, base, w }: { scene: keyof typeof BEDTIME_SCENES; cx: number; base: number; w: number }) {
+function Bruno({ scene, cx, base, w, line }: { scene: keyof typeof BEDTIME_SCENES; cx: number; base: number; w: number; line: number }) {
   const f = BEDTIME_FRAME;
   const k = w / f.w;
+  const height = 200 * f.unit * k;
   const { pose, expression } = BEDTIME_SCENES[scene];
-  return <Figure model={BEDTIME_BRUNO} pose={pose} outfit={BEDTIME_OUTFIT} expression={expression} x={r1(cx + (f.ground[0] - f.x - f.w / 2) * k)} y={r1(base - (f.y + f.h - f.ground[1]) * k)} height={200 * f.unit * k} />;
+  return (
+    <Outlined grow={line - (3 * height) / 200}>
+      <Figure model={BEDTIME_BRUNO} pose={pose} outfit={BEDTIME_OUTFIT} expression={expression} x={r1(cx + (f.ground[0] - f.x - f.w / 2) * k)} y={r1(base - (f.y + f.h - f.ground[1]) * k)} height={height} />
+    </Outlined>
+  );
 }
 
-function Room({ width, height, floorY, children }: { width: number; height: number; floorY: number; children?: React.ReactNode }) {
+type GrandmaSpot = { scene: keyof typeof GRANDMA_SCENES; x: number; y: number; k: number };
+
+function Grandma({ scene, x, y, k, line }: GrandmaSpot & { line: number }) {
+  const { pose, expression } = GRANDMA_SCENES[scene];
+  return (
+    <Outlined grow={line - 3 * k}>
+      <Figure model={BEDTIME_GRANDMA} pose={pose} expression={expression} x={x} y={y} height={BEDTIME_GRANDMA.height * k} />
+    </Outlined>
+  );
+}
+
+function lensAt({ scene, x, y, k }: GrandmaSpot) {
+  const [lx, ly] = flashlightLens(GRANDMA_SCENES[scene].pose);
+  return [r1(x + lx * k), r1(y + ly * k)] as const;
+}
+
+function beamFrom([lx, ly]: readonly [number, number], far: string, [dx, dy]: readonly [number, number] = [0.5, 4]) {
+  return `${r1(lx - dx)},${r1(ly - dy)} ${far} ${r1(lx + dx)},${r1(ly + dy)}`;
+}
+
+const COVER_GRANDMA: GrandmaSpot = { scene: "cover", x: 42, y: 217, k: 0.56 };
+const CARD_GRANDMA: GrandmaSpot = { scene: "cardPlan", x: 61, y: 98, k: 0.25 };
+const CAST_GRANDMA: GrandmaSpot = { scene: "castIntro", x: 69, y: 168, k: 0.42 };
+
+function Room({ width, height, floorY, line, children }: { width: number; height: number; floorY: number; line: number; children?: React.ReactNode }) {
   const stripes = Array.from({ length: Math.ceil(width / 16) }, (_, i) => i * 16 + 8);
   const planks = Array.from({ length: Math.ceil((height - floorY) / 12) }, (_, i) => floorY + 12 + i * 12);
   return (
@@ -79,7 +131,7 @@ function Room({ width, height, floorY, children }: { width: number; height: numb
           ))}
         </g>
       ))}
-      <path d={`M0 ${floorY} L${width} ${floorY}`} stroke={P.ink} strokeWidth={3} />
+      <path d={`M0 ${floorY} L${width} ${floorY}`} stroke={P.ink} strokeWidth={line} />
     </g>
   );
 }
@@ -121,13 +173,13 @@ function Zzz({ x, y, size }: { x: number; y: number; size: number }) {
   );
 }
 
-function Star({ x, y, r, fill = P.sun, rotate = 0 }: { x: number; y: number; r: number; fill?: string; rotate?: number }) {
+function Star({ x, y, r, line, fill = P.sun, rotate = 0 }: { x: number; y: number; r: number; line: number; fill?: string; rotate?: number }) {
   const pts = Array.from({ length: 10 }, (_, i) => {
     const a = (Math.PI / 5) * i - Math.PI / 2;
     const rr = i % 2 === 0 ? r : r * 0.48;
     return `${r1(x + Math.cos(a) * rr)},${r1(y + Math.sin(a) * rr)}`;
   }).join(" ");
-  return <polygon points={pts} fill={fill} stroke={P.ink} strokeWidth={Math.max(1.4, r * 0.18)} strokeLinejoin="round" transform={rotate ? `rotate(${rotate} ${x} ${y})` : undefined} />;
+  return <polygon points={pts} fill={fill} stroke={P.ink} strokeWidth={line} strokeLinejoin="round" transform={rotate ? `rotate(${rotate} ${x} ${y})` : undefined} />;
 }
 
 function Twinkle({ x, y, r }: { x: number; y: number; r: number }) {
@@ -171,7 +223,7 @@ function Footprints({ steps }: { steps: { x: number; y: number }[] }) {
     <g>
       {steps.map((s, i) => (
         <g key={i}>
-          <ellipse cx={s.x} cy={s.y} rx={6} ry={3} fill={P.sun} stroke={P.ink} strokeWidth={1.4} opacity={1 - i * 0.16} />
+          <ellipse cx={s.x} cy={s.y} rx={6} ry={3} fill={P.sun} stroke={P.ink} strokeWidth={LINE.bg} opacity={1 - i * 0.16} />
           <text x={s.x} y={s.y - 6} textAnchor="middle" fontSize={9} fill={P.sunPale} style={hand}>
             {i + 1}
           </text>
@@ -184,27 +236,27 @@ function Footprints({ steps }: { steps: { x: number; y: number }[] }) {
 export function PastBedtimeCoverArt() {
   return (
     <>
-      <Room width={320} height={240} floorY={168}>
+      <Room width={320} height={240} floorY={168} line={LINE.mid}>
         <polygon points="128,72 206,72 236,168 104,168" fill={N.moon} opacity={0.1} />
-        <Sprite name="window-curtain-160x90" cx={167} base={76} w={96} />
-        <Sprite name="clock-body" cx={46} base={70} w={38} />
-        <path d="M46 70 L46 92" stroke={P.ink} strokeWidth={3} />
-        <circle cx={46} cy={95} r={4} fill={P.sun} stroke={P.ink} strokeWidth={2} />
-        <Sprite name="clock-bird" cx={46} base={40} w={20} />
-        <rect x={252} y={150} width={68} height={56} fill={P.woodDark} stroke={P.ink} strokeWidth={3} />
-        <Sprite name="prop-tv-1x1" cx={284} base={152} w={54} />
+        <Sprite name="window-curtain-160x90" cx={167} base={76} w={96} line={LINE.bg} />
+        <Sprite name="clock-body" cx={94} base={70} w={38} line={LINE.bg} />
+        <path d="M94 70 L94 92" stroke={P.ink} strokeWidth={LINE.bg} />
+        <circle cx={94} cy={95} r={4} fill={P.sun} stroke={P.ink} strokeWidth={LINE.bg} />
+        <Sprite name="clock-bird" cx={94} base={40} w={20} line={LINE.bg} />
+        <rect x={252} y={150} width={68} height={56} fill={P.woodDark} stroke={P.ink} strokeWidth={LINE.mid} />
+        <Sprite name="prop-tv-1x1" cx={284} base={152} w={54} line={LINE.mid} />
       </Room>
       <Glow x={283} y={110} r={26} color={P.mint} />
-      <Sprite name="cat-idle" cx={267} base={98} w={34} flip />
+      <Sprite name="cat-idle" cx={267} base={98} w={34} line={LINE.mid} flip />
       <Halo x={286} y={182} r={38} color={P.sunPale} />
-      <Sprite name="prop-vcr-1x1" cx={286} base={204} w={46} />
+      <Sprite name="prop-vcr-1x1" cx={286} base={204} w={46} line={LINE.fg} />
       <Glow x={296} y={174} r={20} color={P.tomato} />
-      <Beam points="75,161 196,184 190,238 79,172" spot={{ cx: 170, cy: 214, rx: 32, ry: 12 }} />
-      <Sprite name="gran-side-alert" cx={46} base={220} w={84} />
-      <Sprite name="dog-sleep" cx={244} base={236} w={60} />
+      <Beam points={beamFrom(lensAt(COVER_GRANDMA), "196,184 190,238")} spot={{ cx: 170, cy: 214, rx: 32, ry: 12 }} />
+      <Grandma {...COVER_GRANDMA} line={LINE.fg} />
+      <Sprite name="dog-sleep" cx={244} base={236} w={60} line={LINE.fg} />
       <Zzz x={248} y={212} size={12} />
       <path d="M178 172 Q182 164 188 168 M174 184 Q178 176 184 180" fill="none" stroke={P.sunPale} strokeWidth={2} strokeLinecap="round" />
-      <Bruno scene="cover" cx={208} base={204} w={62} />
+      <Bruno scene="cover" cx={208} base={204} w={62} line={LINE.fg} />
       <Dark width={320} height={240} cx={214} cy={150} />
       <Twinkle x={268} y={156} r={3} />
       <Twinkle x={308} y={162} r={2.4} />
@@ -229,13 +281,13 @@ function Panel({ children }: { children: React.ReactNode }) {
 function PlanPanel() {
   return (
     <Panel>
-      <Room width={200} height={130} floorY={92}>
-        <Sprite name="door-plain-88x170" cx={176} base={92} w={36} />
+      <Room width={200} height={130} floorY={92} line={LINE.mid}>
+        <Sprite name="door-plain-88x170" cx={176} base={92} w={36} line={LINE.bg} />
       </Room>
-      <Beam points="62,84 30,128 96,128" spot={{ cx: 63, cy: 124, rx: 30, ry: 6 }} />
-      <Sprite name="gran-front-walk" cx={62} base={100} w={36} />
+      <Grandma {...CARD_GRANDMA} line={LINE.fg} />
+      <Beam points={beamFrom(lensAt(CARD_GRANDMA), "96,128 30,128", [2, 0])} spot={{ cx: 63, cy: 124, rx: 30, ry: 6 }} />
       <Footprints steps={[{ x: 96, y: 112 }, { x: 116, y: 108 }, { x: 136, y: 104 }, { x: 156, y: 100 }]} />
-      <Bruno scene="cardPlan" cx={22} base={118} w={34} />
+      <Bruno scene="cardPlan" cx={22} base={118} w={34} line={LINE.fg} />
       <Dark width={200} height={130} cx={110} cy={90} />
     </Panel>
   );
@@ -244,15 +296,15 @@ function PlanPanel() {
 function QuietPanel({ locale }: { locale: Locale }) {
   return (
     <Panel>
-      <Room width={200} height={130} floorY={92}>
-        <Sprite name="clock-body" cx={34} base={58} w={34} />
-        <Sprite name="clock-bird" cx={48} base={36} w={18} />
+      <Room width={200} height={130} floorY={92} line={LINE.mid}>
+        <Sprite name="clock-body" cx={34} base={58} w={34} line={LINE.bg} />
+        <Sprite name="clock-bird" cx={48} base={36} w={18} line={LINE.bg} />
       </Room>
       <Shout x={72} y={26} text={CUCKOO[locale]} size={15} color={P.sun} rotate={-8} />
-      <Sprite name="dad-bed-sleep" cx={168} base={128} w={42} />
+      <Sprite name="dad-bed-sleep" cx={168} base={128} w={42} line={LINE.mid} />
       <Zzz x={176} y={48} size={14} />
-      <Sprite name="creak-1" cx={86} base={136} w={58} />
-      <Bruno scene="cardQuiet" cx={84} base={118} w={34} />
+      <Sprite name="creak-1" cx={86} base={136} w={58} line={LINE.fg} />
+      <Bruno scene="cardQuiet" cx={84} base={118} w={34} line={LINE.fg} />
       <Shout x={129} y={110} text={CREAK[locale]} size={12} color={N.creak} rotate={-6} />
       <path d="M110 107.5 L148 103.5" stroke={P.tomato} strokeWidth={1.8} strokeLinecap="round" />
       <Dark width={200} height={130} cx={100} cy={80} />
@@ -263,18 +315,18 @@ function QuietPanel({ locale }: { locale: Locale }) {
 function TargetPanel({ locale }: { locale: Locale }) {
   return (
     <Panel>
-      <Room width={200} height={130} floorY={96}>
-        <rect x={120} y={66} width={66} height={30} fill={P.woodDark} stroke={P.ink} strokeWidth={2.6} />
+      <Room width={200} height={130} floorY={96} line={LINE.mid}>
+        <rect x={120} y={66} width={66} height={30} fill={P.woodDark} stroke={P.ink} strokeWidth={LINE.mid} />
       </Room>
-      <Sprite name="prop-vcr-1x1" cx={153} base={96} w={40} />
+      <Sprite name="prop-vcr-1x1" cx={153} base={96} w={40} line={LINE.mid} />
       <Glow x={160} y={72} r={14} color={P.tomato} />
       <Footprints steps={[{ x: 26, y: 122 }, { x: 46, y: 119 }, { x: 66, y: 116 }]} />
-      <Bruno scene="cardTarget" cx={98} base={126} w={46} />
-      <Star x={34} y={30} r={11} rotate={-12} />
-      <Star x={62} y={20} r={13} />
-      <Star x={92} y={30} r={11} rotate={12} />
+      <Bruno scene="cardTarget" cx={98} base={126} w={46} line={LINE.fg} />
+      <Star x={34} y={30} r={11} rotate={-12} line={LINE.fg} />
+      <Star x={62} y={20} r={13} line={LINE.fg} />
+      <Star x={92} y={30} r={11} rotate={12} line={LINE.fg} />
       <g transform="rotate(-4 150 30)">
-        <rect x={120} y={16} width={62} height={26} rx={3} fill={P.paper} stroke={P.ink} strokeWidth={2.2} />
+        <rect x={120} y={16} width={62} height={26} rx={3} fill={P.paper} stroke={P.ink} strokeWidth={LINE.fg} />
         <text x={151} y={34} textAnchor="middle" fontSize={13} fill={P.ink} style={hand}>
           {TARGET[locale](16)}
         </text>
@@ -293,17 +345,17 @@ export function PastBedtimeHowToPanel({ step, locale }: { step: 0 | 1 | 2; local
 function CastIntro() {
   return (
     <>
-      <circle cx={150} cy={104} r={96} fill={N.night} stroke={P.ink} strokeWidth={4} />
+      <circle cx={150} cy={104} r={96} fill={N.night} stroke={P.ink} strokeWidth={CAST_LINE} />
       <circle cx={196} cy={50} r={14} fill={N.moon} />
       <circle cx={203} cy={45} r={12} fill={N.night} />
       <Twinkle x={92} y={36} r={4} />
       <Twinkle x={226} y={86} r={3} />
-      <Beam points="70,120 128,186 40,190" />
-      <Sprite name="gran-front-walk" cx={70} base={172} w={64} />
-      <Sprite name="dog-sleep" cx={226} base={196} w={64} />
+      <Grandma {...CAST_GRANDMA} line={CAST_LINE} />
+      <Beam points={beamFrom(lensAt(CAST_GRANDMA), "128,186 40,190", [3, 0])} />
+      <Sprite name="dog-sleep" cx={226} base={196} w={64} line={CAST_LINE} />
       <Zzz x={238} y={160} size={16} />
       <ellipse cx={150} cy={196} rx={36} ry={6} fill={P.ink} opacity={0.25} />
-      <Bruno scene="castIntro" cx={150} base={198} w={84} />
+      <Bruno scene="castIntro" cx={150} base={198} w={84} line={CAST_LINE} />
     </>
   );
 }
@@ -311,15 +363,15 @@ function CastIntro() {
 function CastWin() {
   return (
     <>
-      <circle cx={100} cy={94} r={82} fill={N.night} stroke={P.ink} strokeWidth={4} />
+      <circle cx={100} cy={94} r={82} fill={N.night} stroke={P.ink} strokeWidth={CAST_LINE} />
       <circle cx={100} cy={94} r={60} fill={P.sunPale} opacity={0.25} />
-      <Sprite name="prop-vcr-1x1" cx={150} base={176} w={44} />
+      <Sprite name="prop-vcr-1x1" cx={150} base={176} w={44} line={CAST_LINE} />
       <Glow x={158} y={150} r={14} color={P.tomato} />
       <ellipse cx={92} cy={178} rx={34} ry={5} fill={P.ink} opacity={0.25} />
-      <Bruno scene="castWin" cx={90} base={180} w={84} />
-      <Star x={36} y={56} r={11} rotate={-14} />
-      <Star x={164} y={52} r={13} rotate={10} />
-      <Star x={100} y={20} r={9} />
+      <Bruno scene="castWin" cx={90} base={180} w={84} line={CAST_LINE} />
+      <Star x={36} y={56} r={11} rotate={-14} line={CAST_LINE} />
+      <Star x={164} y={52} r={13} rotate={10} line={CAST_LINE} />
+      <Star x={100} y={20} r={9} line={CAST_LINE} />
       <Twinkle x={40} y={126} r={4} />
       <Twinkle x={170} y={106} r={3} />
     </>
@@ -329,10 +381,10 @@ function CastWin() {
 function CastLose() {
   return (
     <>
-      <circle cx={100} cy={94} r={82} fill={N.night} stroke={P.ink} strokeWidth={4} />
+      <circle cx={100} cy={94} r={82} fill={N.night} stroke={P.ink} strokeWidth={CAST_LINE} />
       <polygon points="200,40 70,110 120,190 200,150" fill={N.beam} opacity={0.4} />
       <ellipse cx={96} cy={178} rx={34} ry={5} fill={P.ink} opacity={0.25} />
-      <Bruno scene="castLose" cx={94} base={180} w={84} />
+      <Bruno scene="castLose" cx={94} base={180} w={84} line={CAST_LINE} />
       <Shout x={150} y={52} text="!" size={34} color={P.tomato} rotate={8} />
     </>
   );

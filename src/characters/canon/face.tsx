@@ -70,6 +70,7 @@ export type FaceLayout = {
   lid: string;
   browWidth?: number;
   browDrop?: number;
+  browColor?: string;
   toothGap?: boolean;
 };
 
@@ -136,9 +137,9 @@ const BROWS: Record<Exclude<BrowShape, "none">, (string | V)[]> = {
   cocky: ["M", [-13, -22], "L", [13, -16]],
 };
 
-function Brow({ at, sx, inner, shape, width }: { at: V; sx: number; inner: 1 | -1; shape: BrowShape; width?: number }) {
+function Brow({ at, sx, inner, shape, width, color }: { at: V; sx: number; inner: 1 | -1; shape: BrowShape; width?: number; color?: string }) {
   if (shape === "none") return null;
-  return <path d={path(at, sx, inner, BROWS[shape])} fill="none" {...s4} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
+  return <path d={path(at, sx, inner, BROWS[shape])} fill="none" {...s4} stroke={color ?? INK} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
 }
 
 function Mouth({ layout, shape, gap }: { layout: MouthLayout; shape: MouthShape; gap?: boolean }) {
@@ -242,7 +243,7 @@ export function specFor(expression: Expression, overrides?: Partial<Record<Expre
 export function faceParts(layout: FaceLayout, spec: FaceSpec) {
   return {
     eyes: layout.eyes.map((e, i) => <Eye key={i} at={e.at} sx={e.sx} inner={e.inner} spec={spec} lid={layout.lid} />),
-    brows: layout.eyes.map((e, i) => <Brow key={i} at={[e.at[0], e.at[1] + (layout.browDrop ?? 0)]} sx={e.sx} inner={e.inner} shape={spec.brows} width={layout.browWidth} />),
+    brows: layout.eyes.map((e, i) => <Brow key={i} at={[e.at[0], e.at[1] + (layout.browDrop ?? 0)]} sx={e.sx} inner={e.inner} shape={spec.brows} width={layout.browWidth} color={layout.browColor} />),
     mouth: <Mouth layout={layout.mouth} shape={spec.mouth} gap={layout.toothGap} />,
     extras: (
       <g>
@@ -291,9 +292,9 @@ const PROFILE_BROWS: Record<Exclude<BrowShape, "none">, string> = {
   cocky: "M127 87 Q140 81 154 88",
 };
 
-export function ProfileBrow({ shape, width, drop = 0 }: { shape: BrowShape; width?: number; drop?: number }) {
+export function ProfileBrow({ shape, width, drop = 0, color }: { shape: BrowShape; width?: number; drop?: number; color?: string }) {
   if (shape === "none") return null;
-  return <path d={PROFILE_BROWS[shape]} transform={drop ? `translate(0 ${drop})` : undefined} fill="none" {...s4} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
+  return <path d={PROFILE_BROWS[shape]} transform={drop ? `translate(0 ${drop})` : undefined} fill="none" {...s4} stroke={color ?? INK} strokeWidth={width ?? (shape === "angry" ? 5.5 : 4.5)} />;
 }
 
 export function ProfileMouth({ shape, gap }: { shape: MouthShape; gap?: boolean }) {

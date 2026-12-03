@@ -17,8 +17,8 @@ const manifest = join(root, "src", "games", "past-bedtime", "scenes", "artManife
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, alias: { "@/": `${join(root, "src")}/` } });
 
 async function main() {
-  const { brunoSheet, brunoTapeHands } = await jiti.import<typeof import("../character-art/past-bedtime")>("../character-art/past-bedtime.tsx");
-  const sheet: Sheet = { ...brunoSheet(), ...characters(), ...residents(), ...house(LEVELS), ...rooms(LEVELS) };
+  const { brunoSheet, brunoTapeHands, grandmaPoints, grandmaSheet } = await jiti.import<typeof import("../character-art/past-bedtime")>("../character-art/past-bedtime.tsx");
+  const sheet: Sheet = { ...brunoSheet(), ...grandmaSheet(), ...characters(), ...residents(), ...house(LEVELS), ...rooms(LEVELS) };
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -30,7 +30,7 @@ async function main() {
     writeFileSync(join(out, `${name}.svg`), sized);
     lines.push(`  "${name}": [${vb.join(", ")}, ${res ?? 2}],`);
   }
-  lines.push("};", "", brunoTapeHands());
+  lines.push("};", "", brunoTapeHands(), grandmaPoints());
   writeFileSync(manifest, lines.join("\n"));
   console.log(`${readdirSync(out).length} files in public/assets/past-bedtime`);
 }

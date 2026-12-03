@@ -1,6 +1,6 @@
 # Canonical characters
 
-Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo no 404, Guerra de Lanche, Laboratório de Péssimas Ideias, Operação: Recreio, Rua Sem Saída, Ladeira Abaixo and Madrugada are drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno, Déco, Mila, Lina and the Vó are canonical. Guerra do Pijama, Ao Vivo no 404, Guerra de Lanche, Laboratório de Péssimas Ideias, Operação: Recreio, Rua Sem Saída, Ladeira Abaixo and Madrugada are drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 
@@ -11,6 +11,7 @@ Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo n
 | `src/characters/deco/` | Déco: model and outfits, head art per view, his own poses (arriving with suitcase and map) |
 | `src/characters/mila/` | Mila: model and outfits, head art per view with long hair in two layers, her lying variant |
 | `src/characters/lina/` | Lina: model with the everyday pinafore and the Lab coat, head art per view, her wrench and hands-on-cheeks poses |
+| `src/characters/grandma/` | The Vó, the first adult: her own body (about 1.24× a kid, head about a third), head art per view with curls, bun, glasses on a chain and pearls, the nightgown, and her rounds, alert and fright poses with the flashlight |
 | `src/characters/index.ts` | `CHARACTERS`: the registry the catalog and the tests loop over |
 | `src/characters/sprites/` | Per-game sprite sets: which pose, expression and held object each texture key uses (`pajamaWar.ts`, `talentShow.ts`, `foodFight.ts`, `badIdeasLab.ts`, `operationRecess.ts`, `deadEndStreet.ts`, `downhillDerby.ts`, `pastBedtime.ts`) |
 | `scripts/character-art/` | `npm run art:characters`: writes the game SVGs (own left-facing files, tight frames) and a generated manifest with frames, hand points and held-object anchors. Ao Vivo (`art:talent`) and Madrugada (`art:bedtime`) import their files from here inside their own art builds |
@@ -25,7 +26,7 @@ Before drawing a recurring character anywhere, open `/dev/characters` and start 
 - **Head: drawn art, one per view** (`front`, `threeQuarter`, `profile`, `back`), in the original 200-unit head box. The head carries the identity, so it is drawn by hand once and only placed by the system. Profile and three-quarter are drawn facing right and mirrored for left.
 - **Long hair has two layers.** `drawBack` (the hair that falls behind the shoulders) renders in the `hairBack` layer, behind the torso and arms; the fringe and front locks stay in the head. It is skipped when the body lies down, and a long-haired back view hides the collar (`coversCollar`).
 - **Partial rendering.** `Figure` takes `only` (a list of layers), so a scene can draw the body behind a table and the arms after it (Mila's Lanche card).
-- **Garments.** Besides shirt and trousers, an outfit can have `pants.length: "shorts" | "bare"`, a `pinafore` (bib, straps and a skirt that follows the thighs) and a `coat` (open front panels and tails; sleeves take the coat colour).
+- **Garments.** Besides shirt and trousers, an outfit can have a `gown` (a long A-line skirt from the waist with an optional dot pattern and a trim band at the hem), `pants.length: "shorts" | "bare"`, a `pinafore` (bib, straps and a skirt that follows the thighs) and a `coat` (open front panels and tails; sleeves take the coat colour).
 - **Face: generated features.** An expression is data (`eyes`, `brows`, `mouth`, `blush`, `sweat`), rendered from per-view anchors, so the same expression works in every view. Profile has its own feature shapes.
 - **Body: rig with fixed lengths.** A pose is joint angles (or a reach target solved with two-bone IK). Segment lengths come from the model, so arms and legs cannot shrink or stretch; hands always come out of the sleeve; shoes always sit at the ankle.
 - **Contacts place the body.** A `ground` pose is lowered until the support sole touches the floor; a `seat` pose puts the hip on the seat height. Nothing floats by accident.
@@ -43,7 +44,7 @@ Trade-offs: the rig makes poses cheap and consistent, but very expressive acting
 - **Arm:** upper 23 u, forearm 21 u, hand ×1.15. A hanging hand ends at crotch level.
 - **Leg:** thigh 30 u, shin 25 u, ankle 7 u. Knee at −32.
 - **Line:** outline 3 u everywhere (head strokes are 5 at head scale 0.613, which gives the same 3 u), inner details 2.4 u, fine details 1.5 u.
-- **Frames:** `standard` (−110, −222, 220×232), `wide` for poses with the sword, `low` for lying, `bust` for portraits. Every frame of one animation uses the same frame so the origin never jumps.
+- **Frames:** `tall` and `tallBust` for adults; `standard` (−110, −222, 220×232), `wide` for poses with the sword, `low` for lying, `bust` for portraits. Every frame of one animation uses the same frame so the origin never jumps.
 - **Scale in a scene:** pass `height` in scene units. Match the head size of the other kids in the same scene: never visibly bigger or smaller.
 - **Furniture:** a seat at 28 u keeps feet flat on the floor; anything higher leaves the feet hanging (allowed, reported by the validator).
 
@@ -72,7 +73,7 @@ Arms are always drawn over the head, so a raised arm never disappears into the h
 
 Props (`canon/props.tsx`) have a grip anchor at their origin and a `grip` kind:
 
-- `fist` (sword): hand palm, then the prop, then the fingers on top. The handle shows on both sides of the fist. The handle must cross the palm at 50°–130° to the forearm.
+- `fist` (sword, flashlight): hand palm, then the prop, then the fingers on top. The handle shows on both sides of the fist. The handle must cross the palm at 50°–130° to the forearm.
 - `edge` (notebook, pillow): the prop first, then a big hand sitting on its edge.
 
 A prop held by the hand moves with the hand. Never place a prop next to a hand and call it held.
@@ -81,7 +82,7 @@ A prop held by the hand moves with the hand. Never place a prop next to a hand a
 
 - **A pose:** shared poses go in `canon/poses.ts`; character poses go in `<id>/poses.ts`. Angles are in degrees (0 = straight down, +90 = forward, 180 = up); add a `contact` and a `frame`, list it in the character's pose array, open the catalog and run the tests. The tests check every pose in both facings.
 - **An object resting in the scene:** put it in `items` with its position, and make the hand `reach` its grip point (Déco's suitcase stands on the floor and his hand reaches the handle).
-- **An expression:** the shared set is neutral, happy, angry, scared, sad, tired, surprised, celebrating, hurt, dizzy, defiant, grimace, watching, worried, smug, sneaky, holdingBreath and relieved. `Figure` also takes `blink`, which closes the eyes over any expression (Bruno's heads support it). Add one to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
+- **An expression:** the shared set is neutral, happy, angry, scared, sad, tired, surprised, celebrating, hurt, dizzy, defiant, grimace, watching, worried, smug, sneaky, holdingBreath and relieved. `Figure` also takes `blink`, which closes the eyes over any expression (Bruno's heads support it). A face layout can set `browColor` (the Vó's brows match her white hair). Add one to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
 - **An outfit:** add it to the model's `outfits`; reuse palette colours from `src/lib/palette.ts`.
 - **A character's look:** per-character expression tweaks live next to its head art (Déco's neutral face is his gap-toothed grin with cocky brows; `toothGap` and `browWidth` are face-layout options).
 - **A new character:** copy the head art from its current canonical head, draw the missing views in the same 200-unit box, reuse `KID_BODY` unless the character is meant to differ, add it to `CHARACTERS`, and add its comparison items and real scenes to the catalog. Déco took about one session this way.

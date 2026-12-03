@@ -15,7 +15,7 @@ import { LUNCH_KIDS, LUNCH_SCENES, LUNCH_SPRITES, MIRRORED } from "./sprites/foo
 import { HERO_SPRITES, KID_SPRITES, RECESS_KIDS, RECESS_SCENES } from "./sprites/operationRecess";
 import { STREET_CAST, STREET_KIDS, STREET_SCENES, STREET_SPRITES } from "./sprites/deadEndStreet";
 import { DERBY_KIDS, DERBY_PARTS, DERBY_SCENES } from "./sprites/downhillDerby";
-import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_SCENES, BEDTIME_SPRITES } from "./sprites/pastBedtime";
+import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_GRANDMA, BEDTIME_SCENES, BEDTIME_SPRITES, GRAN_SPRITES, GRANDMA_SCENES } from "./sprites/pastBedtime";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -96,7 +96,7 @@ describe("Ladeira Abaixo set", () => {
 });
 
 describe("Madrugada set", () => {
-  test("keeps anatomy and contact in every sprite and scene pose, and every sprite inside the game frame", () => {
+  test("keeps anatomy and contact in every Bruno and Vó sprite and scene pose, and every Bruno sprite inside the game frame", () => {
     const f = BEDTIME_FRAME;
     const inside = { x0: (f.x - f.ground[0]) / f.unit, y0: (f.y - f.ground[1]) / f.unit, x1: (f.x + f.w - f.ground[0]) / f.unit, y1: (f.y + f.h - f.ground[1]) / f.unit };
     const sprites = new Set(BEDTIME_SPRITES.map((s) => s.pose));
@@ -106,6 +106,9 @@ describe("Madrugada set", () => {
     for (const pose of sprites) {
       const b = figureBounds(BEDTIME_BRUNO, pose, solve(BEDTIME_BRUNO.body, pose));
       expect([pose.id, b.x0 >= inside.x0 && b.x1 <= inside.x1 && b.y0 >= inside.y0 && b.y1 <= inside.y1]).toEqual([pose.id, true]);
+    }
+    for (const pose of new Set([...GRAN_SPRITES, ...Object.values(GRANDMA_SCENES)].map((s) => s.pose))) {
+      expect([pose.id, failing(validatePose(BEDTIME_GRANDMA, pose)).map((c) => c.message)]).toEqual([pose.id, []]);
     }
   });
 });

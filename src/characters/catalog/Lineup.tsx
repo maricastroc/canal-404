@@ -8,6 +8,8 @@ import type { CharacterModel } from "../canon/types";
 import { DECO } from "../deco/model";
 import { LINA } from "../lina/model";
 import { MILA } from "../mila/model";
+import { GRANDMA } from "../grandma/model";
+import { KID_HEIGHT } from "../canon/units";
 import { figureSvg, toMarkup } from "../canon/export";
 
 type Item = { label: string; where: string; src: string; canon?: boolean };
@@ -16,7 +18,8 @@ const svgUri = (svg: string) => `data:image/svg+xml;base64,${btoa(svg)}`;
 const legacy = (inner: string, box = "0 0 300 214") => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${inner}</svg>`);
 
 function canonItems(model: CharacterModel): Item[] {
-  const canon = (label: string, pose: typeof IDLE_FRONT): Item => ({ label, where: "biblioteca", src: svgUri(figureSvg({ model, pose }, { width: 440, height: 464 })), canon: true });
+  const frame = model.height > KID_HEIGHT ? ("tall" as const) : undefined;
+  const canon = (label: string, pose: typeof IDLE_FRONT): Item => ({ label, where: "biblioteca", src: svgUri(figureSvg({ model, pose: { ...pose, frame } }, { width: 440, height: 464 })), canon: true });
   return [canon("Canônico · frente", IDLE_FRONT), canon("Canônico · três quartos", IDLE_THREE_QUARTER), canon("Canônico · perfil", IDLE_PROFILE), canon("Canônico · costas", IDLE_BACK)];
 }
 
@@ -44,6 +47,15 @@ function milaItems(): Item[] {
   ];
 }
 
+function grandmaItems(): Item[] {
+  return [
+    ...canonItems(GRANDMA),
+    sprite("Frente · ronda", "Madrugada", "past-bedtime/gran-front-walk"),
+    sprite("Perfil · ronda", "Madrugada", "past-bedtime/gran-side-walk"),
+    sprite("Costas", "Madrugada", "past-bedtime/gran-back"),
+  ];
+}
+
 function brunoItems(): Item[] {
   return [
     ...canonItems(BRUNO),
@@ -51,15 +63,17 @@ function brunoItems(): Item[] {
 }
 
 const H = 230;
-const TOP: Record<string, number> = { bruno: 208, deco: 214, mila: 202, lina: 202 };
+const TOP: Record<string, number> = { bruno: 208, deco: 214, mila: 202, lina: 202, grandma: 260 };
+const MARKS: Record<string, readonly [number, number, number]> = { grandma: [165, 86, 44] };
 
 function linesFor(who: string): [number, string][] {
   const top = TOP[who] ?? 208;
+  const [chin, hip, knee] = MARKS[who] ?? [124, 62, 32];
   return [
     [0, "#e0337a"],
-    [1 - 124 / top, "#e0337a"],
-    [1 - 62 / top, "#2f86c9"],
-    [1 - 32 / top, "#2f86c9"],
+    [1 - chin / top, "#e0337a"],
+    [1 - hip / top, "#2f86c9"],
+    [1 - knee / top, "#2f86c9"],
   ];
 }
 
@@ -120,7 +134,7 @@ function Normalized({ item, who }: { item: Item; who: string }) {
 }
 
 export function Lineup({ who }: { who: string }) {
-  const items = who === "deco" ? decoItems() : who === "mila" ? milaItems() : who === "lina" ? linaItems() : brunoItems();
+  const items = who === "deco" ? decoItems() : who === "mila" ? milaItems() : who === "lina" ? linaItems() : who === "grandma" ? grandmaItems() : brunoItems();
   return (
     <div className="flex flex-wrap items-end gap-3" data-lineup>
       {items.map((item) => (

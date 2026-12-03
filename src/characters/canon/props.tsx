@@ -28,6 +28,8 @@ export type PropArt = {
   draw: (opts?: { tint?: string }) => React.ReactNode;
 };
 
+export const FLASHLIGHT_LENS = 29;
+
 const line = { stroke: INK, strokeWidth: LINE.outline, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
 function SandwichArt({ at }: { at: string }) {
@@ -97,6 +99,20 @@ export const PROPS: Record<string, PropArt> = {
     bounds: { x: -14, y: -17, w: 65, h: 34 },
     grip: "fist",
     draw: () => <SlingshotArt />,
+  },
+  flashlight: {
+    id: "flashlight",
+    label: "Lanterna",
+    bounds: { x: -11, y: -10, w: 42, h: 20 },
+    grip: "fist",
+    draw: () => (
+      <g>
+        <rect x="-10" y="-5" width="26" height="10" rx="3.5" fill="#9aa6b8" {...line} />
+        <path d="M-3 -5 L-3 5 M3 -5 L3 5" stroke="#6b7590" strokeWidth={LINE.fine} />
+        <path d="M15 -5.5 L24 -9 L28 -9 L28 9 L24 9 L15 5.5 Z" fill="#6b7590" {...line} />
+        <ellipse cx="28.5" cy="0" rx="2.6" ry="8" fill={P.sunPale} stroke={INK} strokeWidth={LINE.inner} />
+      </g>
+    ),
   },
   sword: {
     id: "sword",

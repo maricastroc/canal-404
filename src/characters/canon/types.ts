@@ -39,7 +39,7 @@ export type Pose = {
   notes?: string;
 };
 
-export type FrameName = "standard" | "wide" | "low" | "bust";
+export type FrameName = "standard" | "wide" | "low" | "bust" | "tall" | "tallBust";
 
 export type Palette = { main: string; shade: string };
 
@@ -56,6 +56,7 @@ export type Outfit = {
   pants: Palette & { length?: "long" | "shorts" | "bare" };
   pinafore?: Palette & { strap: string; button: string };
   coat?: Palette;
+  gown?: Palette & { trim: string; dots?: string; length: number; flare: number };
   shoe: { kind: "sneaker" | "slipper"; main: string; shade: string; sole: string; band?: string };
 };
 
