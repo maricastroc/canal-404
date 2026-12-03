@@ -53,7 +53,7 @@ The code, file names and ids are in English. The portal and every game are in Br
     <td align="center"><b>Férias Fora do Ar</b></td>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/screenshots/downhill-derby.webp" alt="Ladeira Abaixo: Déco in the air on Seu Arlindo's hill, with the landing outline ahead"></td>
+    <td width="33%"><img src="docs/screenshots/downhill-derby.webp" alt="Ladeira Abaixo: Déco in the air past the starting gate on Seu Arlindo's hill, with the landing outline ahead of him and Mila, Bruno and Lina around"></td>
     <td width="33%"><img src="docs/screenshots/past-bedtime.webp" alt="Madrugada: Bruno sneaks past Grandma's flashlight in the kitchen, with Bruno's notebook beside the house"></td>
     <td width="33%"><img src="docs/screenshots/talent-show.webp" alt="Ao Vivo no 404: the band plays the Canal 404 theme on stage, Déco on the bucket in the spotlight, while the jury watches and notes slide toward the circle"></td>
   </tr>
@@ -273,6 +273,8 @@ A side-view soapbox race down three neighborhood hills, each a little harder: La
 Before each track the garage picks the cart: Déco's Relâmpago de Madeira (gets up faster after a wipeout), Bruno's Plano B (shows where the jump lands, forgiving landings, slower), Lina's Turbina da Vovó (a fan that pushes uphill, heavy, slow spins; unlocked by finishing ahead of Lina on Dia de Feira) and Mila's Banheira (light, fast spins, speeds up in puddles, picky landings; unlocked by finishing ahead of Mila on Morro da Antena). Racing in a friend's cart leaves their spot to Déco. The three rivals are recorded runs that adapt to the player's pace during the visit, Mila shows the shortcuts, and the garage can turn on the ghost of the visit's best run. Tricks, poses, wheelies, grinds and near misses earn show points with a multiplier up to ×5; the HUD shows split times against the track record.
 
 Places give stars (1st, 2nd and 3rd), and a podium unlocks the next track. The simulation lives in `sim/`, outside Phaser, at a fixed 1/120 s. Each result carries the race's inputs and the server replays them before the time enters that track's board ([decision 0012](docs/decisions/0012-downhill-replay.md)). Track records, unlocked carts, the last cart and the ghost setting are saved in `canal404:downhill-derby:v1`.
+
+The four riders are drawn from the canonical character library (`src/characters/sprites/downhillDerby.ts`, exported by `npm run art:characters`) as paper-doll parts in true profile: a body per pose (seated, tucked, standing, flying, tumbling, paddling), a front layer with the collar and the near arm, and a head per expression, with Mila's long hair on its own layer behind the body. The win is a three-quarter cheer with both arms up. The generated `kidArt.ts` gives every part's frame, neck, hand and hip, so the head, the rope and the paddling leg follow the pose. The same poses draw the cover, the how-to cards and the cast cards.
 
 ## Madrugada (`past-bedtime`)
 

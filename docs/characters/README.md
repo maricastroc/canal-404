@@ -1,6 +1,6 @@
 # Canonical characters
 
-Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo no 404, Guerra de Lanche, Laboratório de Péssimas Ideias, Operação: Recreio and Rua Sem Saída are drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
+Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo no 404, Guerra de Lanche, Laboratório de Péssimas Ideias, Operação: Recreio, Rua Sem Saída and Ladeira Abaixo are drawn from the library.** Other games keep their current art until they are migrated. This document is the contract for any new illustration, how-to card, cover or game sprite of a recurring character.
 
 ## Where things live
 
@@ -12,7 +12,7 @@ Status: **Bruno, Déco, Mila and Lina are canonical. Guerra do Pijama, Ao Vivo n
 | `src/characters/mila/` | Mila: model and outfits, head art per view with long hair in two layers, her lying variant |
 | `src/characters/lina/` | Lina: model with the everyday pinafore and the Lab coat, head art per view, her wrench and hands-on-cheeks poses |
 | `src/characters/index.ts` | `CHARACTERS`: the registry the catalog and the tests loop over |
-| `src/characters/sprites/` | Per-game sprite sets: which pose, expression and held object each texture key uses (`pajamaWar.ts`, `talentShow.ts`, `foodFight.ts`, `badIdeasLab.ts`, `operationRecess.ts`, `deadEndStreet.ts`) |
+| `src/characters/sprites/` | Per-game sprite sets: which pose, expression and held object each texture key uses (`pajamaWar.ts`, `talentShow.ts`, `foodFight.ts`, `badIdeasLab.ts`, `operationRecess.ts`, `deadEndStreet.ts`, `downhillDerby.ts`) |
 | `scripts/character-art/` | `npm run art:characters`: writes the game SVGs (own left-facing files, tight frames) and a generated manifest with frames, hand points and held-object anchors |
 | `src/characters/catalog/` | Internal catalog (model sheet, expressions, poses, real scenes, validation) |
 | `/dev/characters` | The catalog page. Development only: it returns 404 in production and is disallowed in robots. Sections: real scenes, Recreio how-to cards, Phaser demo, comparison with today's sprites, mirroring, model sheet, expressions, validation, poses |
@@ -51,7 +51,7 @@ Trade-offs: the rig makes poses cheap and consistent, but very expressive acting
 
 - `facing: 1` looks to screen right. In profile and three-quarter, the **near** side is the character's right when facing right, and the left when facing left.
 - Asymmetric details are defined by **body side**, not screen side. Bruno's pocket with pens is on his **left** chest: visible in front view (screen right), on the far half in three-quarter right, near half in three-quarter left, hidden in profile right and in back view.
-- Heads may be mirrored, but asymmetric face details are placed by body side too: head art receives `facing` and draws them on the right cheek. Déco's bandage is on his **left** cheek: front view screen right; three-quarter right on the far cheek; three-quarter left on the near cheek; profile only when he looks left. Today's profile sprites (Pijama, Ladeira, Férias) put it on the wrong cheek.
+- Heads may be mirrored, but asymmetric face details are placed by body side too: head art receives `facing` and draws them on the right cheek. Déco's bandage is on his **left** cheek: front view screen right; three-quarter right on the far cheek; three-quarter left on the near cheek; profile only when he looks left. The Férias profile sprites still put it on the wrong cheek.
 - Bodies are never mirrored with a transform: set `facing` and let the renderer place the side details. To turn a pose around, use `turnAround(pose)` (`canon/mirror.ts`):
   - a pose that **holds a prop** swaps near and far, so the prop stays in the same hand (Bruno's sword and Déco's pillow stay in the right hand);
   - a pose **without props**, or one that **touches the scene** (`reach` targets, `items` such as a suitcase standing on the floor), is mirrored geometrically: the arm in front stays in front.
@@ -81,7 +81,7 @@ A prop held by the hand moves with the hand. Never place a prop next to a hand a
 
 - **A pose:** shared poses go in `canon/poses.ts`; character poses go in `<id>/poses.ts`. Angles are in degrees (0 = straight down, +90 = forward, 180 = up); add a `contact` and a `frame`, list it in the character's pose array, open the catalog and run the tests. The tests check every pose in both facings.
 - **An object resting in the scene:** put it in `items` with its position, and make the hand `reach` its grip point (Déco's suitcase stands on the floor and his hand reaches the handle).
-- **An expression:** the shared set is neutral, happy, angry, scared, sad, tired, surprised, celebrating, hurt, dizzy, defiant, grimace, watching and worried. Add one to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
+- **An expression:** the shared set is neutral, happy, angry, scared, sad, tired, surprised, celebrating, hurt, dizzy, defiant, grimace, watching, worried and smug. Add one to `EXPRESSIONS` in `canon/face.tsx` using the existing eye, brow and mouth shapes. Add a new shape only when none fits, and draw it for front, three-quarter (via `sx`) and profile.
 - **An outfit:** add it to the model's `outfits`; reuse palette colours from `src/lib/palette.ts`.
 - **A character's look:** per-character expression tweaks live next to its head art (Déco's neutral face is his gap-toothed grin with cocky brows; `toothGap` and `browWidth` are face-layout options).
 - **A new character:** copy the head art from its current canonical head, draw the missing views in the same 200-unit box, reuse `KID_BODY` unless the character is meant to differ, add it to `CHARACTERS`, and add its comparison items and real scenes to the catalog. Déco took about one session this way.

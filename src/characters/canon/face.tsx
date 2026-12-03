@@ -31,6 +31,7 @@ export const EXPRESSIONS: Record<Expression, FaceSpec> = {
   grimace: { eyes: "squeeze", look: [0, 0], brows: "worried", mouth: "grit" },
   watching: { eyes: "blank", look: [0, 0], brows: "raised", mouth: "o" },
   worried: { eyes: "wide", look: [0, 0], brows: "worried", mouth: "wavy", sweat: true },
+  smug: { eyes: "half", look: [3, 1], brows: "cocky", mouth: "smile", blush: true },
 };
 
 export const EXPRESSION_LABELS: Record<Expression, string> = {
@@ -48,6 +49,7 @@ export const EXPRESSION_LABELS: Record<Expression, string> = {
   grimace: "Careta",
   watching: "Olhando (pupilas no jogo)",
   worried: "Preocupado",
+  smug: "Convencido",
 };
 
 export type MouthLayout = { at: V; sx: number; far?: number; tilt?: number; sy?: number };

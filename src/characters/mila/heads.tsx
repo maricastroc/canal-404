@@ -16,6 +16,7 @@ const STRAND = MILA_HAIR.shade;
 const EXPRESSIONS: Partial<Record<Expression, Partial<FaceSpec>>> = {
   neutral: { eyes: "half", brows: "none", mouth: "flat", look: [1, 2] },
   happy: { eyes: "half", brows: "none", mouth: "smile", look: [1, 2] },
+  smug: { brows: "none", look: [2, 1] },
   celebrating: { eyes: "smile", brows: "none", mouth: "grin", blush: false },
   tired: { eyes: "closed", brows: "none", mouth: "flat" },
   angry: { mouth: "teeth" },
