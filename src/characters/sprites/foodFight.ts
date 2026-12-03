@@ -1,0 +1,131 @@
+import { arm, CELEBRATE, ground, leg, STAND } from "../canon/poses";
+import { solve } from "../canon/skeleton";
+import type { ArmPose, CharacterModel, Expression, Item, Pose } from "../canon/types";
+import { add, rotate } from "../canon/vec";
+import { DECO } from "../deco/model";
+import { MILA } from "../mila/model";
+
+export type LunchKid = "deco" | "mila";
+export type LunchSprite = { key: string; kid: LunchKid; pose: Pose; expression: Expression };
+
+export const LUNCH_KIDS: Record<LunchKid, CharacterModel> = { deco: DECO, mila: MILA };
+export const LUNCH_OUTFIT = "everyday";
+
+const STANCE = leg(5, 0);
+const RELAXED = arm(9, 3);
+const READY: ArmPose = { deg: [26, 150], len: [1, 0.75], hand: "grip" };
+const GUARD: ArmPose = { deg: [24, 150], len: [1, 0.75], hand: "fist" };
+
+const lunch = (id: string, body: Pick<Pose, "near" | "far" | "hold" | "items" | "head" | "lean">): Pose => ({
+  id: `lunch-${id}`,
+  label: `Lanche · ${id}`,
+  view: "front",
+  pelvis: STAND,
+  contact: ground,
+  frame: "wide",
+  ...body,
+});
+
+function onHead(model: CharacterModel, pose: Pose, prop: string): Item {
+  const sk = solve(model.body, pose);
+  return { prop, at: add(sk.head.at, rotate([0, -46], sk.head.rotate)), angle: sk.head.rotate, depth: "hands" };
+}
+
+const SPLAT = lunch("deco-splat", {
+  near: { arm: arm(30, 160, "open"), leg: STANCE },
+  far: { arm: arm(30, 160, "open"), leg: STANCE },
+});
+
+export const LUNCH_SPRITES: LunchSprite[] = [
+  {
+    key: "deco-idle",
+    kid: "deco",
+    expression: "neutral",
+    pose: lunch("deco-idle", {
+      near: { arm: READY, leg: STANCE },
+      far: { arm: GUARD, leg: STANCE },
+      hold: [{ prop: "sandwich", side: "near", angle: 0 }],
+    }),
+  },
+  {
+    key: "deco-throw",
+    kid: "deco",
+    expression: "happy",
+    pose: lunch("deco-throw", {
+      head: { tilt: -6 },
+      near: { arm: arm(112, 140, "release"), leg: STANCE },
+      far: { arm: arm(58, 96, "open"), leg: STANCE },
+    }),
+  },
+  { key: "deco-splat", kid: "deco", expression: "surprised", pose: { ...SPLAT, items: [onHead(DECO, SPLAT, "puddingHead")] } },
+  { key: "deco-cheer", kid: "deco", expression: "celebrating", pose: { ...CELEBRATE, id: "lunch-deco-cheer", frame: "wide" } },
+  {
+    key: "mila-peek",
+    kid: "mila",
+    expression: "neutral",
+    pose: lunch("mila-peek", { near: { arm: RELAXED, leg: STANCE }, far: { arm: RELAXED, leg: STANCE } }),
+  },
+  {
+    key: "mila-shout",
+    kid: "mila",
+    expression: "surprised",
+    pose: lunch("mila-shout", {
+      near: { arm: RELAXED, leg: STANCE },
+      far: { arm: RELAXED, leg: STANCE },
+      items: [{ prop: "soundWaves", at: [44, -140], angle: -14, depth: "hands" }],
+    }),
+  },
+  { key: "mila-cheer", kid: "mila", expression: "celebrating", pose: { ...CELEBRATE, id: "lunch-mila-cheer", frame: "wide" } },
+];
+
+export const MIRRORED = ["deco-throw"];
+
+export type LunchScene = { kid: LunchKid; pose: Pose; expression: Expression };
+
+const peek = (id: string, head: Pose["head"]): Pose => lunch(id, { head, near: { arm: RELAXED, leg: STANCE }, far: { arm: RELAXED, leg: STANCE } });
+
+export const LUNCH_SCENES = {
+  aim: {
+    kid: "deco",
+    expression: "neutral",
+    pose: lunch("deco-aim", {
+      head: { tilt: -3 },
+      near: { arm: arm(98, 148, "grip"), leg: STANCE },
+      far: { arm: RELAXED, leg: STANCE },
+      hold: [{ prop: "sandwich", side: "near", angle: 16 }],
+    }),
+  },
+  coverDeco: {
+    kid: "deco",
+    expression: "neutral",
+    pose: lunch("deco-cover", {
+      head: { tilt: -4 },
+      near: { arm: RELAXED, leg: STANCE },
+      far: { arm: arm(105, 160, "grip"), leg: STANCE },
+      hold: [{ prop: "sandwich", side: "far", angle: -10 }],
+    }),
+  },
+  coverMila: {
+    kid: "mila",
+    expression: "scared",
+    pose: lunch("mila-cover", {
+      head: { tilt: -8 },
+      near: { arm: arm(90, 160, "hold"), leg: STANCE },
+      far: { arm: RELAXED, leg: STANCE },
+      hold: [{ prop: "trayShield", side: "near", angle: -6 }],
+    }),
+  },
+  duck: { kid: "deco", expression: "surprised", pose: peek("deco-duck", undefined) },
+  watch: { kid: "deco", expression: "neutral", pose: peek("deco-watch", { view: "threeQuarter" }) },
+  reload: {
+    kid: "mila",
+    expression: "happy",
+    pose: {
+      ...lunch("mila-reload", {
+        near: { arm: { reach: [-46.6, -65.1], bend: 1, hand: "hold" }, leg: leg(3, 0) },
+        far: { arm: { reach: [35.6, -61.2], bend: -1, hand: "hold" }, leg: leg(3, 0) },
+      }),
+      facing: -1,
+    },
+  },
+} satisfies Record<string, LunchScene>;

@@ -35,7 +35,7 @@ The code, file names and ids are in English. The portal and every game are in Br
   <tr>
     <td width="33%"><img src="docs/screenshots/dead-end-street.webp" alt="Rua Sem Saída: a tire hits the flamingo and the trash can lids"></td>
     <td width="33%"><img src="docs/screenshots/bad-ideas-lab.webp" alt="Laboratório de Péssimas Ideias: the machine works and rings the bell"></td>
-    <td width="33%"><img src="docs/screenshots/food-fight.webp" alt="Guerra de Lanche: the rival tables fight each other"></td>
+    <td width="33%"><img src="docs/screenshots/food-fight.webp" alt="Guerra de Lanche: Déco throws a sandwich, Mila cheers and a rival gets splatted"></td>
   </tr>
   <tr>
     <td align="center"><b>Rua Sem Saída</b></td>

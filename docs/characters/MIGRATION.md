@@ -2,7 +2,7 @@
 
 Companion to `docs/characters/README.md`.
 
-**Status (2026-12-02):** all four models merged (Bruno #357, Déco #358, Mila #359, Lina #360). Guerra do Pijama and Ao Vivo no 404 are adopted. In Pijama the in-game sprites, HUD faces, cover, how-to cards, cast cards and room TV come from the library. In Ao Vivo it is the band on stage, the cover, the how-to and cast cards, and the share image. Next adoptions follow the table below, one game at a time.
+**Status (2026-12-02):** all four models merged (Bruno #357, Déco #358, Mila #359, Lina #360). Guerra do Pijama, Ao Vivo no 404 and Guerra de Lanche are adopted. In Pijama the in-game sprites, HUD faces, cover, how-to cards, cast cards and room TV come from the library. In Ao Vivo it is the band on stage, the cover, the how-to and cast cards, and the share image. In Lanche it is Déco and Mila in the cafeteria, the cover, the how-to and cast cards, and the share image. Next adoptions follow the table below, one game at a time.
 
 ## Principles
 
@@ -68,7 +68,7 @@ Adults (Seu Arlindo, Inspetor, lunch lady, cook) and crowds are out of scope: th
 | Ladeira Abaixo | Paper-doll rider (head, arm, body parts) | Medium: cart animation uses part anchors | Race bot |
 | Ao Vivo no 404 | **Done.** `art:talent` draws the band from `sprites/talentShow.ts` in four layers (`hair`, `body`, `head`, `front`) so the head bobs between body and collar. New props: bucket drum, spoons, keyboard, shaker, recorder. Frames come from `ART_FILES` (ground point origin), and the old portal busts and `band.ts` are deleted | – | e2e smoke, played song 1 on desktop and phone, cover/how-to review |
 | Rua Sem Saída | Déco/Lina idle, cheer, worried | Low, but the how-to cards were just redone, so wait | – |
-| Guerra de Lanche | Déco behind the table, Mila peeking (partially hidden framing) | Low, but the cards were just approved, so wait | – |
+| Guerra de Lanche | **Done.** `art:characters` exports Déco (idle on guard with a sandwich and a raised fist, throw with the other arm open for balance plus its own `-l` file for left throws on phones, splat with a pudding on his head, cheer) and Mila (peek, shout, cheer) from `sprites/foodFight.ts` with tight frames in `kidArt.ts`. The heads sit exactly where the old sprites put them (`KID_UNIT` 124/76, the old head box at scale 1), so the pudding target and the snack's release point are unchanged; the table now cuts Déco at the top of his shorts. New props: sandwich (a fist-grip prop, so the fingers wrap its bottom bun and the bun sits above the hand), pudding on the head, tray shield. Free hands stay clear of the food on the table, so no hand looks like it holds the next snack. Cover, how-to and cast cards use the same poses; hands gripping the table edge are canonical hands drawn over the edge | – | e2e smoke, desktop and phone match captures, hand zooms, cover/how-to review |
 | Férias Fora do Ar | Déco walk and bike in three views (38 files) | High: largest set, bike prop and seated poses | Last |
 
 Suggested adoption order for the rest: Madrugada, Recreio, Laboratório, then the others as games are touched.
