@@ -1,3 +1,4 @@
+import { Heart } from "lucide-react";
 import type React from "react";
 import { Figure } from "@/characters/canon/Figure";
 import { turnAround } from "@/characters/canon/mirror";
@@ -312,6 +313,17 @@ function Dazed({ who, x, floor, h, dir }: { who: KidId; x: number; floor: number
   );
 }
 
+function EnergyBack({ x, y }: Pt) {
+  return (
+    <g>
+      <Heart x={x + 3.4} y={y - 13.4} width={6} height={6} fill={P.tomato} stroke={P.ink} strokeWidth={2.6} opacity={0.6} />
+      <Heart x={x - 4.6} y={y - 4.6} width={9.2} height={9.2} fill={P.tomato} stroke={P.ink} strokeWidth={2.6} />
+      <path d={`M${x - 6.8} ${y - 3.8} h4 M${x - 4.8} ${y - 5.8} v4`} stroke={P.ink} strokeWidth={2.6} strokeLinecap="round" />
+      <path d={`M${x - 6.8} ${y - 3.8} h4 M${x - 4.8} ${y - 5.8} v4`} stroke={P.white} strokeWidth={1.2} strokeLinecap="round" />
+    </g>
+  );
+}
+
 function StandPanel({ locale }: { locale: Locale }) {
   const deco: Placement = { x: 104, feet: 116, h: 66 };
   return (
@@ -320,6 +332,7 @@ function StandPanel({ locale }: { locale: Locale }) {
       <Rug x={104} y={116} rx={48} />
       <Dazed who="mila" x={176} floor={112} h={58} dir={-1} />
       <KidSprite who="deco" pose="cheer" at={deco} />
+      <EnergyBack x={128} y={72} />
       <Dazed who="bruno" x={30} floor={122} h={62} dir={1} />
       <Feather x={58} y={42} rotate={-30} s={0.8} />
       <Feather x={142} y={46} rotate={24} s={0.8} />
