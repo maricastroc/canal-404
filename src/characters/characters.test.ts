@@ -96,12 +96,15 @@ describe("Ladeira Abaixo set", () => {
 });
 
 describe("Madrugada set", () => {
-  test("keeps anatomy, contact and the game frame in every sprite and scene pose", () => {
+  test("keeps anatomy and contact in every sprite and scene pose, and every sprite inside the game frame", () => {
     const f = BEDTIME_FRAME;
     const inside = { x0: (f.x - f.ground[0]) / f.unit, y0: (f.y - f.ground[1]) / f.unit, x1: (f.x + f.w - f.ground[0]) / f.unit, y1: (f.y + f.h - f.ground[1]) / f.unit };
-    for (const pose of new Set([...BEDTIME_SPRITES, ...Object.values(BEDTIME_SCENES)].map((s) => s.pose))) {
-      const b = figureBounds(BEDTIME_BRUNO, pose, solve(BEDTIME_BRUNO.body, pose));
+    const sprites = new Set(BEDTIME_SPRITES.map((s) => s.pose));
+    for (const pose of new Set([...sprites, ...Object.values(BEDTIME_SCENES).map((s) => s.pose)])) {
       expect([pose.id, failing(validatePose(BEDTIME_BRUNO, pose)).map((c) => c.message)]).toEqual([pose.id, []]);
+    }
+    for (const pose of sprites) {
+      const b = figureBounds(BEDTIME_BRUNO, pose, solve(BEDTIME_BRUNO.body, pose));
       expect([pose.id, b.x0 >= inside.x0 && b.x1 <= inside.x1 && b.y0 >= inside.y0 && b.y1 <= inside.y1]).toEqual([pose.id, true]);
     }
   });

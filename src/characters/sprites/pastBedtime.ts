@@ -49,6 +49,19 @@ const SIDE: Pose = {
 
 const BACK: Pose = { ...IDLE_BACK, id: "bedtime-back", label: "Madrugada · costas" };
 
+const TIPTOE: Pose = {
+  id: "bedtime-tiptoe",
+  label: "Madrugada · na ponta dos pés",
+  view: "profile",
+  pelvis: [0, -58],
+  lean: 10,
+  head: { tilt: -4 },
+  near: { arm: arm(40, 150), leg: leg(78, -8, 30) },
+  far: { arm: arm(20, 90, "hold"), leg: leg(-12, -40, 40) },
+  hold: [{ prop: "notebook", side: "far", angle: -6 }],
+  contact: ground,
+};
+
 const withTape = (id: string, a: number, b: number): Pose => ({ ...FRONT, id: `bedtime-${id}`, label: `Madrugada · ${id}`, far: { arm: arm(a, b, "grip"), leg: leg(2, 0) } });
 
 export const BEDTIME_TAPE_HOLDERS = ["bruno-ending-night", "bruno-ending-morning"] as const;
@@ -75,7 +88,7 @@ const sprite = (key: string): BedtimeScene => {
 };
 
 export const BEDTIME_SCENES = {
-  cover: sprite("bruno-side-sneak"),
+  cover: { pose: TIPTOE, expression: "worried" },
   cardPlan: sprite("bruno-side-sneak"),
   cardQuiet: sprite("bruno-side-tense"),
   cardTarget: sprite("bruno-front-happy"),
