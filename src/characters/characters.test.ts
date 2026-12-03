@@ -11,6 +11,7 @@ import { PAJAMA_KIDS, PAJAMA_SPRITES } from "./sprites/pajamaWar";
 import { BAND_KIDS, BAND_POSES, type BandKid } from "./sprites/talentShow";
 import { LAB_CAST, LAB_KIDS, LAB_SCENES, LAB_SPRITES } from "./sprites/badIdeasLab";
 import { LUNCH_KIDS, LUNCH_SCENES, LUNCH_SPRITES, MIRRORED } from "./sprites/foodFight";
+import { HERO_SPRITES, KID_SPRITES, RECESS_KIDS, RECESS_SCENES } from "./sprites/operationRecess";
 
 const EXPRESSIONS = Object.keys(EXPRESSION_LABELS) as Expression[];
 
@@ -67,5 +68,12 @@ describe("Laboratório set", () => {
   test("keeps anatomy, contact and frame in every sprite, card and cast pose", () => {
     const poses = [...LAB_SPRITES, ...Object.values(LAB_SCENES), ...Object.values(LAB_CAST).flatMap((m) => Object.values(m))];
     for (const { kid, pose } of poses) expect([pose.id, failing(validatePose(LAB_KIDS[kid], pose)).map((c) => c.message)]).toEqual([pose.id, []]);
+  });
+});
+
+describe("Operação: Recreio set", () => {
+  test("keeps anatomy, contact and frame in every sprite, both hero facings and scene pose", () => {
+    const poses = [...HERO_SPRITES.flatMap((s) => [s, { ...s, pose: turnAround(s.pose) }]), ...KID_SPRITES, ...Object.values(RECESS_SCENES)];
+    for (const { kid, pose } of poses) expect([pose.id, failing(validatePose(RECESS_KIDS[kid], pose)).map((c) => c.message)]).toEqual([pose.id, []]);
   });
 });

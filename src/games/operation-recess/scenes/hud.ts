@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { H, HEARTS, W } from "../config";
+import { HERO_FACE_SIZE } from "../kidArt";
 import { FULL_FRAME, type Frame } from "../layout";
 import { INK, INK_HEX, cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
 import { COPY, type RecessCopy } from "../copy";
@@ -18,7 +19,7 @@ const D = 3;
 const BANNER_HIGH = 0.22;
 const ROW = { h: 40, card: 166, count: 76, gap: 7, margin: 8, top: 7, track: 64, trackMax: 340, heart: 16, heartGap: 1.2, score: 17 };
 const MON_HEAD = { x: 137 / 260, y: 64 / 256, h: 124 };
-const HERO_HEAD = { x: 136, y: 12, w: 112, h: 112 };
+const HERO_HEAD = { x: 0, y: 0, w: HERO_FACE_SIZE, h: HERO_FACE_SIZE };
 
 type Compact = {
   root: Phaser.GameObjects.Container;
@@ -159,7 +160,7 @@ export class RecessHud {
   }
 
   private heroHead() {
-    const img = this.scene.add.image(0, 0, "hero-idle").setOrigin(0, 0).setCrop(HERO_HEAD.x, HERO_HEAD.y, HERO_HEAD.w, HERO_HEAD.h);
+    const img = this.scene.add.image(0, 0, "hero-face").setOrigin(0, 0).setCrop(HERO_HEAD.x, HERO_HEAD.y, HERO_HEAD.w, HERO_HEAD.h);
     img.setData("size", 0);
     return img;
   }

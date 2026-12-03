@@ -5,6 +5,7 @@ import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
 import { STICKER_IDS } from "../album";
 import { HERO_TEX } from "../config";
+import { HERO_FACE_SIZE, KID_FRAME } from "../kidArt";
 
 const BASE = "/assets/operation-recess/";
 
@@ -119,7 +120,7 @@ const BOSS_RIG: [part: string, width: number, height: number][] = [
   ["shoe", 66, 29],
   ["clip", 96, 132],
 ];
-const KIDS = ["deco-a", "deco-b", "mila-a", "mila-b", "lina-a", "lina-b", "bruno-up", "bruno-star", "bruno-squat"];
+const KIDS = ["deco-a", "deco-b", "mila-a", "mila-b", "lina-a", "lina-b", "lina-rope-a", "lina-rope-b", "mila-rope-a", "mila-rope-b", "bruno-up", "bruno-star", "bruno-squat"];
 
 const PROPS: [key: string, width: number, height: number][] = [
   ["locker-bank", 250, 242],
@@ -171,7 +172,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     const ctx = this.registry.get("ctx") as GameHostContext;
     this.load.on("progress", (value: number) => ctx.onProgress(value, "art"));
-    for (const p of HERO) this.load.svg(`hero-${p}`, `${BASE}hero-${p}.svg`, { width: HERO_TEX.w, height: HERO_TEX.h });
+    for (const p of HERO) for (const side of ["", "-l"]) this.load.svg(`hero-${p}${side}`, `${BASE}hero-${p}${side}.svg`, { width: HERO_TEX.w, height: HERO_TEX.h });
     for (const [kind, poses] of Object.entries(MON)) {
       for (const p of poses) {
         this.load.svg(`mon-${kind}-${p}`, `${BASE}mon-${kind}-${p}.svg`, { width: 260, height: 256 });
@@ -184,7 +185,8 @@ export class BootScene extends Phaser.Scene {
     for (const p of BOSS) this.load.svg(`boss-${p}`, `${BASE}boss-${p}.svg`, { width: 380, height: 446 });
     for (const p of BOSS_WIDE) this.load.svg(`boss-${p}`, `${BASE}boss-${p}.svg`, { width: 640, height: 446 });
     for (const [part, width, height] of BOSS_RIG) this.load.svg(`boss-rig-${part}`, `${BASE}boss-rig-${part}.svg`, { width, height });
-    for (const k of KIDS) this.load.svg(`kid-${k}`, `${BASE}kid-${k}.svg`, { width: 150, height: 212 });
+    this.load.svg("hero-face", `${BASE}hero-face.svg`, { width: HERO_FACE_SIZE, height: HERO_FACE_SIZE });
+    for (const k of KIDS) this.load.svg(`kid-${k}`, `${BASE}kid-${k}.svg`, { width: KID_FRAME.w, height: KID_FRAME.h });
     for (const [key, width, height] of PROPS) this.load.svg(key, `${BASE}${key}.svg`, { width, height });
     for (const key of SCENERY) this.load.svg(key, `${BASE}${key}.svg`);
     for (const id of STICKER_IDS) this.load.svg(`sticker-${id}`, `${BASE}stickers/${id}.svg`, { width: 96, height: 96 });
