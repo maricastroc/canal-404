@@ -71,7 +71,7 @@ export const STREET_CAST: Record<"intro" | "win" | "lose", Record<StreetKid, Str
   },
 };
 
-export const WAGON_KIDS = { unit: 0.37, ground: 72 * 0.37, deco: 27, lina: 63, pull: [79, -21] as const };
+export const WAGON_KIDS = { unit: 0.37, ground: 72 * 0.37, deco: 27, lina: 63, pull: [84, -20] as const };
 
 const toWagon = (kid: StreetKid, [x, y]: readonly [number, number]): [number, number] => [(x - WAGON_KIDS[kid]) / WAGON_KIDS.unit, (y - WAGON_KIDS.ground) / WAGON_KIDS.unit];
 
@@ -79,7 +79,7 @@ export const STREET_SCENES = {
   coverDeco: { kid: "deco", expression: "happy", pose: onRim("cover-deco", rim(30, -1), rim(-30, 1), { tilt: -4 }) },
   coverLina: { kid: "lina", expression: "surprised", pose: onRim("cover-lina", rim(30, -1), rim(-30, 1), { tilt: 4 }) },
   chooseDeco: { kid: "deco", expression: "happy", pose: onRim("choose-deco") },
-  chooseLina: { kid: "lina", expression: "neutral", pose: onRim("choose-lina", { reach: toWagon("lina", WAGON_KIDS.pull), bend: -1, hand: "fist" }, rim(-30, 1), { tilt: 4 }) },
+  chooseLina: { kid: "lina", expression: "neutral", pose: onRim("choose-lina", { reach: toWagon("lina", WAGON_KIDS.pull), bend: 1, hand: "fist" }, rim(-30, 1), { tilt: 4 }) },
   observeDeco: { kid: "deco", expression: "surprised", pose: onRim("observe-deco", rim(30, -1), UP) },
   observeLina: { kid: "lina", expression: "happy", pose: onRim("observe-lina") },
   saveDeco: { kid: "deco", expression: "happy", pose: onRim("save-deco", rim(30, -1), UP, { tilt: -4 }) },
