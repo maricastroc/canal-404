@@ -1,15 +1,15 @@
 import * as Phaser from "phaser";
-import { INK_HEX, type Fonts } from "../../kit/ui";
+import { type Fonts } from "../../kit/ui";
 import { MAP_POS, type AreaId } from "../config";
 import type { Frame } from "../layout";
 import { ALL_POSTERS, ALL_SECRETS, ALL_TOKENS, type State } from "../save";
 import { ITEM_ICON, POSTER_AREA, foundText, mainObjective, sideQuests } from "../story";
 import type { VacationText } from "../text/pt-BR";
 import { FACE, FOLKS, FOLK_COLOR, TABS, pinUi, type Tab } from "./journal";
+import { CSS, HEX } from "@/games/kit/colors";
 
-const PAPER = 0xfbf5e6;
-const LEATHER = 0x7c4527;
-const TAN = 0xecd9b2;
+const LEATHER = HEX.woodDeep;
+const TAN = HEX.cream2;
 const TAB_ICON: Record<Tab, string> = { missions: "ui-target-l", found: "ui-bulb-l", collection: "ui-star-l", people: "ui-people-l", map: "ui-map-l" };
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -94,18 +94,18 @@ export class PhoneJournal {
     const u = this.u;
     const sheet = { x: 8 * u + f.safe.left, y: 10 * u + f.safe.top, w: f.width - 16 * u - f.safe.left - f.safe.right, h: f.height - 18 * u - f.safe.top - f.safe.bottom };
     this.sheet = sheet;
-    const dim = s.add.rectangle(0, 0, f.width, f.height, 0x140f26, 0.72).setOrigin(0, 0);
+    const dim = s.add.rectangle(0, 0, f.width, f.height, HEX.plum950, 0.72).setOrigin(0, 0);
     const g = s.add.graphics();
     const b = 6 * u;
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(sheet.x + 3 * u, sheet.y + 4 * u, sheet.w, sheet.h, 18 * u);
     g.fillStyle(LEATHER, 1);
     g.fillRoundedRect(sheet.x - b, sheet.y - b, sheet.w + b * 2, sheet.h + b * 2, 20 * u);
-    g.lineStyle(2.5 * u, INK_HEX, 1);
+    g.lineStyle(2.5 * u, HEX.ink, 1);
     g.strokeRoundedRect(sheet.x - b, sheet.y - b, sheet.w + b * 2, sheet.h + b * 2, 20 * u);
-    g.fillStyle(PAPER, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(sheet.x, sheet.y, sheet.w, sheet.h, 14 * u);
-    g.lineStyle(2.5 * u, INK_HEX, 1);
+    g.lineStyle(2.5 * u, HEX.ink, 1);
     g.strokeRoundedRect(sheet.x, sheet.y, sheet.w, sheet.h, 14 * u);
     this.back = s.add.container(0, 0, [dim, g]);
 
@@ -118,7 +118,7 @@ export class PhoneJournal {
     this.clip.fillRect(sheet.x, this.view.y, sheet.w, this.view.h);
 
     const fg = s.add.graphics();
-    fg.fillStyle(PAPER, 1);
+    fg.fillStyle(HEX.paper, 1);
     fg.fillRect(sheet.x + 2 * u, sheet.y + 14 * u, sheet.w - 4 * u, headH - 8 * u);
     fg.fillRoundedRect(sheet.x + 2 * u, sheet.y + 2 * u, sheet.w - 4 * u, 20 * u, { tl: 12 * u, tr: 12 * u, bl: 0, br: 0 });
     fg.fillRect(sheet.x + 2 * u, tabY - 8 * u, sheet.w - 4 * u, sheet.y + sheet.h - (tabY - 8 * u) - 14 * u);
@@ -130,9 +130,9 @@ export class PhoneJournal {
     const rings = Math.max(5, Math.floor(sheet.w / (40 * u)));
     for (let i = 0; i < rings; i += 1) {
       const x = sheet.x + ((i + 0.5) * sheet.w) / rings;
-      fg.fillStyle(0x3a3157, 1);
+      fg.fillStyle(HEX.inkSoft, 1);
       fg.fillCircle(x, sheet.y + 10 * u, 4.5 * u);
-      fg.lineStyle(3 * u, 0x9aa6b8, 1);
+      fg.lineStyle(3 * u, HEX.steel, 1);
       fg.beginPath();
       fg.arc(x, sheet.y + 2 * u, 9 * u, Math.PI * 0.15, Math.PI * 0.85);
       fg.strokePath();
@@ -141,14 +141,14 @@ export class PhoneJournal {
     const cx = sheet.x + sheet.w - cr - 12 * u;
     const cy = sheet.y + headH / 2 + 6 * u;
     this.close = { x: cx, y: cy, r: cr + 8 * u };
-    fg.fillStyle(INK_HEX, 1);
+    fg.fillStyle(HEX.ink, 1);
     fg.fillCircle(cx + 2 * u, cy + 3 * u, cr);
-    fg.fillStyle(0xef4f43, 1);
+    fg.fillStyle(HEX.tomato, 1);
     fg.fillCircle(cx, cy, cr);
-    fg.lineStyle(2.5 * u, INK_HEX, 1);
+    fg.lineStyle(2.5 * u, HEX.ink, 1);
     fg.strokeCircle(cx, cy, cr);
     const xi = s.add.image(cx, cy, "ui-close-l").setDisplaySize(cr * 1.1, cr * 1.1);
-    this.title = s.add.text(sheet.x + 18 * u, cy, "", { fontFamily: this.fonts.display, fontSize: `${21 * u}px`, color: "#1d1830", padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
+    this.title = s.add.text(sheet.x + 18 * u, cy, "", { fontFamily: this.fonts.display, fontSize: `${21 * u}px`, color: CSS.ink, padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
     this.title.setData("max", cx - cr - 12 * u - (sheet.x + 18 * u));
 
     this.tabs = [];
@@ -159,7 +159,7 @@ export class PhoneJournal {
       const box = { x: sheet.x + 8 * u + i * (tw + gap), y: tabY, w: tw, h: tabH };
       const tg = s.add.graphics();
       const img = s.add.image(box.x + box.w / 2, box.y + 21 * u, TAB_ICON[id]).setDisplaySize(24 * u, 24 * u);
-      const t = s.add.text(box.x + box.w / 2, box.y + 45 * u, this.text.journal.tabs[id], { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${11 * u}px`, fontStyle: "800", color: "#1d1830", padding: { x: 1, y: 2 } }).setOrigin(0.5);
+      const t = s.add.text(box.x + box.w / 2, box.y + 45 * u, this.text.journal.tabs[id], { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${11 * u}px`, fontStyle: "800", color: CSS.ink, padding: { x: 1, y: 2 } }).setOrigin(0.5);
       let px = 11 * u;
       while (t.width > box.w - 6 * u && px > 8 * u) {
         px -= 0.25 * u;
@@ -178,11 +178,11 @@ export class PhoneJournal {
       const on = t.id === this.tab;
       const lift = on ? 4 * u : 0;
       t.g.clear();
-      t.g.fillStyle(INK_HEX, 1);
+      t.g.fillStyle(HEX.ink, 1);
       t.g.fillRoundedRect(t.box.x + 2 * u, t.box.y + 3 * u, t.box.w, t.box.h, 12 * u);
-      t.g.fillStyle(on ? 0xffc83d : TAN, 1);
+      t.g.fillStyle(on ? HEX.sun : TAN, 1);
       t.g.fillRoundedRect(t.box.x, t.box.y - lift, t.box.w, t.box.h, 12 * u);
-      t.g.lineStyle(2.5 * u, INK_HEX, 1);
+      t.g.lineStyle(2.5 * u, HEX.ink, 1);
       t.g.strokeRoundedRect(t.box.x, t.box.y - lift, t.box.w, t.box.h, 12 * u);
       t.img.setY(t.box.y + 21 * u - lift).setAlpha(on ? 1 : 0.8);
       t.t.setY(t.box.y + 45 * u - lift);
@@ -285,7 +285,7 @@ export class PhoneJournal {
     const total = v.h + this.maxScroll;
     const h = Math.max(36 * u, (v.h * v.h) / total);
     const y = v.y + ((v.h - h) * this.scroll) / this.maxScroll;
-    g.fillStyle(0x7b62c4, 0.55);
+    g.fillStyle(HEX.plum500, 0.55);
     g.fillRoundedRect(this.sheet.x + this.sheet.w - 8 * u, y, 4 * u, h, 2 * u);
   }
 
@@ -301,14 +301,14 @@ export class PhoneJournal {
     this.setScroll(this.scroll);
   }
 
-  private txt(x: number, y: number, text: string, size: number, color = "#1d1830", opts: Phaser.Types.GameObjects.Text.TextStyle = {}) {
+  private txt(x: number, y: number, text: string, size: number, color = CSS.ink, opts: Phaser.Types.GameObjects.Text.TextStyle = {}) {
     const t = this.scene.add.text(x, y, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${size * this.u}px`, fontStyle: "700", color, padding: { x: 1, y: 2 }, ...opts });
     this.content.add(t);
     return t;
   }
 
   private head(y: number, text: string) {
-    const t = this.scene.add.text(this.view.x, y, text.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${15 * this.u}px`, color: "#1d1830", padding: { x: 2, y: 3 }, wordWrap: { width: this.view.w } });
+    const t = this.scene.add.text(this.view.x, y, text.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${15 * this.u}px`, color: CSS.ink, padding: { x: 2, y: 3 }, wordWrap: { width: this.view.w } });
     this.content.add(t);
     const g = this.scene.add.graphics();
     g.lineStyle(1.5 * this.u, 0xd9c39a, 1);
@@ -321,12 +321,12 @@ export class PhoneJournal {
     const u = this.u;
     const s = 24 * u;
     const g = this.scene.add.graphics();
-    g.fillStyle(0xfffaf0, 1);
+    g.fillStyle(HEX.white, 1);
     g.fillRoundedRect(x, y, s, s, 6 * u);
-    g.lineStyle(2.5 * u, INK_HEX, 1);
+    g.lineStyle(2.5 * u, HEX.ink, 1);
     g.strokeRoundedRect(x, y, s, s, 6 * u);
     if (done) {
-      g.lineStyle(4 * u, 0x2fa996, 1);
+      g.lineStyle(4 * u, HEX.mintDeep, 1);
       g.beginPath();
       g.moveTo(x + 5 * u, y + 13 * u);
       g.lineTo(x + 10 * u, y + 19 * u);
@@ -339,11 +339,11 @@ export class PhoneJournal {
   private card(b: Box, fill: number) {
     const u = this.u;
     const g = this.scene.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(b.x + 2 * u, b.y + 3 * u, b.w, b.h, 12 * u);
     g.fillStyle(fill, 1);
     g.fillRoundedRect(b.x, b.y, b.w, b.h, 12 * u);
-    g.lineStyle(2.5 * u, INK_HEX, 1);
+    g.lineStyle(2.5 * u, HEX.ink, 1);
     g.strokeRoundedRect(b.x, b.y, b.w, b.h, 12 * u);
     this.content.add(g);
     return g;
@@ -363,11 +363,11 @@ export class PhoneJournal {
     if (this.tab === "missions") {
       const main = mainObjective(s, this.text);
       y = this.head(y, T.mainHead);
-      const label = this.txt(v.x + 48 * u, 0, T.mainGoal, 11.5, "#7b62c4", { wordWrap: { width: v.w - 92 * u } });
-      const body = this.txt(v.x + 48 * u, 0, main.text, 16, "#1d1830", { wordWrap: { width: v.w - 92 * u } });
+      const label = this.txt(v.x + 48 * u, 0, T.mainGoal, 11.5, CSS.plum500, { wordWrap: { width: v.w - 92 * u } });
+      const body = this.txt(v.x + 48 * u, 0, main.text, 16, CSS.ink, { wordWrap: { width: v.w - 92 * u } });
       const h = Math.max(70 * u, label.height + body.height + 24 * u);
       const box = { x: v.x, y, w: v.w, h };
-      const g = this.card(box, main.done ? 0xc9f2e4 : 0xffe39a);
+      const g = this.card(box, main.done ? 0xc9f2e4 : HEX.sunPale);
       this.content.sendToBack(g);
       label.setY(y + (h - label.height - body.height) / 2);
       body.setY(label.y + label.height);
@@ -377,7 +377,7 @@ export class PhoneJournal {
       y = this.head(y, T.sideHead);
       for (const q of sideQuests(s, this.text)) {
         this.check(v.x, y + 1 * u, q.done);
-        const t = this.txt(v.x + 34 * u, y, q.text, 15, q.done ? "#2fa996" : "#1d1830", { wordWrap: { width: v.w - 34 * u } });
+        const t = this.txt(v.x + 34 * u, y, q.text, 15, q.done ? CSS.mintDeep : CSS.ink, { wordWrap: { width: v.w - 34 * u } });
         y += Math.max(28 * u, t.height) + 10 * u;
       }
       y += 8 * u;
@@ -393,7 +393,7 @@ export class PhoneJournal {
         const by = y + Math.floor(i / 2) * (ch + 10 * u);
         this.card({ x: bx, y: by, w: cw, h: ch }, TAN);
         this.img(ITEM_ICON[it], bx + 28 * u, by + ch / 2, 40 * u);
-        const name = this.txt(bx + 54 * u, 0, this.text.items[it], 13, "#1d1830", { wordWrap: { width: cw - 60 * u }, lineSpacing: 0 });
+        const name = this.txt(bx + 54 * u, 0, this.text.items[it], 13, CSS.ink, { wordWrap: { width: cw - 60 * u }, lineSpacing: 0 });
         name.setY(by + (ch - name.height) / 2);
       });
       if (s.items.length) y += Math.ceil(s.items.length / 2) * (ch + 10 * u);
@@ -408,7 +408,7 @@ export class PhoneJournal {
       }
       for (const f of found) {
         this.img("ui-bulb-l", v.x + 11 * u, y + 11 * u, 20 * u);
-        const t = this.txt(v.x + 30 * u, y, foundText(this.text, f) ?? f, 14.5, "#1d1830", { wordWrap: { width: v.w - 30 * u } });
+        const t = this.txt(v.x + 30 * u, y, foundText(this.text, f) ?? f, 14.5, CSS.ink, { wordWrap: { width: v.w - 30 * u } });
         y += Math.max(24 * u, t.height) + 6 * u;
         const g = this.scene.add.graphics();
         g.lineStyle(1 * u, 0xe2cc9f, 1);
@@ -429,10 +429,10 @@ export class PhoneJournal {
         const bx = v.x + (i % 3) * (cw + gap);
         const by = y + Math.floor(i / 3) * (ch + gap);
         const got = s.posters.includes(p);
-        this.card({ x: bx, y: by, w: cw, h: ch }, got ? 0xfffaf0 : 0xd9c39a);
+        this.card({ x: bx, y: by, w: cw, h: ch }, got ? HEX.white : 0xd9c39a);
         if (got) this.content.add(this.scene.add.image(bx + cw / 2, by + 9 * u + ih / 2, `poster-${p}`).setDisplaySize(iw, ih));
         else this.content.add(this.scene.add.text(bx + cw / 2, by + 9 * u + ih / 2, "?", { fontFamily: this.fonts.display, fontSize: `${40 * u}px`, color: "#a8822f" }).setOrigin(0.5));
-        const title = this.txt(bx + cw / 2, 0, got ? this.text.posters[p].title : this.text.areas[POSTER_AREA[p]], 11, "#1d1830", { align: "center", wordWrap: { width: cw - 10 * u }, lineSpacing: 0 }).setOrigin(0.5, 0);
+        const title = this.txt(bx + cw / 2, 0, got ? this.text.posters[p].title : this.text.areas[POSTER_AREA[p]], 11, CSS.ink, { align: "center", wordWrap: { width: cw - 10 * u }, lineSpacing: 0 }).setOrigin(0.5, 0);
         title.setY(by + ih + 12 * u + Math.max(0, (36 * u - title.height) / 2));
       });
       y += Math.ceil(ALL_POSTERS.length / 3) * (ch + gap) + 12 * u;
@@ -446,7 +446,7 @@ export class PhoneJournal {
       for (const sec of ALL_SECRETS) {
         const got = s.secrets.includes(sec);
         this.img(got ? "ui-star-l" : "ui-dot-l", v.x + 11 * u, y + 11 * u, 20 * u);
-        const t = this.txt(v.x + 30 * u, y, got ? this.text.secrets[sec] : "???", 14.5, got ? "#1d1830" : "#7d6fb0", { wordWrap: { width: v.w - 30 * u } });
+        const t = this.txt(v.x + 30 * u, y, got ? this.text.secrets[sec] : "???", 14.5, got ? CSS.ink : "#7d6fb0", { wordWrap: { width: v.w - 30 * u } });
         y += Math.max(26 * u, t.height) + 6 * u;
       }
       return y;
@@ -470,13 +470,13 @@ export class PhoneJournal {
         if (met) this.content.add(this.scene.add.image(cx, cy, roundFace(this.scene, FACE[id])).setDisplaySize(r * 2 - 3 * u, r * 2 - 3 * u));
         else this.content.add(this.scene.add.text(cx, cy, "?", { fontFamily: this.fonts.display, fontSize: `${24 * u}px`, color: "#a8822f" }).setOrigin(0.5));
         const ring = this.scene.add.graphics();
-        ring.lineStyle(2.5 * u, INK_HEX, 1);
+        ring.lineStyle(2.5 * u, HEX.ink, 1);
         ring.strokeCircle(cx, cy, r);
         this.content.add(ring);
         const tx = cx + r + 8 * u;
         const tw = bx + cw - tx;
-        const name = this.txt(tx, by + 2 * u, met ? this.text.speakers[id] : "???", 13.5, "#1d1830", { wordWrap: { width: tw } });
-        this.txt(tx, name.y + name.height - 1 * u, met ? this.text.folks[id] : T.notMet, 11, "#3a3157", { wordWrap: { width: tw }, lineSpacing: 0 });
+        const name = this.txt(tx, by + 2 * u, met ? this.text.speakers[id] : "???", 13.5, CSS.ink, { wordWrap: { width: tw } });
+        this.txt(tx, name.y + name.height - 1 * u, met ? this.text.folks[id] : T.notMet, 11, CSS.inkSoft, { wordWrap: { width: tw }, lineSpacing: 0 });
       });
       return y + Math.ceil(FOLKS.length / 2) * (ch + 6 * u);
     }
@@ -484,7 +484,7 @@ export class PhoneJournal {
     const mh = 760 * scale;
     const map = this.scene.add.image(v.x, y, "map-island").setOrigin(0, 0).setScale(scale);
     const frame = this.scene.add.graphics();
-    frame.lineStyle(2.5 * u, INK_HEX, 1);
+    frame.lineStyle(2.5 * u, HEX.ink, 1);
     frame.strokeRoundedRect(v.x, y, v.w, mh, 6 * u);
     this.content.add([map, frame]);
     const at = (px: number, py: number): [number, number] => [v.x + px * scale, y + py * scale];
@@ -493,14 +493,14 @@ export class PhoneJournal {
       if (a === "station" && !s.visited.includes("station")) continue;
       const [px, py] = MAP_POS[a];
       const known = s.visited.includes(a);
-      const label = this.scene.add.text(0, 0, known ? this.text.areas[a].toUpperCase() : "???", { fontFamily: this.fonts.display, fontSize: `${10.5 * u}px`, color: "#1d1830", padding: { x: 1, y: 2 } }).setOrigin(0.5);
+      const label = this.scene.add.text(0, 0, known ? this.text.areas[a].toUpperCase() : "???", { fontFamily: this.fonts.display, fontSize: `${10.5 * u}px`, color: CSS.ink, padding: { x: 1, y: 2 } }).setOrigin(0.5);
       const w = label.width + 12 * u;
       const lg = this.scene.add.graphics();
-      lg.fillStyle(INK_HEX, 1);
+      lg.fillStyle(HEX.ink, 1);
       lg.fillRoundedRect(-w / 2 + 1.5 * u, -10 * u + 2 * u, w, 20 * u, 6 * u);
-      lg.fillStyle(0xfffaf0, 1);
+      lg.fillStyle(HEX.white, 1);
       lg.fillRoundedRect(-w / 2, -10 * u, w, 20 * u, 6 * u);
-      lg.lineStyle(2 * u, INK_HEX, 1);
+      lg.lineStyle(2 * u, HEX.ink, 1);
       lg.strokeRoundedRect(-w / 2, -10 * u, w, 20 * u, 6 * u);
       const [lx, ly] = at(px, py + 60);
       this.content.add(this.scene.add.container(Phaser.Math.Clamp(lx, v.x + w / 2 + 2 * u, v.x + v.w - w / 2 - 2 * u), ly, [lg, label]));
@@ -532,7 +532,7 @@ export class PhoneJournal {
     ];
     for (const [icon, label] of legend) {
       this.img(icon, v.x + 12 * u, y + 12 * u, 22 * u);
-      const t = this.txt(v.x + 32 * u, y, label, 14.5, "#1d1830", { wordWrap: { width: v.w - 32 * u } });
+      const t = this.txt(v.x + 32 * u, y, label, 14.5, CSS.ink, { wordWrap: { width: v.w - 32 * u } });
       y += Math.max(26 * u, t.height) + 6 * u;
     }
     return y;

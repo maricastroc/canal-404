@@ -1,21 +1,7 @@
 import type { Locale } from "@/i18n/locales";
 import { BALL_R, FLOOR_Y, GRID, H, W, partAngle, partFacing, type PartType } from "./config";
 import { COPY, capitalize, levelText, noun, type LabCopy, type Noun } from "./copy";
-import {
-  blockPoly,
-  columnSpan,
-  goalLayout,
-  partPoly,
-  polyBox,
-  rectPoly,
-  sceneBlocks,
-  sensorGap,
-  sensorPoly,
-  type Box,
-  type Conflict,
-  type Poly,
-  type Vec,
-} from "./geometry";
+import { blockPoly, columnSpan, goalLayout, partPoly, polyBox, rectPoly, sceneBlocks, sensorGap, sensorPoly, type Box, type Conflict, type Poly, type Vec } from "./geometry";
 import { actOf, type Block, type LevelDef, type Rect } from "./levels";
 
 export type { Noun };

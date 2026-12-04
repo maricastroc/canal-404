@@ -1,6 +1,6 @@
 import type { Course } from "../sim/course";
-import { INK } from "./cart";
 import type { Builder, Zone, ZoneKey } from "./terrain";
+import { HEX } from "@/games/kit/colors";
 
 export const PROP_FILES: [string, string][] = [
   ["p-tree-a", "off-air-vacation/tree-a"],
@@ -75,7 +75,7 @@ export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number
       { w: 90, place: (x) => {
         const y = b.backY(x) + 4;
         const g = graphics(x, -7.2);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillRect(x - 6, y - 170, 12, 170);
         const house = b.add(b.chunkFor(x), b.scene.add.image(x, y - 166, "p-birdhouse").setOrigin(0.5, 1));
         house.setScale(78 / 90).setDepth(-7.1);
@@ -115,9 +115,9 @@ export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number
       { w: 130, place: (x) => {
         const y = b.backY(x) + 4;
         const g = graphics(x, -10.2);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillRect(x - 5, y - 200, 10, 200);
-        g.lineStyle(2, INK, 0.8);
+        g.lineStyle(2, HEX.ink, 0.8);
         const tops: [number, number][] = [[-44, -330], [0, -360], [44, -326]];
         for (const [dx, dy] of tops) {
           g.beginPath();
@@ -146,7 +146,7 @@ export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number
         const y = b.floorY(x - 100, x + 100) + 4;
         const g = graphics(x, -9.5);
         for (const [dx, dy] of [[-56, 0], [56, 0], [0, -86]]) {
-          g.fillStyle(INK, 1);
+          g.fillStyle(HEX.ink, 1);
           g.fillCircle(x + dx, y + dy - 50, 52);
           g.fillStyle(0xb9b2c8, 1);
           g.fillCircle(x + dx, y + dy - 50, 46);
@@ -157,17 +157,17 @@ export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number
       { w: 120, place: (x) => {
         const y = b.backY(x) + 4;
         const g = graphics(x, -9.4);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillRoundedRect(x - 48, y - 230, 96, 230, 10);
         g.fillStyle(0x3d8fd6, 1);
         g.fillRoundedRect(x - 42, y - 224, 84, 220, 8);
         g.fillStyle(0x2d6fb0, 1);
         g.fillRect(x - 42, y - 224, 84, 26);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillRect(x - 32, y - 186, 64, 180);
         g.fillStyle(0x58a6e6, 1);
         g.fillRect(x - 27, y - 181, 54, 170);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillCircle(x + 16, y - 98, 5);
         g.fillStyle(0xfff1a8, 1);
         g.fillCircle(x, y - 160, 9);
@@ -185,7 +185,7 @@ export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number
         const y0 = b.backY(x - 210);
         const y1 = b.backY(x + 210);
         const g = graphics(x, -15.6);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillRect(x - 216, y0 - 300, 12, 304);
         g.fillRect(x + 204, y1 - 300, 12, 304);
         const flags = b.add(b.chunkFor(x), b.scene.add.image(x, (y0 + y1) / 2 - 296, "p-pennants").setOrigin(0.5, 0));
@@ -218,25 +218,25 @@ export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number
   landmark(street.x0 + 2600, 330, (x) => {
     const y = b.floorY(x - 160, x + 160) + 4;
     const g = graphics(x, -7.4);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(x - 150, y - 250, 12, 250);
     g.fillRect(x + 138, y - 250, 12, 250);
     g.fillRoundedRect(x - 170, y - 268, 340, 30, 8);
-    g.fillStyle(0x2f86c9, 1);
+    g.fillStyle(HEX.skyDeep, 1);
     g.fillRoundedRect(x - 164, y - 262, 328, 18, 6);
     g.fillStyle(0xbfe6f7, 0.55);
     g.fillRect(x - 138, y - 236, 276, 150);
-    g.lineStyle(4, INK, 0.6);
+    g.lineStyle(4, HEX.ink, 0.6);
     g.strokeRect(x - 138, y - 236, 276, 150);
     const bench = b.add(b.chunkFor(x), b.scene.add.image(x + 20, y, "p-bench").setOrigin(0.5, 1));
     bench.setScale(150 / 250).setDepth(-7.3);
     const sign = graphics(x + 200, -7.2);
-    sign.fillStyle(INK, 1);
+    sign.fillStyle(HEX.ink, 1);
     sign.fillRect(x + 196, y - 230, 10, 234);
     sign.fillCircle(x + 201, y - 250, 38);
-    sign.fillStyle(0xffc83d, 1);
+    sign.fillStyle(HEX.sun, 1);
     sign.fillCircle(x + 201, y - 250, 32);
-    sign.fillStyle(INK, 1);
+    sign.fillStyle(HEX.ink, 1);
     sign.fillRoundedRect(x + 181, y - 266, 40, 26, 5);
     sign.fillCircle(x + 189, y - 238, 5);
     sign.fillCircle(x + 213, y - 238, 5);
@@ -248,18 +248,18 @@ export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number
   landmark(street.x0 + 10500, 120, (x) => {
     const y = b.backY(x) + 4;
     const g = graphics(x, -7.2);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(x - 7, y - 150, 14, 150);
     g.fillEllipse(x, y - 214, 124, 160);
-    g.fillStyle(0xff8a3d, 1);
+    g.fillStyle(HEX.tangerine, 1);
     g.fillEllipse(x, y - 214, 112, 148);
     g.fillStyle(0xc4612a, 1);
     g.fillEllipse(x + 6, y - 198, 78, 104);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(x - 10, y - 232, 32, 50, 6);
     g.fillStyle(0xd8d3e6, 1);
     g.fillRoundedRect(x - 6, y - 228, 24, 42, 4);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(x - 22, y - 236, 12, 40, 5);
   });
 

@@ -1,14 +1,14 @@
 import * as Phaser from "phaser";
 import { FAN_HALF, FAN_REACH, PARTS, partAngle, partFacing, type PartType } from "../config";
 import { partPoly } from "../geometry";
-import { INK_HEX } from "../../kit/ui";
+import { HEX } from "@/games/kit/colors";
 
 export type PartLook = "idle" | "selected" | "valid" | "invalid";
 
 const LOOK_COLOR: Record<Exclude<PartLook, "idle">, number> = {
-  selected: 0xffc83d,
-  valid: 0x63d6c1,
-  invalid: 0xef4f43,
+  selected: HEX.sun,
+  valid: HEX.mint,
+  invalid: HEX.tomato,
 };
 
 const HIT_MIN = 64;
@@ -162,7 +162,7 @@ export class PartView {
       const cx = i * spacing + offset;
       if (Math.abs(cx) > 86) continue;
       const alpha = 1 - Math.max(0, Math.abs(cx) - 60) / 26;
-      g.lineStyle(5, 0xffc83d, alpha);
+      g.lineStyle(5, HEX.sun, alpha);
       g.beginPath();
       g.moveTo(cx - 6 * f, -6);
       g.lineTo(cx + 4 * f, 0);
@@ -228,7 +228,7 @@ export class PartView {
       const len = Math.hypot(dx, dy) || 1;
       return new Phaser.Math.Vector2(p.x + (dx / len) * pad, p.y + (dy / len) * pad);
     });
-    g.lineStyle(9, INK_HEX, 0.55);
+    g.lineStyle(9, HEX.ink, 0.55);
     g.strokePoints(grown, true, true);
     g.lineStyle(5, LOOK_COLOR[this.look], 1);
     g.strokePoints(grown, true, true);

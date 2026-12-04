@@ -30,6 +30,7 @@ import { computeLayout, tileCenter, wobble, type Frame, type Layout } from "./la
 import { Notebook, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookView } from "./notebook";
 import type { NightUiScene } from "./NightUi";
 import { PhoneNotebook } from "./phoneNotebook";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type WinReport = { level: string; index: number; turns: number; par: number; stars: number; hints: number; moves: string; wakes: number; creaks: number; covered: number };
 
@@ -103,7 +104,7 @@ const CHAR_SCALE = 1.14;
 const MOVE_MS = 190;
 const TOUCH_QUEUE = 3;
 const ROUTE_PREVIEW = 4;
-const SPEAKER_COLORS = { bruno: 0x5cb9f0, dad: 0x9db7ff, grandma: 0xff9ccf, dog: 0xffc89a, cat: 0xd9ccff } as const;
+const SPEAKER_COLORS = { bruno: HEX.sky, dad: 0x9db7ff, grandma: 0xff9ccf, dog: 0xffc89a, cat: 0xd9ccff } as const;
 const DIRS: Record<"up" | "right" | "down" | "left", Dir> = { up: 0, right: 1, down: 2, left: 3 };
 
 export class NightScene extends Phaser.Scene {
@@ -825,8 +826,8 @@ export class NightScene extends Phaser.Scene {
           a.view.swipe(() => {
             this.sfx(NIGHT_SFX.knock);
             this.time.delayedCall(520, () => this.sfx(NIGHT_SFX.meow, 0.8));
-            squiggle(this, fonts, c.x + s * 0.3, c.y - s * 0.7, this.pick(this.copy.lines.knock), Math.round(s * 0.3), "#ffe39a");
-            noiseRing(this, c.x, c.y, s * 2, 0xffe39a);
+            squiggle(this, fonts, c.x + s * 0.3, c.y - s * 0.7, this.pick(this.copy.lines.knock), Math.round(s * 0.3), CSS.sunPale);
+            noiseRing(this, c.x, c.y, s * 2, HEX.sunPale);
             const cup = this.add.graphics().setDepth(36);
             cup.fillStyle(0xf6f1e4, 1);
             cup.lineStyle(2.5, NIGHT.ink, 1);
@@ -1180,7 +1181,7 @@ export class NightScene extends Phaser.Scene {
       this.rings.push(g);
       g.lineStyle(Math.max(8, s * 0.06), NIGHT.ink, 0.5);
       g.strokeCircle(0, 0, r + 1);
-      g.lineStyle(Math.max(5, s * 0.035), 0xffe39a, 1);
+      g.lineStyle(Math.max(5, s * 0.035), HEX.sunPale, 1);
       g.strokeCircle(0, 0, r);
       const fade = () => this.tweens.add({ targets: g, alpha: 0, duration: 420, onComplete: () => g.destroy() });
       if (this.bridge.reducedMotion) this.time.delayedCall(2200, fade);
@@ -1275,26 +1276,26 @@ export class NightScene extends Phaser.Scene {
         const mood = a.awake === 0 ? "sleep" : a.awake >= full ? "startled" : a.awake === 1 ? "sleepy" : "suspicious";
         view.view.set(mood, a.facing);
         const toss = def.kind === "sleeper" && def.toss && a.awake === 0 ? turnsToToss(def, st.turn) : -1;
-        if (toss > 0) view.status.show(this.copy.status.toss(toss), toss === 1 ? "#ff9d8a" : "#d9ccff");
-        else if (a.awake > 0) view.status.show(this.copy.status.sleepsIn(a.awake), mood === "startled" ? "#ff9d8a" : mood === "suspicious" ? "#ffe39a" : "#d9ccff");
+        if (toss > 0) view.status.show(this.copy.status.toss(toss), toss === 1 ? CSS.blush : "#d9ccff");
+        else if (a.awake > 0) view.status.show(this.copy.status.sleepsIn(a.awake), mood === "startled" ? CSS.blush : mood === "suspicious" ? CSS.sunPale : "#d9ccff");
         else view.status.show(null);
       } else if (a.kind === "patrol" && view.kind === "grandma") {
         view.view.set(a.alert > 0 ? "alert" : "walk", a.facing);
-        view.status.show(a.alert > 0 ? this.copy.status.looking(a.alert) : null, "#ffe39a");
+        view.status.show(a.alert > 0 ? this.copy.status.looking(a.alert) : null, CSS.sunPale);
         if (!animate) {
           this.tweens.killTweensOf(view.view.container);
           view.view.container.setPosition(c.x, c.y);
         }
       } else if (a.kind === "dog" && view.kind === "dog") {
         view.view.set(a.mode === "sleep" ? "sleep" : a.mode === "sniff" ? "sniff" : "walk", a.facing);
-        view.status.show(a.mode === "sleep" ? null : a.mode === "sniff" ? this.copy.status.sniffing(a.timer) : a.mode === "go" ? this.copy.status.going : this.copy.status.returning, a.mode === "back" ? "#ff9d8a" : "#ffc89a");
+        view.status.show(a.mode === "sleep" ? null : a.mode === "sniff" ? this.copy.status.sniffing(a.timer) : a.mode === "go" ? this.copy.status.going : this.copy.status.returning, a.mode === "back" ? CSS.blush : "#ffc89a");
         if (!animate) view.view.place(c.x, c.y);
       } else if (a.kind === "cat" && view.kind === "cat") {
         const def = grid.level.agents[i];
         if (def.kind === "cat") {
           const left = turnsToKnock(def, st.turn);
           view.view.set(left === 1 ? "ready" : "idle");
-          view.status.show(this.copy.status.knock(left), left === 1 ? "#ff9d8a" : "#e9e2ff");
+          view.status.show(this.copy.status.knock(left), left === 1 ? CSS.blush : "#e9e2ff");
         }
       }
     });
@@ -1510,7 +1511,7 @@ export class NightScene extends Phaser.Scene {
     ];
     for (const [width, color, alpha] of [
       [Math.max(7, s * 0.045), NIGHT.ink, 0.4],
-      [Math.max(3.5, s * 0.022), 0xfbf5e6, 0.8],
+      [Math.max(3.5, s * 0.022), HEX.paper, 0.8],
     ] as const) {
       g.lineStyle(width, color, alpha);
       for (const [cx, cy, sx, sy] of corners) {
@@ -1531,7 +1532,7 @@ export class NightScene extends Phaser.Scene {
         { x: bx - DX[d] * a * 0.4 + px * a * 0.6, y: by - DY[d] * a * 0.4 + py * a * 0.6 },
         { x: bx - DX[d] * a * 0.4 - px * a * 0.6, y: by - DY[d] * a * 0.4 - py * a * 0.6 },
       ];
-      g.fillStyle(0xfbf5e6, 0.72);
+      g.fillStyle(HEX.paper, 0.72);
       g.fillTriangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y);
       g.lineStyle(Math.max(2.5, s * 0.016), NIGHT.ink, 0.6);
       g.strokeTriangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y);
@@ -1599,7 +1600,7 @@ export class NightScene extends Phaser.Scene {
         this.outlineRegion(g, tiles, Math.max(3.5, s * 0.022), edge, 0.95, true);
       };
       paintStripes(nose, NOSE.stripe, NOSE.edge);
-      paintStripes(striped, 0xffe39a, 0xffd66b);
+      paintStripes(striped, HEX.sunPale, 0xffd66b);
       for (const idx of shielded) {
         const r = this.tileRect(g, idx, 4);
         g.fillStyle(NIGHT.light, 0.1);
@@ -1650,7 +1651,7 @@ export class NightScene extends Phaser.Scene {
           const dd = reach.get(p.y * grid.w + p.x);
           if (dd === undefined || dd > cdef.loud + grid.level.agents[j].hear) return;
           const c = tileCenter(L, p.x, p.y);
-          g.lineStyle(4, 0xffc83d, 0.9);
+          g.lineStyle(4, HEX.sun, 0.9);
           g.strokeCircle(c.x, c.y - L.tile * 0.1, L.tile * 0.5);
         });
       }
@@ -1685,11 +1686,11 @@ export class NightScene extends Phaser.Scene {
           const side = j === 0 ? 1 : -1;
           const fx = c0.x + (c1.x - c0.x) * t + nx * side * s * 0.1;
           const fy = c0.y + (c1.y - c0.y) * t + ny * side * s * 0.1;
-          g.fillStyle(0x1d1830, 0.9 * fade);
+          g.fillStyle(HEX.ink, 0.9 * fade);
           g.fillEllipse(fx + 2, fy + 3, s * 0.17, s * 0.12);
           g.fillStyle(0xff8fc8, fade);
           g.fillEllipse(fx, fy, s * 0.15, s * 0.1);
-          g.lineStyle(2.5, 0x1d1830, fade);
+          g.lineStyle(2.5, HEX.ink, fade);
           g.strokeEllipse(fx, fy, s * 0.15, s * 0.1);
         });
       }
@@ -1698,14 +1699,14 @@ export class NightScene extends Phaser.Scene {
         const ty = step.y + DY[step.f];
         const t = tileCenter(L, tx, ty);
         const peeking = !!step.peek && isHiding(grid, tx, ty);
-        marks.lineStyle(5, 0x1d1830, fade);
+        marks.lineStyle(5, HEX.ink, fade);
         marks.strokeCircle(t.x, t.y, s * 0.36);
-        marks.lineStyle(4, peeking ? 0xff6b5a : 0xffe39a, fade);
+        marks.lineStyle(4, peeking ? 0xff6b5a : HEX.sunPale, fade);
         marks.strokeCircle(t.x, t.y, s * 0.34);
         this.badges.push(this.add.image(t.x, t.y, iconKey("watched")).setDisplaySize(s * 0.36, s * 0.36).setDepth(36).setAlpha(fade));
         this.watchSpots.push({ x: tx, y: ty });
         const onBruno = tx === this.state.x && ty === this.state.y;
-        this.badges.push(this.lookTag(t.x, t.y - s * (onBruno ? 1.02 : 0.46), peeking ? this.copy.status.peek(k) : this.copy.status.look(k), peeking ? 0xff9d8a : 0xffe39a, Math.max(fade, 0.9)));
+        this.badges.push(this.lookTag(t.x, t.y - s * (onBruno ? 1.02 : 0.46), peeking ? this.copy.status.peek(k) : this.copy.status.look(k), peeking ? HEX.blush : HEX.sunPale, Math.max(fade, 0.9)));
       }
       px = step.x;
       py = step.y;
@@ -1751,7 +1752,7 @@ export class NightScene extends Phaser.Scene {
 
   private lookTag(x: number, y: number, text: string, fill: number, alpha: number) {
     const s = this.layout.tile;
-    const label = this.add.text(0, 0, text, { fontFamily: this.bridge.fonts.round ?? this.bridge.fonts.body, fontStyle: "700", fontSize: `${Math.round(Math.max(16, s * 0.15, this.layout.small))}px`, color: "#1d1830", padding: { x: 2, y: 2 } }).setOrigin(0.5);
+    const label = this.add.text(0, 0, text, { fontFamily: this.bridge.fonts.round ?? this.bridge.fonts.body, fontStyle: "700", fontSize: `${Math.round(Math.max(16, s * 0.15, this.layout.small))}px`, color: CSS.ink, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     const w = label.width + s * 0.16;
     const h = label.height + 2;
     const g = this.add.graphics();
@@ -1768,7 +1769,7 @@ export class NightScene extends Phaser.Scene {
     const s = this.layout.tile;
     const r = s * 0.17;
     const ink = NIGHT.ink;
-    const fill = kind === "wake" ? 0xff6b5a : kind === "safe" ? 0x9df0dc : kind === "lure" ? 0xffd39a : 0xd7cdfa;
+    const fill = kind === "wake" ? 0xff6b5a : kind === "safe" ? HEX.screen : kind === "lure" ? 0xffd39a : 0xd7cdfa;
     const g = this.add.graphics();
     if (kind === "wake") {
       g.lineStyle(Math.max(3, s * 0.025), ink, 1);
@@ -1818,7 +1819,7 @@ export class NightScene extends Phaser.Scene {
     const L = this.layout;
     const c = tileCenter(L, p.x, p.y);
     const t = this.add
-      .text(c.x + L.tile * 0.42, c.y - L.tile * 0.46, text, { fontFamily: this.bridge.fonts.round ?? this.bridge.fonts.body, fontStyle: "700", fontSize: `${Math.round(L.tile * 0.26)}px`, color: "#1d1830", backgroundColor: "#ffe39a", padding: { x: 7, y: 2 } })
+      .text(c.x + L.tile * 0.42, c.y - L.tile * 0.46, text, { fontFamily: this.bridge.fonts.round ?? this.bridge.fonts.body, fontStyle: "700", fontSize: `${Math.round(L.tile * 0.26)}px`, color: CSS.ink, backgroundColor: CSS.sunPale, padding: { x: 7, y: 2 } })
       .setOrigin(0.5)
       .setDepth(40);
     this.badges.push(t);
@@ -2050,7 +2051,7 @@ export class NightScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(NIGHT.ink, 0.55);
     g.fillCircle(2, 3, size * 0.72);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillCircle(0, 0, size * 0.72);
     g.lineStyle(Math.max(2.5, s * 0.02), NIGHT.ink, 1);
     g.strokeCircle(0, 0, size * 0.72);
@@ -2123,7 +2124,7 @@ export class NightScene extends Phaser.Scene {
     const badge = (cx: number, cy: number) => {
       g.fillStyle(NIGHT.ink, 0.6);
       g.fillCircle(cx + 3, cy + 4, r);
-      g.fillStyle(0xffe39a, 1);
+      g.fillStyle(HEX.sunPale, 1);
       g.fillCircle(cx, cy, r);
       g.lineStyle(3, NIGHT.ink, 1);
       g.strokeCircle(cx, cy, r);
@@ -2265,7 +2266,7 @@ export class NightScene extends Phaser.Scene {
       const d = reach.get(pos.y * grid.w + pos.x);
       if (d === undefined || d > grid.level.loud + grid.level.agents[i].hear) return;
       const c = tileCenter(L, pos.x, pos.y);
-      g.lineStyle(4, 0xffc83d, 0.9);
+      g.lineStyle(4, HEX.sun, 0.9);
       g.strokeCircle(c.x, c.y - L.tile * 0.1, L.tile * 0.5);
     });
   }
@@ -2369,7 +2370,7 @@ export class NightScene extends Phaser.Scene {
   private buildViewChip() {
     const L = this.layout;
     const size = L.kind === "full" ? 22 : Math.round(13 * L.unit);
-    const label = this.ui.add.text(0, 0, "", { fontFamily: this.bridge.fonts.round ?? this.bridge.fonts.body, fontStyle: "700", fontSize: `${size}px`, color: "#1d1830", padding: { x: 2, y: 3 } }).setOrigin(0, 0.5).setDepth(26);
+    const label = this.ui.add.text(0, 0, "", { fontFamily: this.bridge.fonts.round ?? this.bridge.fonts.body, fontStyle: "700", fontSize: `${size}px`, color: CSS.ink, padding: { x: 2, y: 3 } }).setOrigin(0, 0.5).setDepth(26);
     const icon = this.ui.add.image(0, 0, iconKey("view")).setDisplaySize(size, size).setDepth(26);
     const bg = this.ui.add.graphics().setDepth(25);
     this.viewChip = { box: { x: 0, y: 0, w: 0, h: 0 }, label, icon, size, bg };
@@ -2399,7 +2400,7 @@ export class NightScene extends Phaser.Scene {
     chip.bg.clear();
     chip.bg.fillStyle(0x05030f, 0.55);
     chip.bg.fillRoundedRect(x + (full ? 4 : 2.5 * k), y + (full ? 5 : 3.5 * k), w, h, r);
-    chip.bg.fillStyle(this.overviewOn ? 0xffe39a : 0xfbf5e6, 0.96);
+    chip.bg.fillStyle(this.overviewOn ? HEX.sunPale : HEX.paper, 0.96);
     chip.bg.fillRoundedRect(x, y, w, h, r);
     chip.bg.lineStyle(full ? 3 : 2 * k, NIGHT.ink, 1);
     chip.bg.strokeRoundedRect(x, y, w, h, r);
@@ -2418,7 +2419,7 @@ export class NightScene extends Phaser.Scene {
     const size = L.kind === "full" ? 24 : Math.round(12.5 * L.unit);
     const make = (name: string, color: number, target: () => { x: number; y: number }) => {
       const arrow = this.ui.add.graphics();
-      const text = this.ui.add.text(0, 0, name, { fontFamily: this.bridge.fonts.display, fontSize: `${size}px`, color: "#1d1830", padding: { x: 3, y: 3 } }).setOrigin(0.5);
+      const text = this.ui.add.text(0, 0, name, { fontFamily: this.bridge.fonts.display, fontSize: `${size}px`, color: CSS.ink, padding: { x: 3, y: 3 } }).setOrigin(0.5);
       const w = text.width + 26 * k;
       const h = text.height + 8 * k;
       const bg = this.ui.add.graphics();
@@ -2437,11 +2438,11 @@ export class NightScene extends Phaser.Scene {
       const view = this.agents[i];
       if (!view) return;
       const name = this.copy.names[def.kind === "sleeper" ? "dad" : def.kind === "patrol" ? "grandma" : def.kind === "dog" ? "dog" : "cat"];
-      const color = def.kind === "patrol" ? 0xffe39a : def.kind === "dog" ? 0xffc89a : def.kind === "cat" ? 0xd9ccff : 0xb9e3ff;
+      const color = def.kind === "patrol" ? HEX.sunPale : def.kind === "dog" ? 0xffc89a : def.kind === "cat" ? 0xd9ccff : 0xb9e3ff;
       make(name, color, () => ({ x: view.view.container.x, y: view.view.container.y - L.tile * 0.3 }));
     });
     const g = tileCenter(L, grid.goal.x, grid.goal.y);
-    make(this.copy.levels[grid.level.id]?.target ?? "", 0x9df0dc, () => g);
+    make(this.copy.levels[grid.level.id]?.target ?? "", HEX.screen, () => g);
   }
 
   private toScreen(b: Box): Box {

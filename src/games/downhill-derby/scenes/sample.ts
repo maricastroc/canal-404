@@ -1,10 +1,10 @@
 import * as Phaser from "phaser";
-import { INK } from "./cart";
 import { fillOval, fillRound, fillStrip } from "./tris";
 import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
 import { STREET, STREET_SPOTS, type Builder, type Zone } from "./terrain";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export const SAMPLE_RES = 1.5;
 export const PAD = 8;
@@ -112,7 +112,7 @@ export function poleLine(b: Builder, x0: number, x1: number) {
       const y0 = p0.top + (idx === 4 ? 90 : 0);
       const y1 = p1.top + (idx === 4 ? 90 : 0);
       const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(p0.x + o0 * 0.62, y0), new Phaser.Math.Vector2((p0.x + p1.x) / 2, (y0 + y1) / 2 + sag * 2), new Phaser.Math.Vector2(p1.x + o1 * 0.62, y1));
-      g.lineStyle(idx === 4 ? 4 : 3, INK, idx === 4 ? 0.85 : 0.7);
+      g.lineStyle(idx === 4 ? 4 : 3, HEX.ink, idx === 4 ? 0.85 : 0.7);
       curve.draw(g, 24);
     });
   }
@@ -151,7 +151,7 @@ export function sampleStreet(b: Builder, zone: Zone, startX: number): SampleSpot
 
 export type SignSpec = { key: string; scale: number; w: number; h: number; text: { x: number; y: number; w: number; h: number; rot: number; color: string; wrap: number }; depth: number };
 
-const SHEET: SignSpec = { key: "r-lencol", scale: 0.8, w: 400, h: 400, text: { x: 200, y: 118, w: 240, h: 92, rot: -0.03, color: "#ef4f43", wrap: 250 }, depth: -6.4 };
+const SHEET: SignSpec = { key: "r-lencol", scale: 0.8, w: 400, h: 400, text: { x: 200, y: 118, w: 240, h: 92, rot: -0.03, color: CSS.tomato, wrap: 250 }, depth: -6.4 };
 
 export function finishSign(b: Builder, spec: SignSpec, x0: number, text: string) {
   const { y } = placed(b, spec.key, x0, spec.scale, spec.depth, "left", 6);
@@ -213,9 +213,9 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
     for (let x = c0; x <= c1; x += 90) xs.push(x);
     if (xs[xs.length - 1] !== c1) xs.push(c1);
     const band = (a: number, z: number) => fillStrip(g, xs.map((x) => ({ x, y: top(x) + a })), xs.map((x) => ({ x, y: top(x) + z })));
-    g.fillStyle(0xecd9b2, 1);
+    g.fillStyle(HEX.cream2, 1);
     band(54, 92);
-    g.fillStyle(0xdcc394, 1);
+    g.fillStyle(HEX.cream3, 1);
     band(92, 1900);
     g.fillStyle(0xc9ad7a, 1);
     band(92, 104);
@@ -231,7 +231,7 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
         quad(Math.max(c0, x), Math.min(c1, x + 80), off);
       }
     }
-    g.fillStyle(INK, 0.13);
+    g.fillStyle(HEX.ink, 0.13);
     band(104, 132);
     g.lineStyle(3, 0xb89d6c, 1);
     for (let row = 1; row < 19; row += 1) {
@@ -250,44 +250,44 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
       }
     }
     g.strokePath();
-    g.lineStyle(3, INK, 0.35);
+    g.lineStyle(3, HEX.ink, 0.35);
     g.beginPath();
     for (let x = Math.ceil(c0 / 60) * 60; x < c1; x += 60) {
       g.moveTo(x, top(x) + 58);
       g.lineTo(x - 4, top(x) + 88);
     }
     g.strokePath();
-    g.lineStyle(5, INK, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.beginPath();
     xs.forEach((x, k) => (k === 0 ? g.moveTo(x, top(x) + 92) : g.lineTo(x, top(x) + 92)));
     g.strokePath();
     for (let x = Math.ceil(c0 / 520) * 520 + 260; x < c1 - 40; x += 520) {
       const y = top(x);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       fillOval(g, x, y + 220, 26, 26, 14);
-      g.fillStyle(0x3a3157, 1);
+      g.fillStyle(HEX.inkSoft, 1);
       fillOval(g, x, y + 220, 18, 18, 12);
       g.fillStyle(0x7f9a6a, 0.35);
       g.fillRect(x - 6, y + 230, 12, 70);
     }
     for (let x = Math.ceil(c0 / 900) * 900 + 450; x < c1 - 80; x += 900) {
       const y = top(x) + 92;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       fillRound(g, x - 46, y - 2, 92, 24, 6);
-      g.fillStyle(0x4c9a43, 1);
+      g.fillStyle(HEX.leaf, 1);
       for (let k = 0; k < 7; k += 1) {
         const lx = x - 40 + k * 13;
         const ll = 30 + ((k * 37) % 44);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         fillOval(g, lx, y + ll / 2, 14, ll + 6, 14);
-        g.fillStyle(k % 2 ? 0x4c9a43 : 0x2f6e35, 1);
+        g.fillStyle(k % 2 ? HEX.leaf : HEX.leafDeep, 1);
         fillOval(g, lx, y + ll / 2, 9, ll, 14);
       }
     }
     for (let x = Math.ceil(c0 / 640) * 640 + 180; x < c1 - 60; x += 640) {
       const y = top(x) + 100;
       const len = 120 + ((x * 7) % 110);
-      g.lineStyle(5, 0x2f6e35, 1);
+      g.lineStyle(5, HEX.leafDeep, 1);
       g.beginPath();
       g.moveTo(x, y);
       for (let k = 1; k <= 8; k += 1) g.lineTo(x + Math.sin(k * 1.3) * 12, y + (len * k) / 8);
@@ -295,19 +295,19 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
       for (let k = 1; k <= 8; k += 1) {
         const lx = x + Math.sin(k * 1.3) * 12 + (k % 2 ? 10 : -10);
         const ly = y + (len * k) / 8 - 6;
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         fillOval(g, lx, ly, 20, 14, 12);
-        g.fillStyle(k % 3 === 0 ? 0x93cf4c : 0x4c9a43, 1);
+        g.fillStyle(k % 3 === 0 ? HEX.lime : HEX.leaf, 1);
         fillOval(g, lx, ly, 15, 9, 12);
       }
     }
     for (let x = Math.ceil(c0 / 1100) * 1100 + 700; x < c1 - 60; x += 1100) {
       const y = top(x) + 56;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       fillRound(g, x - 30, y - 2, 60, 18, 4);
-      g.fillStyle(0x64708a, 1);
+      g.fillStyle(HEX.steelDeep, 1);
       fillRound(g, x - 26, y + 1, 52, 12, 3);
-      g.lineStyle(3, INK, 0.8);
+      g.lineStyle(3, HEX.ink, 0.8);
       g.beginPath();
       for (let k = -18; k <= 18; k += 9) {
         g.moveTo(x + k, y + 1);
@@ -317,7 +317,7 @@ export function drawFrontWall(b: Builder, from: number, end: number) {
     }
     if (c1 === end) {
       const y = top(end);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(end - 8, y + 84, 40, 1820);
       g.fillStyle(0xc9ad7a, 1);
       g.fillRect(end - 2, y + 90, 28, 1810);

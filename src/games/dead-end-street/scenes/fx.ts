@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { H, W, type ProjectileId } from "../config";
 import { cartoonText, type Fonts } from "./ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Emitter = Phaser.GameObjects.Particles.ParticleEmitter;
 
@@ -137,7 +138,7 @@ export class Fx {
       ease: "Cubic.easeOut",
       onUpdate: () => {
         g.clear();
-        g.lineStyle(10 * state.a + 2, 0x1d1830, state.a);
+        g.lineStyle(10 * state.a + 2, HEX.ink, state.a);
         g.strokeCircle(x, y, state.r);
         g.lineStyle(6 * state.a + 1, color, state.a);
         g.strokeCircle(x, y, state.r);
@@ -216,7 +217,7 @@ export class Fx {
     if (sub) {
       const st = cartoonText(this.scene, 0, size * s * 0.72, sub, {
         size: Math.round(size * 0.46 * s),
-        color: "#fbf5e6",
+        color: CSS.paper,
         font: this.fonts.display,
         stroke: 0.24,
       }).setOrigin(0.5);

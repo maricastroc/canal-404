@@ -1,17 +1,6 @@
 import * as Phaser from "phaser";
 import type { GameHostContext, GameResult } from "@/games/types";
-import {
-  BALL_R,
-  FLOOR_Y,
-  GRID,
-  H,
-  PARTS,
-  PART_ORDER,
-  STEP_MS,
-  W,
-  partAngle,
-  type PartType,
-} from "../config";
+import { BALL_R, FLOOR_Y, GRID, H, PARTS, PART_ORDER, STEP_MS, W, partAngle, type PartType } from "../config";
 import { attemptBonus, LAB_SCORE, labScore, LEVELS, starsFor, type LevelDef, type Rect } from "../levels";
 import { blockPoly, goalLayout, NEAR_MISS, partPoly, polyBox, placementConflict, sceneBlocks, sensorGap, sensorPoly, type Conflict, type PlacedPart, type Poly, type Vec } from "../geometry";
 import { FULL_FRAME, type Frame, type FrameKind } from "../layout";
@@ -32,6 +21,7 @@ import { RailHud } from "./railHud";
 import { MOUSE, TOUCH, distanceToPoly, halfHeight } from "./touch";
 import { RoomView } from "./room";
 import { buildGoal, drawBlock, drawBuildArea, drawPipe, goalZone, type GoalView } from "./world";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Mode = "attract" | "build" | "running" | "done";
 
@@ -74,7 +64,7 @@ type Gesture = {
 
 type RunTrack = { touches: string[]; launches: string[]; winds: string[] };
 
-const CONFETTI = [0xffc83d, 0xf06ba8, 0x63d6c1, 0x7b62c4, 0xff8a3d, 0x8fd4f7];
+const CONFETTI = [HEX.sun, HEX.bubblegum, HEX.mint, HEX.plum500, HEX.tangerine, 0x8fd4f7];
 const RESET_MS = 900;
 const UNDO_LIMIT = 40;
 const RUNS_KEY = "labRuns";
@@ -421,13 +411,13 @@ export class LabScene extends Phaser.Scene {
     if (!guide) return;
     const g = this.add.graphics().setDepth(8);
     const poly = partPoly(guide.type, guide.x, guide.y, guide.rot).map((p) => new Phaser.Math.Vector2(p.x, p.y));
-    g.fillStyle(0xffc83d, 0.3);
+    g.fillStyle(HEX.sun, 0.3);
     g.fillPoints(poly, true);
-    g.lineStyle(13, 0x1d1830, 0.85);
+    g.lineStyle(13, HEX.ink, 0.85);
     g.strokePoints(poly, true, true);
-    g.lineStyle(8, 0xfbf5e6, 1);
+    g.lineStyle(8, HEX.paper, 1);
     g.strokePoints(poly, true, true);
-    g.lineStyle(8, 0xffc83d, 1);
+    g.lineStyle(8, HEX.sun, 1);
     for (let i = 0; i < poly.length; i += 1) {
       const a = poly[i];
       const b = poly[(i + 1) % poly.length];
@@ -857,7 +847,7 @@ export class LabScene extends Phaser.Scene {
 
   private notes(x: number, y: number, count: number) {
     const glyphs = ["♪", "♫"];
-    const colors = ["#f06ba8", "#ffc83d", "#63d6c1", "#9df0dc"];
+    const colors = [CSS.bubblegum, CSS.sun, CSS.mint, CSS.screen];
     for (let i = 0; i < count; i += 1) {
       const t = cartoonText(this, x + Phaser.Math.Between(-30, 30), y, glyphs[i % 2], { size: 40, color: colors[i % colors.length], font: this.ctx.fonts.display, stroke: 0.2 })
         .setOrigin(0.5)
@@ -1857,7 +1847,7 @@ export class LabScene extends Phaser.Scene {
     if (last.length === TRAMPOLINE && last.every((l) => l.part === index && Math.abs(l.x - last[0].x) <= 4)) this.bounced = true;
     v.squash();
     this.sfx("boing", 1, 120);
-    this.word(this.copy.scene.boing, v.x + nx * 60, v.y + ny * 60 - 30, "#f06ba8", 46);
+    this.word(this.copy.scene.boing, v.x + nx * 60, v.y + ny * 60 - 30, CSS.bubblegum, 46);
   }
 
   private onWind(indices: number[]) {
@@ -2027,7 +2017,7 @@ export class LabScene extends Phaser.Scene {
       const x = Phaser.Math.Between(40, W - 40);
       const piece = this.add
         .rectangle(x, Phaser.Math.Between(-160, -20), Phaser.Math.Between(10, 18), Phaser.Math.Between(16, 26), CONFETTI[i % CONFETTI.length])
-        .setStrokeStyle(2, 0x1d1830)
+        .setStrokeStyle(2, HEX.ink)
         .setDepth(19)
         .setAngle(Phaser.Math.Between(0, 180));
       this.tweens.add({
@@ -2048,17 +2038,17 @@ export class LabScene extends Phaser.Scene {
     g.clear();
     this.trail.forEach(([x, y], i) => {
       if (i % 2) return;
-      g.fillStyle(0x1d1830, 0.35);
+      g.fillStyle(HEX.ink, 0.35);
       g.fillCircle(x + 1.5, y + 2, 6);
-      g.fillStyle(0xfbf5e6, 0.8);
+      g.fillStyle(HEX.paper, 0.8);
       g.fillCircle(x, y, 5);
     });
     const c = this.closest;
     if (!c || c.gap <= 0) return;
     const r = BALL_R + 10;
-    g.lineStyle(8, 0x1d1830, 0.45);
+    g.lineStyle(8, HEX.ink, 0.45);
     g.strokeCircle(c.x + 2, c.y + 3, r);
-    g.lineStyle(5, c.gap <= NEAR_MISS ? 0xffc83d : 0xfbf5e6, 0.95);
+    g.lineStyle(5, c.gap <= NEAR_MISS ? HEX.sun : HEX.paper, 0.95);
     g.strokeCircle(c.x, c.y, r);
   }
 
@@ -2068,14 +2058,14 @@ export class LabScene extends Phaser.Scene {
     const cx = z.x + z.w / 2;
     const cy = z.y + z.h / 2;
     const r = Math.max(170, Math.hypot(z.w, z.h) / 2 + 50);
-    const shade = this.add.rectangle(-200, -200, W + 400, H + 400, 0x1d1830, 0.34).setOrigin(0).setDepth(10.5).setAlpha(0);
+    const shade = this.add.rectangle(-200, -200, W + 400, H + 400, HEX.ink, 0.34).setOrigin(0).setDepth(10.5).setAlpha(0);
     const hole = this.make.graphics({}, false);
     hole.fillStyle(0xffffff, 1);
     hole.fillCircle(cx, cy, r);
     const mask = hole.createGeometryMask();
     mask.setInvertAlpha(true);
     shade.setMask(mask);
-    const ring = this.add.circle(cx, cy, r).setStrokeStyle(6, 0xfbf5e6, 0.5).setDepth(10.6).setAlpha(0);
+    const ring = this.add.circle(cx, cy, r).setStrokeStyle(6, HEX.paper, 0.5).setDepth(10.6).setAlpha(0);
     const done = () => {
       shade.destroy();
       ring.destroy();
@@ -2094,7 +2084,7 @@ export class LabScene extends Phaser.Scene {
   private pulseClosest() {
     const c = this.closest;
     if (!c || this.ctx.reducedMotion) return;
-    const ring = this.add.circle(c.x, c.y, BALL_R + 10).setStrokeStyle(6, 0xffc83d, 1).setDepth(6.5);
+    const ring = this.add.circle(c.x, c.y, BALL_R + 10).setStrokeStyle(6, HEX.sun, 1).setDepth(6.5);
     this.tweens.add({ targets: ring, scale: { from: 2.2, to: 1 }, alpha: { from: 0, to: 1 }, duration: 380, ease: "Quad.easeOut", onComplete: () => this.tweens.add({ targets: ring, alpha: 0, delay: 500, duration: 300, onComplete: () => ring.destroy() }) });
   }
 
@@ -2123,7 +2113,7 @@ export class LabScene extends Phaser.Scene {
     this.sfx("slide", 0.9);
     this.mood(out ? "cover" : near ? "close" : "oops", 2200);
     if (near) this.time.delayedCall(200, () => this.pulseClosest());
-    this.hud.flash(s.nope, "#ef4f43", 650);
+    this.hud.flash(s.nope, CSS.tomato, 650);
     for (const p of this.parts) p.view.shake();
     const level = this.level;
     const offGuide = level.guide && !this.parts.some((p) => this.atGuide(p));
@@ -2141,7 +2131,7 @@ export class LabScene extends Phaser.Scene {
     this.time.delayedCall(520, () => {
       if (this.mode !== "done") return;
       this.sfx("poof", 0.9);
-      this.word(out ? s.bye : s.poof, bx, by - 70, "#fbf5e6", 50);
+      this.word(out ? s.bye : s.poof, bx, by - 70, CSS.paper, 50);
       if (!out) {
         const boom = this.add.image(bx, by, "boom").setDepth(12).setScale(0.3);
         this.tweens.add({ targets: boom, scale: 0.85, alpha: 0, duration: this.ctx.reducedMotion ? 200 : 380, ease: "Quad.easeOut", onComplete: () => boom.destroy() });

@@ -6,9 +6,10 @@ import { COPY, type StreetCopy } from "../copy";
 import type { Frame, FrameKind } from "../layout";
 import type { PhaseDef } from "../phases";
 
-export { Bubble, CREAM_HEX, INK, INK_HEX, cartoonText, fitText, type Fonts } from "../../kit/ui";
-import { INK, INK_HEX, cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
+export { Bubble, cartoonText, fitText, type Fonts } from "../../kit/ui";
+import { cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
 import { pressed } from "../../kit/press";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type TargetIcon = { img: Phaser.GameObjects.Image; check: Phaser.GameObjects.Container; drop: Phaser.GameObjects.Container | null; base: number };
 
@@ -26,7 +27,7 @@ const ARROW_TIP = 0.86;
 
 export function targetArrow(scene: Phaser.Scene, size: number, soak = false) {
   const key = soak ? "icon-arrow-down-soak" : "icon-arrow-down";
-  const shadow = scene.add.image(size / 24, size / 12, key).setOrigin(0.5, ARROW_TIP).setDisplaySize(size, size).setTintFill(INK_HEX);
+  const shadow = scene.add.image(size / 24, size / 12, key).setOrigin(0.5, ARROW_TIP).setDisplaySize(size, size).setTintFill(HEX.ink);
   const arrow = scene.add.image(0, 0, key).setOrigin(0.5, ARROW_TIP).setDisplaySize(size, size);
   return scene.add.container(0, 0, [shadow, arrow]);
 }
@@ -104,25 +105,25 @@ export class Hud implements StreetHud {
     const hud = this.copy.hud;
     const g1 = scene.add.graphics();
     darkPanel(g1, 0, 0, 300, 148);
-    g1.lineStyle(3, 0xb9a6ef, 0.28);
+    g1.lineStyle(3, HEX.plum300, 0.28);
     g1.lineBetween(22, 106, 278, 106);
-    const scoreLabel = cartoonText(scene, 20, 10, hud.score, { size: 26, color: "#b9a6ef", font: fonts.display, shadow: false, stroke: 0.16 });
-    this.scoreText = cartoonText(scene, 16, 66, "0", { size: 58, color: "#ffc83d", font: fonts.display }).setOrigin(0, 0.5);
-    this.bestText = cartoonText(scene, 20, 126, "", { size: 22, color: "#f7ecd4", font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
+    const scoreLabel = cartoonText(scene, 20, 10, hud.score, { size: 26, color: CSS.plum300, font: fonts.display, shadow: false, stroke: 0.16 });
+    this.scoreText = cartoonText(scene, 16, 66, "0", { size: 58, color: CSS.sun, font: fonts.display }).setOrigin(0, 0.5);
+    this.bestText = cartoonText(scene, 20, 126, "", { size: 22, color: CSS.cream, font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
     this.scoreBox = scene.add.container(26, 22, [g1, scoreLabel, this.scoreText, this.bestText]).setDepth(20);
 
     const n = phase.targets.length;
     const bw = Math.max(400, n * BOX.cell + 48);
     const g2 = scene.add.graphics();
     darkPanel(g2, -bw, 0, bw, BOX.h);
-    const title = cartoonText(scene, -bw + 20, 8, hud.phase(index + 1, total), { size: 26, color: "#9df0dc", font: fonts.display, shadow: false, stroke: 0.16 });
-    const act = cartoonText(scene, -18, 8, hud.act(phase.act), { size: 22, color: "#b9a6ef", font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(1, 0);
+    const title = cartoonText(scene, -bw + 20, 8, hud.phase(index + 1, total), { size: 26, color: CSS.screen, font: fonts.display, shadow: false, stroke: 0.16 });
+    const act = cartoonText(scene, -18, 8, hud.act(phase.act), { size: 22, color: CSS.plum300, font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(1, 0);
     const slot = scene.add.graphics();
-    slot.fillStyle(INK_HEX, 1);
+    slot.fillStyle(HEX.ink, 1);
     slot.fillRoundedRect(-bw + 20, BOX.top + 5, bw - 36, BOX.row, 16);
-    slot.fillStyle(0xfbf5e6, 1);
+    slot.fillStyle(HEX.paper, 1);
     slot.fillRoundedRect(-bw + 16, BOX.top, bw - 36, BOX.row, 16);
-    slot.lineStyle(4, INK_HEX, 1);
+    slot.lineStyle(4, HEX.ink, 1);
     slot.strokeRoundedRect(-bw + 16, BOX.top, bw - 36, BOX.row, 16);
     const children: Phaser.GameObjects.GameObject[] = [g2, title, act, slot];
     const startX = -bw + 16 + (bw - 36 - n * BOX.cell) / 2 + BOX.cell / 2;
@@ -143,8 +144,8 @@ export class Hud implements StreetHud {
       this.parStars.push(star);
       children.push(star);
     }
-    const par = cartoonText(scene, -bw + 112, footY, hud.par(phase.par[0]), { size: 20, color: "#ffc83d", font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
-    this.launchText = cartoonText(scene, -18, footY, hud.launches(0), { size: 20, color: "#f7ecd4", font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(1, 0.5);
+    const par = cartoonText(scene, -bw + 112, footY, hud.par(phase.par[0]), { size: 20, color: CSS.sun, font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
+    this.launchText = cartoonText(scene, -18, footY, hud.launches(0), { size: 20, color: CSS.cream, font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(1, 0.5);
     children.push(par, this.launchText);
     this.phaseBox = scene.add.container(W - 26, 22, children).setDepth(20);
 
@@ -154,39 +155,39 @@ export class Hud implements StreetHud {
     const mid = -tagH / 2;
     const tg = scene.add.graphics();
     paper(tg, 0, -tagH, this.tagW, tagH, 24);
-    tg.lineStyle(3, INK_HEX, 0.16);
+    tg.lineStyle(3, HEX.ink, 0.16);
     tg.lineBetween(TAG.pillsX - 22, -tagH + 18, TAG.pillsX - 22, -18);
     tg.lineBetween(TAG.ammoX - 22, -tagH + 18, TAG.ammoX - 22, -18);
     const badge = scene.add.graphics();
-    badge.fillStyle(INK_HEX, 1);
+    badge.fillStyle(HEX.ink, 1);
     badge.fillCircle(61, mid + 4, 37);
-    badge.fillStyle(0x3f3170, 1);
+    badge.fillStyle(HEX.plum700, 1);
     badge.fillCircle(58, mid, 37);
-    badge.lineStyle(5, INK_HEX, 1);
+    badge.lineStyle(5, HEX.ink, 1);
     badge.strokeCircle(58, mid, 37);
     this.tagIcon = scene.add.image(58, mid, "shoe");
-    this.tagName = cartoonText(scene, 112, mid + 2, "", { size: 36, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 1);
-    this.tagName.setShadow(3, 3, "#dcc394", 0, false, true);
+    this.tagName = cartoonText(scene, 112, mid + 2, "", { size: 36, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 1);
+    this.tagName.setShadow(3, 3, CSS.cream3, 0, false, true);
     this.tagTip = scene.add.text(114, mid + 6, "", { fontFamily: fonts.hand, fontSize: "22px", color: SOFT, padding: { x: 2, y: 2 } }).setOrigin(0, 0);
 
     const label = (x: number, text: string) =>
       scene.add.text(x, 6, text, { fontFamily: fonts.display, fontSize: "18px", color: SOFT, padding: { x: 2, y: 2 } }).setOrigin(0, 0.5);
     const pg = scene.add.graphics();
-    pg.fillStyle(INK_HEX, 1);
+    pg.fillStyle(HEX.ink, 1);
     pg.fillRoundedRect(4, 5, 152, PILL_H, 15);
-    pg.fillStyle(0xffc83d, 1);
+    pg.fillStyle(HEX.sun, 1);
     pg.fillRoundedRect(0, 0, 152, PILL_H, 15);
-    pg.lineStyle(4, INK_HEX, 1);
+    pg.lineStyle(4, HEX.ink, 1);
     pg.strokeRoundedRect(0, 0, 152, PILL_H, 15);
     const angleIcon = scene.add.image(30, PILL_MID, "icon-angle").setDisplaySize(36, 36);
-    this.angleText = cartoonText(scene, 54, PILL_TEXT_Y, "35°", { size: 40, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+    this.angleText = cartoonText(scene, 54, PILL_TEXT_Y, "35°", { size: 40, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
     this.forcePill = scene.add.graphics();
     this.forceTrack = scene.add.image(204, PILL_MID, "icon-force-track").setDisplaySize(40, 40).setAlpha(0.55);
     this.forceLevel = scene.add.image(204, PILL_MID, "icon-force-2").setDisplaySize(40, 40);
-    this.forceText = cartoonText(scene, 230, PILL_TEXT_Y, "50%", { size: 40, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+    this.forceText = cartoonText(scene, 230, PILL_TEXT_Y, "50%", { size: 40, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
     const pillRow = scene.add.container(0, PILL_TOP - 8, [pg, angleIcon, this.angleText, this.forcePill, this.forceTrack, this.forceLevel, this.forceText]);
     this.pills = scene.add.container(TAG.pillsX, -tagH + 6, [label(4, hud.angle), label(178, hud.power), pillRow]);
-    this.drawForcePill(0xff8a3d);
+    this.drawForcePill(HEX.tangerine);
 
     const ammoLabel = scene.add.text(TAG.ammoX - 2, -tagH + 12, hud.ammo, { fontFamily: fonts.display, fontSize: "18px", color: SOFT, padding: { x: 2, y: 2 } }).setOrigin(0, 0.5);
     this.swapHint = touch ? hud.swapTouch : hud.swap;
@@ -196,7 +197,7 @@ export class Hud implements StreetHud {
       const disc = scene.add.graphics();
       const icon = scene.add.image(0, 0, PROJECTILES[id].tex);
       icon.setScale(Math.min(34 / icon.width, 34 / icon.height));
-      const count = cartoonText(scene, 16, 18, "", { size: 20, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+      const count = cartoonText(scene, 16, 18, "", { size: 20, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
       const box = scene.add.container(x, mid + 12, [disc, icon, count]).setSize(56, 56);
       box.setInteractive({ hitArea: new Phaser.Geom.Circle(28, 28, 30), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
       box.on("pointerdown", () => pressed(() => onPick(id)));
@@ -206,20 +207,20 @@ export class Hud implements StreetHud {
     this.tag = scene.add.container(TAG.x, H - TAG.bottom, tagChildren).setDepth(20).setAngle(-0.5).setVisible(false);
 
     this.bannerBg = scene.add.graphics();
-    this.bannerKicker = cartoonText(scene, 0, 0, "", { size: 28, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
-    this.bannerTitle = cartoonText(scene, 0, 0, "", { size: 74, color: "#ffc83d", font: fonts.display, stroke: 0.2 }).setOrigin(0.5);
-    this.bannerSub = cartoonText(scene, 0, 0, "", { size: 32, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.bannerKicker = cartoonText(scene, 0, 0, "", { size: 28, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.bannerTitle = cartoonText(scene, 0, 0, "", { size: 74, color: CSS.sun, font: fonts.display, stroke: 0.2 }).setOrigin(0.5);
+    this.bannerSub = cartoonText(scene, 0, 0, "", { size: 32, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     this.banner = scene.add.container(W / 2, 190, [this.bannerBg, this.bannerKicker, this.bannerTitle, this.bannerSub]).setDepth(18).setVisible(false);
   }
 
   private drawForcePill(color: number) {
     const g = this.forcePill;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(172, 5, 186, PILL_H, 15);
     g.fillStyle(color, 1);
     g.fillRoundedRect(168, 0, 186, PILL_H, 15);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeRoundedRect(168, 0, 186, PILL_H, 15);
   }
 
@@ -271,17 +272,17 @@ export class Hud implements StreetHud {
     const on = slot.id === this.selected;
     const g = slot.disc;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(3, 4, 27);
-    g.fillStyle(on ? 0xffc83d : 0xecd9b2, 1);
+    g.fillStyle(on ? HEX.sun : HEX.cream2, 1);
     g.fillCircle(0, 0, 27);
-    g.lineStyle(on ? 5 : 3, INK_HEX, on ? 1 : 0.5);
+    g.lineStyle(on ? 5 : 3, HEX.ink, on ? 1 : 0.5);
     g.strokeCircle(0, 0, 27);
-    g.fillStyle(on ? INK_HEX : 0xfbf5e6, 1);
+    g.fillStyle(on ? HEX.ink : HEX.paper, 1);
     g.fillCircle(16, 18, 12);
-    g.lineStyle(3, INK_HEX, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.strokeCircle(16, 18, 12);
-    slot.count.setText(String(left)).setColor(on ? "#ffc83d" : INK);
+    slot.count.setText(String(left)).setColor(on ? CSS.sun : CSS.ink);
     slot.box.setAlpha(left > 0 ? 1 : 0.35);
     slot.box.setScale(on ? 1.08 : 1);
   }
@@ -318,7 +319,7 @@ export class Hud implements StreetHud {
     const key = max ? FORCE_ICONS.length : level;
     if (key !== this.lastForceLevel) {
       this.lastForceLevel = key;
-      this.drawForcePill(max ? 0xffc83d : 0xff8a3d);
+      this.drawForcePill(max ? HEX.sun : HEX.tangerine);
       this.forceTrack.setTexture(max ? "icon-force-max-outline" : "icon-force-track").setAlpha(max ? 1 : 0.55);
       this.forceLevel.setTexture(max ? "icon-force-max" : FORCE_ICONS[level]);
     }
@@ -342,15 +343,15 @@ export class Hud implements StreetHud {
     const g = this.bannerBg;
     g.clear();
     paper(g, -w / 2, -h / 2, w, h, 24);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillTriangle(-w / 2 - 40, -h / 2 + 50, -w / 2 + 6, -h / 2 + 30, -w / 2 + 6, h / 2 - 30);
     g.fillTriangle(w / 2 + 40, -h / 2 + 50, w / 2 - 6, -h / 2 + 30, w / 2 - 6, h / 2 - 30);
     const kw = this.bannerKicker.width + 34;
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-kw / 2 + 4, -h / 2 - 20 + 5, kw, 44, 12);
-    g.fillStyle(0x63d6c1, 1);
+    g.fillStyle(HEX.mint, 1);
     g.fillRoundedRect(-kw / 2, -h / 2 - 20, kw, 44, 12);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeRoundedRect(-kw / 2, -h / 2 - 20, kw, 44, 12);
     this.bannerKicker.setPosition(0, -h / 2 + 2);
     this.bannerTitle.setPosition(0, -6);

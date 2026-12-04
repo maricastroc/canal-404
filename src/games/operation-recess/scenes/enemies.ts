@@ -3,6 +3,7 @@ import type { RecessCopy } from "../copy";
 import type { EnemyKind, EnemyStyle } from "../levels";
 import type { RecessSfx } from "../sounds";
 import type { RoomEvent } from "./scenery";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type HeroView = { x: number; feet: number; top: number; grounded: boolean; vx: number };
 export type Expression = "watch" | "spot" | "lost";
@@ -602,7 +603,7 @@ export class CommonMonitor extends Enemy {
       this.state = "dodge";
       this.until = t + 420;
       this.body.setVelocity(-this.facing * 440, -360);
-      this.api.word(this.api.words.dodge, this.x, this.body.top - 50, "#fbf5e6", 36);
+      this.api.word(this.api.words.dodge, this.x, this.body.top - 50, CSS.paper, 36);
       this.api.sfx("jump", 0.5);
       return "dodge";
     }
@@ -948,7 +949,7 @@ export class WhistleMonitor extends Enemy {
 
   protected onHurt(dir: number, t: number) {
     this.api.sfx("whistle", 0.35);
-    this.api.word(this.api.words.whistleHurt, this.x, this.body.top - 40, "#9df0dc", 34);
+    this.api.word(this.api.words.whistleHurt, this.x, this.body.top - 40, CSS.screen, 34);
     this.state = "flee";
     this.until = t + 700;
     this.facing = dir;
@@ -978,7 +979,7 @@ export class WhistleMonitor extends Enemy {
         if (dist < 210 && t > this.hopReady && this.grounded && this.api.groundAt(this.x - this.facing * 190) && this.api.groundAt(this.x - this.facing * 90)) {
           this.hopReady = t + 2600;
           this.body.setVelocity(-this.facing * 420, -420);
-          this.api.word(this.api.words.hey, this.x, this.body.top - 50, "#fbf5e6", 34);
+          this.api.word(this.api.words.hey, this.x, this.body.top - 50, CSS.paper, 34);
           this.api.sfx("jump", 0.5);
           this.nextShot = Math.min(this.nextShot, t + 500);
           return;
@@ -1104,7 +1105,7 @@ export class ShieldMonitor extends Enemy {
     this.body.setVelocityX(0);
     this.tex("order");
     this.api.sfx("whistle", 0.75);
-    this.api.word(this.api.words.stop, this.x + this.facing * 190, this.feet - 250, "#ef4f43", 52);
+    this.api.word(this.api.words.stop, this.x + this.facing * 190, this.feet - 250, CSS.tomato, 52);
     this.api.ordered(this);
     const plate = this.plate!;
     this.plateOut = false;
@@ -1172,7 +1173,7 @@ export class ShieldMonitor extends Enemy {
     this.tex("block");
     this.telegraph(ORDER.fine);
     this.api.sfx("bigWhistle", 0.65);
-    this.api.word(this.api.words.busted, this.x + this.facing * 170, this.feet - 290, "#ef4f43", 50);
+    this.api.word(this.api.words.busted, this.x + this.facing * 170, this.feet - 290, CSS.tomato, 50);
     this.alarm = this.api.warn(this.x, this.body.top - 70, ORDER.fine);
     this.api.dust(this.x - this.facing * 40, this.feet, -this.facing);
   }
@@ -1277,7 +1278,7 @@ export class ShieldMonitor extends Enemy {
     if (this.plate && !this.plateOut) this.endOrder(t);
     const fromBehind = dir === this.facing;
     if (!fromBehind) return;
-    this.api.word(this.api.words.huh, this.x, this.body.top - 50, "#fbf5e6", 36);
+    this.api.word(this.api.words.huh, this.x, this.body.top - 50, CSS.paper, 36);
     if (this.api.reduced) {
       this.facing = -dir;
       return;
@@ -1471,7 +1472,7 @@ export class Wave {
     this.dir = -this.dir;
     this.friendly = true;
     this.age = 0;
-    this.img.setFlipX(this.dir < 0).setTint(0x9df0dc);
+    this.img.setFlipX(this.dir < 0).setTint(HEX.screen);
   }
 
   update(dt: number) {

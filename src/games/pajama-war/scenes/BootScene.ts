@@ -5,6 +5,7 @@ import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
 import { KIDS, POSES } from "../config";
 import { kidTexture } from "../sprites";
+import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/pajama-war/";
 export const KID_RES = 1.5;
@@ -98,19 +99,19 @@ export class BootScene extends Phaser.Scene {
       this.load.svg(key, `${BASE}${file}.svg`, { width: width * 1.25, height: height * 1.25 });
     }
     loadIcons(this, [
-      { key: "icon-heart-on", icon: Heart, size: 40, color: "#1d1830", fill: "#ef4f43", strokeWidth: 2.4 },
-      { key: "icon-heart-off", icon: Heart, size: 40, color: "#7d6fb0", fill: "#3a3157", strokeWidth: 2.4 },
-      { key: "icon-timer", icon: Timer, size: 44, color: "#ffc83d", strokeWidth: 2.6 },
-      { key: "icon-speed", icon: Zap, size: 34, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "icon-attack", icon: Crosshair, size: 34, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "icon-regen", icon: HeartPulse, size: 34, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "icon-play", icon: Play, size: 40, color: "#1d1830", fill: "#1d1830", strokeWidth: 2.4 },
-      { key: "icon-trophy", icon: Trophy, size: 30, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "star", icon: Star, size: 44, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.4 },
-      { key: "aim-block-ink", icon: X, size: 36, color: "#1d1830", strokeWidth: 4 },
-      { key: "aim-block", icon: X, size: 36, color: "#fbf5e6", strokeWidth: 2 },
-      { key: "aim-lock", icon: ArrowBigDown, size: 44, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.4 },
-      { key: "aim-reticle-ink", icon: Crosshair, size: 48, color: "#1d1830", strokeWidth: 3.5 },
+      { key: "icon-heart-on", icon: Heart, size: 40, color: CSS.ink, fill: CSS.tomato, strokeWidth: 2.4 },
+      { key: "icon-heart-off", icon: Heart, size: 40, color: "#7d6fb0", fill: CSS.inkSoft, strokeWidth: 2.4 },
+      { key: "icon-timer", icon: Timer, size: 44, color: CSS.sun, strokeWidth: 2.6 },
+      { key: "icon-speed", icon: Zap, size: 34, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "icon-attack", icon: Crosshair, size: 34, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "icon-regen", icon: HeartPulse, size: 34, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "icon-play", icon: Play, size: 40, color: CSS.ink, fill: CSS.ink, strokeWidth: 2.4 },
+      { key: "icon-trophy", icon: Trophy, size: 30, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "star", icon: Star, size: 44, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
+      { key: "aim-block-ink", icon: X, size: 36, color: CSS.ink, strokeWidth: 4 },
+      { key: "aim-block", icon: X, size: 36, color: CSS.paper, strokeWidth: 2 },
+      { key: "aim-lock", icon: ArrowBigDown, size: 44, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
+      { key: "aim-reticle-ink", icon: Crosshair, size: 48, color: CSS.ink, strokeWidth: 3.5 },
       { key: "aim-reticle", icon: Crosshair, size: 48, color: "#ffffff", strokeWidth: 1.75 },
     ]);
     reportFailedLoads(this, ctx.onError);

@@ -2,13 +2,13 @@ import * as Phaser from "phaser";
 import { GROUND_Y } from "../config";
 import type { SimBlower, SimFaucet, SimRope, StreetSim } from "../sim";
 import type { Fx } from "./fx";
-import { INK_HEX } from "./ui";
+import { HEX } from "@/games/kit/colors";
 
 type Streak = { x: number; y: number; len: number; speed: number; life: number };
 
 type Snapped = { x1: number; y1: number; x2: number; y2: number; born: number };
 
-const WATER = 0x5cb9f0;
+const WATER = HEX.sky;
 const ROPE = 0xc9a26b;
 
 export class GadgetView {
@@ -60,9 +60,9 @@ export class GadgetView {
       new Phaser.Math.Vector2(nx, ny),
     ];
     const curve = new Phaser.Curves.Spline(pts);
-    g.lineStyle(13, INK_HEX, 1);
+    g.lineStyle(13, HEX.ink, 1);
     curve.draw(g, 48);
-    g.lineStyle(7, 0x4c9a43, 1);
+    g.lineStyle(7, HEX.leaf, 1);
     curve.draw(g, 48);
     this.scene.add.image(nx, ny - 4, "sprinkler").setDepth(4.3);
   }
@@ -77,12 +77,12 @@ export class GadgetView {
     g.clear();
     for (const rope of this.sim.ropes) {
       const { ax, ay, bx, by } = this.sim.ropeEnds(rope);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(ax, ay, 7);
-      g.fillStyle(0x9aa6b8, 1);
+      g.fillStyle(HEX.steel, 1);
       g.fillCircle(ax, ay, 4);
       if (rope.cut) continue;
-      g.lineStyle(8, INK_HEX, 1);
+      g.lineStyle(8, HEX.ink, 1);
       g.lineBetween(ax, ay, bx, by);
       g.lineStyle(4, ROPE, 1);
       g.lineBetween(ax, ay, bx, by);
@@ -94,7 +94,7 @@ export class GadgetView {
       const len = Math.sqrt((s.x2 - s.x1) ** 2 + (s.y2 - s.y1) ** 2);
       const hang = Math.min(len * 0.35, 60);
       const alpha = 1 - k;
-      g.lineStyle(8, INK_HEX, alpha);
+      g.lineStyle(8, HEX.ink, alpha);
       g.lineBetween(s.x1, s.y1, s.x1 + Math.sin(k * 6) * 10, s.y1 + hang);
       g.lineStyle(4, ROPE, alpha);
       g.lineBetween(s.x1, s.y1, s.x1 + Math.sin(k * 6) * 10, s.y1 + hang);
@@ -116,7 +116,7 @@ export class GadgetView {
         const pts = curve.getPoints(18);
         const off = Math.floor(time / 60 + k) % 2;
         for (let i = off; i < pts.length - 1; i += 2) {
-          g.lineStyle(10, INK_HEX, 0.85);
+          g.lineStyle(10, HEX.ink, 0.85);
           g.lineBetween(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
           g.lineStyle(6, WATER, 1);
           g.lineBetween(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
@@ -146,7 +146,7 @@ export class GadgetView {
         const alpha = Math.min(1, s.life / 8) * 0.55;
         g.lineStyle(5, 0xffffff, alpha);
         g.lineBetween(s.x, s.y, s.x - blower.dir * s.len, s.y);
-        g.lineStyle(2, 0xa9dcf7, alpha);
+        g.lineStyle(2, HEX.skyPale, alpha);
         g.lineBetween(s.x, s.y + 6, s.x - blower.dir * s.len * 0.6, s.y + 6);
       }
     }

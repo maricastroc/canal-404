@@ -1,13 +1,12 @@
 import * as Phaser from "phaser";
-import { INK_HEX, cartoonText, type Fonts } from "../../kit/ui";
+import { cartoonText, type Fonts } from "../../kit/ui";
 import type { Frame } from "../layout";
 import { placeVhs, type VhsLabels, type VhsMode } from "./hud";
 import { pinUi } from "./journal";
+import { CSS, HEX } from "@/games/kit/colors";
 
-const PANEL = 0x2b2150;
+const PANEL = HEX.plum800;
 const WELL = 0x1f1740;
-const SUN = 0xffc83d;
-const CREAM = 0xfbf5e6;
 const DIM = 0x4a3d78;
 const DEPTH = { bar: 8000, banner: 8010, toast: 8020, vhs: 7990, prompt: 5950 };
 
@@ -19,11 +18,11 @@ type Box = { x: number; y: number; w: number; h: number };
 type Toast = { root: Phaser.GameObjects.Container; h: number; w: number };
 
 function raised(g: Phaser.GameObjects.Graphics, b: Box, r: number, fill: number, k: number, alpha = 1) {
-  g.fillStyle(INK_HEX, alpha);
+  g.fillStyle(HEX.ink, alpha);
   g.fillRoundedRect(b.x + 2 * k, b.y + 3 * k, b.w, b.h, r);
   g.fillStyle(fill, alpha);
   g.fillRoundedRect(b.x, b.y, b.w, b.h, r);
-  g.lineStyle(2.5 * k, INK_HEX, alpha);
+  g.lineStyle(2.5 * k, HEX.ink, alpha);
   g.strokeRoundedRect(b.x, b.y, b.w, b.h, r);
 }
 
@@ -80,7 +79,7 @@ export class DeckHud {
   ) {
     this.frame = frame;
     this.promptBg = scene.add.graphics();
-    this.promptText = scene.add.text(0, 0, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "28px", fontStyle: "700", color: "#fbf5e6", padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
+    this.promptText = scene.add.text(0, 0, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "28px", fontStyle: "700", color: CSS.paper, padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
     this.prompt = scene.add.container(0, 0, [this.promptBg, this.promptText]).setDepth(DEPTH.prompt).setVisible(false);
     this.layout(frame);
   }
@@ -122,7 +121,7 @@ export class DeckHud {
     const g = s.add.graphics();
     g.fillStyle(PANEL, 1);
     g.fillRect(0, 0, f.width, top.h);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, top.h - 3 * u, f.width, 3 * u);
     const pad = 12 * u;
     const row1 = f.safe.top + (compact ? 6 : 8) * u;
@@ -133,10 +132,10 @@ export class DeckHud {
       const cg = s.add.graphics();
       cg.fillStyle(WELL, 1);
       cg.fillRoundedRect(x, row1, chipW, rowH, rowH / 2);
-      cg.lineStyle(2 * u, 0x5a4790, 1);
+      cg.lineStyle(2 * u, HEX.plum600, 1);
       cg.strokeRoundedRect(x, row1, chipW, rowH, rowH / 2);
       const img = s.add.image(x + rowH / 2 + 2 * u, row1 + rowH / 2, icon).setDisplaySize(rowH - 2 * u, rowH - 2 * u);
-      const t = s.add.text(x + rowH + 4 * u, row1 + rowH / 2, "", { fontFamily: this.fonts.display, fontSize: `${(compact ? 14 : 15) * u}px`, color: "#fbf5e6", padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
+      const t = s.add.text(x + rowH + 4 * u, row1 + rowH / 2, "", { fontFamily: this.fonts.display, fontSize: `${(compact ? 14 : 15) * u}px`, color: CSS.paper, padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
       chips.push(cg, img, t);
       return t;
     };
@@ -145,13 +144,13 @@ export class DeckHud {
     const tokens = makeChip(tokensX, "item-token");
     const posters = makeChip(postersX, "item-poster");
     this.counts = { posters, tokens };
-    this.areaText = cartoonText(s, pad, row1 + rowH / 2, "", { size: (compact ? 17 : 19) * u, color: "#ffc83d", font: this.fonts.display, stroke: 0.16, shadow: false }).setOrigin(0, 0.5);
+    this.areaText = cartoonText(s, pad, row1 + rowH / 2, "", { size: (compact ? 17 : 19) * u, color: CSS.sun, font: this.fonts.display, stroke: 0.16, shadow: false }).setOrigin(0, 0.5);
     this.areaText.setData("max", postersX - pad - 8 * u);
     const cardY = row1 + rowH + (compact ? 6 : 7) * u;
     const box = { x: pad, y: cardY, w: f.width - pad * 2, h: top.h - 3 * u - cardY - (compact ? 7 : 9) * u };
     const bg = s.add.graphics();
     const icon = s.add.image(-box.w / 2 + 20 * u, 0, "ui-target-l").setDisplaySize(24 * u, 24 * u);
-    const text = s.add.text(-box.w / 2 + 38 * u, 0, "", { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${(compact ? 13.5 : 14.5) * u}px`, fontStyle: "700", color: "#1d1830", lineSpacing: 0, wordWrap: { width: box.w - 50 * u }, padding: { x: 1, y: 2 } }).setOrigin(0, 0.5);
+    const text = s.add.text(-box.w / 2 + 38 * u, 0, "", { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${(compact ? 13.5 : 14.5) * u}px`, fontStyle: "700", color: CSS.ink, lineSpacing: 0, wordWrap: { width: box.w - 50 * u }, padding: { x: 1, y: 2 } }).setOrigin(0, 0.5);
     const mission = s.add.container(box.x + box.w / 2, box.y + box.h / 2, [bg, icon, text]);
     this.mission = { root: mission, bg, text, box };
     this.paintMission(false);
@@ -163,7 +162,7 @@ export class DeckHud {
     const m = this.mission;
     if (!m) return;
     m.bg.clear();
-    raised(m.bg, { x: -m.box.w / 2, y: -m.box.h / 2, w: m.box.w, h: m.box.h }, 12 * this.u, lit ? 0xffe39a : CREAM, this.u);
+    raised(m.bg, { x: -m.box.w / 2, y: -m.box.h / 2, w: m.box.w, h: m.box.h }, 12 * this.u, lit ? HEX.sunPale : HEX.paper, this.u);
   }
 
   private buildDeck() {
@@ -174,7 +173,7 @@ export class DeckHud {
     const g = s.add.graphics();
     g.fillStyle(PANEL, 1);
     g.fillRect(0, d.y, f.width, d.h);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, d.y, f.width, 3 * u);
     const pad = 12 * u;
     const innerTop = d.y + (f.compact ? 10 : 12) * u;
@@ -190,14 +189,14 @@ export class DeckHud {
     const well = s.add.graphics();
     well.fillStyle(WELL, 1);
     well.fillRoundedRect(zone.x, zone.y, zone.w, zone.h, 18 * u);
-    well.lineStyle(2 * u, 0x5a4790, 1);
+    well.lineStyle(2 * u, HEX.plum600, 1);
     well.strokeRoundedRect(zone.x, zone.y, zone.w, zone.h, 18 * u);
 
     const r = Math.min(zone.h / 2 - 6 * u, zone.w / 2 - 6 * u, 50 * u);
     const rest = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
     const base = s.add.graphics();
     const knob = s.add.graphics();
-    const arrows = STICK_ARROWS.map((key) => s.add.image(0, 0, key).setTint(CREAM).setDisplaySize(22 * u, 22 * u));
+    const arrows = STICK_ARROWS.map((key) => s.add.image(0, 0, key).setTint(HEX.paper).setDisplaySize(22 * u, 22 * u));
     this.stick = { base, knob, arrows, zone, rest, r, travel: r * 0.82 };
     this.drawStick(rest.x, rest.y, rest.x, rest.y, false);
 
@@ -206,10 +205,10 @@ export class DeckHud {
     const pill = (id: "journal" | "map", y: number, icon: string, label: string) => {
       const box = { x: pillX, y, w: pillW, h: pillH };
       const pg = s.add.graphics();
-      raised(pg, { x: -box.w / 2, y: -box.h / 2, w: box.w, h: box.h }, 14 * u, CREAM, u);
+      raised(pg, { x: -box.w / 2, y: -box.h / 2, w: box.w, h: box.h }, 14 * u, HEX.paper, u);
       const iconSize = Math.min(26 * u, box.h * 0.56);
       const img = s.add.image(-box.w / 2 + 10 * u + iconSize / 2, 0, icon).setDisplaySize(iconSize, iconSize);
-      const t = s.add.text(-box.w / 2 + 16 * u + iconSize, 0, label.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${13 * u}px`, color: "#1d1830", padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
+      const t = s.add.text(-box.w / 2 + 16 * u + iconSize, 0, label.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${13 * u}px`, color: CSS.ink, padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
       shrink(t, box.w - iconSize - 24 * u, 13 * u, 9.5 * u);
       const root = s.add.container(box.x + box.w / 2, box.y + box.h / 2, [pg, img, t]);
       this.pills.push({ id, root, box });
@@ -221,7 +220,7 @@ export class DeckHud {
     const abg = s.add.graphics();
     const iconSize = Math.min(44 * u, action.h * 0.42);
     const aicon = s.add.image(0, -action.h * 0.13, "ui-hand-l").setDisplaySize(iconSize, iconSize);
-    const alabel = s.add.text(0, action.h * 0.27, "", { fontFamily: this.fonts.display, fontSize: `${15 * u}px`, color: "#1d1830", align: "center", padding: { x: 2, y: 4 } }).setOrigin(0.5);
+    const alabel = s.add.text(0, action.h * 0.27, "", { fontFamily: this.fonts.display, fontSize: `${15 * u}px`, color: CSS.ink, align: "center", padding: { x: 2, y: 4 } }).setOrigin(0.5);
     const aroot = s.add.container(action.x + action.w / 2, action.y + action.h / 2, [abg, aicon, alabel]);
     this.action = { root: aroot, bg: abg, icon: aicon, label: alabel, box: action };
 
@@ -236,9 +235,9 @@ export class DeckHud {
     const u = this.u;
     const b = st.base;
     b.clear();
-    b.fillStyle(CREAM, active ? 0.2 : 0.12);
+    b.fillStyle(HEX.paper, active ? 0.2 : 0.12);
     b.fillCircle(bx, by, st.r);
-    b.lineStyle(2.5 * u, CREAM, active ? 0.75 : 0.45);
+    b.lineStyle(2.5 * u, HEX.paper, active ? 0.75 : 0.45);
     b.strokeCircle(bx, by, st.r);
     const d = st.r - 7 * u;
     st.arrows.forEach((img, i) => {
@@ -248,13 +247,13 @@ export class DeckHud {
     const k = st.knob;
     k.clear();
     const kr = st.r * 0.46;
-    k.fillStyle(INK_HEX, 1);
+    k.fillStyle(HEX.ink, 1);
     k.fillCircle(kx + 2 * u, ky + 3 * u, kr);
-    k.fillStyle(active ? SUN : CREAM, 1);
+    k.fillStyle(active ? HEX.sun : HEX.paper, 1);
     k.fillCircle(kx, ky, kr);
-    k.lineStyle(2.5 * u, INK_HEX, 1);
+    k.lineStyle(2.5 * u, HEX.ink, 1);
     k.strokeCircle(kx, ky, kr);
-    k.lineStyle(2 * u, INK_HEX, 0.25);
+    k.lineStyle(2 * u, HEX.ink, 0.25);
     k.strokeCircle(kx, ky, kr * 0.55);
   }
 
@@ -264,10 +263,10 @@ export class DeckHud {
     const u = this.u;
     const st = f.stage;
     const scan = s.add.tileSprite(st.x, st.y, st.w, st.h, "scanlines").setOrigin(0, 0).setAlpha(0.35);
-    const tint = s.add.rectangle(st.x, st.y, st.w, st.h, 0x5cb9f0, 0.08).setOrigin(0, 0);
+    const tint = s.add.rectangle(st.x, st.y, st.w, st.h, HEX.sky, 0.08).setOrigin(0, 0);
     this.vhsText = s.add.text(st.x + st.w - 14 * u, st.y + 10 * u, this.text.vhs[this.vhsMode], { fontFamily: "Courier New, monospace", fontSize: `${22 * u}px`, fontStyle: "bold", color: "#ffffff" }).setOrigin(1, 0);
-    this.vhsText.setShadow(2 * u, 2 * u, "#1d1830", 0, true, true);
-    this.vhsShade = s.add.image(0, 0, "ui-vhs-pause").setTintFill(INK_HEX);
+    this.vhsText.setShadow(2 * u, 2 * u, CSS.ink, 0, true, true);
+    this.vhsShade = s.add.image(0, 0, "ui-vhs-pause").setTintFill(HEX.ink);
     this.vhsIcon = s.add.image(0, 0, "ui-vhs-pause");
     this.vhs = s.add.container(0, 0, [tint, scan, this.vhsShade, this.vhsIcon, this.vhsText]).setDepth(DEPTH.vhs).setVisible(false);
     pinUi(this.vhs);
@@ -340,18 +339,18 @@ export class DeckHud {
     const u = this.u;
     const st = this.frame.stage;
     this.banner?.destroy();
-    const label = cartoonText(s, 0, 0, title.toUpperCase(), { size: 22 * u, color: "#1d1830", font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    const label = cartoonText(s, 0, 0, title.toUpperCase(), { size: 22 * u, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     shrink(label, st.w - 80 * u, 22 * u, 14 * u);
     const w = label.width + 44 * u;
     const h = 46 * u;
     const g = s.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-w / 2 + 3 * u, -h / 2 + 4 * u, w, h, 10 * u);
-    g.fillStyle(CREAM, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, 10 * u);
-    g.lineStyle(3 * u, INK_HEX, 1);
+    g.lineStyle(3 * u, HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, 10 * u);
-    g.fillStyle(SUN, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(-w / 2 + 14 * u, 0, 4.5 * u);
     g.fillCircle(w / 2 - 14 * u, 0, 4.5 * u);
     const banner = s.add.container(st.x + st.w / 2, st.y + 46 * u, [g, label]).setDepth(DEPTH.banner).setAngle(-2);
@@ -368,7 +367,7 @@ export class DeckHud {
     return this.frame.stage.y + 8 * this.u + (this.vhsVisible ? 38 * this.u : 0);
   }
 
-  toast(title: string, text: string, icon: string, color = SUN) {
+  toast(title: string, text: string, icon: string, color = HEX.sun) {
     const s = this.scene;
     const u = this.u;
     const f = this.frame;
@@ -376,14 +375,14 @@ export class DeckHud {
     const w = f.width - 20 * u;
     const r = 19 * u;
     const textX = 16 * u + r * 2;
-    const t1 = s.add.text(textX, 9 * u, title.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${11.5 * u}px`, color: "#7b62c4", padding: { x: 1, y: 2 } });
-    const t2 = s.add.text(textX, 25 * u, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${14.5 * u}px`, fontStyle: "700", color: "#1d1830", wordWrap: { width: w - textX - 12 * u }, padding: { x: 1, y: 2 } });
+    const t1 = s.add.text(textX, 9 * u, title.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${11.5 * u}px`, color: CSS.plum500, padding: { x: 1, y: 2 } });
+    const t2 = s.add.text(textX, 25 * u, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${14.5 * u}px`, fontStyle: "700", color: CSS.ink, wordWrap: { width: w - textX - 12 * u }, padding: { x: 1, y: 2 } });
     const h = Math.max(56 * u, t2.y + t2.height + 8 * u);
     const g = s.add.graphics();
-    raised(g, { x: 0, y: 0, w, h }, 14 * u, CREAM, u);
+    raised(g, { x: 0, y: 0, w, h }, 14 * u, HEX.paper, u);
     g.fillStyle(color, 1);
     g.fillCircle(10 * u + r, h / 2, r);
-    g.lineStyle(2.5 * u, INK_HEX, 1);
+    g.lineStyle(2.5 * u, HEX.ink, 1);
     g.strokeCircle(10 * u + r, h / 2, r);
     const img = s.add.image(10 * u + r, h / 2, icon).setDisplaySize(r * 1.4, r * 1.4);
     const y0 = this.toastTop() + this.toasts.reduce((a, t) => a + t.h + 6 * u, 0);
@@ -433,7 +432,7 @@ export class DeckHud {
       const h = this.promptText.height + pad * 0.5;
       const g = this.promptBg;
       g.clear();
-      g.fillStyle(INK_HEX, 0.92);
+      g.fillStyle(HEX.ink, 0.92);
       g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
       this.promptText.setPosition(-w / 2 + pad, 0);
     }
@@ -449,9 +448,9 @@ export class DeckHud {
     const u = this.u;
     const on = Boolean(verb);
     a.bg.clear();
-    raised(a.bg, { x: -a.box.w / 2, y: -a.box.h / 2, w: a.box.w, h: a.box.h }, 20 * u, on ? SUN : DIM, u, 1);
+    raised(a.bg, { x: -a.box.w / 2, y: -a.box.h / 2, w: a.box.w, h: a.box.h }, 20 * u, on ? HEX.sun : DIM, u, 1);
     a.icon.setAlpha(on ? 1 : 0.45);
-    a.label.setText((verb ?? this.text.action).toUpperCase()).setColor(on ? "#1d1830" : "#b9a6ef");
+    a.label.setText((verb ?? this.text.action).toUpperCase()).setColor(on ? CSS.ink : CSS.plum300);
     shrink(a.label, a.box.w - 14 * u, 15 * u, 10 * u);
     if (a.label.width > a.box.w - 14 * u) a.label.setWordWrapWidth(a.box.w - 14 * u, true);
   }

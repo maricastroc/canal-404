@@ -1,8 +1,8 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y, H, TILE, TOP } from "../config";
 import type { LevelDef } from "../levels";
-import { INK_HEX } from "../../kit/ui";
 import { BARS_ART, BENCH_ART, yardSector, type YardSector } from "./yardArt";
+import { HEX } from "@/games/kit/colors";
 
 type Perch = { x0: number; x1: number; y: number; top: Phaser.GameObjects.Image; poles: Phaser.GameObjects.Image; at: number };
 
@@ -21,12 +21,12 @@ export const cy = (row: number) => TOP + row * TILE;
 
 function drawGround(scene: Phaser.Scene, level: LevelDef, width: number) {
   const pit = scene.add.graphics().setDepth(4.9);
-  pit.fillStyle(0x140f26, 1);
+  pit.fillStyle(HEX.plum950, 1);
   pit.fillRect(0, FLOOR_Y, width, H - FLOOR_Y + 400);
-  pit.fillStyle(0x2b2150, 1);
+  pit.fillStyle(HEX.plum800, 1);
   for (let x = 0; x < width; x += 140) pit.fillRect(x, FLOOR_Y + 40, 70, 8);
   const g = scene.add.graphics().setDepth(5.2);
-  g.lineStyle(6, INK_HEX, 1);
+  g.lineStyle(6, HEX.ink, 1);
   const broken = level.theme === "office";
   for (const [a, b] of level.ground) {
     const x0 = cx(a);
@@ -46,20 +46,20 @@ function contact(scene: Phaser.Scene, x: number, w: number) {
 
 function wallShadow(scene: Phaser.Scene, x: number, y: number, w: number) {
   const g = scene.add.graphics().setDepth(3.9);
-  g.fillStyle(INK_HEX, 0.05);
+  g.fillStyle(HEX.ink, 0.05);
   g.fillRoundedRect(x - 2, y, w + 4, 30, 15);
-  g.fillStyle(INK_HEX, 0.08);
+  g.fillStyle(HEX.ink, 0.08);
   g.fillRoundedRect(x + 12, y, w - 24, 16, 8);
 }
 
 function drawBalcony(scene: Phaser.Scene, x: number, y: number, w: number) {
   wallShadow(scene, x, y + 30, w);
   const rail = scene.add.graphics().setDepth(3.95);
-  rail.lineStyle(9, INK_HEX, 1);
+  rail.lineStyle(9, HEX.ink, 1);
   for (let bx = x + 14; bx <= x + w - 14; bx += 28) rail.lineBetween(bx, y - 58, bx, y);
-  rail.lineStyle(4, 0xb06c3f, 1);
+  rail.lineStyle(4, HEX.wood, 1);
   for (let bx = x + 14; bx <= x + w - 14; bx += 28) rail.lineBetween(bx, y - 56, bx, y - 2);
-  rail.fillStyle(INK_HEX, 1);
+  rail.fillStyle(HEX.ink, 1);
   rail.fillRoundedRect(x - 2, y - 70, w + 4, 18, 7);
   rail.fillStyle(0x9c5832, 1);
   rail.fillRoundedRect(x + 2, y - 67, w - 4, 12, 5);
@@ -68,18 +68,18 @@ function drawBalcony(scene: Phaser.Scene, x: number, y: number, w: number) {
   const g = scene.add.graphics().setDepth(4);
   for (const bx of [x + 18, x + w - 18]) {
     const d = bx < x + w / 2 ? 1 : -1;
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillTriangle(bx - d * 4, y + 24, bx + d * 34, y + 24, bx - d * 4, y + 66);
     g.fillStyle(0x7d4526, 1);
     g.fillTriangle(bx + d * 1, y + 28, bx + d * 22, y + 28, bx + d * 1, y + 52);
   }
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(x - 6, y - 5, w + 12, 34, 8);
-  g.fillStyle(0x55301e, 1);
+  g.fillStyle(HEX.woodDark, 1);
   g.fillRoundedRect(x - 2, y - 1, w + 4, 26, 6);
   g.fillStyle(0x9c5832, 1);
   g.fillRoundedRect(x - 2, y - 1, w + 4, 9, { tl: 6, tr: 6, bl: 0, br: 0 });
-  g.fillStyle(0xffc83d, 1);
+  g.fillStyle(HEX.sun, 1);
   g.fillRect(x + 4, y + 15, w - 8, 4);
   g.fillStyle(0xffffff, 0.3);
   g.fillRect(x + 8, y + 1, w - 16, 3);
@@ -99,7 +99,7 @@ function benchBase(scene: Phaser.Scene, x: number, top: number, w: number, look:
   const key = `bench-base-${look}-${w}-${h}`;
   if (!scene.textures.exists(key)) {
     const g = scene.make.graphics({}, false);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(0, 0, w, h, { tl: 6, tr: 6, bl: 0, br: 0 });
     g.fillStyle(art.body, 1);
     g.fillRoundedRect(4, 4, w - 8, h - 4, { tl: 4, tr: 4, bl: 0, br: 0 });
@@ -121,7 +121,7 @@ function benchBase(scene: Phaser.Scene, x: number, top: number, w: number, look:
     if (art.band) {
       g.fillStyle(art.band, 1);
       g.fillRect(4, h - 18, w - 8, 10);
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       for (let bx = 18; bx < w - 18; bx += 46) g.fillRect(bx, h - 18, 12, 10);
     }
     g.generateTexture(key, w, h);
@@ -129,7 +129,7 @@ function benchBase(scene: Phaser.Scene, x: number, top: number, w: number, look:
   }
   scene.add.image(x, top - 2, key).setOrigin(0, 0).setDepth(3.98);
   if (!art.flowers) return;
-  const tufts: [number, number][] = [[-6, 0xf06ba8], [w + 6, 0xffc83d]];
+  const tufts: [number, number][] = [[-6, HEX.bubblegum], [w + 6, HEX.sun]];
   for (const [dx, color] of tufts) flowerTuft(scene, x + dx, FLOOR_Y, color);
 }
 
@@ -137,16 +137,16 @@ function flowerTuft(scene: Phaser.Scene, x: number, y: number, color: number) {
   const key = `flower-tuft-${color.toString(16)}`;
   if (!scene.textures.exists(key)) {
     const g = scene.make.graphics({}, false);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillEllipse(36, 50, 74, 34);
-    g.fillStyle(0x4c9a43, 1);
+    g.fillStyle(HEX.leaf, 1);
     g.fillEllipse(36, 50, 66, 26);
     for (const [fx, fy] of [[18, 38], [36, 30], [54, 40]]) {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(fx, fy, 10);
       g.fillStyle(color, 1);
       g.fillCircle(fx, fy, 7);
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillCircle(fx, fy, 2.5);
     }
     g.generateTexture(key, 72, 66);
@@ -162,12 +162,12 @@ function drawBars(scene: Phaser.Scene, x: number, y: number, w: number, look: (t
   if (!scene.textures.exists(pk)) {
     const g = scene.make.graphics({}, false);
     for (const px of [16, w - 16]) {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(px - 5, 0, 10, poleH);
       g.fillRoundedRect(px - 15, poleH - 8, 30, 12, 4);
       g.fillStyle(look.pole, 1);
       g.fillRect(px - 2.5, 0, 5, poleH - 4);
-      g.fillStyle(0x9aa6b8, 1);
+      g.fillStyle(HEX.steel, 1);
       g.fillRoundedRect(px - 11, poleH - 5, 22, 6, 2);
     }
     g.generateTexture(pk, w, poleH + 4);
@@ -176,13 +176,13 @@ function drawBars(scene: Phaser.Scene, x: number, y: number, w: number, look: (t
   const tk = `bars-top-${w}-${look.top.toString(16)}`;
   if (!scene.textures.exists(tk)) {
     const g = scene.make.graphics({}, false);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(0, 0, w + 8, 30, 8);
     g.fillStyle(look.top, 1);
     g.fillRoundedRect(4, 4, w, 22, 6);
     g.fillStyle(look.shine, 1);
     g.fillRect(10, 8, w - 12, 5);
-    g.fillStyle(INK_HEX, 0.25);
+    g.fillStyle(HEX.ink, 0.25);
     g.fillRect(8, 20, w - 8, 4);
     g.generateTexture(tk, w + 8, 30);
     g.destroy();
@@ -202,21 +202,21 @@ function drawShelf(scene: Phaser.Scene, x: number, y: number, w: number) {
   if (!scene.textures.exists(key)) {
     const g = scene.make.graphics({}, false);
     const v = (px: number, py: number) => new Phaser.Math.Vector2(px + pad, py + 6);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(pad + 12, 24, w - 24, 13, 4);
     g.fillStyle(0x7d4526, 1);
     g.fillRoundedRect(pad + 15, 26, w - 30, 8, 3);
     for (const bx of [32, w - 32]) {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillPoints([v(bx - 17, 16), v(bx + 17, 16), v(bx + 9, 70), v(bx - 9, 70)], true);
       g.fillStyle(0x9c5832, 1);
       g.fillPoints([v(bx - 13, 20), v(bx + 13, 20), v(bx + 6, 65), v(bx - 6, 65)], true);
       g.fillStyle(0x7d4526, 1);
       g.fillPoints([v(bx + 2, 20), v(bx + 13, 20), v(bx + 6, 65), v(bx + 2, 65)], true);
-      g.fillStyle(0xfbf5e6, 0.85);
+      g.fillStyle(HEX.paper, 0.85);
       g.fillCircle(pad + bx - 4, 56, 2.5);
     }
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(pad - 4, 1, w + 8, 32, 8);
     g.fillStyle(0x9c5832, 1);
     g.fillRoundedRect(pad, 5, w, 24, 6);
@@ -224,7 +224,7 @@ function drawShelf(scene: Phaser.Scene, x: number, y: number, w: number) {
     g.fillRoundedRect(pad, 5, w, 10, { tl: 6, tr: 6, bl: 0, br: 0 });
     g.fillStyle(0xffffff, 0.3);
     g.fillRect(pad + 8, 7, w - 16, 3);
-    g.lineStyle(2, INK_HEX, 0.35);
+    g.lineStyle(2, HEX.ink, 0.35);
     g.lineBetween(pad + 4, 15, pad + w - 4, 15);
     g.generateTexture(key, w + pad * 2, 80);
     g.destroy();
@@ -269,20 +269,20 @@ function drawPlatform(scene: Phaser.Scene, pl: LevelDef["platforms"][number], ya
   wallShadow(scene, x, y + 22, w);
   for (const bx of [x + 14, x + w - 14]) {
     const d = bx < x + w / 2 ? 1 : -1;
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillTriangle(bx - d * 3, y + 18, bx + d * 30, y + 18, bx - d * 3, y + 56);
     g.fillStyle(0x7d4526, 1);
     g.fillTriangle(bx + d * 2, y + 22, bx + d * 20, y + 22, bx + d * 2, y + 44);
   }
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(x - 4, y - 5, w + 8, 32, 8);
-  g.fillStyle(dark ? 0x55301e : 0x9c5832, 1);
+  g.fillStyle(dark ? HEX.woodDark : 0x9c5832, 1);
   g.fillRoundedRect(x, y - 1, w, 24, 6);
   g.fillStyle(dark ? 0x9c5832 : 0xd99558, 1);
   g.fillRoundedRect(x, y - 1, w, 10, { tl: 6, tr: 6, bl: 0, br: 0 });
   g.fillStyle(0xffffff, 0.3);
   g.fillRect(x + 8, y + 1, w - 16, 3);
-  g.lineStyle(2, INK_HEX, 0.35);
+  g.lineStyle(2, HEX.ink, 0.35);
   g.lineBetween(x + 4, y + 9, x + w - 4, y + 9);
   return null;
 }
@@ -322,14 +322,14 @@ export function buildWorld(scene: Phaser.Scene, level: LevelDef): World {
     contact(scene, x + w / 2, w * 0.95);
     if (bl.art === "cabinet") {
       const g = scene.add.graphics().setDepth(6);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 6);
-      g.fillStyle(0x9aa6b8, 1);
+      g.fillStyle(HEX.steel, 1);
       g.fillRoundedRect(x + 3, y + 3, w - 6, h - 6, 4);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokeRect(x + 12, y + 18, w - 24, h / 2 - 26);
       g.strokeRect(x + 12, y + h / 2 + 8, w - 24, h / 2 - 26);
-      g.fillStyle(0xffc83d, 1);
+      g.fillStyle(HEX.sun, 1);
       g.fillRect(x + w / 2 - 12, y + 36, 24, 6);
       g.fillRect(x + w / 2 - 12, y + h / 2 + 26, 24, 6);
     } else if (bl.art === "bin") {

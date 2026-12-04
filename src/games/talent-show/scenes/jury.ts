@@ -2,8 +2,8 @@ import * as Phaser from "phaser";
 import type { JuryId } from "../copy";
 import type { Mark } from "../sim/judge";
 import { JURY_ART, type PaddleHold } from "./figure";
-import { C } from "./lane";
 import { DESK_LIP, type Layout } from "./layout";
+import { HEX } from "@/games/kit/colors";
 
 export type JuryFace = "neutral" | "happy" | "angry" | "shock" | "frown" | "nod" | "oops" | "wow";
 type Motion = "shake" | "nod" | "hop" | "bounce" | "pop" | "take";
@@ -298,14 +298,14 @@ export class Jury {
       g.lineStyle(width, color, 1).strokePoints(points, false, false);
       g.fillStyle(color, 1).fillCircle(points[0].x, points[0].y, width / 2).fillCircle(points[points.length - 1].x, points[points.length - 1].y, width / 2);
     };
-    for (const c of curves) stroke(c.points, C.ink, c.width + INK * 2);
+    for (const c of curves) stroke(c.points, HEX.ink, c.width + INK * 2);
     for (const c of curves) stroke(c.points, c.color, c.width);
     if (hold.skin === null) return;
     const f = local(hold.fist[0], hold.fist[1]);
     const w = 26 * scale;
     const h = 30 * scale;
     g.fillStyle(hold.skin, 1).fillRoundedRect(f.x - w / 2, f.y - h / 2, w, h, 9 * scale);
-    g.lineStyle(INK, C.ink, 1).strokeRoundedRect(f.x - w / 2, f.y - h / 2, w, h, 9 * scale);
-    g.lineStyle(INK / 2, C.ink, 1).lineBetween(f.x - w * 0.32, f.y - h * 0.08, f.x + w * 0.32, f.y - h * 0.08).lineBetween(f.x - w * 0.32, f.y + h * 0.18, f.x + w * 0.32, f.y + h * 0.18);
+    g.lineStyle(INK, HEX.ink, 1).strokeRoundedRect(f.x - w / 2, f.y - h / 2, w, h, 9 * scale);
+    g.lineStyle(INK / 2, HEX.ink, 1).lineBetween(f.x - w * 0.32, f.y - h * 0.08, f.x + w * 0.32, f.y - h * 0.08).lineBetween(f.x - w * 0.32, f.y + h * 0.18, f.x + w * 0.32, f.y + h * 0.18);
   }
 }

@@ -8,6 +8,7 @@ import type { Fonts } from "../../kit/ui";
 import { liveTag, type VhsMode } from "../ui/hud";
 import { splashAt, type CritterDef, type ResidentDef } from "./life";
 import type { Npc, NpcOpts } from "./npc";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type Show = (s: State) => boolean;
 export type React = "wobble" | "rustle" | "spin" | "jingle" | "bounce";
@@ -103,8 +104,6 @@ export type Builder = {
   };
 };
 
-const INK = 0x1d1830;
-
 const pausable = (st: State, key: string) => st.items.includes("remote") && !st.flags[`pz_${key}`];
 
 export const POOL = {
@@ -133,7 +132,7 @@ function spline(points: [number, number][], steps = 18) {
   return curve.getPoints(points.length * steps);
 }
 
-function band(g: Phaser.GameObjects.Graphics, points: [number, number][], width: number, color: number, edge = INK, light?: number) {
+function band(g: Phaser.GameObjects.Graphics, points: [number, number][], width: number, color: number, edge = HEX.ink, light?: number) {
   const pts = spline(points);
   const pass = (w: number, c: number, alpha = 1) => {
     g.lineStyle(w, c, alpha);
@@ -184,7 +183,7 @@ function garland(b: Builder, from: [number, number], to: [number, number], sag: 
     const t = i / 20;
     pts.push({ x: from[0] + (to[0] - from[0]) * t, y: from[1] + (to[1] - from[1]) * t + Math.sin(t * Math.PI) * sag });
   }
-  g.lineStyle(4, INK, 1);
+  g.lineStyle(4, HEX.ink, 1);
   g.beginPath();
   g.moveTo(pts[0].x, pts[0].y);
   for (const p of pts) g.lineTo(p.x, p.y);
@@ -195,7 +194,7 @@ function garland(b: Builder, from: [number, number], to: [number, number], sag: 
     if (i % 2 || i === 0 || i === 20) return;
     const c = colors[(i / 2) % 4];
     b.glow(p.x, p.y + 12, 70, 70, c, 0.35, depth - 0.01);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(p.x, p.y + 12, 11);
     g.fillStyle(c, 1);
     g.fillCircle(p.x, p.y + 12, 8);
@@ -209,20 +208,20 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.size(2400, 1250, 470, 1238);
     b.tiles("lobby-wall", 0, 0, 2400, 430, 0);
     const wall = b.g(0.5);
-    wall.fillStyle(0xb06c3f, 1);
+    wall.fillStyle(HEX.wood, 1);
     wall.fillRect(0, 330, 2400, 100);
     wall.fillStyle(0x8a4f2c, 1);
     for (let x = 30; x < 2400; x += 120) wall.fillRect(x, 346, 80, 66);
-    wall.lineStyle(6, INK, 1);
+    wall.lineStyle(6, HEX.ink, 1);
     wall.lineBetween(0, 330, 2400, 330);
-    wall.fillStyle(0x7c4527, 1);
+    wall.fillStyle(HEX.woodDeep, 1);
     wall.fillRect(0, 414, 2400, 18);
     wall.lineBetween(0, 432, 2400, 432);
     b.tiles("lobby-floor", 0, 432, 2400, 818, 0.2);
-    b.glow(1200, 440, 2600, 90, 0x140f26, 0.35, 0.3);
+    b.glow(1200, 440, 2600, 90, HEX.plum950, 0.35, 0.3);
     b.prop("lobby-banner", 1200, 74, { origin: [0.5, 0.5], depth: "wall", anim: "swing", amp: 1.2 });
     b.prop("lobby-window-a", 220, 412, { origin: [0.5, 1], depth: "wall" });
-    b.glow(260, 600, 360, 160, 0xffe39a, 0.22, 0.4);
+    b.glow(260, 600, 360, 160, HEX.sunPale, 0.22, 0.4);
     const door404 = b.prop("door-404", 470, 432, { origin: [0.5, 1], depth: "wall", key2: (st) => (st.secrets.includes("room404") ? "door-404-open" : "door-404") });
     b.prop("column", 660, 436, { origin: [0.5, 1], depth: "wall" });
     b.prop("column", 1740, 436, { origin: [0.5, 1], depth: "wall" });
@@ -239,7 +238,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.act("frameFlicker", async () => {
       b.fx.sfx("bars", 0.25, 1.6);
       for (let i = 0; i < 4; i += 1) {
-        frameTv.setTint(i % 2 ? 0xffffff : 0x9df0dc);
+        frameTv.setTint(i % 2 ? 0xffffff : HEX.screen);
         await b.fx.wait(90);
       }
       frameTv.clearTint();
@@ -255,7 +254,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const bell = b.prop("desk-bell", 1360, 470, { origin: [0.5, 1], depth: 651 });
     b.prop("guest-book", 1060, 472, { origin: [0.5, 1], depth: 651, scale: 0.9 });
     b.act("bellRing", async () => {
-      b.fx.word(b.text.scenery.ding, 1360, 400, "#ffe39a");
+      b.fx.word(b.text.scenery.ding, 1360, 400, CSS.sunPale);
       if (!b.reduced) {
         b.world.tweens.add({ targets: bell, scaleY: { from: 0.7, to: 1 }, scaleX: { from: 1.15, to: 1 }, duration: 260, ease: "Back.easeOut" });
         b.world.tweens.add({ targets: bell, angle: { from: -8, to: 8 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => bell.setAngle(0) });
@@ -265,7 +264,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(450);
     });
     b.prop("chandelier", 1200, -4, { origin: [0.5, 0], depth: "over", anim: "swing", amp: 1.6 });
-    b.glow(1200, 220, 420, 260, 0xffe39a, 0.35, 4999);
+    b.glow(1200, 220, 420, 260, HEX.sunPale, 0.35, 4999);
     b.prop("rug-lobby", 1200, 940, { origin: [0.5, 0.5], depth: "floor" });
     b.prop("doormat", 1200, 1246, { origin: [0.5, 1], depth: "floor" });
     b.prop("sofa", 520, 880, { origin: [0.5, 1], rect: [-176, -86, 352, 86], react: "bounce" });
@@ -295,7 +294,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const paintBars = (on: boolean) => {
       tvBars.clear();
       if (!on) return;
-      [0xfbf5e6, 0xffc83d, 0x63d6c1, 0x93cf4c, 0xf06ba8, 0xef4f43, 0x5cb9f0].forEach((c, i) => {
+      [HEX.paper, HEX.sun, HEX.mint, HEX.lime, HEX.bubblegum, HEX.tomato, HEX.sky].forEach((c, i) => {
         tvBars.fillStyle(c, 1);
         tvBars.fillRect(tv.x + i * 16, tv.y, 16, 94);
       });
@@ -345,7 +344,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.prop("luggage-cart", 260, 1110, { origin: [0.5, 1], rect: [-100, -50, 200, 50], react: "wobble" });
     b.critter({ frames: ["kitten-a", "kitten-b"], rest: "kitten-sit", x: 900, y: 1060, bounds: [700, 900, 1700, 1160], mode: "walk", react: "follow", r: 240, scale: 0.78, speed: 70, sound: ["meow", 0.35, 1.5], faceLeft: false });
-    const bellGlow = b.glow(1360, 430, 130, 110, 0xffe39a, 0, 652);
+    const bellGlow = b.glow(1360, 430, 130, 110, HEX.sunPale, 0, 652);
     b.near(1360, 720, 170, {
       cooldown: 9000,
       enter: () => {
@@ -388,7 +387,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     band(g, [[2140, 1540], [2500, 1560], [2800, 1550]], 170, 0xe9c98f);
     band(g, [[1200, 790], [1200, 930]], 230, 0xe9c98f);
     band(g, [[2250, 790], [2230, 900], [2140, 960]], 200, 0xe9c98f);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(606, 886, 1548, 988, 130);
     g.fillStyle(0xf3e3c3, 1);
     g.fillRoundedRect(620, 900, 1520, 960, 120);
@@ -482,7 +481,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.act("duckSqueak", async () => {
       duckSpin = true;
       b.fx.sfx("blipSoft", 0.8, 2.2);
-      b.fx.word(b.text.scenery.quack, 1709, 1170, "#ffe39a");
+      b.fx.word(b.text.scenery.quack, 1709, 1170, CSS.sunPale);
       if (!b.reduced) b.world.tweens.add({ targets: duck, angle: duck.angle + 360, duration: 600, ease: "Cubic.easeOut" });
       for (let i = 0; i < 10; i += 1) {
         ripple.clear();
@@ -670,9 +669,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.tiles("arcade-wall", 0, 0, 2000, 470, 0);
     b.tiles("arcade-carpet", 0, 470, 2000, 780, 0.2);
     const w = b.g(0.5);
-    w.lineStyle(6, INK, 1);
+    w.lineStyle(6, HEX.ink, 1);
     w.lineBetween(0, 470, 2000, 470);
-    w.fillStyle(0x140f26, 0.5);
+    w.fillStyle(HEX.plum950, 0.5);
     w.fillRect(0, 470, 2000, 40);
     const neon = b.prop("neon-sign", 1000, 160, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1000, 170, 900, 300, 0xff7ad9, 0.18, 0.6);
@@ -707,9 +706,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         if (idx === 0) {
           const px = sx + 14 + k * 70;
           const py = sy + 62 - Math.sin(k * Math.PI) * 46;
-          g.fillStyle(0xffe39a, 1);
+          g.fillStyle(HEX.sunPale, 1);
           g.fillCircle(px, py, 5);
-          g.fillStyle(0xffe39a, 0.35);
+          g.fillStyle(HEX.sunPale, 0.35);
           g.fillCircle(px - 8, py + 4, 3);
         } else if (idx === 1) {
           g.fillStyle(0x7dffb2, 0.9);
@@ -721,11 +720,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
           const v = b.reduced ? 0.5 : (t / 700) % 2;
           const left = v < 1;
           const f = left ? v : v - 1;
-          g.fillStyle(left ? 0xffbf8a : 0xef4f43, 1);
+          g.fillStyle(left ? 0xffbf8a : HEX.tomato, 1);
           g.fillCircle(left ? sx + 12 + f * 74 : sx + 86 - f * 74, sy + 50 - Math.sin(f * Math.PI) * 30, 6);
         } else {
           for (let i = 0; i < 14; i += 1) {
-            g.fillStyle(i % 2 ? 0xc9d4e4 : 0x64708a, b.reduced ? 0.3 : Math.random() * 0.8);
+            g.fillStyle(i % 2 ? 0xc9d4e4 : HEX.steelDeep, b.reduced ? 0.3 : Math.random() * 0.8);
             g.fillRect(sx + Math.random() * 88, sy + Math.random() * 74, 10, 3);
           }
         }
@@ -806,14 +805,14 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       for (let i = 0; i < 9; i += 1) pts.push([157, 210 - i * 22]);
       pts.forEach(([x, y], i) => {
         const on = (i + step) % 4 === 0;
-        chase.fillStyle(on ? 0xffe39a : 0x5a3fb8, on ? 1 : 0.6);
+        chase.fillStyle(on ? HEX.sunPale : 0x5a3fb8, on ? 1 : 0.6);
         chase.fillCircle(x, y, on ? 5 : 3.5);
       });
     });
     const font = b.fonts.round ?? b.fonts.body;
     const recRows = [0, 1, 2, 3].map((i) => {
       const y = 92 + i * 28;
-      const style = { fontFamily: font, fontSize: "20px", fontStyle: "700", color: "#ffe39a", padding: { x: 1, y: 2 } };
+      const style = { fontFamily: font, fontSize: "20px", fontStyle: "700", color: CSS.sunPale, padding: { x: 1, y: 2 } };
       return [b.world.add.text(178, y, "", style).setOrigin(0, 0.5).setDepth(3), b.world.add.text(422, y, "", style).setOrigin(1, 0.5).setDepth(3)] as const;
     });
     let recSig = "";
@@ -825,8 +824,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       recSig = sig;
       recRows.forEach(([name, score], i) => {
         const row = rows[i];
-        name.setText(row ? `${i + 1}. ${row[0]}` : "").setColor(row === board.deco ? "#9df0dc" : "#ffe39a");
-        score.setText(row ? row[1] : "").setColor(row === board.deco ? "#9df0dc" : "#ffe39a");
+        name.setText(row ? `${i + 1}. ${row[0]}` : "").setColor(row === board.deco ? CSS.screen : CSS.sunPale);
+        score.setText(row ? row[1] : "").setColor(row === board.deco ? CSS.screen : CSS.sunPale);
       });
     });
     const posterPijama = b.prop("poster-pijama", 776, 330, { origin: [0.5, 0.5], depth: "wall", scale: 0.68 });
@@ -836,7 +835,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.act("stamp", async () => {
       b.fx.sfx("kick", 0.8, 0.7);
       b.fx.shake(120, 0.003);
-      b.fx.word(b.text.scenery.stamped, 800, 420, "#ef4f43");
+      b.fx.word(b.text.scenery.stamped, 800, 420, CSS.tomato);
       placar?.setMood("happy", 1500, b.world.time.now);
       await b.fx.wait(700);
     });
@@ -849,7 +848,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.onUpdate((t) => tiltGlow.setAlpha(b.reduced || b.s.flags.tiltWon ? 0.25 : 0.22 + Math.max(0, Math.sin(t / 380)) * 0.3));
     b.spot({ id: "tilt", x: 1000, y: 640, r: 170, verb: b.text.verbs.talk, script: "tilt" });
     const goldArt = b.prop("cab-gold", 1842, 525, { origin: [0.5, 1], depth: 520, show: (st) => Boolean(st.flags.curtainOpen) });
-    const gold = b.glow(1842, 360, 260, 340, 0xffe39a, 0.4, 521);
+    const gold = b.glow(1842, 360, 260, 340, HEX.sunPale, 0.4, 521);
     gold.setVisible(Boolean(b.s.secrets.includes("machine")));
     b.vars.goldGlow = gold;
     const curtainArt = b.prop("curtain", 1842, 532, { origin: [0.5, 1], depth: 532, show: (st) => !st.flags.curtainOpen });
@@ -891,8 +890,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const sky = b.world.add.image(0, 0, "sky-beach").setOrigin(0, 0).setDisplaySize(3000, 180).setDepth(0);
     void sky;
     const island = b.prop("island", 2150, 174, { origin: [0.5, 1], depth: 0.05, scale: 0.75 });
-    const lamp = b.glow(2150, 35, 110, 110, 0xffc83d, 0, 0.06).setBlendMode(Phaser.BlendModes.NORMAL);
-    const lampCore = b.glow(2150, 35, 34, 34, 0xfffaf0, 0, 0.07).setBlendMode(Phaser.BlendModes.NORMAL);
+    const lamp = b.glow(2150, 35, 110, 110, HEX.sun, 0, 0.06).setBlendMode(Phaser.BlendModes.NORMAL);
+    const lampCore = b.glow(2150, 35, 34, 34, HEX.white, 0, 0.07).setBlendMode(Phaser.BlendModes.NORMAL);
     const beacon = (t: number) => {
       const c = t % 7080;
       const flash = (s: number) => c >= s && c < s + 4 * 360 && (c - s) % 360 < 180;
@@ -1036,7 +1035,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.act("kioskBell", async () => {
       b.fx.sfx("bell", 0.6, 1.4);
-      b.fx.word(b.text.scenery.kioskBell, 1960, 640, "#ffe39a");
+      b.fx.word(b.text.scenery.kioskBell, 1960, 640, CSS.sunPale);
       await b.fx.wait(400);
     });
     b.prop("poster-surf", 1752, 800, { origin: [0.5, 0.5], scale: 0.42, depth: 931 });
@@ -1113,9 +1112,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.vars.seaFrozen = false;
       b.fx.sfx("play", 0.8);
       const card = b.world.add.container(clique.x + 120, clique.topY - 60).setDepth(5900);
-      const frame = b.world.add.rectangle(0, 0, 150, 170, 0xfffaf0).setStrokeStyle(6, 0x1d1830);
+      const frame = b.world.add.rectangle(0, 0, 150, 170, HEX.white).setStrokeStyle(6, HEX.ink);
       const pic = b.world.add.tileSprite(0, -14, 126, 110, "sea-tile");
-      const txt = b.world.add.text(0, 62, "4:04", { fontFamily: b.fonts.display, fontSize: "24px", color: "#1d1830" }).setOrigin(0.5);
+      const txt = b.world.add.text(0, 62, "4:04", { fontFamily: b.fonts.display, fontSize: "24px", color: CSS.ink }).setOrigin(0.5);
       card.add([frame, pic, txt]);
       card.setAngle(-8);
       if (!b.reduced) {
@@ -1228,9 +1227,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     shade.fillStyle(0x1f4030, 0.55);
     shade.fillRect(0, 0, 2800, 520);
     const ground = b.g(0.2);
-    const trail = band(ground, [[2800, 1150], [2400, 1180], [2000, 1090], [1650, 1020], [1300, 1040], [1050, 1010], [820, 880], [600, 690]], 150, 0xb8895a, INK, 0xd4a774);
+    const trail = band(ground, [[2800, 1150], [2400, 1180], [2000, 1090], [1650, 1020], [1300, 1040], [1050, 1010], [820, 880], [600, 690]], 150, 0xb8895a, HEX.ink, 0xd4a774);
     const water = b.g(0.25);
-    const stream = band(water, [[600, 640], [900, 860], [1120, 1010], [1250, 1250], [1220, 1500], [1300, 1720]], 110, 0x3fa9dc, INK, 0x8fe3ff);
+    const stream = band(water, [[600, 640], [900, 860], [1120, 1010], [1250, 1250], [1220, 1500], [1300, 1720]], 110, 0x3fa9dc, HEX.ink, 0x8fe3ff);
     const foam = b.g(0.26);
     b.onUpdate((t) => {
       if (b.vars.streamPaused) return;
@@ -1356,7 +1355,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("statue-404", 2050, 840, { origin: [0.5, 1], rect: [-100, -44, 200, 44], occlude: [0.96, 0.3, 0.42] });
     b.prop("placard", 2190, 920, { origin: [0.5, 1], circle: 16 });
     const dish = b.prop("dish", 1250, 780, { origin: [0.5, 1], rect: [-70, -30, 140, 30] });
-    const tip = b.glow(1250, 486, 46, 46, 0xef4f43, 0.5, 781);
+    const tip = b.glow(1250, 486, 46, 46, HEX.tomato, 0.5, 781);
     const waves = b.g(782);
     const signalOff = Boolean(s.flags.ended && s.ending === "off");
     b.onUpdate((t) => {
@@ -1368,7 +1367,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         const v = k - i * 0.35;
         if (v < 0 || v > 1) continue;
         const r = 30 + v * 110;
-        waves.lineStyle(5, 0x9df0dc, (1 - v) * 0.7);
+        waves.lineStyle(5, HEX.screen, (1 - v) * 0.7);
         waves.beginPath();
         waves.arc(1250, 520, r, Phaser.Math.DegToRad(-150), Phaser.Math.DegToRad(-30));
         waves.strokePath();
@@ -1378,7 +1377,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.fx.sfx("bars", 0.4, 1.3);
       if (!b.reduced) b.world.tweens.add({ targets: dish, angle: { from: -5, to: 5 }, duration: 110, yoyo: true, repeat: 4, onComplete: () => dish.setAngle(0) });
       for (let i = 0; i < 6; i += 1) {
-        const sp = b.world.add.image(1250 + (Math.random() - 0.5) * 120, 640 + Math.random() * 60, "spark").setDepth(5700).setTint(0x9df0dc);
+        const sp = b.world.add.image(1250 + (Math.random() - 0.5) * 120, 640 + Math.random() * 60, "spark").setDepth(5700).setTint(HEX.screen);
         b.world.tweens.add({ targets: sp, y: sp.y - 60, alpha: 0, duration: b.reduced ? 10 : 600, delay: i * 60, onComplete: () => sp.destroy() });
       }
       await b.fx.wait(700);
@@ -1386,7 +1385,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("carousel-horse", 1460, 1420, { origin: [0.5, 1], rect: [-50, -24, 100, 24] });
     b.spot({ id: "horse", x: 1460, y: 1460, r: 110, verb: b.text.verbs.examine, script: "horse" });
     const booth = b.prop("ticket-booth", 2270, 1380, { origin: [0.5, 1], rect: [-140, -84, 280, 84], shadow: 300, occlude: [0.96, 0.3, 0.44] });
-    const boothLight = b.glow(2270, 1018, 240, 90, 0xffe39a, 0.3, 1382);
+    const boothLight = b.glow(2270, 1018, 240, 90, HEX.sunPale, 0.3, 1382);
     b.onUpdate((t) => boothLight.setAlpha(b.reduced ? 0.3 : Math.floor(t / 500) % 4 === 0 ? 0.05 : 0.32));
     b.act("ticketPrint", async () => {
       b.fx.sfx("tick", 0.6, 1.2);
@@ -1542,7 +1541,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     }
     const testBars = () => {
       const g = b.g(0.27);
-      const colors = [0xfbf5e6, 0xffc83d, 0x63d6c1, 0x93cf4c, 0xf06ba8, 0xef4f43, 0x5cb9f0];
+      const colors = [HEX.paper, HEX.sun, HEX.mint, HEX.lime, HEX.bubblegum, HEX.tomato, HEX.sky];
       const cell = 6;
       for (let x = 1100; x < 1330; x += cell)
         for (let y = 1090; y < 1250; y += cell) {
@@ -1574,7 +1573,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.act("mushGlow", async () => {
       const gl = b.glow(430, 1150, 260, 200, 0xff8fc4, 0.7, 1191);
       b.fx.sfx("quest", 0.45, 1.25);
-      const colors = [0xff8fc4, 0x8ff0d8, 0xffe39a, 0x9fd4ff];
+      const colors = [0xff8fc4, 0x8ff0d8, HEX.sunPale, 0x9fd4ff];
       for (let i = 0; i < 6; i += 1) {
         mush.setTint(colors[i % 4]);
         gl.setTint(colors[i % 4]);
@@ -1647,7 +1646,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "fall", x: 560, y: 650, r: 200, verb: (st) => (st.items.includes("remote") ? b.text.verbs.pauseFall : b.text.verbs.examine), script: "fall", show: (st) => !st.flags.fallPaused, hint: "item", hit: () => fall.getBounds() });
     b.spot({ id: "door", x: 560, y: 630, r: 160, verb: b.text.verbs.enter, script: "stationDoor", show: (st) => Boolean(st.flags.fallPaused), hit: () => fall.getBounds() });
     b.spot({ id: "booth", x: 2140, y: 1430, r: 100, verb: b.text.verbs.buyTicket, script: "booth", hit: () => booth.getBounds() });
-    const doorGlow = b.glow(560, 450, 240, 320, 0x9df0dc, 0.1, 302.5);
+    const doorGlow = b.glow(560, 450, 240, 320, HEX.screen, 0.1, 302.5);
     b.onUpdate((t) => {
       const open = Boolean(b.s.flags.fallPaused);
       const base = open ? 0.22 : 0.05;
@@ -1690,9 +1689,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.tiles("station-wall", 0, 0, 1920, 540, 0);
     b.tiles("station-floor", 0, 540, 1920, 540, 0.2);
     const w = b.g(0.5);
-    w.fillStyle(0x1d1830, 1);
+    w.fillStyle(HEX.ink, 1);
     w.fillRect(0, 530, 1920, 18);
-    w.lineStyle(6, INK, 1);
+    w.lineStyle(6, HEX.ink, 1);
     w.lineBetween(0, 548, 1920, 548);
     const stationWindow = b.prop("station-window", 220, 260, { origin: [0.5, 0.5], depth: "wall" });
     const monitorWall = b.prop("monitor-wall", 1000, 290, { origin: [0.5, 0.5], depth: "wall" });
@@ -1701,7 +1700,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const mugArt = b.prop("mug", 1300, 548, { origin: [0.5, 1], depth: 771 });
     b.surface(() => ({ kind: "tile" }));
     const button = b.prop("big-button", 1660, 780, { origin: [0.5, 1], rect: [-110, -90, 220, 90] });
-    const buttonGlow = b.glow(1660, 690, 300, 220, 0xef4f43, 0, 781);
+    const buttonGlow = b.glow(1660, 690, 300, 220, HEX.tomato, 0, 781);
     let buttonNear = false;
     b.near(1660, 860, 260, {
       enter: () => {
@@ -1717,11 +1716,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("tape-deck", 330, 780, { origin: [0.5, 1], rect: [-150, -80, 300, 80], react: "jingle" });
     b.prop("chair", 1000, 920, { origin: [0.5, 1], circle: 40, react: "spin", reactR: 90 });
     const cams = [650, 1000, 1350].map((cx) => {
-      const bg = b.world.add.rectangle(0, 0, 292, 168, 0xffc83d, 0.92);
+      const bg = b.world.add.rectangle(0, 0, 292, 168, HEX.sun, 0.92);
       const src = b.world.textures.get("deco-idle-f").getSourceImage() as HTMLImageElement;
       const k = Math.min(138 / (src.height - 21), 250 / src.width);
       const face = b.world.add.image(0, 84, "deco-idle-f").setOrigin(0.5, 1 - 11 / src.height).setScale(k);
-      const tag = b.world.add.text(-136, -78, b.text.world.here, { fontFamily: b.fonts.display, fontSize: "20px", color: "#1d1830" });
+      const tag = b.world.add.text(-136, -78, b.text.world.here, { fontFamily: b.fonts.display, fontSize: "20px", color: CSS.ink });
       const offAir = Boolean(b.s.flags.ended) && b.s.ending === "off";
       const [dot, live] = liveTag(b.world, b.fonts.display, offAir ? b.text.world.offAir : b.text.world.live, 136, -78);
       if (offAir) dot.setTint(0x8f88a8);
@@ -1781,7 +1780,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const w = b.g(0.5);
     w.fillStyle(0x9c5f37, 1);
     w.fillRect(0, 484, 1920, 22);
-    w.lineStyle(6, INK, 1);
+    w.lineStyle(6, HEX.ink, 1);
     w.lineBetween(0, 506, 1920, 506);
     const sun = b.g(0.3);
     sun.fillStyle(0xfff6dc, 0.2);
@@ -1840,7 +1839,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       onAirGlow.setAlpha(lit ? 0.45 : 0);
     });
     b.vars.sleeper = sleeper;
-    const zz = b.world.add.text(760, 560, "z", { fontFamily: b.fonts.display, fontSize: "44px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 6 }).setDepth(842);
+    const zz = b.world.add.text(760, 560, "z", { fontFamily: b.fonts.display, fontSize: "44px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 6 }).setDepth(842);
     b.vars.zz = zz;
     const mumbles = b.text.scenery.mumbles;
     let mumble = 0;

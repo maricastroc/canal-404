@@ -6,6 +6,7 @@ import { SPECIAL } from "../special";
 import { kidTexture } from "../sprites";
 import type { PajamaSfx } from "../sounds";
 import { KID_RES } from "./BootScene";
+import { HEX } from "@/games/kit/colors";
 
 export type FighterFx = {
   sfx: (name: PajamaSfx, volume?: number) => void;
@@ -16,7 +17,6 @@ export type FighterFx = {
 
 const BASE = KID_SCALE / KID_RES;
 const HELD = 0.62;
-const GOLD = 0xffc83d;
 
 export class Fighter {
   readonly sprite: Phaser.GameObjects.Image;
@@ -90,8 +90,8 @@ export class Fighter {
   private drawRing() {
     const g = this.ring;
     g.clear();
-    const color = this.isPlayer ? 0xffc83d : KID_INFO[this.kid].color;
-    g.lineStyle(this.isPlayer ? 7 : 6, 0x1d1830, this.isPlayer ? 0.9 : 0.7);
+    const color = this.isPlayer ? HEX.sun : KID_INFO[this.kid].color;
+    g.lineStyle(this.isPlayer ? 7 : 6, HEX.ink, this.isPlayer ? 0.9 : 0.7);
     g.strokeEllipse(0, 0, this.isPlayer ? 112 : 100, this.isPlayer ? 40 : 34);
     g.lineStyle(this.isPlayer ? 4 : 3, color, 1);
     g.strokeEllipse(0, 0, this.isPlayer ? 112 : 100, this.isPlayer ? 40 : 34);
@@ -390,7 +390,7 @@ export class Fighter {
     this.held.setVisible(show);
     if (this.heldSpecial !== this.special) {
       this.heldSpecial = this.special;
-      this.held.setTint(this.special ? GOLD : KID_INFO[this.kid].tint);
+      this.held.setTint(this.special ? HEX.sun : KID_INFO[this.kid].tint);
       this.scene.tweens.killTweensOf(this.held);
       if (this.reduced) this.held.setScale(this.heldScale);
       else this.scene.tweens.add({ targets: this.held, scale: { from: this.heldScale * 1.4, to: this.heldScale }, duration: 320, ease: "Back.easeOut" });

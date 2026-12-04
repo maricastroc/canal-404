@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { INK } from "./cart";
+import { HEX } from "@/games/kit/colors";
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: number; kind: "puff" | "chip" | "star" | "spark"; spin: number; rot: number; gravity: number };
 
@@ -50,7 +50,7 @@ export class WorldFx {
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2;
       const life = 0.4;
-      this.push({ x, y: y - 40, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420 - 80, life, max: life, size: 12, color: 0xffcf3f, kind: "star", spin: 6, rot: a, gravity: 300 });
+      this.push({ x, y: y - 40, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420 - 80, life, max: life, size: 12, color: HEX.sun, kind: "star", spin: 6, rot: a, gravity: 300 });
     }
   }
 
@@ -65,12 +65,12 @@ export class WorldFx {
     for (let i = 0; i < 4; i += 1) {
       const life = 0.7;
       const a = (i / 4) * Math.PI * 2;
-      this.push({ x: x + Math.cos(a) * 36, y: y + Math.sin(a) * 14, vx: Math.cos(a + 1.6) * 90, vy: Math.sin(a + 1.6) * 30, life, max: life, size: 11, color: 0xffcf3f, kind: "star", spin: 5, rot: a, gravity: 0 });
+      this.push({ x: x + Math.cos(a) * 36, y: y + Math.sin(a) * 14, vx: Math.cos(a + 1.6) * 90, vy: Math.sin(a + 1.6) * 30, life, max: life, size: 11, color: HEX.sun, kind: "star", spin: 5, rot: a, gravity: 0 });
     }
   }
 
   confetti(x: number, y: number, count: number) {
-    const colors = [0xffcf3f, 0xf27aa8, 0x7fe0c4, 0x6fb6ff, 0xff7a4a];
+    const colors = [HEX.sun, 0xf27aa8, HEX.mint, 0x6fb6ff, 0xff7a4a];
     for (let i = 0; i < count; i += 1) {
       const life = 1.4 + this.rnd() * 0.8;
       const a = -Math.PI / 2 + (this.rnd() - 0.5) * 2.2;
@@ -122,7 +122,7 @@ export class WorldFx {
           new Phaser.Math.Vector2(p.x + (w * c - h * s), p.y + (w * s + h * c)),
           new Phaser.Math.Vector2(p.x + (-w * c - h * s), p.y + (-w * s + h * c)),
         ];
-        g.fillStyle(INK, Math.min(1, u * 2));
+        g.fillStyle(HEX.ink, Math.min(1, u * 2));
         g.fillPoints(pts, true);
         g.fillStyle(p.color, Math.min(1, u * 2));
         g.fillPoints(pts.map((q) => new Phaser.Math.Vector2(p.x + (q.x - p.x) * 0.7, p.y + (q.y - p.y) * 0.5)), true);
@@ -149,7 +149,7 @@ export function star(g: Phaser.GameObjects.Graphics, x: number, y: number, r: nu
     const rr = i % 2 === 0 ? r : r * 0.45;
     pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * rr, y + Math.sin(a) * rr));
   }
-  g.fillStyle(INK, alpha);
+  g.fillStyle(HEX.ink, alpha);
   g.fillPoints(pts.map((p) => new Phaser.Math.Vector2(x + (p.x - x) * 1.35, y + (p.y - y) * 1.35)), true);
   g.fillStyle(color, alpha);
   g.fillPoints(pts, true);

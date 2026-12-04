@@ -4,6 +4,7 @@ import type { AntenaSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
 import { finishSign, PAD, placed, SAMPLE_RES, SIDE, type SampleSpots, type SignSpec } from "./sample";
 import type { Builder } from "./terrain";
+import { CSS } from "@/games/kit/colors";
 
 export const CAMPINHO_NAMES = ["alambrado-a", "alambrado-b", "campinho", "refletor", "refletor-luz", "refletor-facho", "muro-campinho", "goleira-idle", "goleira-cheer", "craque-idle", "craque-cheer", "arquibancada", "mureta", ...["menino-bandeira", "menina-balde", "menino-corneta", "cacula"].flatMap((p) => [`${p}-idle`, `${p}-cheer`])];
 
@@ -48,7 +49,7 @@ export function dressCampinho(b: Builder, course: Course, copy: RaceCopy) {
   const s = campinhoSpots(course);
   const wall = placed(b, "a-muro-campinho", s.sign, 0.78, -20, "center", 6);
   const c = b.chunkFor(s.sign);
-  const label = b.add(c, b.scene.add.text(s.sign - 30, wall.y - 100, copy.fieldSign, { fontFamily: b.fonts.display, fontSize: "32px", color: "#2f86c9", align: "center" }));
+  const label = b.add(c, b.scene.add.text(s.sign - 30, wall.y - 100, copy.fieldSign, { fontFamily: b.fonts.display, fontSize: "32px", color: CSS.skyDeep, align: "center" }));
   label.setOrigin(0.5).setDepth(-19.9).setRotation(-0.03);
   placed(b, "a-campinho", s.field, FIELD_SCALE, -22, "center", 8);
   const lights = s.towers.map((x) => ({ x, y: placed(b, "a-refletor", x, TOWER_SCALE, -19.8, "center", 8).y }));
@@ -62,7 +63,7 @@ export function dressCampinho(b: Builder, course: Course, copy: RaceCopy) {
 }
 
 const TERRACE = { scale: 0.8, front: 80, back: 160, flagShift: 18 };
-const MURETA: SignSpec = { key: "a-mureta", scale: 0.8, w: 480, h: 124, text: { x: 240, y: 64, w: 280, h: 50, rot: 0, color: "#2f6e35", wrap: 900 }, depth: -16.4 };
+const MURETA: SignSpec = { key: "a-mureta", scale: 0.8, w: 480, h: 124, text: { x: 240, y: 64, w: 280, h: 50, rot: 0, color: CSS.leafDeep, wrap: 900 }, depth: -16.4 };
 
 export function terraceCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["neighbors"] {
   const x0 = course.finish - 1010;

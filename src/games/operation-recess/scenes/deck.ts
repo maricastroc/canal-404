@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
 import type { Frame } from "../layout";
-import { INK_HEX, cartoonText, type Fonts } from "../../kit/ui";
+import { cartoonText, type Fonts } from "../../kit/ui";
 import type { TouchState } from "./hud";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Action = keyof TouchState;
 type Role = "move" | "jump" | "attack";
@@ -10,7 +11,7 @@ type Button = { role: "jump" | "attack"; x: number; y: number; r: number; color:
 
 export type DeckLabels = { move: string; jump: string; attack: string };
 
-const LIP: Record<string, number> = { corridor: 0x7b62c4, yard: 0x93cf4c, library: 0x3e8f6a, office: 0xc4352c };
+const LIP: Record<string, number> = { corridor: HEX.plum500, yard: HEX.lime, library: 0x3e8f6a, office: HEX.tomatoDeep };
 const SIZE = { r: 39, gap: 14, margin: 14, lip: 9, label: 12.5, labelGap: 8, slack: 7, reach: 22 };
 const glyphs = new Map<string, [number, number]>();
 
@@ -83,7 +84,7 @@ export class TouchDeck {
     this.dots = scene.add.tileSprite(0, 0, 8, 8, "deck-dots").setOrigin(0, 0).setDepth(80.5).setScrollFactor(0);
     this.rocker = scene.add.graphics().setDepth(81).setScrollFactor(0);
     this.arrows = [scene.add.image(0, 0, "deck-left").setDepth(82).setScrollFactor(0), scene.add.image(0, 0, "deck-right").setDepth(82).setScrollFactor(0)];
-    const label = (text: string) => cartoonText(scene, 0, 0, text, { size: 30, color: "#fbf5e6", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5, 0).setDepth(82).setScrollFactor(0).setAlpha(0.72);
+    const label = (text: string) => cartoonText(scene, 0, 0, text, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5, 0).setDepth(82).setScrollFactor(0).setAlpha(0.72);
     this.moveLabel = label(labels.move);
     const button = (role: "jump" | "attack", icon: string, color: number, text: string): Button => ({
       role,
@@ -95,10 +96,10 @@ export class TouchDeck {
       icon: scene.add.image(0, 0, icon).setDepth(82).setScrollFactor(0),
       label: label(text),
     });
-    this.buttons = [button("attack", "deck-attack", 0xf06ba8, labels.attack), button("jump", "deck-jump", 0xffc83d, labels.jump)];
+    this.buttons = [button("attack", "deck-attack", HEX.bubblegum, labels.attack), button("jump", "deck-jump", HEX.sun, labels.jump)];
     this.coachRing = scene.add.graphics().setDepth(80.8).setScrollFactor(0).setVisible(false);
     this.coachBg = scene.add.graphics();
-    this.coachText = cartoonText(scene, 0, 0, "", { size: 30, color: "#1d1830", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.coachText = cartoonText(scene, 0, 0, "", { size: 30, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     this.coachBox = scene.add.container(0, 0, [this.coachBg, this.coachText]).setDepth(83).setScrollFactor(0).setVisible(false);
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.down, this);
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, this.move, this);
@@ -116,7 +117,7 @@ export class TouchDeck {
   private makeTextures() {
     if (this.scene.textures.exists("deck-dots")) return;
     const g = this.scene.make.graphics({}, false);
-    g.fillStyle(0xfbf5e6, 0.08);
+    g.fillStyle(HEX.paper, 0.08);
     g.fillCircle(9, 9, 2.6);
     g.generateTexture("deck-dots", 36, 36);
     g.destroy();
@@ -221,20 +222,20 @@ export class TouchDeck {
     const tip = Phaser.Math.Clamp(at.x - x, -w / 2 + 14 * u, w / 2 - 14 * u);
     const g = this.coachBg;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-w / 2 + 3 * u, -h / 2 + 3 * u, w, h, 9 * u);
     const ty = below ? -h / 2 : h / 2;
     const dir = below ? -1 : 1;
     g.fillTriangle(tip - 9 * u, ty, tip + 9 * u, ty, tip, ty + dir * 10 * u);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, 9 * u);
     g.fillTriangle(tip - 6 * u, ty - dir * 1.5 * u, tip + 6 * u, ty - dir * 1.5 * u, tip, ty + dir * 6.5 * u);
-    g.lineStyle(Math.max(2, 1.6 * u), INK_HEX, 1);
+    g.lineStyle(Math.max(2, 1.6 * u), HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, 9 * u);
     this.coachBox.setPosition(x, y);
     const ring = this.coachRing;
     ring.clear();
-    ring.lineStyle(4 * u, 0xffc83d, 1);
+    ring.lineStyle(4 * u, HEX.sun, 1);
     if (role === "move") {
       const box = Phaser.Geom.Rectangle.Clone(this.rockerBox);
       Phaser.Geom.Rectangle.Inflate(box, 8 * u, 8 * u);
@@ -256,15 +257,15 @@ export class TouchDeck {
     const u = f.unit;
     const top = f.height - f.deck;
     const lip = 9 * u;
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, top, f.width, f.deck + 4);
-    g.fillStyle(LIP[this.theme] ?? 0x7b62c4, 1);
+    g.fillStyle(LIP[this.theme] ?? HEX.plum500, 1);
     g.fillRect(0, top, f.width, lip);
     g.fillStyle(0xffffff, 0.18);
     g.fillRect(0, top + 2 * u, f.width, 2 * u);
-    g.fillStyle(0x140f26, 0.55);
+    g.fillStyle(HEX.plum950, 0.55);
     g.fillRect(0, top + lip, f.width, 6 * u);
-    g.lineStyle(Math.max(3, 1.6 * u), INK_HEX, 1);
+    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
     g.lineBetween(0, top, f.width, top);
     g.lineBetween(0, top + lip, f.width, top + lip);
     this.dots.setPosition(0, top + lip).setSize(f.width, f.deck - lip + 4).setTileScale(u / 2.6);
@@ -426,13 +427,13 @@ export class TouchDeck {
     for (const [dir, x] of sides) {
       const down = (dir === -1 && this.touch.left) || (dir === 1 && this.touch.right);
       const dy = down ? press : 0;
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(x + shadow * 0.8, box.y + shadow, half, box.height, radius);
-      g.fillStyle(down ? 0xffc83d : 0xfbf5e6, 1);
+      g.fillStyle(down ? HEX.sun : HEX.paper, 1);
       g.fillRoundedRect(x, box.y + dy, half, box.height, radius);
       g.fillStyle(0xffffff, down ? 0.2 : 0.5);
       g.fillRoundedRect(x + 9 * u, box.y + dy + 6 * u, half - 18 * u, 6 * u, 3 * u);
-      g.lineStyle(stroke, INK_HEX, 1);
+      g.lineStyle(stroke, HEX.ink, 1);
       g.strokeRoundedRect(x, box.y + dy, half, box.height, radius);
       this.arrows[dir === -1 ? 0 : 1].setPosition(x + half / 2, box.centerY + dy);
     }
@@ -441,13 +442,13 @@ export class TouchDeck {
       const dy = down ? press : 0;
       const bg = b.gfx;
       bg.clear();
-      bg.fillStyle(INK_HEX, 1);
+      bg.fillStyle(HEX.ink, 1);
       bg.fillCircle(b.x + shadow * 0.8, b.y + shadow, b.r);
       bg.fillStyle(down ? Phaser.Display.Color.ValueToColor(b.color).lighten(12).color : b.color, 1);
       bg.fillCircle(b.x, b.y + dy, b.r);
       bg.fillStyle(0xffffff, down ? 0.18 : 0.38);
       bg.fillEllipse(b.x - b.r * 0.2, b.y + dy - b.r * 0.52, b.r * 0.9, b.r * 0.32);
-      bg.lineStyle(stroke, INK_HEX, 1);
+      bg.lineStyle(stroke, HEX.ink, 1);
       bg.strokeCircle(b.x, b.y + dy, b.r);
       b.icon.setPosition(b.x, b.y + dy);
     }

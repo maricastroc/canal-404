@@ -4,7 +4,8 @@ import type { LabCopy } from "../copy";
 import { goalLayout } from "../geometry";
 import type { Block, LevelDef, Rect } from "../levels";
 import type { LabSfx } from "../sounds";
-import { INK_HEX, cartoonText, type Fonts } from "../../kit/ui";
+import { cartoonText, type Fonts } from "../../kit/ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const WOOD = 0xf2c48a;
 const WOOD_DARK = 0xd9a066;
@@ -12,11 +13,11 @@ const METAL = 0xb8c2d1;
 const METAL_DARK = 0x8d98ab;
 
 function drawBox(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, radius: number) {
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, radius);
   g.fillStyle(fill, 1);
   g.fillRoundedRect(-w / 2, -h / 2, w, h, radius);
-  g.lineStyle(5, INK_HEX, 1);
+  g.lineStyle(5, HEX.ink, 1);
   g.strokeRoundedRect(-w / 2, -h / 2, w, h, radius);
 }
 
@@ -26,7 +27,7 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
   const r = Math.min(8, h / 2 - 1, w / 2 - 1);
   switch (b.kind) {
     case "shelf": {
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.fillStyle(0x8d98ab, 1);
       for (const sx of [-w / 2 + 44, w / 2 - 44]) {
         g.fillTriangle(sx - 6, h / 2, sx + 18, h / 2, sx - 6, h / 2 + 30);
@@ -41,24 +42,24 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
       break;
     }
     case "counter": {
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.fillStyle(0x8d98ab, 1);
       for (const sx of [-w / 2 + 50, w / 2 - 50]) {
         g.fillTriangle(sx - 8, h / 2, sx + 22, h / 2, sx - 8, h / 2 + 36);
         g.strokeTriangle(sx - 8, h / 2, sx + 22, h / 2, sx - 8, h / 2 + 36);
       }
-      drawBox(g, w, h, 0x63d6c1, r);
-      g.fillStyle(0xfbf5e6, 1);
+      drawBox(g, w, h, HEX.mint, r);
+      g.fillStyle(HEX.paper, 1);
       g.fillRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, 10, 4);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.lineBetween(-w / 2 + 2, -h / 2 + 13, w / 2 - 2, -h / 2 + 13);
       break;
     }
     case "cabinet": {
-      drawBox(g, w, h, 0x7b62c4, 8);
-      g.lineStyle(4, INK_HEX, 1);
+      drawBox(g, w, h, HEX.plum500, 8);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokeRoundedRect(-w / 2 + 10, -h / 2 + 14, w - 20, h - 28, 6);
-      g.fillStyle(0xffc83d, 1);
+      g.fillStyle(HEX.sun, 1);
       g.fillCircle(w / 2 - 20, 0, 6);
       g.strokeCircle(w / 2 - 20, 0, 6);
       g.fillStyle(0x9a84e0, 1);
@@ -71,7 +72,7 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
       if (w >= h) g.fillRect(-w / 2 + 6, -h / 2 + 4, w - 12, 5);
       else g.fillRect(-w / 2 + 5, -h / 2 + 6, 6, h - 12);
       g.fillStyle(METAL_DARK, 1);
-      g.lineStyle(2.5, INK_HEX, 1);
+      g.lineStyle(2.5, HEX.ink, 1);
       const long = Math.max(w, h);
       for (let d = -long / 2 + 26; d <= long / 2 - 20; d += 64) {
         const px = w >= h ? d : 0;
@@ -88,7 +89,7 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
       break;
     }
     case "pole": {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(-w / 2 - 2, -h / 2, w + 4, h);
       g.fillStyle(METAL, 1);
       g.fillRect(-w / 2 + 2, -h / 2, w - 4, h);
@@ -110,7 +111,7 @@ export function drawBuildArea(scene: Phaser.Scene, r: Rect, fonts: Fonts, text: 
   const g = scene.add.graphics();
   g.fillStyle(0xffffff, 0.14);
   g.fillRoundedRect(r.x, r.y, r.w, r.h, 18);
-  g.lineStyle(4, 0xfbf5e6, 0.95);
+  g.lineStyle(4, HEX.paper, 0.95);
   const dash = 22;
   const gap = 14;
   const edge = (x1: number, y1: number, x2: number, y2: number) => {
@@ -131,8 +132,8 @@ export function drawBuildArea(scene: Phaser.Scene, r: Rect, fonts: Fonts, text: 
     .text(r.x + 16, r.y + 10, text, {
       fontFamily: fonts.hand,
       fontSize: "24px",
-      color: "#fbf5e6",
-      stroke: "#1d1830",
+      color: CSS.paper,
+      stroke: CSS.ink,
       strokeThickness: 5,
       padding: { x: 4, y: 2 },
     })
@@ -167,7 +168,7 @@ export type GoalView = {
 export const HOPPER_ORIGIN_X = 55 / 150;
 export const PIXEL_SCALE = 1.1;
 export const BOWL_SCALE = 0.65;
-const GLOW = { fill: 0xffc83d, rings: [0.34, 0.2, 0.1], spread: 9 };
+const GLOW = { fill: HEX.sun, rings: [0.34, 0.2, 0.1], spread: 9 };
 
 function union(...rects: Rect[]): Rect {
   const x = Math.min(...rects.map((r) => r.x));
@@ -223,9 +224,9 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
   switch (goal.type) {
     case "target": {
       const g = scene.add.graphics().setDepth(2);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillEllipse(goal.x, FLOOR_Y - 2, 96, 22);
-      g.fillStyle(0x7b62c4, 1);
+      g.fillStyle(HEX.plum500, 1);
       g.fillEllipse(goal.x, FLOOR_Y - 6, 86, 16);
       const board = scene.add.image(goal.x, goal.y, "target").setDepth(4);
       layers.push(g, board);
@@ -234,7 +235,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
         layers,
         celebrate: () => {
           fx.sfx("ding", 0.8);
-          fx.word(fx.text.bullseye, goal.x, goal.y - 120, "#ffc83d", 60);
+          fx.word(fx.text.bullseye, goal.x, goal.y - 120, CSS.sun, 60);
           fx.burst(goal.x, goal.y, 14, "star");
           scene.tweens.killTweensOf(board);
           if (!fx.reduced) {
@@ -247,18 +248,18 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
     case "bell": {
       const g = scene.add.graphics().setDepth(2);
       if (goal.stand === "pole") {
-        g.fillStyle(INK_HEX, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillEllipse(goal.x, FLOOR_Y - 2, 96, 22);
-        g.fillStyle(0x7b62c4, 1);
+        g.fillStyle(HEX.plum500, 1);
         g.fillEllipse(goal.x, FLOOR_Y - 6, 86, 16);
       } else {
         const top = findCeiling(level.blocks, goal.x, goal.y);
-        g.lineStyle(9, INK_HEX, 1);
+        g.lineStyle(9, HEX.ink, 1);
         g.lineBetween(goal.x, top, goal.x, goal.y - 40);
-        g.lineStyle(4, 0xb06c3f, 1);
+        g.lineStyle(4, HEX.wood, 1);
         g.lineBetween(goal.x, top, goal.x, goal.y - 40);
-        g.fillStyle(0x9aa6b8, 1);
-        g.lineStyle(4, INK_HEX, 1);
+        g.fillStyle(HEX.steel, 1);
+        g.lineStyle(4, HEX.ink, 1);
         g.fillRoundedRect(goal.x - 16, top - 2, 32, 12, 4);
         g.strokeRoundedRect(goal.x - 16, top - 2, 32, 12, 4);
       }
@@ -268,7 +269,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
       let zzz: Phaser.GameObjects.Text | null = null;
       if (level.decor.includes("cat")) {
         cat = scene.add.image(goal.x + 130, FLOOR_Y + 4, "cat-sleep").setOrigin(0.5, 1).setScale(PIXEL_SCALE).setDepth(13);
-        zzz = cartoonText(scene, goal.x + 100, FLOOR_Y - 96, fx.text.zzz, { size: 30, color: "#fbf5e6", font: fonts.display, stroke: 0.18 }).setDepth(13);
+        zzz = cartoonText(scene, goal.x + 100, FLOOR_Y - 96, fx.text.zzz, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0.18 }).setDepth(13);
         layers.push(cat, zzz);
         if (!fx.reduced) {
           scene.tweens.add({ targets: zzz, y: FLOOR_Y - 120, alpha: { from: 1, to: 0.2 }, duration: 1800, repeat: -1 });
@@ -279,7 +280,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
         layers,
         celebrate: () => {
           fx.sfx("ding", 1);
-          fx.word(fx.text.ding, goal.x, goal.y - 110, "#ffc83d", 64);
+          fx.word(fx.text.ding, goal.x, goal.y - 110, CSS.sun, 64);
           fx.burst(goal.x, goal.y, 14, "spark");
           if (!fx.reduced) {
             scene.tweens.add({ targets: bell, angle: { from: -22, to: 22 }, duration: 160, yoyo: true, repeat: 4, ease: "Sine.easeInOut", onComplete: () => bell.setAngle(0) });
@@ -291,7 +292,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
               scene.tweens.killTweensOf(c);
               c.setTexture("cat-scared").setScale(PIXEL_SCALE);
               fx.sfx("meow", 0.9);
-              fx.word(fx.text.meow, c.x, c.y - 140, "#f06ba8", 48);
+              fx.word(fx.text.meow, c.x, c.y - 140, CSS.bubblegum, 48);
               if (!fx.reduced) scene.tweens.add({ targets: c, y: c.y - 60, duration: 180, yoyo: true, ease: "Quad.easeOut" });
             });
           }
@@ -307,7 +308,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
         layers,
         celebrate: () => {
           fx.sfx("toaster", 1);
-          fx.word(fx.text.toast, goal.x, goal.y - 170, "#ffc83d", 60);
+          fx.word(fx.text.toast, goal.x, goal.y - 170, CSS.sun, 60);
           if (fx.reduced) {
             toast.setPosition(goal.x + 6, goal.y - 130);
           } else {
@@ -332,15 +333,15 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
     case "juicer": {
       const g = scene.add.graphics().setDepth(3);
       const top = goal.y + 113;
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(goal.x - 24, top, 48, FLOOR_Y - top);
-      g.fillStyle(0xb06c3f, 1);
+      g.fillStyle(HEX.wood, 1);
       g.fillRect(goal.x - 18, top, 36, FLOOR_Y - top);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(goal.x - 64, top - 4, 128, 22, 8);
-      g.fillStyle(0xf06ba8, 1);
+      g.fillStyle(HEX.bubblegum, 1);
       g.fillRoundedRect(goal.x - 59, top, 118, 13, 6);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillEllipse(goal.x, FLOOR_Y - 2, 110, 20);
       const juice = scene.add.graphics().setDepth(11.5);
       const jar = scene.add.image(goal.x, goal.y, "juicer").setOrigin(85 / 190, 14 / 130).setDepth(12);
@@ -349,7 +350,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
         layers,
         celebrate: (ball) => {
           fx.sfx("squish", 1);
-          fx.word(fx.text.juice, goal.x, goal.y - 80, "#ff8a3d", 60);
+          fx.word(fx.text.juice, goal.x, goal.y - 80, CSS.tangerine, 60);
           fx.burst(goal.x, goal.y + 30, 12, "drop");
           const level = { v: 0 };
           const draw = () => {
@@ -384,7 +385,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
         tvX = tv.x - 110 + 24;
         tvY = tv.y - 186 + 48;
         screen = scene.add.graphics().setDepth(2.6);
-        tvLabel = cartoonText(scene, tvX + 69, tvY + 52, "404", { size: 46, color: "#ffc83d", font: fonts.display, stroke: 0.2 })
+        tvLabel = cartoonText(scene, tvX + 69, tvY + 52, "404", { size: 46, color: CSS.sun, font: fonts.display, stroke: 0.2 })
           .setOrigin(0.5)
           .setDepth(2.7)
           .setVisible(false);
@@ -395,21 +396,21 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
         celebrate: () => {
           fx.sfx("click", 1);
           remote.setTint(0xfff3c4);
-          fx.word(fx.text.click, goal.x, goal.y - 90, "#9df0dc", 52);
+          fx.word(fx.text.click, goal.x, goal.y - 90, CSS.screen, 52);
           if (screen && tvLabel) {
             const s = screen;
             const label = tvLabel;
             scene.time.delayedCall(260, () => {
               fx.sfx("tvOn", 0.9);
-              const colors = [0xfbf5e6, 0xffc83d, 0x63d6c1, 0x9df0dc, 0xf06ba8, 0x7b62c4, 0xef4f43];
+              const colors = [HEX.paper, HEX.sun, HEX.mint, HEX.screen, HEX.bubblegum, HEX.plum500, HEX.tomato];
               s.clear();
-              s.fillStyle(0x2b2150, 1);
+              s.fillStyle(HEX.plum800, 1);
               s.fillRoundedRect(tvX, tvY, 138, 104, 22);
               colors.forEach((c, i) => {
                 s.fillStyle(c, 1);
                 s.fillRect(tvX + 8 + i * 17.5, tvY + 10, 17.5, 66);
               });
-              s.fillStyle(0x1d1830, 1);
+              s.fillStyle(HEX.ink, 1);
               s.fillRect(tvX + 8, tvY + 76, 122, 18);
               label.setVisible(true);
               if (!fx.reduced) {
@@ -439,7 +440,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
   const hopperX = goal.x - 175;
   const bowlX = goal.x - 72;
   const cable = scene.add.graphics().setDepth(2.4);
-  cable.lineStyle(9, INK_HEX, 1);
+  cable.lineStyle(9, HEX.ink, 1);
   const cableTop = { x: goal.x - 46, y: goal.y - 6 };
   const cableEnd = { x: hopperX + 30, y: FLOOR_Y - 160 };
   const curve = new Phaser.Curves.CubicBezier(
@@ -449,7 +450,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
     new Phaser.Math.Vector2(cableEnd.x, cableEnd.y),
   );
   curve.draw(cable, 24);
-  cable.lineStyle(4, 0xef4f43, 1);
+  cable.lineStyle(4, HEX.tomato, 1);
   curve.draw(cable, 24);
   const hopper = scene.add.image(hopperX, FLOOR_Y + 2, "hopper").setOrigin(HOPPER_ORIGIN_X, 198 / 200).setDepth(2.5);
   const bowl = scene.add.image(bowlX, FLOOR_Y + 2, "bowl").setOrigin(0.5, 1).setScale(BOWL_SCALE).setDepth(2.6);
@@ -467,7 +468,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
     g.fillRoundedRect(hopperX - 52 - d, FLOOR_Y - 208 - d, 104 + d * 2, 214 + d, 42 + d);
     g.fillEllipse(bowlX, FLOOR_Y - 16, 120 + d * 2, 50 + d * 2);
   });
-  const spark = scene.add.circle(cableTop.x, cableTop.y, 8, GLOW.fill).setStrokeStyle(3, INK_HEX).setDepth(4.6).setVisible(false);
+  const spark = scene.add.circle(cableTop.x, cableTop.y, 8, GLOW.fill).setStrokeStyle(3, HEX.ink).setDepth(4.6).setVisible(false);
   const pulse = (g: Phaser.GameObjects.Graphics, delay: number) => {
     scene.tweens.killTweensOf(g);
     g.setVisible(true);
@@ -509,7 +510,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
     },
     celebrate: () => {
       fx.sfx("click", 1);
-      fx.word(fx.text.click, goal.x, goal.y - 90, "#9df0dc", 50);
+      fx.word(fx.text.click, goal.x, goal.y - 90, CSS.screen, 50);
       pad.setScale(1.08, 0.86);
       if (!fx.reduced) scene.tweens.add({ targets: pad, scaleX: 1, scaleY: 1, duration: 260, ease: "Back.easeOut" });
       scene.time.delayedCall(300, () => {
@@ -527,7 +528,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
         if (fx.reduced) cat.setX(bowlX + 104);
         else scene.tweens.add({ targets: cat, x: bowlX + 104, duration: 360, ease: "Quad.easeOut" });
         fx.sfx("crunch", 0.9);
-        fx.word(fx.text.kibble, bowlX + 40, FLOOR_Y - 120, "#ffc83d", 44);
+        fx.word(fx.text.kibble, bowlX + 40, FLOOR_Y - 120, CSS.sun, 44);
       });
       scene.time.delayedCall(1400, () => {
         fx.sfx("purr", 0.8);
@@ -539,7 +540,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
 }
 
 function cartoonFloat(scene: Phaser.Scene, fonts: Fonts, fx: FxHelpers, text: string, x: number, y: number) {
-  const t = cartoonText(scene, x, y, text, { size: 30, color: "#fbf5e6", font: fonts.display, stroke: 0.18 }).setDepth(13).setOrigin(0.5);
+  const t = cartoonText(scene, x, y, text, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0.18 }).setDepth(13).setOrigin(0.5);
   if (fx.reduced) {
     scene.time.delayedCall(1200, () => t.destroy());
     return;
@@ -571,7 +572,7 @@ function buildRecord(scene: Phaser.Scene, goal: At, fx: FxHelpers): GoalView {
     celebrate: () => {
       fx.sfx("click", 0.9);
       fx.sfx("tune", 1);
-      fx.word(fx.text.music, goal.x, goal.y - 170, "#f06ba8", 50);
+      fx.word(fx.text.music, goal.x, goal.y - 170, CSS.bubblegum, 50);
       shine.setVisible(true);
       drawShine();
       if (!fx.reduced) {
@@ -592,7 +593,7 @@ function buildPins(scene: Phaser.Scene, goal: At, fx: FxHelpers): GoalView {
     layers: [deck, ...pins],
     celebrate: () => {
       fx.sfx("strike", 1);
-      fx.word(fx.text.strike, goal.x - 10, goal.y - 180, "#ffc83d", 64);
+      fx.word(fx.text.strike, goal.x - 10, goal.y - 180, CSS.sun, 64);
       fx.burst(goal.x - 16, goal.y - 60, 10, "star");
       pins.forEach((pin, i) => {
         const dir = i === 0 ? -1 : 1;
@@ -619,8 +620,8 @@ function buildPins(scene: Phaser.Scene, goal: At, fx: FxHelpers): GoalView {
 
 function buildButton(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers): GoalView {
   const panel = scene.add.image(goal.x + 30, goal.y + 2, "panel").setOrigin(86 / 130, 1).setDepth(4);
-  const label = cartoonText(scene, goal.x + 30, goal.y - 238, fx.text.button, { size: 26, color: "#ffc83d", font: fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(4.2);
-  const lamp = scene.add.circle(goal.x + 30, goal.y - 194, 16, 0xffc83d, 0.9).setDepth(4.1).setVisible(false);
+  const label = cartoonText(scene, goal.x + 30, goal.y - 238, fx.text.button, { size: 26, color: CSS.sun, font: fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(4.2);
+  const lamp = scene.add.circle(goal.x + 30, goal.y - 194, 16, HEX.sun, 0.9).setDepth(4.1).setVisible(false);
   if (!fx.reduced) scene.tweens.add({ targets: label, scale: 1.06, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   return {
     layers: [panel, label, lamp],
@@ -632,7 +633,7 @@ function buildButton(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
         scene.tweens.add({ targets: panel, scaleX: 1, duration: 300, ease: "Back.easeOut" });
         scene.tweens.add({ targets: lamp, alpha: 0.2, duration: 160, yoyo: true, repeat: 7 });
       }
-      fx.word(fx.text.allOn, goal.x - 170, goal.y - 150, "#ffc83d", 58);
+      fx.word(fx.text.allOn, goal.x - 170, goal.y - 150, CSS.sun, 58);
       return Math.max(1900, fx.chain?.() ?? 0);
     },
   };

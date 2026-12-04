@@ -10,6 +10,7 @@ import { measureFrame } from "./scenes/frame";
 import { SelectScene } from "./scenes/SelectScene";
 import { loadStats } from "./storage";
 import { destroyGame } from "../kit/game";
+import { CSS } from "@/games/kit/colors";
 
 const SCENES = ["arena", "select"] as const;
 
@@ -21,7 +22,7 @@ function mount(ctx: GameHostContext): GameInstance {
     parent: ctx.parent,
     width: frame.width,
     height: frame.height,
-    backgroundColor: "#1d1830",
+    backgroundColor: CSS.ink,
     transparent: false,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     render: { antialias: true, roundPixels: false, powerPreference: "high-performance" },

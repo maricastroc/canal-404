@@ -7,11 +7,12 @@ import type { CourseId } from "../sim/course";
 import type { TrackWins } from "../save";
 import { DOWNHILL_SFX } from "../sounds";
 import type { Frame } from "../layout";
-import { CartView, INK } from "./cart";
+import { CartView } from "./cart";
 import { currentFrame, watchFrame } from "./frame";
 import { star } from "./fx";
 import { H, W } from "./hud";
 import { keyArrows } from "../../kit/keyArrows";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type GarageHost = {
   locale: Locale;
@@ -43,14 +44,10 @@ const GO_Y = 922;
 const GO_H = 92;
 const GO_MIN_W = 440;
 const HINT = { y: 1055, size: 22 };
-const CREAM = 0xfbf5e6;
-const SUN = 0xffcf3f;
 const LOCKED = 0xd8d2ea;
-const MINT = 0x7fe0c4;
 const TRACK_OFF = 0xc4bbd8;
 const TRACK_RATIO = 1.8;
-const BUBBLEGUM = 0xf06ba8;
-const SPARKS = [SUN, MINT, BUBBLEGUM, CREAM];
+const SPARKS = [HEX.sun, HEX.mint, HEX.bubblegum, HEX.paper];
 const BAR_FILL: Record<CartId, number> = { deco: 0xff8a1f, bruno: 0x3fb58c, lina: 0xee5d97, mila: 0x8f6fe6 };
 const POP = 1;
 const HOP = 0.42;
@@ -170,15 +167,15 @@ export class GarageScene extends Phaser.Scene {
       this.startReveal();
       return;
     }
-    const display = (size: number, color = "#fbf5e6", stroke = 0) => ({ fontFamily: this.host.fonts.display, fontSize: `${size}px`, color, ...(stroke ? { stroke: "#1d1830", strokeThickness: stroke } : {}) });
-    const body = (size: number, color = "#1d1830") => ({ fontFamily: this.host.fonts.body, fontSize: `${size}px`, color, fontStyle: "700" });
+    const display = (size: number, color = CSS.paper, stroke = 0) => ({ fontFamily: this.host.fonts.display, fontSize: `${size}px`, color, ...(stroke ? { stroke: CSS.ink, strokeThickness: stroke } : {}) });
+    const body = (size: number, color = CSS.ink) => ({ fontFamily: this.host.fonts.body, fontSize: `${size}px`, color, fontStyle: "700" });
     this.drawBackdrop();
-    this.add.text(W / 2, TITLE_Y, this.copy.garage.title.toUpperCase(), display(96, "#fbf5e6", 16)).setOrigin(0.5);
+    this.add.text(W / 2, TITLE_Y, this.copy.garage.title.toUpperCase(), display(96, CSS.paper, 16)).setOrigin(0.5);
     const track = this.add.text(W / 2, TRACK_Y, this.copy.garage.track(d.index + 1, this.copy.courses[d.course]), body(32)).setOrigin(0.5);
     const pill = this.add.graphics();
-    pill.fillStyle(INK, 1);
+    pill.fillStyle(HEX.ink, 1);
     pill.fillRoundedRect(W / 2 - track.width / 2 - 30, TRACK_Y - 32, track.width + 60, 64, 32);
-    pill.fillStyle(SUN, 1);
+    pill.fillStyle(HEX.sun, 1);
     pill.fillRoundedRect(W / 2 - track.width / 2 - 24, TRACK_Y - 26, track.width + 48, 52, 26);
     track.setDepth(1);
     const layer = this.add.layer();
@@ -189,7 +186,7 @@ export class GarageScene extends Phaser.Scene {
       const view = new CartView(this, layer, cart, { scale: 0.94 });
       const locked = this.looksLocked(cart);
       view.setPennant(d.pennant);
-      const name = this.add.text(x + CW / 2, Y0 + NAME_Y, this.copy.carts[cart].toUpperCase(), display(32, "#1d1830")).setOrigin(0.5, 0).setDepth(3);
+      const name = this.add.text(x + CW / 2, Y0 + NAME_Y, this.copy.carts[cart].toUpperCase(), display(32, CSS.ink)).setOrigin(0.5, 0).setDepth(3);
       const rider = this.add.text(x + CW / 2, Y0 + RIDER_Y, this.copy.rivalNames[cart], body(24, "#6a6385")).setOrigin(0.5, 0).setDepth(3);
       const bars = this.makeBars(20, 1);
       const unlock = UNLOCKS[cart];
@@ -202,12 +199,12 @@ export class GarageScene extends Phaser.Scene {
     if (!d.attract) {
       this.row = this.makeGhostRow({ h: 60, title: 24, lead: 20, icon: 34, pad: 18, gap: 14, track: 34, line: 5, drop: 3, max: 760 }, W / 2, ROW_Y, 14, 22, 12);
       const touch = window.matchMedia?.("(pointer: coarse)").matches === true;
-      keyArrows(this.add.text(W / 2, HINT.y, touch ? this.copy.garage.touch : this.copy.garage.keys, body(HINT.size, "#fbf5e6")).setOrigin(0.5).setDepth(6));
+      keyArrows(this.add.text(W / 2, HINT.y, touch ? this.copy.garage.touch : this.copy.garage.keys, body(HINT.size, CSS.paper)).setOrigin(0.5).setDepth(6));
     }
     const goW = Math.max(GO_MIN_W, this.row?.box.w ?? 0);
     this.goBox = { x: W / 2 - goW / 2, y: GO_Y, w: goW, h: GO_H };
     this.goG = this.add.graphics().setDepth(5);
-    this.goText = this.add.text(W / 2, GO_Y + GO_H / 2, this.copy.garage.go.toUpperCase(), display(60, "#1d1830")).setOrigin(0.5).setDepth(6);
+    this.goText = this.add.text(W / 2, GO_Y + GO_H / 2, this.copy.garage.go.toUpperCase(), display(60, CSS.ink)).setOrigin(0.5).setDepth(6);
     this.goG.setVisible(!d.attract);
     this.goText.setVisible(!d.attract);
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.pointer(p, true));
@@ -226,8 +223,8 @@ export class GarageScene extends Phaser.Scene {
     const left = f.safe.left + 12 * u;
     const right = f.width - f.safe.right - 12 * u;
     const w = right - left;
-    const display = (size: number, color = "#fbf5e6", stroke = 0) => ({ fontFamily: this.host.fonts.display, fontSize: `${size}px`, color, ...(stroke ? { stroke: "#1d1830", strokeThickness: stroke } : {}) });
-    const body = (size: number, color = "#1d1830") => ({ fontFamily: this.host.fonts.body, fontSize: `${size}px`, color, fontStyle: "700" });
+    const display = (size: number, color = CSS.paper, stroke = 0) => ({ fontFamily: this.host.fonts.display, fontSize: `${size}px`, color, ...(stroke ? { stroke: CSS.ink, strokeThickness: stroke } : {}) });
+    const body = (size: number, color = CSS.ink) => ({ fontFamily: this.host.fonts.body, fontSize: `${size}px`, color, fontStyle: "700" });
     const sky = this.add.graphics();
     sky.fillGradientStyle(0x8fd4f7, 0x8fd4f7, 0xd6f0fb, 0xd6f0fb, 1);
     sky.fillRect(0, 0, f.width, f.height);
@@ -243,19 +240,19 @@ export class GarageScene extends Phaser.Scene {
     sky.fillRect(0, street, f.width, f.height - street);
     sky.fillStyle(0xcfc6e0, 1);
     sky.fillRect(0, street - 8 * u, f.width, 9 * u);
-    sky.fillStyle(INK, 1);
+    sky.fillStyle(HEX.ink, 1);
     sky.fillRect(0, street + 1 * u, f.width, 3 * u);
     const top = f.safe.top + 10 * u;
-    const title = this.add.text(f.width / 2, top + 22 * u * k, this.copy.garage.title.toUpperCase(), display(60, "#fbf5e6", 12)).setOrigin(0.5);
+    const title = this.add.text(f.width / 2, top + 22 * u * k, this.copy.garage.title.toUpperCase(), display(60, CSS.paper, 12)).setOrigin(0.5);
     title.setScale(Math.min((34 * u * k) / 60, w / Math.max(1, title.width)));
     const track = this.add.text(f.width / 2, top + 60 * u * k, this.copy.garage.track(d.index + 1, this.copy.courses[d.course]), body(30)).setOrigin(0.5).setDepth(1);
     track.setScale(Math.min((14 * u * k) / 30, (w - 40 * u) / Math.max(1, track.width)));
     const pw = track.width * track.scaleX + 32 * u;
     const ph = 30 * u * k;
     const pill = this.add.graphics();
-    pill.fillStyle(INK, 1);
+    pill.fillStyle(HEX.ink, 1);
     pill.fillRoundedRect(f.width / 2 - pw / 2 - 3 * u, track.y - ph / 2 - 3 * u, pw + 6 * u, ph + 6 * u, ph / 2 + 3 * u);
-    pill.fillStyle(SUN, 1);
+    pill.fillStyle(HEX.sun, 1);
     pill.fillRoundedRect(f.width / 2 - pw / 2, track.y - ph / 2, pw, ph, ph / 2);
     const bottom = f.height - f.safe.bottom - 14 * u;
     const goH = 58 * u * k;
@@ -273,7 +270,7 @@ export class GarageScene extends Phaser.Scene {
     const layer = this.add.layer();
     layer.setDepth(2);
     const textW = card.w - 36 * u;
-    const name = this.add.text(card.x + card.w / 2, 0, "", display(60, "#1d1830")).setOrigin(0.5, 0).setDepth(3);
+    const name = this.add.text(card.x + card.w / 2, 0, "", display(60, CSS.ink)).setOrigin(0.5, 0).setDepth(3);
     name.setData("base", (22 * u * k) / 60).setData("room", textW);
     const rider = this.add.text(card.x + card.w / 2, 0, "", body(30, "#6a6385")).setOrigin(0.5, 0).setDepth(3).setScale((15 * u * k) / 30);
     const row = 18 * u * k;
@@ -306,7 +303,7 @@ export class GarageScene extends Phaser.Scene {
       return { cart, x, y: tilesY, w: tw, h: tileH, g, head, lock: tl, badge: this.makeBadge(cart, 3) };
     });
     this.goG = this.add.graphics().setDepth(5);
-    this.goText = this.add.text(go.x + go.w / 2, go.y + go.h / 2, this.copy.garage.go.toUpperCase(), display(60, "#1d1830")).setOrigin(0.5).setDepth(6);
+    this.goText = this.add.text(go.x + go.w / 2, go.y + go.h / 2, this.copy.garage.go.toUpperCase(), display(60, CSS.ink)).setOrigin(0.5).setDepth(6);
     this.goText.setScale(Math.min((28 * u * k) / 60, (go.w - 30 * u) / Math.max(1, this.goText.width)));
     this.goG.setVisible(!d.attract);
     this.goText.setVisible(!d.attract);
@@ -327,10 +324,10 @@ export class GarageScene extends Phaser.Scene {
     const dx = t.shake > 0 ? Math.sin(t.shake * 60) * 8 * u * t.shake : 0;
     const g = t.bg;
     g.clear();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(c.x - 4 * u + dx, c.y - 4 * u + 8 * u, c.w + 8 * u, c.h + 8 * u, 22 * u);
     g.fillRoundedRect(c.x - 4 * u + dx, c.y - 4 * u, c.w + 8 * u, c.h + 8 * u, 22 * u);
-    g.fillStyle(locked ? LOCKED : CREAM, 1);
+    g.fillStyle(locked ? LOCKED : HEX.paper, 1);
     g.fillRoundedRect(c.x + dx, c.y, c.w, c.h, 18 * u);
     g.fillStyle(0xffffff, 0.26);
     g.fillRoundedRect(c.x + 12 * u + dx, c.y + 9 * u, c.w - 24 * u, 10 * u, 5 * u);
@@ -371,20 +368,20 @@ export class GarageScene extends Phaser.Scene {
       const lift = on ? -5 * u : 0;
       const tg = tile.g;
       tg.clear();
-      tg.fillStyle(INK, 1);
+      tg.fillStyle(HEX.ink, 1);
       tg.fillRoundedRect(tile.x - 3 * u, tile.y - 3 * u + 6 * u, tile.w + 6 * u, tile.h + 6 * u, 16 * u);
       tg.fillRoundedRect(tile.x - 3 * u, tile.y - 3 * u + lift, tile.w + 6 * u, tile.h + 6 * u, 16 * u);
-      tg.fillStyle(on ? SUN : off ? LOCKED : CREAM, 1);
+      tg.fillStyle(on ? HEX.sun : off ? LOCKED : HEX.paper, 1);
       tg.fillRoundedRect(tile.x, tile.y + lift, tile.w, tile.h, 13 * u);
       tg.fillStyle(0xffffff, on ? 0.35 : 0.22);
       tg.fillRoundedRect(tile.x + 8 * u, tile.y + 6 * u + lift, tile.w - 16 * u, 7 * u, 3.5 * u);
       if (on) {
-        tg.lineStyle(4 * u, INK, 1);
+        tg.lineStyle(4 * u, HEX.ink, 1);
         tg.strokeRoundedRect(tile.x - 8 * u, tile.y - 8 * u + lift, tile.w + 16 * u, tile.h + 16 * u, 20 * u);
       }
       tile.head.setY(tile.y + tile.h * 0.5 + 4 * u + lift).setTexture(`${tile.cart}-head-${on ? "happy" : "normal"}`);
       tile.lock?.setY(tile.y + 17 * u + lift);
-      if (tile.badge) this.placeBadge(tile.badge, tile.x + tile.w + 6 * u, tile.y - 10 * u + lift, 22 * u, on ? CREAM : SUN);
+      if (tile.badge) this.placeBadge(tile.badge, tile.x + tile.w + 6 * u, tile.y - 10 * u + lift, 22 * u, on ? HEX.paper : HEX.sun);
     }
     if (!attract) {
       const ready = !locked;
@@ -393,10 +390,10 @@ export class GarageScene extends Phaser.Scene {
       const y = go.y + (this.goDown ? 4 * u : 0);
       gg.clear();
       if (this.focus === "go") this.focusRing(gg, go.x - 9 * u, go.y - 9 * u, go.w + 18 * u, go.h + 24 * u, 26 * u, 3 * u);
-      gg.fillStyle(INK, 1);
+      gg.fillStyle(HEX.ink, 1);
       gg.fillRoundedRect(go.x - 4 * u, go.y - 4 * u + (this.goDown ? 2 * u : 6 * u), go.w + 8 * u, go.h + 8 * u, 20 * u);
       gg.fillRoundedRect(go.x - 4 * u, y - 4 * u, go.w + 8 * u, go.h + 8 * u, 20 * u);
-      gg.fillStyle(ready ? (this.goDown ? 0xf2b92f : SUN) : LOCKED, 1);
+      gg.fillStyle(ready ? (this.goDown ? 0xf2b92f : HEX.sun) : LOCKED, 1);
       gg.fillRoundedRect(go.x, y, go.w, go.h, 16 * u);
       gg.fillStyle(0xffffff, 0.3);
       gg.fillRoundedRect(go.x + 12 * u, y + 7 * u, go.w - 24 * u, 9 * u, 4.5 * u);
@@ -453,13 +450,13 @@ export class GarageScene extends Phaser.Scene {
 
   private drawLock() {
     const g = this.add.graphics().setDepth(4);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-30, -8, 60, 48, 10);
-    g.lineStyle(10, INK, 1);
+    g.lineStyle(10, HEX.ink, 1);
     g.beginPath();
     g.arc(0, -8, 18, Math.PI, 0, false);
     g.strokePath();
-    g.fillStyle(SUN, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(0, 12, 7);
     g.fillRect(-3, 12, 6, 14);
     return g;
@@ -470,7 +467,7 @@ export class GarageScene extends Phaser.Scene {
     if (wins <= 0 || !this.unlocked(cart)) return null;
     const g = this.add.graphics().setDepth(depth);
     const icon = this.add.image(0, 0, "dd-ico-trophy").setDepth(depth);
-    const count = this.add.text(0, 0, `${wins}`, { fontFamily: this.host.fonts.display, fontSize: "64px", color: "#1d1830" }).setOrigin(0, 0.5).setDepth(depth);
+    const count = this.add.text(0, 0, `${wins}`, { fontFamily: this.host.fonts.display, fontSize: "64px", color: CSS.ink }).setOrigin(0, 0.5).setDepth(depth);
     return { g, icon, count };
   }
 
@@ -485,11 +482,11 @@ export class GarageScene extends Phaser.Scene {
     const r = h * 0.3;
     const g = b.g;
     g.clear();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(x + h * 0.08, top + h * 0.1, w, h, r);
     g.fillStyle(fill, 1);
     g.fillRoundedRect(x, top, w, h, r);
-    g.lineStyle(Math.max(2, h * 0.08), INK, 1);
+    g.lineStyle(Math.max(2, h * 0.08), HEX.ink, 1);
     g.strokeRoundedRect(x, top, w, h, r);
     b.icon.setPosition(x + pad + size / 2, top + h / 2);
     b.count.setPosition(x + pad + size + gap, top + h / 2);
@@ -521,14 +518,14 @@ export class GarageScene extends Phaser.Scene {
   }
 
   private makeSticker() {
-    const text = this.add.text(0, 0, this.copy.garage.fresh.tag, { fontFamily: this.host.fonts.display, fontSize: "44px", color: "#1d1830" }).setOrigin(0.5);
+    const text = this.add.text(0, 0, this.copy.garage.fresh.tag, { fontFamily: this.host.fonts.display, fontSize: "44px", color: CSS.ink }).setOrigin(0.5);
     const w = text.width + 36;
     const h = text.height + 8;
     const g = this.add.graphics();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-w / 2 - 5, -h / 2 + 3, w + 10, h + 10, 16);
     g.fillRoundedRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, 16);
-    g.fillStyle(BUBBLEGUM, 1);
+    g.fillStyle(HEX.bubblegum, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
     g.fillStyle(0xffffff, 0.3);
     g.fillRoundedRect(-w / 2 + 12, -h / 2 + 6, w - 24, 8, 4);
@@ -664,9 +661,9 @@ export class GarageScene extends Phaser.Scene {
     g.fillRect(0, STREET, W, H - STREET);
     g.fillStyle(0xcfc6e0, 1);
     g.fillRect(0, STREET - 8, W, 22);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, STREET + 14, W, 6);
-    g.fillStyle(0xfbf5e6, 0.5);
+    g.fillStyle(HEX.paper, 0.5);
     for (let x = 40; x < W; x += 260) g.fillRect(x, 980, 140, 12);
   }
 
@@ -686,15 +683,15 @@ export class GarageScene extends Phaser.Scene {
       const y = Y0 + lift;
       const g = c.g;
       g.clear();
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(x - 6, y - 6 + 12, CW + 12, CH + 12, 30);
       g.fillRoundedRect(x - 6, y - 6, CW + 12, CH + 12, 30);
-      g.fillStyle(sealed ? LOCKED : on ? SUN : locked ? LOCKED : CREAM, 1);
+      g.fillStyle(sealed ? LOCKED : on ? HEX.sun : locked ? LOCKED : HEX.paper, 1);
       g.fillRoundedRect(x, y, CW, CH, 24);
       g.fillStyle(0xffffff, on ? 0.35 : 0.22);
       g.fillRoundedRect(x + 16, y + 12, CW - 32, 16, 8);
       if (on) {
-        g.lineStyle(8, INK, 1);
+        g.lineStyle(8, HEX.ink, 1);
         g.strokeRoundedRect(x - 18, y - 18, CW + 36, CH + 36, 36);
       }
       c.name.setPosition(x + CW / 2, y + NAME_Y);
@@ -702,7 +699,7 @@ export class GarageScene extends Phaser.Scene {
       this.drawBars(c.bars, c.cart, x + 34, y + BARS_Y, CW - 68, BAR_ROW, locked && !sealed ? 0.55 : 1);
       c.trait.setPosition(x + CW / 2, y + TRAIT_Y);
       c.lock?.setPosition(x + CW - 44, y + 46);
-      if (c.badge) this.placeBadge(c.badge, x + CW - 22, y + 24, 48, on ? CREAM : SUN);
+      if (c.badge) this.placeBadge(c.badge, x + CW - 22, y + 24, 48, on ? HEX.paper : HEX.sun);
       if (this.reveal?.sticker && this.reveal.cart === c.cart) {
         this.reveal.spot = { x: x + 92, y: y + 16, s: 1 };
         this.placeSticker();
@@ -716,10 +713,10 @@ export class GarageScene extends Phaser.Scene {
       const y = go.y + (this.goDown ? 4 : 0);
       g.clear();
       if (this.focus === "go") this.focusRing(g, x - 17, go.y - 17, go.w + 34, go.h + 42, 40, 5);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(x - 6, y - 6 + (this.goDown ? 2 : 8), go.w + 12, go.h + 12, 28);
       g.fillRoundedRect(x - 6, y - 6, go.w + 12, go.h + 12, 28);
-      g.fillStyle(ready ? (this.goDown ? 0xf2b92f : SUN) : LOCKED, 1);
+      g.fillStyle(ready ? (this.goDown ? 0xf2b92f : HEX.sun) : LOCKED, 1);
       g.fillRoundedRect(x, y, go.w, go.h, 22);
       g.fillStyle(0xffffff, 0.3);
       g.fillRoundedRect(x + 14, y + 10, go.w - 28, 14, 7);
@@ -734,7 +731,7 @@ export class GarageScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(5);
     const icon = this.add.image(0, 0, "dd-ico-ghost").setDepth(6);
     const glyph = this.add.image(0, 0, "dd-ico-check").setDepth(6);
-    const title = this.add.text(0, 0, this.copy.garage.ghostTitle, style(spec.title, "#1d1830")).setDepth(6);
+    const title = this.add.text(0, 0, this.copy.garage.ghostTitle, style(spec.title, CSS.ink)).setDepth(6);
     const lead = this.add.text(0, 0, this.copy.garage.ghostLater, style(spec.lead, "#6a6385")).setDepth(6);
     const later = lead.width;
     lead.setText(this.copy.garage.ghostLead);
@@ -766,10 +763,10 @@ export class GarageScene extends Phaser.Scene {
       const o = l * 2.6;
       this.focusRing(g, b.x - o, b.y - o, b.w + o * 2, b.h + o * 2 + s.drop, r + o, l);
     }
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(x - l, b.y - l + s.drop, b.w + l * 2, b.h + l * 2, r + l);
     g.fillRoundedRect(x - l, y - l, b.w + l * 2, b.h + l * 2, r + l);
-    g.fillStyle(state === "later" ? LOCKED : CREAM, 1);
+    g.fillStyle(state === "later" ? LOCKED : HEX.paper, 1);
     g.fillRoundedRect(x, y, b.w, b.h, r);
     g.fillStyle(0xffffff, 0.3);
     g.fillRoundedRect(x + r * 0.8, y + b.h * 0.1, b.w - r * 1.6, b.h * 0.12, b.h * 0.06);
@@ -777,19 +774,19 @@ export class GarageScene extends Phaser.Scene {
     const tw = th * TRACK_RATIO;
     const tx = x + b.w - s.pad - tw;
     const ty = y + (b.h - th) / 2;
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(tx - l, ty - l, tw + l * 2, th + l * 2, th / 2 + l);
-    g.fillStyle(state === "on" ? MINT : TRACK_OFF, 1);
+    g.fillStyle(state === "on" ? HEX.mint : TRACK_OFF, 1);
     g.fillRoundedRect(tx, ty, tw, th, th / 2);
-    g.fillStyle(INK, 0.14);
+    g.fillStyle(HEX.ink, 0.14);
     g.fillRoundedRect(tx + th * 0.25, ty + th * 0.12, tw - th * 0.5, th * 0.2, th * 0.1);
     const kr = th / 2 - l * 0.2;
     const kx = tx + th / 2 + (tw - th) * this.knob;
     const ky = ty + th / 2;
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(kx, ky + l * 0.8, kr + l);
     g.fillCircle(kx, ky, kr + l);
-    g.fillStyle(CREAM, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillCircle(kx, ky, kr);
     const glyph = state === "later" ? "dd-ico-lock" : "dd-ico-check";
     row.glyph.setTexture(glyph).setVisible(state === "later" || (state === "on" && this.knob > 0.5)).setPosition(kx, ky).setDisplaySize(kr * 1.3, kr * 1.3);
@@ -805,9 +802,9 @@ export class GarageScene extends Phaser.Scene {
 
   private focusRing(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, line: number) {
     const radius = Math.min(r, h / 2, w / 2);
-    g.lineStyle(line * 2.2, INK, 1);
+    g.lineStyle(line * 2.2, HEX.ink, 1);
     g.strokeRoundedRect(x, y, w, h, radius);
-    g.lineStyle(line * 1.1, SUN, 1);
+    g.lineStyle(line * 1.1, HEX.sun, 1);
     g.strokeRoundedRect(x, y, w, h, radius);
   }
 
@@ -879,7 +876,7 @@ export class GarageScene extends Phaser.Scene {
   }
 
   private makeBars(size: number, scale: number): Bars {
-    const labels = this.copy.garage.bars.map((label) => this.add.text(0, 0, label, { fontFamily: this.host.fonts.display, fontSize: `${size}px`, color: "#1d1830" }).setOrigin(0, 0.5).setScale(scale).setDepth(3));
+    const labels = this.copy.garage.bars.map((label) => this.add.text(0, 0, label, { fontFamily: this.host.fonts.display, fontSize: `${size}px`, color: CSS.ink }).setOrigin(0, 0.5).setScale(scale).setDepth(3));
     return { g: this.add.graphics().setDepth(3), labels };
   }
 
@@ -898,7 +895,7 @@ export class GarageScene extends Phaser.Scene {
       b.labels[i].setPosition(left, cy).setAlpha(alpha);
       for (let s = 0; s < 5; s += 1) {
         const x = x0 + s * (seg + gap);
-        g.fillStyle(INK, alpha);
+        g.fillStyle(HEX.ink, alpha);
         g.fillRoundedRect(x - line, cy - h / 2 - line, seg + line * 2, h + line * 2, (h + line * 2) / 3);
         g.fillStyle(s < value ? BAR_FILL[cart] : 0xffffff, s < value ? alpha : alpha * 0.75);
         g.fillRoundedRect(x, cy - h / 2, seg, h, h / 3);
@@ -969,7 +966,7 @@ export class GarageScene extends Phaser.Scene {
   private drawSideBands() {
     const f = this.frame;
     const g = this.add.graphics().setDepth(50);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(-this.ox, -this.oy, this.ox, f.height);
     g.fillRect(W, -this.oy, f.width - this.ox - W, f.height);
     if (this.oy > 0) {

@@ -6,6 +6,7 @@ import { StageScene, type Carry, type TalentBridge } from "./scenes/StageScene";
 import type { RoundId } from "./song/notation";
 import { SONG_ORDER } from "./song/songs";
 import { destroyGame } from "../kit/game";
+import { CSS } from "@/games/kit/colors";
 
 const TUTORIAL_KEY = "canal404:talent-show:tutorial:v1";
 const OLD_CALIBRATION_KEY = "canal404:talent-show:calibration:v1";
@@ -138,7 +139,7 @@ function mount(ctx: GameHostContext): GameInstance {
       parent: ctx.parent,
       width: shape.W,
       height: shape.H,
-      backgroundColor: "#1f1839",
+      backgroundColor: CSS.plum900,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       render: { antialias: true, roundPixels: false },
       input: { keyboard: false, mouse: false, touch: false, gamepad: false },

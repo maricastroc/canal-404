@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { COOK, LUNCH_LADY, RIVALS, WINDUP_RED, type RivalDef, type RivalKind, type RivalPose, type SlotDef } from "../config";
 import { cartoonText, type Fonts } from "../../kit/ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type RivalState = "hidden" | "rising" | "up" | "windup" | "after" | "dazed" | "stunned" | "lowering";
 export type DazeKind = "slip" | "splash";
@@ -72,7 +73,7 @@ export class Rival {
       .setVisible(false);
     this.container.setMask(mask);
     this.pudding = scene.add.image(0, 0, "pudding").setDepth(depth + 0.5).setVisible(false);
-    this.alert = cartoonText(scene, 0, 0, "!", { size: 64, color: "#ffc83d", font: fonts.display, stroke: 0.22 })
+    this.alert = cartoonText(scene, 0, 0, "!", { size: 64, color: CSS.sun, font: fonts.display, stroke: 0.22 })
       .setOrigin(0.5)
       .setDepth(16)
       .setVisible(false);
@@ -603,7 +604,7 @@ export class Rival {
     const lift = this.alert.visible ? TAUNT_LIFT : 0;
     const t = cartoonText(this.scene, this.x, top - 30 - lift, text, {
       size: this.slot.row === "back" ? 30 : 36,
-      color: "#fbf5e6",
+      color: CSS.paper,
       font: this.fonts.display,
       stroke: 0.2,
     })
@@ -627,7 +628,7 @@ export class Rival {
       const k = this.windupProgress(now);
       const pulse = this.reduced ? 1 : 1 + Math.sin(now / (110 - k * 60)) * 0.12;
       this.alert.setPosition(this.x - 50 * this.scale, this.top() - 26).setScale((this.slot.row === "back" ? 0.85 : 1) * pulse);
-      this.alert.setColor(k >= WINDUP_RED ? "#ef4f43" : "#ffc83d");
+      this.alert.setColor(k >= WINDUP_RED ? CSS.tomato : CSS.sun);
     }
     if (this.dizzy.visible) {
       this.dizzy.setPosition(this.x + (this.reduced ? 0 : Math.sin(now / 90) * 14), this.top() - 8);
@@ -671,7 +672,7 @@ export class LunchLady {
     private scene: Phaser.Scene,
     private reduced: boolean,
   ) {
-    this.shadow = scene.add.ellipse(-300, this.baseY + 4, 120, 20, 0x1d1830, 0.22).setDepth(4.9).setVisible(false);
+    this.shadow = scene.add.ellipse(-300, this.baseY + 4, 120, 20, HEX.ink, 0.22).setDepth(4.9).setVisible(false);
     this.img = scene.add.image(-300, this.baseY, "lady-walk-0").setOrigin(0.5, 1).setScale(LUNCH_LADY.scale).setDepth(5).setVisible(false);
     this.marker = scene.add.image(-300, 420, "icon-ban").setDepth(15).setAlpha(0.92).setVisible(false);
   }

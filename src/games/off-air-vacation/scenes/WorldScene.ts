@@ -21,6 +21,7 @@ import { currentFrame, watchFrame } from "./frame";
 import { findPath } from "./path";
 import { Player } from "./player";
 import { makeTextures } from "./textures";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Mode = "attract" | "play" | "party";
 type Data = { mode?: Mode; area?: AreaId; spawn?: string; intro?: boolean };
@@ -34,20 +35,20 @@ type Reactive = { img: Phaser.GameObjects.Image; kind: React; r: number; band: [
 
 const TOUCH_UI = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
 const SPEAKER_COLOR: Record<Speaker, number> = {
-  deco: 0xffc83d,
-  bigodes: 0xef4f43,
-  marola: 0x5cb9f0,
-  tilt: 0xb9a6ef,
-  marisa: 0xffe39a,
-  psiu: 0x63d6c1,
-  lento: 0x93cf4c,
-  mascot: 0x9df0dc,
-  capi: 0x63d6c1,
-  clique: 0xff8a3d,
-  cavuca: 0xffc83d,
-  chiado: 0x5cb9f0,
-  placar: 0xef4f43,
-  narrator: 0x2b2150,
+  deco: HEX.sun,
+  bigodes: HEX.tomato,
+  marola: HEX.sky,
+  tilt: HEX.plum300,
+  marisa: HEX.sunPale,
+  psiu: HEX.mint,
+  lento: HEX.lime,
+  mascot: HEX.screen,
+  capi: HEX.mint,
+  clique: HEX.tangerine,
+  cavuca: HEX.sun,
+  chiado: HEX.sky,
+  placar: HEX.tomato,
+  narrator: HEX.plum800,
 };
 const FACE_MOOD: Record<Mood, string> = { normal: "normal", talk: "talk", look: "normal", happy: "happy", sad: "sad", surprised: "surprised" };
 
@@ -135,7 +136,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     sfx: (name: ResortSfx, v = 1, pitch = 1) => this.sfx(name, v, pitch),
     wait: (ms: number) => this.wait(ms),
     gull: (x: number, y: number, i: number) => this.flyGull(x, y, i),
-    word: (text: string, x: number, y: number, color = "#fbf5e6") => this.word(text, x, y, color),
+    word: (text: string, x: number, y: number, color = CSS.paper) => this.word(text, x, y, color),
     icon: (key: string, x: number, y: number) => this.wordIcon(key, x, y),
   };
   private tall: { img: Phaser.GameObjects.Image; x0: number; x1: number; y0: number; y1: number; alpha: number }[] = [];
@@ -205,7 +206,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.routeObject, this);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.routeObject, this));
     }
-    this.cameras.main.setBackgroundColor("#1d1830");
+    this.cameras.main.setBackgroundColor(CSS.ink);
     AREAS[this.area](this);
     if (this.area === "station") this.buildFeeds(true);
     this.focus = this.add.graphics().setDepth(1.35).setVisible(false);
@@ -335,7 +336,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private tapMark(x: number, y: number) {
     if (!TOUCH_UI && !this.upright) return;
     const g = this.add.graphics().setDepth(1.36);
-    g.lineStyle(6, 0xfffaf0, 0.9);
+    g.lineStyle(6, HEX.white, 0.9);
     g.strokeEllipse(0, 0, 90, 28);
     g.setPosition(x, y);
     if (this.reduced) {
@@ -576,7 +577,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private warnOtherTab() {
     if (this.registry.get("otherTab") || !this.sys.isActive()) return;
     this.registry.set("otherTab", true);
-    this.hud.toast(this.text.hud.otherTab, this.text.hud.otherTabText, "ui-dot", 0xef4f43);
+    this.hud.toast(this.text.hud.otherTab, this.text.hud.otherTabText, "ui-dot", HEX.tomato);
     this.ctx.onEvent({ type: "announce", message: `${this.text.hud.otherTab}. ${this.text.hud.otherTabText}` });
   }
 
@@ -869,7 +870,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.emitScore();
         this.sfx("poster", 0.9);
         this.popIcon("item-poster");
-        this.hud.toast(this.text.hud.posterSaved, `${this.text.posters[id].title} (${this.s.posters.length}/${ALL_POSTERS.length})`, "item-poster", 0xff8a3d);
+        this.hud.toast(this.text.hud.posterSaved, `${this.text.posters[id].title} (${this.s.posters.length}/${ALL_POSTERS.length})`, "item-poster", HEX.tangerine);
         if (this.s.posters.length === ALL_POSTERS.length) this.ctx.onEvent({ type: "achievement", id: "offair-posters" });
         this.save();
         await this.wait(300);
@@ -879,7 +880,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.emitScore();
         this.sfx("pick", 0.9);
         this.popIcon("item-token");
-        this.hud.toast(this.text.hud.token, this.text.hud.tokenCount(this.s.tokens.length), "item-token", 0xffe39a);
+        this.hud.toast(this.text.hud.token, this.text.hud.tokenCount(this.s.tokens.length), "item-token", HEX.sunPale);
         this.s.flags.tokensHint = true;
         this.save();
         await this.wait(300);
@@ -889,7 +890,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.s.secrets.push(id);
         this.emitScore();
         this.sfx("win", 0.8);
-        this.hud.toast(this.text.hud.secretFound, this.text.secrets[id], "ui-star", 0xf06ba8);
+        this.hud.toast(this.text.hud.secretFound, this.text.secrets[id], "ui-star", HEX.bubblegum);
         if (id === "room404") this.ctx.onEvent({ type: "achievement", id: "offair-room" });
         this.save();
         await this.wait(300);
@@ -901,7 +902,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         if (this.s.found.includes(id)) return;
         this.s.found.push(id);
         this.sfx("discover", 0.7);
-        this.hud.toast(this.text.hud.discovery, foundText(this.text, id) ?? id, "ui-bulb", 0x9df0dc);
+        this.hud.toast(this.text.hud.discovery, foundText(this.text, id) ?? id, "ui-bulb", HEX.screen);
         this.save();
       },
       objective: () => this.announceObjective(),
@@ -938,7 +939,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     if (m.text === this.lastObjective) return;
     this.lastObjective = m.text;
     this.sfx("quest", 0.8);
-    this.hud.toast(m.done ? this.text.hud.missionDone : this.text.hud.mission, m.text, this.upright ? "ui-target-l" : "ui-target", 0xffc83d);
+    this.hud.toast(m.done ? this.text.hud.missionDone : this.text.hud.mission, m.text, this.upright ? "ui-target-l" : "ui-target", HEX.sun);
     this.syncDeck(true);
     this.ctx.onEvent({ type: "announce", message: this.text.hud.missionAnnounce(m.text) });
   }
@@ -1057,7 +1058,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         m?.setFrames({ normal: "normal", talk: "talk-w", look: "look-w", happy: "happy", sad: "normal", surprised: "talk-w" });
         m?.setMood("happy", 1600, this.time.now);
         this.sfx("whistle", 1);
-        if (m) this.word(this.text.world.whistle, m.x + 90, m.topY - 40, "#fbf5e6");
+        if (m) this.word(this.text.world.whistle, m.x + 90, m.topY - 40, CSS.paper);
         if (!this.reduced) this.cameras.main.shake(260, 0.004);
         for (let i = 0; i < 3; i += 1) this.flyGull((m?.x ?? 800) - 300 + i * 220, (m?.topY ?? 1100) - 40 - i * 80, i);
         if (flamingo && !this.reduced) {
@@ -1144,7 +1145,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.sfx("bars", 0.7);
         this.vars.feedsLive = true;
         this.buildFeeds();
-        const msg = cartoonText(this, 1000, 160, this.text.world.orderReceived, { size: 44, color: "#ffc83d", font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(3);
+        const msg = cartoonText(this, 1000, 160, this.text.world.orderReceived, { size: 44, color: CSS.sun, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(3);
         this.vars.orderMsg = msg;
         if (!this.reduced) this.tweens.add({ targets: msg, alpha: 0.3, duration: 300, yoyo: true, repeat: 3 });
         await this.wait(1400);
@@ -1165,14 +1166,14 @@ export class WorldScene extends Phaser.Scene implements Builder {
         const sw = this.scale.gameSize.width;
         const sh = this.scale.gameSize.height;
         const bars = this.add.graphics().setDepth(9600).setScrollFactor(0);
-        const colors = [0xfbf5e6, 0xffc83d, 0x63d6c1, 0x93cf4c, 0xf06ba8, 0xef4f43, 0x5cb9f0];
+        const colors = [HEX.paper, HEX.sun, HEX.mint, HEX.lime, HEX.bubblegum, HEX.tomato, HEX.sky];
         colors.forEach((c, i) => {
           bars.fillStyle(c, 1);
           bars.fillRect((i * sw) / 7, 0, sw / 7 + 1, sh * 0.72);
         });
-        bars.fillStyle(0x1d1830, 1);
+        bars.fillStyle(HEX.ink, 1);
         bars.fillRect(0, sh * 0.72, sw, sh * 0.28);
-        const t = cartoonText(this, sw / 2, sh * 0.86, this.text.world.endOff, { size: 72, color: "#fbf5e6", font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(9601).setScrollFactor(0);
+        const t = cartoonText(this, sw / 2, sh * 0.86, this.text.world.endOff, { size: 72, color: CSS.paper, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(9601).setScrollFactor(0);
         if (this.upright) fitText(t, sw - 40 * this.screen.unit, 72, 30);
         pinUi(bars);
         pinUi(t);
@@ -1199,7 +1200,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.sfx("win", 1);
         const feeds = this.vars.feeds as Phaser.GameObjects.Container[] | undefined;
         feeds?.forEach((f) => (f.getData("live") as Phaser.GameObjects.Text | undefined)?.setText(this.text.world.live));
-        const msg = cartoonText(this, 1000, 160, this.text.world.liveTitle, { size: 44, color: "#ef4f43", font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(3);
+        const msg = cartoonText(this, 1000, 160, this.text.world.liveTitle, { size: 44, color: CSS.tomato, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(3);
         if (!this.reduced) this.tweens.add({ targets: msg, scale: { from: 0.6, to: 1 }, duration: 300, ease: "Back.easeOut" });
         await this.wait(1200);
         return;
@@ -1341,12 +1342,12 @@ export class WorldScene extends Phaser.Scene implements Builder {
     }
     const feed = this.text.world.feeds;
     const ids: [string, string, number][] = [
-      ["marola", feed.marola, 0x5cb9f0],
-      ["tilt", feed.tilt, 0xb9a6ef],
-      ["bigodes", feed.bigodes, 0xef4f43],
-      ["marisa", feed.marisa, 0xffe39a],
-      ["psiu", feed.psiu, 0x63d6c1],
-      ["deco", this.text.world.here, 0xffc83d],
+      ["marola", feed.marola, HEX.sky],
+      ["tilt", feed.tilt, HEX.plum300],
+      ["bigodes", feed.bigodes, HEX.tomato],
+      ["marisa", feed.marisa, HEX.sunPale],
+      ["psiu", feed.psiu, HEX.mint],
+      ["deco", this.text.world.here, HEX.sun],
     ];
     const feeds = ids.map(([id, label, color], i) => {
       const c = i % 3;
@@ -1360,7 +1361,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       const padT = id === "deco" ? 10 : 8 * CHAR_RES;
       const k = Math.min(138 / (src.height - padB - padT), 250 / src.width);
       const face = this.add.image(0, 84, key).setOrigin(0.5, 1 - padB / src.height).setScale(k);
-      const tag = this.add.text(-136, -78, label, { fontFamily: this.ctx.fonts.display, fontSize: "20px", color: "#1d1830" });
+      const tag = this.add.text(-136, -78, label, { fontFamily: this.ctx.fonts.display, fontSize: "20px", color: CSS.ink });
       const offAir = idle && Boolean(this.s.flags.ended) && this.s.ending === "off";
       const [dot, live] = liveTag(this, this.ctx.fonts.display, offAir ? this.text.world.offAir : this.text.world.live, 136, -78);
       if (offAir) dot.setTint(0x8f88a8);
@@ -1559,14 +1560,14 @@ export class WorldScene extends Phaser.Scene implements Builder {
 
   private endCard(off: boolean) {
     const g = this.add.graphics();
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-480 + 10, -150 + 12, 960, 300, 36);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(-480, -150, 960, 300, 36);
-    g.lineStyle(8, 0x1d1830, 1);
+    g.lineStyle(8, HEX.ink, 1);
     g.strokeRoundedRect(-480, -150, 960, 300, 36);
-    const t1 = cartoonText(this, 0, -40, this.text.world.cardTitle, { size: 72, color: "#f06ba8", font: this.ctx.fonts.display, stroke: 0.18 }).setOrigin(0.5);
-    const t2 = cartoonText(this, 0, 60, off ? this.text.world.cardOff : this.text.world.cardOn, { size: 46, color: "#1d1830", font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    const t1 = cartoonText(this, 0, -40, this.text.world.cardTitle, { size: 72, color: CSS.bubblegum, font: this.ctx.fonts.display, stroke: 0.18 }).setOrigin(0.5);
+    const t2 = cartoonText(this, 0, 60, off ? this.text.world.cardOff : this.text.world.cardOn, { size: 46, color: CSS.ink, font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const card = this.add.container(W / 2, H / 2 - 80, [g, t1, t2]).setDepth(9700);
     if (this.upright) {
       const f = this.screen;
@@ -1775,7 +1776,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         const w = npc ? 170 : 150;
         f.fillStyle(0xfff1c0, 0.14 + k * 0.08);
         f.fillEllipse(fx, fy, w, w * 0.3);
-        f.lineStyle(4, 0xfffaf0, 0.55 + k * 0.3);
+        f.lineStyle(4, HEX.white, 0.55 + k * 0.3);
         f.strokeEllipse(fx, fy, w + k * 10, (w + k * 10) * 0.3);
         f.setVisible(true);
       }
@@ -1803,7 +1804,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     const range = sp.hint === "secret" ? 240 : HINT_R;
     let mark = this.hintMarks.get(sp.id);
     if (!mark) {
-      mark = this.add.image(sx, sy - 140, "spark").setDepth(5700).setTint(sp.hint === "secret" ? 0xffe39a : 0xffffff).setScale(0.9);
+      mark = this.add.image(sx, sy - 140, "spark").setDepth(5700).setTint(sp.hint === "secret" ? HEX.sunPale : 0xffffff).setScale(0.9);
       this.hintMarks.set(sp.id, mark);
     }
     const show = d < range && this.nearest !== sp;
@@ -2138,7 +2139,7 @@ function garland(scene: WorldScene, from: [number, number], to: [number, number]
     const t = i / 24;
     pts.push({ x: from[0] + (to[0] - from[0]) * t, y: from[1] + (to[1] - from[1]) * t + Math.sin(t * Math.PI) * sag });
   }
-  g.lineStyle(4, 0x1d1830, 1);
+  g.lineStyle(4, HEX.ink, 1);
   g.beginPath();
   g.moveTo(pts[0].x, pts[0].y);
   for (const p of pts) g.lineTo(p.x, p.y);
@@ -2148,7 +2149,7 @@ function garland(scene: WorldScene, from: [number, number], to: [number, number]
     if (i % 2 || i === 0 || i === 24) return;
     const c = colors[(i / 2) % 4];
     scene.glow(p.x, p.y + 12, 80, 80, c, 0.5, 4449);
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(p.x, p.y + 12, 11);
     g.fillStyle(c, 1);
     g.fillCircle(p.x, p.y + 12, 8);

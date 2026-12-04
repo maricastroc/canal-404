@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
 import type { GameHostContext } from "@/games/types";
 import { COPY, type PajamaCopy } from "../copy";
-import { cartoonText, INK_HEX, type Fonts } from "../../kit/ui";
+import { cartoonText, type Fonts } from "../../kit/ui";
 import type { Prop, Room } from "./room";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Img = Phaser.GameObjects.Image;
 type Sway = { prop: Prop; amp: number; period: number; phase: number; quietSince: number; kind: "angle" | "breath" };
@@ -16,7 +17,7 @@ type Pool = { img: Img; base: number; phase: number };
 const TV = { x0: 238, y0: 299, x1: 396, y1: 411 };
 const BEAM = { x: 960, top: 178, h: 560, w0: 150, w1: 330 };
 const BULB_DROP = 402;
-const BARS = [0xfbf5e6, 0xffc83d, 0x63d6c1, 0x8fd16a, 0xf06ba8, 0xef4f43, 0x5cb9f0];
+const BARS = [HEX.paper, HEX.sun, HEX.mint, 0x8fd16a, HEX.bubblegum, HEX.tomato, HEX.sky];
 const SHOW_MS = 6200;
 const STATIC_MS = 260;
 const ROLL_MS = 5600;
@@ -81,48 +82,48 @@ export function makeAmbientTextures(scene: Phaser.Scene) {
     c.refresh();
   }
   gfx("note", 30, 40, (g) => {
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillEllipse(10, 31, 18, 13);
     g.fillRect(15, 4, 5, 28);
     g.fillTriangle(15, 4, 28, 10, 15, 16);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillEllipse(10, 31, 11, 7);
   });
   gfx("rocket", 64, 34, (g) => {
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillTriangle(6, 2, 24, 17, 6, 32);
     g.fillEllipse(32, 17, 50, 26);
     g.fillTriangle(48, 6, 64, 17, 48, 28);
-    g.fillStyle(0xef4f43, 1);
+    g.fillStyle(HEX.tomato, 1);
     g.fillTriangle(9, 7, 22, 17, 9, 27);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillEllipse(32, 17, 42, 18);
     g.fillTriangle(48, 10, 59, 17, 48, 24);
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillCircle(38, 17, 5);
   });
   gfx("sheep", 96, 72, (g) => {
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     for (const x of [30, 40, 58, 68]) g.fillRoundedRect(x - 5, 46, 10, 22, 4);
-    g.fillStyle(0x3a3157, 1);
+    g.fillStyle(HEX.inkSoft, 1);
     for (const x of [30, 40, 58, 68]) g.fillRoundedRect(x - 2.5, 48, 5, 18, 2);
     const puffs: [number, number, number][] = [[18, 34, 6], [26, 42, 11], [34, 34, 15], [48, 28, 17], [62, 34, 15], [70, 42, 11], [40, 46, 12], [56, 46, 12]];
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     for (const [x, y, r] of puffs) g.fillCircle(x, y, r + 3);
     g.fillStyle(0xffffff, 1);
     for (const [x, y, r] of puffs) g.fillCircle(x, y, r);
     g.fillStyle(0xe6e1f5, 1);
     g.fillCircle(44, 48, 8);
     g.fillCircle(60, 46, 7);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillEllipse(80, 30, 26, 22);
     g.fillEllipse(72, 21, 14, 9);
-    g.fillStyle(0x3a3157, 1);
+    g.fillStyle(HEX.inkSoft, 1);
     g.fillEllipse(80, 30, 21, 17);
     g.fillEllipse(72, 21, 10, 5.5);
     g.fillStyle(0xffffff, 1);
     g.fillCircle(84, 27, 3.4);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(85, 27, 1.8);
   });
   gfx("scanlines", 4, 4, (g) => {
@@ -215,8 +216,8 @@ class TvShow {
     const w = TV.x1 - TV.x0;
     const h = TV.y1 - TV.y0;
     this.g = scene.add.graphics().setDepth(depth);
-    this.label = cartoonText(scene, cx, (TV.y0 + TV.y1) / 2, "404", { size: 38, color: "#ffc83d", font: fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(depth + 0.01);
-    this.small = cartoonText(scene, cx, TV.y0 + 18, "", { size: 15, color: "#fbf5e6", font: fonts.display, stroke: 0.25, shadow: false }).setOrigin(0.5).setDepth(depth + 0.01);
+    this.label = cartoonText(scene, cx, (TV.y0 + TV.y1) / 2, "404", { size: 38, color: CSS.sun, font: fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(depth + 0.01);
+    this.small = cartoonText(scene, cx, TV.y0 + 18, "", { size: 15, color: CSS.paper, font: fonts.display, stroke: 0.25, shadow: false }).setOrigin(0.5).setDepth(depth + 0.01);
     this.rocket = scene.add.image(TV.x0, (TV.y0 + TV.y1) / 2, "rocket").setScale(0.62).setDepth(depth + 0.01).setVisible(false);
     for (let i = 0; i < 3; i += 1) this.drops.push(scene.add.image(TV.x0, TV.y0, "pillow").setScale(0.2).setDepth(depth + 0.01).setVisible(false));
     for (let i = 0; i < 14; i += 1) this.stars.push([TV.x0 + 8 + ((i * 53) % (w - 16)), TV.y0 + 8 + ((i * 37) % (h - 16))]);
@@ -253,7 +254,7 @@ class TvShow {
     const noisy = t < this.staticUntil;
     if (noisy) {
       this.hideAll();
-      g.fillStyle(0x2b2150, 1);
+      g.fillStyle(HEX.plum800, 1);
       g.fillRoundedRect(TV.x0, TV.y0, w, h, 12);
       const seed = Math.floor(t / 45);
       for (let i = 0; i < 70; i += 1) {
@@ -261,7 +262,7 @@ class TvShow {
         const k = r - Math.floor(r);
         const r2 = Math.sin((i + 3) * 93.989 + seed * 17.13) * 24634.6345;
         const k2 = r2 - Math.floor(r2);
-        g.fillStyle(k > 0.5 ? 0xfbf5e6 : 0x9df0dc, 0.5 + k2 * 0.4);
+        g.fillStyle(k > 0.5 ? HEX.paper : HEX.screen, 0.5 + k2 * 0.4);
         g.fillRect(TV.x0 + 6 + k * (w - 18), TV.y0 + 6 + k2 * (h - 14), 9, 3);
       }
     } else if (this.show === 0) this.ident(t, false);
@@ -295,9 +296,9 @@ class TvShow {
       g.fillStyle(c, 1);
       g.fillRect(TV.x0 + i * bw, TV.y0, bw + 1, h * 0.72);
     });
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillRect(TV.x0, TV.y0 + h * 0.72, w, h * 0.28);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(TV.x0 + w / 2 - 46, TV.y0 + h * 0.36 - 22, 92, 44, 10);
     this.label.setVisible(true).setText("404").setFontSize(34).setPosition(TV.x0 + w / 2, TV.y0 + h * 0.36).setScale(still ? 1 : 1 + Math.max(0, Math.sin(t / 260)) * 0.08);
     this.small.setVisible(true).setText(this.text.onAir).setPosition(TV.x0 + w / 2, TV.y0 + h * 0.86);
@@ -311,7 +312,7 @@ class TvShow {
     g.fillStyle(0x1d2a5a, 1);
     g.fillRect(TV.x0, TV.y0, w, h);
     for (const [x, y] of this.stars) {
-      g.fillStyle(0xfbf5e6, 0.5 + 0.5 * Math.abs(Math.sin(t / 300 + x)));
+      g.fillStyle(HEX.paper, 0.5 + 0.5 * Math.abs(Math.sin(t / 300 + x)));
       g.fillCircle(x, y, 1.6);
     }
     g.fillStyle(0xfff2b0, 1);
@@ -322,9 +323,9 @@ class TvShow {
     const x = TV.x0 + 20 + k * (w - 40);
     const y = TV.y0 + h * 0.6 + Math.sin(k * Math.PI * 4) * 12;
     this.rocket.setVisible(true).setPosition(x, y).setAngle(Math.cos(k * Math.PI * 4) * -14).setAlpha(Math.min(1, k * 8, (1 - k) * 8));
-    g.fillStyle(0xffc83d, 0.9);
+    g.fillStyle(HEX.sun, 0.9);
     g.fillTriangle(x - 20, y - 5, x - 20, y + 5, x - 28 - Math.abs(Math.sin(t / 50)) * 8, y);
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillRect(TV.x0, TV.y1 - 18, w, 18);
     this.small.setVisible(true).setText(this.text.cartoon).setPosition(TV.x0 + w / 2, TV.y1 - 9);
   }
@@ -333,25 +334,25 @@ class TvShow {
     const g = this.g;
     const w = TV.x1 - TV.x0;
     this.hideAll();
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillRect(TV.x0, TV.y0, w, TV.y1 - TV.y0);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     const cx = TV.x0 + 44;
     const cy = TV.y0 + 52;
     g.fillCircle(cx, cy, 16);
     g.fillCircle(cx + 18, cy - 6, 20);
     g.fillCircle(cx + 38, cy, 15);
     g.fillRect(cx - 4, cy, 46, 14);
-    g.lineStyle(3, INK_HEX, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.strokeCircle(cx + 18, cy - 6, 20);
     this.drops.forEach((d, i) => {
       const k = ((t / 1100 + i / 3) % 1 + 1) % 1;
       d.setVisible(true).setPosition(cx - 4 + i * 22, cy + 18 + k * 36).setAngle(Math.sin(t / 200 + i) * 30).setAlpha(Math.min(1, (1 - k) * 4));
     });
     this.small.setVisible(true).setText(this.text.forecast).setPosition(TV.x0 + w * 0.72, TV.y0 + 30);
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillRect(TV.x0, TV.y1 - 26, w, 26);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillRect(TV.x0, TV.y1 - 26, 8, 26);
   }
 }
@@ -376,7 +377,7 @@ class ScreenShow {
     const w = SCREEN.x1 - SCREEN.x0;
     const h = SCREEN.y1 - SCREEN.y0;
     this.sheep = scene.add.image(0, 0, "sheep").setOrigin(0.5, 66 / 72).setScale(0.46);
-    this.count = cartoonText(scene, ...at(SCREEN.x0 + 14, SCREEN.y0 + 20), "", { size: 44, color: "#ffc83d", font: fonts.display, stroke: 0.22 }).setOrigin(0, 0.5).setScale(0.5).setVisible(false);
+    this.count = cartoonText(scene, ...at(SCREEN.x0 + 14, SCREEN.y0 + 20), "", { size: 44, color: CSS.sun, font: fonts.display, stroke: 0.22 }).setOrigin(0, 0.5).setScale(0.5).setVisible(false);
     this.beam = scene.add.rectangle(px, py, w, h, 0xffffff, 1).setOrigin(0, 0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     this.specks = scene.add.graphics();
     this.root = scene.add.container(prop.img.x, prop.img.y, [this.sheep, this.count, this.beam, this.specks]).setScale(prop.def.scale ?? 1).setDepth(prop.img.depth + 0.05);
@@ -419,7 +420,7 @@ class ScreenShow {
     const g = this.specks;
     g.clear();
     if (hash(step + 7) < 0.3) {
-      g.fillStyle(INK_HEX, 0.45);
+      g.fillStyle(HEX.ink, 0.45);
       for (let i = 0; i < 3; i += 1) g.fillCircle(SCREEN.x0 + 8 + hash(step * 3 + i) * (SCREEN.x1 - SCREEN.x0 - 16) - SCREEN.ox, SCREEN.y0 + 8 + hash(step * 5 + i) * (SCREEN.y1 - SCREEN.y0 - 16) - SCREEN.oy, 0.9 + hash(step + i) * 1.1);
     }
     if (hash(step + 13) < 0.08) {
@@ -722,7 +723,7 @@ export class Ambient {
       fan.angle += (0.9 + fan.speed) * dt;
     }
     const hubY = fan.y + 88;
-    g.lineStyle(8, INK_HEX, 1);
+    g.lineStyle(8, HEX.ink, 1);
     g.lineBetween(fan.x, Math.min(fan.top, fan.y), fan.x, hubY - 20);
     const drawBlade = (i: number, front: boolean) => {
       const a = fan.angle + (i * Math.PI) / 2;
@@ -740,23 +741,23 @@ export class Ambient {
       pts[2].set(tipX - px * 26, tipY - py * 26 + 6);
       pts[3].set(fan.x - px * 10, hubY - py * 10 + 3);
       for (let k = 0; k < 4; k += 1) this.bladeShadow[k].set(pts[k].x, pts[k].y + 4);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillPoints(this.bladeShadow, true);
       g.fillStyle(front ? 0xc98552 : 0xa9683f, 1);
       g.fillPoints(pts, true);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokePoints(pts, true);
     };
     for (let i = 0; i < 4; i += 1) drawBlade(i, false);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillEllipse(fan.x + 2, hubY + 2, 66, 32);
     g.fillStyle(0x6e52b4, 1);
     g.fillEllipse(fan.x, hubY, 62, 28);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeEllipse(fan.x, hubY, 62, 28);
     g.fillStyle(0xfff3b0, 1);
     g.fillEllipse(fan.x, hubY + 14, 26, 14);
-    g.lineStyle(3, INK_HEX, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.strokeEllipse(fan.x, hubY + 14, 26, 14);
     for (let i = 0; i < 4; i += 1) drawBlade(i, true);
   }
@@ -774,29 +775,29 @@ export class Ambient {
     const jig = ringing ? Math.sin(t / 22) * 3 : 0;
     const x = c.x + jig;
     const y = c.y;
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(x - 13, y - 17, 7);
     g.fillCircle(x + 13, y - 17, 7);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(x - 13, y - 17, 4.5);
     g.fillCircle(x + 13, y - 17, 4.5);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(x - 20, y - 15, 40, 33, 9);
-    g.fillStyle(0xf06ba8, 1);
+    g.fillStyle(HEX.bubblegum, 1);
     g.fillRoundedRect(x - 17, y - 12, 34, 27, 7);
-    g.fillStyle(0xfffaf0, 1);
+    g.fillStyle(HEX.white, 1);
     g.fillCircle(x, y + 1, 10);
-    g.lineStyle(2.5, INK_HEX, 1);
+    g.lineStyle(2.5, HEX.ink, 1);
     g.strokeCircle(x, y + 1, 10);
     const sec = this.reduced ? 0 : Math.floor(t / 1000);
     const sa = -Math.PI / 2 + (sec % 60) * (Math.PI / 30);
     const ma = -Math.PI / 2 + (t / 60000) * Math.PI * 2;
-    g.lineStyle(2.5, INK_HEX, 1);
+    g.lineStyle(2.5, HEX.ink, 1);
     g.lineBetween(x, y + 1, x + Math.cos(ma) * 6, y + 1 + Math.sin(ma) * 6);
-    g.lineStyle(1.6, 0xef4f43, 1);
+    g.lineStyle(1.6, HEX.tomato, 1);
     g.lineBetween(x, y + 1, x + Math.cos(sa) * 8, y + 1 + Math.sin(sa) * 8);
     if (ringing) {
-      g.lineStyle(3, INK_HEX, 1);
+      g.lineStyle(3, HEX.ink, 1);
       for (const side of [-1, 1]) {
         g.lineBetween(x + side * 24, y - 22, x + side * 32, y - 30);
         g.lineBetween(x + side * 26, y - 12, x + side * 35, y - 14);

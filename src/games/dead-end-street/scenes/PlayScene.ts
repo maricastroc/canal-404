@@ -1,28 +1,7 @@
 import * as Phaser from "phaser";
 import type { GameHostContext, GameResult, LevelRecord } from "@/games/types";
 import type { Matter } from "@/lib/physics/matter";
-import {
-  ANCHOR,
-  ANGLE_MAX,
-  ANGLE_MIN,
-  ARLINDO_WINDOW,
-  BAND_BACK,
-  BAND_FRONT,
-  GRAVITY_PER_STEP,
-  GROUND_Y,
-  H,
-  MAX_PULL,
-  MAX_SPEED,
-  MIN_POWER,
-  MIN_SPEED,
-  PROJECTILE_ORDER,
-  SCORE,
-  STEP_MS,
-  W,
-  WAGON,
-  type ProjectileDef,
-  type ProjectileId,
-} from "../config";
+import { ANCHOR, ANGLE_MAX, ANGLE_MIN, ARLINDO_WINDOW, BAND_BACK, BAND_FRONT, GRAVITY_PER_STEP, GROUND_Y, H, MAX_PULL, MAX_SPEED, MIN_POWER, MIN_SPEED, PROJECTILE_ORDER, SCORE, STEP_MS, W, WAGON, type ProjectileDef, type ProjectileId } from "../config";
 import { COPY, type StreetCopy, type TipLine } from "../copy";
 import { KID_FRAMES } from "../kidArt";
 import { FULL_FRAME, type Frame, type FrameKind } from "../layout";
@@ -40,12 +19,13 @@ import { GadgetView } from "./gadgets";
 import { Arlindo, birdFlyOut, Cat, popLid } from "./neighborhood";
 import { Bubble, Hud, targetArrow, type StreetHud } from "./ui";
 import { decorate, drawStatics, plankTexture } from "./yard";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type SoundMaterial = Material | "soft" | "water" | "squeaky" | "rubber";
 
 const SHADOW = { x: 5, y: 6, alpha: 0.26 };
 const KNOCKED_TINT = 0xd4cddc;
-const SOAKED_TINT = 0xa9dcf7;
+const SOAKED_TINT = HEX.skyPale;
 const ANCHORS: Record<string, Point> = { parasol: { x: 145, y: 111 }, "sun-gnome": { x: 50, y: 74 } };
 const TOUCH = { pull: 150, slop: 7, tapMs: 260, doubleTapMs: 340, doubleTapDist: 34 };
 const CHASE = { flight: 200, aim: 340, action: 300, settle: 560, dwell: 900, zoom: 800, stick: 0.72 };
@@ -513,7 +493,7 @@ export class PlayScene extends Phaser.Scene {
     for (const p of this.sim.pieces) this.addSprite(p.body, this.textureFor(p.def), p.def.material, p.offset, p.def.fixed ? 4.8 : 5);
     for (const t of this.sim.targets) {
       const sprite = this.addSprite(t.body, this.textureFor(t.def), t.def.material, t.offset);
-      this.shadows.set(t.body.id, this.add.image(sprite.x + SHADOW.x, sprite.y + SHADOW.y, sprite.texture.key).setOrigin(sprite.originX, sprite.originY).setTintFill(0x1d1830).setAlpha(SHADOW.alpha).setDepth(4.9));
+      this.shadows.set(t.body.id, this.add.image(sprite.x + SHADOW.x, sprite.y + SHADOW.y, sprite.texture.key).setOrigin(sprite.originX, sprite.originY).setTintFill(HEX.ink).setAlpha(SHADOW.alpha).setDepth(4.9));
     }
   }
 
@@ -1300,8 +1280,8 @@ export class PlayScene extends Phaser.Scene {
         } else if (id === "duck") {
           this.fx.burst(this.fx.sparks, 7, x, y);
         }
-        if (id !== "balloon" && !nearHit) this.fx.word(Phaser.Utils.Array.GetRandom(this.copy.impactWords[id]), x, y - 80, "#ffc83d", 74);
-        if (rel > 9) this.fx.ring(x, y, 0xfffaf0, 80);
+        if (id !== "balloon" && !nearHit) this.fx.word(Phaser.Utils.Array.GetRandom(this.copy.impactWords[id]), x, y - 80, CSS.sun, 74);
+        if (rel > 9) this.fx.ring(x, y, HEX.white, 80);
       } else if (!imp.firstOfShot) {
         if (id === "tire" && rel > 5) {
           this.sfx("boing", 0.7, 260);
@@ -1309,7 +1289,7 @@ export class PlayScene extends Phaser.Scene {
         }
         if (id === "duck" && rel > 3) {
           this.fx.burst(this.fx.sparks, 3, x, y);
-          if (rel > 7 && !nearHit) this.fx.word(this.copy.words.quack, x, y - 60, "#ffc83d", 54);
+          if (rel > 7 && !nearHit) this.fx.word(this.copy.words.quack, x, y - 60, CSS.sun, 54);
         }
       }
       if (rel > 13 && id !== "tire") this.shake(130, 0.0035);
@@ -1443,12 +1423,12 @@ export class PlayScene extends Phaser.Scene {
     this.sprites.get(balloon.id)?.destroy();
     this.sprites.delete(balloon.id);
     this.fx.burst(this.fx.drops, 30, x, y);
-    this.fx.ring(x, y, 0x5cb9f0, 170);
-    this.time.delayedCall(70, () => this.fx.ring(x, y, 0xa9dcf7, 110));
+    this.fx.ring(x, y, HEX.sky, 170);
+    this.time.delayedCall(70, () => this.fx.ring(x, y, HEX.skyPale, 110));
     this.cat.notifyImpact(x, y, 10);
     this.spot(x, y);
     this.sfx("splash", 1);
-    this.fx.word(this.copy.words.splash, x, y - 80, "#5cb9f0", 84, true);
+    this.fx.word(this.copy.words.splash, x, y - 80, CSS.sky, 84, true);
     this.freeze(60);
     this.shake(170, 0.004);
   }
@@ -1464,13 +1444,13 @@ export class PlayScene extends Phaser.Scene {
   private onGadget(event: GadgetEvent) {
     const words = this.copy.words;
     const arl = this.copy.arlindo;
-    const popup = () => this.time.delayedCall(240, () => this.fx.popup(`+${SCORE.gadgetBonus}`, event.x, event.y - 120, "#9df0dc", 44, words.gadget));
+    const popup = () => this.time.delayedCall(240, () => this.fx.popup(`+${SCORE.gadgetBonus}`, event.x, event.y - 120, CSS.screen, 44, words.gadget));
     this.spot(event.x, event.y);
     this.pinIfHidden(`gadget-${event.type}`, event.x, event.y, "gadget");
     switch (event.type) {
       case "rope-cut":
         this.gadgets.snapRope(event.rope);
-        this.fx.word(words.ropeCut, event.x, event.y - 70, "#ffc83d", 70, true);
+        this.fx.word(words.ropeCut, event.x, event.y - 70, CSS.sun, 70, true);
         this.fx.burst(this.fx.splinters, 6, event.x, event.y);
         this.sfx("twang", 1);
         popup();
@@ -1478,14 +1458,14 @@ export class PlayScene extends Phaser.Scene {
         break;
       case "bucket-spill":
         this.fx.burst(this.fx.drops, 34, event.x, event.y);
-        this.fx.ring(event.x, event.y, 0x5cb9f0, 150);
-        this.fx.word(words.bucket, event.x, event.y - 90, "#5cb9f0", 74, true);
+        this.fx.ring(event.x, event.y, HEX.sky, 150);
+        this.fx.word(words.bucket, event.x, event.y - 90, CSS.sky, 74, true);
         this.sfx("splash", 1);
         popup();
         if (!this.arlindo.busy) this.arlindo.shout(arl.bucket, 1300);
         break;
       case "faucet-on":
-        this.fx.word(words.faucet, event.x, event.y - 80, "#5cb9f0", 66, true);
+        this.fx.word(words.faucet, event.x, event.y - 80, CSS.sky, 66, true);
         this.fx.burst(this.fx.sparks, 6, event.x, event.y);
         this.sfx("splash", 0.7);
         this.sfx("rustle", 0.6);
@@ -1493,7 +1473,7 @@ export class PlayScene extends Phaser.Scene {
         if (!this.arlindo.busy) this.arlindo.shout(arl.faucet, 1400);
         break;
       case "blower-off":
-        this.fx.word(words.blowerOff, event.x, event.y - 90, "#ff8a3d", 66, true);
+        this.fx.word(words.blowerOff, event.x, event.y - 90, CSS.tangerine, 66, true);
         this.fx.burst(this.fx.sparks, 10, event.x, event.y);
         this.fx.burst(this.fx.puff, 6, event.x, event.y);
         this.sfx("metal", 1);
@@ -1502,7 +1482,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       case "turnstile-turn":
         this.sfx("wood", 0.8);
-        this.time.delayedCall(250, () => this.fx.word(words.door, event.x, event.y - 120, "#f7ecd4", 50, true));
+        this.time.delayedCall(250, () => this.fx.word(words.door, event.x, event.y - 120, CSS.cream, 50, true));
         this.arlindo.press();
         if (!this.arlindo.busy && !this.sim.finishing) {
           this.arlindo.shout(arl.door[this.doorLine % arl.door.length], 900);
@@ -1567,12 +1547,12 @@ export class PlayScene extends Phaser.Scene {
     this.pinIfHidden(`hit-${t.index}`, x, y, "star");
     const gold = t.def.name === "golden-gnome";
     const giant = t.def.name === "giant-gnome";
-    this.fx.popup(`+${t.def.points}`, x, y - 80, gold || giant ? "#ffe39a" : "#ffc83d", gold || giant ? 70 : 60, gold ? this.copy.words.gold : undefined);
+    this.fx.popup(`+${t.def.points}`, x, y - 80, gold || giant ? CSS.sunPale : CSS.sun, gold || giant ? 70 : 60, gold ? this.copy.words.gold : undefined);
     this.fx.burst(this.fx.stars, gold || giant ? 18 : 10, x, y);
-    this.fx.ring(x, y, gold ? 0xffc83d : 0xfffaf0, giant ? 180 : 100);
+    this.fx.ring(x, y, gold ? HEX.sun : HEX.white, giant ? 180 : 100);
     if (t.def.kind === "soak") {
       this.fx.burst(this.fx.drops, 18, x, y - 20);
-      this.fx.word(this.copy.words.soaked, x, y - 120, "#5cb9f0", 56, true);
+      this.fx.word(this.copy.words.soaked, x, y - 120, CSS.sky, 56, true);
       sprite?.setTint(SOAKED_TINT);
       if (sprite && !this.ctx.reducedMotion) this.tweens.add({ targets: sprite, x: sprite.x + 4, duration: 50, yoyo: true, repeat: 7 });
       this.sfx("splash", 0.6);
@@ -1593,7 +1573,7 @@ export class PlayScene extends Phaser.Scene {
       this.sfx("tweet", 1);
     }
     if (giant) {
-      this.fx.word(this.copy.words.timber, x, y - 200, "#ef4f43", 96, true);
+      this.fx.word(this.copy.words.timber, x, y - 200, CSS.tomato, 96, true);
       this.fx.flash(0.35);
       this.freeze(120);
       this.shake(420, 0.008);
@@ -1613,7 +1593,7 @@ export class PlayScene extends Phaser.Scene {
     if (combo) {
       const at = this.tall ? this.viewPoint(0.5, 0.4) : { x: W * 0.36, y: 300 };
       const size = this.tall ? Math.min(96, Math.round(this.camera.visible().w / 7.5)) : 96;
-      this.fx.headline(this.copy.words.combo(shotHits), at.x, at.y, "#f06ba8", size);
+      this.fx.headline(this.copy.words.combo(shotHits), at.x, at.y, CSS.bubblegum, size);
       this.fx.flash(0.3);
       this.freeze(90);
       this.sfx("combo", 1);
@@ -1633,7 +1613,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onMess(points: number, x: number, y: number) {
-    this.fx.popup(`+${points}`, x, y - 70, "#fbf5e6", 40, this.copy.words.mess);
+    this.fx.popup(`+${points}`, x, y - 70, CSS.paper, 40, this.copy.words.mess);
     this.sfx("mess", 0.6, 80);
   }
 
@@ -1756,24 +1736,24 @@ export class PlayScene extends Phaser.Scene {
     const thick = Phaser.Math.Clamp(14 - stretch / 22, 7, 14);
     const tension = holding ? this.aimPower : 0;
     const hot = Phaser.Display.Color.Interpolate.ColorWithColor(
-      Phaser.Display.Color.ValueToColor(0xef4f43),
-      Phaser.Display.Color.ValueToColor(0xffc83d),
+      Phaser.Display.Color.ValueToColor(HEX.tomato),
+      Phaser.Display.Color.ValueToColor(HEX.sun),
       100,
       Math.round(Math.max(0, tension - 0.5) * 200),
     );
     const frontColor = Phaser.Display.Color.GetColor(hot.r, hot.g, hot.b);
-    back.lineStyle(thick + 6, 0x1d1830);
+    back.lineStyle(thick + 6, HEX.ink);
     back.lineBetween(BAND_BACK.x, BAND_BACK.y, target.x, target.y);
-    back.lineStyle(thick, 0xc4352c);
+    back.lineStyle(thick, HEX.tomatoDeep);
     back.lineBetween(BAND_BACK.x, BAND_BACK.y, target.x, target.y);
-    front.lineStyle(thick + 6, 0x1d1830);
+    front.lineStyle(thick + 6, HEX.ink);
     front.lineBetween(BAND_FRONT.x, BAND_FRONT.y, target.x, target.y);
     front.lineStyle(thick, frontColor);
     front.lineBetween(BAND_FRONT.x, BAND_FRONT.y, target.x, target.y);
     if (holding) {
-      front.fillStyle(0x1d1830);
+      front.fillStyle(HEX.ink);
       front.fillRoundedRect(target.x - 18, target.y - 6, 22, 30, 6);
-      front.fillStyle(0x7c4527);
+      front.fillStyle(HEX.woodDeep);
       front.fillRoundedRect(target.x - 15, target.y - 3, 16, 24, 5);
     }
   }
@@ -1788,7 +1768,7 @@ export class PlayScene extends Phaser.Scene {
     const nx = b.velocity.x / len;
     const ny = b.velocity.y / len;
     const fade = 1 - age / 340;
-    g.lineStyle(6, 0x1d1830, fade);
+    g.lineStyle(6, HEX.ink, fade);
     for (const off of [-22, 0, 22]) {
       const px = b.position.x - nx * 52 - ny * off;
       const py = b.position.y - ny * 52 + nx * off;
@@ -1840,13 +1820,13 @@ export class PlayScene extends Phaser.Scene {
       if (i % every === 0) {
         const k = i / steps;
         const r = (9 - k * 4) * grow;
-        g.fillStyle(0x1d1830, 0.9 - k * 0.5);
+        g.fillStyle(HEX.ink, 0.9 - k * 0.5);
         g.fillCircle(x, y, r + 3);
         if (grow > 1) {
-          g.fillStyle(0xfffaf0, 1 - k * 0.4);
+          g.fillStyle(HEX.white, 1 - k * 0.4);
           g.fillCircle(x, y, r + 0.5);
         }
-        g.fillStyle(this.charged ? 0xffc83d : 0xff8a3d, 1 - k * 0.55);
+        g.fillStyle(this.charged ? HEX.sun : HEX.tangerine, 1 - k * 0.55);
         g.fillCircle(x, y, grow > 1 ? r - 3 : r);
       }
     }

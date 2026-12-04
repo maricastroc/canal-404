@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
-import { BALLOON_FONT, INK_HEX, speechBalloon } from "../../kit/ui";
+import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import type { Vec } from "../geometry";
 import { KID_FRAMES, LINA_EYES } from "../kidArt";
+import { HEX } from "@/games/kit/colors";
 
 export type Mood = "idle" | "yay" | "oops" | "watch" | "flinch" | "cover" | "close" | "wow";
 
@@ -160,7 +161,7 @@ export class LinaView {
     for (const [ex, ey] of LINA_EYES.at) {
       const px = img.x + ex * sx + this.look.x;
       const py = img.y + ey * sy + this.look.y;
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(px, py, PUPIL.r);
       g.fillStyle(0xffffff, 1);
       g.fillCircle(px + PUPIL.shineAt.x, py + PUPIL.shineAt.y, PUPIL.shine);
@@ -173,7 +174,7 @@ export class LinaView {
     const top = -h - gap;
     const g = this.scene.add.graphics();
     speechBalloon(g, left, top, w, h, { x: 0, y: 0 }, { k: 28 / BALLOON_FONT });
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     for (let i = -1; i <= 1; i += 1) g.fillCircle(left + w / 2 + i * 14, top + h / 2, 4.5);
     const hit = new Phaser.Geom.Rectangle(0, top, left + w, h + gap);
     return this.scene.add

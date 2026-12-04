@@ -4,15 +4,16 @@ import type { LabCopy } from "../copy";
 import type { Vec } from "../geometry";
 import { FULL_FRAME, type Frame, type FrameKind } from "../layout";
 import { actOf } from "../levels";
-import { CREAM_HEX, INK, INK_HEX, cartoonText, type Fonts } from "../../kit/ui";
+import { cartoonText, type Fonts } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { addIcon, setIcon, type IconName } from "../icons";
 import { WIN_STAR, WIN_STAR_POP, centerGlyphs, type HudHandlers, type HudSetup, type LabHudView, type Mood, type StarReveal, type ToolbarAnchor, type ViewState } from "./hud";
+import { CSS, HEX } from "@/games/kit/colors";
 
-export const PANEL_FILL = 0x2b2150;
-const BOX_FILL = 0x63d6c1;
-const RUN_FILL = 0x93cf4c;
-const STOP_FILL = 0xef4f43;
+export const PANEL_FILL = HEX.plum800;
+const BOX_FILL = HEX.mint;
+const RUN_FILL = HEX.lime;
+const STOP_FILL = HEX.tomato;
 export const DEPTH = { panel: 19.6, rail: 20, box: 20.5, coach: 22.5, goal: 23, toolbar: 24, tag: 25, banner: 26 };
 export const TOOL = { size: 48, gap: 10, lift: 12 };
 
@@ -49,11 +50,11 @@ export type RailSlot = {
 
 export function drawPill(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, k: number, radius = 10) {
   g.clear();
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(-w / 2 + 2 * k, -h / 2 + 3 * k, w, h, radius * k);
   g.fillStyle(fill, 1);
   g.fillRoundedRect(-w / 2, -h / 2, w, h, radius * k);
-  g.lineStyle(2.5 * k, INK_HEX, 1);
+  g.lineStyle(2.5 * k, HEX.ink, 1);
   g.strokeRoundedRect(-w / 2, -h / 2, w, h, radius * k);
 }
 
@@ -112,47 +113,47 @@ export abstract class TouchHud implements LabHudView {
     this.handlers = handlers;
     this.mountFn = mount;
 
-    this.chip = this.makeButton(copy.hud.levelShort(index + 1, total), 0x3a2d6b, "info", () => this.toggleGoal(), { labelColor: "#9df0dc", row: true });
+    this.chip = this.makeButton(copy.hud.levelShort(index + 1, total), 0x3a2d6b, "info", () => this.toggleGoal(), { labelColor: CSS.screen, row: true });
     this.chip.root.setDepth(DEPTH.rail);
 
     slotTypes.forEach((type) => this.slots.push(this.makeSlot(type)));
 
     this.boxBg = this.fix(scene.add.graphics());
-    this.boxLabel = this.fix(cartoonText(scene, 0, 0, copy.hud.putAway, { size: 14, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
+    this.boxLabel = this.fix(cartoonText(scene, 0, 0, copy.hud.putAway, { size: 14, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
     this.box = this.fix(scene.add.container(0, 0, [this.boxBg, this.boxLabel]).setDepth(DEPTH.box).setVisible(false));
 
     for (let i = 0; i < 3; i += 1) this.stars.push(this.fix(addIcon(scene, 0, 0, "star").setDepth(DEPTH.rail)));
-    this.usedText = this.fix(cartoonText(scene, 0, 0, "", { size: 12, color: "#f7ecd4", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(DEPTH.rail));
+    this.usedText = this.fix(cartoonText(scene, 0, 0, "", { size: 12, color: CSS.cream, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(DEPTH.rail));
 
-    this.hintBtn = this.makeButton(copy.hud.hint, 0xb9a6ef, "hint", () => this.handlers.onHint());
-    this.undoBtn = this.makeButton(copy.hud.undo, CREAM_HEX, "undo", () => this.handlers.onUndo());
-    this.clearBtn = this.makeButton(copy.hud.clear, CREAM_HEX, "trash", () => this.handlers.onClear());
+    this.hintBtn = this.makeButton(copy.hud.hint, HEX.plum300, "hint", () => this.handlers.onHint());
+    this.undoBtn = this.makeButton(copy.hud.undo, HEX.paper, "undo", () => this.handlers.onUndo());
+    this.clearBtn = this.makeButton(copy.hud.clear, HEX.paper, "trash", () => this.handlers.onClear());
     this.runBtn = this.makeButton(copy.hud.run, RUN_FILL, "play", () => this.handlers.onRun(), { always: true });
     for (const b of [this.hintBtn, this.undoBtn, this.clearBtn, this.runBtn]) b.root.setDepth(DEPTH.rail);
 
     this.tools = [
-      this.makeButton("", 0xffc83d, "rotate-back", () => this.handlers.onRotateBack(), { tool: true }),
-      this.makeButton("", 0xffc83d, "rotate", () => this.handlers.onRotate(), { tool: true }),
-      this.makeButton("", 0xef4f43, "remove", () => this.handlers.onRemove(), { tool: true, inner: "remove-inner" }),
+      this.makeButton("", HEX.sun, "rotate-back", () => this.handlers.onRotateBack(), { tool: true }),
+      this.makeButton("", HEX.sun, "rotate", () => this.handlers.onRotate(), { tool: true }),
+      this.makeButton("", HEX.tomato, "remove", () => this.handlers.onRemove(), { tool: true, inner: "remove-inner" }),
     ];
     this.toolbar = this.fix(scene.add.container(0, 0, this.tools.map((t) => t.root)).setDepth(DEPTH.toolbar).setVisible(false));
 
     this.tag = this.fix(
       scene.add
-        .text(0, 0, "", { fontFamily: fonts.display, fontSize: "12px", color: "#fbf5e6", backgroundColor: "#c4352c", padding: { x: 8, y: 4 } })
+        .text(0, 0, "", { fontFamily: fonts.display, fontSize: "12px", color: CSS.paper, backgroundColor: CSS.tomatoDeep, padding: { x: 8, y: 4 } })
         .setOrigin(0.5, 1)
         .setDepth(DEPTH.tag)
         .setVisible(false),
     );
-    this.banner = this.fix(cartoonText(scene, 0, 0, "", { size: 44, color: "#ffc83d", font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.banner).setVisible(false));
+    this.banner = this.fix(cartoonText(scene, 0, 0, "", { size: 44, color: CSS.sun, font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.banner).setVisible(false));
 
     this.goalBg = this.fix(scene.add.graphics());
-    this.goalKicker = this.fix(cartoonText(scene, 0, 0, copy.hud.level(index + 1, total, actOf(index)), { size: 11, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false }));
-    this.goalTitle = this.fix(cartoonText(scene, 0, 0, text.title.toUpperCase(), { size: 18, color: INK, font: fonts.display, stroke: 0, shadow: false }));
-    this.goalText = this.fix(scene.add.text(0, 0, text.goal, { fontFamily: fonts.hand, fontSize: "14px", color: "#3a3157", padding: { x: 1, y: 1 } }));
-    this.goalSpeaker = this.fix(cartoonText(scene, 0, 0, copy.hud.speaker, { size: 10, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false }));
-    this.goalStory = this.fix(scene.add.text(0, 0, story, { fontFamily: fonts.display, fontSize: "13px", color: INK, padding: { x: 1, y: 1 }, lineSpacing: -2 }));
-    this.goalPar = this.fix(scene.add.text(0, 0, copy.hud.par(level.par), { fontFamily: fonts.hand, fontSize: "12px", color: "#7b62c4", padding: { x: 1, y: 1 } }));
+    this.goalKicker = this.fix(cartoonText(scene, 0, 0, copy.hud.level(index + 1, total, actOf(index)), { size: 11, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false }));
+    this.goalTitle = this.fix(cartoonText(scene, 0, 0, text.title.toUpperCase(), { size: 18, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }));
+    this.goalText = this.fix(scene.add.text(0, 0, text.goal, { fontFamily: fonts.hand, fontSize: "14px", color: CSS.inkSoft, padding: { x: 1, y: 1 } }));
+    this.goalSpeaker = this.fix(cartoonText(scene, 0, 0, copy.hud.speaker, { size: 10, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false }));
+    this.goalStory = this.fix(scene.add.text(0, 0, story, { fontFamily: fonts.display, fontSize: "13px", color: CSS.ink, padding: { x: 1, y: 1 }, lineSpacing: -2 }));
+    this.goalPar = this.fix(scene.add.text(0, 0, copy.hud.par(level.par), { fontFamily: fonts.hand, fontSize: "12px", color: CSS.plum500, padding: { x: 1, y: 1 } }));
     this.goalHit = this.fix(scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0).setOrigin(0).setInteractive({ useHandCursor: true }));
     this.goalHit.on("pointerdown", () => pressed(() => this.hideGoal()));
     this.goal = this.fix(scene.add.container(0, 0, [this.goalBg, this.goalKicker, this.goalTitle, this.goalText, this.goalSpeaker, this.goalStory, this.goalPar, this.goalHit]).setDepth(DEPTH.goal).setVisible(false));
@@ -186,7 +187,7 @@ export abstract class TouchHud implements LabHudView {
     const bg = this.fix(scene.add.graphics());
     const image = this.fix(addIcon(scene, 0, 0, icon ?? "hint").setVisible(Boolean(icon)));
     const extra = opts.inner ? [this.fix(addIcon(scene, 0, 0, opts.inner))] : [];
-    const text = label ? this.fix(cartoonText(scene, 0, 0, label, { size: 11, color: opts.labelColor ?? INK, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5)) : null;
+    const text = label ? this.fix(cartoonText(scene, 0, 0, label, { size: 11, color: opts.labelColor ?? CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5)) : null;
     const hit = this.fix(scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0).setOrigin(0).setInteractive({ useHandCursor: true }));
     const root = this.fix(scene.add.container(0, 0, [bg, image, ...extra, ...(text ? [text] : []), hit]));
     const btn: RailButton = { root, bg, icon: image, label: text, hit, fill, iconCss: opts.tool ? 26 : opts.row ? 14 : 20, labelCss: 11, row: Boolean(opts.row), w: 0, h: 0 };
@@ -246,9 +247,9 @@ export abstract class TouchHud implements LabHudView {
     const ring = this.fix(scene.add.graphics().setVisible(false));
     const bg = this.fix(scene.add.graphics());
     const icon = this.fix(scene.add.image(0, 0, PARTS[type].tex));
-    const name = this.fix(cartoonText(scene, 0, 0, this.copy.parts[type].noun.word.toUpperCase(), { size: 10, color: INK, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
+    const name = this.fix(cartoonText(scene, 0, 0, this.copy.parts[type].noun.word.toUpperCase(), { size: 10, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
     const badge = this.fix(scene.add.graphics());
-    const count = this.fix(cartoonText(scene, 0, 0, "", { size: 11, color: INK, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
+    const count = this.fix(cartoonText(scene, 0, 0, "", { size: 11, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
     const hit = this.fix(scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0).setOrigin(0).setInteractive({ useHandCursor: true }));
     const root = this.fix(scene.add.container(0, 0, [ring, bg, icon, name, badge, count, hit]).setDepth(DEPTH.rail));
     const slot: RailSlot = { type, root, bg, icon, name, badge, count, ring, hit, n: 0, w: 0, h: 0 };
@@ -265,17 +266,17 @@ export abstract class TouchHud implements LabHudView {
     slot.h = h;
     const g = slot.bg;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-w / 2 + 2 * k, -h / 2 + 3 * k, w, h, 10 * k);
-    g.fillStyle(0xfffaf0, 1);
+    g.fillStyle(HEX.white, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, 10 * k);
-    g.lineStyle(2.5 * k, INK_HEX, 1);
+    g.lineStyle(2.5 * k, HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, 10 * k);
     const r = slot.ring;
     r.clear();
-    r.lineStyle(7 * k, INK_HEX, 1);
+    r.lineStyle(7 * k, HEX.ink, 1);
     r.strokeRoundedRect(-w / 2 - 5 * k, -h / 2 - 5 * k, w + 10 * k, h + 10 * k, 13 * k);
-    r.lineStyle(4 * k, 0xffc83d, 1);
+    r.lineStyle(4 * k, HEX.sun, 1);
     r.strokeRoundedRect(-w / 2 - 5 * k, -h / 2 - 5 * k, w + 10 * k, h + 10 * k, 13 * k);
     const labelPx = 10 * k;
     slot.name.setFontSize(labelPx).setScale(1);
@@ -300,8 +301,8 @@ export abstract class TouchHud implements LabHudView {
     const x = slot.w / 2 - bw + 4 * k;
     const y = -slot.h / 2 - 6 * k;
     g.clear();
-    g.fillStyle(slot.n > 0 ? 0xffc83d : 0xd9d2c3, 1);
-    g.lineStyle(2 * k, INK_HEX, 1);
+    g.fillStyle(slot.n > 0 ? HEX.sun : 0xd9d2c3, 1);
+    g.lineStyle(2 * k, HEX.ink, 1);
     g.fillRoundedRect(x, y, bw, bh, 7 * k);
     g.strokeRoundedRect(x, y, bw, bh, 7 * k);
     slot.count.setText(`×${slot.n}`).setFontSize(11 * k);
@@ -328,7 +329,7 @@ export abstract class TouchHud implements LabHudView {
     this.tools.forEach((t, i) => t.root.setPosition((i - 1) * step, 0));
     this.tag.setFontSize(12 * k).setPadding(8 * k, 4 * k, 8 * k, 4 * k);
     const banner = Math.min(44 * k, st.w / 7);
-    this.banner.setFontSize(banner).setStroke(INK, Math.round(banner * 0.2));
+    this.banner.setFontSize(banner).setStroke(CSS.ink, Math.round(banner * 0.2));
     this.layoutGoal();
     this.runArrow.setDisplaySize(30 * k, 30 * k);
     if (this.runPulseOn) this.pulseRun(true);
@@ -339,7 +340,7 @@ export abstract class TouchHud implements LabHudView {
     this.boxBg.clear();
     this.boxBg.fillStyle(BOX_FILL, 0.96);
     this.boxBg.fillRoundedRect(-w / 2, -h / 2, w, h, 12 * k);
-    this.boxBg.lineStyle(3 * k, INK_HEX, 1);
+    this.boxBg.lineStyle(3 * k, HEX.ink, 1);
     this.boxBg.strokeRoundedRect(-w / 2, -h / 2, w, h, 12 * k);
     this.boxLabel.setFontSize(14 * k).setScale(1);
     if (this.boxLabel.width > w - 12 * k) this.boxLabel.setScale((w - 12 * k) / this.boxLabel.width);
@@ -398,13 +399,13 @@ export abstract class TouchHud implements LabHudView {
     const h = this.goalPar.y + this.goalPar.height + pad - 2 * k;
     const g = this.goalBg;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(3 * k, 4 * k, w, h, 14 * k);
-    g.fillStyle(CREAM_HEX, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(0, 0, w, h, 14 * k);
-    g.lineStyle(3 * k, INK_HEX, 1);
+    g.lineStyle(3 * k, HEX.ink, 1);
     g.strokeRoundedRect(0, 0, w, h, 14 * k);
-    g.lineStyle(2 * k, INK_HEX, 0.15);
+    g.lineStyle(2 * k, HEX.ink, 0.15);
     g.lineBetween(pad, rule, w - pad, rule);
     this.goalHit.setSize(w, h);
     this.goalHit.input?.hitArea.setTo(0, 0, w, h);
@@ -611,15 +612,15 @@ export abstract class TouchHud implements LabHudView {
     const st = this.frame.stage;
     const cx = st.x + st.w / 2;
     const ty = st.y + st.h * 0.2;
-    const title = this.fix(cartoonText(scene, cx, ty, this.copy.hud.worked, { size: Math.round(40 * k), color: "#93cf4c", font: this.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.banner));
+    const title = this.fix(cartoonText(scene, cx, ty, this.copy.hud.worked, { size: Math.round(40 * k), color: CSS.lime, font: this.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.banner));
     const plateW = 318;
     const plateH = 100;
     const plate = this.fix(scene.add.graphics());
-    plate.fillStyle(INK_HEX, 1);
+    plate.fillStyle(HEX.ink, 1);
     plate.fillRoundedRect(-plateW / 2 + 6, -plateH / 2 + 7, plateW, plateH, 26);
-    plate.fillStyle(0x2b2150, 1);
+    plate.fillStyle(HEX.plum800, 1);
     plate.fillRoundedRect(-plateW / 2, -plateH / 2, plateW, plateH, 26);
-    plate.lineStyle(5, INK_HEX, 1);
+    plate.lineStyle(5, HEX.ink, 1);
     plate.strokeRoundedRect(-plateW / 2, -plateH / 2, plateW, plateH, 26);
     const icons = [0, 1, 2].map((i) => this.fix(addIcon(scene, (i - 1) * 96, 0, "star", WIN_STAR).setTint(0x5a4d8a).setAlpha(0.55)));
     const s = 0.42 * k;

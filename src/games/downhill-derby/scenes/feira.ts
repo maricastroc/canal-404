@@ -3,11 +3,11 @@ import type { RaceCopy } from "../copy";
 import type { Course, FeiraSet } from "../sim/course";
 import { AWNING } from "../sim/feira";
 import { heightAt, type Obstacle } from "../sim/track";
-import { INK } from "./cart";
 import type { Extra } from "./cast";
 import { fillOval, fillRound, fillStrip } from "./tris";
 import { drawFrontWall, facadeRow, finishSign, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots, type SignSpec } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, STREET, type Builder } from "./terrain";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const NAMES = [
   "banca-frutas",
@@ -64,11 +64,11 @@ export function streetStops(course: Course): StreetStop[] {
 }
 
 const CLOTH: [number, number][] = [
-  [0xffc83d, 0xfffaf0],
-  [0x63d6c1, 0xfffaf0],
-  [0xef4f43, 0xfffaf0],
-  [0xf06ba8, 0xfffaf0],
-  [0x5cb9f0, 0xfffaf0],
+  [HEX.sun, HEX.white],
+  [HEX.mint, HEX.white],
+  [HEX.tomato, HEX.white],
+  [HEX.bubblegum, HEX.white],
+  [HEX.sky, HEX.white],
 ];
 
 function v(x: number, y: number) {
@@ -110,7 +110,7 @@ export function dressFeira(b: Builder, course: Course, copy: RaceCopy): SampleSp
   bunting(b, set.market.x0 + 600, set.market.x1 - 300);
   bunting(b, set.market.x1 + 600, set.market.x1 + 3300);
   bunting(b, set.fruit[1].x1 + 500, set.stairs.x0 - 1200);
-  gate(b, set.market.x0 + 260, copy.feira.fair, 0x2fa996);
+  gate(b, set.market.x0 + 260, copy.feira.fair, HEX.mintDeep);
   closingTime(b, course, copy);
   stairsWall(b, course, set.stairs.x0 - 200, set.stairs.x1 + 600);
   plaza(b, course, set.plaza, copy);
@@ -118,7 +118,7 @@ export function dressFeira(b: Builder, course: Course, copy: RaceCopy): SampleSp
   return { neighbors: finishCrowd(b, course, copy), kite: null };
 }
 
-const CARTAZ: SignSpec = { key: "f-cartaz", scale: 0.8, w: 300, h: 400, text: { x: 152, y: 100, w: 206, h: 96, rot: -0.07, color: "#1d1830", wrap: 230 }, depth: -7.5 };
+const CARTAZ: SignSpec = { key: "f-cartaz", scale: 0.8, w: 300, h: 400, text: { x: 152, y: 100, w: 206, h: 96, rot: -0.07, color: CSS.ink, wrap: 230 }, depth: -7.5 };
 const CRATE_H = 60;
 
 function finishCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["neighbors"] {
@@ -176,7 +176,7 @@ function closingTime(b: Builder, course: Course, copy: RaceCopy) {
   const set = course.set as FeiraSet;
   const fruit = set.fruit[1];
   const start = course.sections.find((s) => s.key === "descent2")?.x ?? fruit.x0 - 900;
-  gate(b, start + 260, copy.feira.sale, 0xef4f43);
+  gate(b, start + 260, copy.feira.sale, HEX.tomato);
   bunting(b, start + 700, fruit.x1);
   STALLS.forEach((key, i) => {
     if (i === 2) return;
@@ -187,7 +187,7 @@ function closingTime(b: Builder, course: Course, copy: RaceCopy) {
 }
 
 function bunting(b: Builder, from: number, to: number) {
-  const colors = [0xef4f43, 0xffc83d, 0x63d6c1, 0xf06ba8, 0x5cb9f0, 0x93cf4c];
+  const colors = [HEX.tomato, HEX.sun, HEX.mint, HEX.bubblegum, HEX.sky, HEX.lime];
   for (let x = from; x < to; x += 900) {
     const x1 = x + 900;
     const y0 = b.backY(x) - 330;
@@ -195,11 +195,11 @@ function bunting(b: Builder, from: number, to: number) {
     const g = b.add(b.chunkFor(x + 450), b.scene.add.graphics());
     g.setDepth(-11);
     const curve = new Phaser.Curves.QuadraticBezier(v(x, y0), v(x + 450, (y0 + y1) / 2 + 70), v(x1, y1));
-    g.lineStyle(3, INK, 0.8);
+    g.lineStyle(3, HEX.ink, 0.8);
     curve.draw(g, 24);
     for (let k = 1; k < 14; k += 1) {
       const p = curve.getPoint(k / 14);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillTriangle(p.x - 17, p.y - 2, p.x + 17, p.y - 2, p.x, p.y + 34);
       g.fillStyle(colors[(k + Math.floor(x / 900)) % colors.length], 1);
       g.fillTriangle(p.x - 12, p.y + 1, p.x + 12, p.y + 1, p.x, p.y + 27);
@@ -210,12 +210,12 @@ function bunting(b: Builder, from: number, to: number) {
 function gate(b: Builder, x: number, text: string, color: number) {
   const c = b.chunkFor(x);
   const y = b.backY(x);
-  const label = b.add(c, b.scene.add.text(x, y - 330, text, { fontFamily: b.fonts.display, fontSize: "40px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 9 }));
+  const label = b.add(c, b.scene.add.text(x, y - 330, text, { fontFamily: b.fonts.display, fontSize: "40px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 9 }));
   label.setOrigin(0.5).setDepth(-10.9);
   const w = label.width + 70;
   const g = b.add(c, b.scene.add.graphics());
   g.setDepth(-11);
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRect(x - w / 2 + 10, y - 330, 14, 334);
   g.fillRect(x + w / 2 - 24, y - 330, 14, 334);
   g.fillRoundedRect(x - w / 2 - 6, y - 368, w + 12, 76, 14);
@@ -239,7 +239,7 @@ export function stairsWall(b: Builder, course: Course, x0: number, x1: number, s
   const base: Phaser.Math.Vector2[] = [];
   for (let x = x1; x >= x0; x -= 90) base.push(v(x, top(x) + 8));
   const under = base.slice().reverse();
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   fillStrip(g, pts.map((p) => v(p.x, p.y - 6)), under);
   g.fillStyle(morro ? 0xd9d1e3 : 0xe7d5b8, 1);
   fillStrip(g, pts, under);
@@ -259,32 +259,32 @@ export function stairsWall(b: Builder, course: Course, x0: number, x1: number, s
   }
   g.fillStyle(morro ? 0xc9bfd8 : 0xd4bf98, 1);
   fillStrip(g, pts.map((p) => v(p.x, p.y - 4)), pts.map((p) => v(p.x, p.y + 12)));
-  g.lineStyle(5, INK, 1);
+  g.lineStyle(5, HEX.ink, 1);
   g.strokePoints(pts.map((p) => v(p.x, p.y - 4)), false);
   for (let x = x0 + 120; x < x1 - 60; x += 260) {
     const y = top(x) - 124;
     if (morro) {
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       fillRound(g, x - 26, y - 6, 52, 36, 6);
       g.fillStyle(0xe6e9ef, 1);
       fillRound(g, x - 21, y - 1, 42, 26, 3);
       g.fillStyle(MORRO_PAINT[Math.floor(x / 260 + 2) % MORRO_PAINT.length], 1);
       g.fillRect(x - 21, y + 6, 42, 10);
     } else {
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       fillRound(g, x - 34, y - 6, 68, 34, 6);
-      g.fillStyle(0xff8a3d, 1);
+      g.fillStyle(HEX.tangerine, 1);
       fillRound(g, x - 29, y - 1, 58, 24, 4);
     }
     for (let k = 0; k < 4; k += 1) {
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 26, 26, 14);
-      g.fillStyle(k % 2 ? 0x4c9a43 : 0x2f6e35, 1);
+      g.fillStyle(k % 2 ? HEX.leaf : HEX.leafDeep, 1);
       fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 18, 18, 12);
     }
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     fillOval(g, x - 6, y - 26, 14, 14, 10);
-    g.fillStyle([0xf06ba8, 0xffc83d, 0xef4f43][Math.floor(x / 260) % 3], 1);
+    g.fillStyle([HEX.bubblegum, HEX.sun, HEX.tomato][Math.floor(x / 260) % 3], 1);
     fillOval(g, x - 6, y - 26, 8, 8, 8);
   }
   b.taken.push([x0, x1]);
@@ -298,7 +298,7 @@ export function plaza(b: Builder, course: Course, area: { x0: number; x1: number
     const c1 = Math.min(x1, c0 + 1800);
     const g = b.add(b.chunkFor(c0 + 10), b.scene.add.graphics());
     g.setDepth(0.4);
-    g.lineStyle(5, INK, 0.22);
+    g.lineStyle(5, HEX.ink, 0.22);
     for (let row = 0; row < 3; row += 1) {
       g.beginPath();
       for (let x = c0; x <= c1; x += 55) {
@@ -327,15 +327,15 @@ export function plaza(b: Builder, course: Course, area: { x0: number; x1: number
   const signX = x0 + 450;
   const c = b.chunkFor(signX);
   const y = b.backY(signX);
-  const label = b.add(c, b.scene.add.text(signX, y - 220, copy.feira.plaza, { fontFamily: b.fonts.display, fontSize: "26px", color: "#fbf5e6" }));
+  const label = b.add(c, b.scene.add.text(signX, y - 220, copy.feira.plaza, { fontFamily: b.fonts.display, fontSize: "26px", color: CSS.paper }));
   label.setOrigin(0.5).setDepth(-6.9);
   const pg = b.add(c, b.scene.add.graphics());
   pg.setDepth(-7);
   const w = label.width + 32;
-  pg.fillStyle(INK, 1);
+  pg.fillStyle(HEX.ink, 1);
   pg.fillRect(signX - 7, y - 200, 14, 204);
   pg.fillRoundedRect(signX - w / 2 - 5, y - 247, w + 10, 54, 8);
-  pg.fillStyle(0x2f86c9, 1);
+  pg.fillStyle(HEX.skyDeep, 1);
   pg.fillRoundedRect(signX - w / 2, y - 242, w, 44, 6);
   b.taken.push([signX - w / 2 - 20, signX + w / 2 + 20]);
 }
@@ -355,14 +355,14 @@ export function drawFeira(b: Builder, course: Course, copy: RaceCopy) {
     const cx = x0 + AWNING.length / 2;
     const top = heightAt(surface, cx) + BACK_LANE;
     const c = b.chunkFor(cx);
-    const label = b.add(c, b.scene.add.text(cx, top - 38, text, { fontFamily: b.fonts.display, fontSize: "26px", color: "#ef4f43" }));
+    const label = b.add(c, b.scene.add.text(cx, top - 38, text, { fontFamily: b.fonts.display, fontSize: "26px", color: CSS.tomato }));
     label.setOrigin(0.5).setDepth(2.52);
     const g = b.add(c, b.scene.add.graphics());
     g.setDepth(2.51);
     const w = label.width + 30;
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(cx - w / 2 - 5, top - 64, w + 10, 52, 8);
-    g.fillStyle(0xfffaf0, 1);
+    g.fillStyle(HEX.white, 1);
     g.fillRoundedRect(cx - w / 2, top - 59, w, 42, 6);
     g.fillRect(cx - w / 2 + 16, top - 18, 8, 16);
     g.fillRect(cx + w / 2 - 24, top - 18, 8, 16);
@@ -386,7 +386,7 @@ function awning(b: Builder, s: Course["surfaces"][number], cloth: [number, numbe
   for (let x = s.x0; x <= s.x1 + 0.5; x += 30) xs.push(Math.min(x, s.x1));
   const front = xs.map((x) => v(x, heightAt(s, x)));
   const back = xs.map((x) => v(x, heightAt(s, x) + BACK_LANE));
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints([...back.map((p) => v(p.x - 6, p.y - 6)), ...front.slice().reverse().map((p) => v(p.x + 6, p.y + 6))], true);
   const stripe = 45;
   for (let x = s.x0, k = 0; x < s.x1; x += stripe, k += 1) {
@@ -395,19 +395,19 @@ function awning(b: Builder, s: Course["surfaces"][number], cloth: [number, numbe
     g.fillStyle(cloth[k % 2], 1);
     g.fillPoints([v(xa, heightAt(s, xa) + BACK_LANE), v(xb, heightAt(s, xb) + BACK_LANE), v(xb, heightAt(s, xb)), v(xa, heightAt(s, xa))], true);
   }
-  g.fillStyle(INK, 0.12);
+  g.fillStyle(HEX.ink, 0.12);
   g.fillPoints([...back, ...back.slice().reverse().map((p) => v(p.x, p.y + 22))], true);
   for (let x = s.x0, k = 0; x < s.x1 - 1; x += stripe, k += 1) {
     const xm = Math.min(s.x1, x + stripe / 2);
     const y = heightAt(s, xm);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillEllipse(xm, y + 4, stripe + 8, 34);
     g.fillStyle(cloth[k % 2], 1);
     g.fillEllipse(xm, y + 2, stripe - 2, 26);
   }
-  g.lineStyle(6, INK, 1);
+  g.lineStyle(6, HEX.ink, 1);
   g.strokePoints(front, false);
-  g.lineStyle(5, INK, 1);
+  g.lineStyle(5, HEX.ink, 1);
   g.strokePoints(back, false);
   g.lineStyle(4, 0xffffff, 0.45);
   g.strokePoints(front.map((p) => v(p.x, p.y - 6)), false);
@@ -439,7 +439,7 @@ function stairRun(b: Builder, course: Course, zone: { x0: number; x1: number }, 
         g.fillPoints([v(x, ya - STREET), v(xb, ya - STREET), v(xb, ya - STREET + 16), v(x, ya - STREET + 16)], true);
       }
     }
-    g.lineStyle(4, INK, 0.85);
+    g.lineStyle(4, HEX.ink, 0.85);
     g.beginPath();
     for (let x = c0; x < c1; x += tread) {
       const xb = Math.min(c1, x + tread);
@@ -449,7 +449,7 @@ function stairRun(b: Builder, course: Course, zone: { x0: number; x1: number }, 
       g.lineTo(xb, heightAt(road, xb));
     }
     g.strokePath();
-    g.lineStyle(3, INK, 0.3);
+    g.lineStyle(3, HEX.ink, 0.3);
     g.beginPath();
     for (let x = c0 + tread; x < c1; x += tread) {
       const ya = heightAt(road, x - tread);
@@ -457,7 +457,7 @@ function stairRun(b: Builder, course: Course, zone: { x0: number; x1: number }, 
       g.lineTo(x, ya);
     }
     g.strokePath();
-    g.lineStyle(5, INK, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.strokePoints(xs.map((x) => v(x, heightAt(road, x) - STREET)), false);
   }
 }
@@ -476,14 +476,14 @@ function rails(b: Builder, course: Course, set: FeiraSet) {
     for (let x = rail.x0 + 30; x < rail.x1 - 40; x += 300) {
       const top = heightAt(rail, x) + lane;
       const foot = heightAt(road, x) + lane;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(x - 7, top, 14, foot - top);
-      g.fillStyle(0x9aa6b8, 1);
+      g.fillStyle(HEX.steel, 1);
       g.fillRect(x - 3, top + 4, 6, foot - top - 6);
     }
-    g.lineStyle(16, INK, 1);
+    g.lineStyle(16, HEX.ink, 1);
     g.strokePoints(pts, false);
-    g.lineStyle(8, i === 0 ? 0xffc83d : 0xe8b52e, 1);
+    g.lineStyle(8, i === 0 ? HEX.sun : 0xe8b52e, 1);
     g.strokePoints(pts, false);
     g.lineStyle(3, 0xffffff, 0.6);
     g.strokePoints(pts.map((p) => v(p.x, p.y - 2)), false);
@@ -517,11 +517,11 @@ export function trolleyRamp(scene: Phaser.Scene, course: Course) {
   };
   const back = top(BACK_LANE);
   const front = top(0);
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints([...back.map((p) => v(p.x, p.y - 5)), v(rp.x1 + 5, rp.lipY + BACK_LANE - 5), v(rp.x1 + 5, rp.lipY), ...front.slice().reverse()], true);
   g.fillStyle(0xc9d1dc, 1);
   g.fillPoints([...back, ...front.slice().reverse()], true);
-  g.lineStyle(3, 0x64708a, 0.9);
+  g.lineStyle(3, HEX.steelDeep, 0.9);
   for (let k = 1; k < 7; k += 1) g.strokePoints(top((BACK_LANE * k) / 7), false);
   for (let x = rp.x0 + 22; x < rp.x1; x += 22) {
     g.beginPath();
@@ -530,20 +530,20 @@ export function trolleyRamp(scene: Phaser.Scene, course: Course) {
     g.strokePath();
   }
   const bag = front.map((p) => v(p.x, p.y + 1));
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints([...bag.map((p) => v(p.x, p.y - 4)), ...bag.slice().reverse().map((p) => v(p.x, p.y - 34))], true);
-  g.fillStyle(0xef4f43, 1);
+  g.fillStyle(HEX.tomato, 1);
   g.fillPoints([...bag, ...bag.slice().reverse().map((p) => v(p.x, p.y - 30))], true);
-  g.lineStyle(5, 0xc4352c, 1);
+  g.lineStyle(5, HEX.tomatoDeep, 1);
   for (let x = rp.x0 + 14; x < rp.x1 - 6; x += 26) {
     g.beginPath();
     g.moveTo(x, heightAt(road, x) - 2);
     g.lineTo(x, heightAt(road, x) - 28);
     g.strokePath();
   }
-  g.lineStyle(4, 0xffe39a, 0.7);
+  g.lineStyle(4, HEX.sunPale, 0.7);
   g.strokePoints(bag.map((p) => v(p.x, p.y - 15)), false);
-  g.lineStyle(6, INK, 1);
+  g.lineStyle(6, HEX.ink, 1);
   g.strokePoints(back, false);
   g.strokePoints(front, false);
   g.strokePoints(bag.map((p) => v(p.x, p.y - 32)), false);
@@ -552,9 +552,9 @@ export function trolleyRamp(scene: Phaser.Scene, course: Course) {
   g.lineTo(rp.x1, rp.lipY);
   g.strokePath();
   for (const lane of [0, BACK_LANE]) {
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(rp.x1 - 8, rp.lipY + lane - 16, 18);
-    g.fillStyle(0x9aa6b8, 1);
+    g.fillStyle(HEX.steel, 1);
     g.fillCircle(rp.x1 - 8, rp.lipY + lane - 16, 9);
   }
   return g;

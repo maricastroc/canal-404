@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/locales";
 import { formatNumber } from "@/i18n/format";
 import type { Frame } from "../layout";
 import type { CourseId } from "../sim/course";
-import { INK } from "./cart";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type DeckState = { left: boolean; right: boolean; crouch: boolean; jump: boolean };
 
@@ -15,13 +15,12 @@ type Grip = { role: "spin"; dir: -1 | 1 } | { role: "pad"; over: Pad; latched: b
 
 type Round = { id: Pad; x: number; y: number; r: number; color: number; gfx: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text };
 
-export const DECK_THEME: Record<CourseId, number> = { arlindo: 0xff9a3d, feira: 0x93cf4c, antena: 0xa98bef };
+export const DECK_THEME: Record<CourseId, number> = { arlindo: 0xff9a3d, feira: HEX.lime, antena: 0xa98bef };
 
 const SIDE = { pad: 10, height: 300, width: 92 };
 const SIZE = { square: 64, gap: 9, crouch: 31, jump: 36, padGap: 12, margin: 12, lip: 8, label: 12, labelGap: 6, reach: 32, slack: 10, gauge: 29, tierGap: 11, tierPad: 6, tierMin: 7.2 };
 const F = 64;
-const TIER_COLORS = [0x7fe0c4, 0x7fe0c4, 0xffcf3f, 0xff7a4a];
-const CREAM = 0xfbf5e6;
+const TIER_COLORS = [HEX.mint, HEX.mint, HEX.sun, 0xff7a4a];
 
 function glyphOrigin(scene: Phaser.Scene, key: string): [number, number] {
   const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
@@ -93,7 +92,7 @@ export class PhoneDeck {
   private shownTier = -1;
   private tierPop = 0;
   private deltaLife = 0;
-  private deltaColor = 0x7fe0c4;
+  private deltaColor = HEX.mint;
   private speedShown = -1;
   private labelScale = 1;
   private tierRoom = 0;
@@ -113,7 +112,7 @@ export class PhoneDeck {
   ) {
     if (!scene.textures.exists("dd-deck-dots")) {
       const g = scene.make.graphics({}, false);
-      g.fillStyle(CREAM, 0.08);
+      g.fillStyle(HEX.paper, 0.08);
       g.fillCircle(9, 9, 2.6);
       g.generateTexture("dd-deck-dots", 36, 36);
       g.destroy();
@@ -123,17 +122,17 @@ export class PhoneDeck {
     this.dotsRight = this.add(scene.add.tileSprite(0, 0, 8, 8, "dd-deck-dots").setOrigin(0, 0).setVisible(false));
     this.rocker = this.add(scene.add.graphics());
     this.arrows = [this.add(scene.add.image(0, 0, "dd-ico-ccw")), this.add(scene.add.image(0, 0, "dd-ico-cw"))];
-    const label = (text: string) => this.add(scene.add.text(0, 0, text, { fontFamily: fonts.display, fontSize: `${F}px`, color: "#fbf5e6" }).setOrigin(0.5, 0).setAlpha(0.74));
+    const label = (text: string) => this.add(scene.add.text(0, 0, text, { fontFamily: fonts.display, fontSize: `${F}px`, color: CSS.paper }).setOrigin(0.5, 0).setAlpha(0.74));
     this.spinLabel = label(copy.spin);
     const round = (id: Pad, color: number, icon: string, text: string): Round => ({ id, x: 0, y: 0, r: 0, color, gfx: this.add(scene.add.graphics()), icon: this.add(scene.add.image(0, 0, icon)), label: label(text) });
-    this.rounds = [round("crouch", 0x63d6c1, "dd-ico-crouch", copy.crouch), round("jump", 0xffc83d, "dd-ico-jump", copy.jump)];
+    this.rounds = [round("crouch", HEX.mint, "dd-ico-crouch", copy.crouch), round("jump", HEX.sun, "dd-ico-jump", copy.jump)];
     this.coachG = this.add(scene.add.graphics());
     this.gauge = this.add(scene.add.graphics());
     this.trend = [this.add(scene.add.image(0, 0, "dd-ico-trend-up").setVisible(false)), this.add(scene.add.image(0, 0, "dd-ico-trend-down").setVisible(false))];
-    this.speedText = this.add(scene.add.text(0, 0, "0", { fontFamily: fonts.display, fontSize: `${F}px`, color: "#fbf5e6" }).setOrigin(0.5, 0.5));
+    this.speedText = this.add(scene.add.text(0, 0, "0", { fontFamily: fonts.display, fontSize: `${F}px`, color: CSS.paper }).setOrigin(0.5, 0.5));
     this.unitText = this.add(scene.add.text(0, 0, copy.kmh, { fontFamily: fonts.body, fontSize: `${F}px`, color: "#cfc8e8", fontStyle: "700" }).setOrigin(0.5, 0.5));
-    this.tierText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${F}px`, color: "#ffcf3f" }).setOrigin(0.5, 0.5));
-    this.deltaText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${F}px`, color: "#7fe0c4", stroke: "#1d1830", strokeThickness: 15 }).setOrigin(0.5, 1).setAlpha(0));
+    this.tierText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${F}px`, color: CSS.sun }).setOrigin(0.5, 0.5));
+    this.deltaText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${F}px`, color: CSS.mint, stroke: CSS.ink, strokeThickness: 15 }).setOrigin(0.5, 1).setAlpha(0));
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.down, this);
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, this.move, this);
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.up, this);
@@ -290,7 +289,7 @@ export class PhoneDeck {
     const bottom = f.height - this.oy;
     const lip = SIZE.lip * u;
     g.clear();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(x0, y0, this.ox, f.height);
     g.fillRect(vw, y0, right - vw, f.height);
     if (this.oy > 0) {
@@ -303,10 +302,10 @@ export class PhoneDeck {
     g.fillStyle(0xffffff, 0.2);
     g.fillRect(-lip + 2 * u, y0, 2 * u, f.height);
     g.fillRect(vw + lip - 4 * u, y0, 2 * u, f.height);
-    g.fillStyle(0x140f26, 0.55);
+    g.fillStyle(HEX.plum950, 0.55);
     g.fillRect(-lip - 6 * u, y0, 6 * u, f.height);
     g.fillRect(vw + lip, y0, 6 * u, f.height);
-    g.lineStyle(Math.max(3, 1.6 * u), INK, 1);
+    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
     g.lineBetween(0, y0, 0, bottom);
     g.lineBetween(-lip, y0, -lip, bottom);
     g.lineBetween(vw, y0, vw, bottom);
@@ -323,15 +322,15 @@ export class PhoneDeck {
     this.dotsRight.setVisible(false);
     const lip = SIZE.lip * u;
     g.clear();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, top, f.width, f.deck.h + 4);
     g.fillStyle(this.theme, 1);
     g.fillRect(0, top, f.width, lip);
     g.fillStyle(0xffffff, 0.2);
     g.fillRect(0, top + 2 * u, f.width, 2 * u);
-    g.fillStyle(0x140f26, 0.55);
+    g.fillStyle(HEX.plum950, 0.55);
     g.fillRect(0, top + lip, f.width, 6 * u);
-    g.lineStyle(Math.max(3, 1.6 * u), INK, 1);
+    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
     g.lineBetween(0, top, f.width, top);
     g.lineBetween(0, top + lip, f.width, top + lip);
     this.dots.setPosition(0, top + lip).setSize(f.width, f.deck.h - lip + 4).setTileScale(u / 2.6);
@@ -429,9 +428,9 @@ export class PhoneDeck {
     const u = this.u;
     const m = (5 + Math.sin(this.coachClock * 9) * 3) * u;
     const ring = (draw: (pad: number) => void) => {
-      g.lineStyle(5 * u, INK, 0.6);
+      g.lineStyle(5 * u, HEX.ink, 0.6);
       draw(m);
-      g.lineStyle(3 * u, 0xffcf3f, 1);
+      g.lineStyle(3 * u, HEX.sun, 1);
       draw(m);
     };
     if (button === "crouch" || button === "jump") {
@@ -457,8 +456,8 @@ export class PhoneDeck {
   }
 
   flash(text: string, gain: boolean) {
-    this.deltaText.setText(text).setColor(gain ? "#7fe0c4" : "#ff9a72");
-    this.deltaColor = gain ? 0x7fe0c4 : 0xff7a4a;
+    this.deltaText.setText(text).setColor(gain ? CSS.mint : "#ff9a72");
+    this.deltaColor = gain ? HEX.mint : 0xff7a4a;
     this.deltaLife = 1.3;
   }
 
@@ -476,7 +475,7 @@ export class PhoneDeck {
     if (tier !== this.shownTier) {
       if (tier > this.shownTier && this.shownTier >= 0) this.tierPop = 1;
       this.shownTier = tier;
-      this.tierText.setText(this.copy.tiers[tier].toUpperCase()).setColor(["#cfc8e8", "#7fe0c4", "#ffcf3f", "#ff7a4a"][tier]);
+      this.tierText.setText(this.copy.tiers[tier].toUpperCase()).setColor(["#cfc8e8", CSS.mint, CSS.sun, "#ff7a4a"][tier]);
       this.fitTier();
     }
     this.tierPop = Math.max(0, this.tierPop - dt * 2.5);
@@ -492,13 +491,13 @@ export class PhoneDeck {
     const y = this.gaugeY;
     g.fillStyle(0x000000, 0.35);
     g.fillCircle(x + 3 * u, y + 4 * u, r);
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillCircle(x, y, r);
     if (this.deltaLife > 0) {
       g.fillStyle(this.deltaColor, 0.3 * Math.min(1, this.deltaLife));
       g.fillCircle(x, y, r);
     }
-    g.lineStyle(Math.max(3, 1.6 * u), INK, 1);
+    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
     g.strokeCircle(x, y, r);
     const ar = r - 7 * u * (r / (SIZE.gauge * u));
     const w = Math.max(4, 5.5 * u * (r / (SIZE.gauge * u)));
@@ -525,7 +524,7 @@ export class PhoneDeck {
     if (!this.tierText.visible) return;
     const pw = this.tierText.width * this.tierBase + SIZE.tierPad * 2 * u;
     const ph = this.tierText.height * this.tierBase + 3 * u;
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillRoundedRect(x - pw / 2, this.tierY - ph / 2, pw, ph, ph / 2);
     g.lineStyle(Math.max(2, 1.2 * u), TIER_COLORS[tier], 0.55);
     g.strokeRoundedRect(x - pw / 2, this.tierY - ph / 2, pw, ph, ph / 2);
@@ -542,13 +541,13 @@ export class PhoneDeck {
       const { x, y, w: bw, h: bh, radius } = this.spinRect(dir);
       const on = dir === -1 ? this.state.left : this.state.right;
       const dy = on ? press : 0;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(x + shadow * 0.8, y + shadow, bw, bh, radius);
-      g.fillStyle(on ? 0xffc83d : CREAM, 1);
+      g.fillStyle(on ? HEX.sun : HEX.paper, 1);
       g.fillRoundedRect(x, y + dy, bw, bh, radius);
       g.fillStyle(0xffffff, on ? 0.2 : 0.5);
       g.fillRoundedRect(x + 9 * u, y + dy + 6 * u, bw - 18 * u, 6 * u, 3 * u);
-      g.lineStyle(stroke, INK, 1);
+      g.lineStyle(stroke, HEX.ink, 1);
       g.strokeRoundedRect(x, y + dy, bw, bh, radius);
       this.arrows[dir === -1 ? 0 : 1].setPosition(x + bw / 2, y + bh / 2 + dy);
     }
@@ -561,13 +560,13 @@ export class PhoneDeck {
         bg.fillStyle(b.color, 0.28);
         bg.fillCircle(b.x, b.y + dy, b.r + 9 * u);
       }
-      bg.fillStyle(INK, 1);
+      bg.fillStyle(HEX.ink, 1);
       bg.fillCircle(b.x + shadow * 0.8, b.y + shadow, b.r);
       bg.fillStyle(on ? Phaser.Display.Color.ValueToColor(b.color).lighten(14).color : b.color, 1);
       bg.fillCircle(b.x, b.y + dy, b.r);
       bg.fillStyle(0xffffff, on ? 0.18 : 0.38);
       bg.fillEllipse(b.x - b.r * 0.2, b.y + dy - b.r * 0.52, b.r * 0.9, b.r * 0.32);
-      bg.lineStyle(stroke, INK, 1);
+      bg.lineStyle(stroke, HEX.ink, 1);
       bg.strokeCircle(b.x, b.y + dy, b.r);
       b.icon.setPosition(b.x, b.y + dy);
     }

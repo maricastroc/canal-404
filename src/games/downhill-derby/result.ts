@@ -7,10 +7,11 @@ import type { RaceFinish } from "./scenes/RaceScene";
 import { formatSeconds, formatTime } from "./scenes/hud";
 import type { CartId } from "./sim/carts";
 import { PLACE_POINTS, placeStars, raceMs, raceScore, RACE_COURSES } from "./sim/score";
+import { CSS } from "@/games/kit/colors";
 
 export const REPLAY_KIND = "downhill-run";
 
-const RACER_COLORS: Record<CartId, string> = { deco: "#ffc83d", lina: "#f27aa8", bruno: "#56c7a0", mila: "#a98bef" };
+const RACER_COLORS: Record<CartId, string> = { deco: CSS.sun, lina: "#f27aa8", bruno: "#56c7a0", mila: "#a98bef" };
 
 export type Crown = { sweep: boolean; master: boolean; fresh: boolean };
 

@@ -9,11 +9,12 @@ import { kidTexture } from "../sprites";
 import type { Frame } from "../layout";
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { loadStats } from "../storage";
-import { INK, INK_HEX, cartoonText } from "../../kit/ui";
+import { cartoonText } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { KID_RES } from "./BootScene";
 import { currentFrame, watchFrame } from "./frame";
 import { makeTextures } from "./room";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const CARD = { w: 450, h: 640 };
 const CARD_KID = 1.18;
@@ -90,10 +91,10 @@ export class SelectScene extends Phaser.Scene {
     const reduced = this.ctx.reducedMotion;
     this.frame = currentFrame(this);
     this.input.setDefaultCursor("default");
-    this.cameras.main.setBackgroundColor("#1d1830");
+    this.cameras.main.setBackgroundColor(CSS.ink);
     this.wall = this.add.tileSprite(0, 0, W, 420, "wall-bedroom").setOrigin(0, 0);
     this.floor = this.add.tileSprite(0, 420, W, H - 420, "floor-bedroom").setOrigin(0, 0);
-    this.shade = this.add.rectangle(0, 0, W, H, 0x140f26, 0.62).setOrigin(0, 0);
+    this.shade = this.add.rectangle(0, 0, W, H, HEX.plum950, 0.62).setOrigin(0, 0);
     this.vignette = this.add.image(0, 0, "vignette").setOrigin(0, 0).setDisplaySize(W, H).setAlpha(0.6);
     for (let i = 0; i < 14; i += 1) {
       const f = this.add.image(Phaser.Math.Between(40, W - 40), Phaser.Math.Between(40, H - 40), "feather").setAlpha(0.35).setScale(Phaser.Math.FloatBetween(0.6, 1.1)).setAngle(Phaser.Math.Between(0, 360));
@@ -102,19 +103,19 @@ export class SelectScene extends Phaser.Scene {
       if (!reduced) this.tweens.add({ targets: f, y: f.y + Phaser.Math.Between(30, 70), angle: f.angle + Phaser.Math.Between(-60, 60), duration: Phaser.Math.Between(2600, 4200), yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
 
-    const title = cartoonText(this, 0, 0, this.text.title, { size: 60, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    const title = cartoonText(this, 0, 0, this.text.title, { size: 60, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const tw = title.width + 70;
     const tg = this.add.graphics();
-    tg.fillStyle(INK_HEX, 1);
+    tg.fillStyle(HEX.ink, 1);
     tg.fillRoundedRect(-tw / 2 + 7, -50 + 8, tw, 100, 12);
-    tg.fillStyle(0xfbf5e6, 1);
+    tg.fillStyle(HEX.paper, 1);
     tg.fillRoundedRect(-tw / 2, -50, tw, 100, 12);
-    tg.lineStyle(6, INK_HEX, 1);
+    tg.lineStyle(6, HEX.ink, 1);
     tg.strokeRoundedRect(-tw / 2, -50, tw, 100, 12);
     this.titleBox = this.add.container(W / 2, 92, [tg, title]).setAngle(-1.5).setSize(tw, 100);
 
     const level = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, ARENAS.length - 1);
-    this.arenaLabel = cartoonText(this, 34, 166, this.text.arena(level + 1, ARENAS[level].title[this.locale]), { size: 30, color: "#ffc83d", font: fonts.display, stroke: 0.18 });
+    this.arenaLabel = cartoonText(this, 34, 166, this.text.arena(level + 1, ARENAS[level].title[this.locale]), { size: 30, color: CSS.sun, font: fonts.display, stroke: 0.18 });
 
     const stats = loadStats();
     this.wonHere = stats.wonWith[ARENAS[level].id] ?? [];
@@ -122,18 +123,18 @@ export class SelectScene extends Phaser.Scene {
     this.index = Math.max(0, KIDS.indexOf(last));
     KIDS.forEach((kid, i) => this.cards.push(this.makeCard(kid, W / 2 + (i - 1) * 500, 590, stats.wins[kid], this.wonHere.includes(kid))));
 
-    this.hintText = cartoonText(this, W / 2, H - 46, "", { size: 30, color: "#fbf5e6", font: fonts.display, stroke: 0.16 }).setOrigin(0.5);
+    this.hintText = cartoonText(this, W / 2, H - 46, "", { size: 30, color: CSS.paper, font: fonts.display, stroke: 0.16 }).setOrigin(0.5);
     this.dots = this.add.graphics();
 
     const btnBg = this.add.graphics();
-    btnBg.fillStyle(INK_HEX, 1);
+    btnBg.fillStyle(HEX.ink, 1);
     btnBg.fillRoundedRect(-160 + 7, -46 + 8, 320, 92, 18);
-    btnBg.fillStyle(0xf06ba8, 1);
+    btnBg.fillStyle(HEX.bubblegum, 1);
     btnBg.fillRoundedRect(-160, -46, 320, 92, 18);
-    btnBg.lineStyle(6, INK_HEX, 1);
+    btnBg.lineStyle(6, HEX.ink, 1);
     btnBg.strokeRoundedRect(-160, -46, 320, 92, 18);
     const play = this.add.image(-92, 0, "icon-play").setScale(0.9);
-    const label = cartoonText(this, 26, 0, this.text.start, { size: 44, color: "#fbf5e6", font: fonts.display, stroke: 0.18 }).setOrigin(0.5);
+    const label = cartoonText(this, 26, 0, this.text.start, { size: 44, color: CSS.paper, font: fonts.display, stroke: 0.18 }).setOrigin(0.5);
     const btn = this.add.container(W - 230, H - 70, [btnBg, play, label]).setSize(320, 92).setInteractive({ useHandCursor: true });
     btn.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.go());
     this.startBtn = btn;
@@ -268,9 +269,9 @@ export class SelectScene extends Phaser.Scene {
       const x = this.spot.cx + (i - 1) * gap;
       const on = i === this.index;
       const r = (on ? 6 : 4.5) * u;
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(x + 1.2 * u, y + 1.6 * u, r + 1.5 * u);
-      g.fillStyle(on ? KID_INFO[kid].color : 0xfbf5e6, on ? 1 : 0.55);
+      g.fillStyle(on ? KID_INFO[kid].color : HEX.paper, on ? 1 : 0.55);
       g.fillCircle(x, y, r);
     });
   }
@@ -284,7 +285,7 @@ export class SelectScene extends Phaser.Scene {
     const info = KID_INFO[kid];
     const parts: Phaser.GameObjects.GameObject[] = [];
     const g = this.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-CARD.w / 2 + 9, -CARD.h / 2 + 11, CARD.w, CARD.h, 26);
     g.fillStyle(CARD_BG[kid], 1);
     g.fillRoundedRect(-CARD.w / 2, -CARD.h / 2, CARD.w, CARD.h, 26);
@@ -293,8 +294,8 @@ export class SelectScene extends Phaser.Scene {
     parts.push(g);
     const frame = this.add.graphics();
     parts.push(frame);
-    parts.push(cartoonText(this, 0, -CARD.h / 2 + 62, info.name.toUpperCase(), { size: 74, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
-    parts.push(cartoonText(this, 0, -CARD.h / 2 + 118, info.title[this.locale].toUpperCase(), { size: 30, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5).setAlpha(0.85));
+    parts.push(cartoonText(this, 0, -CARD.h / 2 + 62, info.name.toUpperCase(), { size: 74, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5));
+    parts.push(cartoonText(this, 0, -CARD.h / 2 + 118, info.title[this.locale].toUpperCase(), { size: 30, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5).setAlpha(0.85));
     const floorY = FLOOR_Y;
     parts.push(this.add.image(0, floorY + 4, "blob").setDisplaySize(190, 46).setAlpha(0.5));
     const fx = this.add.graphics();
@@ -312,27 +313,27 @@ export class SelectScene extends Phaser.Scene {
       const label = this.text.bars[i];
       const by = 160 + i * 52;
       parts.push(this.add.image(-CARD.w / 2 + 42, by, icon).setScale(0.82));
-      parts.push(cartoonText(this, -CARD.w / 2 + 66, by, label, { size: 24, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5));
+      parts.push(cartoonText(this, -CARD.w / 2 + 66, by, label, { size: 24, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5));
       const bg = this.add.graphics();
       const bx = 34;
       for (let s = 0; s < 5; s += 1) {
-        bg.fillStyle(INK_HEX, 1);
+        bg.fillStyle(HEX.ink, 1);
         bg.fillRoundedRect(bx + s * 36 - 2, by - 13, 33, 28, 7);
-        bg.fillStyle(s < bars[i] ? info.color : 0xfbf5e6, s < bars[i] ? 1 : 0.65);
+        bg.fillStyle(s < bars[i] ? info.color : HEX.paper, s < bars[i] ? 1 : 0.65);
         bg.fillRoundedRect(bx + s * 36, by - 15, 29, 24, 6);
       }
       parts.push(bg);
     });
     if (wins > 0) {
       const wg = this.add.graphics();
-      wg.fillStyle(INK_HEX, 1);
+      wg.fillStyle(HEX.ink, 1);
       wg.fillRoundedRect(CARD.w / 2 - 152 + 4, -CARD.h / 2 + 150 + 4, 132, 40, 10);
-      wg.fillStyle(0xffc83d, 1);
+      wg.fillStyle(HEX.sun, 1);
       wg.fillRoundedRect(CARD.w / 2 - 152, -CARD.h / 2 + 150, 132, 40, 10);
-      wg.lineStyle(3.5, INK_HEX, 1);
+      wg.lineStyle(3.5, HEX.ink, 1);
       wg.strokeRoundedRect(CARD.w / 2 - 152, -CARD.h / 2 + 150, 132, 40, 10);
       parts.push(wg, this.add.image(CARD.w / 2 - 128, -CARD.h / 2 + 170, "icon-trophy").setScale(0.8));
-      parts.push(cartoonText(this, CARD.w / 2 - 104, -CARD.h / 2 + 170, `${wins}`, { size: 26, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5));
+      parts.push(cartoonText(this, CARD.w / 2 - 104, -CARD.h / 2 + 170, `${wins}`, { size: 26, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5));
     }
     if (wonHere) parts.push(this.wonStamp());
     const root = this.add.container(x, y, parts).setSize(CARD.w, CARD.h).setInteractive({ useHandCursor: true });
@@ -357,21 +358,21 @@ export class SelectScene extends Phaser.Scene {
 
   private wonStamp() {
     const fonts = this.ctx.fonts;
-    const label = cartoonText(this, 0, 0, this.text.wonHere, { size: 21, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+    const label = cartoonText(this, 0, 0, this.text.wonHere, { size: 21, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
     const w = label.width + 58;
     const x0 = -CARD.w / 2 + 20;
     const cy = -CARD.h / 2 + 170;
     const g = this.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(x0 + 4, cy - 20 + 4, w, 40, 10);
-    g.fillStyle(0x9df0dc, 1);
+    g.fillStyle(HEX.screen, 1);
     g.fillRoundedRect(x0, cy - 20, w, 40, 10);
-    g.lineStyle(3.5, INK_HEX, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.strokeRoundedRect(x0, cy - 20, w, 40, 10);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillCircle(x0 + 22, cy, 12);
     g.strokeCircle(x0 + 22, cy, 12);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.beginPath();
     g.moveTo(x0 + 16, cy);
     g.lineTo(x0 + 21, cy + 5);
@@ -390,17 +391,17 @@ export class SelectScene extends Phaser.Scene {
       const hover = c.hover && !on && !spot.carousel;
       c.frame.clear();
       if (on) {
-        c.frame.lineStyle(10, 0xffc83d, 1);
+        c.frame.lineStyle(10, HEX.sun, 1);
         c.frame.strokeRoundedRect(-CARD.w / 2, -CARD.h / 2, CARD.w, CARD.h, 26);
-        c.frame.lineStyle(4, INK_HEX, 1);
+        c.frame.lineStyle(4, HEX.ink, 1);
         c.frame.strokeRoundedRect(-CARD.w / 2 - 7, -CARD.h / 2 - 7, CARD.w + 14, CARD.h + 14, 30);
       } else if (hover) {
         c.frame.lineStyle(9, KID_INFO[c.kid].color, 1);
         c.frame.strokeRoundedRect(-CARD.w / 2, -CARD.h / 2, CARD.w, CARD.h, 26);
-        c.frame.lineStyle(3, INK_HEX, 1);
+        c.frame.lineStyle(3, HEX.ink, 1);
         c.frame.strokeRoundedRect(-CARD.w / 2 + 6, -CARD.h / 2 + 6, CARD.w - 12, CARD.h - 12, 22);
       } else {
-        c.frame.lineStyle(6, INK_HEX, 1);
+        c.frame.lineStyle(6, HEX.ink, 1);
         c.frame.strokeRoundedRect(-CARD.w / 2, -CARD.h / 2, CARD.w, CARD.h, 26);
       }
       this.tweens.killTweensOf(c.root);
@@ -561,29 +562,29 @@ export class SelectScene extends Phaser.Scene {
           [-60, 84],
           [-10, 52],
         ]) {
-          c.fx.lineStyle(9, INK_HEX, 0.85);
+          c.fx.lineStyle(9, HEX.ink, 0.85);
           c.fx.lineBetween(x, dy, x - act.lines * len, dy);
-          c.fx.lineStyle(5, 0xfbf5e6, 1);
+          c.fx.lineStyle(5, HEX.paper, 1);
           c.fx.lineBetween(x, dy, x - act.lines * len, dy);
         }
       }
       if (on && c.kid === "bruno" && !reduced) {
         const wob = act ? act.target * Math.sin(time / 30) * 6 : 0;
         const tx = TARGET.x + wob;
-        c.fx.fillStyle(INK_HEX, 1);
+        c.fx.fillStyle(HEX.ink, 1);
         c.fx.fillCircle(tx + 3, TARGET.y + 4, 36);
         for (const [r, color] of [
-          [34, 0xfbf5e6],
-          [25, 0xef4f43],
-          [16, 0xfbf5e6],
-          [8, 0xef4f43],
+          [34, HEX.paper],
+          [25, HEX.tomato],
+          [16, HEX.paper],
+          [8, HEX.tomato],
         ] as const) {
           c.fx.fillStyle(color, 1);
           c.fx.fillCircle(tx, TARGET.y, r);
         }
-        c.fx.lineStyle(4, INK_HEX, 1);
+        c.fx.lineStyle(4, HEX.ink, 1);
         c.fx.strokeCircle(tx, TARGET.y, 34);
-        c.fx.lineStyle(6, INK_HEX, 1);
+        c.fx.lineStyle(6, HEX.ink, 1);
         c.fx.lineBetween(tx, TARGET.y + 34, tx, FLOOR_Y);
       }
       const pop = act?.pop ?? 0;

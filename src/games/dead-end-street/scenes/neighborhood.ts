@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
 import { ARLINDO_WINDOW, CAT_SPOT, GROUND_Y, W } from "../config";
 import type { Fx } from "./fx";
-import { Bubble, INK_HEX, cartoonText, type Fonts } from "./ui";
+import { Bubble, cartoonText, type Fonts } from "./ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type ArlindoMood = "calm" | "angry" | "furious";
 
@@ -78,14 +79,14 @@ export class Arlindo {
     const win = ARLINDO_WINDOW;
     this.sprite.setTexture("arlindo-soaked");
     this.fx.burst(this.fx.drops, 26, win.x + win.w / 2, win.y + 20);
-    this.fx.ring(win.x + win.w / 2, win.y + win.h / 2, 0x5cb9f0, 160);
+    this.fx.ring(win.x + win.w / 2, win.y + win.h / 2, HEX.sky, 160);
     const g = this.scene.add.graphics();
-    g.lineStyle(9, INK_HEX, 1);
+    g.lineStyle(9, HEX.ink, 1);
     g.lineBetween(0, 0, 0, -150);
-    g.lineStyle(5, 0xb06c3f, 1);
+    g.lineStyle(5, HEX.wood, 1);
     g.lineBetween(0, 0, 0, -150);
-    g.fillStyle(0xfffaf0, 1);
-    g.lineStyle(5, INK_HEX, 1);
+    g.fillStyle(HEX.white, 1);
+    g.lineStyle(5, HEX.ink, 1);
     const cloth = [
       new Phaser.Math.Vector2(0, -150),
       new Phaser.Math.Vector2(70, -144),
@@ -116,7 +117,7 @@ export class Cat {
     private hiss: string,
   ) {
     this.sprite = scene.add.image(CAT_SPOT.x, CAT_SPOT.y, "cat-sleep").setOrigin(0.5, 1).setDepth(4.5);
-    this.zzz = cartoonText(scene, CAT_SPOT.x + 30, CAT_SPOT.y - 76, "z", { size: 34, color: "#fbf5e6", font: fonts.display, stroke: 0.2 })
+    this.zzz = cartoonText(scene, CAT_SPOT.x + 30, CAT_SPOT.y - 76, "z", { size: 34, color: CSS.paper, font: fonts.display, stroke: 0.2 })
       .setOrigin(0.5)
       .setDepth(4.6);
     if (!reduced) {
@@ -152,7 +153,7 @@ export class Cat {
     this.zzz.setVisible(false);
     this.scene.tweens.killTweensOf(this.sprite);
     this.sprite.setScale(1).setTexture("cat-scared");
-    this.fx.word(this.hiss, this.sprite.x + 20, this.sprite.y - 150, "#9df0dc", 50, true);
+    this.fx.word(this.hiss, this.sprite.x + 20, this.sprite.y - 150, CSS.screen, 50, true);
     this.onHiss();
     if (this.reduced) {
       this.scene.tweens.add({
@@ -244,7 +245,7 @@ export function birdFlyOut(scene: Phaser.Scene, x: number, y: number, fx: Fx, re
     loop: true,
     callback: () => bird.setTexture(bird.texture.key === "bird" ? "bird-down" : "bird"),
   });
-  fx.word(word, x + 60, y - 70, "#5cb9f0", 46, true);
+  fx.word(word, x + 60, y - 70, CSS.sky, 46, true);
   scene.tweens.add({
     targets: bird,
     x: x + (reduced ? 120 : 320),

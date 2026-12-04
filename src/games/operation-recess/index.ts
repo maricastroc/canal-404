@@ -9,6 +9,7 @@ import { EpilogueScene } from "./scenes/EpilogueScene";
 import { measureFrame } from "./scenes/frame";
 import { StageScene } from "./scenes/StageScene";
 import { destroyGame } from "../kit/game";
+import { CSS } from "@/games/kit/colors";
 
 function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
@@ -18,7 +19,7 @@ function mount(ctx: GameHostContext): GameInstance {
     parent: ctx.parent,
     width: frame.width,
     height: frame.height,
-    backgroundColor: "#1d1830",
+    backgroundColor: CSS.ink,
     transparent: false,
     scale: {
       mode: Phaser.Scale.FIT,

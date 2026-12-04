@@ -3,6 +3,7 @@ import { BALLOON_FONT, speechBalloon, thoughtBalloon } from "../../kit/ui";
 import { CHAR_RES } from "../config";
 import type { FolkKey } from "../save";
 import type { Mood } from "../story";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type NpcOpts = { scale?: number; flip?: boolean; depth?: number; frames?: Partial<Record<Mood, string>>; blink?: string; idle?: string; look?: string; bob?: number; follow?: boolean; notice?: number };
 
@@ -11,7 +12,7 @@ const NO_TURN = new Set(["tilt", "mascot", "lento"]);
 const BARK_K = 28 / BALLOON_FONT;
 
 export function barkBubble(scene: Phaser.Scene, text: string, font: string, reduced: boolean, thought: { side: -1 | 0 | 1 } | null = null) {
-  const t = scene.add.text(0, 0, text, { fontFamily: font, fontSize: "28px", fontStyle: "700", color: "#1d1830", align: "center", wordWrap: { width: 380 }, padding: { x: 2, y: 4 } }).setOrigin(0.5, 1);
+  const t = scene.add.text(0, 0, text, { fontFamily: font, fontSize: "28px", fontStyle: "700", color: CSS.ink, align: "center", wordWrap: { width: 380 }, padding: { x: 2, y: 4 } }).setOrigin(0.5, 1);
   const w = t.width + 40;
   const h = t.height + 22;
   const g = scene.add.graphics();
@@ -135,8 +136,8 @@ export class Npc {
     this.bubble = null;
     if (!kind) return;
     const g = this.scene.add.graphics();
-    speechBalloon(g, -26, -26, 52, 52, { x: 0, y: 36 }, { k: BARK_K, radius: 26, fill: kind === "?" ? 0xb9a6ef : 0xffc83d });
-    const t = this.scene.add.text(0, 4, kind, { fontFamily: this.font, fontSize: "34px", color: "#1d1830" }).setOrigin(0.5);
+    speechBalloon(g, -26, -26, 52, 52, { x: 0, y: 36 }, { k: BARK_K, radius: 26, fill: kind === "?" ? HEX.plum300 : HEX.sun });
+    const t = this.scene.add.text(0, 4, kind, { fontFamily: this.font, fontSize: "34px", color: CSS.ink }).setOrigin(0.5);
     this.bubble = this.scene.add.container(this.x, this.topY - 40, [g, t]).setDepth(5800);
   }
 

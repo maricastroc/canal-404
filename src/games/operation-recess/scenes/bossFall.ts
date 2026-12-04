@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { RecessSfx } from "../sounds";
+import { HEX } from "@/games/kit/colors";
 
 type V = { x: number; y: number };
 type Ease = (k: number) => number;
@@ -27,9 +28,8 @@ export type FallSetup = {
   ahead: number;
 };
 
-const INK = 0x1d1830;
 const SLEEVE = 0x6d6390;
-const TROUSER = 0x3a3157;
+const TROUSER = HEX.inkSoft;
 const SKIN = 0xf2c9a6;
 const WHITE = 0xffffff;
 const ANCHOR = { x: 190, y: 412 };
@@ -371,14 +371,14 @@ export class InspectorFall {
   }
 
   private limb(g: Phaser.GameObjects.Graphics, pts: V[], w: { ink: number; fill: number }, color: number, flash: boolean) {
-    this.stroke(g, pts, w.ink, flash ? WHITE : INK);
+    this.stroke(g, pts, w.ink, flash ? WHITE : HEX.ink);
     this.stroke(g, pts, w.fill, flash ? WHITE : color);
   }
 
   private hand(g: Phaser.GameObjects.Graphics, h: V, flash: boolean) {
     g.fillStyle(flash ? WHITE : SKIN, 1);
     g.fillCircle(h.x, h.y, ARM_W.hand);
-    g.lineStyle(4, flash ? WHITE : INK, 1);
+    g.lineStyle(4, flash ? WHITE : HEX.ink, 1);
     g.strokeCircle(h.x, h.y, ARM_W.hand);
   }
 
@@ -387,7 +387,7 @@ export class InspectorFall {
     const d = dir(fore - 12);
     const from = { x: h.x + d.x * 8, y: h.y + d.y * 8 };
     const to = { x: h.x + d.x * (8 + 20 * lift), y: h.y + d.y * (8 + 20 * lift) };
-    this.stroke(g, [from, to], 13, INK);
+    this.stroke(g, [from, to], 13, HEX.ink);
     this.stroke(g, [from, to], 6, SKIN);
   }
 

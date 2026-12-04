@@ -3,8 +3,7 @@ import { glyphOffset, type Fonts } from "@/games/kit/ui";
 import { isWall, type Grid } from "../sim/grid";
 import { iconKey } from "./icons";
 import type { Layout } from "./layout";
-
-const INK = 0x1d1830;
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type ExitSide = "n" | "e" | "s" | "w";
 
@@ -59,18 +58,18 @@ export function drawExit(scene: Phaser.Scene, grid: Grid, layout: Layout, fonts:
   const frame = scene.add.graphics().setDepth(8.2);
   if (kind === "passage") {
     const plank = (x: number, y: number, w: number, h: number) => {
-      frame.fillStyle(INK, 0.6);
+      frame.fillStyle(HEX.ink, 0.6);
       frame.fillRoundedRect(x + 2, y + 3, w, h, 4);
       frame.fillStyle(0xd9b98a, 1);
       frame.fillRoundedRect(x, y, w, h, 4);
-      frame.lineStyle(3, INK, 1);
+      frame.lineStyle(3, HEX.ink, 1);
       frame.strokeRoundedRect(x, y, w, h, 4);
       frame.lineStyle(2, 0xf6e2bd, 1);
       if (w > h) frame.lineBetween(x + 6, y + 4, x + w - 6, y + 4);
       else frame.lineBetween(x + 4, y + 6, x + 4, y + h - 6);
     };
     const post = (x: number, y: number) => {
-      frame.fillStyle(INK, 1);
+      frame.fillStyle(HEX.ink, 1);
       frame.fillRoundedRect(x - s * 0.07, y - s * 0.07, s * 0.14, s * 0.14, 3);
       frame.fillStyle(0xeee4cf, 1);
       frame.fillRoundedRect(x - s * 0.055, y - s * 0.055, s * 0.11, s * 0.11, 3);
@@ -91,7 +90,7 @@ export function drawExit(scene: Phaser.Scene, grid: Grid, layout: Layout, fonts:
     }
   }
   const size = Math.round(Math.max(20, s * 0.2, layout.small));
-  const text = scene.add.text(0, 0, label, { fontFamily: fonts.round ?? fonts.body, fontStyle: "700", fontSize: `${Math.round(size * 0.86)}px`, color: "#fbf5e6", padding: { x: 2, y: 2 } }).setOrigin(0.5);
+  const text = scene.add.text(0, 0, label, { fontFamily: fonts.round ?? fonts.body, fontStyle: "700", fontSize: `${Math.round(size * 0.86)}px`, color: CSS.paper, padding: { x: 2, y: 2 } }).setOrigin(0.5);
   const lead = side === "w" || side === "n";
   const arrow = scene.add.image(0, -glyphOffset(text), iconKey(side === "w" ? "exitLeft" : side === "n" ? "exitUp" : "exitRight")).setDisplaySize(size * 0.9, size * 0.9);
   const gap = size * 0.12;
@@ -101,17 +100,17 @@ export function drawExit(scene: Phaser.Scene, grid: Grid, layout: Layout, fonts:
   const pw = span + size * 0.9;
   const ph = size * 1.5;
   const board = scene.add.graphics();
-  board.lineStyle(2, INK, 1);
+  board.lineStyle(2, HEX.ink, 1);
   board.lineBetween(-pw * 0.3, -ph / 2, -pw * 0.18, -ph / 2 - size * 0.55);
   board.lineBetween(pw * 0.3, -ph / 2, pw * 0.18, -ph / 2 - size * 0.55);
   board.fillStyle(0xc9a24a, 1);
   board.fillCircle(-pw * 0.18, -ph / 2 - size * 0.55, 2.5);
   board.fillCircle(pw * 0.18, -ph / 2 - size * 0.55, 2.5);
-  board.fillStyle(INK, 1);
+  board.fillStyle(HEX.ink, 1);
   board.fillRoundedRect(-pw / 2 + 3, -ph / 2 + 4, pw, ph, 6);
-  board.fillStyle(0x7c4527, 1);
+  board.fillStyle(HEX.woodDeep, 1);
   board.fillRoundedRect(-pw / 2, -ph / 2, pw, ph, 6);
-  board.lineStyle(3, INK, 1);
+  board.lineStyle(3, HEX.ink, 1);
   board.strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 6);
   board.lineStyle(2, 0x9a5a34, 1);
   board.lineBetween(-pw / 2 + 6, -ph / 2 + 5, pw / 2 - 6, -ph / 2 + 5);

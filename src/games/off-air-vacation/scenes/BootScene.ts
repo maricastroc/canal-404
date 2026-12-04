@@ -7,10 +7,9 @@ import { CHAR_RES } from "../config";
 import type { VacationText } from "../text/pt-BR";
 import { paintSigns } from "./signs";
 import { loadKeyArrows } from "../../kit/keyArrows";
+import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/off-air-vacation/";
-const INK = "#1d1830";
-const CREAM = "#fbf5e6";
 
 function paint(icon: IconNode, attrs: Record<string, string | number>, solid: boolean): IconNode {
   return icon.map(([tag, own]): IconNode[number] => [tag, { ...own, ...attrs, fill: solid || tag !== "path" ? attrs.stroke : "none" }]);
@@ -19,14 +18,14 @@ function paint(icon: IconNode, attrs: Record<string, string | number>, solid: bo
 function sticker(icon: IconNode, color: string): IconNode {
   const fit = (dx: number, dy: number) => `translate(${2.88 + dx} ${2.88 + dy}) scale(0.76)`;
   return [
-    ...paint(icon, { stroke: INK, "stroke-width": 7, transform: fit(1.2, 1.6) }, false),
-    ...paint(icon, { stroke: INK, "stroke-width": 7, transform: fit(0, 0) }, false),
+    ...paint(icon, { stroke: CSS.ink, "stroke-width": 7, transform: fit(1.2, 1.6) }, false),
+    ...paint(icon, { stroke: CSS.ink, "stroke-width": 7, transform: fit(0, 0) }, false),
     ...paint(icon, { stroke: color, "stroke-width": 2.4, transform: fit(0, 0) }, false),
   ];
 }
 
 function haloed(icon: IconNode): IconNode {
-  return [...paint(icon, { stroke: INK, "stroke-width": 4.7, opacity: 0.35 }, true), ...paint(icon, { stroke: CREAM, "stroke-width": 2, opacity: 0.85 }, true)];
+  return [...paint(icon, { stroke: CSS.ink, "stroke-width": 4.7, opacity: 0.35 }, true), ...paint(icon, { stroke: CSS.paper, "stroke-width": 2, opacity: 0.85 }, true)];
 }
 
 const DECO_POSES = [
@@ -107,34 +106,34 @@ export class BootScene extends Phaser.Scene {
     for (const key of PROPS) svg(key, ART_SCALE[key] ?? 1);
     loadKeyArrows(this);
     loadIcons(this, [
-      { key: "ui-journal", icon: BookOpen, size: 52, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.4 },
-      { key: "ui-map", icon: MapIcon, size: 52, color: "#1d1830", fill: "#93cf4c", strokeWidth: 2.4 },
-      { key: "ui-hand", icon: Hand, size: 64, color: "#1d1830", fill: "#fbf5e6", strokeWidth: 2.4 },
-      { key: "ui-close", icon: X, size: 48, color: "#1d1830", strokeWidth: 3 },
-      { key: "ui-star", icon: Star, size: 48, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.2 },
-      { key: "ui-dot", icon: CircleDot, size: 40, color: "#1d1830", fill: "#fbf5e6", strokeWidth: 2.4 },
-      { key: "ui-pin", icon: MapPin, size: 56, color: "#1d1830", fill: "#ef4f43", strokeWidth: 2.2 },
-      { key: "ui-target", icon: Target, size: 52, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.4 },
-      { key: "ui-bulb", icon: Lightbulb, size: 44, color: "#1d1830", fill: "#9df0dc", strokeWidth: 2.4 },
-      { key: "ui-journal-l", icon: BookOpen, size: 96, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.2 },
-      { key: "ui-map-l", icon: MapIcon, size: 96, color: "#1d1830", fill: "#93cf4c", strokeWidth: 2.2 },
-      { key: "ui-hand-l", icon: Hand, size: 128, color: "#1d1830", fill: "#fbf5e6", strokeWidth: 2.2 },
-      { key: "ui-close-l", icon: X, size: 80, color: "#1d1830", strokeWidth: 3 },
-      { key: "ui-star-l", icon: Star, size: 80, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.2 },
-      { key: "ui-dot-l", icon: CircleDot, size: 64, color: "#1d1830", fill: "#fbf5e6", strokeWidth: 2.4 },
-      { key: "ui-pin-l", icon: MapPin, size: 96, color: "#1d1830", fill: "#ef4f43", strokeWidth: 2.2 },
-      { key: "ui-target-l", icon: Target, size: 80, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.4 },
-      { key: "ui-bulb-l", icon: Lightbulb, size: 80, color: "#1d1830", fill: "#9df0dc", strokeWidth: 2.4 },
-      { key: "ui-people-l", icon: Users, size: 80, color: "#1d1830", fill: "#f06ba8", strokeWidth: 2.4 },
+      { key: "ui-journal", icon: BookOpen, size: 52, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
+      { key: "ui-map", icon: MapIcon, size: 52, color: CSS.ink, fill: CSS.lime, strokeWidth: 2.4 },
+      { key: "ui-hand", icon: Hand, size: 64, color: CSS.ink, fill: CSS.paper, strokeWidth: 2.4 },
+      { key: "ui-close", icon: X, size: 48, color: CSS.ink, strokeWidth: 3 },
+      { key: "ui-star", icon: Star, size: 48, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.2 },
+      { key: "ui-dot", icon: CircleDot, size: 40, color: CSS.ink, fill: CSS.paper, strokeWidth: 2.4 },
+      { key: "ui-pin", icon: MapPin, size: 56, color: CSS.ink, fill: CSS.tomato, strokeWidth: 2.2 },
+      { key: "ui-target", icon: Target, size: 52, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
+      { key: "ui-bulb", icon: Lightbulb, size: 44, color: CSS.ink, fill: CSS.screen, strokeWidth: 2.4 },
+      { key: "ui-journal-l", icon: BookOpen, size: 96, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.2 },
+      { key: "ui-map-l", icon: MapIcon, size: 96, color: CSS.ink, fill: CSS.lime, strokeWidth: 2.2 },
+      { key: "ui-hand-l", icon: Hand, size: 128, color: CSS.ink, fill: CSS.paper, strokeWidth: 2.2 },
+      { key: "ui-close-l", icon: X, size: 80, color: CSS.ink, strokeWidth: 3 },
+      { key: "ui-star-l", icon: Star, size: 80, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.2 },
+      { key: "ui-dot-l", icon: CircleDot, size: 64, color: CSS.ink, fill: CSS.paper, strokeWidth: 2.4 },
+      { key: "ui-pin-l", icon: MapPin, size: 96, color: CSS.ink, fill: CSS.tomato, strokeWidth: 2.2 },
+      { key: "ui-target-l", icon: Target, size: 80, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
+      { key: "ui-bulb-l", icon: Lightbulb, size: 80, color: CSS.ink, fill: CSS.screen, strokeWidth: 2.4 },
+      { key: "ui-people-l", icon: Users, size: 80, color: CSS.ink, fill: CSS.bubblegum, strokeWidth: 2.4 },
       { key: "ui-vhs-pause", icon: Pause, size: 112, color: "#ffffff", fill: "#ffffff", strokeWidth: 2 },
       { key: "ui-vhs-play", icon: Play, size: 112, color: "#ffffff", fill: "#ffffff", strokeWidth: 2 },
       { key: "ui-vhs-rewind", icon: Rewind, size: 112, color: "#ffffff", fill: "#ffffff", strokeWidth: 2 },
-      { key: "ui-live", icon: Circle, size: 48, color: INK, fill: CREAM, strokeWidth: 3.3 },
+      { key: "ui-live", icon: Circle, size: 48, color: CSS.ink, fill: CSS.paper, strokeWidth: 3.3 },
       { key: "ui-chev-up", icon: ChevronUp, size: 96, color: "#ffffff", strokeWidth: 3.4 },
       { key: "ui-chev-right", icon: ChevronRight, size: 96, color: "#ffffff", strokeWidth: 3.4 },
       { key: "ui-chev-down", icon: ChevronDown, size: 96, color: "#ffffff", strokeWidth: 3.4 },
       { key: "ui-chev-left", icon: ChevronLeft, size: 96, color: "#ffffff", strokeWidth: 3.4 },
-      { key: "ui-music", icon: sticker(Music2, "#ffe39a"), size: 128 },
+      { key: "ui-music", icon: sticker(Music2, CSS.sunPale), size: 128 },
       { key: "ui-exit", icon: haloed(ArrowBigRight), size: 192 },
     ]);
     reportFailedLoads(this, ctx.onError);

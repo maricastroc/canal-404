@@ -21,10 +21,11 @@ import { AMP, FEET, HOST_BOX, KID_UNIT } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury, plateBase } from "./jury";
 import { medleyLook, SONG_LOOKS, StageLights, type LightMode } from "./lights";
-import { C, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, denseRadius, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
+import { GRAY, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, denseRadius, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
 import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout";
+import { CSS, HEX } from "@/games/kit/colors";
 
-const NOTE_GLYPH: IconNode = Music2.map(([tag, attrs]): IconNode[number] => [tag, tag === "circle" ? { ...attrs, fill: "#1d1830" } : attrs]);
+const NOTE_GLYPH: IconNode = Music2.map(([tag, attrs]): IconNode[number] => [tag, tag === "circle" ? { ...attrs, fill: CSS.ink } : attrs]);
 
 export type RunReport = { song: SongId; verdict: Verdict; log: TapLog };
 export type Carry = { song: SongId; presses: { down: number; up: number }[]; resumeAt: number };
@@ -54,8 +55,8 @@ type KidFace = "normal" | "happy" | "wow";
 type Kid = Exclude<BandMember, "404">;
 
 const BAND: Kid[] = ["deco", "lina", "bruno", "mila"];
-const MARK_COLOR: Record<Mark, string> = { perfect: "#ffc83d", good: "#63d6c1", near: "#f7ecd4", miss: "#ef4f43", held: "#ffc83d", dropped: "#ef4f43", noise: "#ef4f43" };
-const MARK_TINT: Record<Mark, number> = { perfect: C.sun, good: C.mint, near: C.cream, miss: C.tomato, held: C.sun, dropped: C.tomato, noise: C.tomato };
+const MARK_COLOR: Record<Mark, string> = { perfect: CSS.sun, good: CSS.mint, near: CSS.cream, miss: CSS.tomato, held: CSS.sun, dropped: CSS.tomato, noise: CSS.tomato };
+const MARK_TINT: Record<Mark, number> = { perfect: HEX.sun, good: HEX.mint, near: HEX.cream, miss: HEX.tomato, held: HEX.sun, dropped: HEX.tomato, noise: HEX.tomato };
 const SONG_FACE: Record<SongId, string | null> = { theme: "head-deco-happy", signoff: "head-lina-happy", recess: "head-mila-happy", street: "head-bruno-happy", static: "host-happy", medley: null };
 const CUT_STING = [69, 72, 76, 74, 72, 69];
 const CARD_MODES: Mode[] = ["intro", "tutorial"];
@@ -256,7 +257,7 @@ export class StageScene extends Phaser.Scene {
   private pressAt = -Infinity;
   private actionAt = -Infinity;
   private sparks: Spark[] = [];
-  private flash = { born: -Infinity, color: C.sun };
+  private flash = { born: -Infinity, color: HEX.sun };
   private shakeUntil = 0;
   private missAt = new Map<number, number>();
   private chase: { x: number; y: number }[] = [];
@@ -297,18 +298,18 @@ export class StageScene extends Phaser.Scene {
       if (!this.textures.exists(name)) this.load.svg(name, `/assets/talent-show/${name}.svg`, { width: Math.round(w * res), height: Math.round(h * res) });
     }
     loadIcons(this, [
-      { key: "icon-pointer", icon: Pointer, size: 96, color: "#1d1830", fill: "#f7ecd4", strokeWidth: 2 },
-      { key: "icon-play", icon: Play, size: 64, color: "#1d1830", fill: "#1d1830", strokeWidth: 2.4 },
-      { key: "icon-next", icon: ArrowRight, size: 64, color: "#1d1830", strokeWidth: 3.2 },
-      { key: "icon-sound", icon: Volume2, size: 40, color: "#7b62c4", strokeWidth: 2.6 },
-      { key: "icon-heart", icon: Heart, size: 116, color: "#1d1830", fill: "#f06ba8", strokeWidth: 1.8 },
-      { key: "icon-thumbs-up", icon: ThumbsUp, size: 116, color: "#1d1830", fill: "#ffc83d", strokeWidth: 1.8 },
-      { key: "icon-thumbs-down", icon: ThumbsDown, size: 116, color: "#1d1830", fill: "#ef4f43", strokeWidth: 1.8 },
-      { key: "icon-note", icon: NOTE_GLYPH, size: 96, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "icon-miss", icon: X, size: 128, color: "#ef4f43", strokeWidth: 2.4 },
-      { key: "icon-check", icon: Check, size: 96, color: "#1d1830", strokeWidth: 3.4 },
-      { key: "icon-ear", icon: Ear, size: 96, color: "#b9a6ef", strokeWidth: 2.6 },
-      { key: "icon-ear-ink", icon: Ear, size: 96, color: "#1d1830", strokeWidth: 6 },
+      { key: "icon-pointer", icon: Pointer, size: 96, color: CSS.ink, fill: CSS.cream, strokeWidth: 2 },
+      { key: "icon-play", icon: Play, size: 64, color: CSS.ink, fill: CSS.ink, strokeWidth: 2.4 },
+      { key: "icon-next", icon: ArrowRight, size: 64, color: CSS.ink, strokeWidth: 3.2 },
+      { key: "icon-sound", icon: Volume2, size: 40, color: CSS.plum500, strokeWidth: 2.6 },
+      { key: "icon-heart", icon: Heart, size: 116, color: CSS.ink, fill: CSS.bubblegum, strokeWidth: 1.8 },
+      { key: "icon-thumbs-up", icon: ThumbsUp, size: 116, color: CSS.ink, fill: CSS.sun, strokeWidth: 1.8 },
+      { key: "icon-thumbs-down", icon: ThumbsDown, size: 116, color: CSS.ink, fill: CSS.tomato, strokeWidth: 1.8 },
+      { key: "icon-note", icon: NOTE_GLYPH, size: 96, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "icon-miss", icon: X, size: 128, color: CSS.tomato, strokeWidth: 2.4 },
+      { key: "icon-check", icon: Check, size: 96, color: CSS.ink, strokeWidth: 3.4 },
+      { key: "icon-ear", icon: Ear, size: 96, color: CSS.plum300, strokeWidth: 2.6 },
+      { key: "icon-ear-ink", icon: Ear, size: 96, color: CSS.ink, strokeWidth: 6 },
     ]);
     reportFailedLoads(this, bridge.onError);
   }
@@ -323,7 +324,7 @@ export class StageScene extends Phaser.Scene {
     this.makeStaticTexture();
     this.makeNoteTexture();
     this.buildBackdrop();
-    this.jury = new Jury(this, this.L, this.copy.jury, this.copy.host.shh, { name: (size) => this.font("body", size, "#1d1830"), grade: this.font("display", 62, "#1d1830"), shh: this.outlined("display", this.L.text.bubble, "#ef4f43") }, this.bridge.reducedMotion);
+    this.jury = new Jury(this, this.L, this.copy.jury, this.copy.host.shh, { name: (size) => this.font("body", size, CSS.ink), grade: this.font("display", 62, CSS.ink), shh: this.outlined("display", this.L.text.bubble, CSS.tomato) }, this.bridge.reducedMotion);
     this.buildHost();
     this.buildBand();
     this.crowd = new Crowd(this, this.L, this.bridge.reducedMotion);
@@ -352,12 +353,12 @@ export class StageScene extends Phaser.Scene {
     });
   }
 
-  private font(kind: "display" | "body", size: number, color = "#f7ecd4"): Phaser.Types.GameObjects.Text.TextStyle {
+  private font(kind: "display" | "body", size: number, color = CSS.cream): Phaser.Types.GameObjects.Text.TextStyle {
     return { fontFamily: this.bridge.fonts[kind], fontSize: `${size}px`, color, fontStyle: kind === "body" ? "700" : undefined };
   }
 
-  private outlined(kind: "display" | "body", size: number, color = "#f7ecd4", thickness = 8): Phaser.Types.GameObjects.Text.TextStyle {
-    return { ...this.font(kind, size, color), stroke: "#1d1830", strokeThickness: thickness };
+  private outlined(kind: "display" | "body", size: number, color = CSS.cream, thickness = 8): Phaser.Types.GameObjects.Text.TextStyle {
+    return { ...this.font(kind, size, color), stroke: CSS.ink, strokeThickness: thickness };
   }
 
   private makeStaticTexture() {
@@ -397,7 +398,7 @@ export class StageScene extends Phaser.Scene {
       g.fillRect(29 - grow, 8 - grow, 8 + grow * 2, 44 + grow);
       g.fillTriangle(33 - grow, 8 - grow, 54 + grow, 24, 33 - grow, 32 + grow);
     };
-    glyph(5, C.ink);
+    glyph(5, HEX.ink);
     glyph(0, 0xffffff);
     g.generateTexture("note-glyph", 64, 68);
     g.destroy();
@@ -407,12 +408,12 @@ export class StageScene extends Phaser.Scene {
     const L = this.L;
     const art = L.art;
     const back = this.add.graphics().setDepth(0);
-    if (L.kind === "phone" || L.kind === "wide") back.fillStyle(C.plum950, 1).fillRect(0, L.stage.front, L.W, L.H - L.stage.front);
+    if (L.kind === "phone" || L.kind === "wide") back.fillStyle(HEX.plum950, 1).fillRect(0, L.stage.front, L.W, L.H - L.stage.front);
     if (art.sides > 0) {
-      const wood = 0xb06c3f;
+      const wood = HEX.wood;
       back.fillStyle(wood, 1).fillRect(0, L.stage.top, art.sides + 4, L.stage.front - L.stage.top).fillRect(L.W - art.sides - 4, L.stage.top, art.sides + 4, L.stage.front - L.stage.top);
-      back.fillStyle(0x55301e, 1).fillRect(0, L.stage.front - 18 * art.k, L.W, 18 * art.k);
-      back.lineStyle(5, C.ink, 1).lineBetween(0, L.stage.top, L.W, L.stage.top).lineBetween(0, L.stage.front, L.W, L.stage.front);
+      back.fillStyle(HEX.woodDark, 1).fillRect(0, L.stage.front - 18 * art.k, L.W, 18 * art.k);
+      back.lineStyle(5, HEX.ink, 1).lineBetween(0, L.stage.top, L.W, L.stage.top).lineBetween(0, L.stage.front, L.W, L.stage.front);
     }
     this.add.image(art.x, art.y, art.key).setOrigin(0, 0).setScale(art.k).setDepth(0);
     if (art.sides > 0) {
@@ -425,10 +426,10 @@ export class StageScene extends Phaser.Scene {
     this.spotG = this.add.graphics().setDepth(1);
     const p = L.performer;
     for (const s of L.spots) {
-      this.spotG.fillStyle(C.sunPale, 0.11).fillTriangle(s.x - 14, s.y, s.x + 14, s.y, p.x + p.podium, p.y);
+      this.spotG.fillStyle(HEX.sunPale, 0.11).fillTriangle(s.x - 14, s.y, s.x + 14, s.y, p.x + p.podium, p.y);
       this.spotG.fillTriangle(s.x - 14, s.y, p.x - p.podium, p.y, p.x + p.podium, p.y);
     }
-    this.spotG.fillStyle(C.sunPale, 0.26).fillEllipse(p.x, p.y, p.podium * 2 - 10, p.podium * 0.3);
+    this.spotG.fillStyle(HEX.sunPale, 0.26).fillEllipse(p.x, p.y, p.podium * 2 - 10, p.podium * 0.3);
     this.stageLights = new StageLights(this, L, this.bridge.reducedMotion, this.spotG);
     const amp = L.amp;
     this.add.image(amp.x, amp.y, "stage-amp").setOrigin(0.5, 1).setScale(amp.scale / 2).setDepth(3.5);
@@ -442,26 +443,26 @@ export class StageScene extends Phaser.Scene {
   private buildHud() {
     const L = this.L;
     this.titleText = this.add.text(L.title.x, L.title.y, "", this.outlined("display", L.title.size)).setOrigin(0, 0.5).setDepth(20);
-    this.subtitleText = this.add.text(L.title.x, L.title.y + L.title.size * 0.92, "", this.outlined("body", L.text.label + 2, "#b9a6ef", 6)).setOrigin(0, 0.5).setDepth(20);
-    const live = cartoonText(this, 0, 0, this.copy.live, { size: L.live.size, color: "#f7ecd4", font: this.bridge.fonts.display, stroke: 0.2, shadow: false }).setOrigin(1, 0.5);
+    this.subtitleText = this.add.text(L.title.x, L.title.y + L.title.size * 0.92, "", this.outlined("body", L.text.label + 2, CSS.plum300, 6)).setOrigin(0, 0.5).setDepth(20);
+    const live = cartoonText(this, 0, 0, this.copy.live, { size: L.live.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.2, shadow: false }).setOrigin(1, 0.5);
     const w = live.width + 58;
     const h = L.live.size * 1.55;
     const pill = this.add.graphics();
-    pill.fillStyle(C.ink, 1).fillRoundedRect(-w + 4, -h / 2 + 5, w, h, h / 2);
-    pill.fillStyle(C.tomato, 1).fillRoundedRect(-w, -h / 2, w, h, h / 2);
-    pill.lineStyle(4, C.ink, 1).strokeRoundedRect(-w, -h / 2, w, h, h / 2);
+    pill.fillStyle(HEX.ink, 1).fillRoundedRect(-w + 4, -h / 2 + 5, w, h, h / 2);
+    pill.fillStyle(HEX.tomato, 1).fillRoundedRect(-w, -h / 2, w, h, h / 2);
+    pill.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w, -h / 2, w, h, h / 2);
     live.setPosition(-14, 0);
     this.liveDot = this.add.graphics();
-    this.liveDot.fillStyle(C.cream, 1).fillCircle(-w + 24, 0, 9);
-    this.liveDot.lineStyle(3, C.ink, 1).strokeCircle(-w + 24, 0, 9);
+    this.liveDot.fillStyle(HEX.cream, 1).fillCircle(-w + 24, 0, 9);
+    this.liveDot.lineStyle(3, HEX.ink, 1).strokeCircle(-w + 24, 0, 9);
     this.add.container(L.live.x, L.live.y, [pill, this.liveDot, live]).setDepth(20);
 
     const m = L.meter;
-    const label = cartoonText(this, 0, 0, this.copy.crowd.toUpperCase(), { size: L.text.label, color: "#f7ecd4", font: this.bridge.fonts.display, stroke: 0.22, shadow: false }).setOrigin(0, 0.5);
+    const label = cartoonText(this, 0, 0, this.copy.crowd.toUpperCase(), { size: L.text.label, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.22, shadow: false }).setOrigin(0, 0.5);
     const mg = this.add.graphics();
-    mg.fillStyle(C.ink, 1).fillRoundedRect(4, 5, m.w, m.h, m.h / 2);
-    mg.fillStyle(C.plum800, 1).fillRoundedRect(0, 0, m.w, m.h, m.h / 2);
-    mg.lineStyle(4, C.ink, 1).strokeRoundedRect(0, 0, m.w, m.h, m.h / 2);
+    mg.fillStyle(HEX.ink, 1).fillRoundedRect(4, 5, m.w, m.h, m.h / 2);
+    mg.fillStyle(HEX.plum800, 1).fillRoundedRect(0, 0, m.w, m.h, m.h / 2);
+    mg.lineStyle(4, HEX.ink, 1).strokeRoundedRect(0, 0, m.w, m.h, m.h / 2);
     label.setPosition(18, m.h / 2);
     this.meterG = this.add.graphics();
     this.add.container(m.x, m.y, [mg, label, this.meterG]).setDepth(15);
@@ -470,14 +471,14 @@ export class StageScene extends Phaser.Scene {
     this.progressG = this.add.graphics().setDepth(15);
 
     this.nameTagBg = this.add.graphics();
-    this.nameTagText = cartoonText(this, 0, 0, "", { size: L.text.tag, color: "#1d1830", font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.nameTagText = cartoonText(this, 0, 0, "", { size: L.text.tag, color: CSS.ink, font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     this.nameTag = this.add.container(L.performer.x, L.nameTag.y, [this.nameTagBg, this.nameTagText]).setDepth(15);
 
     this.streakBg = this.add.graphics();
-    this.streakText = cartoonText(this, 0, 0, "", { size: L.text.label + 2, color: "#1d1830", font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+    this.streakText = cartoonText(this, 0, 0, "", { size: L.text.label + 2, color: CSS.ink, font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
     this.streak = this.add.container(L.streak.x, L.streak.y, [this.streakBg, this.streakText]).setDepth(15).setVisible(false);
 
-    this.scoreText = cartoonText(this, L.score.x, L.score.y, "", { size: L.score.size, color: "#ffc83d", font: this.bridge.fonts.display, stroke: 0.2, shadow: false })
+    this.scoreText = cartoonText(this, L.score.x, L.score.y, "", { size: L.score.size, color: CSS.sun, font: this.bridge.fonts.display, stroke: 0.2, shadow: false })
       .setOrigin(1, 0.5)
       .setDepth(20)
       .setVisible(this.bridge.inlineScore);
@@ -485,20 +486,20 @@ export class StageScene extends Phaser.Scene {
 
     const lane = this.L.lane;
     const countAt = this.at(lane.hitX + lane.pxPerBeat * 1.7, this.laneY);
-    this.countText = cartoonText(this, countAt.x, countAt.y, "", { size: 170, color: "#ffc83d", font: this.bridge.fonts.display, stroke: 0.1 }).setOrigin(0.5).setDepth(14).setVisible(false);
+    this.countText = cartoonText(this, countAt.x, countAt.y, "", { size: 170, color: CSS.sun, font: this.bridge.fonts.display, stroke: 0.1 }).setOrigin(0.5).setDepth(14).setVisible(false);
 
     this.hint = this.add.container(0, 0).setDepth(16).setVisible(false);
     if (L.hint && this.bridge.touch) {
       const size = L.text.label;
-      const text = cartoonText(this, 0, 0, this.copy.tapAnywhereShort.toUpperCase(), { size, color: "#1d1830", font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+      const text = cartoonText(this, 0, 0, this.copy.tapAnywhereShort.toUpperCase(), { size, color: CSS.ink, font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
       const icon = this.add.image(0, 0, "icon-pointer").setOrigin(0.5);
       icon.setScale((size * 1.5) / icon.height);
       const w = icon.displayWidth + 12 + text.width + 44;
       const h = size * 1.8;
       const g = this.add.graphics();
-      g.fillStyle(C.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, h / 2);
-      g.fillStyle(C.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-      g.lineStyle(4, C.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, h / 2);
+      g.fillStyle(HEX.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
       icon.setPosition(-w / 2 + 22 + icon.displayWidth / 2, 0);
       text.setPosition(icon.x + icon.displayWidth / 2 + 12, 0);
       this.hint.add([g, icon, text]).setPosition(L.hint.x, L.hint.y);
@@ -532,10 +533,10 @@ export class StageScene extends Phaser.Scene {
     const h = this.L.text.tag * 1.6;
     const g = this.nameTagBg;
     g.clear();
-    g.fillStyle(C.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, 14);
-    g.fillStyle(C.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
-    g.lineStyle(4, C.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
-    g.fillStyle(C.ink, 1).fillTriangle(-10, -h / 2 + 1, 10, -h / 2 + 1, 0, -h / 2 - 12);
+    g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, 14);
+    g.fillStyle(HEX.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
+    g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
+    g.fillStyle(HEX.ink, 1).fillTriangle(-10, -h / 2 + 1, 10, -h / 2 + 1, 0, -h / 2 - 12);
   }
 
   private buildHost() {
@@ -543,7 +544,7 @@ export class StageScene extends Phaser.Scene {
     this.hostSpot = { x, y, scale };
     this.host = this.add.image(x, y, "host-wave").setOrigin((100 - HOST_BOX.x) / HOST_BOX.w, (HOST_BOX.feet - HOST_BOX.y) / HOST_BOX.h).setScale(scale / 2).setDepth(7);
     this.bubbleBg = this.add.graphics();
-    this.bubbleText = this.add.text(0, 0, "", { ...this.font("display", this.L.text.bubble, "#1d1830"), align: "center" }).setOrigin(0, 0.5);
+    this.bubbleText = this.add.text(0, 0, "", { ...this.font("display", this.L.text.bubble, CSS.ink), align: "center" }).setOrigin(0, 0.5);
     this.bubble = this.add.container(0, 0, [this.bubbleBg, this.bubbleText]).setDepth(16).setVisible(false);
   }
 
@@ -587,7 +588,7 @@ export class StageScene extends Phaser.Scene {
     const { w, h } = best;
     const g = this.bubbleBg;
     g.clear();
-    speechBalloon(g, 0, -h / 2, w, h, { x: mouth.x - best.x, y: mouth.y - best.y }, { k: L.text.bubble / BALLOON_FONT, fill: C.cream, ink: C.ink });
+    speechBalloon(g, 0, -h / 2, w, h, { x: mouth.x - best.x, y: mouth.y - best.y }, { k: L.text.bubble / BALLOON_FONT });
     this.bubble.setPosition(best.x, best.y).setVisible(true);
     this.bubbleUntil = performance.now() + ms;
   }
@@ -704,7 +705,7 @@ export class StageScene extends Phaser.Scene {
 
   private buildTalk() {
     this.talkBg = this.add.graphics();
-    this.talkText = this.add.text(0, 0, "", { ...this.font("body", this.L.text.label, "#1d1830"), align: "center" }).setOrigin(0.5);
+    this.talkText = this.add.text(0, 0, "", { ...this.font("body", this.L.text.label, CSS.ink), align: "center" }).setOrigin(0.5);
     this.talk = this.add.container(0, 0, [this.talkBg, this.talkText]).setDepth(9.8).setVisible(false);
   }
 
@@ -760,7 +761,7 @@ export class StageScene extends Phaser.Scene {
     const ty = above ? headY - headR * 0.8 - y : headY - y;
     const g = this.talkBg;
     g.clear();
-    const look = { k: size / BALLOON_FONT, fill: C.cream, ink: C.ink };
+    const look = { k: size / BALLOON_FONT };
     if (line.think) thoughtBalloon(g, 0, -h / 2, w, h, { x: tx, y: ty }, look);
     else speechBalloon(g, 0, -h / 2, w, h, { x: tx, y: ty }, look);
     this.talkText.setPosition(w / 2, 0);
@@ -808,16 +809,16 @@ export class StageScene extends Phaser.Scene {
     const { housing: H, track } = this.L.lane;
     const r = this.L.lane.r;
     const g = this.framed(this.add.graphics().setDepth(10));
-    g.fillStyle(C.ink, 0.6).fillRoundedRect(H.x + 8, H.y + 12, H.w, H.h, 34);
-    g.fillStyle(C.plum700, 1).fillRoundedRect(H.x, H.y, H.w, H.h, 34);
-    g.lineStyle(6, C.ink, 1).strokeRoundedRect(H.x, H.y, H.w, H.h, 34);
-    g.lineStyle(3, C.plum500, 1).strokeRoundedRect(H.x + 7, H.y + 7, H.w - 14, H.h - 14, 28);
+    g.fillStyle(HEX.ink, 0.6).fillRoundedRect(H.x + 8, H.y + 12, H.w, H.h, 34);
+    g.fillStyle(HEX.plum700, 1).fillRoundedRect(H.x, H.y, H.w, H.h, 34);
+    g.lineStyle(6, HEX.ink, 1).strokeRoundedRect(H.x, H.y, H.w, H.h, 34);
+    g.lineStyle(3, HEX.plum500, 1).strokeRoundedRect(H.x + 7, H.y + 7, H.w - 14, H.h - 14, 28);
     drawTrack(g, track, this.laneY, r);
-    g.lineStyle(5, C.ink, 1).strokeRoundedRect(track.x, track.y, track.w, track.h, Math.min(26, track.h / 4));
+    g.lineStyle(5, HEX.ink, 1).strokeRoundedRect(track.x, track.y, track.w, track.h, Math.min(26, track.h / 4));
     for (let x = H.x + 40; x < H.x + H.w - 30; x += 46) {
       this.chase.push({ x, y: H.y + 9 }, { x, y: H.y + H.h - 9 });
     }
-    for (const b of this.chase) g.fillStyle(C.plum600, 1).fillCircle(b.x, b.y, 4.5);
+    for (const b of this.chase) g.fillStyle(HEX.plum600, 1).fillCircle(b.x, b.y, 4.5);
     this.ringBaseG = this.framed(this.add.graphics().setDepth(10.5));
     this.notesG = this.framed(this.add.graphics().setDepth(11));
     this.noteIcons = this.icons(11.2);
@@ -839,19 +840,19 @@ export class StageScene extends Phaser.Scene {
     this.popIcons = this.icons(12.05);
     const ear = this.at(this.L.lane.hitX, this.laneY);
     this.ear = this.add.container(ear.x, ear.y, [this.add.image(0, 0, "icon-ear-ink"), this.add.image(0, 0, "icon-ear")]).setDepth(12.1).setVisible(false);
-    for (let i = 0; i < 8; i += 1) this.labels.push(cartoonText(this, 0, 0, "", { size: this.L.text.label, color: "#f7ecd4", font: this.bridge.fonts.display, stroke: 0.22, shadow: false }).setDepth(13).setVisible(false));
+    for (let i = 0; i < 8; i += 1) this.labels.push(cartoonText(this, 0, 0, "", { size: this.L.text.label, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.22, shadow: false }).setDepth(13).setVisible(false));
     this.buildReadout();
   }
 
   private buildReadout() {
     const L = this.L;
     this.chipBg = this.add.graphics();
-    this.chipText = cartoonText(this, 0, 0, "", { size: Math.round(L.text.mark * 0.8), color: "#1d1830", font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
-    this.wordText = cartoonText(this, 0, 0, "", { size: L.text.mark, color: "#ffc83d", font: this.bridge.fonts.display, stroke: 0.2 }).setOrigin(0, 0.5);
+    this.chipText = cartoonText(this, 0, 0, "", { size: Math.round(L.text.mark * 0.8), color: CSS.ink, font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+    this.wordText = cartoonText(this, 0, 0, "", { size: L.text.mark, color: CSS.sun, font: this.bridge.fonts.display, stroke: 0.2 }).setOrigin(0, 0.5);
     this.readout = this.add.container(L.readout.x, L.readout.y, [this.chipBg, this.chipText, this.wordText]).setDepth(14).setVisible(false);
   }
 
-  private showReadout(chip: Chip | null, word: string | null, color = "#ffc83d") {
+  private showReadout(chip: Chip | null, word: string | null, color = CSS.sun) {
     const R = this.L.readout;
     const size = Math.round(this.L.text.mark * 0.8);
     const chipH = Math.round(size * 1.4);
@@ -861,7 +862,7 @@ export class StageScene extends Phaser.Scene {
     this.chipText.setVisible(chip !== null);
     this.wordText.setVisible(word !== null);
     if (chip) {
-      this.chipText.setText(chip.text.toUpperCase()).setColor(chip.heard ? "#b9a6ef" : "#1d1830");
+      this.chipText.setText(chip.text.toUpperCase()).setColor(chip.heard ? CSS.plum300 : CSS.ink);
       chipW = Math.round(this.chipText.width + size * 1.1);
     }
     if (word !== null) this.wordText.setText(word).setColor(color);
@@ -877,9 +878,9 @@ export class StageScene extends Phaser.Scene {
     if (chip) {
       const g = this.chipBg;
       const top = chipY - chipH / 2;
-      g.fillStyle(C.ink, 1).fillRoundedRect(4, top + 5, chipW, chipH, chipH / 2);
-      g.fillStyle(chip.heard ? C.plum950 : chip.color, 1).fillRoundedRect(0, top, chipW, chipH, chipH / 2);
-      g.lineStyle(4, chip.heard ? chip.color : C.ink, 1).strokeRoundedRect(0, top, chipW, chipH, chipH / 2);
+      g.fillStyle(HEX.ink, 1).fillRoundedRect(4, top + 5, chipW, chipH, chipH / 2);
+      g.fillStyle(chip.heard ? HEX.plum950 : chip.color, 1).fillRoundedRect(0, top, chipW, chipH, chipH / 2);
+      g.lineStyle(4, chip.heard ? chip.color : HEX.ink, 1).strokeRoundedRect(0, top, chipW, chipH, chipH / 2);
       this.chipText.setPosition(size * 0.55, chipY + 1);
     }
     this.wordText.setPosition(0, wordY);
@@ -1457,7 +1458,7 @@ export class StageScene extends Phaser.Scene {
           lifespan: { min: 2600, max: 3800 },
           rotate: { min: 0, max: 360 },
           scale: { min: 0.7, max: 1.4 },
-          tint: [C.sun, C.bubblegum, C.mint, C.sky, C.tangerine, C.plum300],
+          tint: [HEX.sun, HEX.bubblegum, HEX.mint, HEX.sky, HEX.tangerine, HEX.plum300],
           quantity: 4,
           frequency: 45,
         })
@@ -1704,7 +1705,7 @@ export class StageScene extends Phaser.Scene {
     const calls = this.compiled.calls;
     while (this.callSeen < calls.length && calls[this.callSeen].at <= shown) {
       if (shown - calls[this.callSeen].at < 200) {
-        this.flash = { born: performance.now(), color: C.plum300 };
+        this.flash = { born: performance.now(), color: HEX.plum300 };
         this.showReadout(this.chipOf(calls[this.callSeen]), null);
         this.floatNote();
       }
@@ -1745,9 +1746,9 @@ export class StageScene extends Phaser.Scene {
     const h = this.L.text.label * 1.7;
     const g = this.streakBg;
     g.clear();
-    g.fillStyle(C.ink, 1).fillRoundedRect(4, -h / 2 + 5, w, h, h / 2);
-    g.fillStyle(C.sun, 1).fillRoundedRect(0, -h / 2, w, h, h / 2);
-    g.lineStyle(4, C.ink, 1).strokeRoundedRect(0, -h / 2, w, h, h / 2);
+    g.fillStyle(HEX.ink, 1).fillRoundedRect(4, -h / 2 + 5, w, h, h / 2);
+    g.fillStyle(HEX.sun, 1).fillRoundedRect(0, -h / 2, w, h, h / 2);
+    g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(0, -h / 2, w, h, h / 2);
     this.streak.setVisible(true);
     if (!this.bridge.reducedMotion && n % 10 === 0) this.tweens.add({ targets: this.streak, scale: { from: 1.25, to: 1 }, duration: 260, ease: "Back.easeOut" });
   }
@@ -1844,11 +1845,11 @@ export class StageScene extends Phaser.Scene {
     const y = 8;
     const h = m.h - 16;
     g.clear();
-    g.fillStyle(C.plum950, 1).fillRoundedRect(x, y, w, h, h / 2);
+    g.fillStyle(HEX.plum950, 1).fillRoundedRect(x, y, w, h, h / 2);
     const level = Math.max(0, Math.min(100, this.displayCrowd)) / 100;
-    const color = level < 0.3 ? C.tomato : level < 0.6 ? C.sun : C.mint;
+    const color = level < 0.3 ? HEX.tomato : level < 0.6 ? HEX.sun : HEX.mint;
     if (level > 0.02) g.fillStyle(color, 1).fillRoundedRect(x + 3, y + 3, Math.max(h - 6, (w - 6) * level), h - 6, (h - 6) / 2);
-    g.lineStyle(3, C.ink, 1).strokeRoundedRect(x, y, w, h, h / 2);
+    g.lineStyle(3, HEX.ink, 1).strokeRoundedRect(x, y, w, h, h / 2);
   }
 
   private drawProgress(shown: number) {
@@ -1858,14 +1859,14 @@ export class StageScene extends Phaser.Scene {
     if (OFFSTAGE.includes(this.mode)) return;
     const end = this.compiled.endMs;
     const k = Math.max(0, Math.min(1, shown / end));
-    g.fillStyle(C.plum950, 1).fillRoundedRect(P.x, P.y - P.h / 2, P.w, P.h, P.h / 2);
-    if (k > 0) g.fillStyle(C.sun, 1).fillRoundedRect(P.x, P.y - P.h / 2, Math.max(P.h, P.w * k), P.h, P.h / 2);
+    g.fillStyle(HEX.plum950, 1).fillRoundedRect(P.x, P.y - P.h / 2, P.w, P.h, P.h / 2);
+    if (k > 0) g.fillStyle(HEX.sun, 1).fillRoundedRect(P.x, P.y - P.h / 2, Math.max(P.h, P.w * k), P.h, P.h / 2);
     for (const s of this.compiled.sections) {
       const x = P.x + (P.w * s.endMs) / end;
-      g.fillStyle(C.cream, 1).fillCircle(x, P.y, P.h * 0.75);
-      g.lineStyle(3, C.ink, 1).strokeCircle(x, P.y, P.h * 0.75);
+      g.fillStyle(HEX.cream, 1).fillCircle(x, P.y, P.h * 0.75);
+      g.lineStyle(3, HEX.ink, 1).strokeCircle(x, P.y, P.h * 0.75);
     }
-    g.lineStyle(3, C.ink, 1).strokeRoundedRect(P.x, P.y - P.h / 2, P.w, P.h, P.h / 2);
+    g.lineStyle(3, HEX.ink, 1).strokeRoundedRect(P.x, P.y - P.h / 2, P.w, P.h, P.h / 2);
   }
 
   private kidFlash(id: BandMember, face: KidFace, ms: number) {
@@ -1972,7 +1973,7 @@ export class StageScene extends Phaser.Scene {
       if (items) {
         const call = calls !== undefined;
         const start = xOfBeat(bar * 4);
-        drawRegion(g, x0, x1, laneY, r, call ? C.plum600 : C.sun, call ? 0.75 : 0.3, call ? null : start);
+        drawRegion(g, x0, x1, laneY, r, call ? HEX.plum600 : HEX.sun, call ? 0.75 : 0.3, call ? null : start);
         const text = this.labels[label];
         const tallyW = items.length * TALLY_GAP + 8;
         if (text) text.setText(call ? this.copy.milaTurn : this.copy.yourTurn);
@@ -1980,7 +1981,7 @@ export class StageScene extends Phaser.Scene {
         const tx = text ? Math.min(x1 - text.width - tallyW - 10, Math.max(floor, start + 12)) : 0;
         if (text && tx >= floor - 1) {
           label += 1;
-          text.setColor(call ? "#b9a6ef" : "#ffc83d").setOrigin(0, 0.5);
+          text.setColor(call ? CSS.plum300 : CSS.sun).setOrigin(0, 0.5);
           this.placeLabel(text, tx, tallyY);
           items.forEach((item, i) => {
             const x = tx + text.width + 8 + TALLY_GAP / 2 + i * TALLY_GAP;
@@ -2035,7 +2036,7 @@ export class StageScene extends Phaser.Scene {
           drawTail(layer, x, xEnd, laneY, nr, color, 0.6 * signalAlpha, left, right);
           drawNote(layer, icons, x, laneY, nr, color, signalAlpha, false);
         } else if (grade === "miss") {
-          drawTail(g, x, xEnd, laneY, nr, C.gray, 0.55 * fade(xEnd), left, right);
+          drawTail(g, x, xEnd, laneY, nr, GRAY, 0.55 * fade(xEnd), left, right);
           this.drawMissed(g, x, laneY, nr, fall, fade(x));
         } else if (held) {
           holding = true;
@@ -2045,7 +2046,7 @@ export class StageScene extends Phaser.Scene {
         } else if (tail === "dropped") {
           const release = verdict?.releases[note.index];
           const from = release !== null && release !== undefined ? xOf(release) : x;
-          drawTail(g, from, xEnd, laneY, nr, C.gray, 0.6 * fade(xEnd), left, right);
+          drawTail(g, from, xEnd, laneY, nr, GRAY, 0.6 * fade(xEnd), left, right);
         }
         continue;
       }
@@ -2080,7 +2081,7 @@ export class StageScene extends Phaser.Scene {
     const moving = this.mode === "playing" || this.mode === "countin" || this.mode === "resuming";
     this.chase.forEach((b, i) => {
       const on = moving && !this.bridge.reducedMotion ? (Math.floor(i / 2) + beatIndex) % 4 === 0 : Math.floor(i / 2) % 4 === 0;
-      if (on) base.fillStyle(C.sunPale, 1).fillCircle(b.x, b.y, 5.5);
+      if (on) base.fillStyle(HEX.sunPale, 1).fillCircle(b.x, b.y, 5.5);
     });
     drawRingBase(base, hitX, laneY, r, ring);
     drawRingFront(front, hitX, laneY, r, ring);
@@ -2094,14 +2095,14 @@ export class StageScene extends Phaser.Scene {
 
   private drawMissed(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, fall: number | null, fade: number) {
     if (fall === null) {
-      if (fade > 0) g.fillStyle(C.gray, 0.8 * fade).fillCircle(x, y, r * 0.8);
+      if (fade > 0) g.fillStyle(GRAY, 0.8 * fade).fillCircle(x, y, r * 0.8);
       return;
     }
     if (fall >= 1) return;
     const d = shade(g, 0, this.bridge.reducedMotion ? 0 : fall * fall * 120);
     const alpha = 1 - fall;
-    g.fillStyle(C.gray, alpha).fillCircle(x + d.x, y + d.y, r * 0.85);
-    g.lineStyle(4, C.ink, alpha).strokeCircle(x + d.x, y + d.y, r * 0.85);
+    g.fillStyle(GRAY, alpha).fillCircle(x + d.x, y + d.y, r * 0.85);
+    g.lineStyle(4, HEX.ink, alpha).strokeCircle(x + d.x, y + d.y, r * 0.85);
     this.missIcons.place(x + d.x, y + d.y, r * 1.6, alpha);
   }
 
@@ -2129,7 +2130,7 @@ export class StageScene extends Phaser.Scene {
           const text = this.labels[label];
           if (text && x1 - x0 > 140) {
             label += 1;
-            text.setText(kind === "lost" ? this.copy.noSignal : this.copy.weakSignal).setColor("#f7ecd4").setOrigin(0.5, 0.5);
+            text.setText(kind === "lost" ? this.copy.noSignal : this.copy.weakSignal).setColor(CSS.cream).setOrigin(0.5, 0.5);
             this.placeLabel(text, (x0 + x1) / 2, S.y + (this.laneY - half - S.y) / 2);
           }
         }

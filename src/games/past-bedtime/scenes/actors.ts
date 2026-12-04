@@ -2,8 +2,7 @@ import * as Phaser from "phaser";
 import type { Dir } from "../sim/types";
 import { artKey, hasArt } from "./art";
 import { ART_FILES, GRAN_POINTS } from "./artManifest";
-
-const INK = 0x1d1830;
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type Eyes = "dot" | "closed" | "wide" | "happy" | "squeeze" | "squint" | "angry";
 export type Mouth = "line" | "o" | "grin" | "smile" | "snore" | "yell" | "tight" | "wobbly";
@@ -23,23 +22,23 @@ function face(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number,
   const ex = cx + look.x * r * 0.22;
   const ey = cy - r * 0.05 + look.y * r * 0.12;
   if (spec.blush) {
-    g.fillStyle(0xff9d8a, 0.75);
+    g.fillStyle(HEX.blush, 0.75);
     g.fillEllipse(ex - gap * 1.25, ey + r * 0.38, r * 0.34, r * 0.2);
     g.fillEllipse(ex + gap * 1.25, ey + r * 0.38, r * 0.34, r * 0.2);
   }
   for (const side of [-1, 1]) {
     const x = ex + side * gap;
-    g.lineStyle(Math.max(2, r * 0.09), INK, 1);
+    g.lineStyle(Math.max(2, r * 0.09), HEX.ink, 1);
     switch (spec.eyes) {
       case "dot":
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillCircle(x + look.x * r * 0.05, ey + look.y * r * 0.05, r * 0.11);
         break;
       case "wide":
         g.fillStyle(0xffffff, 1);
         g.fillCircle(x, ey, r * 0.2);
         g.strokeCircle(x, ey, r * 0.2);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillCircle(x + look.x * r * 0.08, ey + look.y * r * 0.08, r * 0.07);
         break;
       case "closed":
@@ -60,18 +59,18 @@ function face(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number,
         g.lineBetween(x - r * 0.12, ey, x + r * 0.12, ey);
         break;
       case "angry":
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillCircle(x + look.x * r * 0.05, ey + look.y * r * 0.05, r * 0.1);
         break;
     }
     if (spec.glasses) {
-      g.lineStyle(Math.max(2, r * 0.07), INK, 1);
-      g.fillStyle(0xa9dcf7, 0.25);
+      g.lineStyle(Math.max(2, r * 0.07), HEX.ink, 1);
+      g.fillStyle(HEX.skyPale, 0.25);
       g.fillCircle(x, ey, r * 0.27);
       g.strokeCircle(x, ey, r * 0.27);
     }
     const by = ey - r * (spec.glasses ? 0.42 : 0.3);
-    g.lineStyle(Math.max(2.5, r * 0.1), INK, 1);
+    g.lineStyle(Math.max(2.5, r * 0.1), HEX.ink, 1);
     switch (spec.brows ?? "none") {
       case "up":
         g.lineBetween(x - r * 0.15, by - r * 0.08, x + r * 0.15, by - r * 0.08);
@@ -88,12 +87,12 @@ function face(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number,
     }
   }
   if (spec.glasses) {
-    g.lineStyle(Math.max(2, r * 0.07), INK, 1);
+    g.lineStyle(Math.max(2, r * 0.07), HEX.ink, 1);
     g.lineBetween(ex - gap + r * 0.27, ey, ex + gap - r * 0.27, ey);
   }
   const mx = cx + look.x * r * 0.2;
   const my = cy + r * 0.5 + look.y * r * 0.06;
-  g.lineStyle(Math.max(2, r * 0.09), INK, 1);
+  g.lineStyle(Math.max(2, r * 0.09), HEX.ink, 1);
   switch (spec.mouth) {
     case "line":
       g.lineBetween(mx - r * 0.14, my, mx + r * 0.14, my - r * 0.02);
@@ -117,7 +116,7 @@ function face(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number,
       g.fillStyle(0x5c2333, 1);
       g.fillEllipse(mx, my + r * 0.06, r * 0.46, r * 0.4);
       g.strokeEllipse(mx, my + r * 0.06, r * 0.46, r * 0.4);
-      g.fillStyle(0xef4f43, 1);
+      g.fillStyle(HEX.tomato, 1);
       g.fillEllipse(mx, my + r * 0.16, r * 0.24, r * 0.12);
       break;
     case "smile":
@@ -129,7 +128,7 @@ function face(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number,
       g.fillStyle(0xffffff, 1);
       g.fillRoundedRect(mx - r * 0.3, my - r * 0.1, r * 0.6, r * 0.22, r * 0.08);
       g.strokeRoundedRect(mx - r * 0.3, my - r * 0.1, r * 0.6, r * 0.22, r * 0.08);
-      g.lineStyle(Math.max(1.5, r * 0.05), INK, 1);
+      g.lineStyle(Math.max(1.5, r * 0.05), HEX.ink, 1);
       g.lineBetween(mx - r * 0.3, my + r * 0.01, mx + r * 0.3, my + r * 0.01);
       for (let i = -1; i <= 1; i += 1) g.lineBetween(mx + i * r * 0.13, my - r * 0.1, mx + i * r * 0.13, my + r * 0.12);
       break;
@@ -148,7 +147,7 @@ function face(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number,
 
 function sweat(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number) {
   g.fillStyle(0x9fdcff, 1);
-  g.lineStyle(2, INK, 1);
+  g.lineStyle(2, HEX.ink, 1);
   g.beginPath();
   g.moveTo(x, y - r);
   g.lineTo(x + r * 0.6, y + r * 0.2);
@@ -182,7 +181,7 @@ export class StatusIcon {
     readonly offsetX = 0,
   ) {
     this.bg = scene.add.graphics();
-    this.text = scene.add.text(0, 0, "", { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size * 0.62)}px`, color: "#1d1830", padding: { x: 2, y: 2 } }).setOrigin(0.5);
+    this.text = scene.add.text(0, 0, "", { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size * 0.62)}px`, color: CSS.ink, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     const bob = scene.add.container(0, 0, [this.bg, this.text]);
     this.root = scene.add.container(0, 0, [bob]).setVisible(false).setDepth(37);
     const follow = () => {
@@ -199,7 +198,7 @@ export class StatusIcon {
     scene.tweens.add({ targets: bob, y: -size * 0.14, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   }
 
-  show(label: string | null, bg = "#ffe39a") {
+  show(label: string | null, bg = CSS.sunPale) {
     if (!label) {
       this.current = "";
       this.wanted = false;
@@ -219,11 +218,11 @@ export class StatusIcon {
     const fill = Phaser.Display.Color.HexStringToColor(bg).color;
     const g = this.bg;
     g.clear();
-    g.fillStyle(0x1d1830, 0.55);
+    g.fillStyle(HEX.ink, 0.55);
     g.fillRoundedRect(-w / 2 + 3, -h / 2 + 4, w, h, h / 2);
     g.fillStyle(fill, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-    g.lineStyle(3, 0x1d1830, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
     g.lineStyle(2.5, 0xffffff, 0.6);
     g.lineBetween(-w / 2 + h * 0.5, -h / 2 + 5, -w / 2 + Math.min(w * 0.4, h * 1.6), -h / 2 + 5);
@@ -408,41 +407,41 @@ export class BrunoView {
     const turn = this.facing === 1 ? 1 : this.facing === 3 ? -1 : 0;
     g.clear();
     const bodyY = s * 0.14;
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillEllipse(0, bodyY, s * 0.48, s * 0.4);
-    g.lineStyle(2, 0xa9dcf7, 0.9);
+    g.lineStyle(2, HEX.skyPale, 0.9);
     for (let i = -2; i <= 2; i += 1) g.lineBetween(i * s * 0.08, bodyY - s * 0.17, i * s * 0.08, bodyY + s * 0.17);
-    g.lineStyle(3.5, INK, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.strokeEllipse(0, bodyY, s * 0.48, s * 0.4);
     const handY = bodyY + s * 0.04;
-    g.fillStyle(0xffd2a8, 1);
+    g.fillStyle(HEX.skinLight, 1);
     g.fillCircle(-s * 0.25, handY, s * 0.065);
     g.strokeCircle(-s * 0.25, handY, s * 0.065);
     if (!back) {
       const nx = turn >= 0 ? s * 0.2 : -s * 0.34;
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillRect(nx, bodyY - s * 0.06, s * 0.15, s * 0.2);
-      g.lineStyle(2.5, INK, 1);
+      g.lineStyle(2.5, HEX.ink, 1);
       g.strokeRect(nx, bodyY - s * 0.06, s * 0.15, s * 0.2);
-      g.lineStyle(1.5, 0xef4f43, 1);
+      g.lineStyle(1.5, HEX.tomato, 1);
       g.lineBetween(nx + s * 0.035, bodyY - s * 0.06, nx + s * 0.035, bodyY + s * 0.14);
     }
-    g.fillStyle(0xffd2a8, 1);
-    g.lineStyle(3.5, INK, 1);
+    g.fillStyle(HEX.skinLight, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.fillCircle(s * 0.25, handY, s * 0.065);
     g.strokeCircle(s * 0.25, handY, s * 0.065);
     const hx = turn * s * 0.03;
     const hy = -s * 0.13;
     const r = s * 0.25;
-    const tint = this.mood === "breath" ? 0xf0b8c8 : 0xffd2a8;
+    const tint = this.mood === "breath" ? 0xf0b8c8 : HEX.skinLight;
     g.fillStyle(tint, 1);
     g.fillCircle(hx, hy, r);
-    g.lineStyle(3.5, INK, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.strokeCircle(hx, hy, r);
     g.fillStyle(0x4a2c1c, 1);
     if (back) {
       g.fillCircle(hx, hy - r * 0.05, r * 0.94);
-      g.lineStyle(3.5, INK, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.strokeCircle(hx, hy - r * 0.05, r * 0.94);
       g.lineStyle(3, 0x6b4430, 1);
       g.beginPath();
@@ -458,7 +457,7 @@ export class BrunoView {
     g.lineTo(hx - r * 0.9, hy - r * 0.22);
     g.closePath();
     g.fillPath();
-    g.lineStyle(3, INK, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.strokePath();
     const look = this.glanceX !== null ? { x: this.glanceX, y: 0.1 } : this.facing === 2 ? { x: 0, y: 0.6 } : { x: turn, y: 0 };
     const cx = hx + turn * r * 0.16;
@@ -617,21 +616,21 @@ export class DadView {
     if (this.seat === "bed") {
       const bodyTop = up ? -s * 0.38 : -s * 0.6;
       g.fillStyle(0xf7f1e6, 1);
-      g.lineStyle(3.5, INK, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       if (up) {
         g.fillEllipse(0, -s * 0.12, s * 0.62, s * 0.5);
         g.strokeEllipse(0, -s * 0.12, s * 0.62, s * 0.5);
       }
       g.fillStyle(0x5d7cb0, 1);
       g.fillRoundedRect(-s * 0.44, up ? -s * 0.02 : bodyTop + s * 0.2, s * 0.88, up ? s * 0.42 : s * 0.98, s * 0.12);
-      g.lineStyle(3.5, INK, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.strokeRoundedRect(-s * 0.44, up ? -s * 0.02 : bodyTop + s * 0.2, s * 0.88, up ? s * 0.42 : s * 0.98, s * 0.12);
       g.lineStyle(2, 0x9fb6e0, 0.8);
       for (let i = 1; i < 4; i += 1) g.lineBetween(-s * 0.44 + i * s * 0.22, up ? 0 : bodyTop + s * 0.22, -s * 0.44 + i * s * 0.22, s * 0.38);
       this.head.setPosition(up ? 0 : 0, up ? -s * 0.38 : -s * 0.7);
     } else {
       g.fillStyle(0xf7f1e6, 1);
-      g.lineStyle(3.5, INK, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.fillEllipse(0, s * 0.14, s * 0.6, s * 0.46);
       g.strokeEllipse(0, s * 0.14, s * 0.6, s * 0.46);
       g.fillStyle(0x6b5a8f, 1);
@@ -643,8 +642,8 @@ export class DadView {
     const h = this.headGfx;
     h.clear();
     const r = s * 0.26;
-    h.fillStyle(0xe7a874, 1);
-    h.lineStyle(3.5, INK, 1);
+    h.fillStyle(HEX.skinTan, 1);
+    h.lineStyle(3.5, HEX.ink, 1);
     h.fillCircle(0, 0, r);
     h.strokeCircle(0, 0, r);
     h.fillStyle(0x2a1d1a, 1);
@@ -695,7 +694,7 @@ export class GrandmaView {
     shadow.fillEllipse(0, s * 0.3, s * 0.6, s * 0.18);
     const beam = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     const L = beamLength * 0.8;
-    beam.fillStyle(0xffe39a, 0.12);
+    beam.fillStyle(HEX.sunPale, 0.12);
     beam.fillTriangle(0, 0, -L * 0.2, -L, L * 0.2, -L);
     beam.fillStyle(0xfff4c8, 0.2);
     beam.fillTriangle(0, 0, -L * 0.09, -L * 0.8, L * 0.09, -L * 0.8);
@@ -770,26 +769,26 @@ export class GrandmaView {
     }
     this.beamPivot.setPosition(look.x * s * 0.34, s * 0.1 + look.y * s * 0.26).setAngle(this.facing * 90);
     g.clear();
-    g.fillStyle(0xf06ba8, 1);
-    g.lineStyle(3.5, INK, 1);
+    g.fillStyle(HEX.bubblegum, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.fillEllipse(0, s * 0.14, s * 0.54, s * 0.44);
     g.strokeEllipse(0, s * 0.14, s * 0.54, s * 0.44);
     g.lineStyle(2, 0xf9b6d4, 1);
     g.lineBetween(0, s * 0.0, 0, s * 0.34);
     const fx = look.x * s * 0.34;
     const fy = s * 0.1 + look.y * s * 0.26;
-    g.fillStyle(0x9aa6b8, 1);
-    g.lineStyle(3, INK, 1);
+    g.fillStyle(HEX.steel, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.fillRoundedRect(fx - s * 0.07, fy - s * 0.07, s * 0.14, s * 0.14, 4);
     g.strokeRoundedRect(fx - s * 0.07, fy - s * 0.07, s * 0.14, s * 0.14, 4);
-    g.fillStyle(0xffe39a, 1);
+    g.fillStyle(HEX.sunPale, 1);
     g.fillCircle(fx + look.x * s * 0.08, fy + look.y * s * 0.08, s * 0.05);
-    g.fillStyle(0xffd2a8, 1);
+    g.fillStyle(HEX.skinLight, 1);
     g.fillCircle(fx - look.y * s * 0.05, fy + look.x * s * 0.05, s * 0.05);
     const r = s * 0.24;
     const hy = -s * 0.14;
-    g.fillStyle(0xffd2a8, 1);
-    g.lineStyle(3.5, INK, 1);
+    g.fillStyle(HEX.skinLight, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.fillCircle(0, hy, r);
     g.strokeCircle(0, hy, r);
     g.fillStyle(0xd9d4e6, 1);
@@ -913,7 +912,7 @@ export class DogView {
     const t = this.tail;
     const s = this.s;
     const fur = 0xd89a4e;
-    const dark = 0x8d5434;
+    const dark = HEX.skinBrownShade;
     const muzzle = 0xf6d7a7;
     g.clear();
     t.clear();
@@ -928,7 +927,7 @@ export class DogView {
     if (this.mood === "sleep") {
       this.body.setAngle(0);
       g.fillStyle(fur, 1);
-      g.lineStyle(3.5, INK, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.fillCircle(0, s * 0.04, s * 0.3);
       g.strokeCircle(0, s * 0.04, s * 0.3);
       g.lineStyle(3, dark, 1);
@@ -936,7 +935,7 @@ export class DogView {
       g.arc(0, s * 0.04, s * 0.2, 0.2 * Math.PI, 1.3 * Math.PI);
       g.strokePath();
       g.fillStyle(fur, 1);
-      g.lineStyle(3.5, INK, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.fillCircle(-s * 0.1, s * 0.12, s * 0.17);
       g.strokeCircle(-s * 0.1, s * 0.12, s * 0.17);
       g.fillStyle(dark, 1);
@@ -944,9 +943,9 @@ export class DogView {
       g.fillEllipse(0.02 * s, s * 0.0, s * 0.12, s * 0.2);
       g.fillStyle(muzzle, 1);
       g.fillEllipse(-s * 0.1, s * 0.2, s * 0.16, s * 0.1);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(-s * 0.1, s * 0.17, s * 0.025);
-      g.lineStyle(2.5, INK, 1);
+      g.lineStyle(2.5, HEX.ink, 1);
       g.beginPath();
       g.arc(-s * 0.16, s * 0.1, s * 0.03, 0.1 * Math.PI, 0.9 * Math.PI);
       g.strokePath();
@@ -954,7 +953,7 @@ export class DogView {
       g.arc(-s * 0.04, s * 0.1, s * 0.03, 0.1 * Math.PI, 0.9 * Math.PI);
       g.strokePath();
       t.fillStyle(fur, 1);
-      t.lineStyle(3, INK, 1);
+      t.lineStyle(3, HEX.ink, 1);
       t.fillEllipse(s * 0.22, s * 0.24, s * 0.22, s * 0.1);
       t.strokeEllipse(s * 0.22, s * 0.24, s * 0.22, s * 0.1);
       return;
@@ -962,11 +961,11 @@ export class DogView {
     this.body.setAngle(this.facing * 90);
     t.setPosition(0, s * 0.26);
     t.fillStyle(fur, 1);
-    t.lineStyle(3, INK, 1);
+    t.lineStyle(3, HEX.ink, 1);
     t.fillEllipse(0, s * 0.1, s * 0.08, s * 0.22);
     t.strokeEllipse(0, s * 0.1, s * 0.08, s * 0.22);
     g.fillStyle(fur, 1);
-    g.lineStyle(3.5, INK, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.fillEllipse(0, s * 0.08, s * 0.32, s * 0.5);
     g.strokeEllipse(0, s * 0.08, s * 0.32, s * 0.5);
     g.fillStyle(dark, 1);
@@ -974,33 +973,33 @@ export class DogView {
     const headY = this.mood === "sniff" ? -s * 0.26 : -s * 0.2;
     const earUp = this.mood === "alert" || this.mood === "happy";
     g.fillStyle(dark, 1);
-    g.lineStyle(3, INK, 1);
+    g.lineStyle(3, HEX.ink, 1);
     for (const side of [-1, 1]) {
       g.fillEllipse(side * s * 0.13, headY + (earUp ? -s * 0.08 : s * 0.02), s * 0.1, earUp ? s * 0.18 : s * 0.16);
       g.strokeEllipse(side * s * 0.13, headY + (earUp ? -s * 0.08 : s * 0.02), s * 0.1, earUp ? s * 0.18 : s * 0.16);
     }
     g.fillStyle(fur, 1);
-    g.lineStyle(3.5, INK, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.fillCircle(0, headY, s * 0.15);
     g.strokeCircle(0, headY, s * 0.15);
     g.fillStyle(muzzle, 1);
     g.fillEllipse(0, headY - s * 0.12, s * 0.14, s * 0.12);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(0, headY - s * 0.17, s * 0.035);
     if (this.mood === "happy") {
-      g.fillStyle(0xef4f43, 1);
+      g.fillStyle(HEX.tomato, 1);
       g.fillEllipse(0, headY - s * 0.25, s * 0.06, s * 0.1);
     }
     const eyeY = headY - s * 0.04;
     if (this.mood === "happy") {
-      g.lineStyle(2.5, INK, 1);
+      g.lineStyle(2.5, HEX.ink, 1);
       for (const side of [-1, 1]) {
         g.beginPath();
         g.arc(side * s * 0.06, eyeY + s * 0.01, s * 0.03, Math.PI, 2 * Math.PI);
         g.strokePath();
       }
     } else {
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(-s * 0.06, eyeY, s * (this.mood === "alert" ? 0.035 : 0.026));
       g.fillCircle(s * 0.06, eyeY, s * (this.mood === "alert" ? 0.035 : 0.026));
     }
@@ -1028,47 +1027,47 @@ export class ClockView {
   ) {
     const g = scene.add.graphics();
     const w = s * 0.62;
-    g.fillStyle(0x7c4527, 1);
-    g.lineStyle(3.5, INK, 1);
+    g.fillStyle(HEX.woodDeep, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.fillTriangle(-w * 0.62, -s * 0.18, w * 0.62, -s * 0.18, 0, -s * 0.48);
     g.strokeTriangle(-w * 0.62, -s * 0.18, w * 0.62, -s * 0.18, 0, -s * 0.48);
-    g.fillStyle(0xb06c3f, 1);
+    g.fillStyle(HEX.wood, 1);
     g.fillRect(-w / 2, -s * 0.2, w, s * 0.56);
     g.strokeRect(-w / 2, -s * 0.2, w, s * 0.56);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillCircle(0, s * 0.12, s * 0.17);
     g.strokeCircle(0, s * 0.12, s * 0.17);
     this.bird = scene.add.graphics();
-    this.bird.fillStyle(0xffc83d, 1);
-    this.bird.lineStyle(3, INK, 1);
+    this.bird.fillStyle(HEX.sun, 1);
+    this.bird.lineStyle(3, HEX.ink, 1);
     this.bird.fillCircle(0, 0, s * 0.09);
     this.bird.strokeCircle(0, 0, s * 0.09);
-    this.bird.fillStyle(0xef4f43, 1);
+    this.bird.fillStyle(HEX.tomato, 1);
     this.bird.fillTriangle(-s * 0.04, s * 0.02, s * 0.04, s * 0.02, 0, s * 0.11);
-    this.bird.fillStyle(INK, 1);
+    this.bird.fillStyle(HEX.ink, 1);
     this.bird.fillCircle(-s * 0.035, -s * 0.02, s * 0.015);
     this.bird.fillCircle(s * 0.035, -s * 0.02, s * 0.015);
     this.bird.setPosition(0, -s * 0.24).setScale(0.2).setVisible(false);
     this.door = scene.add.graphics();
-    this.door.fillStyle(0x55301e, 1);
-    this.door.lineStyle(2.5, INK, 1);
+    this.door.fillStyle(HEX.woodDark, 1);
+    this.door.lineStyle(2.5, HEX.ink, 1);
     this.door.fillRect(-s * 0.08, -s * 0.34, s * 0.16, s * 0.12);
     this.door.strokeRect(-s * 0.08, -s * 0.34, s * 0.16, s * 0.12);
     this.pendulum = scene.add.graphics();
-    this.pendulum.lineStyle(3, 0xffc83d, 1);
+    this.pendulum.lineStyle(3, HEX.sun, 1);
     this.pendulum.lineBetween(0, 0, 0, s * 0.34);
-    this.pendulum.fillStyle(0xffc83d, 1);
+    this.pendulum.fillStyle(HEX.sun, 1);
     this.pendulum.fillCircle(0, s * 0.36, s * 0.06);
-    this.pendulum.lineStyle(2.5, INK, 1);
+    this.pendulum.lineStyle(2.5, HEX.ink, 1);
     this.pendulum.strokeCircle(0, s * 0.36, s * 0.06);
     this.pendulum.setPosition(0, s * 0.34);
-    this.number = scene.add.text(0, s * 0.12, "", { fontFamily: font, fontSize: `${Math.round(s * 0.24)}px`, color: "#1d1830", padding: { x: 2, y: 2 } }).setOrigin(0.5);
+    this.number = scene.add.text(0, s * 0.12, "", { fontFamily: font, fontSize: `${Math.round(s * 0.24)}px`, color: CSS.ink, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     this.ring = scene.add.graphics();
-    this.ring.lineStyle(6, 0xffe39a, 1);
+    this.ring.lineStyle(6, HEX.sunPale, 1);
     this.ring.strokeCircle(0, s * 0.12, s * 0.3);
     this.ring.setVisible(false);
     this.now = scene.add
-      .text(0, -s * 0.72, nowLabel, { fontFamily: font, fontSize: `${Math.round(s * 0.26)}px`, color: "#ffe39a", stroke: "#1d1830", strokeThickness: 6, padding: { x: 4, y: 4 } })
+      .text(0, -s * 0.72, nowLabel, { fontFamily: font, fontSize: `${Math.round(s * 0.26)}px`, color: CSS.sunPale, stroke: CSS.ink, strokeThickness: 6, padding: { x: 4, y: 4 } })
       .setOrigin(0.5)
       .setVisible(false);
     this.container = scene.add.container(0, 0, [this.ring, this.pendulum, g, this.door, this.bird, this.number, this.now]).setDepth(30);
@@ -1111,7 +1110,7 @@ export class ClockView {
 
   setCountdown(n: number) {
     this.number.setText(String(n));
-    this.number.setColor(n === 1 ? "#ef4f43" : "#1d1830");
+    this.number.setColor(n === 1 ? CSS.tomato : CSS.ink);
     this.door.setAlpha(n === 1 ? 0.45 : 1);
     if (n === 1) this.scene.tweens.add({ targets: this.number, scale: { from: 1.4, to: 1 }, duration: 260, ease: "Back.easeOut" });
     this.urging = n === 1;
@@ -1178,7 +1177,7 @@ export class CatView {
     const t = this.tail;
     const s = this.s;
     const fur = 0x2a2342;
-    const ink = 0x1d1830;
+    const ink = HEX.ink;
     g.clear();
     t.clear();
     if (this.sprite) {
@@ -1213,7 +1212,7 @@ export class CatView {
       g.fillStyle(ink, 1);
       g.fillEllipse(side * s * 0.06, hy - s * 0.01, s * 0.02, wide ? s * 0.06 : s * 0.03);
     }
-    g.fillStyle(0xf06ba8, 1);
+    g.fillStyle(HEX.bubblegum, 1);
     g.fillTriangle(-s * 0.025, hy + s * 0.05, s * 0.025, hy + s * 0.05, 0, hy + s * 0.08);
     g.lineStyle(1.5, 0xd9ccff, 0.8);
     for (const side of [-1, 1]) {

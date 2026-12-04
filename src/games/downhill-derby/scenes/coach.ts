@@ -2,8 +2,8 @@ import * as Phaser from "phaser";
 import type { RaceCopy } from "../copy";
 import type { Course } from "../sim/course";
 import type { Landing } from "../sim/sim";
-import { INK } from "./cart";
 import type { TouchButton } from "./hud";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type CoachBeat = { kind: "hold" | "jump" | "spin"; pressed: boolean; ring: number; now: boolean; dir: -1 | 1 };
 
@@ -161,8 +161,8 @@ export class CoachView {
   ) {
     this.g = scene.add.graphics();
     this.icon = scene.add.image(0, 0, "dd-ico-key-down");
-    this.key = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "40px", color: "#1d1830" }).setOrigin(0.5, 0.5);
-    this.verb = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "40px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 10 }).setOrigin(0.5, 1);
+    this.key = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "40px", color: CSS.ink }).setOrigin(0.5, 0.5);
+    this.verb = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "40px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 10 }).setOrigin(0.5, 1);
     this.box = scene.add.container(0, 0, [this.g, this.icon, this.key, this.verb]);
     this.box.setAlpha(0).setVisible(false);
     layer.add(this.box);
@@ -174,13 +174,13 @@ export class CoachView {
 
   private style(beat: CoachBeat, touch: boolean): Style {
     if (touch) {
-      if (beat.kind === "hold") return { w: 104, h: 104, round: true, fill: 0x63d6c1, icon: "dd-ico-crouch", text: null };
-      if (beat.kind === "jump") return { w: 116, h: 116, round: true, fill: 0xffc83d, icon: "dd-ico-jump", text: null };
-      return { w: 100, h: 88, round: false, fill: 0xfbf5e6, icon: beat.dir < 0 ? "dd-ico-ccw" : "dd-ico-cw", text: null };
+      if (beat.kind === "hold") return { w: 104, h: 104, round: true, fill: HEX.mint, icon: "dd-ico-crouch", text: null };
+      if (beat.kind === "jump") return { w: 116, h: 116, round: true, fill: HEX.sun, icon: "dd-ico-jump", text: null };
+      return { w: 100, h: 88, round: false, fill: HEX.paper, icon: beat.dir < 0 ? "dd-ico-ccw" : "dd-ico-cw", text: null };
     }
-    if (beat.kind === "hold") return { w: 100, h: 88, round: false, fill: 0xfbf5e6, icon: "dd-ico-key-down", text: null };
-    if (beat.kind === "jump") return { w: 236, h: 88, round: false, fill: 0xfbf5e6, icon: null, text: this.copy.space };
-    return { w: 100, h: 88, round: false, fill: 0xfbf5e6, icon: beat.dir < 0 ? "dd-ico-key-left" : "dd-ico-key-right", text: null };
+    if (beat.kind === "hold") return { w: 100, h: 88, round: false, fill: HEX.paper, icon: "dd-ico-key-down", text: null };
+    if (beat.kind === "jump") return { w: 236, h: 88, round: false, fill: HEX.paper, icon: null, text: this.copy.space };
+    return { w: 100, h: 88, round: false, fill: HEX.paper, icon: beat.dir < 0 ? "dd-ico-key-left" : "dd-ico-key-right", text: null };
   }
 
   update(dt: number, beat: CoachBeat | null, x: number, y: number, scale: number, touch: boolean) {
@@ -201,7 +201,7 @@ export class CoachView {
     const g = this.g;
     g.clear();
     const dy = pressed ? 7 : 0;
-    const fill = pressed || hot ? 0xffcf3f : st.fill;
+    const fill = pressed || hot ? HEX.sun : st.fill;
     const r = Math.min(st.w, st.h) * 0.28;
     if (shown.kind === "jump" && !pressed) {
       const m = 12 + shown.ring * 110;
@@ -211,26 +211,26 @@ export class CoachView {
         if (st.round) g.strokeCircle(0, 0, st.w / 2 + m);
         else g.strokeRoundedRect(-st.w / 2 - m, -st.h / 2 - m, st.w + m * 2, st.h + m * 2, r + m);
       };
-      ring(hot ? 16 : 12, INK, a * 0.8);
-      ring(hot ? 9 : 6, hot ? 0xffcf3f : 0xfbf5e6, a);
+      ring(hot ? 16 : 12, HEX.ink, a * 0.8);
+      ring(hot ? 9 : 6, hot ? HEX.sun : HEX.paper, a);
     }
     if (st.round) {
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(4, 7, st.w / 2);
       g.fillStyle(fill, 1);
       g.fillCircle(0, dy, st.w / 2);
       g.fillStyle(0xffffff, pressed ? 0.18 : 0.38);
       g.fillEllipse(-st.w * 0.1, dy - st.w * 0.26, st.w * 0.45, st.w * 0.16);
-      g.lineStyle(5, INK, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokeCircle(0, dy, st.w / 2);
     } else {
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(-st.w / 2 + 4, -st.h / 2 + 8, st.w, st.h, r);
       g.fillStyle(fill, 1);
       g.fillRoundedRect(-st.w / 2, -st.h / 2 + dy, st.w, st.h, r);
       g.fillStyle(0xffffff, pressed ? 0.2 : 0.5);
       g.fillRoundedRect(-st.w / 2 + 12, -st.h / 2 + dy + 8, st.w - 24, 7, 3);
-      g.lineStyle(5, INK, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokeRoundedRect(-st.w / 2, -st.h / 2 + dy, st.w, st.h, r);
     }
     if (st.icon) this.icon.setVisible(true).setTexture(st.icon).setPosition(0, dy).setDisplaySize(st.round ? st.w * 0.56 : 54, st.round ? st.w * 0.56 : 54);
@@ -239,6 +239,6 @@ export class CoachView {
     else this.key.setVisible(false);
     const word = shown.kind === "hold" ? this.copy.hold : shown.kind === "spin" ? this.copy.spin : shown.now || pressed ? this.copy.jump : this.copy.ready;
     const ringRoom = shown.kind === "jump" && !pressed ? 12 + shown.ring * 110 : 0;
-    this.verb.setText(word).setColor(hot || pressed ? "#ffcf3f" : "#fbf5e6").setPosition(0, -st.h / 2 - 12 - ringRoom);
+    this.verb.setText(word).setColor(hot || pressed ? CSS.sun : CSS.paper).setPosition(0, -st.h / 2 - 12 - ringRoom);
   }
 }

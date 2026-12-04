@@ -3,9 +3,10 @@ import { FLOOR_Y } from "../config";
 import type { LabCopy } from "../copy";
 import { LEVELS } from "../levels";
 import type { LabSfx } from "../sounds";
-import { Bubble, INK_HEX, cartoonText, type Fonts } from "../../kit/ui";
+import { Bubble, cartoonText, type Fonts } from "../../kit/ui";
 import { standOnGround } from "./lina";
 import { BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE } from "./world";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Memento = "target" | "pixel" | "toaster" | "juice" | "tv" | "bell" | "pet" | "record" | "pins";
 
@@ -85,7 +86,7 @@ export class RoomView {
 
   private floorShadow(x: number, w: number) {
     const g = this.scene.add.graphics().setDepth(DEPTH.back);
-    g.fillStyle(INK_HEX, 0.22);
+    g.fillStyle(HEX.ink, 0.22);
     g.fillEllipse(x, FLOOR_Y + 2, w, 14);
     return g;
   }
@@ -138,7 +139,7 @@ export class RoomView {
       s.add.image(x, FLOOR_Y - 18, "kibble-full").setScale(0.8, 0.7).setDepth(DEPTH.item);
       s.add.image(x, FLOOR_Y + 2, "bowl").setOrigin(0.5, 1).setScale(BOWL_SCALE).setDepth(DEPTH.item + 0.01);
       this.cat = s.add.image(x + 104, FLOOR_Y + 4, "cat-sleep").setOrigin(0.5, 1).setScale(PIXEL_SCALE).setFlipX(true).setDepth(DEPTH.front);
-      const zzz = cartoonText(s, x + 96, FLOOR_Y - 84, this.text.zzz, { size: 24, color: "#fbf5e6", font: this.fonts.display, stroke: 0.18 }).setDepth(DEPTH.front);
+      const zzz = cartoonText(s, x + 96, FLOOR_Y - 84, this.text.zzz, { size: 24, color: CSS.paper, font: this.fonts.display, stroke: 0.18 }).setDepth(DEPTH.front);
       if (!this.reduced) {
         s.tweens.add({ targets: this.cat, scaleY: PIXEL_SCALE * 0.965, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
         s.tweens.add({ targets: zzz, y: FLOOR_Y - 108, alpha: { from: 1, to: 0.15 }, duration: 2000, repeat: -1 });
@@ -166,13 +167,13 @@ export class RoomView {
     const total = items.reduce((a, it) => a + widths[it], 0) + gap * (items.length - 1);
     const w = total + 40;
     const g = s.add.graphics().setDepth(DEPTH.back);
-    g.lineStyle(5, INK_HEX, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.fillStyle(0x8d98ab, 1);
     for (const sx of [spot.x - w / 2 + 30, spot.x + w / 2 - 30]) {
       g.fillTriangle(sx - 6, spot.y + 16, sx + 16, spot.y + 16, sx - 6, spot.y + 42);
       g.strokeTriangle(sx - 6, spot.y + 16, sx + 16, spot.y + 16, sx - 6, spot.y + 42);
     }
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(spot.x - w / 2 + 4, spot.y + 5, w, 16, 6);
     g.fillStyle(0xf2c48a, 1);
     g.fillRoundedRect(spot.x - w / 2, spot.y, w, 16, 6);
@@ -212,7 +213,7 @@ export class RoomView {
     const sw = 138 * k;
     const sh = 104 * k;
     const screen = s.add.graphics().setDepth(DEPTH.item + 0.01);
-    const label = cartoonText(s, sx + sw / 2, sy + sh * 0.42, "404", { size: Math.round(45 * k), color: "#ffc83d", font: this.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.item + 0.02);
+    const label = cartoonText(s, sx + sw / 2, sy + sh * 0.42, "404", { size: Math.round(45 * k), color: CSS.sun, font: this.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.item + 0.02);
     this.tv = { screen, label, x: sx, y: sy, w: sw, h: sh };
     this.paintTv(0);
     if (!this.reduced) {
@@ -226,15 +227,15 @@ export class RoomView {
     if (!tv) return;
     const g = tv.screen;
     g.clear();
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillRoundedRect(tv.x, tv.y, tv.w, tv.h, 12);
-    const colors = [0xfbf5e6, 0xffc83d, 0x63d6c1, 0x9df0dc, 0xf06ba8, 0x7b62c4, 0xef4f43];
+    const colors = [HEX.paper, HEX.sun, HEX.mint, HEX.screen, HEX.bubblegum, HEX.plum500, HEX.tomato];
     const bw = (tv.w - 8) / colors.length;
     colors.forEach((c, i) => {
       g.fillStyle(c, 0.85);
       g.fillRect(tv.x + 4 + i * bw, tv.y + 6, bw, tv.h * 0.62);
     });
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(tv.x + 4, tv.y + 6 + tv.h * 0.62, tv.w - 8, tv.h * 0.22);
     if (!this.reduced) {
       g.fillStyle(0xffffff, 0.18);
@@ -249,8 +250,8 @@ export class RoomView {
     mask.fillStyle(0xffffff, 1);
     mask.fillRect(glass.x, glass.y, glass.w, glass.h);
     const cloud = s.add.graphics().setDepth(0.2);
-    cloud.fillStyle(0xfbf5e6, 1);
-    cloud.lineStyle(4, INK_HEX, 1);
+    cloud.fillStyle(HEX.paper, 1);
+    cloud.lineStyle(4, HEX.ink, 1);
     const puff = [
       [0, 0, 18],
       [20, -8, 16],
@@ -264,7 +265,7 @@ export class RoomView {
     for (const [px, py, r] of puff) cloud.fillCircle(px, py, r - 2.5);
     cloud.setPosition(glass.x + 150, glass.y + 34).setMask(mask.createGeometryMask());
     const bars = s.add.graphics().setDepth(0.3);
-    bars.lineStyle(8, INK_HEX, 1);
+    bars.lineStyle(8, HEX.ink, 1);
     bars.lineBetween(1573, glass.y, 1573, glass.y + glass.h);
     bars.lineBetween(glass.x, 230, glass.x + glass.w, 230);
     const led = s.add.circle(716, 458, 7, 0xffd7d2, 1).setDepth(0.2).setAlpha(0);
@@ -284,7 +285,7 @@ export class RoomView {
       if (!tv) return;
       tv.label.setScale(reduced ? 1.3 : 2.2);
       if (!reduced) s.tweens.add({ targets: tv.label, scale: 1.3, duration: 420, ease: "Back.easeOut" });
-      fx.word("404", tv.x + tv.w / 2, tv.y - 40, "#ffc83d", 40);
+      fx.word("404", tv.x + tv.w / 2, tv.y - 40, CSS.sun, 40);
     });
     at(700, () => {
       fx.sfx("toaster", 0.9);
@@ -319,7 +320,7 @@ export class RoomView {
       fx.sfx("ding", 0.9);
       const b = this.bell;
       if (!b) return;
-      fx.word(this.text.ding, b.x, b.y - 80, "#ffc83d", 44);
+      fx.word(this.text.ding, b.x, b.y - 80, CSS.sun, 44);
       if (!reduced) s.tweens.add({ targets: b, angle: { from: 60, to: 96 }, duration: 120, yoyo: true, repeat: 4, onComplete: () => b.setAngle(78) });
     });
     at(2350, () => {
@@ -328,7 +329,7 @@ export class RoomView {
       if (!c) return;
       s.tweens.killTweensOf(c);
       c.setTexture("cat-scared").setScale(PIXEL_SCALE);
-      fx.word(this.text.meow, c.x, c.y - 130, "#f06ba8", 40);
+      fx.word(this.text.meow, c.x, c.y - 130, CSS.bubblegum, 40);
       if (!reduced) s.tweens.add({ targets: c, y: c.y - 70, duration: 200, yoyo: true, ease: "Quad.easeOut" });
       at(1500, () => c.setTexture("cat-grumpy"));
     });
