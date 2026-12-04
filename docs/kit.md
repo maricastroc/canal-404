@@ -1,0 +1,115 @@
+# Game UI kit
+
+The shared look of the Phaser canvases lives in `src/games/kit`. The React shell around the games (header, intro, pause, how-to, result) is already shared in `src/components/game-shell`; this document covers what is drawn inside the canvas. All nine games read their colors from the kit and draw their balloons with it, the eight HUD games draw their plates with it (Madrugada keeps its notebook), and floating words, headlines and buttons come from it wherever a game has them. Each game keeps its own skin on top (see the last section).
+
+## Where things live
+
+| File | What |
+|---|---|
+| `colors.ts` | `HEX` (numbers for Phaser) and `CSS` (strings) built from `src/lib/palette.ts` |
+| `ui.ts` | `plate`, `plateScale`, `cartoonText`, `fitText`, `fitLine`, `glyphOffset`, `centerGlyphs`, `speechBalloon`, `thoughtBalloon`, `Bubble` |
+| `shapes.ts` | `fillRound`, a rounded rectangle fill made of plain triangles |
+| `fx.ts` | `PopWords`, `popMotion`, `Headline` |
+| `button.ts` | `roundButton`, `rectButton`, `centerIconLabel`, `bindPress` |
+| `press.ts` | `pressed`, which runs an action and plays the click sound when the action played none |
+| `touch.ts` | `coarsePointer`, `isTouchPointer` |
+| `frame.ts`, `insets.ts` | Responsive frame helpers and safe-area insets |
+| `icons.ts`, `keyArrows.ts` | Lucide icons as textures, arrow glyphs inside key hints |
+| `sting.ts` | Short end tunes |
+
+## Colors
+
+Read every portal color from `HEX` or `CSS`. Never declare `INK`, `CREAM` or a copy of a palette value inside a game. Colors that exist only in a game's scene art (wood, sky, a jersey) stay as literals in that art.
+
+`cream` (`#f7ecd4`) and `paper` (`#fbf5e6`) are different colors: plates, cards and balloons use `paper`.
+
+## Plates
+
+`plate(g, x, y, w, h, opts)` draws every panel, card, pill and chip: an ink shadow, the face and an ink outline. It comes in three weights:
+
+| Tier | Outline | Shadow (x × y) | Default radius | Use for |
+|---|---|---|---|---|
+| `card` | 6 | 8 × 10 | 28 | Dialog and story boxes, the show card |
+| `plate` | 5 | 6 × 7 | 22 | HUD panels, floating cards, banners, toasts |
+| `chip` | 4 | 4 × 5 | 15 | Pills, tags, keycaps, readouts, rows, slots, and anything sitting inside a panel |
+
+Choosing the weight:
+
+- Small readouts, rows, pills and tags are `chip`. Panels and cards that float over the game are `plate`. Boxes that hold a conversation are `card`.
+- The same element uses the same weight on desktop and phone.
+- Inside a panel, use `chip`. Never put a heavier plate inside a lighter one.
+
+Options (`PlateOpts`):
+
+| Option | Meaning |
+|---|---|
+| `tier` | `card`, `plate` (default) or `chip` |
+| `k` | Scale for outline, shadow and default radius |
+| `radius` | Corner radius in canvas px; defaults to the tier radius × `k` |
+| `fill` | Face color; defaults to `HEX.paper` |
+| `alpha` | Face alpha only |
+| `flat` | No shadow (wells, flat buttons inside a plate) |
+| `fade` | Multiplies the alpha of shadow, face and outline together, for plates that fade inside a shared Graphics |
+| `outline` | Outline color when it marks a state (a selected choice, a heard note); defaults to ink |
+
+Do not add more options. A shape that needs another one is not a plate: draw it in the game.
+
+Conventions:
+
+- The dark plate is `fill: HEX.plum800, alpha: 0.94`.
+- A plate drawn in desktop canvas px uses `k = 1`. A phone HUD drawn in canvas px per CSS px uses `k: plateScale(unit)` (0.6 × the frame unit), which keeps the desktop proportions. A HUD scaled as a whole by its container (Pijama, Lanche) or laid out in fixed canvas px per layout (Ao Vivo) keeps `k = 1`.
+- Per-game helpers such as `chip(...)` or `readout(...)` may wrap `plate` to fix a tier and a scale, but they must not draw shapes of their own.
+
+### Rounded fills
+
+Phaser re-triangulates every `fillRoundedRect`, `fillPoints`, `fillCircle` and `fillEllipse` on every frame, even on a Graphics that never changes. `plate` fills with `fillRound` from `shapes.ts` instead. Use `fillRound` for any rounded rectangle that is redrawn often or always on screen (bars, tracks, flashes). On Ladeira's Dia de Feira this took the desktop main thread from about 71% to 23% busy (#303).
+
+## Text
+
+- `cartoonText` is the canvas title style: display font, ink outline (`stroke` is a fraction of the size) and an ink drop shadow (`shadow: false` turns it off). Use it for titles, labels and words; do not outline text by hand.
+- `fitText(text, maxWidth, baseSize, minSize)` shrinks the text to fit. `fitLine(text, full, maxWidth, baseSize, minSize)` shrinks it and then cuts it with an ellipsis.
+- `glyphOffset` and `centerGlyphs` center the visible glyphs vertically, ignoring the font's ascent and descent.
+
+## Floating words and headlines
+
+- `PopWords` (`word`, `score`) shows words such as "Na mosca!" and "+100". It keeps at most two words close together and moves older ones out of the way.
+- `popMotion(scene, target, reduced)` gives any object the same pop, hold (460 ms) and fade (360 ms). It keeps the target's own scale.
+- `Headline` is the big centered title with an optional subtitle on an ink plate. Use `tone: "alert"` for level starts, checkpoints, bosses and events, and `tone: "headline"` for pass, lose and final. `exit` is `"fade"` or `"burst"`. In games with a UI camera, create it where the HUD objects are routed to that camera (Pijama, Lab).
+- A game keeps its own word logic only when gameplay timing owns it. Ladeira's callouts run on the race clock with a priority queue, and Rua places its labels so they never overlap. Both use `cartoonText` and honor reduced motion.
+
+## Buttons
+
+- `roundButton(g, r, fill, down)` and `rectButton(g, w, h, fill, down, radius)` draw the button face: 6 outline, 5 × 7 shadow, and a 5 px drop while pressed. They return the press offset to move the label with the face.
+- `bindPress(target, redraw, action, enabled)` redraws the face on pointer down and fires on release through `pressed`, so every canvas button clicks the same way. Releasing outside cancels.
+- `centerIconLabel(icon, label, gap)` centers an icon and its label as one group.
+- On selection screens, the main action is `HEX.sun` with an ink label. In-game action buttons keep their game's color (the Lab's LIGAR, Rua's LANÇAR).
+
+## Balloons
+
+`speechBalloon` and `thoughtBalloon` draw every balloon as one outline with its tail. Scale them with `k = fontSize / BALLOON_FONT` (32) and aim the tail at the speaker's point. `Bubble` wraps them with text, placement and timing.
+
+## Motion and accessibility
+
+- Every kit helper that moves takes `reduced` (from `ctx.reducedMotion`). `Bubble` reads it from the `ctx` in the scene registry. With reduced motion, things appear and leave in place: no pop, rise, tilt, wiggle, typewriter or bob. Fades are fine.
+- Important moments go to screen readers through `ctx.onEvent({ type: "announce", message })`: level goals, story lines, tips, being caught, round starts. Pass `transient: true` for chatter that a newer message may replace.
+- Touch layouts check `coarsePointer()` from `touch.ts`, not their own media queries.
+- The header "N PTS" pill appears only for games that set `headerScore` in the registry (games whose canvas shows no score).
+
+## What stays per game
+
+The kit stops at the frame. These are each game's skin and are not drawn with the kit:
+
+- Madrugada: the school notebook (ruled paper, red margin, post-it, pencil ink, rounded font), its buttons and D-pad.
+- Férias Fora do Ar: the leather journal, VHS overlay and arcade cabinet.
+- Ao Vivo no 404: the stage, lane and notes, jury, lights, bumpers and the commercial break's TV frame.
+- Ladeira Abaixo: the garage, start lights, countdown and track art.
+- Guerra de Lanche: the chalkboard menu and the keyboard table tag.
+- Character select screens and phone control decks are still drawn per game.
+
+## Adding a game
+
+1. Colors from `HEX`/`CSS` only.
+2. Panels, pills and cards with `plate`, choosing the tier by the rules above; phone HUDs with `plateScale(unit)`.
+3. Titles and words with `cartoonText`, `PopWords` and `Headline`; buttons with `rectButton`/`roundButton` and `bindPress`.
+4. `reduced` passed to every moving helper, and `announce` events for the moments a player must not miss.
+5. Rounded shapes redrawn every frame with `fillRound`.
