@@ -52,7 +52,12 @@ export type NightBridge = {
   onLevel: (index: number) => void;
   onWin: (report: WinReport) => void;
   finishWin: () => void;
+  announce: (message: string) => void;
 };
+
+function sentence(text: string) {
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
+}
 
 export type Command = "up" | "right" | "down" | "left" | "wait" | "undo" | "restart" | "hint" | "next" | "rules" | "view";
 
@@ -401,9 +406,10 @@ export class NightScene extends Phaser.Scene {
     this.notebook.setLevel(index, LEVELS.length, text.title, text.goal, level.par, LEVELS.map((l) => progress[l.id] ?? 0), this.legendFor(), actOf, this.copy.actLabel(actOf[index] + 1, this.copy.acts[act.id] ?? ""));
     this.notebook.setStats(0, 0);
     this.notebook.intro(text.intro, this.lessonTag(0));
+    this.bridge.announce([text.title, text.goal, text.intro[0] ?? ""].filter(Boolean).map(sentence).join(" "));
     this.noteTag = this.lessonTag(0);
     this.noteAt = this.time.now;
-    this.story = new StoryBox(this.ui, L, this.bridge.fonts, charArt, this.copy.speaker, () => {
+    this.story = new StoryBox(this.ui, L, this.bridge.fonts, charArt, this.copy.speaker, this.bridge.reducedMotion, (line) => this.bridge.announce(line), () => {
       this.focusBruno();
       if (this.history.length === 0) this.showLesson(this.lessonAt - 1);
     });
@@ -1056,7 +1062,9 @@ export class NightScene extends Phaser.Scene {
   private post(note: Note, untell: (() => void) | null = null) {
     if (this.untell && this.ruleFresh()) this.untell();
     this.untell = untell;
+    const fresh = !this.notebook.showing(note.text);
     this.notebook.note(note.text, note.kind, note.tag);
+    if (fresh && this.notebook.showing(note.text)) this.bridge.announce(note.text);
     this.noteTag = note.tag;
     this.noteAt = this.time.now;
   }
@@ -1892,7 +1900,10 @@ export class NightScene extends Phaser.Scene {
       this.talk(b.x, b.y - s * 0.5, this.pick(this.copy.lines.brunoExcuse[id] ?? ["…"]), "normal", 2400, "bruno");
     });
     const byCreak = level.agents[st.caughtBy]?.kind === "sleeper" && events.some((e) => e.type === "creak" && !e.masked);
-    this.notebook.showCaught(byCreak ? this.copy.notes.creakCaught : (this.copy.notes.caught[id] ?? ""), byCreak ? (level.clock ? this.copy.notes.cause.noCuckoo : undefined) : this.caughtCause(events));
+    const reason = byCreak ? this.copy.notes.creakCaught : (this.copy.notes.caught[id] ?? "");
+    const cause = byCreak ? (level.clock ? this.copy.notes.cause.noCuckoo : undefined) : this.caughtCause(events);
+    this.notebook.showCaught(reason, cause);
+    this.bridge.announce(`${reason} ${cause ?? this.copy.notes.undoTip}`.trim());
     if (!this.undoTaught) this.time.delayedCall(450, () => this.state.status === "caught" && this.notebook.focusButton("undo"));
   }
 

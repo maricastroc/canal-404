@@ -53,7 +53,9 @@ export class StoryBox {
     private layout: Layout,
     private fonts: Fonts,
     private art: boolean,
-    name: string,
+    private name: string,
+    private calm: boolean,
+    private announce: (text: string) => void,
     private onClose: () => void = () => undefined,
   ) {
     const round = fonts.round ?? fonts.body;
@@ -130,13 +132,18 @@ export class StoryBox {
     this.text.setPosition(x + left, top).setText("");
     this.more.setPosition(x + w - (right - 30 * k), y + h - 34 * k).setVisible(false);
     this.scene.tweens.killTweensOf(this.more);
-    this.scene.tweens.add({ targets: this.more, y: y + h - 28 * k, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    if (!this.calm) this.scene.tweens.add({ targets: this.more, y: y + h - 28 * k, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.full = line;
     this.shown = 0;
     this.open = true;
-    this.root.setVisible(true).setAlpha(0).setY(24 * k);
+    this.announce(`${this.name}: ${line}`);
+    this.root.setVisible(true).setAlpha(0).setY(this.calm ? 0 : 24 * k);
     this.scene.tweens.add({ targets: this.root, alpha: 1, y: 0, duration: 180, ease: "Quad.easeOut" });
     this.timer?.remove();
+    if (this.calm) {
+      this.finishTyping();
+      return;
+    }
     this.timer = this.scene.time.addEvent({
       delay: 22,
       loop: true,
@@ -171,6 +178,6 @@ export class StoryBox {
     this.onClose();
     this.timer?.remove();
     this.timer = undefined;
-    this.scene.tweens.add({ targets: this.root, alpha: 0, y: 16 * this.k, duration: 160, onComplete: () => this.root.setVisible(false) });
+    this.scene.tweens.add({ targets: this.root, alpha: 0, y: this.calm ? 0 : 16 * this.k, duration: 160, onComplete: () => this.root.setVisible(false) });
   }
 }

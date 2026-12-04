@@ -114,6 +114,7 @@ function mount(ctx: GameHostContext): GameInstance {
       finishWin: () => {
         if (finale) finishPending?.();
       },
+      announce: (message) => ctx.onEvent({ type: "announce", message }),
     };
     game = new Phaser.Game({
       type: Phaser.AUTO,
