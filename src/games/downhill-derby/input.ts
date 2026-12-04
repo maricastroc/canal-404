@@ -13,6 +13,7 @@ export class InputState {
   private right = new Set<Source>();
   private spacePressed = 0;
   lastActivity = 0;
+  autoCrouch = false;
 
   setSpace(on: boolean, source: Source) {
     const was = this.space.size > 0;
@@ -55,7 +56,7 @@ export class InputState {
 
   sample(): SimInput {
     const spin = this.leftHeld === this.rightHeld ? 0 : this.leftHeld ? -1 : 1;
-    const input: SimInput = { crouch: this.downHeld, jump: this.spacePressed > 0, spin, hold: this.space.size > 0 };
+    const input: SimInput = { crouch: this.downHeld || this.autoCrouch, jump: this.spacePressed > 0, spin, hold: this.space.size > 0 };
     this.spacePressed = 0;
     return input;
   }

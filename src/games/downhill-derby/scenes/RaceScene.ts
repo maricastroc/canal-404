@@ -182,7 +182,6 @@ export class RaceScene extends Phaser.Scene {
   private bgCam!: Phaser.Cameras.Scene2D.Camera;
   private uiCam!: Phaser.Cameras.Scene2D.Camera;
   private fgTint: Phaser.GameObjects.Rectangle | null = null;
-  private latched = new Set<number>();
   private camOff = 0;
   private camCarry = 0;
   private overlay!: Phaser.GameObjects.Graphics;
@@ -335,7 +334,6 @@ export class RaceScene extends Phaser.Scene {
     this.coachView = new CoachView(this, this.hudLayer, this.copy.coach, this.bridge.fonts);
     this.touchActive = coarsePointer();
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.pointerDown(p));
-    this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.pointerMove(p));
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => this.pointerUp(p));
     this.input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.pointerUp(p));
     this.music = new RaceMusic();
@@ -368,15 +366,14 @@ export class RaceScene extends Phaser.Scene {
     this.deck = null;
     this.pressed.clear();
     this.pointerButtons.clear();
-    this.latched.clear();
     const input = this.bridge.input;
     input.releaseSource("touch");
+    input.autoCrouch = this.phone || this.touchActive;
     if (this.phone) {
       const c = this.copy;
-      this.deck = new PhoneDeck(this, this.hudLayer, this.frame, { spin: c.touch.spin, crouch: c.touch.crouch, jump: c.touch.jump, kmh: c.kmh, tiers: c.tiers }, this.bridge.fonts, this.bridge.locale, DECK_THEME[this.track.id], (s: DeckState) => {
+      this.deck = new PhoneDeck(this, this.hudLayer, this.frame, { spin: c.touch.spin, jump: c.touch.jump, kmh: c.kmh, tiers: c.tiers }, this.bridge.fonts, this.bridge.locale, DECK_THEME[this.track.id], (s: DeckState) => {
         input.setLeft(s.left, "touch");
         input.setRight(s.right, "touch");
-        input.setDown(s.crouch, "touch");
         input.setSpace(s.jump, "touch");
       });
       this.phoneHud = new PhoneHud(this, this.hudLayer, this.copy, this.bridge.locale, this.bridge.fonts, hudFrame(this.frame), this.deck);
@@ -774,7 +771,6 @@ export class RaceScene extends Phaser.Scene {
     this.bridge.input.releaseAll();
     this.pressed.clear();
     this.pointerButtons.clear();
-    this.latched.clear();
     this.hud.setPressed(this.pressed);
     this.deck?.release();
   }
@@ -782,6 +778,7 @@ export class RaceScene extends Phaser.Scene {
   private pointerDown(p: Phaser.Input.Pointer) {
     if (isTouchPointer(p) && !this.touchActive) {
       this.touchActive = true;
+      this.bridge.input.autoCrouch = true;
       this.hud.setTouch(true);
     }
     const id = this.hud.hitTest(p.x, p.y);
@@ -789,40 +786,25 @@ export class RaceScene extends Phaser.Scene {
     this.pressButton(id, true, p.id);
   }
 
-  private pointerMove(p: Phaser.Input.Pointer) {
-    const id = this.pointerButtons.get(p.id);
-    if (!id || !p.isDown || (id !== "crouch" && id !== "jump")) return;
-    const over = this.hud.hitTest(p.x, p.y);
-    if ((over !== "crouch" && over !== "jump") || over === id) return;
-    if (id === "crouch") this.latched.add(p.id);
-    this.pointerButtons.set(p.id, over);
-    this.syncPointers();
-  }
-
   private pointerUp(p: Phaser.Input.Pointer) {
     const id = this.pointerButtons.get(p.id);
     if (!id) return;
     this.pointerButtons.delete(p.id);
-    this.latched.delete(p.id);
     this.pressButton(id, false, p.id);
   }
 
   private syncPointers() {
     const input = this.bridge.input;
     const held = new Set<HudButton>(this.pointerButtons.values());
-    const crouch = held.has("crouch") || this.latched.size > 0;
-    this.pressed = new Set([...held].filter((b) => b !== "crouch"));
-    if (crouch) this.pressed.add("crouch");
+    this.pressed = held;
     this.hud.setPressed(this.pressed);
     input.setLeft(held.has("left"), "touch");
     input.setRight(held.has("right"), "touch");
-    input.setDown(crouch, "touch");
     input.setSpace(held.has("jump"), "touch");
   }
 
   private pressButton(id: HudButton, on: boolean, pointer: number) {
     if (on) this.pointerButtons.set(pointer, id);
-    if (on && id === "crouch") this.latched.add(pointer);
     this.syncPointers();
   }
 
@@ -1882,7 +1864,7 @@ export class RaceScene extends Phaser.Scene {
     this.hud.coach(touch ? coachButton(beat) : null, dt);
     const tall = this.phone;
     const s = tall ? this.frame.unit * 0.55 : 1;
-    const shown = beat && (touch || beat.kind !== "spin") ? beat : null;
+    const shown = beat && (touch ? beat.kind !== "hold" : beat.kind !== "spin") ? beat : null;
     const p = this.toScreen(x, y);
     const top = tall ? (this.phoneHud?.hudBottom ?? 0) + 150 * s : 260;
     const sx = Phaser.Math.Clamp(p.x - 10 * this.cam.zoom, 170 * s, this.vw - 170 * s);
