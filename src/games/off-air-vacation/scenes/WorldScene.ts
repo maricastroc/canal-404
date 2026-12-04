@@ -1621,7 +1621,6 @@ export class WorldScene extends Phaser.Scene implements Builder {
     const dt = Math.min(delta, 50) / 1000;
     for (const u of this.updaters) u(time, dt);
     for (const [, n] of this.npcs) n.update(time, this.player?.x ?? 0, this.mode === "play" ? (this.player?.y ?? Infinity) : Infinity);
-    this.dialog.update(time, dt);
     this.journal.update(time);
     if (this.ambientSet && this.mode !== "attract" && time > this.ambientAt) {
       const [snd, vol] = this.ambientSet.sounds[Math.floor(Math.random() * this.ambientSet.sounds.length)];

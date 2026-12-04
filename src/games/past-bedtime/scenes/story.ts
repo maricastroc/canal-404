@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import type { Fonts } from "@/games/kit/ui";
+import { Typewriter, bobMore, portraitDisc, ruledLines } from "@/games/kit/dialog";
+import { plate, type Fonts } from "@/games/kit/ui";
 import { BrunoView } from "./actors";
 import type { Box } from "./fx";
 import { iconKey } from "./icons";
@@ -42,9 +43,8 @@ export class StoryBox {
   private portrait: Phaser.GameObjects.Container;
   private maskShape: Phaser.GameObjects.Graphics;
   private bruno: BrunoView;
-  private full = "";
-  private shown = 0;
-  private timer?: Phaser.Time.TimerEvent;
+  private writer: Typewriter;
+  private moreAt = { x: 0, y: 0 };
   private k: number;
   open = false;
 
@@ -68,12 +68,7 @@ export class StoryBox {
     const tagText = scene.add.text(20 * k, -3 * k, name.toUpperCase(), { fontFamily: fonts.display, fontSize: `${Math.round(26 * k)}px`, color: CSS.ink, padding: { x: 4, y: 4 } }).setOrigin(0, 0.5);
     const tagW = tagText.width + 40 * k;
     const tagBg = scene.add.graphics();
-    tagBg.fillStyle(HEX.ink, 1);
-    tagBg.fillRoundedRect(4 * k, -22 * k, tagW, 44 * k, 12 * k);
-    tagBg.fillStyle(HEX.sky, 1);
-    tagBg.fillRoundedRect(0, -26 * k, tagW, 44 * k, 12 * k);
-    tagBg.lineStyle(4 * k, HEX.ink, 1);
-    tagBg.strokeRoundedRect(0, -26 * k, tagW, 44 * k, 12 * k);
+    plate(tagBg, 0, -26 * k, tagW, 44 * k, { tier: "chip", k, radius: 12 * k, fill: HEX.sky });
     this.nameTag = scene.add.container(0, 0, [tagBg, tagText]);
     this.bruno = new BrunoView(scene, 150, art);
     this.bruno.setFacing(2);
@@ -83,6 +78,7 @@ export class StoryBox {
     this.portrait.setMask(this.maskShape.createGeometryMask());
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.maskShape.destroy());
     this.root = scene.add.container(0, 0, [this.panel, this.portrait, this.nameTag, this.text, this.more]).setDepth(70).setVisible(false);
+    this.writer = new Typewriter(scene, this.text, calm, () => bobMore(scene, this.more, this.moreAt.x, this.moreAt.y, this.k, calm));
   }
 
   show(line: string, avoid: Box[] = [], scene: Box | null = null) {
@@ -101,71 +97,33 @@ export class StoryBox {
     const y = Math.round(best.y);
     const g = this.panel;
     g.clear();
-    g.fillStyle(HEX.ink, 0.9);
-    g.fillRoundedRect(x + 8 * k, y + 10 * k, w, h, 28 * k);
-    g.fillStyle(HEX.paper, 1);
-    g.fillRoundedRect(x, y, w, h, 28 * k);
-    g.lineStyle(6 * k, HEX.ink, 1);
-    g.strokeRoundedRect(x, y, w, h, 28 * k);
+    plate(g, x, y, w, h, { tier: "card", k });
     const lines = Math.max(1, this.text.getWrappedText().length);
     const m = this.text.style.getTextMetrics();
     const lineH = m.fontSize + 10 * k;
     const top = y + Math.round((h - (lines * lineH - 10 * k)) / 2) - 4 * k;
-    g.fillStyle(0xe2cc9f, 0.75);
-    for (let i = 0; i < lines; i += 1) g.fillRect(x + left - 6 * k, Math.round(top + 4 * k + m.ascent + i * lineH + 6 * k), w - left - (right - 20 * k), 3 * k);
+    ruledLines(g, x + left - 6 * k, top + 10 * k + m.ascent, w - left - (right - 20 * k), lineH, lines, k);
     const cx = x + 30 * k + portraitR;
     const cy = y + h / 2;
-    g.fillStyle(HEX.ink, 1);
-    g.fillCircle(cx + 6 * k, cy + 8 * k, portraitR + 4 * k);
-    g.fillStyle(HEX.sky, 1);
-    g.fillCircle(cx, cy, portraitR);
-    this.maskShape.clear();
-    this.maskShape.fillStyle(0xffffff, 1);
-    this.maskShape.fillCircle(cx, cy, portraitR - 3 * k);
+    portraitDisc(g, this.maskShape, cx, cy, portraitR, HEX.sky, k);
     if (this.art) this.bruno.container.setPosition(cx, cy + 128 * pk).setScale(1.25 * pk);
     else this.bruno.container.setPosition(cx, cy + 34 * pk).setScale(1.55 * pk);
-    const ring = this.scene.add.graphics();
-    ring.lineStyle(6 * k, HEX.ink, 1);
-    ring.strokeCircle(cx, cy, portraitR);
-    this.root.addAt(ring, 2);
     this.nameTag.setPosition(x + left - 10 * k, y - 2 * k);
     this.text.setPosition(x + left, top).setText("");
-    this.more.setPosition(x + w - (right - 30 * k), y + h - 34 * k).setVisible(false);
     this.scene.tweens.killTweensOf(this.more);
-    if (!this.calm) this.scene.tweens.add({ targets: this.more, y: y + h - 28 * k, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.full = line;
-    this.shown = 0;
+    this.more.setVisible(false);
+    this.moreAt = { x: x + w - (right - 30 * k), y: y + h - 34 * k };
     this.open = true;
     this.announce(`${this.name}: ${line}`);
     this.root.setVisible(true).setAlpha(0).setY(this.calm ? 0 : 24 * k);
     this.scene.tweens.add({ targets: this.root, alpha: 1, y: 0, duration: 180, ease: "Quad.easeOut" });
-    this.timer?.remove();
-    if (this.calm) {
-      this.finishTyping();
-      return;
-    }
-    this.timer = this.scene.time.addEvent({
-      delay: 22,
-      loop: true,
-      callback: () => {
-        this.shown += 1;
-        this.text.setText(this.full.slice(0, this.shown));
-        if (this.shown >= this.full.length) this.finishTyping();
-      },
-    });
-  }
-
-  private finishTyping() {
-    this.timer?.remove();
-    this.timer = undefined;
-    this.text.setText(this.full);
-    this.more.setVisible(true);
+    this.writer.start(line);
   }
 
   advance() {
     if (!this.open) return false;
-    if (this.timer) {
-      this.finishTyping();
+    if (this.writer.typing) {
+      this.writer.finish();
       return true;
     }
     this.close();
@@ -176,8 +134,7 @@ export class StoryBox {
     if (!this.open) return;
     this.open = false;
     this.onClose();
-    this.timer?.remove();
-    this.timer = undefined;
+    this.writer.stop();
     this.scene.tweens.add({ targets: this.root, alpha: 0, y: this.calm ? 0 : 16 * this.k, duration: 160, onComplete: () => this.root.setVisible(false) });
   }
 }
