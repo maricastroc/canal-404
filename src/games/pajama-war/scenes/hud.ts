@@ -3,7 +3,7 @@ import type { CallSide } from "../arenas";
 import { HP, KID_INFO, W, type KidId } from "../config";
 import type { PajamaCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
-import { INK, INK_HEX, balloon, cartoonText, type BalloonTail, type Fonts } from "../../kit/ui";
+import { INK, INK_HEX, cartoonText, speechBalloon, type Fonts } from "../../kit/ui";
 import { isTouchPointer } from "../../kit/touch";
 
 type PortraitStyle = "row" | "big" | "ring";
@@ -278,11 +278,10 @@ export class PajamaHud {
     const w = this.callText.width + 48;
     const h = this.callText.height + 26;
     this.callSize = { w, h };
-    const tail: BalloonTail =
-      side === "left" ? [-w / 2, -12, -w / 2, 12, -w / 2 - 24, 0] : side === "right" ? [w / 2, -12, w / 2, 12, w / 2 + 24, 0] : [-14, h / 2, 14, h / 2, 0, h / 2 + 24];
+    const to = side === "left" ? { x: -w / 2 - 24, y: 0 } : side === "right" ? { x: w / 2 + 24, y: 0 } : { x: 0, y: h / 2 + 24 };
     const g = this.callBg;
     g.clear();
-    balloon(g, -w / 2, -h / 2, w, h, 16, tail);
+    speechBalloon(g, -w / 2, -h / 2, w, h, to);
     this.call.setVisible(true).setAlpha(1).setAngle(side === "right" ? 1.5 : -1.5);
     const scale = this.placeCall();
     if (!this.reduced) {

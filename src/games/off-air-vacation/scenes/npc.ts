@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { balloon } from "../../kit/ui";
+import { BALLOON_FONT, speechBalloon, thoughtBalloon } from "../../kit/ui";
 import { CHAR_RES } from "../config";
 import type { FolkKey } from "../save";
 import type { Mood } from "../story";
@@ -7,6 +7,8 @@ import type { Mood } from "../story";
 export type NpcOpts = { scale?: number; flip?: boolean; depth?: number; frames?: Partial<Record<Mood, string>>; blink?: string; idle?: string; look?: string; bob?: number; follow?: boolean; notice?: number };
 
 const NO_TURN = new Set(["tilt", "mascot", "lento"]);
+
+const BARK_K = 28 / BALLOON_FONT;
 
 export function barkBubble(scene: Phaser.Scene, text: string, font: string, reduced: boolean, thought: { side: -1 | 0 | 1 } | null = null) {
   const t = scene.add.text(0, 0, text, { fontFamily: font, fontSize: "28px", fontStyle: "700", color: "#1d1830", align: "center", wordWrap: { width: 380 }, padding: { x: 2, y: 4 } }).setOrigin(0.5, 1);
@@ -16,16 +18,10 @@ export function barkBubble(scene: Phaser.Scene, text: string, font: string, redu
   if (thought) {
     const { side } = thought;
     const left = side === 0 ? -w / 2 : side < 0 ? -w + 30 : -30;
-    balloon(g, left, -h - 30, w, h, h / 2, null, { shadow: [4, 5] });
-    const dir = side === 0 ? 1 : side;
-    for (const [x, y, r] of [[18 * dir, -18, 9], [6 * dir, -2, 5.5]]) {
-      g.fillStyle(0x1d1830, 1).fillCircle(x + 3, y + 4, r + 2.5);
-      g.fillCircle(x, y, r + 2.5);
-      g.fillStyle(0xfbf5e6, 1).fillCircle(x, y, r);
-    }
+    thoughtBalloon(g, left, -h - 30, w, h, { x: 0, y: 0 }, { k: BARK_K });
     t.setPosition(left + w / 2, -41);
   } else {
-    balloon(g, -w / 2, -h, w, h, 18, [-12, 0, 12, 0, 0, 18], { shadow: [4, 5] });
+    speechBalloon(g, -w / 2, -h, w, h, { x: 0, y: 18 }, { k: BARK_K });
     t.setY(-11);
   }
   const box = scene.add.container(0, 0, [g, t]).setDepth(5860);
@@ -139,7 +135,7 @@ export class Npc {
     this.bubble = null;
     if (!kind) return;
     const g = this.scene.add.graphics();
-    balloon(g, -26, -26, 52, 52, 26, [-8, 24, 8, 24, 0, 36], { fill: kind === "?" ? 0xb9a6ef : 0xffc83d, shadow: [3, 4] });
+    speechBalloon(g, -26, -26, 52, 52, { x: 0, y: 36 }, { k: BARK_K, radius: 26, fill: kind === "?" ? 0xb9a6ef : 0xffc83d });
     const t = this.scene.add.text(0, 4, kind, { fontFamily: this.font, fontSize: "34px", color: "#1d1830" }).setOrigin(0.5);
     this.bubble = this.scene.add.container(this.x, this.topY - 40, [g, t]).setDepth(5800);
   }

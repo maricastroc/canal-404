@@ -13,7 +13,7 @@ import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBo
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { SPECIAL, SpecialSpawner } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
-import { balloon, cartoonText } from "../../kit/ui";
+import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { Brain, type BrainView } from "./brain";
 import { fortStage } from "./forts";
@@ -681,7 +681,7 @@ export class ArenaScene extends Phaser.Scene {
     const label = cartoonText(this, 0, 0, this.text.you, { size: 30, color: "#1d1830", font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const g = this.add.graphics();
     const w = label.width + 26;
-    balloon(g, -w / 2, -22, w, 42, 10, [-12, 20, 12, 20, 0, 34], { fill: 0xffc83d, line: 4, shadow: [3, 4] });
+    speechBalloon(g, -w / 2, -22, w, 42, { x: 0, y: 34 }, { k: 30 / BALLOON_FONT, fill: 0xffc83d });
     this.youTag = this.add.container(p.x, p.top - 40, [g, label]).setDepth(1500);
     this.time.delayedCall(2600, () => {
       const tag = this.youTag;
