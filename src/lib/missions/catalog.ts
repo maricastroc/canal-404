@@ -439,7 +439,7 @@ export const CATALOG: readonly MissionDef[] = [
     game: "downhill-derby",
     level: "antena",
     title: "Looping sem tombo",
-    objective: "Feche o looping do Morro da Antena e chegue ao campinho sem capotar nenhuma vez.",
+    objective: "Feche o looping do Morro da Antena e chegue ao campinho sem capotar. Nas barreiras da obra e do bueiro, pule cedo.",
     goal: [
       { stat: "loops", op: "min", value: 1 },
       { stat: "crashes", op: "max", value: 0 },

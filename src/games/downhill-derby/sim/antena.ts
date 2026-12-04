@@ -70,7 +70,7 @@ export function buildAntena(): Course {
   b.line(900);
   obstacles.push(obstacle(b.x, "cone"), obstacle(b.x + 140, "cone"));
   b.line(2300);
-  signs.push({ x: b.x - 700, key: "jump" });
+  signs.push({ x: b.x - 1000, key: "jump" });
   obstacles.push(obstacle(b.x, "barrier"));
   b.line(1100);
   const bag2 = b.x;
@@ -93,7 +93,7 @@ export function buildAntena(): Course {
   b.line(1200);
   obstacles.push(obstacle(b.x, "bin"), obstacle(b.x + 140, "bin"));
   b.line(2200);
-  signs.push({ x: b.x - 700, key: "jump" });
+  signs.push({ x: b.x - 1000, key: "jump" });
   obstacles.push(obstacle(b.x, "barrier"));
   b.line(900);
   obstacles.push(obstacle(b.x, "cone"), obstacle(b.x + 140, "cone"));

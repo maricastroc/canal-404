@@ -10,7 +10,11 @@ import { recessStars } from "@/games/operation-recess/score";
 import { STEP_MS, type ProjectileId } from "@/games/dead-end-street/config";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
 import { replayStreet, StreetSim, type Launch } from "@/games/dead-end-street/sim";
-import { CART_IDS } from "@/games/downhill-derby/sim/carts";
+import { CART_IDS, RIVAL_RULES } from "@/games/downhill-derby/sim/carts";
+import { buildCourse } from "@/games/downhill-derby/sim/courses";
+import { DEFAULT_PARAMS, cloneParams } from "@/games/downhill-derby/sim/params";
+import { simulateLog } from "@/games/downhill-derby/sim/replay";
+import { STEP_HZ } from "@/games/downhill-derby/sim/sim";
 import { replayDownhill, rivalTimes } from "@/games/downhill-derby/sim/judge";
 import { pickFitas } from "@/games/downhill-derby/sim/pick";
 import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
@@ -472,15 +476,15 @@ describe("Ladeira Abaixo", () => {
 
   it("replays the run and ranks the fastest time first, then fewer wipeouts, then show points", () => {
     const v = ok(judgeRun("downhill-derby", "arlindo", derby(roof)));
-    expect(v).toMatchObject({ won: true, score: 10150, stars: 3, eligible: true, verification: "replayed", flags: [], minElapsedMs: 34870 });
-    expect(v.rank).toEqual([-34870, -0, 9150]);
-    expect(metricValues("downhill-derby", v.rank)).toEqual([34870, 0, 9150]);
+    expect(v).toMatchObject({ won: true, score: 9475, stars: 3, eligible: true, verification: "replayed", flags: [], minElapsedMs: 35000 });
+    expect(v.rank).toEqual([-35000, -0, 8475]);
+    expect(metricValues("downhill-derby", v.rank)).toEqual([35000, 0, 8475]);
     expect(boardId("downhill-derby", "arlindo")).toBe("downhill-derby/arlindo/v1");
-    expect(ok(judgeRun("downhill-derby", "antena", derby(sewer, racedAt("antena", "mila", 45))))).toMatchObject({ won: true, score: 22375, stars: 3, flags: [] });
+    expect(ok(judgeRun("downhill-derby", "antena", derby(sewer, racedAt("antena", "mila", 45))))).toMatchObject({ won: true, score: 21300, stars: 3, flags: [] });
   });
 
   it("places the run against the rival tapes it raced", () => {
-    expect(ok(judgeRun("downhill-derby", "arlindo", derby(roof, [14, 0, 0])))).toMatchObject({ stars: 2, score: 9750 });
+    expect(ok(judgeRun("downhill-derby", "arlindo", derby(roof, [14, 0, 0])))).toMatchObject({ stars: 2, score: 9075 });
     expect(judgeRun("downhill-derby", "arlindo", { ...derby(roof, [14, 0, 0]), replay: derby(roof).replay })).toMatchObject({ ok: false, reason: "score_mismatch" });
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: [99, 0, 0] } }))).toMatchObject({ ok: false, reason: "bad_run" });
   });
@@ -504,12 +508,25 @@ describe("Ladeira Abaixo", () => {
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: slowest } }))).toMatchObject({ ok: false, reason: "bad_run" });
   });
 
+  it("replays every rival tape to its stored time with the rules it was recorded with", () => {
+    const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS };
+    for (const course of RACE_COURSES) {
+      const track = buildCourse(course);
+      for (const def of rivals[course]) {
+        for (const fita of def.fitas) {
+          const frames = simulateLog(track, cloneParams(DEFAULT_PARAMS), decodeTape(fita.tape), 0, STEP_HZ * 240, def.start, def.id, RIVAL_RULES[def.id]);
+          expect(frames.finishTime).toBe(fita.time);
+        }
+      }
+    }
+  }, 30_000);
+
   it("rejects a score the run did not make and flags stats that do not match", () => {
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { score: 9999 }))).toMatchObject({ ok: false, reason: "score_mismatch" });
     const claim = derby(roof);
     const v = ok(judgeRun("downhill-derby", "arlindo", { ...claim, stats: { ...claim.stats, timeMs: 30000 } }));
     expect(v.flags).toEqual(["stats_mismatch"]);
-    expect(v.rank[0]).toBe(-34870);
+    expect(v.rank[0]).toBe(-35000);
   });
 
   it("rejects missing, malformed and impossible input logs", () => {

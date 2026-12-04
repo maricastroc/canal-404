@@ -13,7 +13,7 @@ import { placeOf, RACE_SLOTS, slotDef } from "../sim/score";
 import { FORM_RUNS, formPace, pickFitas } from "../sim/pick";
 import { FRAME_AIR, FRAME_CRASH, FRAME_CROUCH, FRAME_PADDLE, InputRecorder, simulateLog, timeAtX, type RunFrames } from "../sim/replay";
 import { RaceWorld, type WorldEvent } from "../sim/race";
-import { CART_RULES, type CartId } from "../sim/carts";
+import { RIVAL_RULES, type CartId } from "../sim/carts";
 import { decodeTape, encodeTape, type RivalDef, type RivalSlot } from "../sim/tapes";
 import { DownhillSim, DT, IDLE, STEP_HZ, type SimEvent, type SimStats } from "../sim/sim";
 import type { Course, CourseId } from "../sim/course";
@@ -423,7 +423,7 @@ export class RaceScene extends Phaser.Scene {
     const key = `${def.id}:${def.slot ?? ""}:${index}`;
     let frames = this.rivalCache.get(key);
     if (!frames) {
-      frames = simulateLog(this.track, cloneParams(DEFAULT_PARAMS), decodeTape(def.fitas[index].tape), STEP_HZ * 2, STEP_HZ * 240, def.start, def.id);
+      frames = simulateLog(this.track, cloneParams(DEFAULT_PARAMS), decodeTape(def.fitas[index].tape), STEP_HZ * 2, STEP_HZ * 240, def.start, def.id, RIVAL_RULES[def.id]);
       this.rivalCache.set(key, frames);
     }
     return frames;
@@ -1466,7 +1466,7 @@ export class RaceScene extends Phaser.Scene {
         r.crashStart = -1;
         r.view.react("recover");
       }
-      const crashU = crashing ? Math.min(0.99, Math.max(0.01, (t.head - r.crashStart) / (DEFAULT_PARAMS.crashTime * CART_RULES[r.id].crashTime * STEP_HZ))) : 0;
+      const crashU = crashing ? Math.min(0.99, Math.max(0.01, (t.head - r.crashStart) / (DEFAULT_PARAMS.crashTime * RIVAL_RULES[r.id].crashTime * STEP_HZ))) : 0;
       const near = Math.abs(fx - x) < 1500;
       const crowded = Math.abs(fx - x) < 240 && Math.abs(fy + r.lane - y) < 220;
       r.alpha += ((crowded ? 0.7 : near ? 1 : 0.55) - r.alpha) * damp(4, dt);

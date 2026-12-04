@@ -18,7 +18,7 @@ const EN: Record<string, MissionText> = {
   },
   "derby-antena-loop": {
     title: "Loop without a tumble",
-    objective: "Make it round the loop on Antenna Hill and reach the pitch without a single crash.",
+    objective: "Make it round the loop on Antenna Hill and reach the pitch without a crash. At the roadworks and manhole barriers, jump early.",
   },
   "derby-antena-show": {
     title: "Hilltop show",

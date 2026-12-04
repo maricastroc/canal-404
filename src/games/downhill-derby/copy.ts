@@ -113,6 +113,8 @@ export type RaceCopy = {
     track: (n: number, name: string) => string;
     go: string;
     traits: Record<CartId, string>;
+    bars: readonly [string, string, string, string];
+    barsSpoken: (values: readonly [number, number, number, number]) => string;
     locked: Record<"lina" | "mila", string>;
     ghost: (state: GhostState) => string;
     ghostTitle: string;
@@ -303,11 +305,13 @@ export const RACE_COPY = localized<RaceCopy>({
       track: (n, name) => `Pista ${n}: ${name}`,
       go: "Correr!",
       traits: {
-        deco: "Fácil de controlar e bom de equilíbrio. Se capotar, volta rapidinho à corrida!",
-        bruno: "Mostra onde você vai pousar e aguenta aterrissagens tortas. Velocidade? Nem tanto.",
-        lina: "O ventilador empurra no plano e na subida, e trombar freia menos. Gira devagar no ar.",
-        mila: "Leve, gira rápido e acelera nas poças. O pouso tem que ser certeiro.",
+        deco: "É o mais rápido nas descidas longas, mas demora mais para dar mortais.",
+        bruno: "Facilita os pousos e se recupera rápido dos tombos, mas demora para ganhar velocidade.",
+        lina: "Ganha velocidade rápido e perde menos embalo nas batidas, mas fica para trás nas descidas longas.",
+        mila: "Pula mais alto e dá mortais mais rápidos, mas exige cuidado nos pousos e perde mais velocidade nas batidas.",
       },
+      bars: ["VELOCIDADE", "ACELERAÇÃO", "ACROBACIA", "CONTROLE"],
+      barsSpoken: ([speed, accel, tricks, control]) => `Velocidade ${speed} de 5, aceleração ${accel} de 5, acrobacia ${tricks} de 5, controle ${control} de 5.`,
       locked: { lina: "Termine à frente da Lina em Dia de Feira para desbloquear.", mila: "Termine à frente da Mila em Morro da Antena para desbloquear." },
       ghost: (state) => `Fantasma da melhor corrida: ${state === "on" ? "ligado" : state === "off" ? "desligado" : "disponível após sua primeira corrida"}`,
       ghostTitle: "Fantasma da melhor corrida",
@@ -497,11 +501,13 @@ export const RACE_COPY = localized<RaceCopy>({
       track: (n, name) => `Track ${n}: ${name}`,
       go: "Race!",
       traits: {
-        deco: "Easy to handle and well balanced. Wipe out and you're back in the race in no time!",
-        bruno: "Shows where you'll land and takes crooked landings in stride. Speed? Not so much.",
-        lina: "The fan pushes on flats and uphill, and bumps slow it down less. Spins slowly in the air.",
-        mila: "Light, spins fast and speeds up in puddles. Landings must be spot on.",
+        deco: "The fastest on long slopes, but slower to pull off flips.",
+        bruno: "Makes landings easier and bounces back fast from wipeouts, but is slow to pick up speed.",
+        lina: "Picks up speed fast and loses less momentum in bumps, but falls behind on long slopes.",
+        mila: "Jumps higher and flips faster, but needs careful landings and loses more speed in bumps.",
       },
+      bars: ["SPEED", "ACCELERATION", "TRICKS", "CONTROL"],
+      barsSpoken: ([speed, accel, tricks, control]) => `Speed ${speed} out of 5, acceleration ${accel} out of 5, tricks ${tricks} out of 5, control ${control} out of 5.`,
       locked: { lina: "Finish ahead of Lina on Market Day to unlock.", mila: "Finish ahead of Mila on Antenna Hill to unlock." },
       ghost: (state) => `Best run ghost: ${state === "on" ? "on" : state === "off" ? "off" : "available after your first race"}`,
       ghostTitle: "Best run ghost",

@@ -8,15 +8,15 @@ export const FORM_RUNS = 5;
 export const RIVAL_SPREAD = 0.4;
 
 export const RIVAL_FLOOR: Readonly<Record<CourseId, Readonly<Record<CartId, number>>>> = {
-  arlindo: { deco: 49.5, bruno: 48, lina: 38.4, mila: 43.5 },
-  feira: { deco: 50.6, bruno: 48.9, lina: 43.9, mila: 48.2 },
-  antena: { deco: 49.6, bruno: 51.2, lina: 46.6, mila: 48.6 },
+  arlindo: { deco: 49.5, bruno: 48.2, lina: 40.1, mila: 44.5 },
+  feira: { deco: 50.6, bruno: 49.4, lina: 47.2, mila: 50.1 },
+  antena: { deco: 49.6, bruno: 51.2, lina: 47.5, mila: 49.7 },
 };
 
 export const LINA_TOP: Readonly<Record<CourseId, Readonly<Record<CartId, number>>>> = {
-  arlindo: { deco: 33.918, bruno: 33.997, lina: 32.324, mila: 31.523 },
-  feira: { deco: 35.486, bruno: 36.305, lina: 35.475, mila: 34.813 },
-  antena: { deco: 40.133, bruno: 40.698, lina: 40.199, mila: 39.781 },
+  arlindo: { deco: 32.877, bruno: 33.244, lina: 32.381, mila: 33.616 },
+  feira: { deco: 34.947, bruno: 35.24, lina: 35.316, mila: 35.867 },
+  antena: { deco: 39.537, bruno: 41.669, lina: 40.816, mila: 41.669 },
 };
 
 export function formPace(recent: readonly number[]) {
