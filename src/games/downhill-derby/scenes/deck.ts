@@ -7,6 +7,8 @@ import { CSS, HEX } from "@/games/kit/colors";
 import { deckBand, deckDots, deckDotsScale, deckLabel, rockerKey, roundPad } from "@/games/kit/deck";
 import { iconOrigin } from "@/games/kit/icons";
 import { fillRound } from "@/games/kit/shapes";
+import { attentionAlpha, attentionRing } from "@/games/kit/coach";
+import type { GameHostContext } from "@/games/types";
 
 export type DeckState = { left: boolean; right: boolean; crouch: boolean; jump: boolean };
 
@@ -57,6 +59,7 @@ export class PhoneDeck {
   private oy = 0;
   private vertical = false;
   private enabled = true;
+  private readonly reduced: boolean;
   private state: DeckState = { left: false, right: false, crouch: false, jump: false };
   private shownTier = -1;
   private tierPop = 0;
@@ -79,6 +82,7 @@ export class PhoneDeck {
     private readonly theme: number,
     private readonly apply: (state: DeckState) => void,
   ) {
+    this.reduced = Boolean((scene.registry.get("ctx") as GameHostContext | undefined)?.reducedMotion);
     const dots = deckDots(scene);
     this.bg = this.add(scene.add.graphics());
     this.dots = this.add(scene.add.tileSprite(0, 0, 8, 8, dots).setOrigin(0, 0));
@@ -354,23 +358,18 @@ export class PhoneDeck {
     const g = this.coachG;
     g.clear();
     if (!button || !this.enabled) return;
+    if (this.state[button]) return;
     const u = this.u;
-    const m = (5 + Math.sin(this.coachClock * 9) * 3) * u;
-    const ring = (draw: (pad: number) => void) => {
-      g.lineStyle(5 * u, HEX.ink, 0.6);
-      draw(m);
-      g.lineStyle(3 * u, HEX.sun, 1);
-      draw(m);
-    };
+    const pad = 6 * u;
+    const k = 0.75 * u;
+    const alpha = attentionAlpha(this.coachClock * 1000, this.reduced);
     if (button === "crouch" || button === "jump") {
-      if (this.state[button]) return;
       const b = this.rounds[button === "crouch" ? 0 : 1];
-      ring((pad) => g.strokeCircle(b.x, b.y, b.r + pad));
+      attentionRing(g, { x: b.x, y: b.y, r: b.r + pad }, k, alpha);
       return;
     }
-    if (this.state[button]) return;
     const r = this.spinRect(button === "left" ? -1 : 1);
-    ring((pad) => g.strokeRoundedRect(r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, r.radius + pad));
+    attentionRing(g, { x: r.x - pad, y: r.y - pad, w: r.w + pad * 2, h: r.h + pad * 2, radius: r.radius + pad }, k, alpha);
   }
 
   private spinRect(dir: -1 | 1) {

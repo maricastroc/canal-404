@@ -7,6 +7,7 @@ import { COPY, type StreetCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
 import type { PhaseDef } from "../phases";
 import { cartoonText, fitLine, glyphOffset, plate, plateScale, type Fonts } from "../../kit/ui";
+import { attentionPulse, attentionRing } from "@/games/kit/coach";
 import { pressed } from "../../kit/press";
 import { targetArrow, type StreetHud } from "./ui";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -900,13 +901,10 @@ export class DockHud implements StreetHud {
 
   private ring(x: number, y: number, w: number, h: number, r: number, strength = 1) {
     const g = this.add(this.scene.add.graphics().setDepth(DEPTH.coach), false);
-    const k = this.k;
-    g.lineStyle(4 * k, HEX.sun, strength);
-    g.strokeRoundedRect(x, y, w, h, r);
-    g.lineStyle(1.5 * k, HEX.ink, strength * 0.8);
-    g.strokeRoundedRect(x - 2.5 * k, y - 2.5 * k, w + 5 * k, h + 5 * k, r + 2.5 * k);
+    attentionRing(g, { x, y, w, h, radius: r }, this.k, strength);
     this.coachObjs.push(g);
-    if (!this.setup.reduced) this.coachTweens.push(this.scene.tweens.add({ targets: g, alpha: { from: 1, to: 0.25 }, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    const pulse = attentionPulse(this.scene, g, this.setup.reduced);
+    if (pulse) this.coachTweens.push(pulse);
   }
 
   private finger() {
