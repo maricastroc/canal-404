@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { GameHostContext } from "@/games/types";
 import { CSS, HEX } from "./colors";
+import { fillRound } from "./shapes";
 
 const SCREEN_W = 1920;
 
@@ -79,7 +80,7 @@ const PHONE_PLATE = 0.6;
 
 export type PlateTier = keyof typeof PLATE_TIERS;
 
-export type PlateOpts = { tier?: PlateTier; k?: number; radius?: number; fill?: number; alpha?: number; flat?: boolean };
+export type PlateOpts = { tier?: PlateTier; k?: number; radius?: number; fill?: number; alpha?: number; flat?: boolean; fade?: number };
 
 export function plateScale(unit: number) {
   return unit * PHONE_PLATE;
@@ -89,13 +90,14 @@ export function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: n
   const tier = PLATE_TIERS[opts.tier ?? "plate"];
   const k = opts.k ?? 1;
   const r = Math.min(opts.radius ?? tier.radius * k, w / 2, h / 2);
+  const fade = opts.fade ?? 1;
   if (!opts.flat) {
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(x + tier.shadowX * k, y + tier.shadowY * k, w, h, r);
+    g.fillStyle(HEX.ink, fade);
+    fillRound(g, x + tier.shadowX * k, y + tier.shadowY * k, w, h, r);
   }
-  g.fillStyle(opts.fill ?? HEX.paper, opts.alpha ?? 1);
-  g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(tier.line * k, HEX.ink, 1);
+  g.fillStyle(opts.fill ?? HEX.paper, (opts.alpha ?? 1) * fade);
+  fillRound(g, x, y, w, h, r);
+  g.lineStyle(tier.line * k, HEX.ink, fade);
   g.strokeRoundedRect(x, y, w, h, r);
 }
 

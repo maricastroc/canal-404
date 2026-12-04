@@ -4,9 +4,10 @@ import { formatNumber, ordinal } from "@/i18n/format";
 import type { RaceCopy } from "../copy";
 import { H, W } from "../layout";
 import { keyArrows } from "../../kit/keyArrows";
-import { fillOval, fillRound } from "./tris";
+import { fillRound } from "@/games/kit/shapes";
+import { fillOval } from "./tris";
 import { CSS, HEX } from "@/games/kit/colors";
-import { cartoonText } from "@/games/kit/ui";
+import { cartoonText, plate } from "@/games/kit/ui";
 import type { GameHostContext } from "@/games/types";
 
 export { H, W };
@@ -210,10 +211,7 @@ export class Hud implements RaceHud {
     this.countText = this.add(scene.add.text(W / 2, 420, "", { fontFamily: fonts.display, fontSize: "170px", color: CSS.sun, stroke: CSS.ink, strokeThickness: 20 }));
     this.countText.setOrigin(0.5);
     const showPanel = this.add(scene.add.graphics());
-    showPanel.fillStyle(HEX.ink, 0.86);
-    fillRound(showPanel, SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
-    showPanel.lineStyle(3, HEX.paper, 0.18);
-    showPanel.strokeRoundedRect(SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
+    plate(showPanel, SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, { fill: HEX.plum800, alpha: 0.94 });
     this.showG = this.add(scene.add.graphics());
     this.add(scene.add.text(SHOW_X - SHOW_W / 2 + 22, SHOW_Y + 8, copy.show.label.toUpperCase(), display(17, CSS.sun)));
     this.showTotal = this.add(scene.add.text(SHOW_X - SHOW_W / 2 + 22, SHOW_Y + 24, "0", display(30)));
@@ -244,19 +242,13 @@ export class Hud implements RaceHud {
   private drawPanels() {
     const g = this.panel;
     g.clear();
-    g.fillStyle(HEX.ink, 0.9);
-    fillRound(g, 20, 16, 376, PANEL_H, 18);
-    g.lineStyle(4, HEX.paper, 0.2);
-    g.strokeRoundedRect(20, 16, 376, PANEL_H, 18);
+    plate(g, 20, 16, 376, PANEL_H, { fill: HEX.plum800, alpha: 0.94 });
     g.lineStyle(3, HEX.paper, 0.16);
     g.beginPath();
     g.moveTo(38, 102);
     g.lineTo(380, 102);
     g.strokePath();
-    g.fillStyle(HEX.ink, 0.9);
-    fillRound(g, SPX - 120, 16, 240, 150, 18);
-    g.lineStyle(4, HEX.paper, 0.2);
-    g.strokeRoundedRect(SPX - 120, 16, 240, 150, 18);
+    plate(g, SPX - 120, 16, 240, 150, { fill: HEX.plum800, alpha: 0.94 });
     g.fillStyle(HEX.ink, 0.62);
     fillRound(g, BAR_X - 30, 22, BAR_W + 80, 48, 24);
   }
@@ -476,10 +468,7 @@ export class Hud implements RaceHud {
     const boxAlpha = Math.max(tipAlpha, hintAlpha);
     if (boxAlpha > 0.01) {
       const w = box.width + 50;
-      this.hintBg.fillStyle(HEX.paper, 0.86 * boxAlpha);
-      fillRound(this.hintBg, W / 2 - w / 2, 1004, w, 54, 27);
-      this.hintBg.lineStyle(4, HEX.ink, boxAlpha);
-      this.hintBg.strokeRoundedRect(W / 2 - w / 2, 1004, w, 54, 27);
+      plate(this.hintBg, W / 2 - w / 2, 1004, w, 54, { tier: "chip", radius: 27, fade: boxAlpha });
     }
     this.anchor = { x: Math.max(180, Math.min(W - 180, data.anchor.x)), y: Math.max(410, Math.min(H - 150, data.anchor.y)) };
     this.drawStreaks(dt, data.speed, data.reduced);
@@ -709,8 +698,7 @@ export class Hud implements RaceHud {
       const x = W / 2 - total / 2 + i * (cw + gap);
       const y = this.touchOn ? 290 : 836;
       const g = s.add.graphics();
-      g.fillStyle(HEX.ink, 0.92);
-      fillRound(g, x, y, cw, 112, 20);
+      plate(g, x, y, cw, 112, { fill: HEX.plum800, alpha: 0.94 });
       g.fillStyle(e.color, 1);
       fillRound(g, x + 8, y + 8, 96, 96, 16);
       c.add(g);

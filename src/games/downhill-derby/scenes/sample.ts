@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { fillOval, fillRound, fillStrip } from "./tris";
+import { fillRound } from "@/games/kit/shapes";
+import { fillOval, fillStrip } from "./tris";
 import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
