@@ -4,7 +4,7 @@ import type { LabCopy } from "../copy";
 import type { Vec } from "../geometry";
 import { FULL_FRAME, type Frame, type FrameKind } from "../layout";
 import { actOf } from "../levels";
-import { cartoonText, type Fonts } from "../../kit/ui";
+import { cartoonText, plate, plateScale, type Fonts } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { addIcon, setIcon, type IconName } from "../icons";
 import { WIN_STAR, WIN_STAR_POP, centerGlyphs, type HudHandlers, type HudSetup, type LabHudView, type Mood, type StarReveal, type ToolbarAnchor, type ViewState } from "./hud";
@@ -51,12 +51,7 @@ export type RailSlot = {
 
 export function drawPill(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, k: number, radius = 10) {
   g.clear();
-  g.fillStyle(HEX.ink, 1);
-  g.fillRoundedRect(-w / 2 + 2 * k, -h / 2 + 3 * k, w, h, radius * k);
-  g.fillStyle(fill, 1);
-  g.fillRoundedRect(-w / 2, -h / 2, w, h, radius * k);
-  g.lineStyle(2.5 * k, HEX.ink, 1);
-  g.strokeRoundedRect(-w / 2, -h / 2, w, h, radius * k);
+  plate(g, -w / 2, -h / 2, w, h, { tier: "chip", k: plateScale(k), radius: radius * k, fill });
 }
 
 export abstract class TouchHud implements LabHudView {
@@ -269,12 +264,7 @@ export abstract class TouchHud implements LabHudView {
     slot.h = h;
     const g = slot.bg;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(-w / 2 + 2 * k, -h / 2 + 3 * k, w, h, 10 * k);
-    g.fillStyle(HEX.white, 1);
-    g.fillRoundedRect(-w / 2, -h / 2, w, h, 10 * k);
-    g.lineStyle(2.5 * k, HEX.ink, 1);
-    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 10 * k);
+    plate(g, -w / 2, -h / 2, w, h, { tier: "chip", k: plateScale(k), radius: 10 * k, fill: HEX.white });
     const r = slot.ring;
     r.clear();
     r.lineStyle(7 * k, HEX.ink, 1);
@@ -304,10 +294,7 @@ export abstract class TouchHud implements LabHudView {
     const x = slot.w / 2 - bw + 4 * k;
     const y = -slot.h / 2 - 6 * k;
     g.clear();
-    g.fillStyle(slot.n > 0 ? HEX.sun : 0xd9d2c3, 1);
-    g.lineStyle(2 * k, HEX.ink, 1);
-    g.fillRoundedRect(x, y, bw, bh, 7 * k);
-    g.strokeRoundedRect(x, y, bw, bh, 7 * k);
+    plate(g, x, y, bw, bh, { tier: "chip", k: plateScale(k), radius: 7 * k, fill: slot.n > 0 ? HEX.sun : 0xd9d2c3, flat: true });
     slot.count.setText(`×${slot.n}`).setFontSize(11 * k);
     slot.count.setPosition(x + bw / 2, y + bh / 2);
     centerGlyphs(slot.count);
@@ -340,10 +327,7 @@ export abstract class TouchHud implements LabHudView {
   protected layoutBox(x: number, y: number, w: number, h: number) {
     const k = this.k;
     this.boxBg.clear();
-    this.boxBg.fillStyle(BOX_FILL, 0.96);
-    this.boxBg.fillRoundedRect(-w / 2, -h / 2, w, h, 12 * k);
-    this.boxBg.lineStyle(3 * k, HEX.ink, 1);
-    this.boxBg.strokeRoundedRect(-w / 2, -h / 2, w, h, 12 * k);
+    plate(this.boxBg, -w / 2, -h / 2, w, h, { k: plateScale(k), radius: 12 * k, fill: BOX_FILL, alpha: 0.96, flat: true });
     this.boxLabel.setFontSize(14 * k).setScale(1);
     if (this.boxLabel.width > w - 12 * k) this.boxLabel.setScale((w - 12 * k) / this.boxLabel.width);
     this.box.setPosition(x, y);
@@ -401,12 +385,7 @@ export abstract class TouchHud implements LabHudView {
     const h = this.goalPar.y + this.goalPar.height + pad - 2 * k;
     const g = this.goalBg;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(3 * k, 4 * k, w, h, 14 * k);
-    g.fillStyle(HEX.paper, 1);
-    g.fillRoundedRect(0, 0, w, h, 14 * k);
-    g.lineStyle(3 * k, HEX.ink, 1);
-    g.strokeRoundedRect(0, 0, w, h, 14 * k);
+    plate(g, 0, 0, w, h, { k: plateScale(k), radius: 14 * k });
     g.lineStyle(2 * k, HEX.ink, 0.15);
     g.lineBetween(pad, rule, w - pad, rule);
     this.goalHit.setSize(w, h);
@@ -613,16 +592,11 @@ export abstract class TouchHud implements LabHudView {
     const title = this.fix(cartoonText(scene, cx, ty, this.copy.hud.worked, { size: Math.round(40 * k), color: CSS.lime, font: this.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.banner));
     const plateW = 318;
     const plateH = 100;
-    const plate = this.fix(scene.add.graphics());
-    plate.fillStyle(HEX.ink, 1);
-    plate.fillRoundedRect(-plateW / 2 + 6, -plateH / 2 + 7, plateW, plateH, 26);
-    plate.fillStyle(HEX.plum800, 1);
-    plate.fillRoundedRect(-plateW / 2, -plateH / 2, plateW, plateH, 26);
-    plate.lineStyle(5, HEX.ink, 1);
-    plate.strokeRoundedRect(-plateW / 2, -plateH / 2, plateW, plateH, 26);
+    const starPlate = this.fix(scene.add.graphics());
+    plate(starPlate, -plateW / 2, -plateH / 2, plateW, plateH, { radius: 26, fill: HEX.plum800, alpha: 0.94 });
     const icons = [0, 1, 2].map((i) => this.fix(addIcon(scene, (i - 1) * 96, 0, "star", WIN_STAR).setTint(0x5a4d8a).setAlpha(0.55)));
     const s = 0.42 * k;
-    const group = this.fix(scene.add.container(cx, ty + 58 * k, [plate, ...icons]).setDepth(DEPTH.banner).setScale(s));
+    const group = this.fix(scene.add.container(cx, ty + 58 * k, [starPlate, ...icons]).setDepth(DEPTH.banner).setScale(s));
     const reveal = (i: number) => {
       const icon = icons[i];
       const lit = i < stars;

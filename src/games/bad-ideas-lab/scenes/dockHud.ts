@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
 import type { Vec } from "../geometry";
 import { TALL, type Frame } from "../layout";
-import { cartoonText, fitLine } from "../../kit/ui";
+import { fillRound } from "@/games/kit/shapes";
+import { cartoonText, fitLine, plate, plateScale } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { setIcon } from "../icons";
 import type { HudSetup, Mood, StarReveal, ViewState } from "./hud";
@@ -226,15 +227,10 @@ export class DockHud extends TouchHud {
     const h = Math.max(face + cp * 2, cp + nameH + text.height + cp * 0.8);
     const g = this.coachBg;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(3 * k, 4 * k, w, h, 14 * k);
-    g.fillStyle(HEX.paper, 1);
-    g.fillRoundedRect(0, 0, w, h, 14 * k);
-    g.lineStyle(3 * k, HEX.ink, 1);
-    g.strokeRoundedRect(0, 0, w, h, 14 * k);
+    plate(g, 0, 0, w, h, { k: plateScale(k), radius: 14 * k });
     const fy = (h - face) / 2;
     g.fillStyle(HEX.plum300, 1);
-    g.fillRoundedRect(cp, fy, face, face, 10 * k);
+    fillRound(g, cp, fy, face, face, 10 * k);
     const lina = this.coachLina;
     const inset = 3 * k;
     const scale = (face - inset * 2) / FACE.size;
