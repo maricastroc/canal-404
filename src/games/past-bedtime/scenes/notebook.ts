@@ -74,7 +74,7 @@ type Spots = {
   goal: Col & { line: number };
   stats: Col & { line: number };
   card: Area;
-  links: Col & { y: number; h: number };
+  links: Col & { y: number; h: number; gap: number };
   win: Col & { line: number };
   page: Area;
   buttons: Col & { y: number; h: number };
@@ -87,7 +87,8 @@ function spotsFor(layout: Layout): Spots {
   const { w, h } = layout.notebook;
   const buttons = { x: 72, w: w - 98, y: h - 168, h: 146 };
   const col = { x: 74, w: w - 100 };
-  const linksH = 44;
+  const linksH = 48;
+  const linksGap = 10;
   return {
     title: { x: 74, y: 28 },
     mission: { x: 76, y: 80 },
@@ -97,7 +98,7 @@ function spotsFor(layout: Layout): Spots {
     goal: { ...col, line: 5 },
     stats: { ...col, line: 8 },
     card: { x: 64, y: lineY(10) + 26, w: w - 90, h: lineY(14) - lineY(10) - 10 },
-    links: { ...col, y: buttons.y - linksH - 26, h: linksH },
+    links: { ...col, y: buttons.y - linksH * 2 - linksGap - 26, h: linksH, gap: linksGap },
     win: { ...col, line: 11 },
     page: { x: 16, y: 32, w: w - 32, h: buttons.y - 46 },
     buttons,
@@ -342,7 +343,7 @@ export class Notebook implements NotebookView {
     this.texts.moves = this.onLine(sp.stats.x, sp.stats.line, "", 40, PENCIL, undefined, "round", "700");
     this.texts.par = this.onLine(sp.stats.x + sp.stats.w, sp.stats.line, "", 30, PENCIL_SOFT).setOrigin(1, 0);
     this.texts.over = this.onLine(sp.stats.x, sp.stats.line + 1, "", 24, COLORS.warn, undefined, "round", "700");
-    this.texts.starsAt = this.onLine(sp.stats.x, sp.stats.line + 2, "", 22, PENCIL_SOFT);
+    this.texts.starsAt = this.onLine(sp.stats.x, sp.stats.line + 2, "", 27, PENCIL_SOFT);
     this.stars = [0, 1, 2].map((i) => starIcon(scene, sp.stats.x + sp.stats.w - 86 + i * 34, lineY(sp.stats.line + 1) - 17, 13, false));
     this.container.add(this.stars);
     const c = sp.card;
@@ -461,6 +462,7 @@ export class Notebook implements NotebookView {
     this.turns = 0;
     this.hints = 0;
     this.texts.starsAt.setText(this.copy.starsAt(par));
+    this.fitWidth(this.texts.starsAt.setFontSize(24), this.spots.stats.w, 19);
     this.texts.par.setText(`${this.copy.par}: ${par}`);
     this.legend = legend;
     this.drawInk(par);
@@ -539,6 +541,7 @@ export class Notebook implements NotebookView {
     this.hints = hints;
     this.turns = turns;
     this.texts.starsAt.setText(hints > 0 ? this.copy.starsCapped : this.copy.starsAt(this.par));
+    this.fitWidth(this.texts.starsAt.setFontSize(24), this.spots.stats.w, 19);
     this.drawTally();
     if (this.pageKind === "moves") this.openPage("moves");
     this.buildLinks();
@@ -553,17 +556,9 @@ export class Notebook implements NotebookView {
       { kind: "rules", label: this.copy.pages.rules, fill: 0xdff5d2 },
       { kind: "moves", label: `${this.copy.pages.moves} · ${this.planActions.length}`, fill: 0xfbe1ec },
     ];
-    const gap = 12;
     const h = sp.h;
-    const labels = items.map((it) => this.scene.add.text(0, 0, it.label, { fontFamily: this.round, fontStyle: "700", fontSize: "21px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0.5));
-    const natural = labels.map((t) => t.width + 24);
-    const total = natural.reduce((a, b) => a + b, 0);
-    const room = sp.w - gap;
-    const widths = total > room ? natural.map((n) => Math.max(room * 0.38, (room * n) / total)) : natural.map(() => room / 2);
-    const fit = Math.min(1, ...labels.map((t, i) => (widths[i] - 24) / t.width));
-    let left = sp.x;
+    const w = sp.w;
     items.forEach((it, i) => {
-      const w = widths[i];
       const g = this.scene.add.graphics();
       g.fillStyle(HEX.ink, 0.8);
       g.fillRoundedRect(2, 3, w, h, 10);
@@ -571,10 +566,8 @@ export class Notebook implements NotebookView {
       g.fillRoundedRect(0, 0, w, h, 10);
       g.lineStyle(2, HEX.ink, 0.9);
       g.strokeRoundedRect(0, 0, w, h, 10);
-      const t = labels[i].setPosition(w / 2, h / 2);
-      if (fit < 1) t.setFontSize(Math.floor(21 * fit));
-      const c = this.scene.add.container(left, sp.y, [g, t]).setAngle((wobble(i * 5 + 2) - 0.5) * 2);
-      left += w + gap;
+      const t = this.scene.add.text(w / 2, h / 2, it.label, { fontFamily: this.round, fontStyle: "700", fontSize: "25px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0.5);
+      const c = this.scene.add.container(sp.x, sp.y + i * (h + sp.gap), [g, t]).setAngle((wobble(i * 5 + 2) - 0.5) * 1.2);
       this.makeClickable(c, w, h, () => this.openPage(it.kind));
       this.container.add(c);
       this.links.push(c);
@@ -877,10 +870,10 @@ export class Notebook implements NotebookView {
   }
 
   private keycap(label: string, bw: number) {
-    const t = this.scene.add.text(0, 0, label, { fontFamily: this.round, fontStyle: "700", fontSize: "15px", color: PENCIL_SOFT, padding: { x: 2, y: 2 } }).setOrigin(0.5);
+    const t = this.scene.add.text(0, 0, label, { fontFamily: this.round, fontStyle: "700", fontSize: "18px", color: PENCIL_SOFT, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     centerGlyphs(t);
-    const kw = Math.max(26, t.width + 14);
-    const kh = 24;
+    const kw = Math.max(30, t.width + 16);
+    const kh = 28;
     const g = this.scene.add.graphics();
     g.fillStyle(HEX.ink, 0.55);
     g.fillRoundedRect(-kw / 2 + 1, -kh / 2 + 3, kw, kh, 7);
