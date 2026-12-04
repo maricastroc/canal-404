@@ -3,6 +3,8 @@ import { GRIP_POINT } from "../canon/Hand";
 import { FLASHLIGHT_LENS } from "../canon/props";
 import { solve } from "../canon/skeleton";
 import { add, dir, mul, rotate, type V } from "../canon/vec";
+import { DAD } from "../dad/model";
+import { BED_ANGRY, BED_STRETCH, BED_UP, SOFA } from "../dad/poses";
 import { GRANDMA } from "../grandma/model";
 import { PATROL_FRONT, PATROL_SIDE, SHOCK_FRONT, SHOCK_SIDE, WALK_BACK } from "../grandma/poses";
 import { turnAround } from "../canon/mirror";
@@ -188,3 +190,40 @@ export function flashlightLens(pose: Pose): V {
   const angle = sk.facing === 1 ? hold.angle : 180 - hold.angle;
   return add(add(a.w, mul(dir(a.dir), GRIP_POINT[0])), rotate([FLASHLIGHT_LENS, 0], angle));
 }
+
+export const BEDTIME_DAD = DAD;
+
+export const DAD_BED_UNIT = 0.5526;
+export const DAD_SEAT_UNIT = 0.6908;
+
+export type DadLook = "up" | "right" | "down" | "left";
+export type DadSprite = { key: string; place: "lying" | "bed" | "seat"; pose: Pose; expression: Expression; look?: V };
+
+const STARTLED_LOOK: Record<DadLook, V> = { up: [0, -4], right: [6, 0], down: [0, 4], left: [-6, 0] };
+const SIDE_EYE: Record<DadLook, V> = { up: [0, -3], right: [6, 1], down: [0, 4], left: [-6, 1] };
+
+const SOFA_DOZE: Pose = { ...SOFA, id: "dad-sofa-doze", label: "Cochilando no sofá · três quartos", head: { tilt: 14 } };
+const SOFA_STIR: Pose = { ...SOFA, id: "dad-sofa-stir", label: "Mexendo no sofá · três quartos", head: { tilt: 7 } };
+const SOFA_ANGRY: Pose = { ...SOFA, id: "dad-sofa-angry", label: "Bravo no sofá · três quartos", far: { ...SOFA.far, arm: BED_ANGRY.near.arm } };
+const SOFA_STRETCH: Pose = { ...SOFA, id: "dad-sofa-stretch", label: "Espreguiçando no sofá · três quartos", far: { ...SOFA.far, arm: BED_STRETCH.far.arm } };
+
+const LOOKS = Object.keys(STARTLED_LOOK) as DadLook[];
+
+export const DAD_SPRITES: DadSprite[] = [
+  { key: "dad-bed-sleep", place: "lying", pose: BED_UP, expression: "asleep" },
+  { key: "dad-bed-stir", place: "lying", pose: BED_UP, expression: "tired" },
+  { key: "dad-bed-sleepy", place: "bed", pose: BED_STRETCH, expression: "yawning" },
+  { key: "dad-bed-angry", place: "bed", pose: BED_ANGRY, expression: "angry" },
+  ...LOOKS.flatMap((look): DadSprite[] => [
+    { key: `dad-bed-startled-${look}`, place: "bed", pose: BED_UP, expression: "surprised", look: STARTLED_LOOK[look] },
+    { key: `dad-bed-suspicious-${look}`, place: "bed", pose: BED_UP, expression: "suspicious", look: SIDE_EYE[look] },
+  ]),
+  { key: "dad-seat-sleep", place: "seat", pose: SOFA_DOZE, expression: "asleep" },
+  { key: "dad-seat-stir", place: "seat", pose: SOFA_STIR, expression: "tired" },
+  { key: "dad-seat-sleepy", place: "seat", pose: SOFA_STRETCH, expression: "yawning" },
+  { key: "dad-seat-angry", place: "seat", pose: SOFA_ANGRY, expression: "angry" },
+  ...LOOKS.flatMap((look): DadSprite[] => [
+    { key: `dad-seat-startled-${look}`, place: "seat", pose: SOFA, expression: "surprised", look: STARTLED_LOOK[look] },
+    { key: `dad-seat-suspicious-${look}`, place: "seat", pose: SOFA, expression: "suspicious", look: SIDE_EYE[look] },
+  ]),
+];

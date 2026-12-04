@@ -85,6 +85,16 @@ function Band({ g, band, side }: { g: ReturnType<typeof torsoGeometry>; band: No
   );
 }
 
+function Stripes({ sk, stripes }: { sk: Skeleton; stripes: NonNullable<Outfit["shirt"]["stripes"]> }) {
+  return (
+    <g stroke={stripes.color} strokeWidth={stripes.width} strokeLinecap="round">
+      {stripes.at.map((at) => (
+        <path key={at} d={`M${pt(torsoAt(sk, at, 0.12))} L${pt(torsoAt(sk, at, 0.97))}`} />
+      ))}
+    </g>
+  );
+}
+
 function Dots({ at, sx, fill }: { at: V; sx: number; fill: string }) {
   return (
     <g fill={fill} transform={`translate(${pt(at)}) scale(${0.6 + sx * 0.4} 1)`}>
@@ -279,6 +289,7 @@ function Torso({ sk, outfit }: { sk: Skeleton; outfit: Outfit }) {
       <path d={shadeSide(sk) === "right" ? g.shadeRight : g.shadeLeft} fill={outfit.shirt.shade} />
       {outfit.gown?.dots && <DotsIn poly={[g.tl, g.tr, g.br, g.bl]} color={outfit.gown.dots} />}
       {outfit.shirt.band && <Band g={g} band={outfit.shirt.band} side={shadeSide(sk)} />}
+      {outfit.shirt.stripes && <Stripes sk={sk} stripes={outfit.shirt.stripes} />}
       {outfit.buttons && sk.view !== "back" && sk.view !== "profile" && (
         <g>
           <path d={`M${pt(placketTop)} L${pt(center)}`} stroke={INK} strokeWidth={LINE.fine} opacity={0.35} />
@@ -459,12 +470,12 @@ function HairBackLayer({ sk, model }: { sk: Skeleton; model: CharacterModel }) {
   return <g transform={headTransform(sk, model)}>{art.drawBack({ facing: sk.head.facing })}</g>;
 }
 
-function HeadLayer({ sk, model, expression, blink, mask }: { sk: Skeleton; model: CharacterModel; expression: Expression; blink?: boolean; mask?: boolean }) {
+function HeadLayer({ sk, model, expression, blink, look, mask }: { sk: Skeleton; model: CharacterModel; expression: Expression; blink?: boolean; look?: V; mask?: boolean }) {
   const art = model.heads[sk.head.view];
   const [mx, my, mrx, mry] = art.mask;
   return (
     <g transform={headTransform(sk, model)}>
-      {art.draw({ expression, facing: sk.head.facing, blink })}
+      {art.draw({ expression, facing: sk.head.facing, blink, look })}
       {mask && mrx > 0 && <ellipse cx={mx} cy={my} rx={mrx} ry={mry} fill="#9a95a8" />}
     </g>
   );
@@ -482,6 +493,7 @@ export type FigureProps = {
   outfit?: string;
   expression?: Expression;
   blink?: boolean;
+  look?: V;
   x?: number;
   y?: number;
   height?: number;
@@ -490,7 +502,7 @@ export type FigureProps = {
   only?: Layer[];
 };
 
-export function Figure({ model, pose, outfit, expression = "neutral", blink, x = 0, y = 0, height, maskFace, overlay, only }: FigureProps) {
+export function Figure({ model, pose, outfit, expression = "neutral", blink, look, x = 0, y = 0, height, maskFace, overlay, only }: FigureProps) {
   const sk = solve(model.body, pose);
   const o = model.outfits[outfit ?? model.defaultOutfit];
   const s = (height ?? model.height) / model.height;
@@ -519,7 +531,7 @@ export function Figure({ model, pose, outfit, expression = "neutral", blink, x =
     nearLeg: <LegsLayer sk={sk} model={model} outfit={o} which="near" />,
     hairBack: <HairBackLayer sk={sk} model={model} />,
     torso: <Torso sk={sk} outfit={o} />,
-    head: <HeadLayer sk={sk} model={model} expression={expression} blink={blink} mask={maskFace} />,
+    head: <HeadLayer sk={sk} model={model} expression={expression} blink={blink} look={look} mask={maskFace} />,
     collar: pose.view === "back" && model.heads.back.coversCollar ? null : <Collar sk={sk} outfit={o} />,
     farArm: <ArmLayer arm={sk.arms.far} sk={sk} model={model} outfit={o} holds={holds} far={farSide} />,
     nearArm: gripped([sk.arms.near]),

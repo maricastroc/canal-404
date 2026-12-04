@@ -3,7 +3,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 import { LEVELS } from "../../src/games/past-bedtime/sim/levels";
-import { characters } from "./characters";
 import { house } from "./house";
 import { residents } from "./residents";
 import { rooms } from "./rooms";
@@ -17,8 +16,8 @@ const manifest = join(root, "src", "games", "past-bedtime", "scenes", "artManife
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, alias: { "@/": `${join(root, "src")}/` } });
 
 async function main() {
-  const { brunoSheet, brunoTapeHands, grandmaPoints, grandmaSheet } = await jiti.import<typeof import("../character-art/past-bedtime")>("../character-art/past-bedtime.tsx");
-  const sheet: Sheet = { ...brunoSheet(), ...grandmaSheet(), ...characters(), ...residents(), ...house(LEVELS), ...rooms(LEVELS) };
+  const { brunoSheet, brunoTapeHands, dadSheet, grandmaPoints, grandmaSheet } = await jiti.import<typeof import("../character-art/past-bedtime")>("../character-art/past-bedtime.tsx");
+  const sheet: Sheet = { ...brunoSheet(), ...grandmaSheet(), ...dadSheet(), ...residents(), ...house(LEVELS), ...rooms(LEVELS) };
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });

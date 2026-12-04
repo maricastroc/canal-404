@@ -1,4 +1,3 @@
-import { dadHead } from "./characters";
 import { ink, limb, P, svg, type Sheet } from "./kit";
 
 const DOG = { fur: "#d89a4e", furShade: "#b87a34", belly: "#f6e2bd", ear: "#8a5a2a", collar: P.tomato };
@@ -96,33 +95,6 @@ function cat(pose: CatPose) {
     ${pose === "ready" ? `<path d="M-28 ${hy - 26} l-6 -6 M28 ${hy - 26} l6 -6" fill="none" ${ink(2.6)}/>` : ""}`);
 }
 
-type Look = "down" | "left" | "right" | "up";
-
-const PJ = "#7d98c6";
-const PJ_HI = "#a9bfe0";
-
-function dadSeated(mood: string, look: Look) {
-  const asleep = mood === "sleep" || mood === "stir";
-  const headTilt = mood === "sleep" ? 18 : mood === "stir" ? 10 : 0;
-  const headX = mood === "sleep" ? 8 : 0;
-  const arms =
-    mood === "angry"
-      ? `${limb("M-24 -58 Q-42 -76 -36 -96", PJ, 14)}<circle cx="-36" cy="-98" r="7" fill="${P.skinTan}" ${ink(2.6)}/>${limb("M24 -58 Q34 -44 26 -34", PJ, 14)}<circle cx="26" cy="-32" r="7" fill="${P.skinTan}" ${ink(2.6)}/>`
-      : mood === "sleepy"
-        ? `${limb("M-24 -58 Q-34 -44 -26 -34", PJ, 14)}<circle cx="-26" cy="-32" r="7" fill="${P.skinTan}" ${ink(2.6)}/>${limb("M24 -58 Q36 -76 16 -92", PJ, 14)}<circle cx="14" cy="-94" r="7" fill="${P.skinTan}" ${ink(2.6)}/>`
-        : `${limb("M-24 -58 Q-36 -42 -30 -30", PJ, 14)}<circle cx="-30" cy="-28" r="7" fill="${P.skinTan}" ${ink(2.6)}/>${limb("M24 -58 Q36 -42 30 -30", PJ, 14)}<circle cx="30" cy="-28" r="7" fill="${P.skinTan}" ${ink(2.6)}/>`;
-  return svg("-52 -150 104 156", `
-    ${limb("M-12 -30 L-14 -6", "#5d7cb0", 16)}${limb("M12 -30 L14 -6", "#5d7cb0", 16)}
-    <ellipse cx="-15" cy="-2" rx="11" ry="6" fill="#7a4a32" ${ink(3)}/><ellipse cx="15" cy="-2" rx="11" ry="6" fill="#7a4a32" ${ink(3)}/>
-    <path d="M-26 -36 Q0 -26 26 -36 L24 -24 Q0 -16 -24 -24 Z" fill="#5d7cb0" ${ink(3)}/>
-    <path d="M-28 -60 Q-26 -82 0 -84 Q26 -82 28 -60 L26 -32 Q0 -26 -26 -32 Z" fill="${PJ}" ${ink(3.5)}/>
-    <path d="M-14 -80 L-14 -32 M0 -84 L0 -30 M14 -80 L14 -32" stroke="${PJ_HI}" stroke-width="3"/>
-    <path d="M-9 -84 L0 -72 L9 -84" fill="#f6f1e4" ${ink(2.5)}/>
-    ${arms}
-    <g transform="translate(${headX} -106) rotate(${headTilt}) scale(0.36) translate(-100 -110)">${dadHead(asleep ? (mood === "sleep" ? "sleep" : "stir") : mood, look)}</g>
-    ${mood === "sleep" ? `<path d="M28 -100 Q30 -94 26 -90" fill="none" stroke="#9fdcff" stroke-width="3" stroke-linecap="round"/>` : ""}`);
-}
-
 export function residents(): Sheet {
   const out: Sheet = {};
   const put = (name: string, art: string) => {
@@ -131,13 +103,5 @@ export function residents(): Sheet {
   for (const pose of ["walk", "sniff", "happy", "alert"] as const) put(`dog-${pose}`, dogSide(pose));
   put("dog-sleep", dogSleep());
   for (const pose of ["idle", "ready", "swipe"] as const) put(`cat-${pose}`, cat(pose));
-  put("dad-seat-sleep", dadSeated("sleep", "down"));
-  put("dad-seat-stir", dadSeated("stir", "down"));
-  put("dad-seat-sleepy", dadSeated("sleepy", "down"));
-  put("dad-seat-angry", dadSeated("angry", "down"));
-  for (const look of ["down", "left", "right", "up"] as const) {
-    put(`dad-seat-startled-${look}`, dadSeated("startled", look));
-    put(`dad-seat-suspicious-${look}`, dadSeated("suspicious", look));
-  }
   return out;
 }
