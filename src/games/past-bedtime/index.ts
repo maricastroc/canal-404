@@ -7,6 +7,7 @@ import { NightScene, type Carry, type Command, type NightBridge } from "./scenes
 import { NightUiScene } from "./scenes/NightUi";
 import { LEVELS } from "./sim/levels";
 import { destroyGame } from "../kit/game";
+import { coarsePointer } from "@/games/kit/touch";
 
 const KEYS: Record<string, Command> = {
   ArrowUp: "up",
@@ -34,11 +35,10 @@ const ONCE = new Set<Command>(["undo", "restart", "hint", "rules", "view"]);
 const WIN_HOLD_MS = 1700;
 const ENDING_HOLD_MS = 9000;
 
-const touchScreen = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 function measure(parent: HTMLElement): Frame {
   const { width, height } = parent.getBoundingClientRect();
-  return frameFor(width, height, insetsOf(parent), touchScreen());
+  return frameFor(width, height, insetsOf(parent), coarsePointer());
 }
 
 function mount(ctx: GameHostContext): GameInstance {
@@ -77,7 +77,7 @@ function mount(ctx: GameHostContext): GameInstance {
       fonts: { display: ctx.fonts.display, body: ctx.fonts.body, hand: ctx.fonts.hand, round: ctx.fonts.round },
       reducedMotion: ctx.reducedMotion,
       frame,
-      touch: touchScreen(),
+      touch: coarsePointer(),
       art: "final",
       level,
       carry,

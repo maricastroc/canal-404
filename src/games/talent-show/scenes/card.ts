@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
-import { CREAM_HEX, INK, INK_HEX, cartoonText, fitText, paper } from "@/games/kit/ui";
+import { cartoonText, fitText, paper } from "@/games/kit/ui";
 import type { TalentCopy } from "../copy";
 import type { BandMember, SongId } from "../song/notation";
-import { C, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawBurst, drawCall, drawEcho, drawNote, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, ribbon, type Spark } from "./lane";
+import { IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawBurst, drawCall, drawEcho, drawNote, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, ribbon, type Spark } from "./lane";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type CardButtonId = "primary";
 export type CardMode = "row" | "stacked" | "phone";
@@ -120,7 +121,7 @@ class DemoLane {
   private t0 = 0;
   private last = 0;
   private sparks: Spark[] = [];
-  private flash = { born: -Infinity, color: C.sun };
+  private flash = { born: -Infinity, color: HEX.sun };
   private popupBorn = -Infinity;
   private pressUntil = -Infinity;
   private geo: Geometry = { w: 0, h: 0, hitX: 0, laneY: 0, r: 0, ppb: 0 };
@@ -140,11 +141,11 @@ class DemoLane {
     this.front = scene.add.graphics();
     this.hand = scene.add.image(0, 0, "icon-pointer").setOrigin(0.5, 0).setRotation(upright);
     this.ear = scene.add.container(0, 0, [scene.add.image(0, 0, "icon-ear-ink"), scene.add.image(0, 0, "icon-ear")]).setVisible(false).setRotation(upright);
-    this.popup = cartoonText(scene, 0, 0, "", { size: Math.round(tagSize * 1.3), color: "#ffc83d", font: fonts.display, stroke: 0.22, shadow: false }).setOrigin(0.5);
+    this.popup = cartoonText(scene, 0, 0, "", { size: Math.round(tagSize * 1.3), color: CSS.sun, font: fonts.display, stroke: 0.22, shadow: false }).setOrigin(0.5);
     this.popupBg = scene.add.graphics();
     this.popupBox = scene.add.container(0, 0, [this.popupBg, this.popup]).setRotation(upright).setVisible(false);
     this.popup.setText(copy.marks.perfect);
-    for (let i = 0; i < 3; i += 1) this.tags.push(cartoonText(scene, 0, 0, "", { size: tagSize, color: "#f7ecd4", font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0, 0.5).setVisible(false));
+    for (let i = 0; i < 3; i += 1) this.tags.push(cartoonText(scene, 0, 0, "", { size: tagSize, color: CSS.cream, font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0, 0.5).setVisible(false));
     this.root = scene.add.container(0, 0, [this.g, this.noise, this.ghostG, this.front, this.ear, ...this.tags, this.popupBox, this.hand]).setRotation(-upright);
     this.icons = new IconPool(() => {
       const icon = scene.add.image(0, 0, "icon-note").setRotation(upright);
@@ -198,9 +199,9 @@ class DemoLane {
     this.ghostG.clear();
     this.icons.begin();
     this.ghostIcons.begin();
-    g.fillStyle(INK_HEX, 1).fillRoundedRect(4, 6, w, h, 22);
-    g.fillStyle(C.plum700, 1).fillRoundedRect(0, 0, w, h, 22);
-    g.lineStyle(5, INK_HEX, 1).strokeRoundedRect(0, 0, w, h, 22);
+    g.fillStyle(HEX.ink, 1).fillRoundedRect(4, 6, w, h, 22);
+    g.fillStyle(HEX.plum700, 1).fillRoundedRect(0, 0, w, h, 22);
+    g.lineStyle(5, HEX.ink, 1).strokeRoundedRect(0, 0, w, h, 22);
     const track = { x: 10, y: 10, w: w - 20, h: h - 20 };
     drawTrack(g, track, laneY, r);
     const left = track.x + 6;
@@ -221,7 +222,7 @@ class DemoLane {
           continue;
         }
         const call = region.kind === "call";
-        drawRegion(g, x0, x1, laneY, r, call ? C.plum600 : C.sun, call ? 0.75 : 0.3, call ? null : xOf(base + region.from));
+        drawRegion(g, x0, x1, laneY, r, call ? HEX.plum600 : HEX.sun, call ? 0.75 : 0.3, call ? null : xOf(base + region.from));
         const text = this.tags[tag];
         const marks = spec.items.filter((item) => item.kind === region.kind && item.beat >= region.from && item.beat < region.to);
         const gap = TALLY_GAP * 0.8;
@@ -230,7 +231,7 @@ class DemoLane {
         const tx = text ? Math.min(x1 - text.width - marks.length * gap - 12, Math.max(floor, xOf(base + region.from) + 8)) : 0;
         if (text && tx >= floor - 1) {
           tag += 1;
-          text.setColor(call ? "#b9a6ef" : "#ffc83d").setPosition(tx, track.y + 16).setVisible(true);
+          text.setColor(call ? CSS.plum300 : CSS.sun).setPosition(tx, track.y + 16).setVisible(true);
           marks.forEach((item, i) => {
             const x = text.x + text.width + 4 + gap / 2 + i * gap;
             if (x > left + 8 && x < x1 - 8) drawTally(g, x, track.y + 16, call ? "call" : "echo", base + item.beat <= beat ? "done" : "waiting");
@@ -290,14 +291,14 @@ class DemoLane {
       const text = this.tags[tag];
       if (text && x1 - x0 > 100) {
         tag += 1;
-        text.setText(this.copy.noSignal).setColor("#f7ecd4");
+        text.setText(this.copy.noSignal).setColor(CSS.cream);
         text.setPosition((x0 + x1) / 2 - text.width / 2, track.y + 16).setVisible(true);
       }
     } else {
       this.noise.setVisible(false);
     }
     if (spec.tapHere && this.tags[tag]) {
-      this.tags[tag].setText(this.copy.tapHere.toUpperCase()).setColor("#ffc83d").setPosition(hitX + r + RING_GAP + 28, track.y + 16).setVisible(true);
+      this.tags[tag].setText(this.copy.tapHere.toUpperCase()).setColor(CSS.sun).setPosition(hitX + r + RING_GAP + 28, track.y + 16).setVisible(true);
       tag += 1;
     }
     for (let i = tag; i < this.tags.length; i += 1) this.tags[i].setVisible(false);
@@ -335,13 +336,13 @@ class DemoLane {
       for (const item of spec.items) {
         const at = base + k * spec.loop + item.beat;
         if (item.kind === "call") {
-          if (at > this.last && at <= beat) this.flash = { born: now, color: C.plum300 };
+          if (at > this.last && at <= beat) this.flash = { born: now, color: HEX.plum300 };
           continue;
         }
         if (at > this.last && at <= beat) this.hit(item.kind === "hold" ? null : "perfect", MEMBER_COLOR[item.who], now, item.kind === "hold");
         if (item.kind === "hold" && item.end !== undefined) {
           const end = base + k * spec.loop + item.end;
-          if (end > this.last && end <= beat) this.hit("held", C.sun, now, false);
+          if (end > this.last && end <= beat) this.hit("held", HEX.sun, now, false);
         }
       }
     }
@@ -349,16 +350,16 @@ class DemoLane {
 
   private hit(mark: "perfect" | "held" | null, color: number, now: number, hold: boolean) {
     this.pressUntil = now + PRESS_MS;
-    this.flash = { born: now, color: hold ? color : C.sun };
-    this.sparks.push({ born: now, color: hold ? color : C.sun, seed: now % 7 });
+    this.flash = { born: now, color: hold ? color : HEX.sun };
+    this.sparks.push({ born: now, color: hold ? color : HEX.sun, seed: now % 7 });
     if (mark) {
       this.popup.setText(this.copy.marks[mark]);
       const pw = this.popup.width + 28;
       const ph = this.popup.height + 6;
       this.popupBg.clear();
-      this.popupBg.fillStyle(INK_HEX, 1).fillRoundedRect(-pw / 2 + 3, -ph / 2 + 4, pw, ph, ph / 2);
-      this.popupBg.fillStyle(C.plum800, 1).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
-      this.popupBg.lineStyle(4, INK_HEX, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+      this.popupBg.fillStyle(HEX.ink, 1).fillRoundedRect(-pw / 2 + 3, -ph / 2 + 4, pw, ph, ph / 2);
+      this.popupBg.fillStyle(HEX.plum800, 1).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+      this.popupBg.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
       this.popupBorn = now;
     }
   }
@@ -402,15 +403,15 @@ export class ShowCard {
     this.top = box.top;
     this.bg = scene.add.graphics();
     this.kickerBg = scene.add.graphics();
-    this.kicker = cartoonText(scene, 0, 0, "", { size: sizes.small, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
-    this.title = cartoonText(scene, 0, 0, "", { size: sizes.title, color: "#ffc83d", font: fonts.display, stroke: 0.18 }).setOrigin(0.5);
-    this.lead = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${sizes.body}px`, color: INK, align: "center", lineSpacing: 4 }).setOrigin(0, 0);
+    this.kicker = cartoonText(scene, 0, 0, "", { size: sizes.small, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.title = cartoonText(scene, 0, 0, "", { size: sizes.title, color: CSS.sun, font: fonts.display, stroke: 0.18 }).setOrigin(0.5);
+    this.lead = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${sizes.body}px`, color: CSS.ink, align: "center", lineSpacing: 4 }).setOrigin(0, 0);
     this.face = scene.add.image(0, 0, "head-deco-happy").setOrigin(0.5).setVisible(false);
     this.demo = new DemoLane(scene, copy, fonts, reduced, mode === "phone", sizes.tag);
-    this.how = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${sizes.body + 2}px`, color: INK, align: "center", lineSpacing: 2 }).setOrigin(0.5, 0);
+    this.how = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${sizes.body + 2}px`, color: CSS.ink, align: "center", lineSpacing: 2 }).setOrigin(0.5, 0);
     this.buttonLayer = scene.add.container(0, 0);
     this.footerIcon = scene.add.image(0, 0, "icon-sound").setOrigin(0, 0.5);
-    this.footer = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${sizes.small - 2}px`, color: "#7b62c4", align: "left", lineSpacing: 2 }).setOrigin(0, 0.5);
+    this.footer = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${sizes.small - 2}px`, color: CSS.plum500, align: "left", lineSpacing: 2 }).setOrigin(0, 0.5);
     this.root = scene.add
       .container(this.x0, this.top, [this.bg, this.kickerBg, this.kicker, this.title, this.face, this.lead, this.demo.root, this.how, this.buttonLayer, this.footerIcon, this.footer])
       .setDepth(30)
@@ -514,14 +515,14 @@ export class ShowCard {
     const h = y;
     this.height = h;
     this.bg.clear();
-    paper(this.bg, 0, 0, this.w, h, 34, CREAM_HEX, 10);
-    this.bg.lineStyle(4, C.sun, 1).strokeRoundedRect(12, 12, this.w - 24, h - 24, 26);
+    paper(this.bg, 0, 0, this.w, h, 34, HEX.paper, 10);
+    this.bg.lineStyle(4, HEX.sun, 1).strokeRoundedRect(12, 12, this.w - 24, h - 24, 26);
     const kw = this.kicker.width + 40;
     const kh = Math.max(44, Math.round(this.sizes.small * 1.45));
     this.kickerBg.clear();
-    this.kickerBg.fillStyle(INK_HEX, 1).fillRoundedRect(mid - kw / 2 + 4, -kh / 2 + 5, kw, kh, 14);
-    this.kickerBg.fillStyle(C.mint, 1).fillRoundedRect(mid - kw / 2, -kh / 2, kw, kh, 14);
-    this.kickerBg.lineStyle(4, INK_HEX, 1).strokeRoundedRect(mid - kw / 2, -kh / 2, kw, kh, 14);
+    this.kickerBg.fillStyle(HEX.ink, 1).fillRoundedRect(mid - kw / 2 + 4, -kh / 2 + 5, kw, kh, 14);
+    this.kickerBg.fillStyle(HEX.mint, 1).fillRoundedRect(mid - kw / 2, -kh / 2, kw, kh, 14);
+    this.kickerBg.lineStyle(4, HEX.ink, 1).strokeRoundedRect(mid - kw / 2, -kh / 2, kw, kh, 14);
     this.kicker.setPosition(mid, 0);
     const top = Math.max(16, this.box.top + (this.box.maxH - h) / 2);
     this.top = top;
@@ -537,10 +538,10 @@ export class ShowCard {
     const w = Math.min(inner, this.mode === "phone" ? 720 : 520);
     const size = this.sizes.body + 6;
     const g = this.scene.add.graphics();
-    g.fillStyle(INK_HEX, 1).fillRoundedRect(-w / 2 + 5, -h / 2 + 7, w, h, 18);
-    g.fillStyle(C.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 18);
-    g.lineStyle(5, INK_HEX, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
-    const text = cartoonText(this.scene, 0, 0, c.primary.label.toUpperCase(), { size, color: INK, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 5, -h / 2 + 7, w, h, 18);
+    g.fillStyle(HEX.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 18);
+    g.lineStyle(5, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
+    const text = cartoonText(this.scene, 0, 0, c.primary.label.toUpperCase(), { size, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     fitText(text, w - 86, size, Math.round(size * 0.6));
     const img = this.scene.add.image(0, 0, c.primary.icon).setOrigin(0.5);
     img.setScale((size * 1.05) / img.height);

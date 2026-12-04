@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import type { CartId } from "../sim/carts";
+import { CSS } from "@/games/kit/colors";
 
 type Bubble = { who: CartId; root: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; w: number; h: number; shift: number; age: number };
 
@@ -38,7 +39,7 @@ export class RivalVoice {
     if (!urgent && (this.quiet > 0 || recent || this.said.has(line))) return false;
     this.said.add(line);
     this.drop(who);
-    const label = this.scene.add.text(0, 0, text, { fontFamily: this.font, fontSize: `${FONT}px`, color: "#1d1830" }).setOrigin(0.5, 1);
+    const label = this.scene.add.text(0, 0, text, { fontFamily: this.font, fontSize: `${FONT}px`, color: CSS.ink }).setOrigin(0.5, 1);
     const w = label.width + PAD_X * 2;
     const h = label.height + PAD_Y * 2;
     const g = this.scene.add.graphics();

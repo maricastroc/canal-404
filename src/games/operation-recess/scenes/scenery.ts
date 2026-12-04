@@ -1,10 +1,11 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y, H, TILE, W } from "../config";
 import type { LevelDef, Theme } from "../levels";
-import { INK_HEX, type Fonts } from "../../kit/ui";
+import { type Fonts } from "../../kit/ui";
 import { OfficeSet } from "./officeArt";
 import { cx } from "./world";
 import { makeYardTextures, YARD_SECTORS, yardSector, type YardSector } from "./yardArt";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type ReactKind = "locker" | "bin" | "swing" | "plant" | "metal";
 export type RoomEvent = "intro" | "silence" | "stomp" | "crash" | "slam" | "whistle" | "hit" | "angry" | "defeat";
@@ -31,7 +32,7 @@ const MARGIN = 1400;
 const RECEDE = 0xcfc8e2;
 const HALL = { pillar: 760, bay: 1180, pillarW: 76, joist: 295, lamp: 465 };
 const CEILING = {
-  corridor: { base: 0x3f3170, beam: 0x2b2150, step: HALL.joist, beamX: (HALL.pillar % HALL.joist) - 10, beamW: 20 },
+  corridor: { base: HEX.plum700, beam: HEX.plum800, step: HALL.joist, beamX: (HALL.pillar % HALL.joist) - 10, beamW: 20 },
   library: { base: 0x24423a, beam: 0x172b26, step: 300, beamX: 140, beamW: 22 },
   office: { base: 0x3a2014, beam: 0x2b170e, step: 240, beamX: 110, beamW: 20 },
 };
@@ -120,9 +121,9 @@ export function makeLightTextures(scene: Phaser.Scene) {
     c.fillRect(0, 0, 8, 1000);
   });
   gfxTexture(scene, "leaf", 26, 16, (g) => {
-    g.fillStyle(0x4c9a43, 1);
+    g.fillStyle(HEX.leaf, 1);
     g.fillEllipse(13, 8, 24, 12);
-    g.lineStyle(2, INK_HEX, 1);
+    g.lineStyle(2, HEX.ink, 1);
     g.strokeEllipse(13, 8, 24, 12);
   });
 }
@@ -134,18 +135,18 @@ function makeWallTextures(scene: Phaser.Scene) {
     g.fillStyle(0xeadbb4, 1);
     g.fillRect(0, 150, 10, 520);
     g.fillRect(160, 150, 10, 520);
-    g.fillStyle(0x3f3170, 1);
+    g.fillStyle(HEX.plum700, 1);
     g.fillRect(0, 0, 320, 140);
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillRect(0, 132, 320, 14);
-    g.fillStyle(0x63d6c1, 1);
+    g.fillStyle(HEX.mint, 1);
     g.fillRect(0, 690, 320, 300);
-    g.lineStyle(4, 0x2fa996, 1);
+    g.lineStyle(4, HEX.mintDeep, 1);
     g.strokeRect(16, 712, 128, 250);
     g.strokeRect(176, 712, 128, 250);
-    g.fillStyle(0x2fa996, 1);
+    g.fillStyle(HEX.mintDeep, 1);
     g.fillRect(0, 678, 320, 16);
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillRect(0, 984, 320, 16);
   });
   gfxTexture(scene, "wall-office", 240, 1000, (g) => {
@@ -158,19 +159,19 @@ function makeWallTextures(scene: Phaser.Scene) {
         g.fillTriangle(x + 60, y, x + 30, y + 30, x + 60, y + 60);
       }
     }
-    g.fillStyle(0xffc83d, 0.35);
+    g.fillStyle(HEX.sun, 0.35);
     for (let y = 180; y < 640; y += 60) for (let x = 0; x < 240; x += 60) g.fillCircle(x + 30, y, 3);
     g.fillStyle(0x3a2014, 1);
     g.fillRect(0, 0, 240, 130);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillRect(0, 126, 240, 10);
     g.fillRect(0, 624, 240, 12);
-    g.fillStyle(0x55301e, 1);
+    g.fillStyle(HEX.woodDark, 1);
     g.fillRect(0, 636, 240, 350);
     g.lineStyle(5, 0x3a2014, 1);
     g.strokeRect(14, 662, 92, 300);
     g.strokeRect(134, 662, 92, 300);
-    g.lineStyle(3, 0x7c4527, 1);
+    g.lineStyle(3, HEX.woodDeep, 1);
     g.strokeRect(24, 672, 72, 280);
     g.strokeRect(144, 672, 72, 280);
     g.fillStyle(0x2b170e, 1);
@@ -181,17 +182,17 @@ function makeWallTextures(scene: Phaser.Scene) {
     g.fillRect(0, 0, 320, 1000);
     g.fillStyle(0x2a6150, 1);
     for (let x = 20; x < 320; x += 40) g.fillRect(x, 140, 14, 500);
-    g.fillStyle(0xffc83d, 0.18);
+    g.fillStyle(HEX.sun, 0.18);
     for (let y = 190; y < 620; y += 80) for (let x = 0; x < 320; x += 80) g.fillCircle(x + ((y / 80) % 2 ? 40 : 0) + 7, y, 4);
     g.fillStyle(0x24423a, 1);
     g.fillRect(0, 0, 320, 130);
-    g.fillStyle(0x55301e, 1);
+    g.fillStyle(HEX.woodDark, 1);
     g.fillRect(0, 126, 320, 16);
-    g.fillStyle(0xb06c3f, 1);
+    g.fillStyle(HEX.wood, 1);
     g.fillRect(0, 128, 320, 5);
-    g.fillStyle(0x55301e, 1);
+    g.fillStyle(HEX.woodDark, 1);
     g.fillRect(0, 624, 320, 18);
-    g.fillStyle(0xb06c3f, 1);
+    g.fillStyle(HEX.wood, 1);
     g.fillRect(0, 626, 320, 6);
     g.fillStyle(0x6b3a22, 1);
     g.fillRect(0, 642, 320, 342);
@@ -213,13 +214,13 @@ function makeWallTextures(scene: Phaser.Scene) {
       g.fillTriangle(ox, y - 14, ox + 14, y, ox, y + 14);
       g.fillTriangle(ox, y - 14, ox - 14, y, ox, y + 14);
     }
-    g.fillStyle(0xffc83d, 0.5);
+    g.fillStyle(HEX.sun, 0.5);
     for (let y = 34; y < 120; y += 40) for (let x = 0; x < 160; x += 80) g.fillCircle(x + ((y - 34) / 40) % 2 * 40 + 20, y, 3);
-    g.fillStyle(0x55301e, 1);
+    g.fillStyle(HEX.woodDark, 1);
     g.fillRect(0, 0, 160, 14);
-    g.fillStyle(0xb06c3f, 1);
+    g.fillStyle(HEX.wood, 1);
     g.fillRect(0, 2, 160, 4);
-    g.fillStyle(0x7b62c4, 1);
+    g.fillStyle(HEX.plum500, 1);
     g.fillRect(0, 14, 160, 5);
   });
   gfxTexture(scene, "floor-corridor", 160, 120, (g) => {
@@ -232,7 +233,7 @@ function makeWallTextures(scene: Phaser.Scene) {
     g.fillStyle(0xffffff, 0.35);
     g.fillRect(10, 20, 30, 4);
     g.fillRect(96, 60, 22, 4);
-    g.fillStyle(0x7b62c4, 1);
+    g.fillStyle(HEX.plum500, 1);
     g.fillRect(0, 0, 160, 14);
   });
   gfxTexture(scene, "floor-yard", 200, 120, (g) => {
@@ -243,30 +244,30 @@ function makeWallTextures(scene: Phaser.Scene) {
     g.lineBetween(100, 14, 100, 60);
     g.lineBetween(40, 60, 40, 120);
     g.lineBetween(160, 60, 160, 120);
-    g.fillStyle(0x93cf4c, 1);
+    g.fillStyle(HEX.lime, 1);
     g.fillRect(0, 0, 200, 14);
-    g.fillStyle(0x5e9e34, 1);
+    g.fillStyle(HEX.limeDeep, 1);
     for (let x = 4; x < 200; x += 16) g.fillTriangle(x, 14, x + 6, 14, x + 3, 4);
   });
   gfxTexture(scene, "floor-office", 160, 120, (g) => {
-    g.fillStyle(0x7c4527, 1);
+    g.fillStyle(HEX.woodDeep, 1);
     g.fillRect(0, 0, 160, 120);
-    g.lineStyle(3, 0x55301e, 1);
+    g.lineStyle(3, HEX.woodDark, 1);
     for (let x = 0; x < 160; x += 40) g.lineBetween(x, 14, x, 120);
     for (let y = 40; y < 120; y += 40) for (let x = 0; x < 160; x += 80) g.lineBetween(x + (y % 80 ? 40 : 0), y, x + (y % 80 ? 80 : 40), y);
-    g.fillStyle(0xc4352c, 1);
+    g.fillStyle(HEX.tomatoDeep, 1);
     g.fillRect(0, 22, 160, 46);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillRect(0, 22, 160, 5);
     g.fillRect(0, 63, 160, 5);
-    g.fillStyle(0x55301e, 1);
+    g.fillStyle(HEX.woodDark, 1);
     g.fillRect(0, 0, 160, 14);
   });
 }
 
 function makeDrawingTextures(scene: Phaser.Scene) {
   const paper = (g: Phaser.GameObjects.Graphics, w: number, h: number, tint: number) => {
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(2, 6, w - 4, h - 8);
     g.fillStyle(tint, 1);
     g.fillRect(5, 9, w - 10, h - 14);
@@ -275,28 +276,28 @@ function makeDrawingTextures(scene: Phaser.Scene) {
     g.fillPoints([new Phaser.Math.Vector2(w - 26, 6), new Phaser.Math.Vector2(w - 4, 2), new Phaser.Math.Vector2(w - 1, 12), new Phaser.Math.Vector2(w - 23, 16)], true);
   };
   gfxTexture(scene, "drawing-0", 100, 84, (g) => {
-    paper(g, 100, 84, 0xfffaf0);
-    g.fillStyle(0xffc83d, 1);
+    paper(g, 100, 84, HEX.white);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(24, 30, 9);
-    g.lineStyle(3, 0xffc83d, 1);
+    g.lineStyle(3, HEX.sun, 1);
     for (let i = 0; i < 6; i += 1) {
       const a = (i / 6) * Math.PI * 2;
       g.lineBetween(24 + Math.cos(a) * 12, 30 + Math.sin(a) * 12, 24 + Math.cos(a) * 17, 30 + Math.sin(a) * 17);
     }
-    g.fillStyle(0xef4f43, 1);
+    g.fillStyle(HEX.tomato, 1);
     g.fillRect(48, 44, 30, 24);
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillTriangle(44, 46, 82, 46, 63, 28);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillRect(58, 54, 9, 14);
-    g.lineStyle(4, 0x4c9a43, 1);
+    g.lineStyle(4, HEX.leaf, 1);
     g.lineBetween(9, 70, 91, 70);
   });
   gfxTexture(scene, "drawing-1", 104, 80, (g) => {
     paper(g, 104, 80, 0xfdf0c2);
-    g.lineStyle(4, 0x4c9a43, 1);
+    g.lineStyle(4, HEX.leaf, 1);
     g.lineBetween(9, 66, 95, 66);
-    g.lineStyle(3, INK_HEX, 1);
+    g.lineStyle(3, HEX.ink, 1);
     for (const [hx, arm] of [
       [30, -1],
       [74, 1],
@@ -308,23 +309,23 @@ function makeDrawingTextures(scene: Phaser.Scene) {
       g.lineBetween(hx, 42, hx + arm * 12, 34);
       g.lineBetween(hx, 42, hx - arm * 10, 48);
     }
-    g.fillStyle(0xef4f43, 1);
+    g.fillStyle(HEX.tomato, 1);
     g.fillCircle(52, 24, 7);
-    g.lineStyle(2, INK_HEX, 1);
+    g.lineStyle(2, HEX.ink, 1);
     g.strokeCircle(52, 24, 7);
   });
   gfxTexture(scene, "drawing-2", 92, 84, (g) => {
     paper(g, 92, 84, 0xe8f6ff);
-    const colors = [0xef4f43, 0xffc83d, 0x63d6c1, 0x5cb9f0];
+    const colors = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky];
     colors.forEach((c, i) => {
       g.lineStyle(5, c, 1);
       g.beginPath();
       g.arc(46, 70, 34 - i * 6, Math.PI, 0, false);
       g.strokePath();
     });
-    g.fillStyle(0xf06ba8, 1);
+    g.fillStyle(HEX.bubblegum, 1);
     for (let i = 0; i < 5; i += 1) g.fillCircle(22 + Math.cos((i / 5) * Math.PI * 2) * 6, 62 + Math.sin((i / 5) * Math.PI * 2) * 6, 4);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(22, 62, 3);
   });
 }
@@ -411,7 +412,7 @@ export class Scenery {
     const g = this.scene.add.graphics().setDepth(0.01);
     g.fillStyle(c.beam, 1);
     g.fillRect(x0, -14, span, 14);
-    g.fillStyle(INK_HEX, 0.35);
+    g.fillStyle(HEX.ink, 0.35);
     g.fillRect(x0, -3, span, 3);
     const shade = this.scene.add.image(x0, -14, "shade-top").setOrigin(0, 1).setFlipY(true).setDisplaySize(span, 520).setDepth(0.02).setAlpha(0.9);
     return [t, g, shade];
@@ -461,7 +462,7 @@ export class Scenery {
     const s = this.scene;
     s.add.tileSprite(0, 0, this.width, FLOOR_Y, "wall-corridor").setOrigin(0, 0).setDepth(0);
     gfxTexture(s, "hall-joist", HALL.joist, 140, (g) => {
-      g.fillStyle(0x2b2150, 1);
+      g.fillStyle(HEX.plum800, 1);
       g.fillRect((HALL.pillar % HALL.joist) - 10, 0, 20, 140);
     });
     s.add.tileSprite(0, 0, this.width, 140, "hall-joist").setOrigin(0, 0).setDepth(0.02);
@@ -519,11 +520,11 @@ export class Scenery {
     const shadow = 40;
     gfxTexture(this.scene, "hall-pillar", w + pad * 2 + shadow, FLOOR_Y, (g) => {
       const l = pad;
-      g.fillStyle(0x2b2150, 1);
+      g.fillStyle(HEX.plum800, 1);
       g.fillRect(l - 4, 0, w + 8, 140);
-      g.fillStyle(INK_HEX, 0.09);
+      g.fillStyle(HEX.ink, 0.09);
       g.fillRect(l + w, 152, 26, FLOOR_Y - 152 - 16);
-      g.fillStyle(INK_HEX, 0.06);
+      g.fillStyle(HEX.ink, 0.06);
       g.fillRect(l + w + 26, 152, 14, FLOOR_Y - 152 - 16);
       g.fillStyle(0xe8d8b0, 1);
       g.fillRect(l, 140, w, FLOOR_Y - 140);
@@ -531,17 +532,17 @@ export class Scenery {
       g.fillRect(l + w - 20, 140, 20, FLOOR_Y - 140);
       g.fillStyle(0xfff6dc, 0.7);
       g.fillRect(l + 6, 150, 6, FLOOR_Y - 190);
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokeRect(l, 140, w, FLOOR_Y - 140);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(l - 9, 126, w + 18, 26, 5);
       g.fillStyle(0xf3e6c4, 1);
       g.fillRoundedRect(l - 5, 130, w + 10, 18, 3);
       g.fillStyle(0xd8c59a, 1);
       g.fillRect(l - 5, 142, w + 10, 6);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(l - 9, FLOOR_Y - 38, w + 18, 40, { tl: 5, tr: 5, bl: 0, br: 0 });
-      g.fillStyle(0x3f3170, 1);
+      g.fillStyle(HEX.plum700, 1);
       g.fillRect(l - 5, FLOOR_Y - 34, w + 10, 34);
       g.fillStyle(0x5a46a0, 1);
       g.fillRect(l - 5, FLOOR_Y - 34, w + 10, 7);
@@ -631,11 +632,11 @@ export class Scenery {
     const s = this.scene;
     makeYardTextures(s);
     this.sky = s.add.image(0, 0, "sky").setOrigin(0, 0).setDisplaySize(W * 1.4, H * 1.4).setScrollFactor(0).setDepth(0);
-    this.layer(s.add.circle(1500, 210, 74, 0xffe39a).setStrokeStyle(6, INK_HEX).setScrollFactor(0.04, 0).setDepth(D.far));
+    this.layer(s.add.circle(1500, 210, 74, HEX.sunPale).setStrokeStyle(6, HEX.ink).setScrollFactor(0.04, 0).setDepth(D.far));
     for (let i = 0; i < 6; i += 1) this.layer(this.img("cloud", 200 + i * 520, 170 + (i % 3) * 70, D.far, [0.5, 0.5]).setScrollFactor(0.1, 0).setScale(0.8 + (i % 2) * 0.3));
     for (let i = 0; i < 3; i += 1) this.layer(this.img("trees-far", i * 1600, 840, D.far + 0.05, [0, 1]).setScrollFactor(0.2, 0).setScale(1.3));
     this.layer(this.img("yard-hall", at(3120, 0.38), 862, D.mid, [0.5, 1]).setScrollFactor(0.38, 0).setScale(0.95));
-    this.plaque(at(3120, 0.38) - 10, 620, "REFEITÓRIO", { size: 26, fill: 0xffc83d, color: "#1d1830", depth: D.mid + 0.001, scroll: 0.38 });
+    this.plaque(at(3120, 0.38) - 10, 620, "REFEITÓRIO", { size: 26, fill: HEX.sun, color: CSS.ink, depth: D.mid + 0.001, scroll: 0.38 });
     this.layer(this.img("yard-annex", at(5800, 0.38), 862, D.mid, [0.5, 1]).setScrollFactor(0.38, 0).setScale(0.92));
     this.layer(this.img("yard-haze", -W, 280, D.mid + 0.01, [0, 0]).setScrollFactor(0, 0).setDisplaySize(W * 4, 600));
     this.layer(this.img("building-b", at(1270, 0.5), 852, D.mid + 0.02, [0.5, 1]).setScrollFactor(0.5, 0).setScale(1.15));
@@ -673,10 +674,10 @@ export class Scenery {
     const f = 0.5;
     for (const dx of [-90, 90]) this.layer(this.img("yard-post", x + dx * k, roof, depth - 0.0005, [0.5, 1]).setScrollFactor(f, 0).setDisplaySize(14, roof - y));
     this.layer(this.img("yard-scoreboard", x, y, depth, [0.5, 0.5]).setScrollFactor(f, 0).setScale(k));
-    const label = { fill: 0x2b2150, color: "#fbf5e6", depth: depth + 0.001, scroll: f, plain: true };
+    const label = { fill: HEX.plum800, color: CSS.paper, depth: depth + 0.001, scroll: f, plain: true };
     this.plaque(x - 83 * k, y - 52 * k, "RECREIO", { ...label, size: Math.round(21 * k) });
     this.plaque(x + 83 * k, y - 52 * k, "REGRAS", { ...label, size: Math.round(21 * k) });
-    this.plaque(x - 83 * k, y + 13 * k, "0", { ...label, size: Math.round(64 * k), color: "#ffc83d" });
+    this.plaque(x - 83 * k, y + 13 * k, "0", { ...label, size: Math.round(64 * k), color: CSS.sun });
     this.plaque(x + 83 * k, y + 13 * k, "10", { ...label, size: Math.round(64 * k), color: "#ff8a5c" });
   }
 
@@ -711,7 +712,7 @@ export class Scenery {
     this.plaque(2610, 878, "HOJE:\nSOPA DE\nSILÊNCIO", { size: 22, fill: 0x2f5d4a, color: "#f4f1e6", depth: D.floor + 0.03, plain: true, font: "hand" });
     this.grounded(this.react(this.img("bin", 3322, FLOOR_Y, D.back + 0.01).setScale(0.7), "bin"), 0.7);
     const tape = this.img("yard-tape", 3440, 872, 6.05, [0.5, 0.5]).setAngle(-7).setScale(0.82);
-    this.plaque(tape.x, tape.y, "CONFISCADAS", { size: 19, fill: 0xef4f43, color: "#fbf5e6", depth: 6.06, plain: true, angle: -7 });
+    this.plaque(tape.x, tape.y, "CONFISCADAS", { size: 19, fill: HEX.tomato, color: CSS.paper, depth: 6.06, plain: true, angle: -7 });
     for (const x of [3540, 4300]) this.img("lamp-post", x, FLOOR_Y, D.back + 0.02).setScale(0.9);
     this.bunting(3540, 4300, 560, 30);
   }
@@ -726,14 +727,14 @@ export class Scenery {
   private garden() {
     this.img("tree-ipe-pink", 5860, FLOOR_Y + 8, D.back);
     this.grounded(this.react(this.img("yard-bookdrop", 5700, FLOOR_Y, D.back + 0.01), "metal"), 0.7);
-    this.plaque(5700, 846, "DEVOLUÇÃO", { size: 15, fill: 0x3f6fb5, color: "#fbf5e6", depth: D.back + 0.02, plain: true });
+    this.plaque(5700, 846, "DEVOLUÇÃO", { size: 15, fill: 0x3f6fb5, color: CSS.paper, depth: D.back + 0.02, plain: true });
     const note = this.react(this.img("yard-note", 5708, 930, D.back + 0.03, [0.5, 0.5]).setAngle(5).setScale(0.62), "swing");
-    this.plaque(note.x, note.y, "E O RECREIO?", { size: 17, fill: 0xfdf0c2, color: "#c4352c", depth: D.back + 0.04, plain: true, font: "hand", angle: 5 });
+    this.plaque(note.x, note.y, "E O RECREIO?", { size: 17, fill: 0xfdf0c2, color: CSS.tomatoDeep, depth: D.back + 0.04, plain: true, font: "hand", angle: 5 });
     this.grounded(this.img("yard-post", 5990, FLOOR_Y, D.back, [0.5, 1]).setDisplaySize(20, 330), 0.25);
     const plate = this.react(this.img("yard-plate", 5990, 694, D.back + 0.01, [0.5, 0.5]), "swing");
-    this.plaque(plate.x, plate.y, "SILÊNCIO", { size: 32, fill: 0xfbf5e6, color: "#c4352c", depth: D.back + 0.02, plain: true });
+    this.plaque(plate.x, plate.y, "SILÊNCIO", { size: 32, fill: HEX.paper, color: CSS.tomatoDeep, depth: D.back + 0.02, plain: true });
     const kid = this.img("yard-note", 6000, 760, D.back + 0.03, [0.5, 0.5]).setAngle(-4).setScale(0.78);
-    this.plaque(kid.x, kid.y, "SÓ LÁ DENTRO!", { size: 19, fill: 0xfdf0c2, color: "#2b2150", depth: D.back + 0.04, plain: true, font: "hand", angle: -4 });
+    this.plaque(kid.x, kid.y, "SÓ LÁ DENTRO!", { size: 19, fill: 0xfdf0c2, color: CSS.plum800, depth: D.back + 0.04, plain: true, font: "hand", angle: -4 });
   }
 
   private plaque(x: number, y: number, text: string, o: { size: number; fill: number; color: string; depth: number; scroll?: number; plain?: boolean; font?: "display" | "hand"; angle?: number }) {
@@ -745,7 +746,7 @@ export class Scenery {
     const h = Math.ceil(t.height + o.size * 0.3);
     const key = `plaque-${w}-${h}-${o.fill.toString(16)}`;
     gfxTexture(s, key, w + 8, h + 8, (g) => {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(4, 6, w, h, 10);
       g.fillRoundedRect(0, 0, w, h, 10);
       g.fillStyle(o.fill, 1);
@@ -761,7 +762,7 @@ export class Scenery {
     const banner = this.img("banner-protest", mid, y, D.back + 0.03, [0.5, 0]).setScale(0.86);
     const half = banner.displayWidth / 2;
     const g = this.scene.add.graphics().setDepth(D.back + 0.025);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.lineBetween(x0 + 10, y - 10, mid - half + 14, y + 12);
     g.lineBetween(x1 - 10, y - 10, mid + half - 14, y + 12);
     this.react(banner, "swing");
@@ -777,47 +778,47 @@ export class Scenery {
       g.fillRect(0, 0, 640, h);
       g.fillStyle(0xeadbb4, 1);
       for (let y = 70; y < h - 120; y += 44) g.fillRect(0, y, 640, 4);
-      g.fillStyle(0xc4352c, 1);
+      g.fillStyle(HEX.tomatoDeep, 1);
       g.fillRect(0, 0, 640, 44);
       g.fillStyle(0x9c2a23, 1);
       g.fillRect(0, 36, 640, 8);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(0, 44, 640, 5);
       g.fillStyle(0x8a5a2c, 1);
       g.fillRect(0, h - 90, 640, 90);
       g.fillStyle(0x6e4522, 1);
       for (let y = h - 80; y < h; y += 22) for (let x = (y / 22) % 2 ? 0 : 20; x < 640; x += 40) g.fillRect(x, y, 34, 16);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(0, h - 94, 640, 5);
-      g.fillStyle(0x5cb9f0, 1);
+      g.fillStyle(HEX.sky, 1);
       g.fillRect(460, 120, 84, 110);
       g.fillStyle(0xbfe6fb, 1);
       g.fillRect(466, 126, 34, 46);
       g.fillRect(506, 126, 32, 46);
       g.fillRect(466, 178, 34, 46);
       g.fillRect(506, 178, 32, 46);
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokeRect(460, 120, 84, 110);
       g.fillStyle(0xd8c59a, 1);
       g.fillRect(452, 228, 100, 10);
-      g.lineStyle(3, INK_HEX, 1);
+      g.lineStyle(3, HEX.ink, 1);
       g.strokeRect(452, 228, 100, 10);
     });
     const wall = s.add.tileSprite(x0, top, this.width + MARGIN - x0, FLOOR_Y - top, "yard-facade").setOrigin(0, 0).setDepth(D.back - 0.05);
     const edge = s.add.graphics().setDepth(D.back - 0.04);
-    edge.fillStyle(INK_HEX, 0.12);
+    edge.fillStyle(HEX.ink, 0.12);
     edge.fillRect(x0 - 18, top + 50, 18, FLOOR_Y - top - 50);
-    edge.lineStyle(6, INK_HEX, 1);
+    edge.lineStyle(6, HEX.ink, 1);
     edge.lineBetween(x0, top, x0, FLOOR_Y);
     edge.lineBetween(x0, top, wall.x + wall.width, top);
     this.img("poster-read", door, 560, D.back - 0.03, [0.5, 0.5]).setScale(0.62);
-    this.scene.add.image(door, FLOOR_Y + 18, "spot").setDepth(5.3).setDisplaySize(300, 50).setAlpha(0.25).setTint(0x2b2150);
+    this.scene.add.image(door, FLOOR_Y + 18, "spot").setDepth(5.3).setDisplaySize(300, 50).setAlpha(0.25).setTint(HEX.plum800);
   }
 
   private bunting(x0: number, x1: number, y: number, sag = 60) {
-    const colors = [0xef4f43, 0xffc83d, 0x63d6c1, 0x5cb9f0, 0xf06ba8, 0x93cf4c];
+    const colors = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky, HEX.bubblegum, HEX.lime];
     const g = this.scene.add.graphics().setDepth(D.back + 0.03);
-    g.lineStyle(3, INK_HEX, 1);
+    g.lineStyle(3, HEX.ink, 1);
     const pts: Phaser.Math.Vector2[] = [];
     for (let i = 0; i <= 20; i += 1) {
       const k = i / 20;

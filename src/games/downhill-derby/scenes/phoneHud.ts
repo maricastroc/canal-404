@@ -3,10 +3,10 @@ import type { Locale } from "@/i18n/locales";
 import { formatNumber, ordinal } from "@/i18n/format";
 import type { RaceCopy } from "../copy";
 import type { Frame } from "../layout";
-import { INK } from "./cart";
 import type { PhoneDeck } from "./deck";
 import { formatTime, type HudButton, type HudData, type LineupEntry, type Pin, type RaceHud, type ShoutOptions, type ShowMeter, type StandingRow, type TouchButton } from "./hud";
 import { keyArrows } from "../../kit/keyArrows";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Callout = { key: string; text: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text | null; life: number; max: number; priority: number; fade: number; rise: number };
 
@@ -21,20 +21,18 @@ const LEAVE = 0.08;
 const HINT_STEP = 3.6;
 const SPLIT_MIN = 7;
 const TAG_LIFE = 0.85;
-const CREAM = 0xfbf5e6;
-const PLUM = 0x2b2150;
-const PIN_COLORS: Record<Pin["kind"], number> = { jump: 0xffc83d, duck: 0x63d6c1, ramp: 0x93cf4c };
+const PIN_COLORS: Record<Pin["kind"], number> = { jump: HEX.sun, duck: HEX.mint, ramp: HEX.lime };
 const PIN_ICONS: Record<Pin["kind"], string> = { jump: "dd-ico-jump", duck: "dd-ico-crouch", ramp: "dd-ico-ramp" };
-const ON_CREAM: Record<string, string> = { "#7fe0c4": "#1d7a58", "#ff9a72": "#c2452d", "#ffcf3f": "#9a6a06", "#fbf5e6": "#3d3554" };
+const ON_CREAM: Record<string, string> = { [CSS.mint]: "#1d7a58", "#ff9a72": "#c2452d", [CSS.sun]: "#9a6a06", [CSS.paper]: "#3d3554" };
 const QUIET_TAGS = new Set(["lip", "near"]);
 
 function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number, u: number, alpha = 1, shadow = 1) {
   const r = Math.min(h / 2, 12 * u);
-  g.fillStyle(INK, alpha);
+  g.fillStyle(HEX.ink, alpha);
   g.fillRoundedRect(x + 2.4 * u * shadow, y + 3 * u * shadow, w, h, r);
   g.fillStyle(fill, alpha);
   g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(Math.max(3, 1.8 * u), INK, alpha);
+  g.lineStyle(Math.max(3, 1.8 * u), HEX.ink, alpha);
   g.strokeRoundedRect(x, y, w, h, r);
 }
 
@@ -121,30 +119,30 @@ export class PhoneHud implements RaceHud {
     frame: Frame,
     private readonly deck: PhoneDeck,
   ) {
-    const display = (color = "#fbf5e6", stroke = 0) => ({ fontFamily: fonts.display, fontSize: `${F}px`, color, ...(stroke ? { stroke: "#1d1830", strokeThickness: stroke } : {}) });
-    const body = (color = "#1d1830") => ({ fontFamily: fonts.body, fontSize: `${F}px`, color, fontStyle: "700" });
+    const display = (color = CSS.paper, stroke = 0) => ({ fontFamily: fonts.display, fontSize: `${F}px`, color, ...(stroke ? { stroke: CSS.ink, strokeThickness: stroke } : {}) });
+    const body = (color = CSS.ink) => ({ fontFamily: fonts.body, fontSize: `${F}px`, color, fontStyle: "700" });
     this.streaks = this.add(scene.add.graphics());
     this.plates = this.add(scene.add.graphics());
     this.dynamic = this.add(scene.add.graphics());
     this.chips = this.add(scene.add.graphics());
     this.head = this.add(scene.add.image(0, 0, "deco-head-normal").setOrigin(0.5, 0.62));
-    this.placeText = this.add(scene.add.text(0, 0, "", display("#1d1830")).setOrigin(0, 0.5));
+    this.placeText = this.add(scene.add.text(0, 0, "", display(CSS.ink)).setOrigin(0, 0.5));
     this.ofText = this.add(scene.add.text(0, 0, "", body("#6a6385")).setOrigin(0, 0.5));
     this.timeLabel = this.add(scene.add.text(0, 0, copy.time.toUpperCase(), display("#e8742a")).setOrigin(0.5, 0));
-    this.timeText = this.add(scene.add.text(0, 0, "0:00,00", display("#1d1830")).setOrigin(0.5, 0.5));
+    this.timeText = this.add(scene.add.text(0, 0, "0:00,00", display(CSS.ink)).setOrigin(0.5, 0.5));
     this.splitName = this.add(scene.add.text(0, 0, "", body("#6a6385")).setOrigin(0, 0).setVisible(false));
-    this.splitDelta = this.add(scene.add.text(0, 0, "", display("#1d1830")).setOrigin(0, 0).setVisible(false));
-    for (let i = 0; i < 3; i += 1) this.badges.push({ letter: this.add(scene.add.text(0, 0, "", display("#1d1830")).setOrigin(0.5, 0.5)), gap: this.add(scene.add.text(0, 0, "", display()).setOrigin(0, 0.5)) });
-    this.showLabel = this.add(scene.add.text(0, 0, copy.show.label.toUpperCase(), display("#ffcf3f")).setOrigin(0, 0.5));
+    this.splitDelta = this.add(scene.add.text(0, 0, "", display(CSS.ink)).setOrigin(0, 0).setVisible(false));
+    for (let i = 0; i < 3; i += 1) this.badges.push({ letter: this.add(scene.add.text(0, 0, "", display(CSS.ink)).setOrigin(0.5, 0.5)), gap: this.add(scene.add.text(0, 0, "", display()).setOrigin(0, 0.5)) });
+    this.showLabel = this.add(scene.add.text(0, 0, copy.show.label.toUpperCase(), display(CSS.sun)).setOrigin(0, 0.5));
     this.showTotal = this.add(scene.add.text(0, 0, "0", display()).setOrigin(1, 0.5));
-    this.showSeq = this.add(scene.add.text(0, 0, "", display("#7fe0c4")).setOrigin(0.5, 0.5).setAlpha(0));
-    this.showTrick = this.add(scene.add.text(0, 0, "", display("#fbf5e6")).setOrigin(0.5, 0.5).setAlpha(0));
+    this.showSeq = this.add(scene.add.text(0, 0, "", display(CSS.mint)).setOrigin(0.5, 0.5).setAlpha(0));
+    this.showTrick = this.add(scene.add.text(0, 0, "", display(CSS.paper)).setOrigin(0.5, 0.5).setAlpha(0));
     for (let i = 0; i < 2; i += 1) this.pins.push({ g: this.add(scene.add.graphics()), icon: this.add(scene.add.image(0, 0, "dd-ico-jump").setVisible(false)), y: 0, alpha: 0 });
     this.dockBg = this.add(scene.add.graphics());
     this.hintText = keyArrows(this.add(scene.add.text(0, 0, "", { ...body(), align: "center", lineSpacing: 6 }).setOrigin(0.5, 0.5)));
     this.tipText = keyArrows(this.add(scene.add.text(0, 0, "", { ...body(), align: "center", lineSpacing: 6 }).setOrigin(0.5, 0.5).setAlpha(0)));
     this.measure = this.add(scene.add.text(0, 0, "Ág\nÁg", { ...body(), align: "center", lineSpacing: 6 }).setVisible(false));
-    this.countText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "170px", color: "#ffcf3f", stroke: "#1d1830", strokeThickness: 20 }).setOrigin(0.5));
+    this.countText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "170px", color: CSS.sun, stroke: CSS.ink, strokeThickness: 20 }).setOrigin(0.5));
     this.countText.setVisible(false);
     this.layout(frame);
   }
@@ -229,9 +227,9 @@ export class PhoneHud implements RaceHud {
     const g = this.plates;
     const u = this.u;
     g.clear();
-    plate(g, this.placeBox.x, this.placeBox.y, this.placeBox.width, this.placeBox.height, CREAM, u);
-    plate(g, this.timeBox.x, this.timeBox.y, this.timeBox.width, this.timeBox.height, CREAM, u);
-    plate(g, this.trackBox.x, this.trackBox.y, this.trackBox.width, this.trackBox.height, PLUM, u);
+    plate(g, this.placeBox.x, this.placeBox.y, this.placeBox.width, this.placeBox.height, HEX.paper, u);
+    plate(g, this.timeBox.x, this.timeBox.y, this.timeBox.width, this.timeBox.height, HEX.paper, u);
+    plate(g, this.trackBox.x, this.trackBox.y, this.trackBox.width, this.trackBox.height, HEX.plum800, u);
   }
 
   setTouch(touch: boolean) {
@@ -298,7 +296,7 @@ export class PhoneHud implements RaceHud {
     this.placeText.setScale(ps * pop);
     this.ofText.setPosition(this.placeText.x + this.placeText.width * ps + 3 * u, this.placeBox.centerY + 4 * u).setVisible(this.placeText.x + this.placeText.width * ps + this.ofText.width * this.ofText.scaleX + 6 * u < this.placeBox.right);
     if (this.placeFlash > 0) {
-      g.fillStyle(this.placeGain ? 0x7fe0c4 : 0xff9a72, 0.55 * this.placeFlash);
+      g.fillStyle(this.placeGain ? HEX.mint : 0xff9a72, 0.55 * this.placeFlash);
       g.fillRoundedRect(this.placeBox.x, this.placeBox.y, this.placeBox.width, this.placeBox.height, Math.min(this.placeBox.height / 2, 12 * u));
     }
     if (you) {
@@ -331,11 +329,11 @@ export class PhoneHud implements RaceHud {
     const x0 = box.x + pad;
     const x1 = box.right - pad - flagW - 4 * u;
     const y = box.centerY;
-    g.fillStyle(0x140f26, 1);
+    g.fillStyle(HEX.plum950, 1);
     g.fillRoundedRect(x0 - 4 * u, y - 3.5 * u, x1 - x0 + 8 * u, 7 * u, 3.5 * u);
     for (let i = 0; i < 3; i += 1) {
       for (let j = 0; j < 2; j += 1) {
-        g.fillStyle((i + j) % 2 === 0 ? 0xffffff : INK, 1);
+        g.fillStyle((i + j) % 2 === 0 ? 0xffffff : HEX.ink, 1);
         g.fillRect(box.right - pad - flagW + i * (flagW / 3), y - flagW / 3 + j * (flagW / 3), flagW / 3, flagW / 3);
       }
     }
@@ -351,12 +349,12 @@ export class PhoneHud implements RaceHud {
       const k = Phaser.Math.Clamp((m.x - data.startX) / span, 0, 1);
       const mx = x0 + (x1 - x0) * k;
       const r = (m.ghost ? 4 : m.you ? 9 : 5.5) * u;
-      g.fillStyle(INK, m.ghost ? 0.5 : 1);
+      g.fillStyle(HEX.ink, m.ghost ? 0.5 : 1);
       g.fillCircle(mx, y, r + (m.you ? 2 : 1.6) * u);
       g.fillStyle(m.color, m.ghost ? 0.6 : 1);
       g.fillCircle(mx, y, r);
       if (m.you) {
-        g.lineStyle(2 * u, CREAM, 1);
+        g.lineStyle(2 * u, HEX.paper, 1);
         g.strokeCircle(mx, y, r);
       }
     }
@@ -425,7 +423,7 @@ export class PhoneHud implements RaceHud {
     const last = items[items.length - 1];
     const plateW = last.x + last.w + pad - this.placeBox.x;
     this.rivalRight = this.placeBox.x + plateW;
-    plate(g, this.placeBox.x, y, plateW, h, PLUM, u, 0.92, 0.6);
+    plate(g, this.placeBox.x, y, plateW, h, HEX.plum800, u, 0.92, 0.6);
     items.forEach((it, i) => {
       const b = this.badges[i];
       const cy = y + h / 2;
@@ -437,7 +435,7 @@ export class PhoneHud implements RaceHud {
         g.fillRoundedRect(it.x - 1 * u, y + 2 * u, it.w + 2 * u, h - 4 * u, (h - 4 * u) / 2);
       }
       const dx = it.x + 2 * u * k + dot;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(dx, cy, dot + 1.4 * u);
       g.fillStyle(it.row.color, 1);
       g.fillCircle(dx, cy, dot);
@@ -461,7 +459,7 @@ export class PhoneHud implements RaceHud {
     if (a > 0.02) {
       const w = Math.max(this.timeBox.width * 0.82, this.showLabel.width * this.showLabel.scaleX + this.showTotal.width * this.showTotal.scaleX + 18 * u);
       const x = right - w;
-      plate(g, x, y, w, h, PLUM, u, 0.92 * a, 0.6);
+      plate(g, x, y, w, h, HEX.plum800, u, 0.92 * a, 0.6);
       this.showLabel.setPosition(x + 7 * u, y + h / 2 + 1 * u);
       this.showTotal.setPosition(x + w - 7 * u, y + h / 2 + 1 * u);
       right = x - ROW.gap * u;
@@ -478,16 +476,16 @@ export class PhoneHud implements RaceHud {
     const sw = seq > 0.02 ? this.showSeq.width * this.showSeq.scaleX : 0;
     const w = Math.max(tw, sw) + pad * 2;
     const x = right - w;
-    plate(g, x, y, w, h, PLUM, u, 0.92 * vis, 0.6);
+    plate(g, x, y, w, h, HEX.plum800, u, 0.92 * vis, 0.6);
     const shake = this.seqDrop > 0 ? Math.sin(this.seqDrop * 60) * 3 * u : 0;
     this.showSeq.setPosition(x + w / 2 + shake, y + h / 2 + 1 * u);
     this.showTrick.setPosition(x + w / 2, y + h / 2 + 1 * u);
     if (seq > 0.02 && this.meterActive) {
       const bw = w - pad * 2;
       const by = y + h - 4.5 * u;
-      g.fillStyle(0x140f26, 0.8 * seq);
+      g.fillStyle(HEX.plum950, 0.8 * seq);
       g.fillRoundedRect(x + pad, by, bw, 2.5 * u, 1.25 * u);
-      g.fillStyle(this.meterTimer > 0.3 ? 0x7fe0c4 : 0xffcf3f, seq);
+      g.fillStyle(this.meterTimer > 0.3 ? HEX.mint : HEX.sun, seq);
       g.fillRoundedRect(x + pad, by, Math.max(2.5 * u, bw * Math.min(1, this.meterTimer)), 2.5 * u, 1.25 * u);
     }
   }
@@ -513,12 +511,12 @@ export class PhoneHud implements RaceHud {
       const color = PIN_COLORS[kind];
       const near = pin?.near ?? 1;
       const a = view.alpha;
-      g.fillStyle(INK, 0.9 * a);
+      g.fillStyle(HEX.ink, 0.9 * a);
       g.fillTriangle(x + r + 7 * u, y, x + r * 0.35, y - r * 0.82, x + r * 0.35, y + r * 0.82);
       g.fillCircle(x, y, r + 3 * u);
       g.fillStyle(color, a);
       g.fillCircle(x, y, r);
-      g.lineStyle(3 * u, CREAM, a);
+      g.lineStyle(3 * u, HEX.paper, a);
       g.beginPath();
       g.arc(x, y, r + 6.5 * u, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, near), false);
       g.strokePath();
@@ -561,11 +559,11 @@ export class PhoneHud implements RaceHud {
     const y = f.view.h - DOCK.margin * u - h;
     box.setPosition(f.view.w / 2, y + h / 2 + 1 * u);
     const r = Math.min(h / 2, 14 * u);
-    bg.fillStyle(INK, 0.9 * alpha);
+    bg.fillStyle(HEX.ink, 0.9 * alpha);
     bg.fillRoundedRect(x + 2 * u, y + 2.5 * u, w, h, r);
-    bg.fillStyle(CREAM, 0.97 * alpha);
+    bg.fillStyle(HEX.paper, 0.97 * alpha);
     bg.fillRoundedRect(x, y, w, h, r);
-    bg.lineStyle(Math.max(2, 1.6 * u), INK, alpha);
+    bg.lineStyle(Math.max(2, 1.6 * u), HEX.ink, alpha);
     bg.strokeRoundedRect(x, y, w, h, r);
   }
 
@@ -580,11 +578,11 @@ export class PhoneHud implements RaceHud {
     this.meterTimer = m.timer;
     this.totalPop = Math.max(0, this.totalPop - dt * 2.4);
     const base = this.showTotal.getData("base") as number;
-    this.showTotal.setScale(base * (1 + this.totalPop * 0.3)).setColor(this.totalPop > 0.05 ? "#ffcf3f" : "#fbf5e6");
+    this.showTotal.setScale(base * (1 + this.totalPop * 0.3)).setColor(this.totalPop > 0.05 ? CSS.sun : CSS.paper);
     const seqText = m.active ? `+${formatNumber(Math.round(m.seq), this.locale)} ×${m.mult}` : this.shownSeq;
     if (m.active && seqText !== this.shownSeq) {
       this.shownSeq = seqText;
-      this.showSeq.setText(seqText).setColor("#7fe0c4");
+      this.showSeq.setText(seqText).setColor(CSS.mint);
       this.seqDrop = 0;
     }
     this.seqAlpha += ((m.active ? 1 : 0) - this.seqAlpha) * Math.min(1, dt * (m.active ? 14 : 4));
@@ -603,13 +601,13 @@ export class PhoneHud implements RaceHud {
     this.splitLife = 3;
   }
 
-  showTrickText(text: string, color = "#fbf5e6") {
+  showTrickText(text: string, color = CSS.paper) {
     this.showTrick.setText(text.replace(/\s+×\d+$/, "")).setColor(color);
     this.trickLife = 1.1;
   }
 
   showBank(points: number, label: string) {
-    this.showTrickText(`${label} +${formatNumber(points, this.locale)}`, "#ffcf3f");
+    this.showTrickText(`${label} +${formatNumber(points, this.locale)}`, CSS.sun);
   }
 
   showDrop(text: string) {
@@ -724,13 +722,13 @@ export class PhoneHud implements RaceHud {
     const u = this.u;
     const f = this.frame;
     const y = this.headlineY();
-    const text0 = this.scene.add.text(f.view.w / 2, y, text, { fontFamily: this.fonts.display, fontSize: "60px", color: opts.color, stroke: "#1d1830", strokeThickness: 12, align: "center" }).setOrigin(0.5, 0.5);
+    const text0 = this.scene.add.text(f.view.w / 2, y, text, { fontFamily: this.fonts.display, fontSize: "60px", color: opts.color, stroke: CSS.ink, strokeThickness: 12, align: "center" }).setOrigin(0.5, 0.5);
     this.layer.add(text0);
     this.fitHeadline(text0, size);
     let sub: Phaser.GameObjects.Text | null = null;
     if (opts.sub) {
       const subScale = this.s(14);
-      sub = this.scene.add.text(f.view.w / 2, y + (size * 0.5 * u) * 0.55 + 10 * u, opts.sub, { fontFamily: this.fonts.body, fontSize: `${F}px`, color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 16, fontStyle: "700", align: "center", wordWrap: { width: (f.view.w - 40 * u) / subScale } }).setOrigin(0.5, 0);
+      sub = this.scene.add.text(f.view.w / 2, y + (size * 0.5 * u) * 0.55 + 10 * u, opts.sub, { fontFamily: this.fonts.body, fontSize: `${F}px`, color: CSS.paper, stroke: CSS.ink, strokeThickness: 16, fontStyle: "700", align: "center", wordWrap: { width: (f.view.w - 40 * u) / subScale } }).setOrigin(0.5, 0);
       sub.setScale(subScale);
       this.layer.add(sub);
     }
@@ -758,7 +756,7 @@ export class PhoneHud implements RaceHud {
     for (const old of this.tags) this.drop(old);
     this.tags = [];
     const u = this.u;
-    const t = this.scene.add.text(this.anchor.x, this.anchor.y, text, { fontFamily: this.fonts.display, fontSize: `${F}px`, color, stroke: "#1d1830", strokeThickness: 15 }).setOrigin(0.5, 1);
+    const t = this.scene.add.text(this.anchor.x, this.anchor.y, text, { fontFamily: this.fonts.display, fontSize: `${F}px`, color, stroke: CSS.ink, strokeThickness: 15 }).setOrigin(0.5, 1);
     const base = Math.min(this.s(16), (this.frame.view.w - 24 * u) / Math.max(1, t.width));
     t.setData("base", base).setScale(base);
     this.layer.add(t);
@@ -851,13 +849,13 @@ export class PhoneHud implements RaceHud {
       const x = 8 * u + (i % cols) * (cw + gap);
       const y = y0 + Math.floor(i / cols) * (ch + gap);
       const g = s.add.graphics();
-      g.fillStyle(INK, 0.92);
+      g.fillStyle(HEX.ink, 0.92);
       g.fillRoundedRect(x, y, cw, ch, 12 * u);
       g.fillStyle(e.color, 1);
       g.fillRoundedRect(x + 5 * u, y + 5 * u, ch - 10 * u, ch - 10 * u, 9 * u);
       c.add(g);
       c.add(s.add.image(x + ch / 2, y + ch / 2 + 6 * u, `${e.who}-head-${i === 0 ? "strain" : e.who === "lina" ? "smug" : "normal"}`).setScale((34 * u) / 190).setOrigin(0.5, 0.62));
-      const name = s.add.text(x + ch + 2 * u, y + 7 * u, e.name.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${F}px`, color: "#fbf5e6" });
+      const name = s.add.text(x + ch + 2 * u, y + 7 * u, e.name.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${F}px`, color: CSS.paper });
       name.setScale(Math.min((13 * u) / F, (cw - ch - 8 * u) / Math.max(1, name.width)));
       const cart = s.add.text(x + ch + 2 * u, y + 25 * u, e.cart, { fontFamily: this.fonts.body, fontSize: `${F}px`, color: "#cfc8e8", fontStyle: "700" });
       cart.setScale(Math.min((11 * u) / F, (cw - ch - 8 * u) / Math.max(1, cart.width)));

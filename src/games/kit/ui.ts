@@ -1,10 +1,8 @@
 import * as Phaser from "phaser";
+import type { GameHostContext } from "@/games/types";
+import { CSS, HEX } from "./colors";
 
 const SCREEN_W = 1920;
-
-export const INK = "#1d1830";
-export const INK_HEX = 0x1d1830;
-export const CREAM_HEX = 0xfbf5e6;
 
 export type Fonts = { display: string; body: string; hand: string; round?: string };
 
@@ -24,14 +22,14 @@ export function cartoonText(scene: Phaser.Scene, x: number, y: number, text: str
     fontFamily: opts.font,
     fontSize: `${opts.size}px`,
     color: opts.color,
-    stroke: INK,
+    stroke: CSS.ink,
     strokeThickness: stroke > 0 ? Math.max(3, Math.round(opts.size * stroke)) : 0,
     align: opts.align ?? "left",
     padding: { x: Math.ceil(opts.size * 0.12), y: Math.ceil(opts.size * 0.12) },
     wordWrap: opts.wrap ? { width: opts.wrap } : undefined,
   });
   if (opts.shadow !== false) {
-    t.setShadow(Math.max(2, Math.round(opts.size * 0.06)), Math.max(2, Math.round(opts.size * 0.08)), INK, 0, true, true);
+    t.setShadow(Math.max(2, Math.round(opts.size * 0.06)), Math.max(2, Math.round(opts.size * 0.08)), CSS.ink, 0, true, true);
   }
   return t;
 }
@@ -57,21 +55,35 @@ export function fitText(text: Phaser.GameObjects.Text, maxWidth: number, baseSiz
   }
 }
 
-export function paper(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, fill = CREAM_HEX, shadow = 7) {
-  g.fillStyle(INK_HEX, 1);
+export function fitLine(text: Phaser.GameObjects.Text, full: string, maxWidth: number, baseSize: number, minSize: number) {
+  text.setText(full).setFontSize(baseSize);
+  let size = baseSize;
+  while (text.width > maxWidth && size > minSize) {
+    size -= Math.max(0.5, baseSize / 30);
+    text.setFontSize(size);
+  }
+  let n = full.length;
+  while (n > 1 && text.width > maxWidth) {
+    n -= 1;
+    text.setText(`${full.slice(0, n).trimEnd()}…`);
+  }
+}
+
+export function paper(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, fill = HEX.paper, shadow = 7) {
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(x + shadow * 0.85, y + shadow, w, h, r);
   g.fillStyle(fill, 1);
   g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(5, INK_HEX, 1);
+  g.lineStyle(5, HEX.ink, 1);
   g.strokeRoundedRect(x, y, w, h, r);
 }
 
 export function darkPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number) {
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(x + 6, y + 7, w, h, 22);
-  g.fillStyle(0x2b2150, 0.94);
+  g.fillStyle(HEX.plum800, 0.94);
   g.fillRoundedRect(x, y, w, h, 22);
-  g.lineStyle(5, INK_HEX, 1);
+  g.lineStyle(5, HEX.ink, 1);
   g.strokeRoundedRect(x, y, w, h, 22);
 }
 
@@ -137,7 +149,7 @@ function dedupe(pts: Point[]) {
 }
 
 function drawBalloon(g: Phaser.GameObjects.Graphics, shape: readonly Point[], tail: BalloonTail | null, style: BalloonStyle) {
-  const { fill = CREAM_HEX, ink = INK_HEX, line, shadow } = style;
+  const { fill = HEX.paper, ink = HEX.ink, line, shadow } = style;
   const outline = tail ? withTail(shape, tail) : [...shape];
   g.fillStyle(ink, 1);
   g.fillPoints(
@@ -223,8 +235,8 @@ export function speechBalloon(g: Phaser.GameObjects.Graphics, x: number, y: numb
 
 export function thoughtBalloon(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, to: Point | null, look: BalloonLook = {}) {
   const k = look.k ?? 1;
-  const fill = look.fill ?? CREAM_HEX;
-  const ink = look.ink ?? INK_HEX;
+  const fill = look.fill ?? HEX.paper;
+  const ink = look.ink ?? HEX.ink;
   drawBalloon(g, roundedRectPoints(x, y, w, h, h / 2), null, lookStyle(k, look));
   const a = to ? aimAt(x, y, w, h, h / 2, to, 0, look.clearTop) : null;
   if (!a) return;
@@ -252,6 +264,7 @@ export class Bubble {
   private baseScale = 1;
   private bounds = { left: 0, right: SCREEN_W, top: 0 };
   private k: number;
+  private calm: boolean;
 
   constructor(
     private scene: Phaser.Scene,
@@ -265,7 +278,7 @@ export class Bubble {
       .text(0, 0, "", {
         fontFamily: fonts.display,
         fontSize: `${size}px`,
-        color: INK,
+        color: CSS.ink,
         align: "center",
         padding: { x: 4, y: 4 },
         lineSpacing: -4,
@@ -273,6 +286,7 @@ export class Bubble {
       .setOrigin(0.5);
     this.container = scene.add.container(0, 0, [this.gfx, this.text]).setDepth(depth).setVisible(false);
     this.k = size / BALLOON_FONT;
+    this.calm = Boolean((scene.registry.get("ctx") as GameHostContext | undefined)?.reducedMotion);
   }
 
   setBaseScale(scale: number) {
@@ -312,9 +326,9 @@ export class Bubble {
     this.text.setPosition(left + w / 2, top + h / 2);
     const s = this.baseScale;
     this.container.setPosition(cx, cy);
-    this.container.setVisible(true).setAlpha(1).setScale(s * 0.4);
     this.scene.tweens.killTweensOf(this.container);
-    this.scene.tweens.add({ targets: this.container, scale: s, duration: 200, ease: "Back.easeOut" });
+    this.container.setVisible(true).setAlpha(1).setScale(this.calm ? s : s * 0.4);
+    if (!this.calm) this.scene.tweens.add({ targets: this.container, scale: s, duration: 200, ease: "Back.easeOut" });
     this.hideTimer?.remove();
     this.hideTimer = this.scene.time.delayedCall(duration, () => this.hide());
   }
@@ -326,7 +340,7 @@ export class Bubble {
     this.scene.tweens.add({
       targets: this.container,
       alpha: 0,
-      scale: this.baseScale * 0.85,
+      scale: this.calm ? this.baseScale : this.baseScale * 0.85,
       duration: 140,
       onComplete: () => this.container.setVisible(false),
     });

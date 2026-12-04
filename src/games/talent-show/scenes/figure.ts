@@ -1,3 +1,4 @@
+import { HEX } from "@/games/kit/colors";
 export const FEET = 458;
 
 export const KID_UNIT = 430 / 200;
@@ -21,10 +22,10 @@ export const JURY_ART = {
     hold: {
       fist: [182, 100],
       arm: [
-        { from: [178, 194], via: [196, 150], to: [182, 112], color: 0xf6dcc4, width: 12 },
-        { from: [160, 230], via: [174, 214], to: [178, 192], color: 0x63d6c1, width: 16 },
+        { from: [178, 194], via: [196, 150], to: [182, 112], color: HEX.skinFair, width: 12 },
+        { from: [160, 230], via: [174, 214], to: [178, 192], color: HEX.mint, width: 16 },
       ],
-      skin: 0xf6dcc4,
+      skin: HEX.skinFair,
       front: true,
     },
   },

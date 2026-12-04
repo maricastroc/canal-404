@@ -1,10 +1,7 @@
 import type * as Phaser from "phaser";
 import { BALLOON_FONT, BALLOON_RADIUS, speechBalloon, thoughtBalloon, type Fonts } from "@/games/kit/ui";
 import type { Layout } from "./layout";
-
-const INK = "#1d1830";
-const INK_HEX = 0x1d1830;
-const PAPER = 0xfbf5e6;
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type BubbleTone = "normal" | "shout" | "whisper" | "thought" | "scare" | "cheer";
 
@@ -14,7 +11,7 @@ export type SayOptions = { tone?: BubbleTone; duration?: number; depth?: number;
 
 export type Box = { x: number; y: number; w: number; h: number };
 
-const BUBBLE_FILL: Record<Exclude<BubbleTone, "whisper" | "thought">, number> = { normal: PAPER, scare: 0xfff4ef, shout: 0xffe39a, cheer: 0xfff3b8 };
+const BUBBLE_FILL: Record<Exclude<BubbleTone, "whisper" | "thought">, number> = { normal: HEX.paper, scare: 0xfff4ef, shout: HEX.sunPale, cheer: 0xfff3b8 };
 
 function sparkle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number) {
   const pts: { x: number; y: number }[] = [];
@@ -23,11 +20,11 @@ function sparkle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number
     const rr = i % 2 ? r * 0.38 : r;
     pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr });
   }
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints(pts.map((p) => ({ x: p.x + 2, y: p.y + 3 })), true);
   g.fillStyle(0xffd23d, 1);
   g.fillPoints(pts, true);
-  g.lineStyle(2.5, INK_HEX, 1);
+  g.lineStyle(2.5, HEX.ink, 1);
   g.strokePoints(pts, true);
 }
 
@@ -60,7 +57,7 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
       fontFamily: family,
       fontSize: `${size}px`,
       fontStyle: tone === "shout" ? "normal" : "600",
-      color: INK,
+      color: CSS.ink,
       align: "center",
       padding: { x: 4, y: 4 },
       wordWrap: { width: Math.max(s * 3.2, 260, layout.text * 12) },
@@ -114,7 +111,7 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
   const k = size / BALLOON_FONT;
   const r = Math.min(BALLOON_RADIUS * k, h / 2);
   const tagSize = Math.round(Math.max(16, size * 0.6, layout.small * 0.86));
-  const tagText = speaker ? scene.add.text(0, 0, speaker.name.toUpperCase(), { fontFamily: fonts.display, fontSize: `${tagSize}px`, color: INK, padding: { x: 3, y: 3 } }).setOrigin(0.5) : null;
+  const tagText = speaker ? scene.add.text(0, 0, speaker.name.toUpperCase(), { fontFamily: fonts.display, fontSize: `${tagSize}px`, color: CSS.ink, padding: { x: 3, y: 3 } }).setOrigin(0.5) : null;
   const tw = tagText ? tagText.width + tagSize * 0.9 : 0;
   const th = tagSize * 1.45;
   const tx = -w / 2 + tw / 2 + Math.min(18, w * 0.08);
@@ -126,10 +123,10 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
   if (thought) thoughtBalloon(g, -w / 2, -h / 2, w, h, to, { k, fill, clearTop });
   else speechBalloon(g, -w / 2, -h / 2, w, h, to, { k, fill, clearTop, shape: tone === "shout" ? burst(w, h) : undefined });
   if (tone === "scare") {
-    g.lineStyle(2.5, 0xef4f43, 0.9);
+    g.lineStyle(2.5, HEX.tomato, 0.9);
     g.strokeRoundedRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, Math.max(4, r - 6));
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      g.lineStyle(3.5, INK_HEX, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.lineBetween(sx * (w / 2 + 6), sy * (h / 2 - 4), sx * (w / 2 + 16), sy * (h / 2 + 4));
       g.lineBetween(sx * (w / 2 - 6), sy * (h / 2 + 6), sx * (w / 2 + 2), sy * (h / 2 + 16));
     }
@@ -145,22 +142,22 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
     const bx = w / 2 - br * 0.4;
     const by = -h / 2 - br * 0.2;
     const badge = scene.add.graphics();
-    badge.fillStyle(INK_HEX, 1);
+    badge.fillStyle(HEX.ink, 1);
     badge.fillCircle(bx + 3, by + 4, br + 2);
-    badge.fillStyle(0xff9d8a, 1);
+    badge.fillStyle(HEX.blush, 1);
     badge.fillCircle(bx, by, br);
-    badge.lineStyle(3, INK_HEX, 1);
+    badge.lineStyle(3, HEX.ink, 1);
     badge.strokeCircle(bx, by, br);
-    const mark = scene.add.text(bx, by, "!", { fontFamily: fonts.display, fontSize: `${Math.round(br * 1.4)}px`, color: INK, padding: { x: 2, y: 2 } }).setOrigin(0.5);
+    const mark = scene.add.text(bx, by, "!", { fontFamily: fonts.display, fontSize: `${Math.round(br * 1.4)}px`, color: CSS.ink, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     parts.push(badge, mark);
   }
   if (tagText && speaker) {
     const tag = scene.add.graphics();
-    tag.fillStyle(INK_HEX, 1);
+    tag.fillStyle(HEX.ink, 1);
     tag.fillRoundedRect(tx - tw / 2 + 3, ty - th / 2 + 4, tw, th, th * 0.32);
     tag.fillStyle(speaker.color, 1);
     tag.fillRoundedRect(tx - tw / 2, ty - th / 2, tw, th, th * 0.32);
-    tag.lineStyle(3, INK_HEX, 1);
+    tag.lineStyle(3, HEX.ink, 1);
     tag.strokeRoundedRect(tx - tw / 2, ty - th / 2, tw, th, th * 0.32);
     tagText.setPosition(tx, ty);
     const tagBox = scene.add.container(0, 0, [tag, tagText]).setAngle(-2);
@@ -184,9 +181,9 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
   return container;
 }
 
-export function pop(scene: Phaser.Scene, fonts: Fonts, x: number, y: number, text: string, size: number, color = "#ffc83d", depth = 58) {
+export function pop(scene: Phaser.Scene, fonts: Fonts, x: number, y: number, text: string, size: number, color = CSS.sun, depth = 58) {
   const t = scene.add
-    .text(x, y, text, { fontFamily: fonts.display, fontSize: `${size}px`, color, stroke: INK, strokeThickness: Math.max(4, size * 0.16), padding: { x: 4, y: 4 } })
+    .text(x, y, text, { fontFamily: fonts.display, fontSize: `${size}px`, color, stroke: CSS.ink, strokeThickness: Math.max(4, size * 0.16), padding: { x: 4, y: 4 } })
     .setOrigin(0.5)
     .setDepth(depth)
     .setScale(0.2);
@@ -227,7 +224,7 @@ export function noiseRing(scene: Phaser.Scene, x: number, y: number, radius: num
 
 export function squiggle(scene: Phaser.Scene, fonts: Fonts, x: number, y: number, text: string, size: number, color = "#d7cdfa", depth = 50) {
   const t = scene.add
-    .text(x, y, text, { fontFamily: fonts.display, fontSize: `${size}px`, color, stroke: INK, strokeThickness: Math.max(3, size * 0.14), padding: { x: 4, y: 4 } })
+    .text(x, y, text, { fontFamily: fonts.display, fontSize: `${size}px`, color, stroke: CSS.ink, strokeThickness: Math.max(3, size * 0.14), padding: { x: 4, y: 4 } })
     .setOrigin(0.5)
     .setDepth(depth)
     .setAngle(-8);
@@ -257,13 +254,13 @@ export function sightLine(scene: Phaser.Scene, x0: number, y0: number, x1: numbe
   const g = scene.add.graphics().setDepth(depth);
   const len = Math.hypot(x1 - x0, y1 - y0);
   const dash = s * 0.12;
-  g.lineStyle(Math.max(4, s * 0.05), 0xef4f43, 1);
+  g.lineStyle(Math.max(4, s * 0.05), HEX.tomato, 1);
   for (let d = 0; d < len; d += dash * 2) {
     const t0 = d / len;
     const t1 = Math.min(1, (d + dash) / len);
     g.lineBetween(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0, x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1);
   }
-  g.lineStyle(Math.max(4, s * 0.05), 0xef4f43, 1);
+  g.lineStyle(Math.max(4, s * 0.05), HEX.tomato, 1);
   g.strokeCircle(x1, y1, s * 0.42);
   g.setAlpha(0);
   scene.tweens.add({ targets: g, alpha: 1, duration: 140, hold: 1600, yoyo: true, onComplete: () => g.destroy() });

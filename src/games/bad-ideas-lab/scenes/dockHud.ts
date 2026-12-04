@@ -1,33 +1,19 @@
 import * as Phaser from "phaser";
 import type { Vec } from "../geometry";
 import { TALL, type Frame } from "../layout";
-import { CREAM_HEX, INK, INK_HEX, cartoonText } from "../../kit/ui";
+import { cartoonText, fitLine } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { setIcon } from "../icons";
 import type { HudSetup, Mood, StarReveal, ViewState } from "./hud";
 import { KID_FRAMES, LINA_FACE } from "../kidArt";
 import { LINA_TEXTURES } from "./lina";
 import { DEPTH, PANEL_FILL, TouchHud, type RailButton } from "./touchHud";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const SIZE = { pad: 8, gap: 8, chip: 30, chipW: 92, starsW: 54, usedW: 66, slotMax: 104, smallMin: 52, smallMax: 70, cam: 40, text: 15, portrait: 54, cardPad: 10 };
 
 
 const FACE = { x: LINA_FACE[0] - KID_FRAMES.lina[0], y: LINA_FACE[1] - KID_FRAMES.lina[1], size: LINA_FACE[2] };
-
-function fitLine(text: Phaser.GameObjects.Text, full: string, max: number, size: number, min: number) {
-  text.setText(full).setFontSize(size);
-  let px = size;
-  while (text.width > max && px > min) {
-    px -= 0.5 * (size / 15);
-    text.setFontSize(px);
-  }
-  if (text.width <= max) return;
-  let n = full.length;
-  while (n > 1 && text.width > max) {
-    n -= 1;
-    text.setText(`${full.slice(0, n).trimEnd()}…`);
-  }
-}
 
 export class DockHud extends TouchHud {
   readonly kind = "tall";
@@ -60,19 +46,19 @@ export class DockHud extends TouchHud {
     this.dockBg = this.fix(scene.add.graphics().setDepth(DEPTH.panel));
     this.titleFull = text.title.toUpperCase();
     this.goalFull = text.goal;
-    this.title = this.fix(cartoonText(scene, 0, 0, this.titleFull, { size: 15, color: "#ffc83d", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5).setDepth(DEPTH.rail));
-    this.goalLine = this.fix(scene.add.text(0, 0, this.goalFull, { fontFamily: fonts.hand, fontSize: "14px", color: "#f7ecd4", padding: { x: 1, y: 1 } }).setOrigin(0, 0.5).setDepth(DEPTH.rail));
-    this.usedLine = this.fix(cartoonText(scene, 0, 0, "", { size: 11, color: "#f7ecd4", font: fonts.display, stroke: 0, shadow: false }).setOrigin(1, 0.5).setDepth(DEPTH.rail));
+    this.title = this.fix(cartoonText(scene, 0, 0, this.titleFull, { size: 15, color: CSS.sun, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5).setDepth(DEPTH.rail));
+    this.goalLine = this.fix(scene.add.text(0, 0, this.goalFull, { fontFamily: fonts.hand, fontSize: "14px", color: CSS.cream, padding: { x: 1, y: 1 } }).setOrigin(0, 0.5).setDepth(DEPTH.rail));
+    this.usedLine = this.fix(cartoonText(scene, 0, 0, "", { size: 11, color: CSS.cream, font: fonts.display, stroke: 0, shadow: false }).setOrigin(1, 0.5).setDepth(DEPTH.rail));
     this.titleHit = this.fix(scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0).setOrigin(0).setInteractive({ useHandCursor: true }).setDepth(DEPTH.rail));
     this.titleHit.on("pointerdown", () => pressed(() => this.toggleGoal()));
-    this.viewBtn = this.makeButton(this.copy.hud.overview, CREAM_HEX, "overview", () => this.handlers.onOverview(), { free: true, row: true });
-    this.centerBtn = this.makeButton("", CREAM_HEX, "recenter", () => this.handlers.onRecenter(), { free: true });
+    this.viewBtn = this.makeButton(this.copy.hud.overview, HEX.paper, "overview", () => this.handlers.onOverview(), { free: true, row: true });
+    this.centerBtn = this.makeButton("", HEX.paper, "recenter", () => this.handlers.onRecenter(), { free: true });
     this.viewBtn.root.setDepth(DEPTH.rail);
     this.centerBtn.root.setDepth(DEPTH.rail).setVisible(false);
 
     this.coachBg = this.fix(scene.add.graphics());
-    this.coachName = this.fix(cartoonText(scene, 0, 0, this.copy.hud.speaker, { size: 10, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0));
-    this.coachText = this.fix(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "15px", color: INK, padding: { x: 2, y: 2 }, lineSpacing: -2 }).setOrigin(0, 0));
+    this.coachName = this.fix(cartoonText(scene, 0, 0, this.copy.hud.speaker, { size: 10, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0));
+    this.coachText = this.fix(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "15px", color: CSS.ink, padding: { x: 2, y: 2 }, lineSpacing: -2 }).setOrigin(0, 0));
     this.coachLina = this.fix(scene.add.image(0, 0, "lina").setOrigin(0, 0));
     this.coachLina.setCrop(FACE.x, FACE.y, FACE.size, FACE.size);
     this.coachHit = this.fix(scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0).setOrigin(0).setInteractive({ useHandCursor: true }));
@@ -93,7 +79,7 @@ export class DockHud extends TouchHud {
     tg.clear();
     tg.fillStyle(PANEL_FILL, 1);
     tg.fillRect(0, 0, W, top.h);
-    tg.fillStyle(INK_HEX, 1);
+    tg.fillStyle(HEX.ink, 1);
     tg.fillRect(0, top.h - 1.5 * k, W, 3 * k);
     const inner = top.h - frame.safe.top;
     const row1 = frame.safe.top + inner * 0.36;
@@ -118,7 +104,7 @@ export class DockHud extends TouchHud {
     dg.clear();
     dg.fillStyle(PANEL_FILL, 1);
     dg.fillRect(0, dock.y, W, dock.h);
-    dg.fillStyle(INK_HEX, 1);
+    dg.fillStyle(HEX.ink, 1);
     dg.fillRect(0, dock.y - 1.5 * k, W, 3 * k);
 
     const n = this.slots.length;
@@ -240,20 +226,20 @@ export class DockHud extends TouchHud {
     const h = Math.max(face + cp * 2, cp + nameH + text.height + cp * 0.8);
     const g = this.coachBg;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(3 * k, 4 * k, w, h, 14 * k);
-    g.fillStyle(CREAM_HEX, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(0, 0, w, h, 14 * k);
-    g.lineStyle(3 * k, INK_HEX, 1);
+    g.lineStyle(3 * k, HEX.ink, 1);
     g.strokeRoundedRect(0, 0, w, h, 14 * k);
     const fy = (h - face) / 2;
-    g.fillStyle(0xb9a6ef, 1);
+    g.fillStyle(HEX.plum300, 1);
     g.fillRoundedRect(cp, fy, face, face, 10 * k);
     const lina = this.coachLina;
     const inset = 3 * k;
     const scale = (face - inset * 2) / FACE.size;
     lina.setCrop(FACE.x, FACE.y, FACE.size, FACE.size).setScale(scale).setPosition(cp + inset - FACE.x * scale, fy + inset - FACE.y * scale);
-    g.lineStyle(3 * k, INK_HEX, 1);
+    g.lineStyle(3 * k, HEX.ink, 1);
     g.strokeRoundedRect(cp, fy, face, face, 10 * k);
     const block = nameH + text.height;
     const ty = (h - block) / 2;

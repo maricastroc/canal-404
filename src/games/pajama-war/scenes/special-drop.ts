@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { SPECIAL } from "../special";
+import { HEX } from "@/games/kit/colors";
 
-const GOLD = 0xffc83d;
 const SCALE = 1.02 / 1.25;
 
 export class SpecialDrop {
@@ -22,8 +22,8 @@ export class SpecialDrop {
   ) {
     this.shadow = scene.add.image(x, y + 2, "blob").setDisplaySize(140, 40).setAlpha(0.6).setDepth(30);
     this.ring = scene.add.image(x, y + 2, "ring").setScale(0.95).setDepth(31);
-    this.glow = scene.add.image(x, y - 46, "glow").setDisplaySize(170, 140).setTint(GOLD).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32).setDepth(y - 0.5);
-    this.img = scene.add.image(x, y - 46, "pillow").setScale(SCALE).setTint(GOLD).setDepth(y);
+    this.glow = scene.add.image(x, y - 46, "glow").setDisplaySize(170, 140).setTint(HEX.sun).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32).setDepth(y - 0.5);
+    this.img = scene.add.image(x, y - 46, "pillow").setScale(SCALE).setTint(HEX.sun).setDepth(y);
     for (let i = 0; i < 3; i += 1) this.sparks.push(scene.add.image(x, y - 46, "star").setScale(0.36).setDepth(y + 0.5));
     if (reduced) {
       this.landed = true;

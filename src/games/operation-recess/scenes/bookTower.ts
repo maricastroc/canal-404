@@ -1,21 +1,21 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y, TILE } from "../config";
-import { INK_HEX } from "../../kit/ui";
 import type { StageApi } from "./enemies";
 import type { HeroState } from "./gadgets";
 import { cx } from "./world";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const BOOKS: { w: number; th: number; color: number }[] = [
   { w: 96, th: 24, color: 0x3a4f9f },
-  { w: 84, th: 20, color: 0xef4f43 },
+  { w: 84, th: 20, color: HEX.tomato },
   { w: 102, th: 26, color: 0x3e8f6a },
-  { w: 78, th: 19, color: 0xffc83d },
-  { w: 90, th: 22, color: 0x7b62c4 },
-  { w: 74, th: 18, color: 0xf06ba8 },
-  { w: 94, th: 23, color: 0x63d6c1 },
+  { w: 78, th: 19, color: HEX.sun },
+  { w: 90, th: 22, color: HEX.plum500 },
+  { w: 74, th: 18, color: HEX.bubblegum },
+  { w: 94, th: 23, color: HEX.mint },
   { w: 86, th: 21, color: 0xa33a3a },
-  { w: 80, th: 20, color: 0x5cb9f0 },
-  { w: 98, th: 25, color: 0x93cf4c },
+  { w: 80, th: 20, color: HEX.sky },
+  { w: 98, th: 25, color: HEX.lime },
 ];
 const ORDERS = [
   [2, 0, 6, 4, 9, 1, 7, 3, 8, 5, 4, 1, 3],
@@ -33,9 +33,9 @@ export function makeTowerTextures(scene: Phaser.Scene) {
     const w = b.w + 6;
     const h = b.th + 6;
     const g = scene.make.graphics({}, false);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(0, 0, w, h, 5);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRect(w - 16, 4, 11, h - 8);
     g.fillStyle(0xd8cdb4, 1);
     for (let y = 7; y < h - 5; y += 4) g.fillRect(w - 15, y, 9, 1.5);
@@ -43,11 +43,11 @@ export function makeTowerTextures(scene: Phaser.Scene) {
     g.fillRoundedRect(3, 3, w - 18, h - 6, 3);
     g.fillStyle(0xffffff, 0.25);
     g.fillRect(6, 5, w - 26, 3);
-    g.fillStyle(INK_HEX, 0.5);
+    g.fillStyle(HEX.ink, 0.5);
     g.fillRect(12, 3, 3, h - 6);
     g.fillRect(19, 3, 3, h - 6);
     if (i % 3 !== 1) {
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillRoundedRect(Math.round(w * 0.42), Math.round(h / 2 - 4), 18, 8, 2);
     }
     g.generateTexture(key, w, h);
@@ -55,11 +55,11 @@ export function makeTowerTextures(scene: Phaser.Scene) {
   });
   if (!scene.textures.exists("tower-note")) {
     const g = scene.make.graphics({}, false);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, 0, 34, 34);
     g.fillStyle(0xffe066, 1);
     g.fillRect(3, 3, 28, 28);
-    g.fillStyle(0xef4f43, 1);
+    g.fillStyle(HEX.tomato, 1);
     g.fillRoundedRect(14, 7, 6, 13, 2);
     g.fillCircle(17, 25, 3.2);
     g.generateTexture("tower-note", 34, 34);
@@ -187,7 +187,7 @@ export class BookTower {
     const mid = (x0 + x1) / 2;
     this.api.sfx("crash", 0.9);
     this.api.impact(mid, 0.8);
-    this.api.word(this.api.words.topple, mid, FLOOR_Y - 280, "#ffc83d", 50);
+    this.api.word(this.api.words.topple, mid, FLOOR_Y - 280, CSS.sun, 50);
     if (!this.api.reduced) {
       scene.cameras.main.shake(150, 0.006);
       for (let i = 0; i < 4; i += 1) this.api.dust(x0 + ((x1 - x0) * (i + 0.5)) / 4, FLOOR_Y, i % 2 ? 1 : -1);

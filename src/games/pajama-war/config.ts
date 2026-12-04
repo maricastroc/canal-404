@@ -1,4 +1,5 @@
 import { localized, type Localized } from "@/i18n/copy";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export const W = 1920;
 export const H = 1080;
@@ -13,9 +14,9 @@ export function kidOf(id: string | null | undefined): KidId | null {
 }
 
 export const KID_INFO: Record<KidId, { name: string; title: Localized<string>; color: number; css: string; pale: number; tint: number }> = {
-  deco: { name: "Déco", title: localized({ "pt-BR": "O veloz", en: "The fast one" }), color: 0xef4f43, css: "#ef4f43", pale: 0xffd6c8, tint: 0xffe0d8 },
-  bruno: { name: "Bruno", title: localized({ "pt-BR": "O atirador", en: "The thrower" }), color: 0x2f86c9, css: "#2f86c9", pale: 0xd3ecfc, tint: 0xdff2ff },
-  mila: { name: "Mila", title: localized({ "pt-BR": "A incansável", en: "The tireless one" }), color: 0x7b62c4, css: "#7b62c4", pale: 0xe2d8ff, tint: 0xe6ddff },
+  deco: { name: "Déco", title: localized({ "pt-BR": "O veloz", en: "The fast one" }), color: HEX.tomato, css: CSS.tomato, pale: 0xffd6c8, tint: 0xffe0d8 },
+  bruno: { name: "Bruno", title: localized({ "pt-BR": "O atirador", en: "The thrower" }), color: HEX.skyDeep, css: CSS.skyDeep, pale: 0xd3ecfc, tint: 0xdff2ff },
+  mila: { name: "Mila", title: localized({ "pt-BR": "A incansável", en: "The tireless one" }), color: HEX.plum500, css: CSS.plum500, pale: 0xe2d8ff, tint: 0xe6ddff },
 };
 
 export type KidStats = { speed: number; cooldown: number; regenDelay: number; regenEvery: number; bars: [number, number, number] };

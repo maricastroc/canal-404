@@ -1,4 +1,5 @@
 import type * as Phaser from "phaser";
+import { CSS } from "@/games/kit/colors";
 
 type SignLine = { text: string; size: number; w: number; align?: CanvasTextAlign; fill: string; stroke?: string; strokeW?: number; m: [number, number, number, number, number, number] };
 
@@ -10,138 +11,138 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
     view: 780,
     lines: [
       { text: "FLIPERAMA", size: 62, w: 399.6, fill: "#ff7ad9", stroke: "#ffffff", strokeW: 2, m: [1, 0, 0, 1, 390, 106] },
-      { text: "ABERTO", size: 18, w: 82.2, fill: "#1d1830", m: [1, 0, 0, 1, 390, 427] },
+      { text: "ABERTO", size: 18, w: 82.2, fill: CSS.ink, m: [1, 0, 0, 1, 390, 427] },
       { text: "NOVO", size: 22, w: 70.4, fill: "#ff7ad9", m: [1, 0, 0, 1, 125, 352] },
-      { text: "RECORDE", size: 15, w: 80.8, fill: "#ffe39a", m: [1, 0, 0, 1, 125, 384] },
-      { text: "????", size: 22, w: 53.8, fill: "#fbf5e6", m: [1, 0, 0, 1, 125, 428] },
+      { text: "RECORDE", size: 15, w: 80.8, fill: CSS.sunPale, m: [1, 0, 0, 1, 125, 384] },
+      { text: "????", size: 22, w: 53.8, fill: CSS.paper, m: [1, 0, 0, 1, 125, 428] },
     ],
   },
   "big-button": {
     view: 260,
     lines: [
-      { text: "FIM DA", size: 20, w: 76.9, fill: "#ffc83d", m: [1, 0, 0, 1, 130, 214] },
-      { text: "TRANSMISSÃO", size: 14, w: 115.1, fill: "#fbf5e6", m: [1, 0, 0, 1, 130, 234] },
+      { text: "FIM DA", size: 20, w: 76.9, fill: CSS.sun, m: [1, 0, 0, 1, 130, 214] },
+      { text: "TRANSMISSÃO", size: 14, w: 115.1, fill: CSS.paper, m: [1, 0, 0, 1, 130, 234] },
     ],
   },
   "cab-a": {
     view: 170,
     lines: [
-      { text: "RUA SEM", size: 16, w: 80.9, fill: "#1d1830", m: [1, 0, 0, 1, 85, 34] },
-      { text: "SAÍDA", size: 16, w: 54.4, fill: "#1d1830", m: [1, 0, 0, 1, 85, 52] },
+      { text: "RUA SEM", size: 16, w: 80.9, fill: CSS.ink, m: [1, 0, 0, 1, 85, 34] },
+      { text: "SAÍDA", size: 16, w: 54.4, fill: CSS.ink, m: [1, 0, 0, 1, 85, 52] },
     ],
   },
   "cab-b": {
     view: 170,
     lines: [
-      { text: "LABORATÓRIO", size: 15, w: 121.5, fill: "#1d1830", m: [1, 0, 0, 1, 85, 44.7] },
+      { text: "LABORATÓRIO", size: 15, w: 121.5, fill: CSS.ink, m: [1, 0, 0, 1, 85, 44.7] },
     ],
   },
   "cab-c": {
     view: 170,
     lines: [
-      { text: "GUERRA DE", size: 16, w: 104.9, fill: "#1d1830", m: [1, 0, 0, 1, 85, 34] },
-      { text: "LANCHE", size: 16, w: 73.8, fill: "#1d1830", m: [1, 0, 0, 1, 85, 52] },
+      { text: "GUERRA DE", size: 16, w: 104.9, fill: CSS.ink, m: [1, 0, 0, 1, 85, 34] },
+      { text: "LANCHE", size: 16, w: 73.8, fill: CSS.ink, m: [1, 0, 0, 1, 85, 52] },
     ],
   },
   "cab-d": {
     view: 186,
     lines: [
-      { text: "???", size: 24, w: 44, fill: "#1d1830", m: [1, 0, 0, 1, 93, 56.12] },
-      { text: "FORA DE SERVIÇO", size: 13, w: 132.7, fill: "#1d1830", m: [0.98, -0.21, 0.21, 0.98, 94.25, 150.87] },
+      { text: "???", size: 24, w: 44, fill: CSS.ink, m: [1, 0, 0, 1, 93, 56.12] },
+      { text: "FORA DE SERVIÇO", size: 13, w: 132.7, fill: CSS.ink, m: [0.98, -0.21, 0.21, 0.98, 94.25, 150.87] },
     ],
   },
   "cab-gold": {
     view: 170,
     lines: [
-      { text: "404", size: 24, w: 48, fill: "#1d1830", m: [1, 0, 0, 1, 85, 50] },
-      { text: "???", size: 26, w: 47.6, fill: "#ffe39a", m: [1, 0, 0, 1, 85, 128] },
+      { text: "404", size: 24, w: 48, fill: CSS.ink, m: [1, 0, 0, 1, 85, 50] },
+      { text: "???", size: 26, w: 47.6, fill: CSS.sunPale, m: [1, 0, 0, 1, 85, 128] },
     ],
   },
   "calendar": {
     view: 160,
     lines: [
-      { text: "DEZ 2004", size: 20, w: 104.5, fill: "#fbf5e6", m: [1, 0, 0, 1, 80, 42] },
+      { text: "DEZ 2004", size: 20, w: 104.5, fill: CSS.paper, m: [1, 0, 0, 1, 80, 42] },
     ],
   },
   "clock": {
     view: 140,
     lines: [
-      { text: "4:04", size: 18, w: 42, fill: "#fbf5e6", stroke: "#1d1830", strokeW: 1, m: [1, 0, 0, 1, 70, 186] },
+      { text: "4:04", size: 18, w: 42, fill: CSS.paper, stroke: CSS.ink, strokeW: 1, m: [1, 0, 0, 1, 70, 186] },
     ],
   },
   "chips": {
     view: 70,
     lines: [
-      { text: "BATATA", size: 8, w: 34.1, fill: "#c4352c", m: [1, 0, 0, 1, 35, 54] },
+      { text: "BATATA", size: 8, w: 34.1, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 35, 54] },
     ],
   },
   "cliff": {
     view: 556,
     lines: [
-      { text: "TRANSMISSÃO", size: 14, w: 115.1, fill: "#1d1830", m: [1, 0, 0, 1, 278, 331] },
+      { text: "TRANSMISSÃO", size: 14, w: 115.1, fill: CSS.ink, m: [1, 0, 0, 1, 278, 331] },
     ],
   },
   "door-404": {
     view: 200,
     lines: [
-      { text: "404", size: 28, w: 56, fill: "#1d1830", m: [1, 0, 0, 1, 100, 100] },
-      { text: "NÃO", size: 11, w: 26.9, fill: "#fbf5e6", m: [0.99, 0.14, -0.14, 0.99, 146.66, 223.77] },
-      { text: "PERTURBE", size: 8.5, w: 51.4, fill: "#fbf5e6", m: [0.99, 0.14, -0.14, 0.99, 144.16, 241.59] },
+      { text: "404", size: 28, w: 56, fill: CSS.ink, m: [1, 0, 0, 1, 100, 100] },
+      { text: "NÃO", size: 11, w: 26.9, fill: CSS.paper, m: [0.99, 0.14, -0.14, 0.99, 146.66, 223.77] },
+      { text: "PERTURBE", size: 8.5, w: 51.4, fill: CSS.paper, m: [0.99, 0.14, -0.14, 0.99, 144.16, 241.59] },
     ],
   },
   "claw": {
     view: 200,
     lines: [
-      { text: "PEGA-PEGA", size: 22, w: 141.8, fill: "#c94785", m: [1, 0, 0, 1, 100, 48] },
+      { text: "PEGA-PEGA", size: 22, w: 141.8, fill: CSS.bubblegumDeep, m: [1, 0, 0, 1, 100, 48] },
     ],
   },
   "console": {
     view: 916,
     lines: [
-      { text: "MESA DE CORTE", size: 16, w: 146.5, fill: "#1d1830", m: [1, 0, 0, 1, 458, 42] },
+      { text: "MESA DE CORTE", size: 16, w: 146.5, fill: CSS.ink, m: [1, 0, 0, 1, 458, 42] },
     ],
   },
   "doormat": {
     view: 320,
     lines: [
-      { text: "BEM-VINDO", size: 30, w: 191.6, fill: "#7c4527", m: [1, 0, 0, 1, 160, 66] },
+      { text: "BEM-VINDO", size: 30, w: 191.6, fill: CSS.woodDeep, m: [1, 0, 0, 1, 160, 66] },
     ],
   },
   "counter": {
     view: 776,
     lines: [
-      { text: "RECEPÇÃO", size: 27, w: 165, fill: "#1d1830", m: [1, 0, 0, 1, 388, 147] },
+      { text: "RECEPÇÃO", size: 27, w: 165, fill: CSS.ink, m: [1, 0, 0, 1, 388, 147] },
     ],
   },
   "curtain": {
     view: 246,
     lines: [
-      { text: "STAFF", size: 20, w: 69.8, fill: "#1d1830", m: [0.99, -0.1, 0.1, 0.99, 123.84, 75.96] },
+      { text: "STAFF", size: 20, w: 69.8, fill: CSS.ink, m: [0.99, -0.1, 0.1, 0.99, 123.84, 75.96] },
     ],
   },
   "dish": {
     view: 260,
     lines: [
-      { text: "ANTENA 404", size: 14, w: 97.9, fill: "#1d1830", m: [0.98, -0.17, 0.17, 0.98, 130.69, 93.94] },
+      { text: "ANTENA 404", size: 14, w: 97.9, fill: CSS.ink, m: [0.98, -0.17, 0.17, 0.98, 130.69, 93.94] },
     ],
   },
   "elevator": {
     view: 260,
     lines: [
-      { text: "FORA DE", size: 18, w: 88, fill: "#1d1830", m: [0.99, -0.1, 0.1, 0.99, 130, 190] },
-      { text: "SERVIÇO", size: 18, w: 89.7, fill: "#1d1830", m: [0.99, -0.1, 0.1, 0.99, 132.51, 213.87] },
+      { text: "FORA DE", size: 18, w: 88, fill: CSS.ink, m: [0.99, -0.1, 0.1, 0.99, 130, 190] },
+      { text: "SERVIÇO", size: 18, w: 89.7, fill: CSS.ink, m: [0.99, -0.1, 0.1, 0.99, 132.51, 213.87] },
     ],
   },
   "guest-book": {
     view: 124,
     lines: [
-      { text: "HÓSPEDES", size: 8, w: 48.4, fill: "#1d1830", m: [1, 0, 0, 1, 55, 20] },
+      { text: "HÓSPEDES", size: 8, w: 48.4, fill: CSS.ink, m: [1, 0, 0, 1, 55, 20] },
     ],
   },
   "hotel": {
     view: 1150,
     lines: [
-      { text: "HOTEL", size: 32, w: 120, fill: "#c4352c", m: [1, 0, 0, 1, 575, 374] },
+      { text: "HOTEL", size: 32, w: 120, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 575, 374] },
     ],
   },
   "kiosk": {
@@ -153,32 +154,32 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "juice-bar": {
     view: 556,
     lines: [
-      { text: "SUCOS", size: 28, w: 108.9, fill: "#c4352c", m: [1, 0, 0, 1, 278, 44] },
-      { text: "MANGA", size: 13, w: 54, fill: "#ffc83d", m: [1, 0, 0, 1, 122, 167] },
-      { text: "ABACAXI", size: 13, w: 54, fill: "#ffe39a", m: [1, 0, 0, 1, 122, 187] },
+      { text: "SUCOS", size: 28, w: 108.9, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 278, 44] },
+      { text: "MANGA", size: 13, w: 54, fill: CSS.sun, m: [1, 0, 0, 1, 122, 167] },
+      { text: "ABACAXI", size: 13, w: 54, fill: CSS.sunPale, m: [1, 0, 0, 1, 122, 187] },
       { text: "UVA 404", size: 13, w: 54, fill: "#ffa6cf", m: [1, 0, 0, 1, 120, 207] },
     ],
   },
   "key-rack": {
     view: 300,
     lines: [
-      { text: "400", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 54, 112] },
-      { text: "401", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 102, 112] },
-      { text: "402", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 150, 112] },
-      { text: "403", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 198, 112] },
-      { text: "404", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 246, 112] },
-      { text: "405", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 54, 182] },
-      { text: "406", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 102, 182] },
-      { text: "407", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 150, 182] },
-      { text: "408", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 198, 182] },
-      { text: "409", size: 13, w: 26, fill: "#fbf5e6", m: [1, 0, 0, 1, 246, 182] },
+      { text: "400", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 54, 112] },
+      { text: "401", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 102, 112] },
+      { text: "402", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 150, 112] },
+      { text: "403", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 198, 112] },
+      { text: "404", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 246, 112] },
+      { text: "405", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 54, 182] },
+      { text: "406", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 102, 182] },
+      { text: "407", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 150, 182] },
+      { text: "408", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 198, 182] },
+      { text: "409", size: 13, w: 26, fill: CSS.paper, m: [1, 0, 0, 1, 246, 182] },
     ],
   },
   "lobby-banner": {
     view: 600,
     lines: [
-      { text: "BEM-VINDOS AO", size: 25, w: 240, align: "right", fill: "#fbf5e6", stroke: "#1d1830", strokeW: 1.5, m: [1, 0, 0, 1, 281, 72] },
-      { text: "RESORT CANAL 404!", size: 25, w: 250, align: "left", fill: "#fbf5e6", stroke: "#1d1830", strokeW: 1.5, m: [1, 0, 0, 1, 321, 72] },
+      { text: "BEM-VINDOS AO", size: 25, w: 240, align: "right", fill: CSS.paper, stroke: CSS.ink, strokeW: 1.5, m: [1, 0, 0, 1, 281, 72] },
+      { text: "RESORT CANAL 404!", size: 25, w: 250, align: "left", fill: CSS.paper, stroke: CSS.ink, strokeW: 1.5, m: [1, 0, 0, 1, 321, 72] },
     ],
   },
   "neon-sign": {
@@ -191,27 +192,27 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "poster-pijama": {
     view: 190,
     lines: [
-      { text: "GUERRA DO", size: 17, w: 113.3, fill: "#ffe39a", m: [1, 0, 0, 1, 95, 196] },
+      { text: "GUERRA DO", size: 17, w: 113.3, fill: CSS.sunPale, m: [1, 0, 0, 1, 95, 196] },
       { text: "PIJAMA", size: 22, w: 93.5, fill: "#ff7ad9", m: [1, 0, 0, 1, 95, 222] },
     ],
   },
   "prize-counter": {
     view: 456,
     lines: [
-      { text: "PRÊMIOS", size: 22, w: 112.4, fill: "#5a4790", m: [1, 0, 0, 1, 228, 202] },
+      { text: "PRÊMIOS", size: 22, w: 112.4, fill: CSS.plum600, m: [1, 0, 0, 1, 228, 202] },
     ],
   },
   "pool": {
     view: 1180,
     lines: [
-      { text: "PROIBIDO CORRER", size: 20, w: 209.7, fill: "#c4352c", m: [1, 0, 0, 1, 580, 640] },
+      { text: "PROIBIDO CORRER", size: 20, w: 209.7, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 580, 640] },
     ],
   },
   "poster-summer": {
     view: 190,
     lines: [
-      { text: "VERÃO 404", size: 20, w: 124.5, fill: "#fbf5e6", stroke: "#1d1830", strokeW: 1, m: [1, 0, 0, 1, 95, 200] },
-      { text: "FESTA NA PISCINA", size: 13, w: 135.4, fill: "#1d1830", m: [1, 0, 0, 1, 95, 224] },
+      { text: "VERÃO 404", size: 20, w: 124.5, fill: CSS.paper, stroke: CSS.ink, strokeW: 1, m: [1, 0, 0, 1, 95, 200] },
+      { text: "FESTA NA PISCINA", size: 13, w: 135.4, fill: CSS.ink, m: [1, 0, 0, 1, 95, 224] },
     ],
   },
   "shed": {
@@ -229,50 +230,50 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "ruin-arch": {
     view: 500,
     lines: [
-      { text: "TREM FANTASMA", size: 36, w: 300, fill: "#fbf5e6", m: [0.99, -0.14, 0.14, 0.99, 251.95, 113.86] },
-      { text: "404", size: 18, w: 36, fill: "#fbf5e6", m: [0.94, 0.34, -0.34, 0.94, 388.29, 179.7] },
-      { text: "INTERDITADO", size: 22, w: 168.4, fill: "#c4352c", m: [1.0, 0.07, -0.07, 1.0, 250.35, 340.01] },
-      { text: "DESDE 2004", size: 14, w: 94.1, fill: "#1d1830", m: [1.0, 0.07, -0.07, 1.0, 249.23, 365.97] },
+      { text: "TREM FANTASMA", size: 36, w: 300, fill: CSS.paper, m: [0.99, -0.14, 0.14, 0.99, 251.95, 113.86] },
+      { text: "404", size: 18, w: 36, fill: CSS.paper, m: [0.94, 0.34, -0.34, 0.94, 388.29, 179.7] },
+      { text: "INTERDITADO", size: 22, w: 168.4, fill: CSS.tomatoDeep, m: [1.0, 0.07, -0.07, 1.0, 250.35, 340.01] },
+      { text: "DESDE 2004", size: 14, w: 94.1, fill: CSS.ink, m: [1.0, 0.07, -0.07, 1.0, 249.23, 365.97] },
     ],
   },
   "tape-deck": {
     view: 336,
     lines: [
-      { text: "REPRISES", size: 16, w: 123.4, fill: "#c4352c", m: [1, 0, 0, 1, 168, 32] },
+      { text: "REPRISES", size: 16, w: 123.4, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 168, 32] },
     ],
   },
   "pinball": {
     view: 256,
     lines: [
-      { text: "BUM!", size: 18, w: 51.5, fill: "#1d1830", m: [1, 0, 0, 1, 128, 37] },
+      { text: "BUM!", size: 18, w: 51.5, fill: CSS.ink, m: [1, 0, 0, 1, 128, 37] },
     ],
   },
   "ticket-booth": {
     view: 220,
     lines: [
-      { text: "BILHETES", size: 13, w: 72.2, fill: "#c4352c", m: [1, 0, 0, 1, 110, 61] },
+      { text: "BILHETES", size: 13, w: 72.2, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 110, 61] },
     ],
   },
   "poster-tilt": {
     view: 190,
     lines: [
       { text: "TILT: CAMPEÃO", size: 16, w: 138.2, fill: "#ff7ad9", m: [1, 0, 0, 1, 95, 200] },
-      { text: "TORNEIO 1999", size: 14, w: 113.1, fill: "#fbf5e6", m: [1, 0, 0, 1, 95, 224] },
+      { text: "TORNEIO 1999", size: 14, w: 113.1, fill: CSS.paper, m: [1, 0, 0, 1, 95, 224] },
     ],
   },
   "poster-club": {
     view: 190,
     lines: [
-      { text: "404", size: 18, w: 36, fill: "#fbf5e6", m: [1, 0, 0, 1, 95, 104] },
-      { text: "CLUBE DO", size: 18, w: 102.5, fill: "#ffc83d", m: [1, 0, 0, 1, 95, 200] },
-      { text: "404 — 1998", size: 16, w: 101.4, fill: "#fbf5e6", m: [1, 0, 0, 1, 95, 224] },
+      { text: "404", size: 18, w: 36, fill: CSS.paper, m: [1, 0, 0, 1, 95, 104] },
+      { text: "CLUBE DO", size: 18, w: 102.5, fill: CSS.sun, m: [1, 0, 0, 1, 95, 200] },
+      { text: "404 — 1998", size: 16, w: 101.4, fill: CSS.paper, m: [1, 0, 0, 1, 95, 224] },
     ],
   },
   "poster-surf": {
     view: 190,
     lines: [
-      { text: "SURFE 404", size: 20, w: 121.1, fill: "#fbf5e6", stroke: "#1d1830", strokeW: 1, m: [1, 0, 0, 1, 95, 200] },
-      { text: "ONDA AO VIVO", size: 13, w: 106.4, fill: "#1d1830", m: [1, 0, 0, 1, 95, 224] },
+      { text: "SURFE 404", size: 20, w: 121.1, fill: CSS.paper, stroke: CSS.ink, strokeW: 1, m: [1, 0, 0, 1, 95, 200] },
+      { text: "ONDA AO VIVO", size: 13, w: 106.4, fill: CSS.ink, m: [1, 0, 0, 1, 95, 224] },
     ],
   },
   "records": {
@@ -284,24 +285,24 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "poster-ghost": {
     view: 190,
     lines: [
-      { text: "TREM FANTASMA", size: 15, w: 143.4, fill: "#fbf5e6", m: [1, 0, 0, 1, 95, 200] },
-      { text: "VOLTA EM 2005", size: 14, w: 120.8, fill: "#ffc83d", m: [1, 0, 0, 1, 95, 224] },
+      { text: "TREM FANTASMA", size: 15, w: 143.4, fill: CSS.paper, m: [1, 0, 0, 1, 95, 200] },
+      { text: "VOLTA EM 2005", size: 14, w: 120.8, fill: CSS.sun, m: [1, 0, 0, 1, 95, 224] },
     ],
   },
   "signpost": {
     view: 200,
     lines: [
-      { text: "PRAIA", size: 26, w: 89.6, fill: "#7c4527", m: [1, 0, 0, 1, 98, 86] },
-      { text: "FLORESTA", size: 22, w: 127.7, fill: "#2f6e35", m: [1, 0, 0, 1, 102, 154] },
-      { text: "↑ HOTEL", size: 15, w: 68.8, fill: "#c4352c", m: [1, 0, 0, 1, 100, 215] },
+      { text: "PRAIA", size: 26, w: 89.6, fill: CSS.woodDeep, m: [1, 0, 0, 1, 98, 86] },
+      { text: "FLORESTA", size: 22, w: 127.7, fill: CSS.leafDeep, m: [1, 0, 0, 1, 102, 154] },
+      { text: "↑ HOTEL", size: 15, w: 68.8, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 100, 215] },
     ],
   },
   "wave-sign": {
     view: 140,
     lines: [
-      { text: "ONDAS", size: 22, w: 85.8, fill: "#2f86c9", m: [1, 0, 0, 1, 70, 44] },
-      { text: "TODO DIA", size: 14, w: 75.7, fill: "#1d1830", m: [1, 0, 0, 1, 70, 70] },
-      { text: "ÀS 4:04", size: 18, w: 75, fill: "#c4352c", m: [1, 0, 0, 1, 70, 90] },
+      { text: "ONDAS", size: 22, w: 85.8, fill: CSS.skyDeep, m: [1, 0, 0, 1, 70, 44] },
+      { text: "TODO DIA", size: 14, w: 75.7, fill: CSS.ink, m: [1, 0, 0, 1, 70, 70] },
+      { text: "ÀS 4:04", size: 18, w: 75, fill: CSS.tomatoDeep, m: [1, 0, 0, 1, 70, 90] },
     ],
   },
 };

@@ -4,7 +4,8 @@ import type { Locale } from "@/i18n/locales";
 import { H, LIVES, SLOTS, W } from "../config";
 import { COPY, type FoodFightCopy } from "../copy";
 import type { Frame } from "../layout";
-import { INK, INK_HEX, cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
+import { cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const DUCK = { x: 150, y: H - 128, r: 86, press: 5, iconY: -16, iconSize: 88, labelY: 42 };
 const TAP_SIZE = 120;
@@ -55,7 +56,7 @@ export class LunchHud {
     this.copy = COPY[locale].hud;
     const lg = scene.add.graphics();
     paper(lg, 0, 0, 330, 116, 20);
-    const lLabel = cartoonText(scene, 18, 10, this.copy.napkins, { size: LABEL.lives, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false });
+    const lLabel = cartoonText(scene, 18, 10, this.copy.napkins, { size: LABEL.lives, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false });
     this.livesLabel = lLabel;
     const lives: Phaser.GameObjects.GameObject[] = [lg, lLabel];
     for (let i = 0; i < LIVES; i += 1) {
@@ -67,35 +68,35 @@ export class LunchHud {
 
     const tg = scene.add.graphics();
     darkPanel(tg, -140, 0, 280, 100);
-    this.timerText = cartoonText(scene, 0, 44, "1:15", { size: 54, color: "#ffc83d", font: fonts.display }).setOrigin(0.5);
+    this.timerText = cartoonText(scene, 0, 44, "1:15", { size: 54, color: CSS.sun, font: fonts.display }).setOrigin(0.5);
     this.timerBar = scene.add.graphics();
     this.timerBox = scene.add.container(W / 2, 22, [tg, this.timerText, this.timerBar]).setDepth(20);
 
     const sg = scene.add.graphics();
     darkPanel(sg, -300, 0, 300, 134);
-    const sLabel = cartoonText(scene, -280, 10, this.copy.score, { size: LABEL.score, color: "#b9a6ef", font: fonts.display, shadow: false, stroke: 0.16 });
+    const sLabel = cartoonText(scene, -280, 10, this.copy.score, { size: LABEL.score, color: CSS.plum300, font: fonts.display, shadow: false, stroke: 0.16 });
     this.scoreLabel = sLabel;
-    this.scoreText = cartoonText(scene, -284, LABEL.scoreY, "0", { size: 54, color: "#ffc83d", font: fonts.display }).setOrigin(0, 0.5);
-    this.recordText = cartoonText(scene, -280, 112, "", { size: 21, color: "#f7ecd4", font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
+    this.scoreText = cartoonText(scene, -284, LABEL.scoreY, "0", { size: 54, color: CSS.sun, font: fonts.display }).setOrigin(0, 0.5);
+    this.recordText = cartoonText(scene, -280, 112, "", { size: 21, color: CSS.cream, font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
     this.scoreBox = scene.add.container(W - 24, 22, [sg, sLabel, this.scoreText, this.recordText]).setDepth(20);
 
     this.duckBg = scene.add.graphics();
     this.duckIcon = scene.add.image(0, DUCK.iconY, "icon-duck").setDisplaySize(DUCK.iconSize, DUCK.iconSize);
-    this.duckLabel = cartoonText(scene, 0, DUCK.labelY, this.copy.duck, { size: 26, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.duckLabel = cartoonText(scene, 0, DUCK.labelY, this.copy.duck, { size: 26, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     this.duckHit = scene.add.circle(0, 0, DUCK.r + 14, 0xffffff, 0);
     this.duck = scene.add.container(DUCK.x, DUCK.y, [this.duckBg, this.duckIcon, this.duckLabel, this.duckHit]).setDepth(21);
     this.duckHit.setInteractive({ useHandCursor: true });
     this.drawDuck();
 
-    this.banner = cartoonText(scene, W / 2, 0, "", { size: 108, color: "#ffc83d", font: fonts.display, stroke: 0.2 })
+    this.banner = cartoonText(scene, W / 2, 0, "", { size: 108, color: CSS.sun, font: fonts.display, stroke: 0.2 })
       .setOrigin(0.5)
       .setDepth(26)
       .setVisible(false);
-    this.bannerSub = cartoonText(scene, W / 2, 392, "", { size: 40, color: "#fbf5e6", font: fonts.display, stroke: 0.2 })
+    this.bannerSub = cartoonText(scene, W / 2, 392, "", { size: 40, color: CSS.paper, font: fonts.display, stroke: 0.2 })
       .setOrigin(0.5)
       .setDepth(26)
       .setVisible(false);
-    this.streak = cartoonText(scene, W - 40, 190, "", { size: 34, color: "#63d6c1", font: fonts.display, stroke: 0.2 })
+    this.streak = cartoonText(scene, W - 40, 190, "", { size: 34, color: CSS.mint, font: fonts.display, stroke: 0.2 })
       .setOrigin(1, 0.5)
       .setDepth(20)
       .setVisible(false);
@@ -105,8 +106,8 @@ export class LunchHud {
         .text(slot.x, slot.tableY + (slot.row === "back" ? 52 : 70), String(slot.key), {
           fontFamily: fonts.display,
           fontSize: slot.row === "back" ? "26px" : "32px",
-          color: "#fbf5e6",
-          backgroundColor: "#1d1830",
+          color: CSS.paper,
+          backgroundColor: CSS.ink,
           padding: { x: 10, y: 4 },
         })
         .setOrigin(0.5)
@@ -124,14 +125,14 @@ export class LunchHud {
 
   private drawDuck() {
     const g = this.duckBg;
-    const fill = this.duckState === "down" ? 0x63d6c1 : this.duckState === "danger" ? 0xef4f43 : 0xffc83d;
+    const fill = this.duckState === "down" ? HEX.mint : this.duckState === "danger" ? HEX.tomato : HEX.sun;
     const press = this.duckState === "down" ? DUCK.press : 0;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(5, 7, DUCK.r);
     g.fillStyle(fill, 1);
     g.fillCircle(0, press, DUCK.r);
-    g.lineStyle(6, INK_HEX, 1);
+    g.lineStyle(6, HEX.ink, 1);
     g.strokeCircle(0, press, DUCK.r);
     this.duckIcon.setY(DUCK.iconY + press);
     this.duckLabel.setY(DUCK.labelY + press);
@@ -233,20 +234,20 @@ export class LunchHud {
 
   setTimer(msLeft: number, total: number, training: boolean) {
     if (training) {
-      this.timerText.setText(this.copy.practice).setFontSize(44).setColor("#9df0dc");
+      this.timerText.setText(this.copy.practice).setFontSize(44).setColor(CSS.screen);
       this.timerBar.clear();
       return;
     }
     const sec = Math.max(0, Math.ceil(msLeft / 1000));
     const label = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     if (this.timerText.text !== label) this.timerText.setText(label).setFontSize(54);
-    this.timerText.setColor(sec <= 10 ? "#ef4f43" : "#ffc83d");
+    this.timerText.setColor(sec <= 10 ? CSS.tomato : CSS.sun);
     const g = this.timerBar;
     g.clear();
     const k = Phaser.Math.Clamp(msLeft / total, 0, 1);
-    g.fillStyle(0x140f26, 1);
+    g.fillStyle(HEX.plum950, 1);
     g.fillRoundedRect(-110, 80, 220, 10, 5);
-    g.fillStyle(sec <= 10 ? 0xef4f43 : 0x63d6c1, 1);
+    g.fillStyle(sec <= 10 ? HEX.tomato : HEX.mint, 1);
     g.fillRoundedRect(-110, 80, 220 * k, 10, 5);
   }
 
@@ -296,7 +297,7 @@ export class LunchHud {
     this.pointer.setVisible(false);
   }
 
-  flash(text: string, color = "#ffc83d", hold = 900, sub = "", tone: BannerTone = "alert") {
+  flash(text: string, color = CSS.sun, hold = 900, sub = "", tone: BannerTone = "alert") {
     const b = this.banner;
     this.scene.tweens.killTweensOf([b, this.bannerSub]);
     this.tone = tone;

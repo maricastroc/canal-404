@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { IconNode } from "lucide";
+import { CSS } from "./colors";
 
 export type IconSpec = {
   key: string;
@@ -17,7 +18,7 @@ function attributes(attrs: Record<string, string | number | undefined>) {
     .join(" ");
 }
 
-export function iconSvg({ icon, size, color = "#1d1830", strokeWidth = 2.6, fill = "none" }: Omit<IconSpec, "key">) {
+export function iconSvg({ icon, size, color = CSS.ink, strokeWidth = 2.6, fill = "none" }: Omit<IconSpec, "key">) {
   const body = icon.map(([tag, attrs]) => `<${tag} ${attributes(attrs as Record<string, string | number | undefined>)}/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 }

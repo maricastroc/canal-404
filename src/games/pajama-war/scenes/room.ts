@@ -7,6 +7,7 @@ import type { PajamaSfx } from "../sounds";
 import type { Fonts } from "../../kit/ui";
 import { Ambient } from "./ambient";
 import { FortView, makeFortTextures } from "./forts";
+import { HEX } from "@/games/kit/colors";
 
 const RES = 1.25;
 const BULB_COLORS = [0xffd36b, 0xff8fc4, 0x8ff0d8, 0x9fd4ff, 0xffb36b];
@@ -64,7 +65,7 @@ const BACKDROPS: Record<string, { at: Footprint; alpha: number; on?: string }> =
   bookshelf: { at: [140, 120, 320, 290], alpha: 0.3 },
 };
 
-const FLOWER_TINTS = [0xf3eee0, 0xffe39a, 0xd9c8f5];
+const FLOWER_TINTS = [0xf3eee0, HEX.sunPale, 0xd9c8f5];
 
 const YARD_DECOR: [kind: "tuft" | "flower", x: number, y: number, variant: number][] = [
   ["tuft", 150, 352, 0],
@@ -93,8 +94,8 @@ const CROWNS: Record<string, { trunk: string; crown: string; pivot: [number, num
 
 type Theme = { wall: [number, number, number]; floor: [number, number, number]; side: number; base: number; dots: number };
 const THEMES: Record<ArenaDef["theme"], Theme> = {
-  bedroom: { wall: [0x5b3f9c, 0x4a3286, 0x6e52b4], floor: [0xb8774a, 0x9a5f38, 0xcf9262], side: 0x3b2870, base: 0x7c4527, dots: 0xffe39a },
-  living: { wall: [0xc8704a, 0xa85a3c, 0xdc8a5c], floor: [0x8c5a3c, 0x734630, 0xa66c48], side: 0x8a4a34, base: 0x55301e, dots: 0xffd18a },
+  bedroom: { wall: [0x5b3f9c, 0x4a3286, 0x6e52b4], floor: [0xb8774a, 0x9a5f38, 0xcf9262], side: 0x3b2870, base: HEX.woodDeep, dots: HEX.sunPale },
+  living: { wall: [0xc8704a, 0xa85a3c, 0xdc8a5c], floor: [0x8c5a3c, 0x734630, 0xa66c48], side: 0x8a4a34, base: HEX.woodDark, dots: 0xffd18a },
   yard: { wall: [0x1c2a52, 0x16213f, 0x24346a], floor: [0x3f6a3a, 0x335a30, 0x4f7d44], side: 0x16213f, base: 0x2b3d26, dots: 0xffffff },
   attic: { wall: [0x56676b, 0x47575b, 0x647679], floor: [0x8d7862, 0x77644f, 0xa38d75], side: 0x3a464a, base: 0x3e3530, dots: 0xd9e4e6 },
 };
@@ -244,17 +245,17 @@ export function makeTextures(scene: Phaser.Scene) {
     g.fillEllipse(7, 21, 7, 4);
     g.fillStyle(0x5d8f4c, 1);
     g.fillEllipse(7, 21, 5, 2.4);
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     for (let i = 0; i < 5; i += 1) g.fillCircle(11 + Math.cos((i / 5) * Math.PI * 2 - 1.57) * 4.4, 10 + Math.sin((i / 5) * Math.PI * 2 - 1.57) * 4.4, 3.9);
     g.fillStyle(0xffffff, 1);
     for (let i = 0; i < 5; i += 1) g.fillCircle(11 + Math.cos((i / 5) * Math.PI * 2 - 1.57) * 4.4, 10 + Math.sin((i / 5) * Math.PI * 2 - 1.57) * 4.4, 2.8);
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(11, 10, 2.6);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(11, 10, 1.7);
   });
   gfx("dust", 64, 48, (g) => {
-    g.fillStyle(0xfbf5e6, 0.9);
+    g.fillStyle(HEX.paper, 0.9);
     g.fillCircle(20, 28, 16);
     g.fillCircle(38, 22, 18);
     g.fillCircle(48, 32, 12);
@@ -264,7 +265,7 @@ export function makeTextures(scene: Phaser.Scene) {
     g.fillCircle(8, 8, 8);
   });
   gfx("bulb", 30, 36, (g) => {
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(10, 0, 10, 10, 2);
     g.fillCircle(15, 21, 13);
     g.fillStyle(0xffffff, 1);
@@ -277,28 +278,28 @@ export function makeTextures(scene: Phaser.Scene) {
   gfx("spring", 44, 62, (g) => {
     const loops = [44, 34, 24, 14];
     for (const y of loops) {
-      g.lineStyle(10, 0x1d1830, 1);
+      g.lineStyle(10, HEX.ink, 1);
       g.strokeEllipse(22, y, 30, 11);
     }
     for (const y of loops) {
-      g.lineStyle(5, 0xffc83d, 1);
+      g.lineStyle(5, HEX.sun, 1);
       g.strokeEllipse(22, y, 30, 11);
     }
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(5, 50, 34, 10, 4);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillEllipse(22, 7, 26, 10);
-    g.lineStyle(3, 0x1d1830, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.strokeEllipse(22, 7, 26, 10);
   });
   gfx("ring", 160, 60, (g) => {
-    g.lineStyle(10, 0x1d1830, 0.85);
+    g.lineStyle(10, HEX.ink, 0.85);
     g.strokeEllipse(80, 30, 148, 48);
-    g.lineStyle(5, 0xffc83d, 1);
+    g.lineStyle(5, HEX.sun, 1);
     g.strokeEllipse(80, 30, 148, 48);
   });
   gfx("drop", 16, 22, (g) => {
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(8, 14, 7);
     g.fillTriangle(1.5, 12, 14.5, 12, 8, 0);
     g.fillStyle(0x9fd4ff, 1);
@@ -684,9 +685,9 @@ export class Room {
     s.add.tileSprite(0, wb, W, floorEnd - wb, `floor-${d.theme}`).setOrigin(0, 0).setDepth(0.5);
     const g = s.add.graphics().setDepth(1);
     const ceiling = s.add.graphics().setDepth(1);
-    ceiling.fillStyle(0x140f26, 0.35);
+    ceiling.fillStyle(HEX.plum950, 0.35);
     ceiling.fillRect(0, 0, W, 40);
-    ceiling.fillStyle(0x140f26, 0.18);
+    ceiling.fillStyle(HEX.plum950, 0.18);
     ceiling.fillRect(0, 40, W, 40);
     this.ceiling = ceiling;
     if (d.theme === "yard") {
@@ -698,14 +699,14 @@ export class Room {
       }
       s.add.tileSprite(0, wb - 136, W, 138, "fence").setOrigin(0, 0).setTileScale(0.8 / RES, 0.8 / RES).setDepth(3);
       this.skyGlow = s.add.image(W / 2, 0, "glow").setDisplaySize(W * 1.4, 520).setTint(0x3a4a8a).setAlpha(0.35).setDepth(0.6);
-      g.fillStyle(0x140f26, 0.3);
+      g.fillStyle(HEX.plum950, 0.3);
       g.fillRect(0, wb, W, 18);
       return;
     }
     {
       g.fillStyle(t.base, 1);
       g.fillRect(0, wb - 22, W, 22);
-      g.lineStyle(5, 0x1d1830, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.lineBetween(0, wb - 22, W, wb - 22);
       g.lineBetween(0, wb, W, wb);
     }
@@ -714,15 +715,15 @@ export class Room {
     side.fillStyle(t.side, 1);
     side.fillPoints([new Phaser.Math.Vector2(0, sky), new Phaser.Math.Vector2(inset, sky), new Phaser.Math.Vector2(inset, wb), new Phaser.Math.Vector2(0, wb + 150)], true);
     side.fillPoints([new Phaser.Math.Vector2(W, sky), new Phaser.Math.Vector2(W - inset, sky), new Phaser.Math.Vector2(W - inset, wb), new Phaser.Math.Vector2(W, wb + 150)], true);
-    side.fillStyle(0x140f26, 0.35);
+    side.fillStyle(HEX.plum950, 0.35);
     side.fillPoints([new Phaser.Math.Vector2(0, wb + 150), new Phaser.Math.Vector2(inset, wb), new Phaser.Math.Vector2(inset - 30, H), new Phaser.Math.Vector2(inset - 30, floorEnd), new Phaser.Math.Vector2(0, floorEnd)], true);
     side.fillPoints([new Phaser.Math.Vector2(W, wb + 150), new Phaser.Math.Vector2(W - inset, wb), new Phaser.Math.Vector2(W - inset + 30, H), new Phaser.Math.Vector2(W - inset + 30, floorEnd), new Phaser.Math.Vector2(W, floorEnd)], true);
-    side.lineStyle(5, 0x1d1830, 0.9);
+    side.lineStyle(5, HEX.ink, 0.9);
     side.lineBetween(inset, sky, inset, wb);
     side.lineBetween(W - inset, sky, W - inset, wb);
     side.lineBetween(inset, wb, 0, wb + 150);
     side.lineBetween(W - inset, wb, W, wb + 150);
-    const shade = s.add.image(W / 2, wb + 10, "glow").setDisplaySize(W * 1.6, 120).setTint(0x140f26).setAlpha(0.35).setDepth(1.5);
+    const shade = s.add.image(W / 2, wb + 10, "glow").setDisplaySize(W * 1.6, 120).setTint(HEX.plum950).setAlpha(0.35).setDepth(1.5);
     void shade;
     if (d.theme === "attic") this.drawRoof(sky);
   }
@@ -745,12 +746,12 @@ export class Room {
         const k = x0 / -dir.x;
         const x1 = Math.max(0, x0 + dir.x * k);
         const y1 = sky + dir.y * k;
-        g.lineStyle(22, 0x1d1830, 1);
+        g.lineStyle(22, HEX.ink, 1);
         g.lineBetween(X(x0), sky, X(x1), y1);
         g.lineStyle(14, 0x6a5444, 1);
         g.lineBetween(X(x0), sky, X(x1), y1);
       }
-      g.lineStyle(40, 0x1d1830, 1);
+      g.lineStyle(40, HEX.ink, 1);
       g.lineBetween(X(ridge), sky, X(eave.x), eave.y);
       g.lineStyle(30, 0x7d6450, 1);
       g.lineBetween(X(ridge), sky, X(eave.x), eave.y);
@@ -882,7 +883,7 @@ export class Room {
         pts[i].x = p.x + sway * 0.4;
         pts[i].y = p.y + (i % 6 === 0 ? 0 : sway * 0.3);
       });
-      wire.lineStyle(4, 0x1d1830, 1);
+      wire.lineStyle(4, HEX.ink, 1);
       wire.beginPath();
       wire.moveTo(pts[0].x, pts[0].y);
       for (const p of pts) wire.lineTo(p.x, p.y);
@@ -890,7 +891,7 @@ export class Room {
       let j = 0;
       pts.forEach((p, i) => {
         if (i % 6 === 0) {
-          wire.fillStyle(0x1d1830, 1);
+          wire.fillStyle(HEX.ink, 1);
           wire.fillCircle(p.x, p.y, 6);
           return;
         }

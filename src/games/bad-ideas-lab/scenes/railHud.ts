@@ -1,9 +1,9 @@
 import * as Phaser from "phaser";
 import type { Vec } from "../geometry";
 import { BAND, RAIL_FIT, type Frame } from "../layout";
-import { INK_HEX } from "../../kit/ui";
 import type { HudSetup } from "./hud";
 import { DEPTH, PANEL_FILL, TouchHud } from "./touchHud";
+import { HEX } from "@/games/kit/colors";
 
 const SIZE = { gap: 6, pad: RAIL_FIT.pad, chip: RAIL_FIT.chip, stats: RAIL_FIT.stats, slotMin: RAIL_FIT.slot, slotMax: 74, btnMin: RAIL_FIT.button, btnMax: 50, runMin: RAIL_FIT.run, runMax: 66, colMax: 120 };
 
@@ -43,13 +43,13 @@ export class RailHud extends TouchHud {
       lg.fillRect(st.x, 0, st.w, st.y);
       lg.fillRect(st.x, st.y + st.h, st.w, frame.height - st.y - st.h);
     }
-    lg.fillStyle(INK_HEX, 1);
+    lg.fillStyle(HEX.ink, 1);
     lg.fillRect(L.x + L.w - 1.5 * k, 0, 3 * k, frame.height);
     const rg = this.rightBg;
     rg.clear();
     rg.fillStyle(PANEL_FILL, 1);
     rg.fillRect(R.x, 0, R.w, frame.height);
-    rg.fillStyle(INK_HEX, 1);
+    rg.fillStyle(HEX.ink, 1);
     rg.fillRect(R.x - 1.5 * k, 0, 3 * k, frame.height);
 
     const chipH = SIZE.chip * k;

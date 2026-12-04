@@ -8,6 +8,7 @@ import { WorldScene } from "./scenes/WorldScene";
 import { mainObjective, score } from "./story";
 import type { VacationText } from "./text/pt-BR";
 import { destroyGame } from "../kit/game";
+import { CSS } from "@/games/kit/colors";
 
 const TEXT_LOADERS: Record<Locale, () => Promise<{ TEXT: VacationText }>> = {
   "pt-BR": () => import("./text/pt-BR"),
@@ -23,7 +24,7 @@ function mount(ctx: GameHostContext): GameInstance {
     parent: ctx.parent,
     width: frame.width,
     height: frame.height,
-    backgroundColor: "#1d1830",
+    backgroundColor: CSS.ink,
     transparent: false,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     render: { antialias: true, roundPixels: false, powerPreference: "high-performance" },

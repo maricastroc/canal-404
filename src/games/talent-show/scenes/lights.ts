@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
 import type { BandMember, Signal, SongId } from "../song/notation";
 import { FEET } from "./figure";
-import { C, MEMBER_COLOR } from "./lane";
+import { GRAY, MEMBER_COLOR } from "./lane";
 import type { Layout } from "./layout";
+import { HEX } from "@/games/kit/colors";
 
 export type LightMode = "rest" | "live" | "cut" | "finale";
 
@@ -34,12 +35,12 @@ export type Look = {
 };
 
 export const SONG_LOOKS: Record<SongId, Look> = {
-  theme: { colors: [C.sunPale, C.sun, C.cream], beams: 3, sweep: 0.06, sweepBeats: 16, phraseBeats: 16, beam: 0.11, wall: 0.11, halo: 0.16, bulbs: 0.85, sign: 0.18, signTint: C.sun, signMode: "march", flicker: false },
-  signoff: { colors: [C.sky, C.plum300, C.plum500], beams: 2, sweep: 0.03, sweepBeats: 32, phraseBeats: 32, beam: 0.11, wall: 0.17, halo: 0.18, bulbs: 0.62, sign: 0.14, signTint: C.sky, signMode: "breathe", flicker: false },
-  recess: { colors: [C.bubblegum, C.mint, C.sunPale], beams: 4, sweep: 0.1, sweepBeats: 8, phraseBeats: 8, beam: 0.14, wall: 0.17, halo: 0.2, bulbs: 0.9, sign: 0.26, signTint: C.bubblegum, signMode: "swap", flicker: false },
-  street: { colors: [C.mint, C.tangerine, C.sky], beams: 4, sweep: 0.13, sweepBeats: 4, phraseBeats: 8, beam: 0.15, wall: 0.15, halo: 0.2, bulbs: 0.92, sign: 0.26, signTint: C.mint, signMode: "chase", flicker: false },
-  static: { colors: [C.cream, C.sky, C.plum300], beams: 6, sweep: 0.08, sweepBeats: 16, phraseBeats: 16, beam: 0.16, wall: 0.18, halo: 0.26, bulbs: 1, sign: 0.34, signTint: C.cream, signMode: "flicker", flicker: true },
-  medley: { colors: [C.sun, C.bubblegum, C.sky, C.mint, C.tangerine], beams: 6, sweep: 0.15, sweepBeats: 16, phraseBeats: 16, beam: 0.17, wall: 0.2, halo: 0.28, bulbs: 1, sign: 0.42, signTint: C.sun, signMode: "march", flicker: false },
+  theme: { colors: [HEX.sunPale, HEX.sun, HEX.cream], beams: 3, sweep: 0.06, sweepBeats: 16, phraseBeats: 16, beam: 0.11, wall: 0.11, halo: 0.16, bulbs: 0.85, sign: 0.18, signTint: HEX.sun, signMode: "march", flicker: false },
+  signoff: { colors: [HEX.sky, HEX.plum300, HEX.plum500], beams: 2, sweep: 0.03, sweepBeats: 32, phraseBeats: 32, beam: 0.11, wall: 0.17, halo: 0.18, bulbs: 0.62, sign: 0.14, signTint: HEX.sky, signMode: "breathe", flicker: false },
+  recess: { colors: [HEX.bubblegum, HEX.mint, HEX.sunPale], beams: 4, sweep: 0.1, sweepBeats: 8, phraseBeats: 8, beam: 0.14, wall: 0.17, halo: 0.2, bulbs: 0.9, sign: 0.26, signTint: HEX.bubblegum, signMode: "swap", flicker: false },
+  street: { colors: [HEX.mint, HEX.tangerine, HEX.sky], beams: 4, sweep: 0.13, sweepBeats: 4, phraseBeats: 8, beam: 0.15, wall: 0.15, halo: 0.2, bulbs: 0.92, sign: 0.26, signTint: HEX.mint, signMode: "chase", flicker: false },
+  static: { colors: [HEX.cream, HEX.sky, HEX.plum300], beams: 6, sweep: 0.08, sweepBeats: 16, phraseBeats: 16, beam: 0.16, wall: 0.18, halo: 0.26, bulbs: 1, sign: 0.34, signTint: HEX.cream, signMode: "flicker", flicker: true },
+  medley: { colors: [HEX.sun, HEX.bubblegum, HEX.sky, HEX.mint, HEX.tangerine], beams: 6, sweep: 0.15, sweepBeats: 16, phraseBeats: 16, beam: 0.17, wall: 0.2, halo: 0.28, bulbs: 1, sign: 0.42, signTint: HEX.sun, signMode: "march", flicker: false },
 };
 
 export function medleyLook(source: SongId): Look {
@@ -62,7 +63,7 @@ const GLOW_R = 64;
 const STAGE_W = 1080;
 const LEVEL: Record<LightMode, number> = { rest: 0.7, live: 1, cut: 0.3, finale: 1.1 };
 const BULB_OFF = 0x8d7350;
-const BULB_ON = 0xffe39a;
+const BULB_ON = HEX.sunPale;
 
 type Rig = { x: number; y: number; base: number; length: number; width: number };
 type Beam = { img: Phaser.GameObjects.Image; rig: Rig; rgb: [number, number, number]; phase: number };
@@ -189,15 +190,15 @@ export class StageLights {
         .setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(0.42)
         .setVisible(false);
-      this.beams.push({ img, rig, rgb: rgbOf(C.sunPale), phase: i * 1.7 });
+      this.beams.push({ img, rig, rgb: rgbOf(HEX.sunPale), phase: i * 1.7 });
     }
     for (const spot of wallSpots(L)) {
       const img = scene.add.image(spot.x, spot.y, GLOW_KEY).setDisplaySize(spot.r * 2.6, spot.r * 1.7).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.3).setAlpha(0);
-      this.walls.push({ img, rgb: rgbOf(C.sunPale) });
+      this.walls.push({ img, rgb: rgbOf(HEX.sunPale) });
     }
     const p = L.performer;
     this.haloAt = { x: p.x, y: p.y - FEET * p.scale * 0.5, r: FEET * p.scale * 0.62 };
-    this.halo = { img: scene.add.image(this.haloAt.x, this.haloAt.y, GLOW_KEY).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.45).setAlpha(0), rgb: rgbOf(C.sunPale) };
+    this.halo = { img: scene.add.image(this.haloAt.x, this.haloAt.y, GLOW_KEY).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.45).setAlpha(0), rgb: rgbOf(HEX.sunPale) };
     this.halo.img.setDisplaySize(this.haloAt.r * 2, this.haloAt.r * 2.3);
     if (L.sign) {
       const { cx, cy, w, h } = L.sign;
@@ -211,8 +212,8 @@ export class StageLights {
       const side: number[] = [];
       for (let by = y + inset + step; by <= y + h - inset - step / 2 + 0.01; by += step) side.push(by);
       const bulbs = [...top, ...side.map((by) => ({ x: x + w - inset, y: by })), ...top.map((b) => ({ x: b.x, y: y + h - inset })).reverse(), ...side.map((by) => ({ x: x + inset, y: by })).reverse()];
-      const glow = scene.add.image(cx, cy, GLOW_KEY).setDisplaySize(w * 1.1, h * 1.2).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.48).setAlpha(0).setTint(C.sun);
-      this.sign = { g: scene.add.graphics().setDepth(0.5), glow, bulbs, r: 7 * k, rgb: rgbOf(C.sun) };
+      const glow = scene.add.image(cx, cy, GLOW_KEY).setDisplaySize(w * 1.1, h * 1.2).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.48).setAlpha(0).setTint(HEX.sun);
+      this.sign = { g: scene.add.graphics().setDepth(0.5), glow, bulbs, r: 7 * k, rgb: rgbOf(HEX.sun) };
     }
   }
 
@@ -246,7 +247,7 @@ export class StageLights {
     this.beams.forEach((beam, i) => {
       const on = i < look.beams;
       const target = colors[(i + phrase) % colors.length];
-      const tint = ease(beam.rgb, f.mode === "cut" ? C.gray : target, 1 - Math.exp(-f.dt / 600));
+      const tint = ease(beam.rgb, f.mode === "cut" ? GRAY : target, 1 - Math.exp(-f.dt / 600));
       const finale = f.mode === "finale" && !this.still ? 1.6 : 1;
       const angle = beam.rig.base + look.sweep * finale * Math.sin((sweepT / look.sweepBeats) * Math.PI * 2 * finale + beam.phase);
       const alpha = on ? look.beam * this.level * this.beamMix * (1 + 0.22 * kick) * flick(i) : 0;
@@ -255,7 +256,7 @@ export class StageLights {
     });
     this.walls.forEach((wall, j) => {
       const target = colors[(j + phrase + 1) % colors.length];
-      const tint = ease(wall.rgb, f.mode === "cut" ? C.gray : target, 1 - Math.exp(-f.dt / 900));
+      const tint = ease(wall.rgb, f.mode === "cut" ? GRAY : target, 1 - Math.exp(-f.dt / 900));
       const breathe = this.still ? 1 : 0.85 + 0.15 * Math.sin((f.beat / 8) * Math.PI + j * Math.PI);
       const alpha = look.wall * this.level * breathe * (shaky ? 0.5 + 0.5 * flick(10 + j) : 1);
       wall.img.setTint(tint).setAlpha(shaky ? alpha : wall.img.alpha + (alpha - wall.img.alpha) * k);
@@ -319,7 +320,7 @@ export class StageLights {
       const { x, y } = sign.bulbs[i];
       if (b > 0.55) g.fillStyle(BULB_ON, 0.22 * (b - 0.55) * 2.2).fillCircle(x, y, sign.r * 2.3);
       g.fillStyle(mix(BULB_OFF, BULB_ON, b), 1).fillCircle(x, y, sign.r);
-      g.lineStyle(3 * (sign.r / 7), C.ink, 1).strokeCircle(x, y, sign.r);
+      g.lineStyle(3 * (sign.r / 7), HEX.ink, 1).strokeCircle(x, y, sign.r);
     }
   }
 }

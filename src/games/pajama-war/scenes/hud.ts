@@ -3,8 +3,9 @@ import type { CallSide } from "../arenas";
 import { HP, KID_INFO, W, type KidId } from "../config";
 import type { PajamaCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
-import { INK, INK_HEX, cartoonText, speechBalloon, type Fonts } from "../../kit/ui";
+import { cartoonText, speechBalloon, type Fonts } from "../../kit/ui";
 import { isTouchPointer } from "../../kit/touch";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type PortraitStyle = "row" | "big" | "ring";
 
@@ -99,7 +100,7 @@ export class PajamaHud {
   private callTimer?: Phaser.Time.TimerEvent;
   private deck: Phaser.GameObjects.Graphics;
   private deckDots: Phaser.GameObjects.TileSprite;
-  private deckColor = 0x7c4527;
+  private deckColor = HEX.woodDeep;
   private pins = new Map<KidId, Pin>();
   private cooldown = { k: 1, special: false };
   readonly top: Phaser.GameObjects.Container;
@@ -115,27 +116,27 @@ export class PajamaHud {
     this.makeTextures();
     const tag = scene.add.container(150, 58).setAngle(-3);
     const tg = scene.add.graphics();
-    const label = cartoonText(scene, 0, 0, arenaTitle.toUpperCase(), { size: 34, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    const label = cartoonText(scene, 0, 0, arenaTitle.toUpperCase(), { size: 34, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const tw = label.width + 44;
-    tg.fillStyle(INK_HEX, 1);
+    tg.fillStyle(HEX.ink, 1);
     tg.fillRoundedRect(-tw / 2 + 5, -30, tw, 62, 8);
-    tg.fillStyle(0xfbf5e6, 1);
+    tg.fillStyle(HEX.paper, 1);
     tg.fillRoundedRect(-tw / 2, -34, tw, 62, 8);
-    tg.lineStyle(5, INK_HEX, 1);
+    tg.lineStyle(5, HEX.ink, 1);
     tg.strokeRoundedRect(-tw / 2, -34, tw, 62, 8);
     label.setY(-3);
     tag.add([tg, label]);
     tag.setX(28 + tw / 2);
 
     const tb = scene.add.graphics();
-    tb.fillStyle(INK_HEX, 1);
+    tb.fillStyle(HEX.ink, 1);
     tb.fillRoundedRect(-118 + 5, 8, 236, 76, 18);
-    tb.fillStyle(0x2b2150, 0.96);
+    tb.fillStyle(HEX.plum800, 0.96);
     tb.fillRoundedRect(-118, 4, 236, 76, 18);
-    tb.lineStyle(5, INK_HEX, 1);
+    tb.lineStyle(5, HEX.ink, 1);
     tb.strokeRoundedRect(-118, 4, 236, 76, 18);
     const icon = scene.add.image(-74, 42, "icon-timer");
-    this.timer = cartoonText(scene, 18, 42, "00:00", { size: 48, color: "#fbf5e6", font: fonts.display, stroke: 0.14 }).setOrigin(0.5);
+    this.timer = cartoonText(scene, 18, 42, "00:00", { size: 48, color: CSS.paper, font: fonts.display, stroke: 0.14 }).setOrigin(0.5);
     const timerBox = scene.add.container(0, 10, [tb, icon, this.timer]);
     this.tag = tag;
     this.timerBox = timerBox;
@@ -149,48 +150,48 @@ export class PajamaHud {
     }
     this.top = scene.add.container(0, 0, items).setDepth(2000);
 
-    this.banner = cartoonText(scene, 0, 0, "", { size: 120, color: "#ffc83d", font: fonts.display, stroke: 0.2, align: "center" }).setOrigin(0.5).setDepth(2010).setVisible(false);
-    this.sub = cartoonText(scene, 0, 0, "", { size: 44, color: "#fbf5e6", font: fonts.display, stroke: 0.2, align: "center" }).setOrigin(0.5).setDepth(2010).setVisible(false);
+    this.banner = cartoonText(scene, 0, 0, "", { size: 120, color: CSS.sun, font: fonts.display, stroke: 0.2, align: "center" }).setOrigin(0.5).setDepth(2010).setVisible(false);
+    this.sub = cartoonText(scene, 0, 0, "", { size: 44, color: CSS.paper, font: fonts.display, stroke: 0.2, align: "center" }).setOrigin(0.5).setDepth(2010).setVisible(false);
 
     this.deck = scene.add.graphics().setDepth(1990).setVisible(false);
     this.deckDots = scene.add.tileSprite(0, 0, 8, 8, "deck-dots").setOrigin(0, 0).setDepth(1991).setVisible(false);
 
-    this.stickBase = scene.add.circle(0, 0, STICK.base, 0xfbf5e6, 0.18).setStrokeStyle(6, INK_HEX, 0.6).setDepth(2005).setVisible(false);
-    this.stickKnob = scene.add.circle(0, 0, STICK.knob, 0xfbf5e6, 0.85).setStrokeStyle(6, INK_HEX, 1).setDepth(2006).setVisible(false);
-    this.stickLabel = cartoonText(scene, 0, 0, text.move, { size: 30, color: "#fbf5e6", font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(2006).setVisible(false);
-    this.throwLabel = cartoonText(scene, 0, 0, text.throwHelp, { size: 30, color: "#ffc83d", font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(2006).setVisible(false);
+    this.stickBase = scene.add.circle(0, 0, STICK.base, HEX.paper, 0.18).setStrokeStyle(6, HEX.ink, 0.6).setDepth(2005).setVisible(false);
+    this.stickKnob = scene.add.circle(0, 0, STICK.knob, HEX.paper, 0.85).setStrokeStyle(6, HEX.ink, 1).setDepth(2006).setVisible(false);
+    this.stickLabel = cartoonText(scene, 0, 0, text.move, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(2006).setVisible(false);
+    this.throwLabel = cartoonText(scene, 0, 0, text.throwHelp, { size: 30, color: CSS.sun, font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(2006).setVisible(false);
     const bg = scene.add.graphics();
-    bg.fillStyle(INK_HEX, 1);
+    bg.fillStyle(HEX.ink, 1);
     bg.fillCircle(6, 8, BUTTON_R);
-    bg.fillStyle(0xf06ba8, 1);
+    bg.fillStyle(HEX.bubblegum, 1);
     bg.fillCircle(0, 0, BUTTON_R);
-    bg.lineStyle(7, INK_HEX, 1);
+    bg.lineStyle(7, HEX.ink, 1);
     bg.strokeCircle(0, 0, BUTTON_R);
     this.throwPress = scene.add.circle(0, 0, BUTTON_R - 4, 0xffffff, 0.3).setVisible(false);
     this.throwRing = scene.add.graphics();
     this.throwIcon = scene.add.image(0, -6, "pillow").setScale(1.05 / 1.25).setAngle(-12);
-    const lbl = cartoonText(scene, 0, 64, text.throw, { size: 30, color: "#fbf5e6", font: fonts.display, stroke: 0.2 }).setOrigin(0.5);
+    const lbl = cartoonText(scene, 0, 64, text.throw, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0.2 }).setOrigin(0.5);
     const kg = scene.add.graphics();
-    kg.fillStyle(INK_HEX, 0.9);
+    kg.fillStyle(HEX.ink, 0.9);
     kg.fillTriangle(30, -22, 30, 22, 62, 0);
-    kg.fillStyle(0xffc83d, 1);
+    kg.fillStyle(HEX.sun, 1);
     kg.fillTriangle(34, -14, 34, 14, 54, 0);
-    kg.fillStyle(INK_HEX, 1);
+    kg.fillStyle(HEX.ink, 1);
     kg.fillCircle(3, 4, 38);
     kg.fillStyle(0xfff3b0, 1);
     kg.fillCircle(0, 0, 38);
-    kg.lineStyle(6, INK_HEX, 1);
+    kg.lineStyle(6, HEX.ink, 1);
     kg.strokeCircle(0, 0, 38);
     this.aimKnob = scene.add.container(0, 0, [kg]).setVisible(false);
     this.throwBtn = scene.add.container(0, 0, [bg, this.throwPress, this.throwRing, this.throwIcon, lbl, this.aimKnob]).setDepth(2005).setVisible(false);
 
     this.tipBg = scene.add.graphics();
-    this.tipTitle = cartoonText(scene, 0, 0, "", { size: 40, color: "#ef4f43", font: fonts.display, stroke: 0.12, shadow: false, align: "center" }).setOrigin(0.5);
-    this.tipText = cartoonText(scene, 0, 0, "", { size: 30, color: INK, font: fonts.display, stroke: 0, shadow: false, align: "center", wrap: 900 }).setOrigin(0.5);
+    this.tipTitle = cartoonText(scene, 0, 0, "", { size: 40, color: CSS.tomato, font: fonts.display, stroke: 0.12, shadow: false, align: "center" }).setOrigin(0.5);
+    this.tipText = cartoonText(scene, 0, 0, "", { size: 30, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false, align: "center", wrap: 900 }).setOrigin(0.5);
     this.tip = scene.add.container(W / 2, 156, [this.tipBg, this.tipTitle, this.tipText]).setDepth(2004).setVisible(false).setAngle(-1);
 
     this.callBg = scene.add.graphics();
-    this.callText = cartoonText(scene, 0, 0, "", { size: 32, color: INK, font: fonts.display, stroke: 0, shadow: false, align: "center" }).setOrigin(0.5);
+    this.callText = cartoonText(scene, 0, 0, "", { size: 32, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false, align: "center" }).setOrigin(0.5);
     this.call = scene.add.container(0, 0, [this.callBg, this.callText]).setDepth(2004).setVisible(false);
 
     for (const { kid, isPlayer } of kids) if (!isPlayer) this.pins.set(kid, this.makePin(kid));
@@ -200,7 +201,7 @@ export class PajamaHud {
     const tex = this.scene.textures;
     if (tex.exists("deck-dots")) return;
     const g = this.scene.make.graphics({}, false);
-    g.fillStyle(0xfbf5e6, 0.09);
+    g.fillStyle(HEX.paper, 0.09);
     g.fillCircle(9, 9, 2.6);
     g.generateTexture("deck-dots", 36, 36);
     g.destroy();
@@ -210,18 +211,18 @@ export class PajamaHud {
     const s = this.scene;
     const info = KID_INFO[kid];
     const arrow = s.add.graphics();
-    arrow.fillStyle(INK_HEX, 1);
+    arrow.fillStyle(HEX.ink, 1);
     arrow.fillTriangle(42, -16, 42, 16, 64, 0);
     arrow.fillStyle(info.color, 1);
     arrow.fillTriangle(44, -10, 44, 10, 57, 0);
     const disc = s.add.graphics();
-    disc.fillStyle(INK_HEX, 1);
+    disc.fillStyle(HEX.ink, 1);
     disc.fillCircle(4, 6, 44);
     disc.fillStyle(info.pale, 1);
     disc.fillCircle(0, 0, 44);
     const face = s.add.image(0, 6, `face-${kid}-normal`).setScale(0.42);
     const ring = s.add.graphics();
-    const bang = cartoonText(s, 0, -64, "!", { size: 64, color: "#ff8a3d", font: this.fonts.display, stroke: 0.24 }).setOrigin(0.5).setVisible(false);
+    const bang = cartoonText(s, 0, -64, "!", { size: 64, color: CSS.tangerine, font: this.fonts.display, stroke: 0.24 }).setOrigin(0.5).setVisible(false);
     const root = s.add.container(0, 0, [arrow, disc, face, ring, bang]).setDepth(2003).setVisible(false);
     const pin: Pin = { root, arrow, ring, bang, shown: false };
     this.paintPin(pin, kid, false);
@@ -231,9 +232,9 @@ export class PajamaHud {
   private paintPin(pin: Pin, kid: KidId, alert: boolean) {
     const g = pin.ring;
     g.clear();
-    g.lineStyle(alert ? 10 : 7, alert ? 0xff8a3d : KID_INFO[kid].color, 1);
+    g.lineStyle(alert ? 10 : 7, alert ? HEX.tangerine : KID_INFO[kid].color, 1);
     g.strokeCircle(0, 0, 44);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeCircle(0, 0, alert ? 50 : 48);
   }
 
@@ -253,11 +254,11 @@ export class PajamaHud {
     this.tipText.setY(top + (titled ? this.tipTitle.height + gap : 0) + this.tipText.height / 2);
     const g = this.tipBg;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-w / 2 + 6, -h / 2 + 7, w, h, 14);
     g.fillStyle(0xfff3b0, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, 14);
-    g.lineStyle(5, INK_HEX, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
     this.tip.setVisible(true).setAlpha(1).setScale(this.tipScale);
     this.placeTip();
@@ -331,15 +332,15 @@ export class PajamaHud {
     const s = this.scene;
     const info = KID_INFO[kid];
     const g = s.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(4, 6, 46);
     g.fillStyle(info.pale, 1);
     g.fillCircle(0, 0, 46);
     const face = s.add.image(0, 6, `face-${kid}-normal`).setScale(0.44);
     const ring = s.add.graphics();
-    ring.lineStyle(isPlayer ? 9 : 6, isPlayer ? 0xffc83d : info.color, 1);
+    ring.lineStyle(isPlayer ? 9 : 6, isPlayer ? HEX.sun : info.color, 1);
     ring.strokeCircle(0, 0, 46);
-    ring.lineStyle(4, INK_HEX, 1);
+    ring.lineStyle(4, HEX.ink, 1);
     ring.strokeCircle(0, 0, isPlayer ? 51 : 49);
     const plate = s.add.graphics();
     const life = s.add.graphics().setVisible(false);
@@ -355,29 +356,29 @@ export class PajamaHud {
     let youTag: Phaser.GameObjects.Container | null = null;
     if (isPlayer) {
       const tg = s.add.graphics();
-      tg.fillStyle(INK_HEX, 1);
+      tg.fillStyle(HEX.ink, 1);
       tg.fillRoundedRect(-44 + 3, 38 + 4, 88, 32, 9);
-      tg.fillStyle(0xffc83d, 1);
+      tg.fillStyle(HEX.sun, 1);
       tg.fillRoundedRect(-44, 38, 88, 32, 9);
-      tg.lineStyle(4, INK_HEX, 1);
+      tg.lineStyle(4, HEX.ink, 1);
       tg.strokeRoundedRect(-44, 38, 88, 32, 9);
-      const you = cartoonText(s, 0, 54, this.text.you, { size: 24, color: INK, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+      const you = cartoonText(s, 0, 54, this.text.you, { size: 24, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
       youTag = s.add.container(0, 0, [tg, you]);
       parts.push(youTag);
     }
     const bg = s.add.graphics();
-    bg.fillStyle(INK_HEX, 1);
+    bg.fillStyle(HEX.ink, 1);
     bg.fillCircle(3, 4, 22);
-    bg.fillStyle(0xffc83d, 1);
+    bg.fillStyle(HEX.sun, 1);
     bg.fillCircle(0, 0, 22);
-    bg.lineStyle(4, INK_HEX, 1);
+    bg.lineStyle(4, HEX.ink, 1);
     bg.strokeCircle(0, 0, 22);
     const pil = s.add.image(0, 0, "pillow").setScale(0.36).setTint(0xfff3b0).setAngle(-14);
     const badge = s.add.container(-38, -40, [bg, pil]).setVisible(false);
     const outBg = s.add.graphics();
-    outBg.fillStyle(0x140f26, 0.55);
+    outBg.fillStyle(HEX.plum950, 0.55);
     outBg.fillCircle(0, 0, 47);
-    const outTxt = cartoonText(s, 0, 0, this.text.out, { size: 30, color: "#ef4f43", font: this.fonts.display, stroke: 0.2 }).setOrigin(0.5).setAngle(-14);
+    const outTxt = cartoonText(s, 0, 0, this.text.out, { size: 30, color: CSS.tomato, font: this.fonts.display, stroke: 0.2 }).setOrigin(0.5).setAngle(-14);
     const out = s.add.container(0, 0, [outBg, outTxt]).setVisible(false);
     parts.push(out, badge);
     const root = s.add.container(0, 0, parts);
@@ -396,7 +397,7 @@ export class PajamaHud {
     const end = first + step * (p.hearts.length - 1) + (big ? 30 : 14);
     p.plate.clear();
     if (style !== "ring") {
-      p.plate.fillStyle(INK_HEX, 0.88);
+      p.plate.fillStyle(HEX.ink, 0.88);
       p.plate.fillRoundedRect(36, big ? -28 : -22, end - 36, big ? 56 : 46, big ? 18 : 14);
     }
     p.hearts.forEach((h, i) => {
@@ -426,12 +427,12 @@ export class PajamaHud {
     g.clear();
     if (p.style !== "ring") return;
     const k = Math.max(0, p.hp) / HP;
-    g.lineStyle(17, INK_HEX, 1);
+    g.lineStyle(17, HEX.ink, 1);
     g.strokeCircle(0, 0, LIFE_R);
-    g.lineStyle(10, 0x3a3157, 1);
+    g.lineStyle(10, HEX.inkSoft, 1);
     g.strokeCircle(0, 0, LIFE_R);
     if (k > 0) {
-      g.lineStyle(10, k <= 0.2 ? 0xff8a3d : 0xef4f43, 1);
+      g.lineStyle(10, k <= 0.2 ? HEX.tangerine : HEX.tomato, 1);
       g.beginPath();
       g.arc(0, 0, LIFE_R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k, false);
       g.strokePath();
@@ -667,15 +668,15 @@ export class PajamaHud {
     const lip = 9 * u;
     const g = this.deck;
     g.clear();
-    g.fillStyle(0x1d1830, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, top, f.width, f.deck + 4);
     g.fillStyle(this.deckColor, 1);
     g.fillRect(0, top, f.width, lip);
     g.fillStyle(0xffffff, 0.16);
     g.fillRect(0, top + 2 * u, f.width, 2 * u);
-    g.fillStyle(0x140f26, 0.5);
+    g.fillStyle(HEX.plum950, 0.5);
     g.fillRect(0, top + lip, f.width, 6 * u);
-    g.lineStyle(Math.max(3, 1.6 * u), INK_HEX, 1);
+    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
     g.lineBetween(0, top, f.width, top);
     g.lineBetween(0, top + lip, f.width, top + lip);
     g.setVisible(true);
@@ -711,7 +712,7 @@ export class PajamaHud {
 
   private labelStick() {
     const basics = this.tutorialStep === "basics";
-    this.stickLabel.setText(basics ? (this.frame.kind === "tall" ? this.text.stickHelp : this.text.moveHelp) : this.text.move).setColor(basics ? "#ffc83d" : "#fbf5e6");
+    this.stickLabel.setText(basics ? (this.frame.kind === "tall" ? this.text.stickHelp : this.text.moveHelp) : this.text.move).setColor(basics ? CSS.sun : CSS.paper);
   }
 
   setTutorial(step: "off" | "basics" | "aim") {
@@ -964,16 +965,16 @@ export class PajamaHud {
     const g = this.throwRing;
     g.clear();
     const r = BUTTON_R + 16;
-    g.lineStyle(14, INK_HEX, 0.55);
+    g.lineStyle(14, HEX.ink, 0.55);
     g.strokeCircle(0, 0, r);
-    g.lineStyle(9, special ? 0xffc83d : ready ? 0xfff3b0 : 0xffc83d, ready ? 1 : 0.95);
+    g.lineStyle(9, special ? HEX.sun : ready ? 0xfff3b0 : HEX.sun, ready ? 1 : 0.95);
     if (ready) g.strokeCircle(0, 0, r);
     else {
       g.beginPath();
       g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, k), false);
       g.strokePath();
     }
-    this.throwIcon.setTint(special ? 0xffc83d : 0xffffff).setScale((1.05 / 1.25) * (special ? 1.18 : 1)).setAlpha(ready ? 1 : 0.6);
+    this.throwIcon.setTint(special ? HEX.sun : 0xffffff).setScale((1.05 / 1.25) * (special ? 1.18 : 1)).setAlpha(ready ? 1 : 0.6);
     if (ready && !wasReady && !this.reduced) {
       this.scene.tweens.killTweensOf(this.throwIcon);
       this.scene.tweens.add({ targets: this.throwIcon, angle: { from: -24, to: -12 }, duration: 220, ease: "Back.easeOut" });

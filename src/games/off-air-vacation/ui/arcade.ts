@@ -1,10 +1,11 @@
 import * as Phaser from "phaser";
-import { INK_HEX, type Fonts } from "../../kit/ui";
+import { type Fonts } from "../../kit/ui";
 import type { Frame } from "../layout";
 import type { ResortSfx } from "../sounds";
 import type { VacationText } from "../text/pt-BR";
 import { pinUi } from "./journal";
 import { keyArrows } from "../../kit/keyArrows";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const FIELD = { x: 560, y: 250, w: 800, h: 520 };
 const CABINET = { x: FIELD.x - 70, y: FIELD.y - 140, w: FIELD.w + 140, h: FIELD.h + 230 };
@@ -34,28 +35,28 @@ export class ArcadeGame {
     private sfx: (n: ResortSfx, v?: number) => void,
     private text: VacationText["arcade"],
   ) {
-    const dim = scene.add.rectangle(0, 0, 1920, 1080, 0x140f26, 0.7).setOrigin(0, 0);
+    const dim = scene.add.rectangle(0, 0, 1920, 1080, HEX.plum950, 0.7).setOrigin(0, 0);
     this.dim = dim;
     const g = scene.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(FIELD.x - 70 + 10, FIELD.y - 140 + 12, FIELD.w + 140, FIELD.h + 230, 40);
     g.fillStyle(0x5a3fb8, 1);
     g.fillRoundedRect(FIELD.x - 70, FIELD.y - 140, FIELD.w + 140, FIELD.h + 230, 40);
-    g.lineStyle(7, INK_HEX, 1);
+    g.lineStyle(7, HEX.ink, 1);
     g.strokeRoundedRect(FIELD.x - 70, FIELD.y - 140, FIELD.w + 140, FIELD.h + 230, 40);
-    g.fillStyle(0xf06ba8, 1);
+    g.fillStyle(HEX.bubblegum, 1);
     g.fillRoundedRect(FIELD.x - 40, FIELD.y - 118, FIELD.w + 80, 86, 18);
-    g.lineStyle(5, INK_HEX, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.strokeRoundedRect(FIELD.x - 40, FIELD.y - 118, FIELD.w + 80, 86, 18);
     g.fillStyle(0x0d2a2a, 1);
     g.fillRoundedRect(FIELD.x - 14, FIELD.y - 14, FIELD.w + 28, FIELD.h + 28, 24);
     g.fillStyle(0x123a3a, 1);
     g.fillRect(FIELD.x, FIELD.y, FIELD.w, FIELD.h);
-    g.lineStyle(6, INK_HEX, 1);
+    g.lineStyle(6, HEX.ink, 1);
     g.strokeRoundedRect(FIELD.x - 14, FIELD.y - 14, FIELD.w + 28, FIELD.h + 28, 24);
-    const title = scene.add.text(960, FIELD.y - 76, text.title, { fontFamily: fonts.display, fontSize: "46px", color: "#1d1830" }).setOrigin(0.5);
+    const title = scene.add.text(960, FIELD.y - 76, text.title, { fontFamily: fonts.display, fontSize: "46px", color: CSS.ink }).setOrigin(0.5);
     this.scoreText = scene.add.text(FIELD.x + 20, FIELD.y + 16, "", { fontFamily: "Courier New, monospace", fontSize: "34px", fontStyle: "bold", color: "#7dffb2" });
-    this.hint = keyArrows(scene.add.text(960, FIELD.y + FIELD.h + 52, "", { fontFamily: fonts.display, fontSize: "30px", color: "#fbf5e6" }).setOrigin(0.5));
+    this.hint = keyArrows(scene.add.text(960, FIELD.y + FIELD.h + 52, "", { fontFamily: fonts.display, fontSize: "30px", color: CSS.paper }).setOrigin(0.5));
     this.catcher = scene.add.image(960, FIELD.y + FIELD.h - 46, "arc-catcher");
     const scan = scene.add.tileSprite(FIELD.x, FIELD.y, FIELD.w, FIELD.h, "scanlines").setOrigin(0, 0).setAlpha(0.25);
     this.flash = scene.add.rectangle(FIELD.x, FIELD.y, FIELD.w, FIELD.h, 0xffffff, 0).setOrigin(0, 0);

@@ -1,31 +1,10 @@
 import type * as Phaser from "phaser";
 import type { BandMember, Signal } from "../song/notation";
+import { HEX } from "@/games/kit/colors";
 
-export const C = {
-  ink: 0x1d1830,
-  cream: 0xf7ecd4,
-  cream2: 0xecd9b2,
-  cream3: 0xdcc394,
-  paper: 0xfbf5e6,
-  plum950: 0x140f26,
-  plum900: 0x1f1839,
-  plum800: 0x2b2150,
-  plum700: 0x3f3170,
-  plum600: 0x5a4790,
-  plum500: 0x7b62c4,
-  plum300: 0xb9a6ef,
-  sun: 0xffc83d,
-  sunDeep: 0xeda21a,
-  sunPale: 0xffe39a,
-  tangerine: 0xff8a3d,
-  tomato: 0xef4f43,
-  bubblegum: 0xf06ba8,
-  mint: 0x63d6c1,
-  sky: 0x5cb9f0,
-  gray: 0x6d6585,
-};
+export const GRAY = 0x6d6585;
 
-export const MEMBER_COLOR: Record<BandMember, number> = { deco: C.tangerine, lina: C.bubblegum, bruno: C.mint, mila: C.plum300, "404": C.sun };
+export const MEMBER_COLOR: Record<BandMember, number> = { deco: HEX.tangerine, lina: HEX.bubblegum, bruno: HEX.mint, mila: HEX.plum300, "404": HEX.sun };
 
 type G = Phaser.GameObjects.Graphics;
 export type Track = { x: number; y: number; w: number; h: number };
@@ -101,16 +80,16 @@ export function ribbon(r: number) {
 
 export function drawTrack(g: G, t: Track, laneY: number, r: number) {
   const half = ribbon(r);
-  g.fillStyle(C.plum950, 1).fillRoundedRect(t.x, t.y, t.w, t.h, Math.min(26, t.h / 4));
-  g.fillStyle(C.plum800, 1).fillRoundedRect(t.x + 6, laneY - half, t.w - 12, half * 2, half);
-  g.lineStyle(3, C.plum700, 1).strokeRoundedRect(t.x + 6, laneY - half, t.w - 12, half * 2, half);
+  g.fillStyle(HEX.plum950, 1).fillRoundedRect(t.x, t.y, t.w, t.h, Math.min(26, t.h / 4));
+  g.fillStyle(HEX.plum800, 1).fillRoundedRect(t.x + 6, laneY - half, t.w - 12, half * 2, half);
+  g.lineStyle(3, HEX.plum700, 1).strokeRoundedRect(t.x + 6, laneY - half, t.w - 12, half * 2, half);
   const gap = r * 0.42;
-  for (let i = -2; i <= 2; i += 1) g.lineStyle(2, C.plum600, 0.7).lineBetween(t.x + half, laneY + i * gap, t.x + t.w - half, laneY + i * gap);
+  for (let i = -2; i <= 2; i += 1) g.lineStyle(2, HEX.plum600, 0.7).lineBetween(t.x + half, laneY + i * gap, t.x + t.w - half, laneY + i * gap);
 }
 
 export function drawBeatLine(g: G, x: number, laneY: number, r: number, strong: boolean) {
   const half = strong ? ribbon(r) - 4 : r * 0.84;
-  g.fillStyle(strong ? C.plum500 : C.plum600, strong ? 0.95 : 0.8).fillRect(x - (strong ? 2.5 : 1.5), laneY - half, strong ? 5 : 3, half * 2);
+  g.fillStyle(strong ? HEX.plum500 : HEX.plum600, strong ? 0.95 : 0.8).fillRect(x - (strong ? 2.5 : 1.5), laneY - half, strong ? 5 : 3, half * 2);
 }
 
 export function drawRegion(g: G, x0: number, x1: number, laneY: number, r: number, color: number, alpha: number, dashFrom: number | null = null) {
@@ -141,12 +120,12 @@ export function drawTally(g: G, x: number, y: number, kind: "call" | "echo", sta
       { x, y: y + s * 1.25 },
       { x: x - s, y },
     ];
-    g.fillStyle(state === "done" ? C.plum300 : C.plum950, 1).fillPoints(pts, true);
-    g.lineStyle(3, state === "done" ? C.ink : C.plum300, 1).strokePoints(pts, true);
+    g.fillStyle(state === "done" ? HEX.plum300 : HEX.plum950, 1).fillPoints(pts, true);
+    g.lineStyle(3, state === "done" ? HEX.ink : HEX.plum300, 1).strokePoints(pts, true);
     return;
   }
-  g.fillStyle(state === "done" ? C.sun : state === "miss" ? C.tomato : C.plum950, 1).fillCircle(x, y, s);
-  g.lineStyle(3, state === "waiting" ? C.sun : C.ink, 1).strokeCircle(x, y, s);
+  g.fillStyle(state === "done" ? HEX.sun : state === "miss" ? HEX.tomato : HEX.plum950, 1).fillCircle(x, y, s);
+  g.lineStyle(3, state === "waiting" ? HEX.sun : HEX.ink, 1).strokeCircle(x, y, s);
 }
 
 export function drawNote(g: G, icons: IconPool, x: number, y: number, r: number, color: number, alpha = 1, streaks = true) {
@@ -160,10 +139,10 @@ export function drawNote(g: G, icons: IconPool, x: number, y: number, r: number,
   }
   const drop = shade(g, 3, 6);
   const shine = shade(g, -r * 0.42, -r * 0.42);
-  g.fillStyle(C.ink, 0.55 * alpha).fillCircle(x + drop.x, y + drop.y, r);
+  g.fillStyle(HEX.ink, 0.55 * alpha).fillCircle(x + drop.x, y + drop.y, r);
   g.fillStyle(color, alpha).fillCircle(x, y, r);
-  g.lineStyle(5, C.ink, alpha).strokeCircle(x, y, r);
-  g.fillStyle(C.paper, 0.55 * alpha).fillCircle(x + shine.x, y + shine.y, r * 0.18);
+  g.lineStyle(5, HEX.ink, alpha).strokeCircle(x, y, r);
+  g.fillStyle(HEX.paper, 0.55 * alpha).fillCircle(x + shine.x, y + shine.y, r * 0.18);
   icons.place(x, y, r * 1.2, alpha);
 }
 
@@ -173,13 +152,13 @@ export function drawTail(g: G, x0: number, x1: number, y: number, r: number, col
   if (b <= a || alpha <= 0) return;
   const h = r * 0.95;
   const drop = shade(g, 3, 5);
-  g.fillStyle(C.ink, 0.45 * alpha).fillRoundedRect(a + drop.x, y - h / 2 + drop.y, b - a, h, h / 2);
+  g.fillStyle(HEX.ink, 0.45 * alpha).fillRoundedRect(a + drop.x, y - h / 2 + drop.y, b - a, h, h / 2);
   g.fillStyle(color, alpha).fillRoundedRect(a, y - h / 2, b - a, h, h / 2);
-  g.lineStyle(4, C.ink, alpha).strokeRoundedRect(a, y - h / 2, b - a, h, h / 2);
-  g.fillStyle(C.paper, 0.35 * alpha).fillRoundedRect(a + 8, y - h / 2 + 6, Math.max(0, b - a - 16), h * 0.18, h * 0.09);
+  g.lineStyle(4, HEX.ink, alpha).strokeRoundedRect(a, y - h / 2, b - a, h, h / 2);
+  g.fillStyle(HEX.paper, 0.35 * alpha).fillRoundedRect(a + 8, y - h / 2 + 6, Math.max(0, b - a - 16), h * 0.18, h * 0.09);
   if (x1 <= right && x1 - x0 > r) {
     g.fillStyle(color, alpha).fillCircle(x1 - h / 2, y, h * 0.32);
-    g.lineStyle(4, C.ink, alpha).strokeCircle(x1 - h / 2, y, h * 0.32);
+    g.lineStyle(4, HEX.ink, alpha).strokeCircle(x1 - h / 2, y, h * 0.32);
   }
 }
 
@@ -192,12 +171,12 @@ export function drawCall(g: G, x: number, y: number, r: number, alpha: number) {
     { x: x + dx - r * 0.75, y: y + dy },
   ];
   const drop = shade(g, 3, 6);
-  g.fillStyle(C.ink, 0.5 * alpha).fillPoints(pts(drop.x, drop.y), true);
-  g.fillStyle(C.plum300, alpha).fillPoints(pts(0, 0), true);
-  g.lineStyle(5, C.ink, alpha).strokePoints(pts(0, 0), true);
+  g.fillStyle(HEX.ink, 0.5 * alpha).fillPoints(pts(drop.x, drop.y), true);
+  g.fillStyle(HEX.plum300, alpha).fillPoints(pts(0, 0), true);
+  g.lineStyle(5, HEX.ink, alpha).strokePoints(pts(0, 0), true);
 }
 
-export function drawEcho(g: G, x: number, y: number, r: number, alpha: number, color: number = C.sun) {
+export function drawEcho(g: G, x: number, y: number, r: number, alpha: number, color: number = HEX.sun) {
   if (alpha <= 0) return;
   const segments = 12;
   for (let i = 0; i < segments; i += 1) {
@@ -214,13 +193,13 @@ export type RingState = { pulse: number; flash: number; flashColor: number; shak
 export function drawRingBase(g: G, x: number, y: number, r: number, o: RingState) {
   const R = r + RING_GAP + o.pulse * 3;
   const cx = x + o.shake;
-  const glow = o.listen ? C.plum300 : C.sun;
+  const glow = o.listen ? HEX.plum300 : HEX.sun;
   const near = o.near ?? 0;
   g.fillStyle(glow, 0.06 + 0.08 * o.pulse + 0.16 * near).fillCircle(cx, y, R + 30);
   if (o.flash > 0) g.fillStyle(o.flashColor, 0.45 * o.flash).fillCircle(cx, y, R + 30 + 14 * (1 - o.flash));
-  g.fillStyle(C.plum950, 1).fillCircle(cx, y, R);
+  g.fillStyle(HEX.plum950, 1).fillCircle(cx, y, R);
   if (o.flash > 0) g.fillStyle(o.flashColor, 0.12 * o.flash).fillCircle(cx, y, R);
-  g.lineStyle(3, o.listen ? C.plum300 : C.cream, 0.3 + 0.45 * near).strokeCircle(cx, y, r);
+  g.lineStyle(3, o.listen ? HEX.plum300 : HEX.cream, 0.3 + 0.45 * near).strokeCircle(cx, y, r);
 }
 
 export function drawRingFront(g: G, x: number, y: number, r: number, o: RingState) {
@@ -229,19 +208,19 @@ export function drawRingFront(g: G, x: number, y: number, r: number, o: RingStat
   const cx = x + o.shake;
   const flashing = o.flash > 0.2;
   const lit = flashing || o.holding || press > 0.2;
-  const bulb = o.listen ? C.plum300 : flashing ? o.flashColor : C.sunPale;
+  const bulb = o.listen ? HEX.plum300 : flashing ? o.flashColor : HEX.sunPale;
   for (let i = 0; i < 12; i += 1) {
     const a = -Math.PI / 2 + (i / 12) * Math.PI * 2;
     const bx = cx + Math.cos(a) * (R + 19);
     const by = y + Math.sin(a) * (R + 19);
-    g.fillStyle(lit ? bulb : C.plum700, 1).fillCircle(bx, by, 5.5);
-    g.lineStyle(3, C.ink, 1).strokeCircle(bx, by, 5.5);
+    g.fillStyle(lit ? bulb : HEX.plum700, 1).fillCircle(bx, by, 5.5);
+    g.lineStyle(3, HEX.ink, 1).strokeCircle(bx, by, 5.5);
   }
-  g.lineStyle(17 + press * 6, C.ink, 1).strokeCircle(cx, y, R);
-  g.lineStyle(10 + press * 6, o.listen ? C.plum300 : press > 0 && !o.holding ? C.sunPale : C.sun, 1).strokeCircle(cx, y, R);
+  g.lineStyle(17 + press * 6, HEX.ink, 1).strokeCircle(cx, y, R);
+  g.lineStyle(10 + press * 6, o.listen ? HEX.plum300 : press > 0 && !o.holding ? HEX.sunPale : HEX.sun, 1).strokeCircle(cx, y, R);
   const progress = o.progress ?? 0;
   if (progress > 0) {
-    g.lineStyle(10, C.paper, 1);
+    g.lineStyle(10, HEX.paper, 1);
     g.beginPath();
     g.arc(cx, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, progress));
     g.strokePath();
@@ -263,8 +242,8 @@ export function drawPop(g: G, icons: IconPool, x: number, y: number, r: number, 
   if (strength !== "held") {
     const scale = 1 + 0.28 * grow;
     g.fillStyle(color, fade).fillCircle(x, y, r * scale);
-    g.fillStyle(C.paper, 0.75 * Math.max(0, 1 - k * 2.5)).fillCircle(x, y, r * scale);
-    g.lineStyle(5, C.ink, fade).strokeCircle(x, y, r * scale);
+    g.fillStyle(HEX.paper, 0.75 * Math.max(0, 1 - k * 2.5)).fillCircle(x, y, r * scale);
+    g.lineStyle(5, HEX.ink, fade).strokeCircle(x, y, r * scale);
     icons.place(x, y, r * 1.2 * scale, fade);
   }
   g.lineStyle(spec.width * fade, tint, fade).strokeCircle(x, y, r * (1.05 + spec.reach * (still ? 0.5 : grow)));

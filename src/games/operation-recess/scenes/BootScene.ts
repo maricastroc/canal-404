@@ -6,6 +6,7 @@ import { reportFailedLoads } from "../../kit/load";
 import { STICKER_IDS } from "../album";
 import { HERO_TEX } from "../config";
 import { HERO_FACE_SIZE, KID_FRAME } from "../kidArt";
+import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/operation-recess/";
 
@@ -196,28 +197,28 @@ export class BootScene extends Phaser.Scene {
     loadIcons(this, [
       { key: "icon-left", icon: ChevronLeft, size: 80, strokeWidth: 3 },
       { key: "icon-right", icon: ChevronRight, size: 80, strokeWidth: 3 },
-      { key: "icon-jump", icon: ArrowBigUp, size: 84, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "icon-attack", icon: Sword, size: 90, color: "#1d1830", strokeWidth: 2.8 },
-      { key: "icon-heart-on", icon: Heart, size: 44, color: "#1d1830", fill: "#ef4f43", strokeWidth: 2.4 },
+      { key: "icon-jump", icon: ArrowBigUp, size: 84, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "icon-attack", icon: Sword, size: 90, color: CSS.ink, strokeWidth: 2.8 },
+      { key: "icon-heart-on", icon: Heart, size: 44, color: CSS.ink, fill: CSS.tomato, strokeWidth: 2.4 },
       { key: "icon-heart-off", icon: Heart, size: 44, color: "#9a8fbf", strokeWidth: 2.4 },
-      { key: "icon-flag", icon: Flag, size: 40, color: "#ffc83d", strokeWidth: 2.6 },
+      { key: "icon-flag", icon: Flag, size: 40, color: CSS.sun, strokeWidth: 2.6 },
       { key: "icon-bell-off", icon: Bell, size: 40, color: "#9a8fbf", strokeWidth: 2.6 },
-      { key: "icon-bell-on", icon: Bell, size: 40, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.4 },
-      { key: "chip-left", icon: ArrowLeft, size: 34, color: "#1d1830", strokeWidth: 3.2 },
-      { key: "chip-right", icon: ArrowRight, size: 34, color: "#1d1830", strokeWidth: 3.2 },
-      { key: "chip-pad-left", icon: ChevronLeft, size: 34, color: "#1d1830", strokeWidth: 3.4 },
-      { key: "chip-pad-right", icon: ChevronRight, size: 34, color: "#1d1830", strokeWidth: 3.4 },
-      { key: "chip-jump", icon: ArrowBigUp, size: 34, color: "#1d1830", strokeWidth: 3 },
-      { key: "chip-attack", icon: Sword, size: 34, color: "#1d1830", strokeWidth: 3 },
+      { key: "icon-bell-on", icon: Bell, size: 40, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
+      { key: "chip-left", icon: ArrowLeft, size: 34, color: CSS.ink, strokeWidth: 3.2 },
+      { key: "chip-right", icon: ArrowRight, size: 34, color: CSS.ink, strokeWidth: 3.2 },
+      { key: "chip-pad-left", icon: ChevronLeft, size: 34, color: CSS.ink, strokeWidth: 3.4 },
+      { key: "chip-pad-right", icon: ChevronRight, size: 34, color: CSS.ink, strokeWidth: 3.4 },
+      { key: "chip-jump", icon: ArrowBigUp, size: 34, color: CSS.ink, strokeWidth: 3 },
+      { key: "chip-attack", icon: Sword, size: 34, color: CSS.ink, strokeWidth: 3 },
       { key: "deck-left", icon: ChevronLeft, size: 128, strokeWidth: 3.4 },
       { key: "deck-right", icon: ChevronRight, size: 128, strokeWidth: 3.4 },
       { key: "deck-jump", icon: ArrowBigUp, size: 128, strokeWidth: 2.4 },
       { key: "deck-attack", icon: Sword, size: 128, strokeWidth: 2.6 },
-      { key: "hud-heart-on", icon: Heart, size: 64, color: "#1d1830", fill: "#ef4f43", strokeWidth: 2.4 },
+      { key: "hud-heart-on", icon: Heart, size: 64, color: CSS.ink, fill: CSS.tomato, strokeWidth: 2.4 },
       { key: "hud-heart-off", icon: Heart, size: 64, color: "#9a8fbf", strokeWidth: 2.4 },
-      { key: "mark-alert", icon: TriangleAlert, size: 88, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "mark-shot", icon: Waves, size: 88, color: "#1d1830", strokeWidth: 2.6 },
-      { key: "mark-open", icon: Sword, size: 88, color: "#1d1830", strokeWidth: 2.6 },
+      { key: "mark-alert", icon: TriangleAlert, size: 88, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "mark-shot", icon: Waves, size: 88, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "mark-open", icon: Sword, size: 88, color: CSS.ink, strokeWidth: 2.6 },
     ]);
     reportFailedLoads(this, ctx.onError);
   }

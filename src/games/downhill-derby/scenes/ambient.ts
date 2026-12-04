@@ -4,13 +4,13 @@ import type { RaceCopy } from "../copy";
 import { BAG_SHIFTS, BAG_SWING, bagPhase } from "../sim/antena";
 import type { AntenaSet, ArlindoSet, Course, FeiraSet } from "../sim/course";
 import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
-import { INK } from "./cart";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Actor = {
   x: number;
@@ -29,9 +29,9 @@ const CALL_SHADOW = { x: 7, y: 9 };
 
 const CALL_TONES: Record<string, { win: number; lose: number }> = {
   arlindo: { win: 0xf2a93b, lose: 0xfbe6c4 },
-  feira: { win: 0xef4f43, lose: 0xffdcd4 },
+  feira: { win: HEX.tomato, lose: 0xffdcd4 },
   antena: { win: 0x43b864, lose: 0xd8f2df },
-  default: { win: 0xffcf3f, lose: 0xfbf5e6 },
+  default: { win: HEX.sun, lose: HEX.paper },
 };
 
 function burstPoints(rx: number, ry: number) {
@@ -51,28 +51,28 @@ function sparkle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number
   });
   g.fillStyle(fill, 1);
   g.fillPoints(pts, true);
-  g.lineStyle(3, INK, 1);
+  g.lineStyle(3, HEX.ink, 1);
   g.strokePoints(pts, true, true);
 }
 
 function drawBurst(g: Phaser.GameObjects.Graphics, rx: number, ry: number, fill: number) {
   const pts = burstPoints(rx, ry);
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints(pts.map((p) => new Phaser.Math.Vector2(p.x + CALL_SHADOW.x, p.y + CALL_SHADOW.y)), true);
   g.fillStyle(fill, 1);
   g.fillPoints(pts, true);
   g.fillStyle(0xffffff, 0.22);
   g.fillEllipse(-rx * 0.2, -ry * 0.38, rx * 1.1, ry * 0.5);
-  g.lineStyle(CALL_LINE, INK, 1);
+  g.lineStyle(CALL_LINE, HEX.ink, 1);
   g.strokePoints(pts, true, true);
-  sparkle(g, -rx - 14, -ry * 0.45, 15, 0xfffaf0);
-  sparkle(g, rx + 12, -ry * 0.7, 12, 0xffcf3f);
-  sparkle(g, rx * 0.78, ry + 8, 10, 0xfffaf0);
+  sparkle(g, -rx - 14, -ry * 0.45, 15, HEX.white);
+  sparkle(g, rx + 12, -ry * 0.7, 12, HEX.sun);
+  sparkle(g, rx * 0.78, ry + 8, 10, HEX.white);
   return { w: rx * 2 + 60, h: ry * 2 + 20 };
 }
 
 function drawBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, size: number) {
-  speechBalloon(g, -w / 2, -h / 2, w, h, { x: -w * 0.3, y: h / 2 + 30 }, { k: size / BALLOON_FONT, fill, ink: INK });
+  speechBalloon(g, -w / 2, -h / 2, w, h, { x: -w * 0.3, y: h / 2 + 30 }, { k: size / BALLOON_FONT, fill, ink: HEX.ink });
   return { w, h: h + 34 };
 }
 
@@ -405,12 +405,12 @@ export class Ambient {
       const x = bx + off;
       const y = pivotY + len * Math.cos(a);
       rope.clear();
-      rope.lineStyle(9, INK, 1);
+      rope.lineStyle(9, HEX.ink, 1);
       rope.beginPath();
       rope.moveTo(bx, pivotY);
       rope.lineTo(x, y);
       rope.strokePath();
-      rope.lineStyle(4, 0x9aa6b8, 1);
+      rope.lineStyle(4, HEX.steel, 1);
       rope.beginPath();
       rope.moveTo(bx, pivotY);
       rope.lineTo(x, y);
@@ -434,11 +434,11 @@ export class Ambient {
       const g = this.add(s.add.graphics());
       g.setDepth(depths[i]);
       g.setPosition(sw.pivot, py + lane - 4);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(-half - 6, -16, half * 2 + 12, 24, 6);
       g.fillStyle(0xd99a57, 1);
       g.fillRoundedRect(-half, -12, half * 2, 16, 4);
-      g.lineStyle(3, INK, 0.4);
+      g.lineStyle(3, HEX.ink, 0.4);
       for (let k = -2; k <= 2; k += 1) {
         g.beginPath();
         g.moveTo(k * half * 0.4 - 12, -12);
@@ -447,9 +447,9 @@ export class Ambient {
       }
       const base = this.add(s.add.graphics());
       base.setDepth(depths[i] - 0.01);
-      base.fillStyle(INK, 1);
+      base.fillStyle(HEX.ink, 1);
       base.fillTriangle(sw.pivot - 40, heightAt(road, sw.pivot - 40) + lane + 30, sw.pivot + 40, heightAt(road, sw.pivot + 40) + lane + 30, sw.pivot, py + lane - 6);
-      base.fillStyle(0xef4f43, 1);
+      base.fillStyle(HEX.tomato, 1);
       base.fillTriangle(sw.pivot - 30, heightAt(road, sw.pivot - 30) + lane + 24, sw.pivot + 30, heightAt(road, sw.pivot + 30) + lane + 24, sw.pivot, py + lane + 2);
       return { g, angle: up, tipped: false };
     });
@@ -595,7 +595,7 @@ export class Ambient {
 
   private bubble(text: string, x: number, y: number, size = 34) {
     const s = this.b.scene;
-    const t = s.add.text(0, 0, text, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: "#1d1830", padding: { x: 2, y: 4 } }).setOrigin(0.5, 0.5);
+    const t = s.add.text(0, 0, text, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: CSS.ink, padding: { x: 2, y: 4 } }).setOrigin(0.5, 0.5);
     const w = t.width + 22;
     const h = t.height + 4;
     const k = size / BALLOON_FONT;
@@ -687,7 +687,7 @@ export class Ambient {
         const k = active ? 1 : 0.35;
         const wob = Math.sin(t * 18) * 10;
         const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(sx, sy), new Phaser.Math.Vector2((sx + ex) / 2, sy - 170 * k + wob), new Phaser.Math.Vector2(active ? ex : sx + (ex - sx) * 0.25, active ? ey : sy + 60));
-        g.lineStyle(16 * k + 4, 0x1d1830, 0.35);
+        g.lineStyle(16 * k + 4, HEX.ink, 0.35);
         curve.draw(g, 28);
         g.lineStyle(14 * k, 0x8fd4f7, 0.92);
         curve.draw(g, 28);
@@ -764,7 +764,7 @@ export class Ambient {
     const kite = this.add(s.add.image(k.x, k.y, k.key ?? "s-pipa").setScale(0.62 / SAMPLE_RES).setDepth(-4.2));
     const string = this.add(s.add.graphics());
     string.setDepth(-4.1);
-    string.lineStyle(2.5, INK, 0.8);
+    string.lineStyle(2.5, HEX.ink, 0.8);
     const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(k.handX, k.handY), new Phaser.Math.Vector2((k.handX + k.x) / 2 - 60, (k.handY + k.y) / 2 + 40), new Phaser.Math.Vector2(k.x, k.y + 40));
     curve.draw(string, 20);
     s.tweens.add({ targets: kite, y: k.y - 18, angle: 7, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
@@ -778,47 +778,47 @@ export class Ambient {
     const facade = this.b.sample ? s.add.image(0, 0, "s-facade-arlindo").setOrigin(0.5, 408 / 416).setScale(1 / SAMPLE_RES) : null;
     const wall = s.add.graphics();
     wall.setVisible(!facade);
-    wall.fillStyle(INK, 1);
+    wall.fillStyle(HEX.ink, 1);
     wall.fillRect(-150, -292, 300, 296);
     wall.fillTriangle(-176, -286, 176, -286, 0, -372);
     wall.fillStyle(0xf4a3c0, 1);
     wall.fillRect(-144, -286, 288, 286);
     wall.fillStyle(0xd8573f, 1);
     wall.fillTriangle(-164, -292, 164, -292, 0, -364);
-    wall.fillStyle(INK, 1);
+    wall.fillStyle(HEX.ink, 1);
     wall.fillRect(-150, -150, 300, 8);
     wall.fillRect(-112, -118, 66, 122);
-    wall.fillStyle(0x7c4527, 1);
+    wall.fillStyle(HEX.woodDeep, 1);
     wall.fillRect(-106, -112, 54, 116);
-    wall.fillStyle(0xffc83d, 1);
+    wall.fillStyle(HEX.sun, 1);
     wall.fillCircle(-60, -54, 5);
-    wall.fillStyle(INK, 1);
+    wall.fillStyle(HEX.ink, 1);
     wall.fillRect(10, -118, 104, 78);
     wall.fillStyle(0xfff3c8, 1);
     wall.fillRect(16, -112, 92, 66);
-    wall.fillStyle(INK, 1);
+    wall.fillStyle(HEX.ink, 1);
     wall.fillRect(60, -112, 4, 66);
     wall.fillRect(-74, -262, 148, 112);
-    wall.fillStyle(0x3a3157, 1);
+    wall.fillStyle(HEX.inkSoft, 1);
     wall.fillRect(-68, -256, 136, 102);
     const man = s.add.image(0, -150, "arlindo").setOrigin(0.5, 1).setScale(0.74);
     const frame = s.add.graphics();
-    frame.fillStyle(INK, 1);
+    frame.fillStyle(HEX.ink, 1);
     frame.fillRect(-80, -266, 160, 10);
     frame.fillRect(-80, -266, 10, 116);
     frame.fillRect(70, -266, 10, 116);
-    frame.fillStyle(0x63d6c1, 1);
+    frame.fillStyle(HEX.mint, 1);
     frame.fillRect(-98, -262, 18, 108);
     frame.fillRect(80, -262, 18, 108);
     const sill = s.add.graphics();
-    sill.fillStyle(INK, 1);
+    sill.fillStyle(HEX.ink, 1);
     sill.fillRect(-90, -158, 180, 22);
-    sill.fillStyle(0x7c4527, 1);
+    sill.fillStyle(HEX.woodDeep, 1);
     sill.fillRect(-84, -154, 168, 14);
     for (let k = 0; k < 5; k += 1) {
-      sill.fillStyle(INK, 1);
+      sill.fillStyle(HEX.ink, 1);
       sill.fillCircle(-60 + k * 30, -162, 11);
-      sill.fillStyle([0xef4f43, 0xffc83d, 0xf06ba8][k % 3], 1);
+      sill.fillStyle([HEX.tomato, HEX.sun, HEX.bubblegum][k % 3], 1);
       sill.fillCircle(-60 + k * 30, -162, 7);
     }
     root.add(facade ? [facade, wall, man, frame, sill] : [wall, man, frame, sill]);
@@ -853,11 +853,11 @@ export class Ambient {
     root.setDepth(-9);
     root.setScale(0.75);
     const wall = s.add.graphics();
-    wall.fillStyle(INK, 1);
+    wall.fillStyle(HEX.ink, 1);
     wall.fillRect(-160, -150, 320, 160);
     wall.fillStyle(0xd8573f, 1);
     wall.fillRect(-152, -144, 304, 150);
-    wall.lineStyle(3, INK, 0.3);
+    wall.lineStyle(3, HEX.ink, 0.3);
     for (let k = 1; k < 5; k += 1) {
       wall.beginPath();
       wall.moveTo(-152, -144 + k * 30);
@@ -896,21 +896,21 @@ export class Ambient {
     const root = this.add(s.add.container(x0, base));
     root.setDepth(-10);
     const posts = s.add.graphics();
-    posts.fillStyle(INK, 1);
+    posts.fillStyle(HEX.ink, 1);
     for (const px of [-200, 200]) posts.fillRect(px, -280, 12, 286 + this.b.backY(x0 + px + 6) - base);
-    posts.lineStyle(4, INK, 1);
+    posts.lineStyle(4, HEX.ink, 1);
     posts.beginPath();
     posts.moveTo(-194, -270);
     posts.lineTo(206, -270);
     posts.strokePath();
     root.add(posts);
-    const colors = [0xffcf3f, 0x6fb6ff, 0xf27aa8, 0xffffff, 0x3fc6a8, 0xef4f43];
+    const colors = [HEX.sun, 0x6fb6ff, 0xf27aa8, 0xffffff, 0x3fc6a8, HEX.tomato];
     const pieces: Phaser.GameObjects.Graphics[] = [];
     for (let k = 0; k < 6; k += 1) {
       const g = s.add.graphics();
       const w = 40 + (k % 3) * 10;
       const h = 54 + (k % 2) * 20;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(-w / 2 - 4, -2, w + 8, h + 6);
       g.fillStyle(colors[k], 1);
       g.fillRect(-w / 2, 2, w, h - 2);
@@ -967,9 +967,9 @@ export class Ambient {
           lady.setTexture(who.angry);
           this.bubble(this.copy.holdIt, x0 + 170, base - lady.displayHeight - 50, 30);
           const g = this.add(s.add.graphics());
-          g.fillStyle(INK, 1);
+          g.fillStyle(HEX.ink, 1);
           g.fillCircle(0, 0, 17);
-          g.fillStyle(0xff8a3d, 1);
+          g.fillStyle(HEX.tangerine, 1);
           g.fillCircle(0, 0, 13);
           g.setDepth(-1);
           fruit = { g, x: x0 + 210, y: base - lady.displayHeight * 0.55, vx: 260, vy: -380 };
@@ -1038,14 +1038,14 @@ export class Ambient {
     const root = this.add(s.add.container(x0, base));
     root.setDepth(-7);
     const pole = s.add.graphics();
-    pole.fillStyle(INK, 1);
+    pole.fillStyle(HEX.ink, 1);
     pole.fillRect(-6, -240, 12, 240);
     const plate = s.add.graphics();
-    plate.fillStyle(INK, 1);
+    plate.fillStyle(HEX.ink, 1);
     plate.fillTriangle(-70, -26, 40, -26, 40, 26);
     plate.fillRect(-70, -26, 110, 52);
     plate.fillTriangle(40, -46, 90, 0, 40, 46);
-    plate.fillStyle(0xff8a3d, 1);
+    plate.fillStyle(HEX.tangerine, 1);
     plate.fillRect(-64, -20, 104, 40);
     plate.fillTriangle(44, -36, 80, 0, 44, 36);
     plate.setPosition(0, -250);
@@ -1075,11 +1075,11 @@ export class Ambient {
     const root = this.add(s.add.container(x0, base));
     root.setDepth(-12);
     const body = s.add.graphics();
-    body.fillStyle(INK, 1);
+    body.fillStyle(HEX.ink, 1);
     body.fillRect(-90, -60, 180, 30);
     body.fillCircle(-60, -20, 24);
     body.fillCircle(60, -20, 24);
-    body.fillStyle(0x9aa6b8, 1);
+    body.fillStyle(HEX.steel, 1);
     body.fillCircle(-60, -20, 16);
     body.fillCircle(60, -20, 16);
     const drum = s.add.graphics();
@@ -1091,11 +1091,11 @@ export class Ambient {
       reset: () => undefined,
       update: (_dt, t) => {
         drum.clear();
-        drum.fillStyle(INK, 1);
+        drum.fillStyle(HEX.ink, 1);
         drum.fillEllipse(0, 0, 200, 150);
-        drum.fillStyle(0xff8a3d, 1);
+        drum.fillStyle(HEX.tangerine, 1);
         drum.fillEllipse(0, 0, 188, 138);
-        drum.lineStyle(10, INK, 0.7);
+        drum.lineStyle(10, HEX.ink, 0.7);
         for (let k = 0; k < 3; k += 1) {
           const a = t * 3 + (k * Math.PI * 2) / 3;
           const xx = Math.cos(a) * 80;
@@ -1140,7 +1140,7 @@ export class Ambient {
     const base = this.b.backY(x);
     const root = this.add(s.add.container(x + 470, base));
     root.setDepth(-3);
-    const shadow = s.add.ellipse(0, 20, 96, 16, INK, 0.28);
+    const shadow = s.add.ellipse(0, 20, 96, 16, HEX.ink, 0.28);
     const mascot = s.add.image(0, 20, "mascot-wave").setOrigin(0.5, 1).setScale(0.5);
     root.add([shadow, mascot]);
     this.actors.push({ x, root, reset: () => undefined, update: (_dt, t) => mascot.setRotation(Math.sin(t * 4) * 0.05) });
@@ -1154,7 +1154,7 @@ export class Ambient {
     const s = this.b.scene;
     const x = track.finish + 260;
     const y = this.b.backY(x);
-    this.add(s.add.ellipse(x, y + 20, 96, 16, INK, 0.28)).setDepth(-3.01);
+    this.add(s.add.ellipse(x, y + 20, 96, 16, HEX.ink, 0.28)).setDepth(-3.01);
     this.finishMascot = this.add(s.add.image(x, y + 20, "mascot-cheer").setOrigin(0.5, 1).setScale(0.5));
     this.finishMascot.setDepth(-3);
     if (!track.set) this.crowd(track.finish - 520, 3);
@@ -1209,12 +1209,12 @@ export class Ambient {
     const g = this.lights;
     if (!g) return;
     g.clear();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-120, -38, 240, 76, 18);
     for (let k = 0; k < 3; k += 1) {
       const on = this.lit > k;
       const go = this.lit >= 4;
-      g.fillStyle(go ? 0x63d6c1 : on ? 0xef4f43 : 0x3a3157, 1);
+      g.fillStyle(go ? HEX.mint : on ? HEX.tomato : HEX.inkSoft, 1);
       g.fillCircle(-72 + k * 72, 0, 26);
     }
   }
@@ -1235,7 +1235,7 @@ export class Ambient {
     this.call?.root.destroy();
     const scene = this.b.scene;
     const size = 44;
-    const text = scene.add.text(0, 0, call, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: win ? "#fffaf0" : "#1d1830", align: "center", lineSpacing: -6, wordWrap: { width: CALL_WRAP }, ...(win ? { stroke: "#1d1830", strokeThickness: 10 } : {}) }).setOrigin(0.5, 0.5);
+    const text = scene.add.text(0, 0, call, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: win ? CSS.white : CSS.ink, align: "center", lineSpacing: -6, wordWrap: { width: CALL_WRAP }, ...(win ? { stroke: CSS.ink, strokeThickness: 10 } : {}) }).setOrigin(0.5, 0.5);
     const tone = CALL_TONES[this.trackId] ?? CALL_TONES.default;
     const g = scene.add.graphics();
     const box = win ? drawBurst(g, text.width / 2 + 52, text.height / 2 + 42, tone.win) : drawBalloon(g, text.width + 56, text.height + 30, tone.lose, size);

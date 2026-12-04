@@ -6,11 +6,12 @@ import { STICKER_IDS, type StickerId } from "../album";
 import { COPY } from "../copy";
 import { RecessMusic } from "../music";
 import { RECESS_SFX } from "../sounds";
-import { INK, INK_HEX, cartoonText } from "../../kit/ui";
+import { cartoonText } from "../../kit/ui";
 import { currentFrame, watchFrame } from "./frame";
 import type { Frame } from "../layout";
 import { makeLightTextures } from "./scenery";
 import { makeYardTextures } from "./yardArt";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type EpilogueData = { owned: StickerId[]; onDone: () => void };
 
@@ -47,7 +48,7 @@ const BUILDINGS = { bottom: GROUND - 40, school: 1, side: 0.92, shift: 205 };
 const HEDGE_SHOW = 92;
 const D = { sky: 0, far: 1, building: 2, bunting: 2.5, hoop: 2.8, hedge: 3, tree: 3.2, kite: 3.5, floor: 4, back: 5, main: 7, front: 9, fx: 10 };
 const PETALS = { every: 650, max: 6 };
-const CONFETTI = [0xef4f43, 0xffc83d, 0x63d6c1, 0x5cb9f0, 0xf06ba8, 0x93cf4c];
+const CONFETTI = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky, HEX.bubblegum, HEX.lime];
 
 const ease = {
   out: (k: number) => 1 - (1 - k) * (1 - k),
@@ -139,8 +140,8 @@ export class EpilogueScene extends Phaser.Scene {
     const owned = new Set(this.payload.owned);
     const count = STICKER_IDS.filter((id) => owned.has(id)).length;
     this.building = true;
-    this.title = cartoonText(this, 0, 0, copy.title, { size: 76, color: "#ffc83d", font: this.ctx.fonts.display, align: "center" }).setOrigin(0.5, 0);
-    this.sub = cartoonText(this, 0, 0, copy.count(count, STICKER_IDS.length), { size: 30, color: "#fbf5e6", font: this.ctx.fonts.display, align: "center", stroke: 0.16, shadow: false }).setOrigin(0.5, 0);
+    this.title = cartoonText(this, 0, 0, copy.title, { size: 76, color: CSS.sun, font: this.ctx.fonts.display, align: "center" }).setOrigin(0.5, 0);
+    this.sub = cartoonText(this, 0, 0, copy.count(count, STICKER_IDS.length), { size: 30, color: CSS.paper, font: this.ctx.fonts.display, align: "center", stroke: 0.16, shadow: false }).setOrigin(0.5, 0);
     this.building = false;
     this.ctx.onEvent({ type: "announce", message: `${copy.title} ${copy.count(count, STICKER_IDS.length)}.` });
 
@@ -198,15 +199,15 @@ export class EpilogueScene extends Phaser.Scene {
       g.lineBetween(160, 50, 160, 100);
     });
     bake("epi-edge", 200, 22, (g) => {
-      g.fillStyle(0x93cf4c, 1);
+      g.fillStyle(HEX.lime, 1);
       g.fillRect(0, 0, 200, 16);
-      g.fillStyle(0x5e9e34, 1);
+      g.fillStyle(HEX.limeDeep, 1);
       for (let x = 4; x < 200; x += 16) g.fillTriangle(x, 16, x + 6, 16, x + 3, 5);
-      g.fillStyle(INK_HEX, 0.18);
+      g.fillStyle(HEX.ink, 0.18);
       g.fillRect(0, 16, 200, 6);
     });
     bake("epi-petal", 18, 12, (g) => {
-      g.fillStyle(0xffc83d, 1);
+      g.fillStyle(HEX.sun, 1);
       g.fillEllipse(9, 6, 16, 9);
       g.lineStyle(2, 0xe5a61f, 1);
       g.strokeEllipse(9, 6, 16, 9);
@@ -223,9 +224,9 @@ export class EpilogueScene extends Phaser.Scene {
     const leg = (g: Phaser.GameObjects.Graphics, x: number, y0: number, y1: number) => {
       g.fillStyle(0x7c7896, 1);
       g.fillRoundedRect(x - 6, y0, 12, y1 - y0, 4);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokeRoundedRect(x - 6, y0, 12, y1 - y0, 4);
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(x - 10, y1 - 5, 20, 7, 3);
     };
     bake("epi-tramp-back", T.w, T.h, (g) => {
@@ -233,11 +234,11 @@ export class EpilogueScene extends Phaser.Scene {
       for (const s of [-1, 1]) leg(g, T.cx + s * T.rx * 0.84, T.cy + T.ry * 0.4, T.cy + T.top + T.frontFoot);
       g.fillStyle(0x2f6fae, 1);
       g.fillPoints([...arc(Math.PI, 0, T.rx, T.ry), ...arc(0, Math.PI, T.rx, T.ry, T.side)], true);
-      g.fillStyle(0x5cb9f0, 1);
+      g.fillStyle(HEX.sky, 1);
       g.fillEllipse(T.cx, T.cy, T.rx * 2, T.ry * 2);
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokePoints(arc(Math.PI, Math.PI * 2, T.rx, T.ry));
-      g.lineStyle(3, 0xffc83d, 1);
+      g.lineStyle(3, HEX.sun, 1);
       for (let i = 1; i < 10; i += 1) {
         const a = Math.PI + (Math.PI * i) / 10;
         g.lineBetween(T.cx + Math.cos(a) * (T.inRx + 3), T.cy + Math.sin(a) * (T.inRy + 1), T.cx + Math.cos(a) * (T.rx - 4), T.cy + Math.sin(a) * (T.ry - 2));
@@ -246,16 +247,16 @@ export class EpilogueScene extends Phaser.Scene {
     bake("epi-tramp-front", T.w, T.h, (g) => {
       g.fillStyle(0x2f6fae, 1);
       g.fillPoints([...arc(0, Math.PI, T.rx, T.ry), ...arc(Math.PI, 0, T.rx, T.ry, T.side)], true);
-      g.fillStyle(0x5cb9f0, 1);
+      g.fillStyle(HEX.sky, 1);
       g.fillPoints([...arc(0, Math.PI, T.rx, T.ry), ...arc(Math.PI, 0, T.inRx, T.inRy)], true);
-      g.lineStyle(3, 0xffc83d, 1);
+      g.lineStyle(3, HEX.sun, 1);
       for (let i = 1; i < 10; i += 1) {
         const a = (Math.PI * i) / 10;
         g.lineBetween(T.cx + Math.cos(a) * (T.inRx + 3), T.cy + Math.sin(a) * (T.inRy + 1), T.cx + Math.cos(a) * (T.rx - 4), T.cy + Math.sin(a) * (T.ry - 2));
       }
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokePoints(arc(0, Math.PI, T.inRx, T.inRy));
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokePoints(arc(0, Math.PI, T.rx, T.ry));
       g.strokePoints(arc(0, Math.PI, T.rx, T.ry, T.side));
       g.lineBetween(T.cx - T.rx, T.cy, T.cx - T.rx, T.cy + T.side);
@@ -264,43 +265,43 @@ export class EpilogueScene extends Phaser.Scene {
     bake("epi-sword", 40, 150, (g) => {
       g.fillStyle(0xd9a066, 1);
       g.fillRoundedRect(12, 4, 16, 104, 8);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokeRoundedRect(12, 4, 16, 104, 8);
       g.lineStyle(2.5, 0xb07a44, 1);
       g.lineBetween(17, 16, 17, 96);
       g.fillStyle(0xc9d4e4, 1);
       g.fillRoundedRect(4, 104, 32, 10, 3);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokeRoundedRect(4, 104, 32, 10, 3);
       g.fillStyle(0xa96d36, 1);
       g.fillRoundedRect(15, 114, 10, 26, 3);
       g.strokeRoundedRect(15, 114, 10, 26, 3);
-      g.fillStyle(0xffc83d, 1);
+      g.fillStyle(HEX.sun, 1);
       g.fillCircle(20, 142, 5);
       g.strokeCircle(20, 142, 5);
     });
     bake("epi-hoop", 48, 300, (g) => {
       g.fillStyle(0x7c7896, 1);
       g.fillRect(4, 26, 10, 274);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       g.strokeRect(4, 26, 10, 274);
       g.fillStyle(0x7c7896, 1);
       g.fillRect(14, 30, 18, 7);
       g.strokeRect(14, 30, 18, 7);
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillRoundedRect(30, 4, 12, 64, 3);
       g.strokeRoundedRect(30, 4, 12, 64, 3);
-      g.lineStyle(3, 0xef4f43, 1);
+      g.lineStyle(3, HEX.tomato, 1);
       g.lineBetween(36, 30, 36, 56);
     });
     bake("epi-rim", 64, 16, (g) => {
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokeEllipse(32, 8, 54, 11);
       g.lineStyle(3, 0xf07a2a, 1);
       g.strokeEllipse(32, 8, 54, 11);
     });
     bake("epi-net", 64, 40, (g) => {
-      g.lineStyle(2.5, 0xfbf5e6, 1);
+      g.lineStyle(2.5, HEX.paper, 1);
       for (let i = 0; i <= 4; i += 1) {
         const x0 = 7 + i * 12.5;
         const x1 = 17 + i * 7.5;
@@ -308,13 +309,13 @@ export class EpilogueScene extends Phaser.Scene {
       }
       g.lineBetween(12, 14, 52, 14);
       g.lineBetween(15, 26, 49, 26);
-      g.lineStyle(1.5, INK_HEX, 0.5);
+      g.lineStyle(1.5, HEX.ink, 0.5);
       g.lineBetween(17, 36, 47, 36);
     });
     bake("epi-bball", 36, 36, (g) => {
       g.fillStyle(0xf07a2a, 1);
       g.fillCircle(18, 18, 15);
-      g.lineStyle(2.5, INK_HEX, 1);
+      g.lineStyle(2.5, HEX.ink, 1);
       g.lineBetween(3, 18, 33, 18);
       g.lineBetween(18, 3, 18, 33);
       g.beginPath();
@@ -323,13 +324,13 @@ export class EpilogueScene extends Phaser.Scene {
       g.beginPath();
       g.arc(32, 18, 11, Math.PI - 1.1, Math.PI + 1.1);
       g.strokePath();
-      g.lineStyle(3.5, INK_HEX, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.strokeCircle(18, 18, 15);
     });
     bake("epi-card", 92, 64, (g) => {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(0, 0, 92, 64, 10);
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillRoundedRect(4, 4, 84, 56, 7);
     });
     bake("epi-chip", 14, 9, (g) => {
@@ -429,7 +430,7 @@ export class EpilogueScene extends Phaser.Scene {
 
   private backdrop() {
     this.add.image(C, GROUND, "sky").setOrigin(0.5, 1).setDisplaySize(4400, 3000).setDepth(D.sky);
-    this.sun = this.add.circle(0, 0, 70, 0xffe39a).setStrokeStyle(6, INK_HEX).setDepth(D.far);
+    this.sun = this.add.circle(0, 0, 70, HEX.sunPale).setStrokeStyle(6, HEX.ink).setDepth(D.far);
     for (let i = 0; i < 3; i += 1) {
       const cloud = this.add.image(0, 0, "cloud").setDepth(D.far + 0.1).setScale(i === 1 ? 0.95 : 0.75);
       this.clouds.push(cloud);
@@ -458,7 +459,7 @@ export class EpilogueScene extends Phaser.Scene {
 
   private bunting(x0: number, x1: number, y: number, sag: number) {
     const g = this.add.graphics().setDepth(D.bunting);
-    g.lineStyle(3, INK_HEX, 1);
+    g.lineStyle(3, HEX.ink, 1);
     const pts: Phaser.Math.Vector2[] = [];
     for (let i = 0; i <= 18; i += 1) {
       const k = i / 18;
@@ -550,19 +551,19 @@ export class EpilogueScene extends Phaser.Scene {
       pts.push(new Phaser.Math.Vector2(cx + u * T.inRx, cy + Math.sin(a) * T.inRy + dip));
     }
     g.clear();
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillPoints(pts, true);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokePoints(pts, true);
     g.lineStyle(3, 0x4a3d7a, 1);
     g.strokeEllipse(cx, cy + sag * 0.55, T.inRx * (1.15 - sag / 90), T.inRy * 1.1);
     if (sag > 0.5) {
-      g.fillStyle(0x140f26, Math.min(0.7, sag / 30));
+      g.fillStyle(HEX.plum950, Math.min(0.7, sag / 30));
       g.fillEllipse(cx, cy + sag * 0.8, 70 + sag * 2, 14 + sag * 0.5);
     }
     const shade = Math.max(0, 1 - lift / 220);
     if (shade > 0) {
-      g.fillStyle(0x140f26, 0.45 * shade);
+      g.fillStyle(HEX.plum950, 0.45 * shade);
       g.fillEllipse(cx, cy + sag, 86 * (0.45 + 0.55 * shade), 14 * (0.45 + 0.55 * shade));
     }
   }
@@ -570,8 +571,8 @@ export class EpilogueScene extends Phaser.Scene {
   private friends() {
     this.deco = this.add.image(0, KIDS_Y, "kid-deco-a").setOrigin(0.5, 1).setScale(KID_SCALE).setDepth(D.main + 0.8);
     this.lina = this.add.image(0, KIDS_Y, "kid-lina-a").setOrigin(0.5, 1).setScale(KID_SCALE).setDepth(D.main + 0.8);
-    const score = this.add.text(0, -2, "10", { fontFamily: this.ctx.fonts.display, fontSize: "40px", color: "#ef4f43", stroke: INK, strokeThickness: 6 }).setOrigin(0.5);
-    const stick = this.add.rectangle(0, 30, 8, 46, 0xa96d36).setStrokeStyle(3, INK_HEX).setOrigin(0.5, 0);
+    const score = this.add.text(0, -2, "10", { fontFamily: this.ctx.fonts.display, fontSize: "40px", color: CSS.tomato, stroke: CSS.ink, strokeThickness: 6 }).setOrigin(0.5);
+    const stick = this.add.rectangle(0, 30, 8, 46, 0xa96d36).setStrokeStyle(3, HEX.ink).setOrigin(0.5, 0);
     this.card = this.add.container(0, 0, [stick, this.add.image(0, 0, "epi-card"), score]).setDepth(D.main + 0.85).setVisible(false);
   }
 
@@ -690,7 +691,7 @@ export class EpilogueScene extends Phaser.Scene {
   }
 
   private shout(text: string, x: number, y: number, size: number, hold = 900) {
-    const word = cartoonText(this, x, y, text, { size, color: "#fbf5e6", font: this.ctx.fonts.display, stroke: 0.18 }).setOrigin(0.5).setDepth(D.fx).setAngle(Phaser.Math.Between(-5, 5));
+    const word = cartoonText(this, x, y, text, { size, color: CSS.paper, font: this.ctx.fonts.display, stroke: 0.18 }).setOrigin(0.5).setDepth(D.fx).setAngle(Phaser.Math.Between(-5, 5));
     word.setScale(0.4);
     this.tweens.add({ targets: word, scale: 1, duration: 180, ease: "Back.easeOut" });
     this.tweens.add({ targets: word, y: y - 40, alpha: 0, delay: hold, duration: 420, onComplete: () => word.destroy() });
@@ -723,18 +724,18 @@ export class EpilogueScene extends Phaser.Scene {
       const lean = Phaser.Math.DegToRad(this.mila.angle);
       const hx = this.mila.x + KITE_HAND.x * Math.cos(lean) + KITE_HAND.y * Math.sin(lean);
       const hy = this.mila.y + KITE_HAND.x * Math.sin(lean) - KITE_HAND.y * Math.cos(lean);
-      line.clear().lineStyle(3, INK_HEX, 0.7);
+      line.clear().lineStyle(3, HEX.ink, 0.7);
       const slack = 70 * (1 - tug * 0.8);
       new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(hx, hy), new Phaser.Math.Vector2((hx + tip.x) / 2 - 40, (hy + tip.y) / 2 + slack), new Phaser.Math.Vector2(tip.x, tip.y)).draw(line, 24);
-      tail.clear().lineStyle(3, INK_HEX, 0.8);
+      tail.clear().lineStyle(3, HEX.ink, 0.8);
       const pts: Phaser.Math.Vector2[] = [];
       for (let i = 0; i <= 6; i += 1) pts.push(new Phaser.Math.Vector2(tip.x - i * 12 + (still ? 0 : Math.sin(t / 170 + i * 0.9) * 9), tip.y + i * 20));
       tail.strokePoints(pts);
       for (let i = 2; i <= 6; i += 2) {
         const p = pts[i];
         tail.fillStyle(CONFETTI[i % CONFETTI.length], 1).fillTriangle(p.x - 10, p.y - 6, p.x - 10, p.y + 6, p.x, p.y).fillTriangle(p.x + 10, p.y - 6, p.x + 10, p.y + 6, p.x, p.y);
-        tail.lineStyle(2, INK_HEX, 1).strokeTriangle(p.x - 10, p.y - 6, p.x - 10, p.y + 6, p.x, p.y).strokeTriangle(p.x + 10, p.y - 6, p.x + 10, p.y + 6, p.x, p.y);
-        tail.lineStyle(3, INK_HEX, 0.8);
+        tail.lineStyle(2, HEX.ink, 1).strokeTriangle(p.x - 10, p.y - 6, p.x - 10, p.y + 6, p.x, p.y).strokeTriangle(p.x + 10, p.y - 6, p.x + 10, p.y + 6, p.x, p.y);
+        tail.lineStyle(3, HEX.ink, 0.8);
       }
     });
   }

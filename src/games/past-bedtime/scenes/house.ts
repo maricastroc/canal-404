@@ -2,14 +2,15 @@ import type * as Phaser from "phaser";
 import { isCreaky, isWall, tileAt, type Grid } from "../sim/grid";
 import type { PropDef } from "../sim/types";
 import { wobble, type Layout } from "./layout";
+import { HEX } from "@/games/kit/colors";
 
 export const NIGHT = {
   void: 0x0d0a1c,
   cap: 0x2a2140,
-  ink: 0x1d1830,
+  ink: HEX.ink,
   light: 0xffd66b,
   lightEdge: 0xffb43d,
-  goal: 0x9df0dc,
+  goal: HEX.screen,
   creak: 0xe9c993,
   creakEdge: 0x4a2c1c,
   squiggle: 0xd9ccff,
@@ -28,7 +29,7 @@ export type Theme = {
 };
 
 const THEMES: Record<string, Theme> = {
-  hall: { floor: "wood", floorA: 0xb27c57, floorB: 0xa97452, floorLine: 0x74472f, wall: 0x6f8fb6, wallAlt: 0x7f9fc4, pattern: "stripes", crown: 0xeee4cf, base: 0x7c4527 },
+  hall: { floor: "wood", floorA: 0xb27c57, floorB: 0xa97452, floorLine: 0x74472f, wall: 0x6f8fb6, wallAlt: 0x7f9fc4, pattern: "stripes", crown: 0xeee4cf, base: HEX.woodDeep },
   kitchen: { floor: "checker", floorA: 0xeae1cb, floorB: 0x6c6684, floorLine: 0x4b4560, wall: 0xdce8ec, wallAlt: 0xb3c7cf, pattern: "azulejo", crown: 0xf6f1e4, base: 0x5f9fc0 },
   living: { floor: "parquet", floorA: 0xa86e4b, floorB: 0x9b6444, floorLine: 0x6a3f2a, wall: 0xb27a90, wallAlt: 0xc38ea3, pattern: "damask", crown: 0xf0dfc8, base: 0x5a3324 },
 };
@@ -56,7 +57,7 @@ export function drawHides(back: Phaser.GameObjects.Graphics, front: Phaser.GameO
       if (style === "curtain") {
         back.fillStyle(0x000000, 0.3);
         back.fillRect(px + s * 0.06, py + s * 0.06, s * 0.88, s * 0.88);
-        back.fillStyle(0x7c4527, 1);
+        back.fillStyle(HEX.woodDeep, 1);
         back.fillRect(px - s * 0.02, py - s * 0.08, s * 1.04, s * 0.07);
         const folds = 5;
         for (let i = 0; i < folds; i += 1) {
@@ -76,7 +77,7 @@ export function drawHides(back: Phaser.GameObjects.Graphics, front: Phaser.GameO
         back.fillStyle(0x000000, 0.3);
         back.fillEllipse(px + s * 0.5, py + s * 0.9, s * 0.8, s * 0.2);
         const leaves = (g: Phaser.GameObjects.Graphics, cy: number, scale: number, alpha: number) => {
-          g.fillStyle(0x4c9a43, alpha);
+          g.fillStyle(HEX.leaf, alpha);
           g.lineStyle(2.5, NIGHT.ink, alpha);
           for (let i = 0; i < 7; i += 1) {
             const a = Math.PI * (0.05 + (i * 0.9) / 6);
@@ -304,7 +305,7 @@ export function drawCreaks(g: Phaser.GameObjects.Graphics, grid: Grid, layout: L
       g.lineStyle(2, 0xb08a5a, 1);
       g.lineBetween(px + s * 0.2, top + ph * 0.45 + tilt * 0.6, px + s * 0.45, top + ph * 0.55 + tilt * 0.1);
       g.lineBetween(px + s * 0.55, top + ph * 0.4 - tilt * 0.1, px + s * 0.75, top + ph * 0.5 - tilt * 0.5);
-      g.fillStyle(0x9aa6b8, 1);
+      g.fillStyle(HEX.steel, 1);
       g.fillCircle(px + s * 0.12, top + ph * 0.5 + tilt * 0.75, Math.max(2.5, s * 0.03));
       g.fillCircle(px + s * 0.88, top + ph * 0.5 - tilt * 0.75, Math.max(2.5, s * 0.03));
     }
@@ -359,7 +360,7 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
         const cx = x + i * s + s * 0.5;
         rect(g, cx - s * 0.34, y + s * 0.3, s * 0.68, s * 0.36, 0xc4687c, s * 0.1, 3);
       }
-      const colors = [0xffc83d, 0x63d6c1];
+      const colors = [HEX.sun, HEX.mint];
       for (let i = 0; i < (prop.w ?? 1); i += 1) {
         const cx = x + i * s + s * (i === 0 ? 0.3 : 0.7);
         g.fillStyle(colors[i % 2], 1);
@@ -425,7 +426,7 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
       g.fillStyle(0xf2d2a0, 1);
       g.fillEllipse(cx0 + cw * 0.45, cy0 + ch * 0.46, s * 0.18, s * 0.12);
       g.fillEllipse(cx0 + cw * 0.56, cy0 + ch * 0.52, s * 0.18, s * 0.12);
-      rect(g, cx0 + cw * 0.66, cy0 + ch * 0.12, s * 0.16, s * 0.32, 0xef4f43, s * 0.06, 2.5);
+      rect(g, cx0 + cw * 0.66, cy0 + ch * 0.12, s * 0.16, s * 0.32, HEX.tomato, s * 0.06, 2.5);
       g.fillStyle(0xf6f1e4, 1);
       g.fillCircle(cx0 + cw * 0.66 + s * 0.08, cy0 + ch * 0.12 + s * 0.06, s * 0.05);
       g.fillStyle(0xffffff, 1);
@@ -440,14 +441,14 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
       box(g, x + s * 0.08, y - s * 0.55, s * 0.84, s * 1.45, 0xeef1f7, 0xc9cfdc, s * 0.95, s * 0.1);
       g.lineStyle(2.5, ink, 1);
       g.lineBetween(x + s * 0.08, y - s * 0.12, x + s * 0.92, y - s * 0.12);
-      rect(g, x + s * 0.76, y - s * 0.42, s * 0.06, s * 0.22, 0x9aa6b8, 2, 2);
-      rect(g, x + s * 0.76, y - s * 0.02, s * 0.06, s * 0.3, 0x9aa6b8, 2, 2);
-      const mags = [0xef4f43, 0xffc83d, 0x63d6c1, 0x5cb9f0];
+      rect(g, x + s * 0.76, y - s * 0.42, s * 0.06, s * 0.22, HEX.steel, 2, 2);
+      rect(g, x + s * 0.76, y - s * 0.02, s * 0.06, s * 0.3, HEX.steel, 2, 2);
+      const mags = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky];
       mags.forEach((c, i) => {
         g.fillStyle(c, 1);
         g.fillCircle(x + s * (0.24 + (i % 2) * 0.22), y + s * (0.05 + Math.floor(i / 2) * 0.16), s * 0.05);
       });
-      rect(g, x + s * 0.3, y - s * 0.4, s * 0.24, s * 0.2, 0xfbf5e6, 2, 2);
+      rect(g, x + s * 0.3, y - s * 0.4, s * 0.24, s * 0.2, HEX.paper, 2, 2);
       break;
     }
     case "stove": {
@@ -455,16 +456,16 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
       for (let i = 0; i < 4; i += 1) {
         const bx = x + s * (0.28 + (i % 2) * 0.44);
         const by = y + s * (0.0 + Math.floor(i / 2) * 0.24);
-        g.fillStyle(0x2b2150, 1);
+        g.fillStyle(HEX.plum800, 1);
         g.fillCircle(bx, by, s * 0.1);
-        g.lineStyle(2, 0x9aa6b8, 1);
+        g.lineStyle(2, HEX.steel, 1);
         g.strokeCircle(bx, by, s * 0.06);
       }
       for (let i = 0; i < 4; i += 1) {
-        g.fillStyle(0x3a3157, 1);
+        g.fillStyle(HEX.inkSoft, 1);
         g.fillCircle(x + s * (0.2 + i * 0.2), y + s * 0.6, s * 0.04);
       }
-      rect(g, x + s * 0.2, y + s * 0.68, s * 0.6, s * 0.16, 0x3a3157, 3, 2);
+      rect(g, x + s * 0.2, y + s * 0.68, s * 0.6, s * 0.16, HEX.inkSoft, 3, 2);
       rect(g, x + s * 0.5, y - s * 0.1, s * 0.32, s * 0.24, 0xd94f5c, s * 0.1, 2.5);
       g.lineStyle(3, ink, 1);
       g.lineBetween(x + s * 0.8, y - s * 0.04, x + s * 0.92, y - s * 0.12);
@@ -475,7 +476,7 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
       rect(g, x + s * 0.18, y - s * 0.04, s * 0.64, s * 0.38, 0xaab4c4, s * 0.08, 2.5);
       g.fillStyle(0x6f7b8f, 1);
       g.fillCircle(x + s * 0.5, y + s * 0.18, s * 0.04);
-      rect(g, x + s * 0.44, y - s * 0.2, s * 0.12, s * 0.2, 0x9aa6b8, 3, 2);
+      rect(g, x + s * 0.44, y - s * 0.2, s * 0.12, s * 0.2, HEX.steel, 3, 2);
       for (let i = 0; i < 2; i += 1) rect(g, x + s * (0.12 + i * 0.44), y + s * 0.5, s * 0.32, s * 0.34, 0xa8774f, 3, 2);
       break;
     }
@@ -496,7 +497,7 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
     }
     case "shelf": {
       box(g, x + s * 0.04, y + s * 0.1, w - s * 0.08, s * 0.84, 0x8a5a3c, 0x6a3f2a, s * 0.62, 6);
-      const spines = [0x2b2150, 0xef4f43, 0x1d1830, 0x5cb9f0, 0x2b2150, 0xffc83d, 0x1d1830, 0x63d6c1, 0x2b2150, 0xf06ba8, 0x1d1830, 0xef4f43];
+      const spines = [HEX.plum800, HEX.tomato, HEX.ink, HEX.sky, HEX.plum800, HEX.sun, HEX.ink, HEX.mint, HEX.plum800, HEX.bubblegum, HEX.ink, HEX.tomato];
       const n = Math.floor((w - s * 0.2) / (s * 0.13));
       for (let i = 0; i < n; i += 1) {
         const bx = x + s * 0.12 + i * s * 0.13;
@@ -505,14 +506,14 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
         g.fillRect(bx, y + s * (0.86 - tall), s * 0.11, s * tall);
         g.lineStyle(1.5, ink, 1);
         g.strokeRect(bx, y + s * (0.86 - tall), s * 0.11, s * tall);
-        g.fillStyle(0xfbf5e6, 0.9);
+        g.fillStyle(HEX.paper, 0.9);
         g.fillRect(bx + s * 0.02, y + s * 0.6, s * 0.07, s * 0.08);
       }
       g.fillStyle(0xf6f1e4, 1);
       g.fillEllipse(x + w * 0.3, y + s * 0.26, s * 0.18, s * 0.14);
       g.lineStyle(2, ink, 1);
       g.strokeEllipse(x + w * 0.3, y + s * 0.26, s * 0.18, s * 0.14);
-      g.fillStyle(0x4c9a43, 1);
+      g.fillStyle(HEX.leaf, 1);
       g.fillCircle(x + w * 0.72, y + s * 0.24, s * 0.12);
       g.strokeCircle(x + w * 0.72, y + s * 0.24, s * 0.12);
       break;
@@ -521,7 +522,7 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
       g.fillStyle(0x000000, 0.3);
       g.fillEllipse(x + s * 0.52, y + s * 0.86, s * 0.6, s * 0.16);
       rect(g, x + s * 0.28, y + s * 0.48, s * 0.44, s * 0.4, 0xc0703f, s * 0.08, 3);
-      g.fillStyle(0x4c9a43, 1);
+      g.fillStyle(HEX.leaf, 1);
       g.lineStyle(2.5, ink, 1);
       for (let i = 0; i < 6; i += 1) {
         const a = -Math.PI / 2 + (i - 2.5) * 0.45;
@@ -535,14 +536,14 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
     case "tv": {
       rect(g, x + s * 0.12, y + s * 0.52, s * 0.76, s * 0.4, 0x6a3f2a, 6);
       box(g, x + s * 0.06, y - s * 0.06, s * 0.88, s * 0.76, 0x7a5a3a, 0x5a3d26, s * 0.1, s * 0.1);
-      rect(g, x + s * 0.14, y + s * 0.02, s * 0.56, s * 0.5, 0x9df0dc, s * 0.1, 3);
+      rect(g, x + s * 0.14, y + s * 0.02, s * 0.56, s * 0.5, HEX.screen, s * 0.1, 3);
       g.fillStyle(0xffffff, 0.35);
       g.fillEllipse(x + s * 0.3, y + s * 0.14, s * 0.14, s * 0.08);
       for (let i = 0; i < 3; i += 1) {
-        g.fillStyle(0x2b2150, 1);
+        g.fillStyle(HEX.plum800, 1);
         g.fillCircle(x + s * 0.82, y + s * (0.1 + i * 0.16), s * 0.045);
       }
-      g.lineStyle(3, 0x9aa6b8, 1);
+      g.lineStyle(3, HEX.steel, 1);
       g.lineBetween(x + s * 0.5, y - s * 0.06, x + s * 0.3, y - s * 0.42);
       g.lineBetween(x + s * 0.5, y - s * 0.06, x + s * 0.72, y - s * 0.44);
       g.fillStyle(0xd9dce4, 1);
@@ -554,23 +555,23 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
     }
     case "vcr": {
       rect(g, x + s * 0.12, y + s * 0.08, s * 0.76, s * 0.84, 0x6a3f2a, 6);
-      box(g, x + s * 0.16, y + s * 0.18, s * 0.68, s * 0.3, 0x3a3157, 0x2b2150, s * 0.14, 4);
-      g.fillStyle(0x1d1830, 1);
+      box(g, x + s * 0.16, y + s * 0.18, s * 0.68, s * 0.3, HEX.inkSoft, HEX.plum800, s * 0.14, 4);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(x + s * 0.22, y + s * 0.36, s * 0.3, s * 0.06);
-      const tapes = [0x1d1830, 0x2b2150, 0x1d1830];
+      const tapes = [HEX.ink, HEX.plum800, HEX.ink];
       tapes.forEach((c, i) => rect(g, x + s * (0.2 + i * 0.2), y + s * 0.58, s * 0.16, s * 0.28, c, 2, 2));
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       tapes.forEach((_c, i) => g.fillRect(x + s * (0.22 + i * 0.2), y + s * 0.62, s * 0.12, s * 0.06));
       break;
     }
     case "dogbed":
       g.fillStyle(0x000000, 0.3);
       g.fillEllipse(x + s * 0.52, y + s * 0.6, s * 0.9, s * 0.66);
-      g.fillStyle(0xc94785, 1);
+      g.fillStyle(HEX.bubblegumDeep, 1);
       g.fillEllipse(x + s * 0.5, y + s * 0.55, s * 0.86, s * 0.64);
       g.lineStyle(3.5, ink, 1);
       g.strokeEllipse(x + s * 0.5, y + s * 0.55, s * 0.86, s * 0.64);
-      g.fillStyle(0xf06ba8, 1);
+      g.fillStyle(HEX.bubblegum, 1);
       g.fillEllipse(x + s * 0.5, y + s * 0.58, s * 0.6, s * 0.4);
       g.fillStyle(0xffffff, 0.7);
       for (let i = 0; i < 5; i += 1) g.fillCircle(x + s * (0.3 + i * 0.1), y + s * (0.5 + (i % 2) * 0.12), s * 0.025);
@@ -593,14 +594,14 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
         g.lineStyle(2.5, ink, 1);
         g.strokeRect(x + s * 0.04 + i * s * 0.18, y + s * 0.04, s * 0.18, s * 0.92);
       }
-      rect(g, x + s * 0.02, y - s * 0.02, s * 0.96, s * 0.08, 0x7c4527, 3, 2.5);
+      rect(g, x + s * 0.02, y - s * 0.02, s * 0.96, s * 0.08, HEX.woodDeep, 3, 2.5);
       break;
     }
     case "door":
       break;
     case "pantry": {
       box(g, x + s * 0.04, y - s * 0.4, s * 0.92, s * 1.3, 0xb88a5e, 0x8a5a3c, s * 0.9, 5);
-      const jars = [0xffc83d, 0xef4f43, 0xf6f1e4, 0x93cf4c, 0xc0703f, 0x5cb9f0];
+      const jars = [HEX.sun, HEX.tomato, 0xf6f1e4, HEX.lime, 0xc0703f, HEX.sky];
       for (let r = 0; r < 2; r += 1) {
         g.lineStyle(3, 0x6a3f2a, 1);
         g.lineBetween(x + s * 0.08, y - s * 0.02 + r * s * 0.38, x + s * 0.92, y - s * 0.02 + r * s * 0.38);
@@ -618,21 +619,21 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
       box(g, x + s * 0.06, y + s * 0.04, s * 0.88, h - s * 0.1, 0xeef1f7, 0xc9cfdc, s * 0.5, 8);
       g.fillStyle(0x6f86c9, 1);
       g.fillCircle(x + s * 0.5, y + s * 0.62, s * 0.26);
-      g.lineStyle(4, 0x9aa6b8, 1);
+      g.lineStyle(4, HEX.steel, 1);
       g.strokeCircle(x + s * 0.5, y + s * 0.62, s * 0.26);
-      g.fillStyle(0xa9dcf7, 0.6);
+      g.fillStyle(HEX.skyPale, 0.6);
       g.fillEllipse(x + s * 0.42, y + s * 0.55, s * 0.14, s * 0.08);
       box(g, x + s * 1.06, y + s * 0.04, s * 0.88, h - s * 0.1, 0xdce8ec, 0xb3c7cf, s * 0.5, 8);
       rect(g, x + s * 1.18, y + s * 0.12, s * 0.64, s * 0.9, 0x9fb6c4, s * 0.12, 3);
       g.lineStyle(2.5, 0x6f7b8f, 1);
       for (let i = 0; i < 4; i += 1) g.lineBetween(x + s * 1.24, y + s * (0.3 + i * 0.16), x + s * 1.76, y + s * (0.3 + i * 0.16));
-      rect(g, x + s * 1.3, y + s * 1.2, s * 0.4, s * 0.26, 0x5cb9f0, s * 0.06, 2.5);
-      rect(g, x + s * 0.25, y + s * 1.22, s * 0.3, s * 0.36, 0xf06ba8, s * 0.08, 2.5);
+      rect(g, x + s * 1.3, y + s * 1.2, s * 0.4, s * 0.26, HEX.sky, s * 0.06, 2.5);
+      rect(g, x + s * 0.25, y + s * 1.22, s * 0.3, s * 0.36, HEX.bubblegum, s * 0.08, 2.5);
       break;
     }
     case "cabinet": {
       box(g, x + s * 0.06, y - s * 0.5, s * 0.88, s * 1.38, 0x8a5a3c, 0x6a3f2a, s * 1.0, 6);
-      rect(g, x + s * 0.14, y - s * 0.12, s * 0.72, s * 0.5, 0xa9dcf7, 4, 2.5);
+      rect(g, x + s * 0.14, y - s * 0.12, s * 0.72, s * 0.5, HEX.skyPale, 4, 2.5);
       for (let i = 0; i < 3; i += 1) {
         g.fillStyle(0xf6f1e4, 1);
         g.fillCircle(x + s * (0.28 + i * 0.22), y + s * 0.02, s * 0.07);
@@ -642,8 +643,8 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
     }
     case "sewing": {
       box(g, x + s * 0.08, y + s * 0.2, s * 0.84, s * 0.22, 0x8a5a3c, 0x6a3f2a, s * 0.06, 4);
-      rect(g, x + s * 0.24, y - s * 0.2, s * 0.5, s * 0.4, 0x1d1830, 6, 2.5);
-      rect(g, x + s * 0.42, y + s * 0.76, s * 0.36, s * 0.1, 0x2b2150, 3, 2);
+      rect(g, x + s * 0.24, y - s * 0.2, s * 0.5, s * 0.4, HEX.ink, 6, 2.5);
+      rect(g, x + s * 0.42, y + s * 0.76, s * 0.36, s * 0.1, HEX.plum800, 3, 2);
       break;
     }
     case "aquarium": {
@@ -656,7 +657,7 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
     case "chair": {
       box(g, x + s * 0.2, y + s * 0.18, s * 0.6, s * 0.68, 0xb07a4f, 0x8a5a3c, s * 0.16, 6);
       rect(g, x + s * 0.2, y + s * 0.06, s * 0.6, s * 0.2, 0x9a6440, 4, 3);
-      g.fillStyle(0xef4f43, 0.8);
+      g.fillStyle(HEX.tomato, 0.8);
       g.fillRoundedRect(x + s * 0.28, y + s * 0.34, s * 0.44, s * 0.28, 6);
       break;
     }
@@ -665,8 +666,8 @@ function drawProp(g: Phaser.GameObjects.Graphics, prop: PropDef, layout: Layout)
       for (let i = 0; i < (prop.w ?? 1); i += 1) rect(g, x + i * s + s * 0.16, y + s * 0.62, s * 0.68, s * 0.26, 0x8a5a3c, 3, 2);
       g.fillStyle(0xf6f1e4, 1);
       g.fillEllipse(x + w * 0.25, y + s * 0.3, s * 0.36, s * 0.16);
-      rect(g, x + w * 0.72, y + s * 0.16, s * 0.16, s * 0.26, 0x63d6c1, s * 0.06, 2.5);
-      g.fillStyle(0xf06ba8, 1);
+      rect(g, x + w * 0.72, y + s * 0.16, s * 0.16, s * 0.26, HEX.mint, s * 0.06, 2.5);
+      g.fillStyle(HEX.bubblegum, 1);
       g.fillCircle(x + w * 0.8, y + s * 0.14, s * 0.07);
       break;
     }

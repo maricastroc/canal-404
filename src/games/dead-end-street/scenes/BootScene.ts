@@ -4,6 +4,7 @@ import { loadIcons, type IconSpec } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
 import type { GameHostContext } from "@/games/types";
 import { KID_FRAMES } from "../kidArt";
+import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/dead-end-street/";
 
@@ -62,34 +63,33 @@ export const ASSETS: [key: string, file: string, width: number, height: number][
   ["sprinkler", "sprinkler.svg", 44, 34],
 ];
 
-const INK = "#1d1830";
 const ICON_SIZE = 72;
 
 export const ICONS: IconSpec[] = [
-  { key: "icon-angle", icon: Angle, size: ICON_SIZE, color: INK, strokeWidth: 2.6 },
+  { key: "icon-angle", icon: Angle, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.6 },
   { key: "icon-force-track", icon: Signal, size: ICON_SIZE, color: "#ffffff", strokeWidth: 2.6 },
-  { key: "icon-force-0", icon: SignalZero, size: ICON_SIZE, color: INK, strokeWidth: 2.6 },
-  { key: "icon-force-1", icon: SignalLow, size: ICON_SIZE, color: INK, strokeWidth: 2.6 },
-  { key: "icon-force-2", icon: SignalMedium, size: ICON_SIZE, color: INK, strokeWidth: 2.6 },
-  { key: "icon-force-3", icon: SignalHigh, size: ICON_SIZE, color: INK, strokeWidth: 2.6 },
-  { key: "icon-force-4", icon: Signal, size: ICON_SIZE, color: INK, strokeWidth: 2.6 },
-  { key: "icon-force-max-outline", icon: Signal, size: ICON_SIZE, color: INK, strokeWidth: 4.4 },
-  { key: "icon-force-max", icon: Signal, size: ICON_SIZE, color: "#ef4f43", strokeWidth: 2.6 },
-  { key: "icon-check-outline", icon: Check, size: ICON_SIZE, color: INK, strokeWidth: 6.4 },
-  { key: "icon-check", icon: Check, size: ICON_SIZE, color: "#93cf4c", strokeWidth: 3.2 },
-  { key: "icon-drop-outline", icon: Droplet, size: ICON_SIZE, color: INK, strokeWidth: 6.4 },
-  { key: "icon-drop", icon: Droplet, size: ICON_SIZE, color: "#5cb9f0", strokeWidth: 3.2, fill: "#a9dcf7" },
-  { key: "icon-star", icon: Star, size: ICON_SIZE, color: INK, strokeWidth: 2.4, fill: "#ffc83d" },
-  { key: "icon-up", icon: ChevronUp, size: ICON_SIZE, color: INK, strokeWidth: 3.4 },
-  { key: "icon-down", icon: ChevronDown, size: ICON_SIZE, color: INK, strokeWidth: 3.4 },
-  { key: "icon-plus", icon: Plus, size: ICON_SIZE, color: INK, strokeWidth: 3.4 },
-  { key: "icon-minus", icon: Minus, size: ICON_SIZE, color: INK, strokeWidth: 3.4 },
-  { key: "icon-see-all", icon: Maximize2, size: ICON_SIZE, color: INK, strokeWidth: 3 },
-  { key: "icon-see-back", icon: Minimize2, size: ICON_SIZE, color: INK, strokeWidth: 3 },
-  { key: "icon-launch", icon: Send, size: ICON_SIZE, color: INK, strokeWidth: 2.8 },
-  { key: "icon-swap", icon: ArrowLeftRight, size: ICON_SIZE, color: "#f7ecd4", strokeWidth: 3 },
-  { key: "icon-arrow-down", icon: ArrowBigDown, size: 96, color: INK, strokeWidth: 2, fill: "#ffc83d" },
-  { key: "icon-arrow-down-soak", icon: ArrowBigDown, size: 96, color: INK, strokeWidth: 2, fill: "#5cb9f0" },
+  { key: "icon-force-0", icon: SignalZero, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.6 },
+  { key: "icon-force-1", icon: SignalLow, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.6 },
+  { key: "icon-force-2", icon: SignalMedium, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.6 },
+  { key: "icon-force-3", icon: SignalHigh, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.6 },
+  { key: "icon-force-4", icon: Signal, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.6 },
+  { key: "icon-force-max-outline", icon: Signal, size: ICON_SIZE, color: CSS.ink, strokeWidth: 4.4 },
+  { key: "icon-force-max", icon: Signal, size: ICON_SIZE, color: CSS.tomato, strokeWidth: 2.6 },
+  { key: "icon-check-outline", icon: Check, size: ICON_SIZE, color: CSS.ink, strokeWidth: 6.4 },
+  { key: "icon-check", icon: Check, size: ICON_SIZE, color: CSS.lime, strokeWidth: 3.2 },
+  { key: "icon-drop-outline", icon: Droplet, size: ICON_SIZE, color: CSS.ink, strokeWidth: 6.4 },
+  { key: "icon-drop", icon: Droplet, size: ICON_SIZE, color: CSS.sky, strokeWidth: 3.2, fill: CSS.skyPale },
+  { key: "icon-star", icon: Star, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.4, fill: CSS.sun },
+  { key: "icon-up", icon: ChevronUp, size: ICON_SIZE, color: CSS.ink, strokeWidth: 3.4 },
+  { key: "icon-down", icon: ChevronDown, size: ICON_SIZE, color: CSS.ink, strokeWidth: 3.4 },
+  { key: "icon-plus", icon: Plus, size: ICON_SIZE, color: CSS.ink, strokeWidth: 3.4 },
+  { key: "icon-minus", icon: Minus, size: ICON_SIZE, color: CSS.ink, strokeWidth: 3.4 },
+  { key: "icon-see-all", icon: Maximize2, size: ICON_SIZE, color: CSS.ink, strokeWidth: 3 },
+  { key: "icon-see-back", icon: Minimize2, size: ICON_SIZE, color: CSS.ink, strokeWidth: 3 },
+  { key: "icon-launch", icon: Send, size: ICON_SIZE, color: CSS.ink, strokeWidth: 2.8 },
+  { key: "icon-swap", icon: ArrowLeftRight, size: ICON_SIZE, color: CSS.cream, strokeWidth: 3 },
+  { key: "icon-arrow-down", icon: ArrowBigDown, size: 96, color: CSS.ink, strokeWidth: 2, fill: CSS.sun },
+  { key: "icon-arrow-down-soak", icon: ArrowBigDown, size: 96, color: CSS.ink, strokeWidth: 2, fill: CSS.sky },
 ];
 
 export class BootScene extends Phaser.Scene {

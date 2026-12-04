@@ -1,18 +1,19 @@
 import * as Phaser from "phaser";
 import type { PhaseDef, StaticDef } from "../phases";
 import type { StreetCopy } from "../copy";
-import { INK_HEX, type Fonts } from "./ui";
+import { type Fonts } from "./ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const LOOKS: Record<Exclude<StaticDef["look"], "none">, { fill: number; light: number; dark: number }> = {
-  beam: { fill: 0xb06c3f, light: 0xd68d5a, dark: 0x7c4527 },
-  post: { fill: 0x7c4527, light: 0x9c5d36, dark: 0x5a3018 },
-  metal: { fill: 0x9aa6b8, light: 0xc3ccd8, dark: 0x64708a },
-  hedge: { fill: 0x5e9e34, light: 0x93cf4c, dark: 0x3f7a22 },
+  beam: { fill: HEX.wood, light: 0xd68d5a, dark: HEX.woodDeep },
+  post: { fill: HEX.woodDeep, light: 0x9c5d36, dark: 0x5a3018 },
+  metal: { fill: HEX.steel, light: 0xc3ccd8, dark: HEX.steelDeep },
+  hedge: { fill: HEX.limeDeep, light: HEX.lime, dark: 0x3f7a22 },
   brick: { fill: 0xc4614a, light: 0xe08a6c, dark: 0x8f3f2e },
-  roof: { fill: 0x9aa6b8, light: 0xc3ccd8, dark: 0x64708a },
-  shelf: { fill: 0xd68d5a, light: 0xf0b47e, dark: 0xb06c3f },
+  roof: { fill: HEX.steel, light: 0xc3ccd8, dark: HEX.steelDeep },
+  shelf: { fill: 0xd68d5a, light: 0xf0b47e, dark: HEX.wood },
   stump: { fill: 0x8a5a3c, light: 0xb07a52, dark: 0x6b3f26 },
-  ramp: { fill: 0xd68d5a, light: 0xf0b47e, dark: 0xb06c3f },
+  ramp: { fill: 0xd68d5a, light: 0xf0b47e, dark: HEX.wood },
 };
 
 export function drawStatics(scene: Phaser.Scene, phase: PhaseDef) {
@@ -54,7 +55,7 @@ export function drawStatics(scene: Phaser.Scene, phase: PhaseDef) {
       g.strokeEllipse(0, y + 6, w - 22, 7);
       g.lineBetween(x + 12, y + 20, x + 14, y + h - 8);
     } else if (s.look === "metal") {
-      g.lineStyle(4, 0xfffaf0, 0.6);
+      g.lineStyle(4, HEX.white, 0.6);
       g.lineBetween(x + Math.min(6, w / 3), y + 8, x + Math.min(6, w / 3), y + h - 8);
     } else {
       g.lineStyle(3, look.dark, 0.9);
@@ -68,7 +69,7 @@ export function drawStatics(scene: Phaser.Scene, phase: PhaseDef) {
       if (w >= h) g.lineBetween(x + 6, y + 5, x + Math.min(w - 6, 80), y + 5);
       else g.lineBetween(x + 5, y + 6, x + 5, y + Math.min(h - 6, 80));
     }
-    g.lineStyle(5, INK_HEX, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.strokeRoundedRect(x, y, w, h, r);
   }
 }
@@ -79,9 +80,9 @@ export function plankTexture(scene: Phaser.Scene, key: string, w: number, h: num
   const g = scene.make.graphics({}, false);
   const ox = pad;
   const oy = pad;
-  g.fillStyle(kind === "door" ? 0xb06c3f : 0xd68d5a, 1);
+  g.fillStyle(kind === "door" ? HEX.wood : 0xd68d5a, 1);
   g.fillRoundedRect(ox, oy, w, h, 4);
-  g.lineStyle(3, kind === "door" ? 0x7c4527 : 0xb06c3f, 1);
+  g.lineStyle(3, kind === "door" ? HEX.woodDeep : HEX.wood, 1);
   if (kind === "door") {
     if (h >= w) {
       for (let i = 1; i < 3; i += 1) g.lineBetween(ox + (i * w) / 3, oy + 6, ox + (i * w) / 3, oy + h - 6);
@@ -90,18 +91,18 @@ export function plankTexture(scene: Phaser.Scene, key: string, w: number, h: num
     } else {
       for (let i = 1; i < 3; i += 1) g.lineBetween(ox + 6, oy + (i * h) / 3, ox + w - 6, oy + (i * h) / 3);
     }
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(ox + w / 2, oy + (h >= w ? h * 0.5 : h / 2), Math.min(w, h) * 0.18);
   } else if (w >= h) {
     g.lineBetween(ox + 10, oy + h * 0.45, ox + w * 0.45, oy + h * 0.35);
     g.lineBetween(ox + w * 0.55, oy + h * 0.6, ox + w - 10, oy + h * 0.5);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(ox + 8, oy + h / 2, 2.4);
     g.fillCircle(ox + w - 8, oy + h / 2, 2.4);
   } else {
     g.lineBetween(ox + w * 0.5, oy + 10, ox + w * 0.42, oy + h - 10);
   }
-  g.lineStyle(4.5, INK_HEX, 1);
+  g.lineStyle(4.5, HEX.ink, 1);
   g.strokeRoundedRect(ox, oy, w, h, 4);
   g.generateTexture(key, w + pad * 2, h + pad * 2);
   g.destroy();
@@ -111,17 +112,17 @@ export function plankTexture(scene: Phaser.Scene, key: string, w: number, h: num
 type Decor = (scene: Phaser.Scene, copy: StreetCopy, fonts: Fonts) => void;
 
 function sign(scene: Phaser.Scene, x: number, y: number, text: string, fonts: Fonts, angle: number) {
-  const t = scene.add.text(0, -4, text, { fontFamily: fonts.display, fontSize: "20px", color: "#c4352c", align: "center", padding: { x: 2, y: 2 }, wordWrap: { width: 130 } }).setOrigin(0.5);
+  const t = scene.add.text(0, -4, text, { fontFamily: fonts.display, fontSize: "20px", color: CSS.tomatoDeep, align: "center", padding: { x: 2, y: 2 }, wordWrap: { width: 130 } }).setOrigin(0.5);
   const w = Math.max(120, t.width + 24);
   const h = t.height + 18;
   const g = scene.add.graphics();
-  g.fillStyle(0x7c4527, 1);
+  g.fillStyle(HEX.woodDeep, 1);
   g.fillRect(-5, 0, 10, h / 2 + 70);
-  g.lineStyle(4, INK_HEX, 1);
+  g.lineStyle(4, HEX.ink, 1);
   g.strokeRect(-5, 0, 10, h / 2 + 70);
-  g.fillStyle(0xfbf5e6, 1);
+  g.fillStyle(HEX.paper, 1);
   g.fillRoundedRect(-w / 2, -h / 2 - 4, w, h, 6);
-  g.lineStyle(5, INK_HEX, 1);
+  g.lineStyle(5, HEX.ink, 1);
   g.strokeRoundedRect(-w / 2, -h / 2 - 4, w, h, 6);
   scene.add.container(x, y, [g, t]).setDepth(3.4).setAngle(angle);
 }
@@ -142,7 +143,7 @@ const DECOR: Decor[] = [
       g.rotateCanvas((angle * Math.PI) / 180);
       g.fillStyle(0xe9a36b, 1);
       g.fillPoints([new Phaser.Math.Vector2(-22, 0), new Phaser.Math.Vector2(-22, -230), new Phaser.Math.Vector2(0, -246), new Phaser.Math.Vector2(22, -230), new Phaser.Math.Vector2(22, 0)], true);
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokePoints([new Phaser.Math.Vector2(-22, 0), new Phaser.Math.Vector2(-22, -230), new Phaser.Math.Vector2(0, -246), new Phaser.Math.Vector2(22, -230), new Phaser.Math.Vector2(22, 0)], true);
       g.restore();
     };
@@ -156,11 +157,11 @@ const DECOR: Decor[] = [
       [330, 1010, 70],
       [1760, 994, 80],
     ]) {
-      g.fillStyle(0x5cb9f0, 0.75);
+      g.fillStyle(HEX.sky, 0.75);
       g.fillEllipse(x, y, w, w * 0.22);
-      g.lineStyle(3, INK_HEX, 0.8);
+      g.lineStyle(3, HEX.ink, 0.8);
       g.strokeEllipse(x, y, w, w * 0.22);
-      g.lineStyle(3, 0xfffaf0, 0.8);
+      g.lineStyle(3, HEX.white, 0.8);
       g.lineBetween(x - w * 0.25, y - 2, x - w * 0.05, y - 4);
     }
     scene.add.image(560, 928, "bucket").setAngle(172).setDepth(3.3).setScale(0.85);
@@ -170,13 +171,13 @@ const DECOR: Decor[] = [
   },
   (scene) => {
     const g = scene.add.graphics().setDepth(3.2);
-    g.fillStyle(0x3a3157, 1);
+    g.fillStyle(HEX.inkSoft, 1);
     g.fillRoundedRect(1096, 366, 46, 28, 6);
-    g.fillStyle(0x9aa6b8, 1);
+    g.fillStyle(HEX.steel, 1);
     g.fillRect(1112, 394, 8, 20);
-    g.fillStyle(0xef4f43, 1);
+    g.fillStyle(HEX.tomato, 1);
     g.fillCircle(1100, 380, 6);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeRoundedRect(1096, 366, 46, 28, 6);
     g.strokeRect(1112, 394, 8, 20);
     g.strokeCircle(1100, 380, 6);

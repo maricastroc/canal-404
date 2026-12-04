@@ -22,7 +22,7 @@ import { covers, heightAt } from "../sim/track";
 import { EngineHum } from "../engineHum";
 import { RaceMusic } from "../music";
 import { boing, DOWNHILL_SFX, PADDLE, poseSound, rollGrain, windGrain } from "../sounds";
-import { CartView, INK } from "./cart";
+import { CartView } from "./cart";
 import { CoachPlan, CoachView, coachButton } from "./coach";
 import { WorldFx } from "./fx";
 import { formatNumber } from "@/i18n/format";
@@ -41,6 +41,7 @@ import { dressGaps } from "./props";
 import { ARLINDO_FILES, SAMPLE_RES } from "./sample";
 import { LANE_OFFSETS, LANES, buildTerrain, zonesOf, type Chunk, type LipView, type ObstacleView, type SignView } from "./terrain";
 import { RivalVoice } from "./voice";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type Ghost = { frames: RunFrames; time: number };
 
@@ -88,7 +89,7 @@ type Slot = RivalSlot;
 type Rival = { id: CartId; slot: Slot; laneIndex: number; def: RivalDef; fita: number; name: string; frames: RunFrames; view: CartView; label: Phaser.GameObjects.Text; color: number; letter: string; alpha: number; ahead: boolean; pending: number; flash: number; prev: { x: number; y: number; angle: number }; crashStart: number; lane: number };
 
 
-const RIVAL_COLORS: Record<CartId, number> = { deco: 0xffc83d, lina: 0xf27aa8, bruno: 0x56c7a0, mila: 0xa98bef };
+const RIVAL_COLORS: Record<CartId, number> = { deco: HEX.sun, lina: 0xf27aa8, bruno: 0x56c7a0, mila: 0xa98bef };
 const SLOTS: readonly Slot[] = ["lina", "bruno", "mila"];
 const SLOT_DEPTHS: Record<Slot, number> = { lina: 6, bruno: 5, mila: 4.15 };
 const PLAYER_COLOR = 0xff7a1a;
@@ -304,7 +305,7 @@ export class RaceScene extends Phaser.Scene {
       const view = new CartView(this, this.worldLayer, id, { alpha: 1 });
       view.setDepth(SLOT_DEPTHS[slot]);
       const name = this.copy.rivalNames[id];
-      const label = this.add.text(0, 0, name.toUpperCase(), { fontFamily: this.bridge.fonts.display, fontSize: "30px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 8 });
+      const label = this.add.text(0, 0, name.toUpperCase(), { fontFamily: this.bridge.fonts.display, fontSize: "30px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 8 });
       label.setOrigin(0.5, 1).setDepth(8);
       this.worldLayer.add(label);
       view.label = label;
@@ -315,7 +316,7 @@ export class RaceScene extends Phaser.Scene {
     this.ghostView = new CartView(this, this.worldLayer, this.player, { ghost: true, alpha: 0.28 });
     this.ghostView.setDepth(3.6);
     this.ghostView.setVisible(false);
-    this.ghostLabel = this.add.text(0, 0, this.copy.ghost.toUpperCase(), { fontFamily: this.bridge.fonts.display, fontSize: "24px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 6 });
+    this.ghostLabel = this.add.text(0, 0, this.copy.ghost.toUpperCase(), { fontFamily: this.bridge.fonts.display, fontSize: "24px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 6 });
     this.ghostLabel.setOrigin(0.5, 1).setDepth(8).setAlpha(0.75).setVisible(false);
     this.worldLayer.add(this.ghostLabel);
     this.cart = new CartView(this, this.worldLayer, this.player);
@@ -327,7 +328,7 @@ export class RaceScene extends Phaser.Scene {
     this.chargeIcon = this.add.image(0, 0, "dd-ico-charged").setDisplaySize(26, 26).setAlpha(0.9).setDepth(9.05).setVisible(false);
     this.worldLayer.add(this.chargeIcon);
     this.spinKeyIcon = this.add.image(0, 0, "dd-ico-key-right").setDisplaySize(42, 42);
-    this.spinKey = this.add.container(0, 0, [this.add.rectangle(0, 0, 70, 48, 0xfbf5e6), this.spinKeyIcon]);
+    this.spinKey = this.add.container(0, 0, [this.add.rectangle(0, 0, 70, 48, HEX.paper), this.spinKeyIcon]);
     this.spinKey.setDepth(9.1).setVisible(false);
     this.worldLayer.add(this.spinKey);
     this.fx = new WorldFx(this, this.worldLayer);
@@ -633,7 +634,7 @@ export class RaceScene extends Phaser.Scene {
       const entry: (typeof this.landmarks)[number] = { img, base: W / 2 + x * factor, factor, y: 640, drift: 0.6 };
       if (key === "dd-lm-tower") {
         const light = this.add.graphics();
-        light.fillStyle(0xef4f43, 1);
+        light.fillStyle(HEX.tomato, 1);
         light.fillCircle(0, 0, 12);
         this.bgLayer.add(light);
         entry.light = light;
@@ -658,7 +659,7 @@ export class RaceScene extends Phaser.Scene {
       }
     });
     this.texture("dd-fg-posts", 1900, 300, (g) => {
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       for (const x of [300, 1300]) {
         g.fillRoundedRect(x, 0, 30, 300, 8);
         g.fillCircle(x + 15, 6, 22);
@@ -1059,7 +1060,7 @@ export class RaceScene extends Phaser.Scene {
         }
         if (e.popped && e.lip) {
           this.sfx(DOWNHILL_SFX.lip);
-          this.hud.tag("lip", c.lip, "#7fe0c4");
+          this.hud.tag("lip", c.lip, CSS.mint);
         }
         break;
       case "pop":
@@ -1068,7 +1069,7 @@ export class RaceScene extends Phaser.Scene {
         this.sfx(DOWNHILL_SFX.pop, 0.7 + e.power * 0.6, 0.9 + e.power * 0.25);
         if (e.lip) {
           this.sfx(DOWNHILL_SFX.lip);
-          this.hud.tag("lip", c.lip, "#7fe0c4");
+          this.hud.tag("lip", c.lip, CSS.mint);
         }
         break;
       case "land": {
@@ -1095,7 +1096,7 @@ export class RaceScene extends Phaser.Scene {
           else if (!this.hitInStep && (this.perfectShouts === 0 || e.air >= BIG_AIR)) {
             this.perfectShouts += 1;
             this.perfectAt = this.elapsed;
-            this.shout("land", c.perfect, { priority: 2, color: "#ffcf3f", size: 56 });
+            this.shout("land", c.perfect, { priority: 2, color: CSS.sun, size: 56 });
           }
           if (this.spunThisFlight) this.alignLessons += 1;
         } else {
@@ -1133,7 +1134,7 @@ export class RaceScene extends Phaser.Scene {
         if (e.on) {
           this.fx.impact(s.x, s.y, 0.7, 0x8fd4f7);
           this.sfx(DOWNHILL_SFX.splat, 0.6);
-          if (e.boost) this.hud.tag("puddle", c.puddle.boost, "#7fe0c4");
+          if (e.boost) this.hud.tag("puddle", c.puddle.boost, CSS.mint);
           else this.hud.tag("puddle", c.puddle.slow, "#ffb08a");
         }
         break;
@@ -1154,7 +1155,7 @@ export class RaceScene extends Phaser.Scene {
         if (e.penalized) this.cart.react("hit");
         const heavy = kind === "barrier" || kind === "truck" || kind === "fence";
         if (e.bounced) {
-          this.hud.tag("hit", c.potholeBounce, "#7fe0c4");
+          this.hud.tag("hit", c.potholeBounce, CSS.mint);
           this.hud.flashSpeed(-speedBefore * e.loss);
         } else if (e.penalized && !heavy) {
           this.hud.untag("near");
@@ -1182,7 +1183,7 @@ export class RaceScene extends Phaser.Scene {
             this.helmetOn = true;
             this.cart.setHelmet(true);
             this.sfx(DOWNHILL_SFX.splat);
-            this.hud.tag("helmet", c.helmet, "#7fe0c4");
+            this.hud.tag("helmet", c.helmet, CSS.mint);
           }
         }
         break;
@@ -1193,8 +1194,8 @@ export class RaceScene extends Phaser.Scene {
           this.sfx(boing(e.combo));
           this.cart.land(0.55);
           this.fx.impact(s.x, s.y, 0.3, 0xfff1a8);
-          if (e.combo >= 2) this.shout("bounce", c.bounce(e.combo), { priority: 2, color: "#7fe0c4", size: 48 + Math.min(e.combo, 8) * 3 });
-          else this.hud.tag("bounce", c.bounce(1), "#7fe0c4");
+          if (e.combo >= 2) this.shout("bounce", c.bounce(e.combo), { priority: 2, color: CSS.mint, size: 48 + Math.min(e.combo, 8) * 3 });
+          else this.hud.tag("bounce", c.bounce(1), CSS.mint);
           this.ambient.cheer(s.x, 0.2 + Math.min(e.combo, 8) * 0.1);
         } else {
           this.sfx(DOWNHILL_SFX.bounce);
@@ -1205,7 +1206,7 @@ export class RaceScene extends Phaser.Scene {
         break;
       case "loop":
         if (e.done) {
-          this.shout("loop", c.loopDone, { priority: 3, color: "#7fe0c4", size: 64 });
+          this.shout("loop", c.loopDone, { priority: 3, color: CSS.mint, size: 64 });
           this.sfx(DOWNHILL_SFX.shortcut);
           this.hud.flashSpeed(160);
           this.ambient.cheer(s.x, 1.2);
@@ -1213,7 +1214,7 @@ export class RaceScene extends Phaser.Scene {
         break;
       case "manhole":
         this.sfx(DOWNHILL_SFX.splat);
-        this.hud.tag("manhole", c.manhole, "#7fe0c4");
+        this.hud.tag("manhole", c.manhole, CSS.mint);
         break;
       case "jet":
         this.ambient.jetBurst();
@@ -1227,7 +1228,7 @@ export class RaceScene extends Phaser.Scene {
         this.ambient.flock(e.clean);
         this.sfx(DOWNHILL_SFX.flutter);
         if (e.clean) {
-          this.shout("flock", c.flock.clean, { priority: 3, color: "#7fe0c4", size: 54 });
+          this.shout("flock", c.flock.clean, { priority: 3, color: CSS.mint, size: 54 });
           this.sfx(DOWNHILL_SFX.shortcut);
           this.hud.flashSpeed(120);
         } else this.hud.tag("flock", c.flock.scared, "#ffb08a");
@@ -1251,18 +1252,18 @@ export class RaceScene extends Phaser.Scene {
         this.sfx(DOWNHILL_SFX.shortcut);
         this.fx.sparkle(s.x, s.y);
         this.fx.confetti(s.x, s.y - 200, 30);
-        this.shout("secret", c.secret, { priority: 4, color: "#ffcf3f", size: 64 });
+        this.shout("secret", c.secret, { priority: 4, color: CSS.sun, size: 64 });
         break;
       }
       case "shortcut":
         this.sfx(DOWNHILL_SFX.shortcut);
-        this.shout("shortcut", c.shortcut, { priority: 3, color: "#7fe0c4", size: 60 });
+        this.shout("shortcut", c.shortcut, { priority: 3, color: CSS.mint, size: 60 });
         break;
       case "trick": {
         const flips = e.points === 300 ? 1 : e.points === 800 ? 2 : 3 + Math.round((e.points - 1500) / 800);
         const label = e.kind === "flip" ? c.flip(flips) : e.kind === "pose" ? c.show.poses[2] : c.show.tricks[e.kind];
-        if (e.kind !== "rail" || e.points > 0) this.hud.showTrickText(`${e.kind === "pose" ? c.show.label : label} +${formatNumber(e.points, this.bridge.locale)}${e.mult > 1 ? `  ×${e.mult}` : ""}`, e.mult >= 4 ? "#ffcf3f" : "#fbf5e6");
-        if (e.kind === "nearMiss" && !this.hud.hasTag("hit")) this.hud.tag("near", c.show.tricks.nearMiss, "#7fe0c4");
+        if (e.kind !== "rail" || e.points > 0) this.hud.showTrickText(`${e.kind === "pose" ? c.show.label : label} +${formatNumber(e.points, this.bridge.locale)}${e.mult > 1 ? `  ×${e.mult}` : ""}`, e.mult >= 4 ? CSS.sun : CSS.paper);
+        if (e.kind === "nearMiss" && !this.hud.hasTag("hit")) this.hud.tag("near", c.show.tricks.nearMiss, CSS.mint);
         if (e.mult === 5 && e.kind !== "rail") this.celebrate();
         break;
       }
@@ -1275,7 +1276,7 @@ export class RaceScene extends Phaser.Scene {
         break;
       case "pose":
         if (e.level > 0) {
-          this.hud.tag("pose", c.show.poses[e.level - 1], e.level >= 3 ? "#ffcf3f" : "#7fe0c4");
+          this.hud.tag("pose", c.show.poses[e.level - 1], e.level >= 3 ? CSS.sun : CSS.mint);
           this.sfx(poseSound(e.level));
         }
         this.cart.setPose(e.level);
@@ -1311,12 +1312,12 @@ export class RaceScene extends Phaser.Scene {
     const best = this.record?.splits[index];
     const locale = this.bridge.locale;
     if (best === undefined || !Number.isFinite(best)) {
-      this.hud.split(name, `${formatSeconds(dur, locale)} s`, "#fbf5e6", short);
+      this.hud.split(name, `${formatSeconds(dur, locale)} s`, CSS.paper, short);
       return;
     }
     const d = dur - best;
     const text = `${d < 0 ? "−" : "+"}${formatSeconds(Math.abs(d), locale)} s`;
-    this.hud.split(name, text, d < 0 ? "#7fe0c4" : d > 0.05 ? "#ff9a72" : "#ffcf3f", short);
+    this.hud.split(name, text, d < 0 ? CSS.mint : d > 0.05 ? "#ff9a72" : CSS.sun, short);
   }
 
   private sectionDurations() {
@@ -1661,7 +1662,7 @@ export class RaceScene extends Phaser.Scene {
     }
     if (this.trail.length < 2 || this.bridge.reducedMotion) return;
     const mult = this.sim.show.tricks > 0 ? this.sim.show.mult : 1;
-    const color = mult >= 5 ? 0xffcf3f : mult >= 3 ? 0x7fe0c4 : 0xffffff;
+    const color = mult >= 5 ? HEX.sun : mult >= 3 ? HEX.mint : 0xffffff;
     for (let i = 1; i < this.trail.length; i += 1) {
       const p = this.trail[i - 1];
       const q = this.trail[i];
@@ -1707,11 +1708,11 @@ export class RaceScene extends Phaser.Scene {
       const r = sim.chargeRatio;
       const cx = x - 10;
       const cy = y - 215;
-      g.fillStyle(INK, 0.55);
+      g.fillStyle(HEX.ink, 0.55);
       g.fillCircle(cx, cy, 30);
       g.lineStyle(9, 0x3a3358, 1);
       g.strokeCircle(cx, cy, 22);
-      g.lineStyle(9, r >= 1 ? 0xff7a1a : 0xffcf3f, 1);
+      g.lineStyle(9, r >= 1 ? 0xff7a1a : HEX.sun, 1);
       g.beginPath();
       g.arc(cx, cy, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, r), false);
       g.strokePath();
@@ -1727,15 +1728,15 @@ export class RaceScene extends Phaser.Scene {
       const n = path.length / 2;
       for (let i = 0; i < n; i += 1) {
         const k = i / Math.max(1, n - 1);
-        g.fillStyle(INK, 0.35 + k * 0.3);
+        g.fillStyle(HEX.ink, 0.35 + k * 0.3);
         g.fillCircle(path[i * 2], path[i * 2 + 1] - 30, 10);
-        g.fillStyle(sim.chargeRatio >= 1 ? 0xffcf3f : 0xfffaf0, 0.55 + k * 0.4);
+        g.fillStyle(sim.chargeRatio >= 1 ? HEX.sun : HEX.white, 0.55 + k * 0.4);
         g.fillCircle(path[i * 2], path[i * 2 + 1] - 30, 6.5);
       }
       if (hit) {
-        g.lineStyle(6, INK, 0.7);
+        g.lineStyle(6, HEX.ink, 0.7);
         g.strokeCircle(hit.x, hit.y - 6, 16);
-        g.lineStyle(4, 0xfffaf0, 0.95);
+        g.lineStyle(4, HEX.white, 0.95);
         g.strokeCircle(hit.x, hit.y - 6, 16);
       }
     }
@@ -1753,11 +1754,11 @@ export class RaceScene extends Phaser.Scene {
     if (land && awning && this.phase === "race") {
       const ready = land.steps <= 14;
       const r = 24 + Math.min(1, land.steps / 45) * 80;
-      g.lineStyle(10, INK, 0.45);
+      g.lineStyle(10, HEX.ink, 0.45);
       g.strokeCircle(land.x, land.y - 8, r);
-      g.lineStyle(6, ready ? 0x7fe0c4 : 0xfffaf0, 0.95);
+      g.lineStyle(6, ready ? HEX.mint : HEX.white, 0.95);
       g.strokeCircle(land.x, land.y - 8, r);
-      g.fillStyle(ready ? 0x7fe0c4 : 0xfffaf0, 0.95);
+      g.fillStyle(ready ? HEX.mint : HEX.white, 0.95);
       g.fillCircle(land.x, land.y - 8, 9);
     }
     if (!land || this.predictedAir < 0.6) return;
@@ -1770,7 +1771,7 @@ export class RaceScene extends Phaser.Scene {
     const diff = wrap(sim.angle - land.slope);
     const deg = Math.abs(diff) * (180 / Math.PI);
     const quality = deg <= perfectTol ? 0 : deg <= p.okTol ? 1 : 2;
-    const color = [0x7fe0c4, 0xffcf3f, 0xff5a4a][quality];
+    const color = [HEX.mint, HEX.sun, 0xff5a4a][quality];
     const lx = land.x;
     const ly = land.y;
     const path: number[] = [];
@@ -1791,8 +1792,8 @@ export class RaceScene extends Phaser.Scene {
       g.closePath();
       g.fillPath();
     };
-    fan(land.slope - ok, land.slope + ok, 0xffcf3f, 0.24);
-    fan(land.slope - perfect, land.slope + perfect, 0x7fe0c4, 0.5);
+    fan(land.slope - ok, land.slope + ok, HEX.sun, 0.24);
+    fan(land.slope - perfect, land.slope + perfect, HEX.mint, 0.5);
     const tc = Math.cos(land.slope);
     const ts = Math.sin(land.slope);
     g.lineStyle(5, 0xffffff, 0.85);
@@ -1821,7 +1822,7 @@ export class RaceScene extends Phaser.Scene {
     g.moveTo(lx, ly);
     g.lineTo(lx + ca * R, ly + sa * R);
     g.strokePath();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(lx, ly, 10);
     g.fillStyle(color, 1);
     g.fillCircle(lx, ly, 6);
@@ -1843,7 +1844,7 @@ export class RaceScene extends Phaser.Scene {
       const base = sim.angle - Math.PI / 2;
       const a0 = base - dir * 0.5;
       const a1 = base + dir * 0.55;
-      g.lineStyle(9, INK, 0.7);
+      g.lineStyle(9, HEX.ink, 0.7);
       g.beginPath();
       g.arc(cx, cy, rr, a0, a1, dir < 0);
       g.strokePath();
@@ -2107,7 +2108,7 @@ export class RaceScene extends Phaser.Scene {
                 r.view.react("passed");
               } else {
                 this.voice.say(r.id, this.copy.voices[r.id].passed);
-                this.shout(`pass-${r.id}`, this.copy.passed[r.id], { priority: 3, color: "#7fe0c4", size: 54 });
+                this.shout(`pass-${r.id}`, this.copy.passed[r.id], { priority: 3, color: CSS.mint, size: 54 });
                 this.sfx(DOWNHILL_SFX.passUp);
                 this.cart.react("passed");
                 r.view.react("passedBy");

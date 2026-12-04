@@ -4,6 +4,7 @@ import { countOf, formatNumber, ordinal } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { NEED, readChallenges, type Challenge, type ChallengeBook, type FeatId } from "./challenges";
 import { RIVAL_KINDS, type MenuId, type RivalKind } from "./config";
+import { CSS } from "@/games/kit/colors";
 
 export const COPY = localized({
   "pt-BR": {
@@ -424,7 +425,7 @@ export const COPY = localized({
 
 export type FoodFightCopy = (typeof COPY)[Locale];
 
-const KIND_COLOR: Record<RivalKind, string> = { cap: "#93cf4c", speedy: "#f06ba8", big: "#7b62c4" };
+const KIND_COLOR: Record<RivalKind, string> = { cap: CSS.lime, speedy: CSS.bubblegum, big: CSS.plum500 };
 
 function kindMark(kind: RivalKind, c: Challenge, locale: Locale): ResultMark {
   const t = COPY[locale].challenges;

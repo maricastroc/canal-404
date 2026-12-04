@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { H, W } from "../config";
-import { INK_HEX, cartoonText, glyphOffset, type Fonts } from "../../kit/ui";
+import { cartoonText, glyphOffset, type Fonts } from "../../kit/ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const DEPTH = 8000;
 
@@ -17,7 +18,7 @@ export function placeVhs(text: Phaser.GameObjects.Text, icon: Phaser.GameObjects
 }
 
 export function liveTag(scene: Phaser.Scene, font: string, label: string, right: number, top: number) {
-  const text = scene.add.text(right, top, label, { fontFamily: font, fontSize: "18px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 5 }).setOrigin(1, 0);
+  const text = scene.add.text(right, top, label, { fontFamily: font, fontSize: "18px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 5 }).setOrigin(1, 0);
   const size = 15;
   const dot = scene.add.image(right - text.width - 3 - size / 2, top + text.height / 2 - glyphOffset(text), "ui-live").setDisplaySize(size, size);
   return [dot, text] as const;
@@ -64,19 +65,19 @@ export class ResortHud {
   ) {
     const mk = (x: number, y: number, icon: string, key: string, action: string) => {
       const g = scene.add.graphics();
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(-44 + 5, -44 + 6, 88, 88, 22);
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillRoundedRect(-44, -44, 88, 88, 22);
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokeRoundedRect(-44, -44, 88, 88, 22);
       const img = scene.add.image(0, -2, icon).setScale(0.9);
       const kg = scene.add.graphics();
-      kg.fillStyle(0xffc83d, 1);
+      kg.fillStyle(HEX.sun, 1);
       kg.fillRoundedRect(20, 18, 34, 32, 8);
-      kg.lineStyle(3.5, INK_HEX, 1);
+      kg.lineStyle(3.5, HEX.ink, 1);
       kg.strokeRoundedRect(20, 18, 34, 32, 8);
-      const kt = scene.add.text(37, 34, key, { fontFamily: fonts.display, fontSize: "20px", color: "#1d1830" }).setOrigin(0.5);
+      const kt = scene.add.text(37, 34, key, { fontFamily: fonts.display, fontSize: "20px", color: CSS.ink }).setOrigin(0.5);
       const root = scene.add.container(x, y, [g, img, kg, kt]);
       this.buttons.push({ root, x, y, r: 50, action });
       return root;
@@ -87,36 +88,36 @@ export class ResortHud {
 
     this.goalBg = scene.add.graphics();
     this.goalIcon = scene.add.image(36, 30, "ui-target").setDisplaySize(38, 38);
-    this.goalText = scene.add.text(66, 30, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "25px", fontStyle: "700", color: "#1d1830", wordWrap: { width: 640 }, padding: { x: 2, y: 3 } }).setOrigin(0, 0.5);
+    this.goalText = scene.add.text(66, 30, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "25px", fontStyle: "700", color: CSS.ink, wordWrap: { width: 640 }, padding: { x: 2, y: 3 } }).setOrigin(0, 0.5);
     this.goal = scene.add.container(this.goalBox.x, this.goalBox.y, [this.goalBg, this.goalIcon, this.goalText]).setDepth(DEPTH).setScrollFactor(0, 0, true).setVisible(false);
 
     this.bannerBg = scene.add.graphics();
-    this.bannerText = cartoonText(scene, 0, 0, "", { size: 52, color: "#1d1830", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.bannerText = cartoonText(scene, 0, 0, "", { size: 52, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     this.banner = scene.add.container(W / 2, 96, [this.bannerBg, this.bannerText]).setDepth(DEPTH).setScrollFactor(0, 0, true).setVisible(false);
 
     this.promptBg = scene.add.graphics();
-    this.promptKey = scene.add.text(0, 0, "E", { fontFamily: fonts.display, fontSize: "28px", color: "#1d1830" }).setOrigin(0.5);
-    this.promptText = scene.add.text(0, 0, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "28px", fontStyle: "700", color: "#fbf5e6", padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
+    this.promptKey = scene.add.text(0, 0, "E", { fontFamily: fonts.display, fontSize: "28px", color: CSS.ink }).setOrigin(0.5);
+    this.promptText = scene.add.text(0, 0, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "28px", fontStyle: "700", color: CSS.paper, padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
     this.prompt = scene.add.container(0, 0, [this.promptBg, this.promptKey, this.promptText]).setDepth(5950).setVisible(false);
 
-    this.stickBase = scene.add.circle(0, 0, 110, 0xfbf5e6, 0.16).setStrokeStyle(6, INK_HEX, 0.5).setDepth(DEPTH).setScrollFactor(0).setVisible(false);
-    this.stickKnob = scene.add.circle(0, 0, 56, 0xfbf5e6, 0.85).setStrokeStyle(6, INK_HEX, 1).setDepth(DEPTH + 1).setScrollFactor(0).setVisible(false);
+    this.stickBase = scene.add.circle(0, 0, 110, HEX.paper, 0.16).setStrokeStyle(6, HEX.ink, 0.5).setDepth(DEPTH).setScrollFactor(0).setVisible(false);
+    this.stickKnob = scene.add.circle(0, 0, 56, HEX.paper, 0.85).setStrokeStyle(6, HEX.ink, 1).setDepth(DEPTH + 1).setScrollFactor(0).setVisible(false);
     const ag = scene.add.graphics();
-    ag.fillStyle(INK_HEX, 1);
+    ag.fillStyle(HEX.ink, 1);
     ag.fillCircle(6, 8, 104);
-    ag.fillStyle(0xffc83d, 1);
+    ag.fillStyle(HEX.sun, 1);
     ag.fillCircle(0, 0, 104);
-    ag.lineStyle(7, INK_HEX, 1);
+    ag.lineStyle(7, HEX.ink, 1);
     ag.strokeCircle(0, 0, 104);
     const hand = scene.add.image(0, -18, "ui-hand").setScale(1.1);
-    this.actionLabel = scene.add.text(0, 48, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "26px", fontStyle: "700", color: "#1d1830" }).setOrigin(0.5);
+    this.actionLabel = scene.add.text(0, 48, "", { fontFamily: fonts.round ?? fonts.body, fontSize: "26px", fontStyle: "700", color: CSS.ink }).setOrigin(0.5);
     this.action = scene.add.container(W - 190, H - 190, [ag, hand, this.actionLabel]).setDepth(DEPTH).setScrollFactor(0, 0, true).setVisible(false);
 
     const scan = scene.add.tileSprite(0, 0, W, H, "scanlines").setOrigin(0, 0).setAlpha(0.35);
-    const tint = scene.add.rectangle(0, 0, W, H, 0x5cb9f0, 0.08).setOrigin(0, 0);
+    const tint = scene.add.rectangle(0, 0, W, H, HEX.sky, 0.08).setOrigin(0, 0);
     this.vhsText = scene.add.text(W - 70, 150, vhsLabels.pause, { fontFamily: "Courier New, monospace", fontSize: "64px", fontStyle: "bold", color: "#ffffff" }).setOrigin(1, 0);
-    this.vhsText.setShadow(4, 4, "#1d1830", 0, true, true);
-    this.vhsShade = scene.add.image(0, 0, VHS_ICON.pause).setTintFill(INK_HEX);
+    this.vhsText.setShadow(4, 4, CSS.ink, 0, true, true);
+    this.vhsShade = scene.add.image(0, 0, VHS_ICON.pause).setTintFill(HEX.ink);
     this.vhsIcon = scene.add.image(0, 0, VHS_ICON.pause);
     this.vhs = scene.add.container(0, 0, [tint, scan, this.vhsShade, this.vhsIcon, this.vhsText]).setDepth(DEPTH - 10).setScrollFactor(0, 0, true).setVisible(false);
   }
@@ -149,11 +150,11 @@ export class ResortHud {
     const g = this.goalBg;
     const r = Math.min(30, h / 2);
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(5, 6, w, h, r);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(0, 0, w, h, r);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeRoundedRect(0, 0, w, h, r);
     this.goalBox = { x: this.goalBox.x, y: this.goalBox.y, w, h };
     this.goal.setVisible(!this.hidden);
@@ -194,13 +195,13 @@ export class ResortHud {
     const w = this.bannerText.width + 80;
     const g = this.bannerBg;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-w / 2 + 6, -42 + 8, w, 84, 14);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(-w / 2, -42, w, 84, 14);
-    g.lineStyle(6, INK_HEX, 1);
+    g.lineStyle(6, HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, -42, w, 84, 14);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(-w / 2 + 26, 0, 9);
     g.fillCircle(w / 2 - 26, 0, 9);
     this.scene.tweens.killTweensOf(this.banner);
@@ -212,21 +213,21 @@ export class ResortHud {
     this.scene.tweens.add({ targets: this.banner, alpha: 0, delay: 1900, duration: 400, onComplete: () => this.banner.setVisible(false) });
   }
 
-  toast(title: string, text: string, icon: string, color = 0xffc83d) {
+  toast(title: string, text: string, icon: string, color = HEX.sun) {
     const g = this.scene.add.graphics();
-    const t1 = this.scene.add.text(110, 24, title.toUpperCase(), { fontFamily: this.fonts.display, fontSize: "24px", color: "#7b62c4" });
-    const t2 = this.scene.add.text(110, 54, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: "29px", fontStyle: "600", color: "#1d1830", wordWrap: { width: 520 }, padding: { x: 2, y: 2 } });
+    const t1 = this.scene.add.text(110, 24, title.toUpperCase(), { fontFamily: this.fonts.display, fontSize: "24px", color: CSS.plum500 });
+    const t2 = this.scene.add.text(110, 54, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: "29px", fontStyle: "600", color: CSS.ink, wordWrap: { width: 520 }, padding: { x: 2, y: 2 } });
     const h = Math.max(110, t2.height + 76);
     const w = Math.max(t1.width, Math.min(520, t2.width)) + 150;
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(6, 7, w, h, 18);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(0, 0, w, h, 18);
-    g.lineStyle(5, INK_HEX, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.strokeRoundedRect(0, 0, w, h, 18);
     g.fillStyle(color, 1);
     g.fillCircle(56, h / 2, 38);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeCircle(56, h / 2, 38);
     const img = this.scene.add.image(56, h / 2, icon).setDisplaySize(56, 56);
     const y0 = this.toastTop() + this.toasts.reduce((a, t) => a + (t.getData("h") as number) + 14, 0);
@@ -267,12 +268,12 @@ export class ResortHud {
       const w = this.promptText.width + (this.touchUi ? 34 : 84);
       const g = this.promptBg;
       g.clear();
-      g.fillStyle(INK_HEX, 0.92);
+      g.fillStyle(HEX.ink, 0.92);
       g.fillRoundedRect(-w / 2, -30, w, 60, 30);
       if (!this.touchUi) {
-        g.fillStyle(0xffc83d, 1);
+        g.fillStyle(HEX.sun, 1);
         g.fillRoundedRect(-w / 2 + 10, -22, 44, 44, 10);
-        g.lineStyle(3, INK_HEX, 1);
+        g.lineStyle(3, HEX.ink, 1);
         g.strokeRoundedRect(-w / 2 + 10, -22, 44, 44, 10);
       }
       this.promptKey.setPosition(-w / 2 + 32, 0).setVisible(!this.touchUi);

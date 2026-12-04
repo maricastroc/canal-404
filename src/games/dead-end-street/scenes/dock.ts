@@ -6,9 +6,10 @@ import { KID_FACES } from "../kidArt";
 import { COPY, type StreetCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
 import type { PhaseDef } from "../phases";
-import { CREAM_HEX, INK, INK_HEX, cartoonText, glyphOffset, type Fonts } from "../../kit/ui";
+import { cartoonText, fitLine, glyphOffset, type Fonts } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { targetArrow, type StreetHud } from "./ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type Speaker = "deco" | "lina" | "arlindo";
 
@@ -51,42 +52,24 @@ type Card = { root: Phaser.GameObjects.Container; timer?: Phaser.Time.TimerEvent
 
 type Pin = { root: Phaser.GameObjects.Container; arrow: Phaser.GameObjects.Graphics; until: number };
 
-const PANEL = 0x2b2150;
-const YELLOW = 0xffc83d;
-const ORANGE = 0xff8a3d;
-const MINT = 0x63d6c1;
-const SLOT = 0xecd9b2;
+const PANEL = HEX.plum800;
+const SLOT = HEX.cream2;
 const MUTED = 0x8a80a8;
 const WELL = 0x1f1740;
 const DEPTH = { panel: 40, ui: 41, pin: 43, card: 44, token: 45, coach: 46, banner: 47 };
 const FACE: Record<Speaker, { crop: [number, number, number]; fill: number; name: string }> = {
-  deco: { crop: [KID_FACES.deco[0], KID_FACES.deco[1], KID_FACES.deco[2]], fill: 0xffb27a, name: "#c4352c" },
-  lina: { crop: [KID_FACES.lina[0], KID_FACES.lina[1], KID_FACES.lina[2]], fill: 0x9df0dc, name: "#2f8f7e" },
-  arlindo: { crop: [25, 8, 100], fill: 0xf4c7c0, name: "#c4352c" },
+  deco: { crop: [KID_FACES.deco[0], KID_FACES.deco[1], KID_FACES.deco[2]], fill: 0xffb27a, name: CSS.tomatoDeep },
+  lina: { crop: [KID_FACES.lina[0], KID_FACES.lina[1], KID_FACES.lina[2]], fill: HEX.screen, name: "#2f8f7e" },
+  arlindo: { crop: [25, 8, 100], fill: 0xf4c7c0, name: CSS.tomatoDeep },
 };
 
 function raised(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, fill: number, k: number, alpha = 1) {
-  g.fillStyle(INK_HEX, alpha);
+  g.fillStyle(HEX.ink, alpha);
   g.fillRoundedRect(x + 2 * k, y + 3 * k, w, h, r);
   g.fillStyle(fill, alpha);
   g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(2.5 * k, INK_HEX, alpha);
+  g.lineStyle(2.5 * k, HEX.ink, alpha);
   g.strokeRoundedRect(x, y, w, h, r);
-}
-
-function fitLine(text: Phaser.GameObjects.Text, full: string, max: number, size: number, min: number) {
-  text.setText(full).setFontSize(size);
-  let px = size;
-  while (text.width > max && px > min) {
-    px -= Math.max(0.5, size / 30);
-    text.setFontSize(px);
-  }
-  if (text.width <= max) return;
-  let n = full.length;
-  while (n > 1 && text.width > max) {
-    n -= 1;
-    text.setText(`${full.slice(0, n).trimEnd()}…`);
-  }
 }
 
 export class DockHud implements StreetHud {
@@ -257,7 +240,7 @@ export class DockHud implements StreetHud {
     const bg = this.add(scene.add.graphics().setDepth(DEPTH.panel));
     bg.fillStyle(PANEL, 1);
     bg.fillRect(0, 0, w, frame.top.h);
-    bg.fillStyle(INK_HEX, 1);
+    bg.fillStyle(HEX.ink, 1);
     bg.fillRect(0, frame.top.h - 3 * k, w, 3 * k);
     const barH = frame.top.h - t;
     const rowA = t + barH * 0.22;
@@ -271,24 +254,24 @@ export class DockHud implements StreetHud {
     const well = this.add(scene.add.graphics().setDepth(DEPTH.panel));
     well.fillStyle(WELL, 1);
     well.fillRoundedRect(boxX, boxTop, boxW, boxH, 12 * k);
-    well.lineStyle(2.5 * k, INK_HEX, 1);
+    well.lineStyle(2.5 * k, HEX.ink, 1);
     well.strokeRoundedRect(boxX, boxTop, boxW, boxH, 12 * k);
     const cx = boxX + boxW / 2;
     this.scoreMax = boxW - 12 * k;
-    this.add(this.label(cx, boxTop + 14 * k, this.copy.touch.score, 12.5, "#b9a6ef").setOrigin(0.5).setDepth(DEPTH.ui));
-    this.scoreText = this.add(this.label(cx, boxTop + 41 * k, "0", 28, "#ffc83d", { stroke: 0.16 }).setOrigin(0.5).setDepth(DEPTH.ui));
-    this.bestText = this.add(this.label(cx, boxTop + boxH - 14 * k, "", 12, "#f7ecd4").setOrigin(0.5).setDepth(DEPTH.ui));
+    this.add(this.label(cx, boxTop + 14 * k, this.copy.touch.score, 12.5, CSS.plum300).setOrigin(0.5).setDepth(DEPTH.ui));
+    this.scoreText = this.add(this.label(cx, boxTop + 41 * k, "0", 28, CSS.sun, { stroke: 0.16 }).setOrigin(0.5).setDepth(DEPTH.ui));
+    this.bestText = this.add(this.label(cx, boxTop + boxH - 14 * k, "", 12, CSS.cream).setOrigin(0.5).setDepth(DEPTH.ui));
 
     const areaR = boxX - 10 * k;
-    const chipText = this.label(0, 0, this.copy.hud.phase(index + 1, total), 13, INK).setOrigin(0.5);
+    const chipText = this.label(0, 0, this.copy.hud.phase(index + 1, total), 13, CSS.ink).setOrigin(0.5);
     const chipW = chipText.width + 14 * k;
     const chipH = 25 * k;
     const chipBg = scene.add.graphics();
-    raised(chipBg, -chipW / 2, -chipH / 2, chipW, chipH, 8 * k, MINT, k);
+    raised(chipBg, -chipW / 2, -chipH / 2, chipW, chipH, 8 * k, HEX.mint, k);
     chipText.y = glyphOffset(chipText);
     this.add(scene.add.container(left + chipW / 2, rowA, [chipBg, chipText]).setDepth(DEPTH.ui));
     const titleX = left + chipW + 9 * k;
-    const title = this.add(this.label(titleX, rowA, "", 21, "#ffc83d", { stroke: 0.15 }).setOrigin(0, 0.5).setDepth(DEPTH.ui));
+    const title = this.add(this.label(titleX, rowA, "", 21, CSS.sun, { stroke: 0.15 }).setOrigin(0, 0.5).setDepth(DEPTH.ui));
     fitLine(title, this.copy.phases[phase.id].title.toUpperCase(), areaR - titleX, 21 * k, 13 * k);
     const hit = this.add(this.hitRect(Math.max(title.x + title.width, titleX) - left, 38 * k, left, rowA - 19 * k).setDepth(DEPTH.ui));
     hit.on("pointerdown", () => pressed(() => this.toggleGoal()));
@@ -312,14 +295,14 @@ export class DockHud implements StreetHud {
       this.drawCell(cell, false);
     });
     const afterCells = left + phase.targets.length * step + 4 * k;
-    this.progressText = this.add(this.label(afterCells, rowB, "", 18, "#f7ecd4", { stroke: 0.14 }).setOrigin(0, 0.5).setDepth(DEPTH.ui));
+    this.progressText = this.add(this.label(afterCells, rowB, "", 18, CSS.cream, { stroke: 0.14 }).setOrigin(0, 0.5).setDepth(DEPTH.ui));
 
     let x = left;
     for (let i = 0; i < 3; i += 1) {
       this.parStars.push(this.add(scene.add.image(x + 8.5 * k, rowC, "icon-star").setDisplaySize(17 * k, 17 * k).setDepth(DEPTH.ui)));
       x += 18.5 * k;
     }
-    this.shotsText = this.add(this.label(x + 6 * k, rowC, "", 13.5, "#f7ecd4").setOrigin(0, 0.5).setDepth(DEPTH.ui));
+    this.shotsText = this.add(this.label(x + 6 * k, rowC, "", 13.5, CSS.cream).setOrigin(0, 0.5).setDepth(DEPTH.ui));
   }
 
   private drawCell(cell: Cell, done: boolean) {
@@ -327,11 +310,11 @@ export class DockHud implements StreetHud {
     const g = cell.bg;
     const s = cell.size;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(cell.x - s / 2 + 2 * k, cell.y - s / 2 + 2.5 * k, s, s, 8 * k);
-    g.fillStyle(done ? 0x4f8a3a : CREAM_HEX, 1);
+    g.fillStyle(done ? 0x4f8a3a : HEX.paper, 1);
     g.fillRoundedRect(cell.x - s / 2, cell.y - s / 2, s, s, 8 * k);
-    g.lineStyle(2.5 * k, INK_HEX, 1);
+    g.lineStyle(2.5 * k, HEX.ink, 1);
     g.strokeRoundedRect(cell.x - s / 2, cell.y - s / 2, s, s, 8 * k);
     cell.img.setAlpha(done ? 0.55 : 1);
     cell.drop?.setVisible(!done);
@@ -343,7 +326,7 @@ export class DockHud implements StreetHud {
     if (!text) return;
     const n = this.state.checked.size;
     const total = this.setup.phase.targets.length;
-    text.setText(`${n}/${total}`).setColor(n >= total ? "#93cf4c" : "#f7ecd4");
+    text.setText(`${n}/${total}`).setColor(n >= total ? CSS.lime : CSS.cream);
   }
 
   private buildDock() {
@@ -353,7 +336,7 @@ export class DockHud implements StreetHud {
     const bg = this.add(scene.add.graphics().setDepth(DEPTH.panel));
     bg.fillStyle(PANEL, 1);
     bg.fillRect(0, d.y, w, frame.height - d.y);
-    bg.fillStyle(INK_HEX, 1);
+    bg.fillStyle(HEX.ink, 1);
     bg.fillRect(0, d.y, w, 3 * k);
     const padL = 8 * k + frame.safe.left;
     const padR = 8 * k + frame.safe.right;
@@ -362,8 +345,8 @@ export class DockHud implements StreetHud {
     const fireX = w - padR - fireW;
     const leftW = fireX - 8 * k - padL;
 
-    this.infoName = this.add(this.label(padL + 2 * k, d.y + 17 * k, "", 13, "#ffc83d").setOrigin(0, 0.5).setDepth(DEPTH.ui));
-    this.infoTip = this.add(this.label(padL, d.y + 17.5 * k, "", 13.5, "#f7ecd4", { hand: true }).setOrigin(0, 0.5).setDepth(DEPTH.ui));
+    this.infoName = this.add(this.label(padL + 2 * k, d.y + 17 * k, "", 13, CSS.sun).setOrigin(0, 0.5).setDepth(DEPTH.ui));
+    this.infoTip = this.add(this.label(padL, d.y + 17.5 * k, "", 13.5, CSS.cream, { hand: true }).setOrigin(0, 0.5).setDepth(DEPTH.ui));
 
     const kinds = PROJECTILE_ORDER.filter((id) => (this.setup.phase.ammo[id] ?? 0) > 0);
     const many = kinds.length > 1;
@@ -379,7 +362,7 @@ export class DockHud implements StreetHud {
       this.trayParts.push(tray);
       tray.fillStyle(WELL, 1);
       tray.fillRoundedRect(padL, slotTop - pad, trayW, size + 2 * pad, (size + 2 * pad) / 2);
-      tray.lineStyle(2.5 * k, INK_HEX, 1);
+      tray.lineStyle(2.5 * k, HEX.ink, 1);
       tray.strokeRoundedRect(padL, slotTop - pad, trayW, size + 2 * pad, (size + 2 * pad) / 2);
       this.trayParts.push(this.add(scene.add.image(padL + trayW - pad - swapW / 2 - 1 * k, slotTop + size / 2, "icon-swap").setDisplaySize(17 * k, 17 * k).setDepth(DEPTH.ui).setAlpha(0.85)));
     }
@@ -389,7 +372,7 @@ export class DockHud implements StreetHud {
       const disc = scene.add.graphics();
       const icon = scene.add.image(0, -1 * k, PROJECTILES[id].tex);
       icon.setScale(Math.min((size * 0.6) / icon.width, (size * 0.6) / icon.height));
-      const count = this.label(size / 2 - 8 * k, -size / 2 + 8 * k, "", 12, INK).setOrigin(0.5);
+      const count = this.label(size / 2 - 8 * k, -size / 2 + 8 * k, "", 12, CSS.ink).setOrigin(0.5);
       const hit = this.hitRect(size + 6 * k, size + 8 * k);
       const root = this.add(scene.add.container(cx, cy, [disc, icon, count, hit]).setDepth(DEPTH.ui));
       this.press(root, hit, () => this.setup.handlers.onPick(id));
@@ -401,23 +384,23 @@ export class DockHud implements StreetHud {
     const groupH = 40 * k;
     this.stepsRect = { x: padL, y: groupY, w: leftW, h: groupH };
     const defs: { kind: "angle" | "power"; title: string; down: string; up: string; fill: number }[] = [
-      { kind: "angle", title: this.copy.hud.angle, down: "icon-down", up: "icon-up", fill: YELLOW },
-      { kind: "power", title: this.copy.hud.power, down: "icon-minus", up: "icon-plus", fill: ORANGE },
+      { kind: "angle", title: this.copy.hud.angle, down: "icon-down", up: "icon-up", fill: HEX.sun },
+      { kind: "power", title: this.copy.hud.power, down: "icon-minus", up: "icon-plus", fill: HEX.tangerine },
     ];
     defs.forEach((def, i) => {
       const gx = padL + i * (groupW + 8 * k);
-      const caption = this.label(gx + groupW / 2, d.y + 93 * k, def.title, 9.5, "#b9a6ef").setOrigin(0.5);
+      const caption = this.label(gx + groupW / 2, d.y + 93 * k, def.title, 9.5, CSS.plum300).setOrigin(0.5);
       this.add(caption.setDepth(DEPTH.ui));
       const g = scene.add.graphics();
-      raised(g, 0, 0, groupW, groupH, 11 * k, CREAM_HEX, k);
-      const value = this.label(groupW / 2, groupH / 2, "", 17, INK).setOrigin(0.5);
+      raised(g, 0, 0, groupW, groupH, 11 * k, HEX.paper, k);
+      const value = this.label(groupW / 2, groupH / 2, "", 17, CSS.ink).setOrigin(0.5);
       const btnSize = 34 * k;
       const buttons = [-1, 1].map((dir) => {
         const bx = dir < 0 ? 3 * k + btnSize / 2 : groupW - 3 * k - btnSize / 2;
         const bg2 = scene.add.graphics();
         bg2.fillStyle(def.fill, 1);
         bg2.fillRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 9 * k);
-        bg2.lineStyle(2.5 * k, INK_HEX, 1);
+        bg2.lineStyle(2.5 * k, HEX.ink, 1);
         bg2.strokeRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 9 * k);
         const icon = scene.add.image(0, 0, dir < 0 ? def.down : def.up).setDisplaySize(20 * k, 20 * k);
         const hit = this.hitRect(btnSize + 10 * k, groupH + 10 * k);
@@ -434,7 +417,7 @@ export class DockHud implements StreetHud {
     this.fireRect = { x: fireX, y: fireY, w: fireW, h: fireH };
     this.fireBg = scene.add.graphics();
     const icon = scene.add.image(0, -14 * k, "icon-launch").setDisplaySize(28 * k, 28 * k);
-    const text = this.label(0, 20 * k, this.copy.touch.launch, 19, INK).setOrigin(0.5);
+    const text = this.label(0, 20 * k, this.copy.touch.launch, 19, CSS.ink).setOrigin(0.5);
     fitLine(text, this.copy.touch.launch, fireW - 14 * k, 19 * k, 13 * k);
     const hit = this.hitRect(fireW + 8 * k, fireH + 8 * k);
     this.fireBtn = this.add(scene.add.container(fireX + fireW / 2, fireY + fireH / 2, [this.fireBg, icon, text, hit]).setDepth(DEPTH.ui));
@@ -446,7 +429,7 @@ export class DockHud implements StreetHud {
     const st = frame.stage;
     this.viewBg = scene.add.graphics();
     this.viewIcon = scene.add.image(0, 0, "icon-see-all").setDisplaySize(15 * k, 15 * k);
-    this.viewLabel = this.label(0, 0, "", 11.5, INK).setOrigin(0, 0.5);
+    this.viewLabel = this.label(0, 0, "", 11.5, CSS.ink).setOrigin(0, 0.5);
     const hit = this.hitRect(10, 10);
     this.viewBtn = this.add(scene.add.container(frame.width - 8 * k - frame.safe.right, st.y + st.h - 8 * k, [this.viewBg, this.viewIcon, this.viewLabel, hit]).setDepth(DEPTH.ui));
     this.press(this.viewBtn, hit, () => this.setup.handlers.onView());
@@ -465,7 +448,7 @@ export class DockHud implements StreetHud {
     const h = 32 * k;
     const w = 10 * k + 15 * k + 6 * k + label.width + 10 * k;
     g.clear();
-    raised(g, -w, -h, w, h, h / 2, auto ? CREAM_HEX : YELLOW, k, 0.96);
+    raised(g, -w, -h, w, h, h / 2, auto ? HEX.paper : HEX.sun, k, 0.96);
     icon.setPosition(-w + 10 * k + 7.5 * k, -h / 2);
     label.setPosition(-w + 10 * k + 15 * k + 6 * k, -h / 2 + glyphOffset(label));
     this.viewRect = { x: btn.x - w, y: btn.y - h, w, h };
@@ -569,23 +552,23 @@ export class DockHud implements StreetHud {
       const r = slot.size / 2 - 2 * k;
       const g = slot.disc;
       g.clear();
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(2 * k, 3 * k, r);
-      g.fillStyle(on ? YELLOW : SLOT, 1);
+      g.fillStyle(on ? HEX.sun : SLOT, 1);
       g.fillCircle(0, 0, r);
-      g.lineStyle((on ? 3.5 : 2.5) * k, INK_HEX, on ? 1 : 0.6);
+      g.lineStyle((on ? 3.5 : 2.5) * k, HEX.ink, on ? 1 : 0.6);
       g.strokeCircle(0, 0, r);
       const br = 10 * k;
       const bx = slot.size / 2 - 8 * k;
       const by = -slot.size / 2 + 8 * k;
-      g.fillStyle(on ? INK_HEX : CREAM_HEX, 1);
+      g.fillStyle(on ? HEX.ink : HEX.paper, 1);
       g.fillCircle(bx, by, br);
-      g.lineStyle(2.5 * k, INK_HEX, 1);
+      g.lineStyle(2.5 * k, HEX.ink, 1);
       g.strokeCircle(bx, by, br);
-      slot.count.setText(String(left)).setColor(on ? "#ffc83d" : INK);
+      slot.count.setText(String(left)).setColor(on ? CSS.sun : CSS.ink);
       slot.count.setPosition(bx, by + glyphOffset(slot.count));
       if (on) {
-        g.lineStyle(3 * k, 0xfffaf0, 0.95);
+        g.lineStyle(3 * k, HEX.white, 0.95);
         g.strokeCircle(0, 0, r + 3.5 * k);
       }
       slot.root.setAlpha(this.navigating ? 0.4 : left > 0 ? 1 : 0.35);
@@ -655,7 +638,7 @@ export class DockHud implements StreetHud {
     const k = this.k;
     const ready = this.state.fire === "ready";
     g.clear();
-    raised(g, -w / 2, -h / 2, w, h, 14 * k, ready ? ORANGE : MUTED, k);
+    raised(g, -w / 2, -h / 2, w, h, 14 * k, ready ? HEX.tangerine : MUTED, k);
     if (ready) {
       g.fillStyle(0xffffff, 0.25);
       g.fillRoundedRect(-w / 2 + 6 * k, -h / 2 + 5 * k, w - 12 * k, 10 * k, 5 * k);
@@ -682,20 +665,20 @@ export class DockHud implements StreetHud {
     const { k, frame, scene } = this;
     const st = frame.stage;
     const w = Math.min(st.w - 28 * k, 360 * k);
-    const titleText = this.label(0, 0, title.toUpperCase(), 25, "#ffc83d", { stroke: 0.2, align: "center" }).setOrigin(0.5, 0);
+    const titleText = this.label(0, 0, title.toUpperCase(), 25, CSS.sun, { stroke: 0.2, align: "center" }).setOrigin(0.5, 0);
     fitLine(titleText, title.toUpperCase(), w - 28 * k, 25 * k, 16 * k);
-    const subText = this.label(0, 0, sub, 15, INK, { wrap: w - 32 * k, align: "center" }).setOrigin(0.5, 0);
-    const kick = this.label(0, 0, kicker, 11, INK).setOrigin(0.5);
+    const subText = this.label(0, 0, sub, 15, CSS.ink, { wrap: w - 32 * k, align: "center" }).setOrigin(0.5, 0);
+    const kick = this.label(0, 0, kicker, 11, CSS.ink).setOrigin(0.5);
     const h = 22 * k + titleText.height + 4 * k + subText.height + 16 * k;
     const g = scene.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-w / 2 + 4 * k, 5 * k, w, h, 16 * k);
-    g.fillStyle(CREAM_HEX, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(-w / 2, 0, w, h, 16 * k);
-    g.lineStyle(3 * k, INK_HEX, 1);
+    g.lineStyle(3 * k, HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, 0, w, h, 16 * k);
     const kw = kick.width + 18 * k;
-    raised(g, -kw / 2, -12 * k, kw, 24 * k, 8 * k, MINT, k);
+    raised(g, -kw / 2, -12 * k, kw, 24 * k, 8 * k, HEX.mint, k);
     kick.setPosition(0, glyphOffset(kick));
     titleText.setPosition(0, 18 * k);
     subText.setPosition(0, titleText.y + titleText.height + 2 * k);
@@ -726,11 +709,11 @@ export class DockHud implements StreetHud {
     const { k, frame, scene } = this;
     const text = this.copy.phases[this.setup.phase.id];
     const maxW = Math.min(frame.width - 20 * k, 320 * k);
-    const body = this.label(12 * k, 9 * k, text.goal, 15, INK, { wrap: maxW - 24 * k });
+    const body = this.label(12 * k, 9 * k, text.goal, 15, CSS.ink, { wrap: maxW - 24 * k });
     const w = Math.min(maxW, body.width + 24 * k);
     const h = body.height + 18 * k;
     const g = scene.add.graphics();
-    raised(g, 0, 0, w, h, 12 * k, YELLOW, k);
+    raised(g, 0, 0, w, h, 12 * k, HEX.sun, k);
     this.goalCard = this.add(scene.add.container(10 * k + frame.safe.left, frame.top.h + 6 * k, [g, body]).setDepth(DEPTH.banner), false);
     this.goalTimer = this.scene.time.delayedCall(3600, () => this.hideGoal());
   }
@@ -752,12 +735,12 @@ export class DockHud implements StreetHud {
     const fs = 38 * k;
     const maxW = Math.min(st.w * 0.66, 300 * k);
     const name = this.label(0, 0, this.copy.touch.names[who], 9, face.name);
-    const body = this.label(0, 0, text, 14, INK, { wrap: maxW - fs - pad * 3 });
+    const body = this.label(0, 0, text, 14, CSS.ink, { wrap: maxW - fs - pad * 3 });
     const textW = Math.max(name.width, body.width);
     const w = pad * 3 + fs + textW;
     const h = Math.max(fs, name.height + body.height - 4 * k) + pad * 2;
     const g = scene.add.graphics();
-    raised(g, 0, 0, w, h, 12 * k, CREAM_HEX, k);
+    raised(g, 0, 0, w, h, 12 * k, HEX.paper, k);
     const fx = side === "left" ? pad : w - pad - fs;
     const tx = side === "left" ? pad * 2 + fs : pad;
     g.fillStyle(face.fill, 1);
@@ -770,7 +753,7 @@ export class DockHud implements StreetHud {
     const fy = pad + (h - pad * 2 - fs) / 2;
     img.setPosition(fx - cx * scale, fy - cy * scale);
     const frameG = scene.add.graphics();
-    frameG.lineStyle(2.5 * k, INK_HEX, 1);
+    frameG.lineStyle(2.5 * k, HEX.ink, 1);
     frameG.strokeRoundedRect(fx, fy, fs, fs, 9 * k);
     name.setPosition(tx, pad - 2 * k);
     body.setPosition(tx, pad + name.height - 5 * k);
@@ -828,7 +811,7 @@ export class DockHud implements StreetHud {
     if (!step || this.frame.kind !== "tall") return;
     const k = this.k;
     const copy = this.copy.touch.coach;
-    this.coachObjs.push(this.pill(copy[step], YELLOW, DEPTH.coach));
+    this.coachObjs.push(this.pill(copy[step], HEX.sun, DEPTH.coach));
     if (step === "ammo") {
       const r = this.slotsRect;
       this.ring(r.x - 5 * k, r.y - 5 * k, r.w + 10 * k, r.h + 10 * k, r.h / 2 + 5 * k);
@@ -863,7 +846,7 @@ export class DockHud implements StreetHud {
     this.navPill = null;
     if (text && this.frame.kind === "tall") {
       const k = this.k;
-      const label = this.label(this.frame.width / 2, this.frame.dock.y + 17 * k, text, 13, "#9df0dc").setOrigin(0.5);
+      const label = this.label(this.frame.width / 2, this.frame.dock.y + 17 * k, text, 13, CSS.screen).setOrigin(0.5);
       label.y += glyphOffset(label) * 0.5;
       this.navPill = this.add(label.setDepth(DEPTH.coach + 0.5), false);
     }
@@ -892,11 +875,11 @@ export class DockHud implements StreetHud {
     const cx = rect.x + rect.w / 2;
     const cy = rect.y + rect.h / 2;
     const r = rect.w / 2;
-    g.lineStyle(7 * k, INK_HEX, 1);
+    g.lineStyle(7 * k, HEX.ink, 1);
     g.strokeCircle(cx + 1.5 * k, cy + 2.5 * k, r + 1.5 * k);
-    g.lineStyle(4 * k, CREAM_HEX, 1);
+    g.lineStyle(4 * k, HEX.paper, 1);
     g.strokeCircle(cx, cy, r + 1 * k);
-    g.lineStyle(2 * k, INK_HEX, 1);
+    g.lineStyle(2 * k, HEX.ink, 1);
     g.strokeCircle(cx, cy, r + 3.5 * k);
     this.insetRing = g;
     const card = this.cards.left;
@@ -924,7 +907,7 @@ export class DockHud implements StreetHud {
     const h = 24 * k;
     const g = scene.add.graphics();
     raised(g, 0, 0, w, h, h / 2, fill, k);
-    const label = this.label(w / 2, h / 2, "", 12.5, INK).setOrigin(0.5);
+    const label = this.label(w / 2, h / 2, "", 12.5, CSS.ink).setOrigin(0.5);
     fitLine(label, text, w - 20 * k, 12.5 * k, 9.5 * k);
     label.y = h / 2 + glyphOffset(label);
     const root = this.add(scene.add.container(x0, d.y + 5 * k, [g, label]).setDepth(depth), false);
@@ -938,9 +921,9 @@ export class DockHud implements StreetHud {
   private ring(x: number, y: number, w: number, h: number, r: number, strength = 1) {
     const g = this.add(this.scene.add.graphics().setDepth(DEPTH.coach), false);
     const k = this.k;
-    g.lineStyle(4 * k, YELLOW, strength);
+    g.lineStyle(4 * k, HEX.sun, strength);
     g.strokeRoundedRect(x, y, w, h, r);
-    g.lineStyle(1.5 * k, INK_HEX, strength * 0.8);
+    g.lineStyle(1.5 * k, HEX.ink, strength * 0.8);
     g.strokeRoundedRect(x - 2.5 * k, y - 2.5 * k, w + 5 * k, h + 5 * k, r + 2.5 * k);
     this.coachObjs.push(g);
     if (!this.setup.reduced) this.coachTweens.push(this.scene.tweens.add({ targets: g, alpha: { from: 1, to: 0.25 }, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
@@ -955,9 +938,9 @@ export class DockHud implements StreetHud {
     const dot = scene.add.graphics();
     dot.fillStyle(0xffffff, 0.85);
     dot.fillCircle(0, 0, 17 * k);
-    dot.lineStyle(3 * k, INK_HEX, 1);
+    dot.lineStyle(3 * k, HEX.ink, 1);
     dot.strokeCircle(0, 0, 17 * k);
-    dot.lineStyle(2 * k, INK_HEX, 0.5);
+    dot.lineStyle(2 * k, HEX.ink, 0.5);
     dot.strokeCircle(0, 0, 26 * k);
     const finger = this.add(scene.add.container(from.x, from.y, [dot]).setDepth(DEPTH.coach), false);
     this.coachObjs.push(trail, finger);
@@ -967,7 +950,7 @@ export class DockHud implements StreetHud {
       const y = from.y + (to.y - from.y) * state.t;
       finger.setPosition(x, y);
       trail.clear();
-      trail.lineStyle(3 * k, INK_HEX, 0.55);
+      trail.lineStyle(3 * k, HEX.ink, 0.55);
       const n = Math.floor(state.t * 9);
       for (let i = 0; i < n; i += 1) {
         const a = i / 9;
@@ -1008,18 +991,18 @@ export class DockHud implements StreetHud {
     if (!pin) {
       const r = 15 * k;
       const bg = scene.add.graphics();
-      bg.fillStyle(INK_HEX, 1);
+      bg.fillStyle(HEX.ink, 1);
       bg.fillCircle(1.5 * k, 2.5 * k, r);
-      bg.fillStyle(kind === "star" ? YELLOW : kind === "gadget" || kind === "sling" ? MINT : CREAM_HEX, 1);
+      bg.fillStyle(kind === "star" ? HEX.sun : kind === "gadget" || kind === "sling" ? HEX.mint : HEX.paper, 1);
       bg.fillCircle(0, 0, r);
-      bg.lineStyle(2.5 * k, INK_HEX, 1);
+      bg.lineStyle(2.5 * k, HEX.ink, 1);
       bg.strokeCircle(0, 0, r);
       const arrow = scene.add.graphics();
-      arrow.fillStyle(INK_HEX, 1);
+      arrow.fillStyle(HEX.ink, 1);
       arrow.fillTriangle(r + 9 * k, 0, r - 1 * k, -7 * k, r - 1 * k, 7 * k);
       const parts: Phaser.GameObjects.GameObject[] = [arrow, bg];
       if (kind === "gadget") {
-        parts.push(this.label(0, 0, "!", 16, INK).setOrigin(0.5));
+        parts.push(this.label(0, 0, "!", 16, CSS.ink).setOrigin(0.5));
       } else {
         const icon = scene.add.image(0, 0, kind === "star" ? "icon-star" : (tex ?? "shoe"));
         icon.setScale(Math.min((20 * k) / icon.width, (20 * k) / icon.height));

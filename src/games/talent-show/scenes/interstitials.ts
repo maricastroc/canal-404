@@ -1,8 +1,8 @@
 import * as Phaser from "phaser";
-import { INK, INK_HEX, cartoonText, fitText } from "@/games/kit/ui";
+import { cartoonText, fitText } from "@/games/kit/ui";
 import { JURY_ART } from "./figure";
-import { C } from "./lane";
 import type { Layout } from "./layout";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type AdId = "pudding" | "gnome" | "earplugs" | "antenna";
 export type AdText = { product: string; line: string };
@@ -13,10 +13,10 @@ type AdLook = { art: string; crop: number | null; colors: [number, number] };
 export const AD_ORDER: AdId[] = ["pudding", "gnome", "earplugs", "antenna"];
 
 const AD_LOOK: Record<AdId, AdLook> = {
-  pudding: { art: "jury-lunch-happy", crop: JURY_ART.lunch.crop / JURY_ART.lunch.h, colors: [C.sun, C.tangerine] },
-  gnome: { art: "jury-arlindo-happy", crop: null, colors: [C.mint, C.sky] },
-  earplugs: { art: "jury-inspector-nod", crop: JURY_ART.inspector.crop / JURY_ART.inspector.h, colors: [C.plum300, C.bubblegum] },
-  antenna: { art: "host-happy", crop: null, colors: [C.sky, C.sun] },
+  pudding: { art: "jury-lunch-happy", crop: JURY_ART.lunch.crop / JURY_ART.lunch.h, colors: [HEX.sun, HEX.tangerine] },
+  gnome: { art: "jury-arlindo-happy", crop: null, colors: [HEX.mint, HEX.sky] },
+  earplugs: { art: "jury-inspector-nod", crop: JURY_ART.inspector.crop / JURY_ART.inspector.h, colors: [HEX.plum300, HEX.bubblegum] },
+  antenna: { art: "host-happy", crop: null, colors: [HEX.sky, HEX.sun] },
 };
 
 const BUMPER_MS = 2400;
@@ -41,9 +41,9 @@ function rays(g: Phaser.GameObjects.Graphics, radius: number, count: number, col
 
 function pill(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number) {
   g.clear();
-  g.fillStyle(INK_HEX, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, h / 2);
+  g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, h / 2);
   g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-  g.lineStyle(4, INK_HEX, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
 }
 
 export class RoundBumper {
@@ -68,9 +68,9 @@ export class RoundBumper {
     this.band = scene.add.graphics();
     this.burst = scene.add.graphics();
     this.kickerBg = scene.add.graphics();
-    this.kicker = cartoonText(scene, 0, 0, "", { size: L.text.cardSmall, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
-    this.title = cartoonText(scene, 0, 0, "", { size, color: "#ffc83d", font: fonts.display, stroke: 0.16 }).setOrigin(0.5);
-    this.sub = cartoonText(scene, 0, 0, "", { size: L.text.cardBody + 4, color: "#f7ecd4", font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0.5);
+    this.kicker = cartoonText(scene, 0, 0, "", { size: L.text.cardSmall, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.title = cartoonText(scene, 0, 0, "", { size, color: CSS.sun, font: fonts.display, stroke: 0.16 }).setOrigin(0.5);
+    this.sub = cartoonText(scene, 0, 0, "", { size: L.text.cardBody + 4, color: CSS.cream, font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0.5);
     this.root = scene.add.container(0, 0, [this.band, this.burst, this.kickerBg, this.kicker, this.title, this.sub]).setDepth(28).setVisible(false);
   }
 
@@ -85,18 +85,18 @@ export class RoundBumper {
     this.sub.setText(sub.toUpperCase());
     const g = this.band;
     g.clear();
-    g.fillStyle(INK_HEX, 0.55).fillRect(0, r.mid - h / 2 + 10, W, h);
-    g.fillStyle(C.plum900, 1).fillRect(0, r.mid - h / 2, W, h);
-    g.fillStyle(C.sun, 1).fillRect(0, r.mid - h / 2, W, 14).fillRect(0, r.mid + h / 2 - 14, W, 14);
-    g.lineStyle(5, INK_HEX, 1).lineBetween(0, r.mid - h / 2, W, r.mid - h / 2).lineBetween(0, r.mid + h / 2, W, r.mid + h / 2);
+    g.fillStyle(HEX.ink, 0.55).fillRect(0, r.mid - h / 2 + 10, W, h);
+    g.fillStyle(HEX.plum900, 1).fillRect(0, r.mid - h / 2, W, h);
+    g.fillStyle(HEX.sun, 1).fillRect(0, r.mid - h / 2, W, 14).fillRect(0, r.mid + h / 2 - 14, W, 14);
+    g.lineStyle(5, HEX.ink, 1).lineBetween(0, r.mid - h / 2, W, r.mid - h / 2).lineBetween(0, r.mid + h / 2, W, r.mid + h / 2);
     g.lineBetween(0, r.mid - h / 2 + 14, W, r.mid - h / 2 + 14).lineBetween(0, r.mid + h / 2 - 14, W, r.mid + h / 2 - 14);
     this.burst.clearMask(true);
-    rays(this.burst, Math.max(W, h) * 0.9, 18, C.plum700, 0.55);
+    rays(this.burst, Math.max(W, h) * 0.9, 18, HEX.plum700, 0.55);
     this.burst.setPosition(cx, r.mid).setRotation(0);
     const kh = Math.round(this.L.text.cardSmall * 1.5);
     const titleY = r.mid + h * 0.02;
     this.kicker.setPosition(cx, titleY - this.title.height / 2 - kh * 0.7);
-    pill(this.kickerBg, this.kicker.width + 40, kh, C.mint);
+    pill(this.kickerBg, this.kicker.width + 40, kh, HEX.mint);
     this.kickerBg.setPosition(cx, this.kicker.y);
     this.title.setPosition(cx, titleY).setScale(1);
     this.sub.setPosition(cx, titleY + this.title.height / 2 + this.sub.height * 0.45);
@@ -160,12 +160,12 @@ export class CommercialBreak {
     this.frame = scene.add.graphics();
     this.burst = scene.add.graphics();
     this.art = scene.add.image(0, 0, AD_LOOK.pudding.art).setOrigin(0.5, 1);
-    this.product = cartoonText(scene, 0, 0, "", { size: L.text.cardTitle, color: "#f7ecd4", font: fonts.display, stroke: 0.16 }).setOrigin(0.5);
-    this.line = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${L.text.cardBody + 2}px`, color: INK, align: "center" }).setOrigin(0.5, 0);
+    this.product = cartoonText(scene, 0, 0, "", { size: L.text.cardTitle, color: CSS.cream, font: fonts.display, stroke: 0.16 }).setOrigin(0.5);
+    this.line = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${L.text.cardBody + 2}px`, color: CSS.ink, align: "center" }).setOrigin(0.5, 0);
     this.tagBg = scene.add.graphics();
-    this.tag = cartoonText(scene, 0, 0, "", { size: L.text.cardSmall, color: "#f7ecd4", font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0.5);
+    this.tag = cartoonText(scene, 0, 0, "", { size: L.text.cardSmall, color: CSS.cream, font: fonts.display, stroke: 0.2, shadow: false }).setOrigin(0.5);
     this.backBg = scene.add.graphics();
-    this.back = cartoonText(scene, 0, 0, "", { size: L.text.cardSmall, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    this.back = cartoonText(scene, 0, 0, "", { size: L.text.cardSmall, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     this.flash = scene.add.rectangle(0, 0, 10, 10, 0xffffff, 1).setOrigin(0, 0).setVisible(false);
     this.root = scene.add.container(0, 0, [this.frame, this.burst, this.art, this.product, this.line, this.tagBg, this.tag, this.backBg, this.back, this.flash]).setDepth(28).setVisible(false);
   }
@@ -181,7 +181,7 @@ export class CommercialBreak {
     const h = r.bottom - y;
     const g = this.frame;
     g.clear();
-    g.fillStyle(INK_HEX, 1).fillRoundedRect(x + 8, y + 10, w, h, 40);
+    g.fillStyle(HEX.ink, 1).fillRoundedRect(x + 8, y + 10, w, h, 40);
     g.fillStyle(look.colors[0], 1).fillRoundedRect(x, y, w, h, 40);
     const stacked = w / h < 1.35;
     const artBox = stacked ? { cx: L.W / 2, bottom: y + h * 0.56, h: h * 0.42 } : { cx: x + w * 0.3, bottom: y + h - 18, h: h * 0.82 };
@@ -190,7 +190,7 @@ export class CommercialBreak {
     this.burst.setPosition(artBox.cx, artBox.bottom - artBox.h * 0.5);
     const shape = this.scene.make.graphics({}, false).fillRoundedRect(x, y, w, h, 40);
     this.burst.setMask(this.burst.createGeometryMask(shape));
-    g.lineStyle(8, INK_HEX, 1).strokeRoundedRect(x, y, w, h, 40);
+    g.lineStyle(8, HEX.ink, 1).strokeRoundedRect(x, y, w, h, 40);
     this.art.setTexture(look.art).setCrop();
     const full = this.art.height;
     const cropped = look.crop === null ? full : Math.round(full * look.crop);
@@ -208,12 +208,12 @@ export class CommercialBreak {
     this.line.setPosition(textX, top + this.product.height + 14);
     this.tag.setText(tag.toUpperCase());
     const th = Math.round(L.text.cardSmall * 1.55);
-    pill(this.tagBg, this.tag.width + 40, th, C.tomato);
+    pill(this.tagBg, this.tag.width + 40, th, HEX.tomato);
     const tx = x + 30 + (this.tag.width + 40) / 2;
     this.tagBg.setPosition(tx, y + 30 + th / 2);
     this.tag.setPosition(tx, y + 30 + th / 2);
     this.back.setText(back.toUpperCase());
-    pill(this.backBg, this.back.width + 40, th, C.cream);
+    pill(this.backBg, this.back.width + 40, th, HEX.cream);
     const bx = x + w - 30 - (this.back.width + 40) / 2;
     const by = stacked ? y + 30 + th / 2 + th + 12 : y + h - 30 - th / 2;
     this.backBg.setPosition(bx, by);

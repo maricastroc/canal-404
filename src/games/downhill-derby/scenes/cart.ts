@@ -1,8 +1,8 @@
 import * as Phaser from "phaser";
 import { HEAD_ANCHOR, HEAD_FRAME, RIDER_FRAMES, RIDER_HAIR, RIDER_HANDS, RIDER_HIPS, RIDER_NECKS } from "../kidArt";
 import type { CartId } from "../sim/carts";
+import { HEX } from "@/games/kit/colors";
 
-export const INK = 0x1d1830;
 export const ART_RES = 1.5;
 export const HEAD_SCALE = 0.42;
 
@@ -42,7 +42,7 @@ export const RIGS: Record<RiderId, Rig> = {
     ],
     rope: [100, -108],
     flag: { x: -88, y: -100, mast: 128, color: 0xe8c27a },
-    colors: [0xb06c3f, 0x7c4527, 0xef4f43],
+    colors: [HEX.wood, HEX.woodDeep, HEX.tomato],
   },
   lina: {
     seat: [-22, -75],
@@ -53,8 +53,8 @@ export const RIGS: Record<RiderId, Rig> = {
       { key: "wheel-caster", x: 64, r: 16 },
     ],
     fan: [-132, -104],
-    flag: { x: -78, y: -100, mast: 132, color: 0x9aa6b8 },
-    colors: [0x9aa6b8, 0x63d6c1, 0xef4f43],
+    flag: { x: -78, y: -100, mast: 132, color: HEX.steel },
+    colors: [HEX.steel, HEX.mint, HEX.tomato],
   },
   bruno: {
     seat: [-24, -70],
@@ -64,8 +64,8 @@ export const RIGS: Record<RiderId, Rig> = {
       { key: "wheel-neat", x: -58, r: 21 },
       { key: "wheel-neat", x: 62, r: 21 },
     ],
-    flag: { x: -92, y: -194, mast: 54, color: 0xfffaf0 },
-    colors: [0x5cb9f0, 0xffe39a, 0xff8a3d],
+    flag: { x: -92, y: -194, mast: 54, color: HEX.white },
+    colors: [HEX.sky, HEX.sunPale, HEX.tangerine],
   },
   mila: {
     seat: [-30, -95],
@@ -77,8 +77,8 @@ export const RIGS: Record<RiderId, Rig> = {
       { key: "wheel-skate", x: -42, r: 13 },
       { key: "wheel-skate", x: 74, r: 13 },
     ],
-    flag: { x: -92, y: -246, mast: 30, color: 0x9aa6b8 },
-    colors: [0xfffaf0, 0x7b62c4, 0xf06ba8],
+    flag: { x: -92, y: -246, mast: 30, color: HEX.steel },
+    colors: [HEX.white, HEX.plum500, HEX.bubblegum],
   },
 };
 
@@ -131,8 +131,6 @@ const HEAD_ORIGIN = [(HEAD_ANCHOR[0] - HEAD_FRAME[0]) / HEAD_FRAME[2], (HEAD_ANC
 const HELMET_LIFT = 61;
 const PADDLE_SWING = 0.4;
 
-const SUN = 0xffcf3f;
-const CREAM = 0xfbf5e6;
 const FLAG_LEN = 92;
 const FLAG_H = 36;
 const FLAG_STEPS = 8;
@@ -344,20 +342,20 @@ export class CartView {
       upper.push(new Phaser.Math.Vector2(x, top + wave + droop));
       lower.push(new Phaser.Math.Vector2(x, top + FLAG_H * (1 - k) + wave + droop));
     }
-    g.lineStyle(10, INK, 1);
+    g.lineStyle(10, HEX.ink, 1);
     g.lineBetween(mx, my, mx, top - 6);
     g.lineStyle(4, color, 1);
     g.lineBetween(mx, my - 3, mx, top - 4);
     const shape = [...upper, ...lower.slice(0, -1).reverse()];
-    g.fillStyle(SUN, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillPoints(shape, true);
-    g.lineStyle(3.5, CREAM, 0.85);
+    g.lineStyle(3.5, HEX.paper, 0.85);
     g.strokePoints(upper.slice(0, -2).map((p, i) => new Phaser.Math.Vector2(p.x, p.y + 7 * (1 - i / FLAG_STEPS))), false);
-    g.lineStyle(5, INK, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.strokePoints(shape, true, true);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(mx, top - 8, 10);
-    g.fillStyle(SUN, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(mx, top - 8, 6);
   }
 
@@ -661,7 +659,7 @@ export class CartView {
         const hy0 = hand[1] * sy;
         const hx = rx + hx0 * ra - hy0 * rs;
         const hy = ry + hx0 * rs + hy0 * ra;
-        this.rope.lineStyle(7, INK, 1);
+        this.rope.lineStyle(7, HEX.ink, 1);
         this.rope.beginPath();
         this.rope.moveTo(fx, fy);
         this.rope.lineTo(hx, hy);

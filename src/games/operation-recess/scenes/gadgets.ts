@@ -2,14 +2,15 @@ import * as Phaser from "phaser";
 import { FLOOR_Y, KID_SCALE, TILE } from "../config";
 import { KID_HANDS } from "../kidArt";
 import type { LevelDef } from "../levels";
-import { INK_HEX, cartoonText } from "../../kit/ui";
+import { cartoonText } from "../../kit/ui";
 import { makeTowerTextures } from "./bookTower";
 import type { StageApi } from "./enemies";
 import { cx, cy } from "./world";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type HeroState = { x: number; feet: number; top: number; vx: number; vy: number; grounded: boolean };
 
-const LOCKER_COLORS = [0xef4f43, 0x5cb9f0, 0x63d6c1, 0xffc83d];
+const LOCKER_COLORS = [HEX.tomato, HEX.sky, HEX.mint, HEX.sun];
 const LOCKER_RATTLE_MS = 460;
 const LOCKER_DEMO_MS = 900;
 const BUMP = { every: 150, open: 60, close: 75, crack: 0.72, push: 16 };
@@ -55,44 +56,44 @@ export function makeGadgetTextures(scene: Phaser.Scene) {
   };
   LOCKER_COLORS.forEach((color, i) => {
     gfx(`locker-body-${i}`, 96, 226, (g) => {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(2, 2, 92, 222, 8);
-      g.fillStyle(0x2b2150, 1);
+      g.fillStyle(HEX.plum800, 1);
       g.fillRoundedRect(8, 8, 80, 210, 5);
       g.fillStyle(color, 0.35);
       g.fillRect(14, 120, 68, 40);
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillRect(20, 40, 24, 30);
-      g.lineStyle(2, INK_HEX, 1);
+      g.lineStyle(2, HEX.ink, 1);
       g.strokeRect(20, 40, 24, 30);
-      g.fillStyle(0xef4f43, 1);
+      g.fillStyle(HEX.tomato, 1);
       g.fillCircle(62, 172, 13);
-      g.lineStyle(3, INK_HEX, 1);
+      g.lineStyle(3, HEX.ink, 1);
       g.strokeCircle(62, 172, 13);
     });
     gfx(`locker-door-${i}`, 84, 214, (g) => {
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(0, 0, 84, 214, 6);
       g.fillStyle(color, 1);
       g.fillRoundedRect(4, 4, 76, 206, 4);
       g.fillStyle(0xffffff, 0.22);
       g.fillRect(8, 8, 10, 198);
-      g.lineStyle(4, INK_HEX, 1);
+      g.lineStyle(4, HEX.ink, 1);
       for (const y of [26, 38, 50, 62]) g.lineBetween(22, y, 62, y);
-      g.fillStyle(0xfbf5e6, 1);
+      g.fillStyle(HEX.paper, 1);
       g.fillRoundedRect(60, 96, 10, 30, 4);
-      g.lineStyle(3, INK_HEX, 1);
+      g.lineStyle(3, HEX.ink, 1);
       g.strokeRoundedRect(60, 96, 10, 30, 4);
     });
   });
   gfx("eye-big", 96, 60, (g) => {
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillEllipse(48, 32, 90, 54);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillEllipse(48, 30, 80, 44);
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillCircle(48, 30, 15);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(48, 30, 8);
     g.fillStyle(0xffffff, 1);
     g.fillCircle(53, 25, 4);
@@ -124,10 +125,10 @@ export class Locker {
     this.x = cx(col) + TILE / 2;
     scene.add.image(this.x, FLOOR_Y + 3, "blob").setDepth(8.4).setDisplaySize(110, 26).setAlpha(0.7);
     this.swing = scene.add.graphics().setDepth(5.6).setVisible(false);
-    this.swing.fillStyle(0xef4f43, 1);
+    this.swing.fillStyle(HEX.tomato, 1);
     this.swing.slice(this.hinge, FLOOR_Y + 2, 96, Math.PI * 0.5, Math.PI * 1.5, false);
     this.swing.fillPath();
-    this.swing.lineStyle(4, INK_HEX, 0.8);
+    this.swing.lineStyle(4, HEX.ink, 0.8);
     this.swing.beginPath();
     this.swing.arc(this.hinge, FLOOR_Y + 2, 96, Math.PI * 0.5, Math.PI * 1.5, false);
     this.swing.strokePath();
@@ -141,19 +142,19 @@ export class Locker {
     this.lock = scene.add.graphics().setDepth(8.7).setVisible(false);
     const lx = 0;
     const ly = 0;
-    this.lock.lineStyle(9, INK_HEX, 1);
+    this.lock.lineStyle(9, HEX.ink, 1);
     this.lock.beginPath();
     this.lock.arc(lx, ly - 6, 11, Math.PI, 0, false);
     this.lock.strokePath();
-    this.lock.lineStyle(4, 0x9aa6b8, 1);
+    this.lock.lineStyle(4, HEX.steel, 1);
     this.lock.beginPath();
     this.lock.arc(lx, ly - 6, 11, Math.PI, 0, false);
     this.lock.strokePath();
-    this.lock.fillStyle(INK_HEX, 1);
+    this.lock.fillStyle(HEX.ink, 1);
     this.lock.fillRoundedRect(lx - 17, ly - 8, 34, 28, 6);
-    this.lock.fillStyle(0xffc83d, 1);
+    this.lock.fillStyle(HEX.sun, 1);
     this.lock.fillRoundedRect(lx - 13, ly - 4, 26, 20, 4);
-    this.lock.fillStyle(INK_HEX, 1);
+    this.lock.fillStyle(HEX.ink, 1);
     this.lock.fillCircle(lx, ly + 4, 3.5);
     this.lock.setPosition(this.hinge + 64, FLOOR_Y - 104);
   }
@@ -259,7 +260,7 @@ export class Locker {
         this.api.scene.tweens.add({ targets: this.swing, alpha: 0, delay: 200, duration: 260, onComplete: () => this.swing.setVisible(false) });
         this.api.sfx("door", 0.9);
         this.api.impact(this.x, 1);
-        this.api.word("BAM!", this.hinge - 50, FLOOR_Y - 230, "#ffc83d", 44);
+        this.api.word("BAM!", this.hinge - 50, FLOOR_Y - 230, CSS.sun, 44);
         this.burst();
         if (this.api.reduced) this.door.setScale(-1, 1);
         else this.api.scene.tweens.add({ targets: this.door, scaleX: -1, duration: 110, ease: "Quad.easeOut" });
@@ -304,7 +305,7 @@ export class Locker {
     }
     this.api.sfx("block", 0.9);
     this.api.impact(this.x, 0.7);
-    this.api.word("BLAM!", this.x, FLOOR_Y - 250, "#9df0dc", 42);
+    this.api.word("BLAM!", this.x, FLOOR_Y - 250, CSS.screen, 42);
     return true;
   }
 }
@@ -333,34 +334,34 @@ export class Watcher {
     this.sprite = scene.add.image(this.x, WATCH_SIT, "mon-common-walk-a").setOrigin(0.5, 1).setScale(0.86).setDepth(4.95);
     this.face = scene.add.image(this.x, WATCH_SIT, "mon-common-face-watch").setOrigin(0.5, 1).setScale(0.86).setDepth(4.951).setVisible(false);
     const booth = scene.add.graphics().setDepth(8.7);
-    booth.fillStyle(INK_HEX, 1);
+    booth.fillStyle(HEX.ink, 1);
     booth.fillRoundedRect(this.x - 92, FLOOR_Y - 118, 184, 120, 10);
-    booth.fillStyle(0x7b62c4, 1);
+    booth.fillStyle(HEX.plum500, 1);
     booth.fillRoundedRect(this.x - 86, FLOOR_Y - 112, 172, 110, 7);
     booth.fillStyle(0x5a46a0, 1);
     booth.fillRect(this.x + 46, FLOOR_Y - 112, 40, 110);
-    booth.fillStyle(INK_HEX, 1);
+    booth.fillStyle(HEX.ink, 1);
     booth.fillRoundedRect(this.x - 100, FLOOR_Y - 130, 200, 18, 6);
     booth.fillStyle(0x9a86e0, 1);
     booth.fillRoundedRect(this.x - 96, FLOOR_Y - 127, 192, 12, 4);
     const plaqueBg = scene.add.graphics().setDepth(8.75);
-    plaqueBg.fillStyle(INK_HEX, 1);
+    plaqueBg.fillStyle(HEX.ink, 1);
     plaqueBg.fillRoundedRect(this.x - 52, FLOOR_Y - 90, 104, 40, 8);
-    plaqueBg.fillStyle(0xffc83d, 1);
+    plaqueBg.fillStyle(HEX.sun, 1);
     plaqueBg.fillRoundedRect(this.x - 48, FLOOR_Y - 86, 96, 32, 6);
-    cartoonText(scene, this.x, FLOOR_Y - 70, "VIGIA", { size: 22, color: "#1d1830", font, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(8.8);
+    cartoonText(scene, this.x, FLOOR_Y - 70, "VIGIA", { size: 22, color: CSS.ink, font, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(8.8);
     this.paperY = FLOOR_Y - 140;
     const pg = scene.add.graphics();
-    pg.fillStyle(INK_HEX, 1);
+    pg.fillStyle(HEX.ink, 1);
     pg.fillRoundedRect(-66, -48, 132, 96, 6);
-    pg.fillStyle(0xfbf5e6, 1);
+    pg.fillStyle(HEX.paper, 1);
     pg.fillRoundedRect(-62, -44, 124, 88, 4);
     pg.fillStyle(0xe6dcc4, 1);
     pg.fillRect(-2, -44, 4, 88);
-    pg.fillStyle(INK_HEX, 1);
+    pg.fillStyle(HEX.ink, 1);
     pg.fillRect(-52, -36, 44, 9);
     pg.fillRect(8, -36, 44, 9);
-    pg.fillStyle(0x9aa6b8, 1);
+    pg.fillStyle(HEX.steel, 1);
     for (const y of [-18, -8, 2, 12, 22, 32]) {
       pg.fillRect(-52, y, 44, 4);
       pg.fillRect(8, y, 44, 4);
@@ -428,7 +429,7 @@ export class Watcher {
         this.api.scene.tweens.add({ targets: this.paper, y: this.paperY + PAPER_DROP, duration: 150, ease: "Quad.easeOut" });
         this.api.scene.tweens.add({ targets: [this.sprite, this.face], y: WATCH_UP, duration: 170, ease: "Back.easeOut" });
       }
-      this.api.word(this.api.words.freeze, this.x, this.eye.y - 70, "#ffc83d", 40);
+      this.api.word(this.api.words.freeze, this.x, this.eye.y - 70, CSS.sun, 40);
       return;
     }
     if (!this.caught && this.sees(h.x) && this.api.groundAt(h.x) && (Math.abs(h.vx) > 45 || !h.grounded)) {
@@ -437,7 +438,7 @@ export class Watcher {
       this.eye.setTint(0xff9b8a);
       this.sprite.setTexture("mon-common-point").setFlipX(dir < 0);
       this.showFace("spot");
-      this.api.word(this.api.words.sawYou, this.x, this.eye.y - 70, "#ef4f43", 48);
+      this.api.word(this.api.words.sawYou, this.x, this.eye.y - 70, CSS.tomato, 48);
       this.api.sfx("bigWhistle", 0.8);
       this.api.scene.time.delayedCall(320, () => this.onCaught(this.x + dir * 90, dir));
     }
@@ -525,13 +526,13 @@ export class Rope {
     g.clear().setDepth(front ? 21 : 13);
     if (!this.api.reduced) {
       this.trail.p1.y = this.ctrl(k - ROPE_TRAIL);
-      g.lineStyle(5, front ? 0xf06ba8 : 0xc24f86, 0.28);
+      g.lineStyle(5, front ? HEX.bubblegum : 0xc24f86, 0.28);
       this.trail.draw(g, 20);
     }
     this.curve.p1.y = this.ctrl(k);
-    g.lineStyle(9, INK_HEX, 1);
+    g.lineStyle(9, HEX.ink, 1);
     this.curve.draw(g, 24);
-    g.lineStyle(4, front ? 0xf06ba8 : 0xc24f86, 1);
+    g.lineStyle(4, front ? HEX.bubblegum : 0xc24f86, 1);
     this.curve.draw(g, 24);
     this.poseKids(low);
     this.shadow.setAlpha(0.1 + 0.75 * Math.max(0, low) ** 3);
@@ -574,8 +575,8 @@ export class Rope {
     const n = this.streak;
     const cheer = n % 3 === 0;
     const kid = this.kids[n % 2];
-    if (cheer) this.api.word(this.api.words.ropeCheer, mid, FLOOR_Y - 280, "#ffc83d", 42);
-    else this.api.word(`${n}!`, kid.x, FLOOR_Y - 250, "#f06ba8", 38);
+    if (cheer) this.api.word(this.api.words.ropeCheer, mid, FLOOR_Y - 280, CSS.sun, 42);
+    else this.api.word(`${n}!`, kid.x, FLOOR_Y - 250, CSS.bubblegum, 38);
     this.jump(cheer ? 2 : 1, cheer ? 22 : 12);
   }
 
@@ -621,17 +622,17 @@ export class Pad {
     this.x = cx(col) + TILE / 2;
     scene.add.image(this.x, FLOOR_Y + 3, "blob").setDepth(5.3).setDisplaySize(170, 26).setAlpha(0.7);
     const g = scene.add.graphics();
-    g.lineStyle(10, INK_HEX, 1);
+    g.lineStyle(10, HEX.ink, 1);
     g.lineBetween(-56, 0, -64, 40);
     g.lineBetween(56, 0, 64, 40);
-    g.lineStyle(5, 0x9aa6b8, 1);
+    g.lineStyle(5, HEX.steel, 1);
     g.lineBetween(-56, 0, -64, 40);
     g.lineBetween(56, 0, 64, 40);
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillEllipse(0, 0, 160, 34);
-    g.fillStyle(0xef4f43, 1);
+    g.fillStyle(HEX.tomato, 1);
     g.fillEllipse(0, -2, 150, 26);
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillEllipse(0, -3, 118, 16);
     g.fillStyle(0xffffff, 0.35);
     g.fillEllipse(-20, -6, 50, 6);
@@ -716,7 +717,7 @@ export class Searchlight {
         this.since = t;
         this.until = t + 900;
         caught = true;
-        this.api.word(this.api.words.caught, h.x, h.top - 90, "#ef4f43", 44);
+        this.api.word(this.api.words.caught, h.x, h.top - 90, CSS.tomato, 44);
       }
     } else if (this.state === "alarm" && t >= this.until) this.state = "sweep";
     this.draw(t);
@@ -729,8 +730,8 @@ export class Searchlight {
     const lock = this.state === "spot" ? Phaser.Math.Clamp((t - this.since) / LIGHT_LOCK_MS, 0, 1) : 0;
     const red = this.state === "alarm";
     const blink = this.state === "spot" && Math.floor(t / 90) % 2 === 0;
-    const color = red ? 0xef4f43 : this.state === "spot" ? (blink ? LIGHT_ORANGE : 0xffd36b) : 0xfff2a8;
-    const edge = red ? 0xef4f43 : this.state === "spot" ? LIGHT_ORANGE : 0xffc83d;
+    const color = red ? HEX.tomato : this.state === "spot" ? (blink ? LIGHT_ORANGE : 0xffd36b) : 0xfff2a8;
+    const edge = red ? HEX.tomato : this.state === "spot" ? LIGHT_ORANGE : HEX.sun;
     const fade = (red ? 1 - Phaser.Math.Clamp((t - this.since) / 900, 0, 1) * 0.5 : 1) * (1 - 0.75 * this.dim);
     g.fillStyle(color, (red ? 0.22 : this.state === "spot" ? 0.26 : 0.16) * fade);
     g.fillTriangle(this.mid - 22, LIGHT_TOP, this.mid + 22, LIGHT_TOP, this.spotX - 118, FLOOR_Y);
@@ -741,9 +742,9 @@ export class Searchlight {
     g.strokeEllipse(this.spotX, FLOOR_Y + 6, 236, 34);
     if (this.state === "spot") {
       const w = 236 - 150 * lock;
-      g.lineStyle(9, INK_HEX, 0.9);
+      g.lineStyle(9, HEX.ink, 0.9);
       g.strokeEllipse(this.spotX, FLOOR_Y + 6, w, 34 - 16 * lock);
-      g.lineStyle(5, 0xef4f43, 1);
+      g.lineStyle(5, HEX.tomato, 1);
       g.strokeEllipse(this.spotX, FLOOR_Y + 6, w, 34 - 16 * lock);
     }
     this.lamp.setTint(red ? 0xff8a7a : this.state === "spot" ? 0xffc06a : this.dim > 0.5 ? 0x9a8f7a : 0xfff0a0);
@@ -756,11 +757,11 @@ export class Searchlight {
 
 const SHELF_LOAD: [x: number, w: number, h: number, color: number, tilt: number][] = [
   [8, 13, 40, 0x3a4f9f, 0],
-  [22, 12, 46, 0xef4f43, 0],
-  [35, 14, 36, 0x63d6c1, 14],
-  [-62, 16, 44, 0xffc83d, -12],
-  [-44, 13, 50, 0x7b62c4, 0],
-  [-30, 14, 42, 0x93cf4c, 0],
+  [22, 12, 46, HEX.tomato, 0],
+  [35, 14, 36, HEX.mint, 14],
+  [-62, 16, 44, HEX.sun, -12],
+  [-44, 13, 50, HEX.plum500, 0],
+  [-30, 14, 42, HEX.lime, 0],
 ];
 
 export class WobblyShelf {
@@ -785,23 +786,23 @@ export class WobblyShelf {
     const w = this.w;
     for (const bx of [14, w - 14]) {
       const d = bx < w / 2 ? 1 : -1;
-      g.fillStyle(INK_HEX, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillTriangle(bx - d * 3, 18, bx + d * 30, 18, bx - d * 3, 56);
       g.fillStyle(0x7d4526, 1);
       g.fillTriangle(bx + d * 2, 22, bx + d * 20, 22, bx + d * 2, 44);
     }
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-4, -5, w + 8, 32, 8);
-    g.fillStyle(0x7c4527, 1);
+    g.fillStyle(HEX.woodDeep, 1);
     g.fillRoundedRect(0, -1, w, 24, 6);
     g.fillStyle(0xb5794a, 1);
     g.fillRoundedRect(0, -1, w, 10, { tl: 6, tr: 6, bl: 0, br: 0 });
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.lineBetween(w * 0.45, -1, w * 0.52, 10);
     g.lineBetween(w * 0.52, 10, w * 0.47, 22);
-    g.fillStyle(0xffc83d, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillRoundedRect(w / 2 - 24, 30, 48, 18, 4);
-    g.lineStyle(2.5, INK_HEX, 1);
+    g.lineStyle(2.5, HEX.ink, 1);
     g.strokeRoundedRect(w / 2 - 24, 30, 48, 18, 4);
     g.lineBetween(w / 2 - 14, 39, w / 2 + 14, 39);
     this.img = g.setPosition(this.x0, this.y).setDepth(4.2);
@@ -816,11 +817,11 @@ export class WobblyShelf {
           [x1, y1],
           [x0, y1],
         ].map(([px, py]) => new Phaser.Math.Vector2(x + px * Math.cos(rad) - py * Math.sin(rad), -3 + px * Math.sin(rad) + py * Math.cos(rad)));
-      load.fillStyle(INK_HEX, 1);
+      load.fillStyle(HEX.ink, 1);
       load.fillPoints(quad(0, 0, bw, -bh), true);
       load.fillStyle(color, 1);
       load.fillPoints(quad(2.5, -2.5, bw - 2.5, -bh + 2.5), true);
-      load.fillStyle(0xfbf5e6, 0.9);
+      load.fillStyle(HEX.paper, 0.9);
       load.fillPoints(quad(4, -bh + 8, bw - 4, -bh + 11), true);
     }
     this.load = load.setPosition(this.x0, this.y).setDepth(4.19);

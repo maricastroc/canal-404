@@ -1,26 +1,6 @@
 import { circle, DEG_TO_RAD, Matter, roundedRectangle } from "@/lib/physics/matter";
 import { cos, sin } from "@/lib/physics/trig";
-import {
-  ANCHOR,
-  ANGLE_MAX,
-  ANGLE_MIN,
-  BURST_RADIUS,
-  GRAVITY_Y,
-  GROUND_Y,
-  H,
-  MAX_PULL,
-  MAX_SPEED,
-  MIN_POWER,
-  MIN_SPEED,
-  PROJECTILE_ORDER,
-  PROJECTILES,
-  SCORE,
-  SOAK_RADIUS,
-  STEP_MS,
-  W,
-  type ProjectileDef,
-  type ProjectileId,
-} from "./config";
+import { ANCHOR, ANGLE_MAX, ANGLE_MIN, BURST_RADIUS, GRAVITY_Y, GROUND_Y, H, MAX_PULL, MAX_SPEED, MIN_POWER, MIN_SPEED, PROJECTILE_ORDER, PROJECTILES, SCORE, SOAK_RADIUS, STEP_MS, W, type ProjectileDef, type ProjectileId } from "./config";
 import { ammoTotal, phaseById, type GadgetDef, type PhaseDef, type PieceDef, type Point, type StaticDef, type TargetDef, type Zone } from "./phases";
 
 export type StreetPhase = "attract" | "ready" | "flying" | "settling" | "over";

@@ -3,10 +3,10 @@ import { KID_INFO, PILLOW } from "../config";
 import { BOUNCE } from "../nav";
 import { SPECIAL } from "../special";
 import type { Fighter } from "./fighter";
+import { HEX } from "@/games/kit/colors";
 
 const SIZE = 0.7 / 1.25;
 const MUTED = 0xb8aec8;
-const GOLD = 0xffc83d;
 
 export class Pillow {
   readonly img: Phaser.GameObjects.Image;
@@ -52,8 +52,8 @@ export class Pillow {
     this.spin = (Math.cos(angle) >= 0 ? 1 : -1) * (reduced ? 0 : special ? 420 : 720);
     const big = special ? 1.5 : 1;
     this.shadow = scene.add.image(x, y, "blob").setDisplaySize(74 * big, 22 * big).setAlpha(0.55).setDepth(30);
-    const color = special ? 0x1d1830 : KID_INFO[owner.kid].color;
-    const tint = special ? GOLD : KID_INFO[owner.kid].tint;
+    const color = special ? HEX.ink : KID_INFO[owner.kid].color;
+    const tint = special ? HEX.sun : KID_INFO[owner.kid].tint;
     this.halo = scene.add.image(x, y - this.z, "pillow").setScale(this.size * (special ? 1.16 : 1.24)).setTintFill(color).setAlpha(0.95).setDepth(y + 2.9);
     if (!reduced) {
       for (const a of [0.34, 0.2, 0.1]) this.ghosts.push(scene.add.image(x, y - this.z, "pillow").setScale(this.size * 0.92).setTint(tint).setAlpha(a).setDepth(y + 2.8));

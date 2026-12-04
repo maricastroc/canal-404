@@ -1,17 +1,17 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y, TILE } from "../config";
 import type { LevelDef } from "../levels";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Edge = { x: number; side: 1 | -1; flap: Phaser.GameObjects.Image; at: number };
 type Watcher = { img: Phaser.GameObjects.Image; pupils: Phaser.GameObjects.Arc[]; eyes: [number, number][]; look: { x: number; y: number } };
 type Clock = { box: Phaser.GameObjects.Container; hour: Phaser.GameObjects.Image; minute: Phaser.GameObjects.Image; second: Phaser.GameObjects.Image; rings: Phaser.GameObjects.Image[]; minutes: number; running: boolean; tickAt: number };
 export type OfficeHero = { x: number; top: number; feet: number };
 
-const INK = "#1d1830";
 const EDGE = { w: 120, h: 320, e: 44, f: 10 };
 const FLAP = { w: 60, h: 124, ox: 6, oy: 4 };
 const VOID_TOP = "#2a1730";
-const VOID_LOW = "#140f26";
+const VOID_LOW = CSS.plum950;
 const PUPILS: Record<string, { eyes: [number, number][]; r: number }> = {
   "principal-a": { eyes: [[77, 108], [103, 108]], r: 3.5 },
   "principal-b": { eyes: [[77, 108], [103, 108]], r: 3.5 },
@@ -91,20 +91,20 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
     c.stroke();
     for (const [x, y] of jag) {
       if (y < F + 30 || y > F + 66) continue;
-      c.strokeStyle = INK;
+      c.strokeStyle = CSS.ink;
       c.lineWidth = 4.5;
       c.beginPath();
       c.moveTo(x - 1, y);
       c.lineTo(x + 7, y + 6);
       c.stroke();
-      c.strokeStyle = "#c4352c";
+      c.strokeStyle = CSS.tomatoDeep;
       c.lineWidth = 2;
       c.beginPath();
       c.moveTo(x - 1, y);
       c.lineTo(x + 7, y + 6);
       c.stroke();
     }
-    c.strokeStyle = INK;
+    c.strokeStyle = CSS.ink;
     c.lineWidth = 5;
     c.beginPath();
     c.moveTo(E, F - 2);
@@ -116,7 +116,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       c.save();
       c.translate(x, y);
       c.rotate(angle);
-      c.fillStyle = "#7c4527";
+      c.fillStyle = CSS.woodDeep;
       poly(c, shape);
       c.fill();
       c.fillStyle = "#9c5832";
@@ -124,11 +124,11 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       c.fillStyle = "#d99558";
       poly(c, [[len - 6, -thick / 2], [len + 2, -thick / 4], [len - 4, 0], [len - 8, 0]]);
       c.fill();
-      c.strokeStyle = INK;
+      c.strokeStyle = CSS.ink;
       c.lineWidth = 3.5;
       poly(c, shape);
       c.stroke();
-      c.fillStyle = INK;
+      c.fillStyle = CSS.ink;
       c.beginPath();
       c.arc(len * 0.62, 0, 2.2, 0, Math.PI * 2);
       c.fill();
@@ -136,7 +136,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
     };
     board(E - 10, F + 92, 0.78, 54, 12);
     board(E - 6, F + 7, 1.02, 70, 13);
-    c.fillStyle = "#55301e";
+    c.fillStyle = CSS.woodDark;
     poly(c, [[E - 7, F + 14], [E, F + 9], [E, F + 14]]);
     c.fill();
   });
@@ -155,13 +155,13 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       [9, 96],
       [5, 54],
     ];
-    c.fillStyle = "#c4352c";
+    c.fillStyle = CSS.tomatoDeep;
     poly(c, shape);
     c.fill();
     c.fillStyle = "#8f2424";
     poly(c, [[4, 4], [12, 6], [16, 50], [16, 108], [14, 115], [9, 96], [5, 54]]);
     c.fill();
-    c.strokeStyle = "#ffc83d";
+    c.strokeStyle = CSS.sun;
     c.lineWidth = 5;
     c.beginPath();
     c.moveTo(18, 6);
@@ -173,7 +173,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
     c.moveTo(24, 30);
     c.quadraticCurveTo(32, 56, 31, 84);
     c.stroke();
-    c.strokeStyle = INK;
+    c.strokeStyle = CSS.ink;
     c.lineWidth = 4;
     poly(c, shape);
     c.stroke();
@@ -186,40 +186,40 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
     }
   });
   canvas(scene, "pit-chip", 18, 12, (c) => {
-    c.fillStyle = "#7c4527";
+    c.fillStyle = CSS.woodDeep;
     poly(c, [[2, 6], [8, 2], [16, 4], [12, 10], [4, 10]]);
     c.fill();
-    c.strokeStyle = INK;
+    c.strokeStyle = CSS.ink;
     c.lineWidth = 2;
     c.stroke();
   });
   canvas(scene, "clock-hour", 24, 80, (c) => {
-    c.fillStyle = INK;
+    c.fillStyle = CSS.ink;
     poly(c, [[12, 2], [20, 22], [16, 68], [8, 68], [4, 22]]);
     c.fill();
   });
   canvas(scene, "clock-minute", 20, 112, (c) => {
-    c.fillStyle = INK;
+    c.fillStyle = CSS.ink;
     poly(c, [[10, 2], [16, 18], [13, 100], [7, 100], [4, 18]]);
     c.fill();
-    c.fillStyle = "#ef4f43";
+    c.fillStyle = CSS.tomato;
     poly(c, [[10, 6], [13, 16], [7, 16]]);
     c.fill();
   });
   canvas(scene, "clock-second", 10, 120, (c) => {
-    c.strokeStyle = "#ef4f43";
+    c.strokeStyle = CSS.tomato;
     c.lineWidth = 3;
     c.beginPath();
     c.moveTo(5, 4);
     c.lineTo(5, 112);
     c.stroke();
-    c.fillStyle = "#ef4f43";
+    c.fillStyle = CSS.tomato;
     c.beginPath();
     c.arc(5, 92, 4, 0, Math.PI * 2);
     c.fill();
   });
   canvas(scene, "clock-ring", 70, 90, (c) => {
-    c.strokeStyle = INK;
+    c.strokeStyle = CSS.ink;
     c.lineWidth = 9;
     for (const [x0, y0, x1, y1] of [[14, 14, 40, 28], [10, 46, 44, 46], [14, 78, 40, 64]]) {
       c.beginPath();
@@ -227,7 +227,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       c.lineTo(x1, y1);
       c.stroke();
     }
-    c.strokeStyle = "#ffc83d";
+    c.strokeStyle = CSS.sun;
     c.lineWidth = 4;
     for (const [x0, y0, x1, y1] of [[14, 14, 40, 28], [10, 46, 44, 46], [14, 78, 40, 64]]) {
       c.beginPath();
@@ -237,12 +237,12 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
     }
   });
   canvas(scene, "shock-ring", 200, 200, (c) => {
-    c.strokeStyle = INK;
+    c.strokeStyle = CSS.ink;
     c.lineWidth = 14;
     c.beginPath();
     c.arc(100, 100, 86, 0, Math.PI * 2);
     c.stroke();
-    c.strokeStyle = "#fffaf0";
+    c.strokeStyle = CSS.white;
     c.lineWidth = 7;
     c.beginPath();
     c.arc(100, 100, 86, 0, Math.PI * 2);
@@ -290,7 +290,7 @@ export class OfficeSet {
     const art = PUPILS[key];
     if (!art) return;
     const k = img.scaleX;
-    const pupils = art.eyes.map(() => this.scene.add.circle(img.x, img.y, art.r * k, 0x1d1830).setDepth(img.depth + 0.001));
+    const pupils = art.eyes.map(() => this.scene.add.circle(img.x, img.y, art.r * k, HEX.ink).setDepth(img.depth + 0.001));
     this.watchers.push({ img, pupils, eyes: art.eyes, look: { x: 0, y: 0 } });
     this.placeEyes(this.watchers[this.watchers.length - 1]);
   }
@@ -316,7 +316,7 @@ export class OfficeSet {
     const hour = s.add.image(0, 0, "clock-hour").setOrigin(0.5, 62 / 80).setScale(k * 1.15);
     const minute = s.add.image(0, 0, "clock-minute").setOrigin(0.5, 92 / 112).setScale(k * 1.15);
     const second = s.add.image(0, 0, "clock-second").setOrigin(0.5, 92 / 120).setScale(k * 1.1);
-    const cap = s.add.circle(0, 0, 9 * k, 0xef4f43).setStrokeStyle(4 * k, 0x1d1830);
+    const cap = s.add.circle(0, 0, 9 * k, HEX.tomato).setStrokeStyle(4 * k, HEX.ink);
     const box = s.add.container(x, y, [face, hour, minute, second, cap]).setDepth(0.81);
     const rings = [-1, 1].map((d) => s.add.image(x + d * size * 0.62, y - size * 0.18, "clock-ring").setFlipX(d < 0).setDepth(0.82).setScale(k * 1.6).setVisible(false));
     this.clockSet = { box, hour, minute, second, rings, minutes: CLOCK.from, running: true, tickAt: 0 };

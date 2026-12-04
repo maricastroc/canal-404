@@ -3,9 +3,9 @@ import type { Locale } from "@/i18n/locales";
 import { formatNumber, ordinal } from "@/i18n/format";
 import type { RaceCopy } from "../copy";
 import { H, W } from "../layout";
-import { INK } from "./cart";
 import { keyArrows } from "../../kit/keyArrows";
 import { fillOval, fillRound } from "./tris";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export { H, W };
 const SPX = 1774;
@@ -132,7 +132,7 @@ export class Hud implements RaceHud {
   private shownTier = 0;
   private tierFlash = 0;
   private speedFlash = 0;
-  private speedFlashColor = 0x7fe0c4;
+  private speedFlashColor = HEX.mint;
   private deltaLife = 0;
   private readonly showG: Phaser.GameObjects.Graphics;
   private readonly showTotal: Phaser.GameObjects.Text;
@@ -159,9 +159,9 @@ export class Hud implements RaceHud {
     this.panel = this.add(scene.add.graphics());
     this.dynamic = this.add(scene.add.graphics());
     this.drawPanels();
-    const display = (size: number, color = "#fbf5e6") => ({ fontFamily: fonts.display, fontSize: `${size}px`, color });
-    const body = (size: number, color = "#fbf5e6") => ({ fontFamily: fonts.body, fontSize: `${size}px`, color, fontStyle: "700" });
-    this.add(scene.add.text(40, 26, copy.time.toUpperCase(), display(19, "#ffcf3f")));
+    const display = (size: number, color = CSS.paper) => ({ fontFamily: fonts.display, fontSize: `${size}px`, color });
+    const body = (size: number, color = CSS.paper) => ({ fontFamily: fonts.body, fontSize: `${size}px`, color, fontStyle: "700" });
+    this.add(scene.add.text(40, 26, copy.time.toUpperCase(), display(19, CSS.sun)));
     this.timeText = this.add(scene.add.text(40, 46, "0:00,00", display(46)));
     this.splitName = this.add(scene.add.text(382, 30, "", body(17, "#cfc8e8")));
     this.splitName.setOrigin(1, 0).setAlpha(0);
@@ -177,12 +177,12 @@ export class Hud implements RaceHud {
       this.rowGaps.push(gap);
     }
     for (let i = 0; i < 4; i += 1) {
-      const t = this.add(scene.add.text(0, 0, "", display(15, "#1d1830")));
+      const t = this.add(scene.add.text(0, 0, "", display(15, CSS.ink)));
       t.setOrigin(0.5, 0.5);
       this.markerTexts.push(t);
     }
     for (let i = 0; i < 3; i += 1) {
-      const t = this.add(scene.add.text(0, 0, "", display(19, "#1d1830")));
+      const t = this.add(scene.add.text(0, 0, "", display(19, CSS.ink)));
       t.setOrigin(0.5, 0.5).setVisible(false);
       this.edgeTexts.push(t);
       this.edgeIcons.push(this.add(scene.add.image(0, 0, "dd-ico-edge-right").setDisplaySize(EDGE_ICON, EDGE_ICON).setVisible(false)));
@@ -193,28 +193,28 @@ export class Hud implements RaceHud {
     this.speedText.setOrigin(0.5, 0.5);
     this.unitText = this.add(scene.add.text(SPX, 112, copy.kmh, body(17, "#cfc8e8")));
     this.unitText.setOrigin(0.5, 0.5);
-    this.tierText = this.add(scene.add.text(SPX, 146, copy.tiers[0].toUpperCase(), display(20, "#ffcf3f")));
+    this.tierText = this.add(scene.add.text(SPX, 146, copy.tiers[0].toUpperCase(), display(20, CSS.sun)));
     this.tierText.setOrigin(0.5, 0.5);
-    this.deltaText = this.add(scene.add.text(SPX, 198, "", { fontFamily: fonts.display, fontSize: "32px", color: "#7fe0c4", stroke: "#1d1830", strokeThickness: 8 }));
+    this.deltaText = this.add(scene.add.text(SPX, 198, "", { fontFamily: fonts.display, fontSize: "32px", color: CSS.mint, stroke: CSS.ink, strokeThickness: 8 }));
     this.deltaText.setOrigin(0.5, 0.5).setAlpha(0);
     this.hintBg = this.add(scene.add.graphics());
-    this.hintText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", body(23, "#1d1830"))));
+    this.hintText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", body(23, CSS.ink))));
     this.hintText.setOrigin(0.5, 0.5);
-    this.tipText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", body(23, "#1d1830"))));
+    this.tipText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", body(23, CSS.ink))));
     this.tipText.setOrigin(0.5, 0.5).setAlpha(0);
-    this.countText = this.add(scene.add.text(W / 2, 420, "", { fontFamily: fonts.display, fontSize: "170px", color: "#ffcf3f", stroke: "#1d1830", strokeThickness: 20 }));
+    this.countText = this.add(scene.add.text(W / 2, 420, "", { fontFamily: fonts.display, fontSize: "170px", color: CSS.sun, stroke: CSS.ink, strokeThickness: 20 }));
     this.countText.setOrigin(0.5);
     const showPanel = this.add(scene.add.graphics());
-    showPanel.fillStyle(INK, 0.86);
+    showPanel.fillStyle(HEX.ink, 0.86);
     fillRound(showPanel, SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
-    showPanel.lineStyle(3, 0xfbf5e6, 0.18);
+    showPanel.lineStyle(3, HEX.paper, 0.18);
     showPanel.strokeRoundedRect(SHOW_X - SHOW_W / 2, SHOW_Y, SHOW_W, SHOW_H, 18);
     this.showG = this.add(scene.add.graphics());
-    this.add(scene.add.text(SHOW_X - SHOW_W / 2 + 22, SHOW_Y + 8, copy.show.label.toUpperCase(), display(17, "#ffcf3f")));
+    this.add(scene.add.text(SHOW_X - SHOW_W / 2 + 22, SHOW_Y + 8, copy.show.label.toUpperCase(), display(17, CSS.sun)));
     this.showTotal = this.add(scene.add.text(SHOW_X - SHOW_W / 2 + 22, SHOW_Y + 24, "0", display(30)));
-    this.showSeq = this.add(scene.add.text(SHOW_X + SHOW_W / 2 - 20, SHOW_Y + 25, "", display(28, "#7fe0c4")));
+    this.showSeq = this.add(scene.add.text(SHOW_X + SHOW_W / 2 - 20, SHOW_Y + 25, "", display(28, CSS.mint)));
     this.showSeq.setOrigin(1, 0.5).setAlpha(0);
-    this.showTrick = this.add(scene.add.text(SHOW_X, SHOW_Y + SHOW_H + 24, "", { fontFamily: fonts.display, fontSize: "26px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 7 }));
+    this.showTrick = this.add(scene.add.text(SHOW_X, SHOW_Y + SHOW_H + 24, "", { fontFamily: fonts.display, fontSize: "26px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 7 }));
     this.showTrick.setOrigin(0.5, 0.5).setAlpha(0);
     this.touchG = this.add(scene.add.graphics());
   }
@@ -239,20 +239,20 @@ export class Hud implements RaceHud {
   private drawPanels() {
     const g = this.panel;
     g.clear();
-    g.fillStyle(INK, 0.9);
+    g.fillStyle(HEX.ink, 0.9);
     fillRound(g, 20, 16, 376, PANEL_H, 18);
-    g.lineStyle(4, 0xfbf5e6, 0.2);
+    g.lineStyle(4, HEX.paper, 0.2);
     g.strokeRoundedRect(20, 16, 376, PANEL_H, 18);
-    g.lineStyle(3, 0xfbf5e6, 0.16);
+    g.lineStyle(3, HEX.paper, 0.16);
     g.beginPath();
     g.moveTo(38, 102);
     g.lineTo(380, 102);
     g.strokePath();
-    g.fillStyle(INK, 0.9);
+    g.fillStyle(HEX.ink, 0.9);
     fillRound(g, SPX - 120, 16, 240, 150, 18);
-    g.lineStyle(4, 0xfbf5e6, 0.2);
+    g.lineStyle(4, HEX.paper, 0.2);
     g.strokeRoundedRect(SPX - 120, 16, 240, 150, 18);
-    g.fillStyle(INK, 0.62);
+    g.fillStyle(HEX.ink, 0.62);
     fillRound(g, BAR_X - 30, 22, BAR_W + 80, 48, 24);
   }
 
@@ -287,7 +287,7 @@ export class Hud implements RaceHud {
         this.touchIcons.push(this.add(this.scene.add.image(b.x, b.y, b.icon === "cw" ? "dd-ico-cw-light" : "dd-ico-ccw-light").setDisplaySize(size, size).setAlpha(0.9)));
       }
       if (!b.label) continue;
-      const t = this.add(this.scene.add.text(b.x, b.y, b.label, { fontFamily: this.fonts.display, fontSize: `${b.r > 80 ? 32 : 30}px`, color: "#fbf5e6" }));
+      const t = this.add(this.scene.add.text(b.x, b.y, b.label, { fontFamily: this.fonts.display, fontSize: `${b.r > 80 ? 32 : 30}px`, color: CSS.paper }));
       t.setOrigin(0.5);
       this.touchLabels.push(t);
     }
@@ -316,9 +316,9 @@ export class Hud implements RaceHud {
     const kmh = Math.round(delta * 0.036);
     if (kmh === 0) return;
     this.speedFlash = 1;
-    this.speedFlashColor = kmh > 0 ? 0x7fe0c4 : 0xff7a4a;
+    this.speedFlashColor = kmh > 0 ? HEX.mint : 0xff7a4a;
     this.deltaText.setText(`${kmh > 0 ? "+" : "−"}${formatNumber(Math.abs(kmh), this.locale)} ${this.copy.kmh}`);
-    this.deltaText.setColor(kmh > 0 ? "#7fe0c4" : "#ff9a72");
+    this.deltaText.setColor(kmh > 0 ? CSS.mint : "#ff9a72");
     this.deltaLife = 1.3;
   }
 
@@ -327,15 +327,15 @@ export class Hud implements RaceHud {
     g.clear();
     for (const b of this.buttons) {
       const on = this.pressed.has(b.id);
-      g.fillStyle(INK, on ? 0.75 : 0.42);
+      g.fillStyle(HEX.ink, on ? 0.75 : 0.42);
       g.fillCircle(b.x, b.y, b.r);
-      g.lineStyle(6, on ? 0xffcf3f : 0xfbf5e6, on ? 0.95 : 0.55);
+      g.lineStyle(6, on ? HEX.sun : HEX.paper, on ? 0.95 : 0.55);
       g.strokeCircle(b.x, b.y, b.r);
       if (this.coachButton === b.id && !on) {
         const m = 14 + Math.sin(this.coachClock * 9) * 7;
-        g.lineStyle(14, INK, 0.6);
+        g.lineStyle(14, HEX.ink, 0.6);
         g.strokeCircle(b.x, b.y, b.r + m);
-        g.lineStyle(8, 0xffcf3f, 1);
+        g.lineStyle(8, HEX.sun, 1);
         g.strokeCircle(b.x, b.y, b.r + m);
       }
     }
@@ -359,7 +359,7 @@ export class Hud implements RaceHud {
       if (!row) continue;
       const y = 124 + i * 30;
       if (row.flash > 0) {
-        g.fillStyle(row.you ? 0xffcf3f : row.color, 0.35 * row.flash);
+        g.fillStyle(row.you ? HEX.sun : row.color, 0.35 * row.flash);
         fillRound(g, 32, y - 15, 356, 30, 10);
       }
       g.fillStyle(row.color, 1);
@@ -367,7 +367,7 @@ export class Hud implements RaceHud {
       const mood = row.flash > 0 ? (row.you ? "smug" : "wow") : i === 0 ? "happy" : "normal";
       this.rowHeads[i].setTexture(`${row.who}-head-${mood}`);
       name.setText(`${ordinal(i + 1, this.locale)} ${row.name}`);
-      name.setColor(row.you ? "#ffcf3f" : "#fbf5e6");
+      name.setColor(row.you ? CSS.sun : CSS.paper);
       gap.setText(row.gap);
     }
     const kmh = Math.round(data.speed * 0.036);
@@ -379,7 +379,7 @@ export class Hud implements RaceHud {
     }
     this.tierFlash = Math.max(0, this.tierFlash - dt * 2.5);
     this.tierText.setScale(1 + this.tierFlash * 0.35);
-    const tierColors = ["#cfc8e8", "#7fe0c4", "#ffcf3f", "#ff7a4a"];
+    const tierColors = ["#cfc8e8", CSS.mint, CSS.sun, "#ff7a4a"];
     this.tierText.setColor(tierColors[data.tier]);
     this.speedFlash = Math.max(0, this.speedFlash - dt * 2.2);
     this.deltaLife = Math.max(0, this.deltaLife - dt);
@@ -397,7 +397,7 @@ export class Hud implements RaceHud {
     g.beginPath();
     g.arc(cx, cy, 56, Math.PI * 0.8, Math.PI * 2.2, false);
     g.strokePath();
-    const colors = [0x7fe0c4, 0x7fe0c4, 0xffcf3f, 0xff7a4a];
+    const colors = [HEX.mint, HEX.mint, HEX.sun, 0xff7a4a];
     g.lineStyle(11, colors[data.tier], 1);
     g.beginPath();
     g.arc(cx, cy, 56, Math.PI * 0.8, Math.PI * 0.8 + Math.PI * 1.4 * frac, false);
@@ -409,14 +409,14 @@ export class Hud implements RaceHud {
     const bx = BAR_X;
     const bw = BAR_W;
     const by = 46;
-    g.lineStyle(6, 0xfbf5e6, 0.35);
+    g.lineStyle(6, HEX.paper, 0.35);
     g.beginPath();
     g.moveTo(bx, by);
     g.lineTo(bx + bw, by);
     g.strokePath();
     for (let i = 0; i < 3; i += 1) {
       for (let j = 0; j < 2; j += 1) {
-        g.fillStyle((i + j) % 2 === 0 ? 0xffffff : INK, 1);
+        g.fillStyle((i + j) % 2 === 0 ? 0xffffff : HEX.ink, 1);
         g.fillRect(bx + bw + 8 + i * 9, by - 13 + j * 9, 9, 9);
       }
     }
@@ -428,7 +428,7 @@ export class Hud implements RaceHud {
       const u = Math.max(0, Math.min(1, (m.x - data.startX) / span));
       const mx = bx + bw * u;
       const r = m.ghost ? 8 : m.you ? 15 : 13;
-      g.fillStyle(INK, m.ghost ? 0.4 : 1);
+      g.fillStyle(HEX.ink, m.ghost ? 0.4 : 1);
       fillOval(g, mx, by, (r + 4) * 2, (r + 4) * 2, 22);
       g.fillStyle(m.color, m.ghost ? 0.55 : 1);
       fillOval(g, mx, by, r * 2, r * 2, 22);
@@ -453,7 +453,7 @@ export class Hud implements RaceHud {
       const w = t.width + 52;
       const x = e.side === "right" ? W - 40 - w / 2 : 40 + w / 2;
       t.setPosition(x + (e.side === "right" ? -8 : 8), e.y);
-      g.fillStyle(INK, 0.85);
+      g.fillStyle(HEX.ink, 0.85);
       fillRound(g, x - w / 2 - 3, e.y - 22, w + 6, 44, 20);
       g.fillStyle(e.color, 1);
       fillRound(g, x - w / 2, e.y - 19, w, 38, 17);
@@ -471,9 +471,9 @@ export class Hud implements RaceHud {
     const boxAlpha = Math.max(tipAlpha, hintAlpha);
     if (boxAlpha > 0.01) {
       const w = box.width + 50;
-      this.hintBg.fillStyle(0xfbf5e6, 0.86 * boxAlpha);
+      this.hintBg.fillStyle(HEX.paper, 0.86 * boxAlpha);
       fillRound(this.hintBg, W / 2 - w / 2, 1004, w, 54, 27);
-      this.hintBg.lineStyle(4, INK, boxAlpha);
+      this.hintBg.lineStyle(4, HEX.ink, boxAlpha);
       this.hintBg.strokeRoundedRect(W / 2 - w / 2, 1004, w, 54, 27);
     }
     this.anchor = { x: Math.max(180, Math.min(W - 180, data.anchor.x)), y: Math.max(410, Math.min(H - 150, data.anchor.y)) };
@@ -490,11 +490,11 @@ export class Hud implements RaceHud {
       this.showTotal.setText(formatNumber(total, this.locale));
     }
     this.totalPop = Math.max(0, this.totalPop - dt * 2.4);
-    this.showTotal.setScale(1 + this.totalPop * 0.3).setColor(this.totalPop > 0.05 ? "#ffcf3f" : "#fbf5e6");
+    this.showTotal.setScale(1 + this.totalPop * 0.3).setColor(this.totalPop > 0.05 ? CSS.sun : CSS.paper);
     const seqText = m.active ? `${formatNumber(Math.round(m.seq), this.locale)} ×${m.mult}` : this.shownSeq;
     if (m.active && seqText !== this.shownSeq) {
       this.shownSeq = seqText;
-      this.showSeq.setText(seqText).setColor("#7fe0c4");
+      this.showSeq.setText(seqText).setColor(CSS.mint);
       this.seqDrop = 0;
     }
     const target = m.active ? 1 : 0;
@@ -509,7 +509,7 @@ export class Hud implements RaceHud {
       const x0 = SHOW_X + SHOW_W / 2 - 20 - w;
       g.fillStyle(0x3a3358, this.seqAlpha);
       fillRound(g, x0, SHOW_Y + SHOW_H - 12, w, 6, 3);
-      g.fillStyle(m.timer > 0.3 ? 0x7fe0c4 : 0xffcf3f, this.seqAlpha);
+      g.fillStyle(m.timer > 0.3 ? HEX.mint : HEX.sun, this.seqAlpha);
       fillRound(g, x0, SHOW_Y + SHOW_H - 12, Math.max(6, w * Math.min(1, m.timer)), 6, 3);
     }
     this.trickLife = Math.max(0, this.trickLife - dt);
@@ -522,13 +522,13 @@ export class Hud implements RaceHud {
     this.splitLife = 3;
   }
 
-  showTrickText(text: string, color = "#fbf5e6") {
+  showTrickText(text: string, color = CSS.paper) {
     this.showTrick.setText(text).setColor(color);
     this.trickLife = 1.1;
   }
 
   showBank(points: number, label: string) {
-    this.showTrickText(`${label} +${formatNumber(points, this.locale)}`, "#ffcf3f");
+    this.showTrickText(`${label} +${formatNumber(points, this.locale)}`, CSS.sun);
   }
 
   showDrop(text: string) {
@@ -604,11 +604,11 @@ export class Hud implements RaceHud {
       this.leaving.push(cur);
     }
     const size = opts.size ?? 60;
-    const text0 = this.add(this.scene.add.text(W / 2, HEADLINE_Y, text, { fontFamily: this.fonts.display, fontSize: `${size}px`, color: opts.color, stroke: "#1d1830", strokeThickness: Math.round(size / 5), align: "center" }));
+    const text0 = this.add(this.scene.add.text(W / 2, HEADLINE_Y, text, { fontFamily: this.fonts.display, fontSize: `${size}px`, color: opts.color, stroke: CSS.ink, strokeThickness: Math.round(size / 5), align: "center" }));
     text0.setOrigin(0.5, 0.5);
     let sub: Phaser.GameObjects.Text | null = null;
     if (opts.sub) {
-      sub = this.add(this.scene.add.text(W / 2, HEADLINE_Y + size * 0.55 + 18, opts.sub, { fontFamily: this.fonts.body, fontSize: "28px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 7, fontStyle: "700", align: "center" }));
+      sub = this.add(this.scene.add.text(W / 2, HEADLINE_Y + size * 0.55 + 18, opts.sub, { fontFamily: this.fonts.body, fontSize: "28px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 7, fontStyle: "700", align: "center" }));
       sub.setOrigin(0.5, 0.5);
     }
     const life = opts.life ?? 1.15;
@@ -623,7 +623,7 @@ export class Hud implements RaceHud {
       same.rise = 0;
       return;
     }
-    const t = this.add(this.scene.add.text(this.anchor.x, this.anchor.y, text, { fontFamily: this.fonts.display, fontSize: "32px", color, stroke: "#1d1830", strokeThickness: 7 }));
+    const t = this.add(this.scene.add.text(this.anchor.x, this.anchor.y, text, { fontFamily: this.fonts.display, fontSize: "32px", color, stroke: CSS.ink, strokeThickness: 7 }));
     t.setOrigin(0.5, 1);
     this.tags.unshift({ key, text: t, sub: null, life: 0.95, max: 0.95, priority: 0, fade: 0, rise: 0 });
     while (this.tags.length > 2) {
@@ -703,13 +703,13 @@ export class Hud implements RaceHud {
       const x = W / 2 - total / 2 + i * (cw + gap);
       const y = this.touchOn ? 290 : 836;
       const g = s.add.graphics();
-      g.fillStyle(INK, 0.92);
+      g.fillStyle(HEX.ink, 0.92);
       fillRound(g, x, y, cw, 112, 20);
       g.fillStyle(e.color, 1);
       fillRound(g, x + 8, y + 8, 96, 96, 16);
       c.add(g);
       c.add(s.add.image(x + 56, y + 64, `${e.who}-head-${i === 0 ? "strain" : e.who === "lina" ? "smug" : "normal"}`).setScale(0.4).setOrigin(0.5, 0.62));
-      c.add(s.add.text(x + 118, y + 22, e.name.toUpperCase(), { fontFamily: this.fonts.display, fontSize: "28px", color: "#fbf5e6" }));
+      c.add(s.add.text(x + 118, y + 22, e.name.toUpperCase(), { fontFamily: this.fonts.display, fontSize: "28px", color: CSS.paper }));
       c.add(s.add.text(x + 118, y + 62, e.cart, { fontFamily: this.fonts.body, fontSize: "22px", color: "#cfc8e8", fontStyle: "700", wordWrap: { width: cw - 128 } }));
     });
     this.add(c);

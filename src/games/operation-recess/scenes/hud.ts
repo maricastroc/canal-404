@@ -4,8 +4,9 @@ import type { Locale } from "@/i18n/locales";
 import { H, HEARTS, W } from "../config";
 import { HERO_FACE_SIZE } from "../kidArt";
 import { FULL_FRAME, type Frame } from "../layout";
-import { INK, INK_HEX, cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
+import { cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
 import { COPY, type RecessCopy } from "../copy";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type TouchState = { left: boolean; right: boolean; jump: boolean; attack: boolean };
 type PadAction = keyof TouchState;
@@ -44,11 +45,11 @@ type Compact = {
 
 function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number) {
   const r = h * 0.3;
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(x + 2.4 * D, y + 3 * D, w, h, r);
-  g.fillStyle(fill, fill === 0x2b2150 ? 0.96 : 1);
+  g.fillStyle(fill, fill === HEX.plum800 ? 0.96 : 1);
   g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(2.2 * D, INK_HEX, 1);
+  g.lineStyle(2.2 * D, HEX.ink, 1);
   g.strokeRoundedRect(x, y, w, h, r);
 }
 
@@ -107,17 +108,17 @@ export class RecessHud {
       this.hearts.push(img);
       items.push(img);
     }
-    this.scoreText = cartoonText(scene, 364, 38, "0", { size: 32, color: "#ffc83d", font: fonts.display, stroke: 0.2 }).setOrigin(1, 0.5);
+    this.scoreText = cartoonText(scene, 364, 38, "0", { size: 32, color: CSS.sun, font: fonts.display, stroke: 0.2 }).setOrigin(1, 0.5);
     items.push(this.scoreText);
     const rule = scene.add.graphics();
-    rule.lineStyle(3, INK_HEX, 0.15);
+    rule.lineStyle(3, HEX.ink, 0.15);
     rule.lineBetween(18, 68, 362, 68);
     rule.lineBetween(18, 116, 362, 116);
     const head = scene.add.image(36, 92, "mon-common-face-watch").setOrigin(MON_HEAD.x, MON_HEAD.y).setScale(36 / MON_HEAD.h);
-    const label = cartoonText(scene, 62, 92, this.copy.monitors, { size: 20, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+    const label = cartoonText(scene, 62, 92, this.copy.monitors, { size: 20, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
     this.monitorLabel = label;
-    this.monitorText = cartoonText(scene, 364, 92, "0/0", { size: 26, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(1, 0.5);
-    const stage = cartoonText(scene, 18, 136, `${this.copy.level(index + 1, total)} · ${title.toUpperCase()}`, { size: 18, color: "#7b62c4", font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
+    this.monitorText = cartoonText(scene, 364, 92, "0/0", { size: 26, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(1, 0.5);
+    const stage = cartoonText(scene, 18, 136, `${this.copy.level(index + 1, total)} · ${title.toUpperCase()}`, { size: 18, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0, 0.5);
     fitText(stage, 344, 18, 12);
     items.push(rule, head, label, this.monitorText, stage);
     this.card = scene.add.container(20, 10, items).setDepth(60).setScrollFactor(0, 0, true);
@@ -132,16 +133,16 @@ export class RecessHud {
 
     const bg = scene.add.graphics();
     darkPanel(bg, -320, 0, 640, 96);
-    const bossName = cartoonText(scene, 0, 12, this.copy.boss, { size: 26, color: "#f06ba8", font: fonts.display, stroke: 0.18 }).setOrigin(0.5, 0);
+    const bossName = cartoonText(scene, 0, 12, this.copy.boss, { size: 26, color: CSS.bubblegum, font: fonts.display, stroke: 0.18 }).setOrigin(0.5, 0);
     this.bossBar = scene.add.graphics();
     this.bossBox = scene.add.container(W / 2, 12, [bg, bossName, this.bossBar]).setDepth(60).setScrollFactor(0, 0, true).setVisible(false);
 
-    this.banner = cartoonText(scene, W / 2, 360, "", { size: 92, color: "#ffc83d", font: fonts.display, stroke: 0.2, align: "center" })
+    this.banner = cartoonText(scene, W / 2, 360, "", { size: 92, color: CSS.sun, font: fonts.display, stroke: 0.2, align: "center" })
       .setOrigin(0.5)
       .setDepth(70)
       .setScrollFactor(0)
       .setVisible(false);
-    this.sub = cartoonText(scene, W / 2, 450, "", { size: 38, color: "#fbf5e6", font: fonts.display, stroke: 0.2, align: "center" })
+    this.sub = cartoonText(scene, W / 2, 450, "", { size: 38, color: CSS.paper, font: fonts.display, stroke: 0.2, align: "center" })
       .setOrigin(0.5)
       .setDepth(70)
       .setScrollFactor(0)
@@ -150,10 +151,10 @@ export class RecessHud {
 
     this.compact = this.makeCompact(fonts, bells);
 
-    this.makePad("left", "icon-left", 80, 0xfbf5e6);
-    this.makePad("right", "icon-right", 80, 0xfbf5e6);
-    this.makePad("jump", "icon-jump", 84, 0xffc83d);
-    this.makePad("attack", "icon-attack", 96, 0xf06ba8);
+    this.makePad("left", "icon-left", 80, HEX.paper);
+    this.makePad("right", "icon-right", 80, HEX.paper);
+    this.makePad("jump", "icon-jump", 84, HEX.sun);
+    this.makePad("attack", "icon-attack", 96, HEX.bubblegum);
     scene.input.on("pointerup", (p: Phaser.Input.Pointer) => this.release(p));
     scene.input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.release(p));
     this.showTouch(false);
@@ -179,16 +180,16 @@ export class RecessHud {
     const card = scene.add.graphics();
     const hearts: Phaser.GameObjects.Image[] = [];
     for (let i = 0; i < HEARTS; i += 1) hearts.push(scene.add.image(0, 0, "hud-heart-on"));
-    const score = cartoonText(scene, 0, 0, "0", { size: ROW.score * D, color: "#ffc83d", font: fonts.display, stroke: 0.2 }).setOrigin(1, 0.5);
+    const score = cartoonText(scene, 0, 0, "0", { size: ROW.score * D, color: CSS.sun, font: fonts.display, stroke: 0.2 }).setOrigin(1, 0.5);
     const countBg = scene.add.graphics();
     const countIcon = scene.add.image(0, 0, "mon-common-face-watch").setOrigin(MON_HEAD.x, MON_HEAD.y);
-    const count = cartoonText(scene, 0, 0, "0/0", { size: 16 * D, color: INK, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5, 0.5);
+    const count = cartoonText(scene, 0, 0, "0/0", { size: 16 * D, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5, 0.5);
     const trackBg = scene.add.graphics();
     const track = scene.add.graphics();
     const flag = scene.add.image(0, 0, "icon-flag");
     const you = this.heroHead();
     const bells = this.bellIcons(bellCount);
-    const bossLabel = cartoonText(scene, 0, 0, this.copy.boss, { size: 11 * D, color: "#f06ba8", font: fonts.display, stroke: 0.18 }).setOrigin(0.5, 0.5).setVisible(false);
+    const bossLabel = cartoonText(scene, 0, 0, this.copy.boss, { size: 11 * D, color: CSS.bubblegum, font: fonts.display, stroke: 0.18 }).setOrigin(0.5, 0.5).setVisible(false);
     const bossBar = scene.add.graphics().setVisible(false);
     const root = scene.add.container(0, 0, [card, ...hearts, score, countBg, countIcon, count, trackBg, track, flag, ...bells, you, bossLabel, bossBar]).setDepth(60).setScrollFactor(0, 0, true).setVisible(false);
     return { root, card, hearts, score, countBg, countIcon, count, trackBg, track, bells, you, flag, bossLabel, bossBar, trackX: 0, trackW: 0, countX: 0, bounds: new Phaser.Geom.Rectangle() };
@@ -215,20 +216,20 @@ export class RecessHud {
     c.bounds.setTo(x0, y0, avail * u * k, h * scale + 8 * u);
 
     c.card.clear();
-    plate(c.card, 0, 0, cardW, h, 0xfbf5e6);
+    plate(c.card, 0, 0, cardW, h, HEX.paper);
     const hs = (ROW.heart * D) / 64;
     c.hearts.forEach((img, i) => img.setPosition(10 * D + ROW.heart * D * 0.5 + i * (ROW.heart + ROW.heartGap) * D, h / 2).setScale(hs).setData("base", hs));
     c.score.setPosition(cardW - 8 * D, h / 2);
     this.fitScore();
 
     c.countBg.clear();
-    plate(c.countBg, c.countX, 0, countW, h, 0xfbf5e6);
+    plate(c.countBg, c.countX, 0, countW, h, HEX.paper);
     c.countIcon.setPosition(c.countX + 17 * D, h / 2 + 1 * D).setScale((24 * D) / MON_HEAD.h);
     c.count.setPosition(c.countX + countW / 2 + 12 * D, h / 2);
     fitText(c.count, countW - 38 * D, 16 * D, 8 * D);
 
     c.trackBg.clear();
-    plate(c.trackBg, c.trackX, 0, trackW, h, 0x2b2150);
+    plate(c.trackBg, c.trackX, 0, trackW, h, HEX.plum800);
     c.flag.setPosition(c.trackX + trackW - 17 * D, h / 2).setScale((17 * D) / 40);
     c.bossLabel.setPosition(c.trackX + trackW / 2, 12 * D);
     fitText(c.bossLabel, trackW - 16 * D, 11 * D, 7 * D);
@@ -252,9 +253,9 @@ export class RecessHud {
     const w = Math.max(10 * D, c.trackW - 13 * D - 32 * D);
     const y = h / 2;
     const k = Phaser.Math.Clamp(this.progressK, 0, 1);
-    g.fillStyle(0x140f26, 1);
+    g.fillStyle(HEX.plum950, 1);
     g.fillRoundedRect(x0, y - 4 * D, w, 8 * D, 4 * D);
-    g.fillStyle(0x63d6c1, 1);
+    g.fillStyle(HEX.mint, 1);
     g.fillRoundedRect(x0, y - 4 * D, Math.max(8 * D, w * k), 8 * D, 4 * D);
     c.bells.forEach((img, i) => {
       const m = this.progressMarks[i];
@@ -264,9 +265,9 @@ export class RecessHud {
       if (img.texture.key !== key) img.setTexture(key);
       img.setPosition(x0 + w * m.at, y).setScale((13 * D) / 40);
     });
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillCircle(x0 + w * k, y, 9 * D);
-    g.lineStyle(2 * D, INK_HEX, 1);
+    g.lineStyle(2 * D, HEX.ink, 1);
     g.strokeCircle(x0 + w * k, y, 9 * D);
     this.placeHead(c.you, x0 + w * k, y - 1 * D, 17 * D);
     c.you.setVisible(c.track.visible);
@@ -282,10 +283,10 @@ export class RecessHud {
     const y = 22 * D;
     const [hp, max] = this.bossHp;
     const k = Phaser.Math.Clamp(hp / max, 0, 1);
-    g.fillStyle(0x140f26, 1);
+    g.fillStyle(HEX.plum950, 1);
     g.fillRoundedRect(x0, y, w, 10 * D, 5 * D);
     if (k > 0) {
-      g.fillStyle(k > 0.5 ? 0xf06ba8 : 0xef4f43, 1);
+      g.fillStyle(k > 0.5 ? HEX.bubblegum : HEX.tomato, 1);
       g.fillRoundedRect(x0, y, Math.max(10 * D, w * k), 10 * D, 5 * D);
     }
     g.lineStyle(1.4 * D, 0x0d0a18, 1);
@@ -330,11 +331,11 @@ export class RecessHud {
     const g = pad.bg;
     const s = pad.base;
     g.clear();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(pad.x + 5 * s, pad.y + 7 * s, pad.r * s);
     g.fillStyle(pad.color, 1);
     g.fillCircle(pad.x, pad.y + (down ? 5 * s : 0), pad.r * s);
-    g.lineStyle(6 * s, INK_HEX, 1);
+    g.lineStyle(6 * s, HEX.ink, 1);
     g.strokeCircle(pad.x, pad.y + (down ? 5 * s : 0), pad.r * s);
     pad.icon.setPosition(pad.x, pad.y + (down ? 5 * s : 0)).setScale(s);
     pad.hit.setPosition(pad.x, pad.y).setScale(s);
@@ -474,11 +475,11 @@ export class RecessHud {
   setMonitors(kills: number, total: number, changed = false) {
     const done = total > 0 && kills >= total;
     const label = `${kills}/${total}`;
-    this.monitorText.setText(label).setColor(done ? "#2fa996" : INK);
-    this.monitorLabel.setText(done ? this.copy.allMonitors : this.copy.monitors).setColor(done ? "#2fa996" : "#7b62c4");
+    this.monitorText.setText(label).setColor(done ? CSS.mintDeep : CSS.ink);
+    this.monitorLabel.setText(done ? this.copy.allMonitors : this.copy.monitors).setColor(done ? CSS.mintDeep : CSS.plum500);
     fitText(this.monitorLabel, this.monitorText.x - this.monitorText.width - 14 - this.monitorLabel.x, 20, 12);
     const c = this.compact;
-    c.count.setText(label).setColor(done ? "#2fa996" : INK);
+    c.count.setText(label).setColor(done ? CSS.mintDeep : CSS.ink);
     fitText(c.count, ROW.count * D - 38 * D, 16 * D, 8 * D);
     const first = done && !this.monitorsDone;
     this.monitorsDone = done;
@@ -511,9 +512,9 @@ export class RecessHud {
     const { x0, len, y, bar } = TRACK;
     const kk = Phaser.Math.Clamp(k, 0, 1);
     const at = x0 + len * kk;
-    g.fillStyle(0x140f26, 1);
+    g.fillStyle(HEX.plum950, 1);
     g.fillRoundedRect(x0, y - bar / 2, len, bar, bar / 2);
-    g.fillStyle(0x63d6c1, 1);
+    g.fillStyle(HEX.mint, 1);
     g.fillRoundedRect(x0, y - bar / 2, Math.max(bar, len * kk), bar, bar / 2);
     this.progressBells.forEach((img, i) => {
       const m = marks[i];
@@ -523,9 +524,9 @@ export class RecessHud {
       if (img.texture.key !== key) img.setTexture(key);
       img.setPosition(x0 + len * m.at, y).setScale(0.58);
     });
-    g.fillStyle(0x5cb9f0, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillCircle(at, y, 16);
-    g.lineStyle(3.5, INK_HEX, 1);
+    g.lineStyle(3.5, HEX.ink, 1);
     g.strokeCircle(at, y, 16);
     this.placeHead(this.progressYou, at, y - 2, 30);
   }
@@ -551,11 +552,11 @@ export class RecessHud {
     this.drawCompactBoss();
     const g = this.bossBar;
     g.clear();
-    g.fillStyle(0x140f26, 1);
+    g.fillStyle(HEX.plum950, 1);
     g.fillRoundedRect(-BAR_W / 2, 56, BAR_W, 22, 11);
     const k = Phaser.Math.Clamp(hp / max, 0, 1);
     if (k > 0) {
-      g.fillStyle(k > 0.5 ? 0xf06ba8 : 0xef4f43, 1);
+      g.fillStyle(k > 0.5 ? HEX.bubblegum : HEX.tomato, 1);
       g.fillRoundedRect(-BAR_W / 2, 56, Math.max(22, BAR_W * k), 22, 11);
     }
     g.lineStyle(3, 0x0d0a18, 1);
@@ -573,12 +574,12 @@ export class RecessHud {
     const w = Math.max(b.width * s, sub.width * sub.scaleX) + 64 * s;
     const top = b.y - (b.height * s) / 2 - 18 * s;
     const bottom = sub.y + (sub.height * sub.scaleY) / 2 + 18 * s;
-    g.fillStyle(INK_HEX, 0.82);
+    g.fillStyle(HEX.ink, 0.82);
     g.fillRoundedRect(b.x - w / 2, top, w, bottom - top, 22 * s);
     g.setVisible(true).setAlpha(1);
   }
 
-  flash(text: string, color = "#ffc83d", hold = 1000, sub = "", high = false) {
+  flash(text: string, color = CSS.sun, hold = 1000, sub = "", high = false) {
     const b = this.banner;
     this.bannerHigh = high;
     this.scene.tweens.killTweensOf([b, this.sub, this.plate]);

@@ -6,6 +6,7 @@ import { reportFailedLoads } from "../../kit/load";
 import { RIVAL_KINDS, RIVAL_LOOKS, RIVAL_POSES } from "../config";
 import { KID_FRAMES } from "../kidArt";
 import { kidSize } from "../kids";
+import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/food-fight/";
 
@@ -61,11 +62,11 @@ export class BootScene extends Phaser.Scene {
       this.load.svg(key, BASE + file, { width, height });
     }
     loadIcons(this, [
-      { key: "icon-duck", icon: ArrowBigDown, size: 160, color: "#1d1830", fill: "#fbf5e6", strokeWidth: 2.2 },
-      { key: "icon-tap-outline", icon: Pointer, size: 160, color: "#1d1830", strokeWidth: 4 },
-      { key: "icon-tap", icon: Pointer, size: 160, color: "#fbf5e6", strokeWidth: 1.8 },
-      { key: "icon-ban", icon: Ban, size: 64, color: "#ef4f43", fill: "#fbf5e6", strokeWidth: 3.2 },
-      { key: "icon-dizzy-star", icon: Star, size: 36, color: "#1d1830", fill: "#ffc83d", strokeWidth: 2.4 },
+      { key: "icon-duck", icon: ArrowBigDown, size: 160, color: CSS.ink, fill: CSS.paper, strokeWidth: 2.2 },
+      { key: "icon-tap-outline", icon: Pointer, size: 160, color: CSS.ink, strokeWidth: 4 },
+      { key: "icon-tap", icon: Pointer, size: 160, color: CSS.paper, strokeWidth: 1.8 },
+      { key: "icon-ban", icon: Ban, size: 64, color: CSS.tomato, fill: CSS.paper, strokeWidth: 3.2 },
+      { key: "icon-dizzy-star", icon: Star, size: 36, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
     ]);
     reportFailedLoads(this, ctx.onError);
   }

@@ -2,20 +2,20 @@ import * as Phaser from "phaser";
 import type { StickerId } from "../album";
 import { FLOOR_Y, TILE } from "../config";
 import type { LevelDef } from "../levels";
-import { INK_HEX } from "../../kit/ui";
 import type { StageApi } from "./enemies";
 import { cx, cy } from "./world";
+import { HEX } from "@/games/kit/colors";
 
 const STICKER_SIZE = 74;
 
 function makeOwnedBadge(scene: Phaser.Scene) {
   if (scene.textures.exists("sticker-owned")) return;
   const g = scene.make.graphics({}, false);
-  g.fillStyle(INK_HEX, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillCircle(17, 17, 17);
-  g.fillStyle(0x93cf4c, 1);
+  g.fillStyle(HEX.lime, 1);
   g.fillCircle(17, 17, 13);
-  g.lineStyle(5, INK_HEX, 1);
+  g.lineStyle(5, HEX.ink, 1);
   g.beginPath();
   g.moveTo(10, 17);
   g.lineTo(15, 23);

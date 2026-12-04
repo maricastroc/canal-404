@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import type { Fort } from "../nav";
 import type { PajamaSfx } from "../sounds";
 import type { Prop } from "./room";
+import { HEX } from "@/games/kit/colors";
 
 type Sfx = (n: PajamaSfx, v?: number) => void;
 type Material = "cloth" | "cardboard" | "brooms";
@@ -10,7 +11,7 @@ const KINDS: Record<string, { material: Material; tints: number[]; lean: number;
   "fort-tipi": { material: "brooms", tints: [0xf2c84b, 0xe8c25a, 0xe0862a], lean: 1, top: 150 },
   "fort-box": { material: "cardboard", tints: [0xc98140, 0xd99550, 0xe0a262], lean: -1, top: 130 },
   "fort-chairs": { material: "cloth", tints: [0x6fa8dc, 0xa9d0f2, 0x4f86bf], lean: 1, top: 140 },
-  "fort-table": { material: "cloth", tints: [0xe0645a, 0xfbf5e6, 0xc24a42], lean: -1, top: 130 },
+  "fort-table": { material: "cloth", tints: [0xe0645a, HEX.paper, 0xc24a42], lean: -1, top: 130 },
 };
 
 const SOUNDS: Record<Material, { hit: PajamaSfx; sag: PajamaSfx; down: PajamaSfx }> = {
@@ -38,7 +39,7 @@ export function makeFortTextures(scene: Phaser.Scene) {
     g.destroy();
   };
   gfx("fiber", 20, 12, (g) => {
-    g.lineStyle(5, 0x1d1830, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.beginPath();
     g.arc(10, 14, 8, Math.PI * 1.15, Math.PI * 1.85);
     g.strokePath();
@@ -51,11 +52,11 @@ export function makeFortTextures(scene: Phaser.Scene) {
     const pts = [new Phaser.Math.Vector2(3, 4), new Phaser.Math.Vector2(14, 2), new Phaser.Math.Vector2(16, 12), new Phaser.Math.Vector2(6, 14)];
     g.fillStyle(0xffffff, 1);
     g.fillPoints(pts, true);
-    g.lineStyle(2.5, 0x1d1830, 1);
+    g.lineStyle(2.5, HEX.ink, 1);
     g.strokePoints(pts, true);
   });
   gfx("straw", 24, 8, (g) => {
-    g.lineStyle(5, 0x1d1830, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.lineBetween(3, 4, 21, 4);
     g.lineStyle(2.4, 0xffffff, 1);
     g.lineBetween(3, 4, 21, 4);

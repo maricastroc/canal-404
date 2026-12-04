@@ -6,19 +6,19 @@ import { partStars } from "../sim/score";
 import type { Action } from "../sim/types";
 import { ARROW_ICONS, iconKey, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
 import { wobble, type Layout } from "./layout";
+import { CSS, HEX } from "@/games/kit/colors";
 
-const INK = 0x1d1830;
 const PENCIL = "#2f2944";
 export const PENCIL_SOFT = "#665e83";
 export const MARKER = 0xffe07a;
-export const COLORS = { info: "#2f2944", good: "#23794b", warn: "#a85d08", bad: "#c4352c" } as const;
+export const COLORS = { info: "#2f2944", good: "#23794b", warn: "#a85d08", bad: CSS.tomatoDeep } as const;
 const TAG_FILLS: Record<NoteTag, number> = { rule: 0xcfc4ff, alert: 0xffab96, tip: 0xa8ebc6 };
 const LINE0 = 136;
 const STEP = 38;
 const TALLY_USED = 0x7d74a0;
 const TALLY_OVER = 0xe0893a;
 const BUTTON_ICONS: Partial<Record<ButtonId, NightIcon>> = { wait: "wait", undo: "undo", restart: "restart", hint: "hint", undoCaught: "undo" };
-const BUTTON_FILLS: Partial<Record<ButtonId, number>> = { undoCaught: 0xffe39a, undo: 0xf9e0b0, hint: 0xe4dbff };
+const BUTTON_FILLS: Partial<Record<ButtonId, number>> = { undoCaught: HEX.sunPale, undo: 0xf9e0b0, hint: 0xe4dbff };
 
 export type NoteKind = keyof typeof COLORS;
 
@@ -153,7 +153,7 @@ export function runsOf(actions: readonly Action[]): Run[] {
 }
 
 function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: number, y: number) {
-  g.lineStyle(2.5, INK, 1);
+  g.lineStyle(2.5, HEX.ink, 1);
   switch (item) {
     case "creak":
       g.fillStyle(0xe9c993, 1);
@@ -166,20 +166,20 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
       g.lineBetween(x + 7, y - 14, x + 11, y - 9);
       break;
     case "clock":
-      g.fillStyle(0xb06c3f, 1);
+      g.fillStyle(HEX.wood, 1);
       g.fillRect(x - 11, y - 7, 22, 20);
       g.strokeRect(x - 11, y - 7, 22, 20);
       g.fillTriangle(x - 15, y - 7, x + 15, y - 7, x, y - 17);
       g.strokeTriangle(x - 15, y - 7, x + 15, y - 7, x, y - 17);
       break;
     case "marks":
-      g.fillStyle(0x9df0dc, 1);
+      g.fillStyle(HEX.screen, 1);
       g.fillCircle(x - 8, y, 10);
       g.strokeCircle(x - 8, y, 10);
       g.fillStyle(0xff6b5a, 1);
       g.fillCircle(x + 9, y, 10);
       g.strokeCircle(x + 9, y, 10);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(x + 7.5, y - 6, 3, 8, 1);
       g.fillCircle(x + 9, y + 5, 1.8);
       g.fillCircle(x - 10, y + 3, 2.6);
@@ -188,14 +188,14 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
     case "light":
       g.fillStyle(0xffd66b, 0.95);
       g.fillRect(x - 14, y - 13, 28, 26);
-      g.lineStyle(5, INK, 0.5);
+      g.lineStyle(5, HEX.ink, 0.5);
       g.strokeRect(x - 14, y - 13, 28, 26);
       g.lineStyle(3, 0xffb43d, 1);
       g.strokeRect(x - 14, y - 13, 28, 26);
       break;
     case "next":
     case "nextAny":
-      g.fillStyle(0xffe39a, 0.5);
+      g.fillStyle(HEX.sunPale, 0.5);
       g.fillRect(x - 14, y - 13, 28, 26);
       g.lineStyle(2.5, 0xd99a1e, 1);
       for (let k = -1; k <= 1; k += 1) g.lineBetween(x - 14 + Math.max(0, k * 10), y + 13 - Math.max(0, -k * 10), x + 14 + Math.min(0, k * 10), y - 13 - Math.min(0, -k * 10));
@@ -207,7 +207,7 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
     case "nose":
       g.fillStyle(0xffb36b, 0.95);
       g.fillRect(x - 14, y - 13, 28, 26);
-      g.lineStyle(5, INK, 0.5);
+      g.lineStyle(5, HEX.ink, 0.5);
       g.strokeRect(x - 14, y - 13, 28, 26);
       g.lineStyle(3, 0xe0782c, 1);
       g.strokeRect(x - 14, y - 13, 28, 26);
@@ -224,7 +224,7 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
     case "hide":
       g.fillStyle(0xd9838f, 1);
       g.fillRect(x - 13, y - 13, 26, 26);
-      g.lineStyle(2.5, INK, 1);
+      g.lineStyle(2.5, HEX.ink, 1);
       g.strokeRect(x - 13, y - 13, 26, 26);
       g.lineBetween(x - 4, y - 13, x - 4, y + 13);
       g.lineBetween(x + 5, y - 13, x + 5, y + 13);
@@ -242,7 +242,7 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
       for (const [dx, dy] of [[-9, 6], [-1, -2], [7, -10]]) {
         g.fillStyle(0xff8fc8, 1);
         g.fillEllipse(x + dx, y + dy, 10, 7);
-        g.lineStyle(1.5, INK, 1);
+        g.lineStyle(1.5, HEX.ink, 1);
         g.strokeEllipse(x + dx, y + dy, 10, 7);
       }
       break;
@@ -257,7 +257,7 @@ function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: num
     case "nearBoth":
       break;
     case "goal":
-      g.lineStyle(3, 0x2fa996, 1);
+      g.lineStyle(3, HEX.mintDeep, 1);
       g.strokeRect(x - 14, y - 13, 28, 26);
       break;
   }
@@ -347,15 +347,15 @@ export class Notebook implements NotebookView {
     this.container.add(this.stars);
     const c = sp.card;
     const cardBg = scene.add.graphics();
-    cardBg.fillStyle(INK, 0.85);
+    cardBg.fillStyle(HEX.ink, 0.85);
     cardBg.fillRoundedRect(5, 7, c.w, c.h, 6);
     cardBg.fillStyle(0xfff1b8, 1);
     cardBg.fillRoundedRect(0, 0, c.w, c.h, 6);
-    cardBg.lineStyle(3, INK, 1);
+    cardBg.lineStyle(3, HEX.ink, 1);
     cardBg.strokeRoundedRect(0, 0, c.w, c.h, 6);
     cardBg.fillStyle(0xe9d98c, 1);
     cardBg.fillTriangle(c.w - 34, c.h, c.w, c.h - 34, c.w, c.h);
-    cardBg.lineStyle(2, INK, 0.7);
+    cardBg.lineStyle(2, HEX.ink, 0.7);
     cardBg.lineBetween(c.w - 34, c.h, c.w, c.h - 34);
     cardBg.fillStyle(0xffffff, 0.55);
     cardBg.fillRect(c.w / 2 - 44, -10, 88, 22);
@@ -421,11 +421,11 @@ export class Notebook implements NotebookView {
     const { w, h } = this.layout.notebook;
     const sp = this.spots;
     g.clear();
-    g.fillStyle(INK, 0.9);
+    g.fillStyle(HEX.ink, 0.9);
     g.fillRoundedRect(6, 8, w, h, 18);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(0, 0, w, h, 18);
-    g.lineStyle(4, INK, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeRoundedRect(0, 0, w, h, 18);
     g.lineStyle(2, 0x9cc7ea, 0.75);
     for (let k = 0; k <= sp.lastLine; k += 1) g.lineBetween(14, lineY(k), w - 14, lineY(k));
@@ -433,9 +433,9 @@ export class Notebook implements NotebookView {
     g.lineBetween(58, 12, 58, h - 12);
     for (let i = 0; i < Math.floor((w - 20) / 56); i += 1) {
       const rx = 36 + i * 56;
-      g.fillStyle(0x2b2150, 1);
+      g.fillStyle(HEX.plum800, 1);
       g.fillCircle(rx, 12, 8);
-      g.lineStyle(4, 0x9aa6b8, 1);
+      g.lineStyle(4, HEX.steel, 1);
       g.beginPath();
       g.arc(rx, 2, 13, Math.PI * 0.15, Math.PI * 0.85, true);
       g.strokePath();
@@ -497,7 +497,7 @@ export class Notebook implements NotebookView {
         true,
       );
     });
-    wobblyLine(g, sp.heading.x, lineY(sp.heading.line) + 5, sp.heading.x + Math.min(sp.heading.w, this.texts.heading.width + 16), 0xef4f43, 4, par * 7);
+    wobblyLine(g, sp.heading.x, lineY(sp.heading.line) + 5, sp.heading.x + Math.min(sp.heading.w, this.texts.heading.width + 16), HEX.tomato, 4, par * 7);
   }
 
   private drawTally() {
@@ -518,7 +518,7 @@ export class Notebook implements NotebookView {
       const y = cy - bh / 2 + (wobble(i * 7 + n) - 0.5) * 2;
       g.fillStyle(used ? (over > 0 ? TALLY_OVER : TALLY_USED) : 0xffffff, used ? 0.95 : 0.75);
       g.fillRoundedRect(x, y, bw, bh, 3);
-      g.lineStyle(2, INK, used ? 0.85 : 0.35);
+      g.lineStyle(2, HEX.ink, used ? 0.85 : 0.35);
       g.strokeRoundedRect(x, y, bw, bh, 3);
     }
     this.texts.over.setText(over > 0 ? `+${over}` : "").setX(sp.x + 2 + n * pitch + 4);
@@ -529,7 +529,7 @@ export class Notebook implements NotebookView {
     });
     if (this.hints > 0) {
       const s = this.stars[2];
-      g.lineStyle(3, 0xc4352c, 0.85);
+      g.lineStyle(3, HEX.tomatoDeep, 0.85);
       g.lineBetween(s.x - 15, s.y + 11, s.x + 15, s.y - 13);
     }
   }
@@ -565,11 +565,11 @@ export class Notebook implements NotebookView {
     items.forEach((it, i) => {
       const w = widths[i];
       const g = this.scene.add.graphics();
-      g.fillStyle(INK, 0.8);
+      g.fillStyle(HEX.ink, 0.8);
       g.fillRoundedRect(2, 3, w, h, 10);
       g.fillStyle(it.fill, 1);
       g.fillRoundedRect(0, 0, w, h, 10);
-      g.lineStyle(2, INK, 0.9);
+      g.lineStyle(2, HEX.ink, 0.9);
       g.strokeRoundedRect(0, 0, w, h, 10);
       const t = labels[i].setPosition(w / 2, h / 2);
       if (fit < 1) t.setFontSize(Math.floor(21 * fit));
@@ -599,11 +599,11 @@ export class Notebook implements NotebookView {
     this.pageKind = kind;
     const a = this.spots.page;
     const g = this.scene.add.graphics();
-    g.fillStyle(INK, 0.85);
+    g.fillStyle(HEX.ink, 0.85);
     g.fillRoundedRect(6, 8, a.w, a.h, 12);
     g.fillStyle(0xfffdf4, 1);
     g.fillRoundedRect(0, 0, a.w, a.h, 12);
-    g.lineStyle(3, INK, 1);
+    g.lineStyle(3, HEX.ink, 1);
     g.strokeRoundedRect(0, 0, a.w, a.h, 12);
     g.lineStyle(2, 0x9cc7ea, 0.6);
     for (let ly = 70; ly < a.h - 10; ly += STEP) g.lineBetween(10, ly, a.w - 10, ly);
@@ -614,11 +614,11 @@ export class Notebook implements NotebookView {
     parts.push(title);
     const closeW = 120;
     const closeBg = this.scene.add.graphics();
-    closeBg.fillStyle(INK, 1);
+    closeBg.fillStyle(HEX.ink, 1);
     closeBg.fillRoundedRect(3, 4, closeW, 46, 10);
     closeBg.fillStyle(0xffffff, 1);
     closeBg.fillRoundedRect(0, 0, closeW, 46, 10);
-    closeBg.lineStyle(2.5, INK, 1);
+    closeBg.lineStyle(2.5, HEX.ink, 1);
     closeBg.strokeRoundedRect(0, 0, closeW, 46, 10);
     const closeT = this.scene.add.text(0, 23, this.copy.pages.back, { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0, 0.5);
     const closeIcon = this.scene.add.image(0, 23 - glyphOffset(closeT), iconKey("close")).setDisplaySize(17, 17);
@@ -765,18 +765,18 @@ export class Notebook implements NotebookView {
     this.tip = { text: reason, kind: "bad" };
     this.renderCard(false, sub);
     const c = this.spots.card;
-    const stamp = this.scene.add.text(0, 0, this.copy.notes.failed, { fontFamily: this.fonts.display, fontSize: "34px", color: "#c4352c", padding: { x: 10, y: 6 } }).setOrigin(0.5);
+    const stamp = this.scene.add.text(0, 0, this.copy.notes.failed, { fontFamily: this.fonts.display, fontSize: "34px", color: CSS.tomatoDeep, padding: { x: 10, y: 6 } }).setOrigin(0.5);
     stamp.setFontSize(30);
     const sw = stamp.width + 16;
     const sh = stamp.height + 2;
     const frame = this.scene.add.graphics();
-    frame.fillStyle(INK, 0.55);
+    frame.fillStyle(HEX.ink, 0.55);
     frame.fillRoundedRect(-sw / 2 + 3, -sh / 2 + 4, sw, sh, 10);
     frame.fillStyle(0xffe4dc, 1);
     frame.fillRoundedRect(-sw / 2, -sh / 2, sw, sh, 10);
-    frame.lineStyle(4, 0xc4352c, 1);
+    frame.lineStyle(4, HEX.tomatoDeep, 1);
     frame.strokeRoundedRect(-sw / 2, -sh / 2, sw, sh, 10);
-    frame.lineStyle(2, 0xc4352c, 0.6);
+    frame.lineStyle(2, HEX.tomatoDeep, 0.6);
     frame.strokeRoundedRect(-sw / 2 + 5, -sh / 2 + 5, sw - 10, sh - 10, 7);
     const box = this.scene.add.container(c.x + c.w - sw / 2 - 6, c.y + c.h + sh / 2 - 10, [frame, stamp]).setAngle(-5).setAlpha(0).setScale(1.8);
     this.container.add(box);
@@ -856,7 +856,7 @@ export class Notebook implements NotebookView {
     const { root, w, h } = box;
     const pad = 9;
     const g = this.scene.add.graphics();
-    g.lineStyle(10, INK, 0.45);
+    g.lineStyle(10, HEX.ink, 0.45);
     g.strokeRoundedRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2, 22);
     g.lineStyle(6, MARKER, 1);
     g.strokeRoundedRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2, 22);
@@ -882,11 +882,11 @@ export class Notebook implements NotebookView {
     const kw = Math.max(26, t.width + 14);
     const kh = 24;
     const g = this.scene.add.graphics();
-    g.fillStyle(INK, 0.55);
+    g.fillStyle(HEX.ink, 0.55);
     g.fillRoundedRect(-kw / 2 + 1, -kh / 2 + 3, kw, kh, 7);
     g.fillStyle(0xffffff, 1);
     g.fillRoundedRect(-kw / 2, -kh / 2, kw, kh, 7);
-    g.lineStyle(2, INK, 0.85);
+    g.lineStyle(2, HEX.ink, 0.85);
     g.strokeRoundedRect(-kw / 2, -kh / 2, kw, kh, 7);
     return this.scene.add.container(bw - kw / 2 - 14, 1, [g, t]);
   }
@@ -897,7 +897,7 @@ export class Notebook implements NotebookView {
     for (const t of this.tabs) t.destroy();
     this.tabs = [];
     const sp = this.spots.tabs;
-    const actColors = [0xffe39a, 0xf9b6d4, 0xa9dcf7, 0xc8f0b4];
+    const actColors = [HEX.sunPale, 0xf9b6d4, HEX.skyPale, 0xc8f0b4];
     const groups = new Set(acts.slice(0, total)).size;
     const gap = 12;
     const cell = Math.min(46, (sp.w - gap * Math.max(0, groups - 1)) / total);
@@ -909,14 +909,14 @@ export class Notebook implements NotebookView {
       const got = progress[i] ?? 0;
       const g = this.scene.add.graphics();
       const rr = on ? r * 1.22 : r;
-      g.fillStyle(INK, on ? 1 : 0.5);
+      g.fillStyle(HEX.ink, on ? 1 : 0.5);
       g.fillCircle(on ? 2 : 1.5, on ? 3 : 2, rr);
-      g.fillStyle(got >= 3 ? 0xffc83d : got > 0 ? 0xffe9b0 : actColors[(acts[i] ?? 0) % actColors.length], 1);
+      g.fillStyle(got >= 3 ? HEX.sun : got > 0 ? 0xffe9b0 : actColors[(acts[i] ?? 0) % actColors.length], 1);
       g.fillCircle(0, 0, rr);
-      g.lineStyle(on ? 4 : 2, INK, on ? 1 : 0.55);
+      g.lineStyle(on ? 4 : 2, HEX.ink, on ? 1 : 0.55);
       g.strokeCircle(0, 0, rr);
       for (let k = 0; k < got; k += 1) {
-        g.fillStyle(0xc4352c, 1);
+        g.fillStyle(HEX.tomatoDeep, 1);
         g.fillCircle((k - (got - 1) / 2) * rr * 0.42, rr * 0.82, Math.max(1.8, rr * 0.13));
       }
       const label = this.scene.add.text(0, -1, String(i + 1), { fontFamily: this.round, fontStyle: "700", fontSize: `${Math.round(rr * 1.05)}px`, color: on ? PENCIL : PENCIL_SOFT, padding: { x: 2, y: 2 } }).setOrigin(0.5);
@@ -988,11 +988,11 @@ export class Notebook implements NotebookView {
     const shared = grid ? Math.min(...ids.map((id) => withIcon(labels[id]) || fit(labels[id]))) : 0;
     ids.forEach((id, i) => {
       const g = this.scene.add.graphics();
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRoundedRect(3, 5, bw, bh, 16);
       g.fillStyle(BUTTON_FILLS[id] ?? 0xffffff, 1);
       g.fillRoundedRect(0, 0, bw, bh, 16);
-      g.lineStyle(3.5, INK, 1);
+      g.lineStyle(3.5, HEX.ink, 1);
       g.strokeRoundedRect(0, 0, bw, bh, 16);
       g.lineStyle(3, 0xffffff, 0.7);
       g.lineBetween(14, 8, Math.min(bw * 0.4, 70), 8);

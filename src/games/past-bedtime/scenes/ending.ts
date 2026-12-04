@@ -4,15 +4,13 @@ import type { NightCopy } from "../copy";
 import { artKey } from "./art";
 import { BRUNO_TAPE_HANDS } from "./artManifest";
 import type { Layout } from "./layout";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export const DECO_KEY = "pb-ending-deco";
 export const DECO_URL = "/assets/dead-end-street/deco-worried.svg";
 
-const INK = 0x1d1830;
-const CREAM = 0xfbf5e6;
 const NIGHT_SKY = 0x2a2342;
 const MORNING = 0xffe3a3;
-const SUN = 0xffc83d;
 const PANEL_ASPECT = 1.2;
 const ENDING_MS = 6800;
 
@@ -48,20 +46,20 @@ function sprite(scene: Phaser.Scene, key: string, x: number, y: number, height: 
 function tape(scene: Phaser.Scene, x: number, y: number, w: number, label: string, font: string) {
   const h = w * 0.6;
   const g = scene.add.graphics();
-  g.fillStyle(INK, 0.5);
+  g.fillStyle(HEX.ink, 0.5);
   g.fillRoundedRect(-w / 2 + 3, -h / 2 + 4, w, h, w * 0.06);
   g.fillStyle(0x26213a, 1);
   g.fillRoundedRect(-w / 2, -h / 2, w, h, w * 0.06);
-  g.lineStyle(Math.max(2, w * 0.03), INK, 1);
+  g.lineStyle(Math.max(2, w * 0.03), HEX.ink, 1);
   g.strokeRoundedRect(-w / 2, -h / 2, w, h, w * 0.06);
-  g.fillStyle(CREAM, 1);
+  g.fillStyle(HEX.paper, 1);
   g.fillRect(-w * 0.4, -h * 0.4, w * 0.8, h * 0.34);
   g.fillStyle(0x4a4266, 1);
   g.fillRoundedRect(-w * 0.3, h * 0.04, w * 0.6, h * 0.3, h * 0.08);
-  g.fillStyle(CREAM, 1);
+  g.fillStyle(HEX.paper, 1);
   g.fillCircle(-w * 0.17, h * 0.19, h * 0.09);
   g.fillCircle(w * 0.17, h * 0.19, h * 0.09);
-  const text = scene.add.text(0, -h * 0.23, label, { fontFamily: font, fontStyle: "700", fontSize: `${Math.max(8, Math.round(h * 0.17))}px`, color: "#c4352c" }).setOrigin(0.5);
+  const text = scene.add.text(0, -h * 0.23, label, { fontFamily: font, fontStyle: "700", fontSize: `${Math.max(8, Math.round(h * 0.17))}px`, color: CSS.tomatoDeep }).setOrigin(0.5);
   return scene.add.container(x, y, [g, text]);
 }
 
@@ -73,23 +71,23 @@ function heldTape(scene: Phaser.Scene, holder: string, img: Phaser.GameObjects.I
 }
 
 function bubble(scene: Phaser.Scene, x: number, y: number, maxW: number, text: string, font: string, size: number, tailLeft: boolean) {
-  const label = scene.add.text(0, 0, text, { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size)}px`, color: "#1d1830", align: "center", wordWrap: { width: maxW }, padding: { x: 2, y: 2 } }).setOrigin(0.5);
+  const label = scene.add.text(0, 0, text, { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size)}px`, color: CSS.ink, align: "center", wordWrap: { width: maxW }, padding: { x: 2, y: 2 } }).setOrigin(0.5);
   const w = label.width + size * 1.2;
   const h = label.height + size * 0.7;
   const g = scene.add.graphics();
   const tx = tailLeft ? -w * 0.22 : w * 0.22;
-  speechBalloon(g, -w / 2, -h / 2, w, h, { x: tx + (tailLeft ? -size * 0.5 : size * 0.5), y: h / 2 + size * 0.8 }, { k: size / BALLOON_FONT, fill: CREAM, ink: INK });
+  speechBalloon(g, -w / 2, -h / 2, w, h, { x: tx + (tailLeft ? -size * 0.5 : size * 0.5), y: h / 2 + size * 0.8 }, { k: size / BALLOON_FONT, fill: HEX.paper, ink: HEX.ink });
   return scene.add.container(x, y, [g, label]);
 }
 
 function caption(scene: Phaser.Scene, r: Rect, text: string, font: string, size: number) {
-  const label = scene.add.text(0, 0, text, { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size)}px`, color: "#1d1830", wordWrap: { width: r.w * 0.86 }, padding: { x: 2, y: 2 } }).setOrigin(0, 0.5);
+  const label = scene.add.text(0, 0, text, { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size)}px`, color: CSS.ink, wordWrap: { width: r.w * 0.86 }, padding: { x: 2, y: 2 } }).setOrigin(0, 0.5);
   const w = label.width + size * 1.1;
   const h = label.height + size * 0.5;
   const g = scene.add.graphics();
-  g.fillStyle(0xffe39a, 1);
+  g.fillStyle(HEX.sunPale, 1);
   g.fillRect(0, -h / 2, w, h);
-  g.lineStyle(Math.max(2.5, size * 0.12), INK, 1);
+  g.lineStyle(Math.max(2.5, size * 0.12), HEX.ink, 1);
   g.strokeRect(0, -h / 2, w, h);
   label.setX(size * 0.55);
   return scene.add.container(r.x + size * 0.5, r.y + h / 2 + size * 0.5, [g, label]).setAngle(-1.5);
@@ -97,7 +95,7 @@ function caption(scene: Phaser.Scene, r: Rect, text: string, font: string, size:
 
 function frame(scene: Phaser.Scene, r: Rect, fill: number, k: number) {
   const g = scene.add.graphics();
-  g.fillStyle(INK, 0.6);
+  g.fillStyle(HEX.ink, 0.6);
   g.fillRoundedRect(r.x + 6 * k, r.y + 8 * k, r.w, r.h, 14 * k);
   g.fillStyle(fill, 1);
   g.fillRoundedRect(r.x, r.y, r.w, r.h, 14 * k);
@@ -106,7 +104,7 @@ function frame(scene: Phaser.Scene, r: Rect, fill: number, k: number) {
 
 function outline(scene: Phaser.Scene, r: Rect, k: number) {
   const g = scene.add.graphics();
-  g.lineStyle(5 * k, INK, 1);
+  g.lineStyle(5 * k, HEX.ink, 1);
   g.strokeRoundedRect(r.x, r.y, r.w, r.h, 14 * k);
   return g;
 }
@@ -144,7 +142,7 @@ function morningPanel(scene: Phaser.Scene, r: Rect, copy: NightCopy, fonts: Font
   const round = fonts.round ?? fonts.body;
   const parts: Phaser.GameObjects.GameObject[] = [frame(scene, r, MORNING, k)];
   const sun = scene.add.graphics();
-  sun.fillStyle(SUN, 1);
+  sun.fillStyle(HEX.sun, 1);
   sun.fillCircle(r.x + r.w * 0.86, r.y + r.h * 0.2, r.h * 0.09);
   sun.lineStyle(3 * k, 0xf0a020, 1);
   for (let i = 0; i < 8; i += 1) {
@@ -208,7 +206,7 @@ export function playEnding(scene: Phaser.Scene, layout: Layout, fonts: Fonts, co
   enter(deco, 2700, 0.6);
   enter(bruno, 3500, 0.6);
   const titleSize = Math.max(26, Math.min(layout.W, layout.H) * 0.06);
-  const title = scene.add.text(layout.W / 2, bottom + (layout.H - bottom) * 0.4, copy.ending.end.toUpperCase(), { fontFamily: fonts.display, fontSize: `${Math.round(titleSize)}px`, color: "#ffe39a", stroke: "#1d1830", strokeThickness: Math.max(4, titleSize * 0.14), padding: { x: 6, y: 6 } }).setOrigin(0.5);
+  const title = scene.add.text(layout.W / 2, bottom + (layout.H - bottom) * 0.4, copy.ending.end.toUpperCase(), { fontFamily: fonts.display, fontSize: `${Math.round(titleSize)}px`, color: CSS.sunPale, stroke: CSS.ink, strokeThickness: Math.max(4, titleSize * 0.14), padding: { x: 6, y: 6 } }).setOrigin(0.5);
   const hint = scene.add.text(layout.W / 2, title.y + titleSize * 0.95, opts.touch ? copy.ending.tap : copy.ending.key, { fontFamily: round, fontStyle: "600", fontSize: `${Math.round(Math.max(12, titleSize * 0.38))}px`, color: "#d9ccff", padding: { x: 2, y: 2 } }).setOrigin(0.5);
   const tail = scene.add.container(0, 0, [title, hint]);
   root.add(tail);

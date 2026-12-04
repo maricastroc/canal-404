@@ -4,10 +4,7 @@ import { BrunoView } from "./actors";
 import type { Box } from "./fx";
 import { iconKey } from "./icons";
 import type { Layout } from "./layout";
-
-const INK = 0x1d1830;
-const CREAM = 0xfbf5e6;
-const SKY = 0x5cb9f0;
+import { CSS, HEX } from "@/games/kit/colors";
 const SCENE_WEIGHT = 0.12;
 
 function overlap(a: Box, b: Box) {
@@ -64,16 +61,16 @@ export class StoryBox {
     this.k = k;
     const size = layout.kind === "full" ? Math.round(Math.min(36, Math.max(26, layout.tile * 0.3))) : Math.round(15.5 * layout.unit);
     this.panel = scene.add.graphics();
-    this.text = scene.add.text(0, 0, "", { fontFamily: round, fontSize: `${size}px`, fontStyle: "600", color: "#1d1830", lineSpacing: 10 * k, padding: { x: 2, y: 4 } });
+    this.text = scene.add.text(0, 0, "", { fontFamily: round, fontSize: `${size}px`, fontStyle: "600", color: CSS.ink, lineSpacing: 10 * k, padding: { x: 2, y: 4 } });
     this.more = scene.add.image(0, 0, iconKey("more")).setDisplaySize(32 * k, 32 * k);
-    const tagText = scene.add.text(20 * k, -3 * k, name.toUpperCase(), { fontFamily: fonts.display, fontSize: `${Math.round(26 * k)}px`, color: "#1d1830", padding: { x: 4, y: 4 } }).setOrigin(0, 0.5);
+    const tagText = scene.add.text(20 * k, -3 * k, name.toUpperCase(), { fontFamily: fonts.display, fontSize: `${Math.round(26 * k)}px`, color: CSS.ink, padding: { x: 4, y: 4 } }).setOrigin(0, 0.5);
     const tagW = tagText.width + 40 * k;
     const tagBg = scene.add.graphics();
-    tagBg.fillStyle(INK, 1);
+    tagBg.fillStyle(HEX.ink, 1);
     tagBg.fillRoundedRect(4 * k, -22 * k, tagW, 44 * k, 12 * k);
-    tagBg.fillStyle(SKY, 1);
+    tagBg.fillStyle(HEX.sky, 1);
     tagBg.fillRoundedRect(0, -26 * k, tagW, 44 * k, 12 * k);
-    tagBg.lineStyle(4 * k, INK, 1);
+    tagBg.lineStyle(4 * k, HEX.ink, 1);
     tagBg.strokeRoundedRect(0, -26 * k, tagW, 44 * k, 12 * k);
     this.nameTag = scene.add.container(0, 0, [tagBg, tagText]);
     this.bruno = new BrunoView(scene, 150, art);
@@ -102,11 +99,11 @@ export class StoryBox {
     const y = Math.round(best.y);
     const g = this.panel;
     g.clear();
-    g.fillStyle(INK, 0.9);
+    g.fillStyle(HEX.ink, 0.9);
     g.fillRoundedRect(x + 8 * k, y + 10 * k, w, h, 28 * k);
-    g.fillStyle(CREAM, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(x, y, w, h, 28 * k);
-    g.lineStyle(6 * k, INK, 1);
+    g.lineStyle(6 * k, HEX.ink, 1);
     g.strokeRoundedRect(x, y, w, h, 28 * k);
     const lines = Math.max(1, this.text.getWrappedText().length);
     const m = this.text.style.getTextMetrics();
@@ -116,9 +113,9 @@ export class StoryBox {
     for (let i = 0; i < lines; i += 1) g.fillRect(x + left - 6 * k, Math.round(top + 4 * k + m.ascent + i * lineH + 6 * k), w - left - (right - 20 * k), 3 * k);
     const cx = x + 30 * k + portraitR;
     const cy = y + h / 2;
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillCircle(cx + 6 * k, cy + 8 * k, portraitR + 4 * k);
-    g.fillStyle(SKY, 1);
+    g.fillStyle(HEX.sky, 1);
     g.fillCircle(cx, cy, portraitR);
     this.maskShape.clear();
     this.maskShape.fillStyle(0xffffff, 1);
@@ -126,7 +123,7 @@ export class StoryBox {
     if (this.art) this.bruno.container.setPosition(cx, cy + 128 * pk).setScale(1.25 * pk);
     else this.bruno.container.setPosition(cx, cy + 34 * pk).setScale(1.55 * pk);
     const ring = this.scene.add.graphics();
-    ring.lineStyle(6 * k, INK, 1);
+    ring.lineStyle(6 * k, HEX.ink, 1);
     ring.strokeCircle(cx, cy, portraitR);
     this.root.addAt(ring, 2);
     this.nameTag.setPosition(x + left - 10 * k, y - 2 * k);

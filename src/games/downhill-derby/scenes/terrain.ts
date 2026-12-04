@@ -2,11 +2,11 @@ import * as Phaser from "phaser";
 import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course, Zone, ZoneKey } from "../sim/course";
 import { heightAt, type Obstacle, type Surface } from "../sim/track";
-import { INK } from "./cart";
 import { fillOval, fillStrip } from "./tris";
 import { drawAntena, dressAntena } from "./antena";
 import { drawFeira, dressFeira, feiraObstacle } from "./feira";
 import { dressNeighborhood, SAMPLE_RES, sampleStreet, type SampleSpots } from "./sample";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type Chunk = { x0: number; x1: number; objects: Phaser.GameObjects.GameObject[] };
 
@@ -23,7 +23,7 @@ export const LANES = { lina: -42, bruno: -84, mila: -126 } as const;
 export const LANE_OFFSETS = [0, LANES.lina, LANES.bruno, LANES.mila] as const;
 export const BACK_LANE = LANES.mila - 8;
 const LANE_DEPTHS = [7.6, 5.95, 4.95, 4.05] as const;
-const BG_INK = 0x3a3157;
+const BG_INK = HEX.inkSoft;
 const COBBLE_KEY = "dd-cobble-column";
 const COBBLE_OX = 20;
 const COBBLE_OY = 116;
@@ -90,13 +90,13 @@ function potholeView(scene: Phaser.Scene, road: Surface, cx: number) {
   const shape = (grow: number, inset = 0) => HOLE_EDGE.map(([k, t]) => at(k * (HOLE_HALF + grow), HOLE_BACK - inset + t * (span + 2 * inset)));
   g.fillStyle(0x8f89ab, 1);
   g.fillPoints(shape(14, 8), true);
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints(shape(5, 3), true);
-  g.fillStyle(0x2b2150, 1);
+  g.fillStyle(HEX.plum800, 1);
   g.fillPoints(shape(0), true);
   g.fillStyle(0x45385f, 1);
   g.fillPoints([at(-HOLE_HALF + 4, HOLE_BACK + 6), at(HOLE_HALF - 4, HOLE_BACK + 6), at(HOLE_HALF - 2, HOLE_BACK + 34), at(-HOLE_HALF + 2, HOLE_BACK + 34)], true);
-  g.lineStyle(3, INK, 0.45);
+  g.lineStyle(3, HEX.ink, 0.45);
   for (let u = -HOLE_HALF + 16; u < HOLE_HALF - 8; u += 22) {
     const a = at(u, HOLE_BACK + 8);
     const b = at(u + 4, HOLE_BACK + 32);
@@ -108,7 +108,7 @@ function potholeView(scene: Phaser.Scene, road: Surface, cx: number) {
     const b = at(u1, d);
     g.lineBetween(a.x, a.y, b.x, b.y);
   }
-  g.lineStyle(3, INK, 0.7);
+  g.lineStyle(3, HEX.ink, 0.7);
   for (const [u0, d0, u1, d1] of [[-HOLE_HALF - 12, HOLE_BACK + 30, -HOLE_HALF - 34, HOLE_BACK + 14], [HOLE_HALF + 14, HOLE_FRONT - 40, HOLE_HALF + 38, HOLE_FRONT - 28], [-HOLE_HALF - 10, HOLE_FRONT - 20, -HOLE_HALF - 30, HOLE_FRONT + 2]] as const) {
     const a = at(u0, d0);
     const b = at(u1, d1);
@@ -241,11 +241,11 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       band(210, 2600);
       g.fillStyle(GRASS, 1);
       band(60, 170);
-      g.fillStyle(0x4c9a43, 1);
+      g.fillStyle(HEX.leaf, 1);
       band(150, 186);
       g.fillStyle(0xcfc6e0, 1);
       band(52, 66);
-      g.lineStyle(4, INK, 0.8);
+      g.lineStyle(4, HEX.ink, 0.8);
       g.strokePoints(coarse.map((p) => v(p.x, p.y + 66)), false);
     }
     for (let i = start; i < end && !walled; i += 9) {
@@ -253,16 +253,16 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       const fy = vy[i] + 112 + ((i * 13) % 30);
       const kind = (i * 7) % 4;
       if (kind === 0) {
-        g.fillStyle(0x2f6e35, 1);
+        g.fillStyle(HEX.leafDeep, 1);
         fillOval(g, fx, fy, 52, 52, 24);
         fillOval(g, fx + 26, fy + 6, 40, 40, 22);
-        g.fillStyle(0x4c9a43, 1);
+        g.fillStyle(HEX.leaf, 1);
         fillOval(g, fx - 4, fy - 4, 36, 36, 20);
       } else if (kind === 1) {
         for (let k = 0; k < 3; k += 1) {
-          g.fillStyle(INK, 1);
+          g.fillStyle(HEX.ink, 1);
           fillOval(g, fx + k * 16, fy - (k % 2) * 8, 16, 16, 12);
-          g.fillStyle([0xffc83d, 0xf06ba8, 0xfffaf0][k], 1);
+          g.fillStyle([HEX.sun, HEX.bubblegum, HEX.white][k], 1);
           fillOval(g, fx + k * 16, fy - (k % 2) * 8, 10, 10, 10);
         }
       } else if (kind === 2) {
@@ -279,15 +279,15 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     band(-STREET * 0.5, 0);
     g.fillStyle(ASPHALT, 1);
     band(0, 54);
-    g.lineStyle(6, INK, 1);
+    g.lineStyle(6, HEX.ink, 1);
     g.strokePoints(coarse.map((p) => v(p.x, p.y - STREET - 26)), false);
-    g.lineStyle(4, INK, 0.6);
+    g.lineStyle(4, HEX.ink, 0.6);
     g.strokePoints(front.map((p) => v(p.x, p.y - STREET)), false);
-    g.lineStyle(10, INK, 1);
+    g.lineStyle(10, HEX.ink, 1);
     g.strokePoints(front, false);
     g.lineStyle(4, 0xffffff, 0.35);
     g.strokePoints(front.map((p) => v(p.x, p.y + 7)), false);
-    g.lineStyle(5, 0xffcf3f, 0.75);
+    g.lineStyle(5, HEX.sun, 0.75);
     for (let i = start; i < end; i += 1) {
       if (Math.floor(road.xs[i] / 80) % 2 === 0) continue;
       g.beginPath();
@@ -300,7 +300,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
 
   if (track.cobbles.some((cob) => !cob.stairs) && !scene.textures.exists(COBBLE_KEY)) {
     const g = scene.add.graphics();
-    g.lineStyle(3, INK, 0.75);
+    g.lineStyle(3, HEX.ink, 0.75);
     for (let row = 0; row < 5; row += 1) {
       const ry = COBBLE_OY - 8 - row * 26;
       const ox = row % 2 === 0 ? 0 : 20;
@@ -339,13 +339,13 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     wide.setDepth(2.6);
     const backTop = surfaceAt(backLane);
     const frontTop = surfaceAt(0);
-    wide.fillStyle(INK, 1);
+    wide.fillStyle(HEX.ink, 1);
     wide.fillPoints([...backTop.map((p) => v(p.x, p.y - 5)), v(rp.x1 + 5, rp.lipY + backLane - 5), v(rp.x1 + 5, rp.lipY), ...frontTop.slice().reverse()], true);
     wide.fillStyle(0xd99a57, 1);
     wide.fillPoints([...backTop, ...frontTop.slice().reverse()], true);
-    wide.lineStyle(3, INK, 0.35);
+    wide.lineStyle(3, HEX.ink, 0.35);
     for (let k = 1; k < 5; k += 1) wide.strokePoints(surfaceAt((backLane * k) / 5), false);
-    wide.lineStyle(5, INK, 1);
+    wide.lineStyle(5, HEX.ink, 1);
     wide.strokePoints(backTop, false);
     wide.beginPath();
     wide.moveTo(rp.x1, rp.lipY + backLane);
@@ -359,13 +359,13 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       for (let i = 0; i < road.xs.length && road.xs[i] <= rp.x1 + 0.5; i += 1) if (road.xs[i] >= rp.x0) top.push(v(road.xs[i], road.ys[i] + lane));
       const poly = [...top, v(rp.x1, rp.y1 + 6 + lane), v(rp.x0, rp.y0 + 6 + lane)];
       const wood = Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(0x6a4a3a), Phaser.Display.Color.ValueToColor(0xc98b4a), 1, shade);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillPoints(poly.map((p) => v(p.x + 6, p.y)), true);
       g.fillStyle(Phaser.Display.Color.GetColor(wood.r, wood.g, wood.b), 1);
       g.fillPoints(poly, true);
       g.fillStyle(0xe0a866, shade);
       g.fillPoints([...top, ...top.slice().reverse().map((p) => v(p.x, p.y + 16))], true);
-      g.lineStyle(4, INK, 0.55);
+      g.lineStyle(4, HEX.ink, 0.55);
       const span = rp.x1 - rp.x0;
       for (let k = 1; k < 6; k += 1) {
         const px = rp.x0 + (span * k) / 6;
@@ -376,7 +376,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
         g.lineTo(px, by);
         g.strokePath();
       }
-      g.lineStyle(6, INK, 1);
+      g.lineStyle(6, HEX.ink, 1);
       g.strokePoints(top, false);
       g.beginPath();
       g.moveTo(rp.x1, rp.lipY + lane);
@@ -423,13 +423,13 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     const c = chunkFor(sign.x);
     const y = baseAt(sign.x) + 84;
     const text = copy.signs[sign.key];
-    const label = add(c, scene.add.text(sign.x, y, text, { fontFamily: fonts.display, fontSize: "26px", color: "#1d1830", align: "center", wordWrap: { width: 280 } }));
+    const label = add(c, scene.add.text(sign.x, y, text, { fontFamily: fonts.display, fontSize: "26px", color: CSS.ink, align: "center", wordWrap: { width: 280 } }));
     label.setOrigin(0.5, 0.5).setDepth(13.1);
     const w = Math.max(170, label.width + 36);
     const h = label.height + 24;
     const g = add(c, scene.add.graphics());
     g.setDepth(13);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(sign.x - 7, y, 14, 90);
     g.fillRoundedRect(sign.x - w / 2 - 5, y - h / 2 - 5, w + 10, h + 10, 10);
     g.fillStyle(0xffe9a8, 1);
@@ -460,7 +460,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
           const x1 = x0 + 21;
           const y0 = heightAt(road, x0);
           const y1 = heightAt(road, x1);
-          pad.fillStyle(i % 2 === 0 ? 0xe8433a : 0xfbf5e6, 0.9);
+          pad.fillStyle(i % 2 === 0 ? 0xe8433a : HEX.paper, 0.9);
           pad.fillPoints([v(x0, y0), v(x1, y1), v(x1 - 8, y1 + 12), v(x0 - 8, y0 + 12)], true);
         }
       }
@@ -477,20 +477,20 @@ function drawStart(b: Builder, track: Course, copy: RaceCopy) {
   const base = b.backY(x);
   const g = b.add(c, b.scene.add.graphics());
   g.setDepth(-3);
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRect(x - 6, base - 250, 18, 270);
   g.fillRect(x + 380, base - 250, 18, 270);
   g.fillRect(x + 296, base - 252, 8, 30);
   g.fillRoundedRect(x - 20, base - 310, 430, 70, 16);
-  g.fillStyle(0xef4f43, 1);
+  g.fillStyle(HEX.tomato, 1);
   g.fillRoundedRect(x - 12, base - 302, 414, 54, 12);
-  const t = b.add(c, b.scene.add.text(x + 195, base - 275, copy.start, { fontFamily: b.fonts.display, fontSize: "40px", color: "#fbf5e6", stroke: "#1d1830", strokeThickness: 9 }));
+  const t = b.add(c, b.scene.add.text(x + 195, base - 275, copy.start, { fontFamily: b.fonts.display, fontSize: "40px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 9 }));
   t.setOrigin(0.5).setDepth(-2.9);
   const startLine = b.add(c, b.scene.add.graphics());
   startLine.setDepth(0.6);
   const ry = heightAt(track.surfaces[0], track.start);
   for (let k = 0; k < 6; k += 1) {
-    startLine.fillStyle(k % 2 === 0 ? 0xffffff : INK, 1);
+    startLine.fillStyle(k % 2 === 0 ? 0xffffff : HEX.ink, 1);
     startLine.fillRect(track.start + 60, ry - STREET + k * 22, 16, 22);
   }
 }
@@ -502,33 +502,33 @@ function drawFinish(b: Builder, track: Course, copy: RaceCopy) {
   const fy = heightAt(road, fx);
   const back = b.add(c, b.scene.add.graphics());
   back.setDepth(-2);
-  back.fillStyle(INK, 1);
+  back.fillStyle(HEX.ink, 1);
   back.fillRect(fx - 14, fy - STREET - 280, 26, 400);
   const front = b.add(c, b.scene.add.graphics());
   front.setDepth(11);
-  front.fillStyle(INK, 1);
+  front.fillStyle(HEX.ink, 1);
   front.fillRect(fx + 2, fy - 280, 26, 300);
-  front.fillStyle(INK, 1);
+  front.fillStyle(HEX.ink, 1);
   front.fillRect(fx - 20, fy - STREET - 320, 60, STREET + 90);
   for (let i = 0; i < 6; i += 1) {
     for (let j = 0; j < 3; j += 1) {
-      front.fillStyle((i + j) % 2 === 0 ? 0xffffff : INK, 1);
+      front.fillStyle((i + j) % 2 === 0 ? 0xffffff : HEX.ink, 1);
       front.fillRect(fx - 14 + j * 16, fy - STREET - 314 + i * 28, 16, 28);
     }
   }
   const banner = b.add(c, b.scene.add.graphics());
   banner.setDepth(-1.9);
-  banner.fillStyle(INK, 1);
+  banner.fillStyle(HEX.ink, 1);
   banner.fillRoundedRect(fx - 330, fy - STREET - 400, 680, 110, 18);
-  banner.fillStyle(0xffcf3f, 1);
+  banner.fillStyle(HEX.sun, 1);
   banner.fillRoundedRect(fx - 322, fy - STREET - 392, 664, 94, 14);
-  const t = b.add(c, b.scene.add.text(fx + 10, fy - STREET - 345, track.id === "antena" ? copy.live : copy.finish, { fontFamily: b.fonts.display, fontSize: "70px", color: "#ef4f43", stroke: "#1d1830", strokeThickness: 12 }));
+  const t = b.add(c, b.scene.add.text(fx + 10, fy - STREET - 345, track.id === "antena" ? copy.live : copy.finish, { fontFamily: b.fonts.display, fontSize: "70px", color: CSS.tomato, stroke: CSS.ink, strokeThickness: 12 }));
   t.setOrigin(0.5).setDepth(-1.8);
   const line = b.add(c, b.scene.add.graphics());
   line.setDepth(0.6);
   for (let k = 0; k < 7; k += 1) {
     for (let j = 0; j < 2; j += 1) {
-      line.fillStyle((k + j) % 2 === 0 ? 0xffffff : INK, 1);
+      line.fillStyle((k + j) % 2 === 0 ? 0xffffff : HEX.ink, 1);
       line.fillRect(fx - 16 + j * 16, fy - STREET + k * 26, 16, 26);
     }
   }
@@ -542,7 +542,7 @@ function drawDeck(b: Builder, deck: Surface, road: Surface) {
     g.setDepth(-1);
     const top = heightAt(deck, x) + 40;
     const bottom = heightAt(road, x) - STREET;
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(x - 30, top, 60, bottom - top);
     g.fillStyle(0xb9b2cf, 1);
     g.fillRect(x - 24, top, 48, bottom - top);
@@ -563,12 +563,12 @@ function drawDeck(b: Builder, deck: Surface, road: Surface) {
     band(-STREET, 0);
     g.fillStyle(0xa79fc4, 1);
     band(0, 44);
-    g.lineStyle(6, INK, 1);
+    g.lineStyle(6, HEX.ink, 1);
     g.strokePoints(front, false);
     g.strokePoints(front.map((p) => v(p.x, p.y + 44)), false);
-    g.lineStyle(4, INK, 0.8);
+    g.lineStyle(4, HEX.ink, 0.8);
     g.strokePoints(front.map((p) => v(p.x, p.y - STREET)), false);
-    g.lineStyle(4, INK, 0.9);
+    g.lineStyle(4, HEX.ink, 0.9);
     for (let i = start; i <= end; i += 6) {
       g.beginPath();
       g.moveTo(deck.xs[i], deck.ys[i] - STREET);
@@ -584,7 +584,7 @@ const WALLS = [0xf6c56a, 0xa8d8f0, 0xf4a3c0, 0xb7e3a1, 0xd4b8f2, 0xf7d9a8, 0xffb
 
 function house(g: Phaser.GameObjects.Graphics, kind: number, x: number, base: number, r: () => number) {
   const tone = WALLS[Math.floor(r() * WALLS.length)];
-  const roof = [0xd8573f, 0xc4352c, 0xb06c3f][Math.floor(r() * 3)];
+  const roof = [0xd8573f, HEX.tomatoDeep, HEX.wood][Math.floor(r() * 3)];
   const win = (wx: number, wy: number, w = 54, h = 58, shutters = true) => {
     g.fillStyle(BG_INK, 1);
     g.fillRect(wx - 5, wy - 5, w + 10, h + 10);
@@ -633,7 +633,7 @@ function house(g: Phaser.GameObjects.Graphics, kind: number, x: number, base: nu
     g.fillRect(x - 16, base - h + 116, w + 32, 8);
     win(x + 40, base - 150);
     box(x + 190, base - 170, 76, 170, 0x9a6440);
-    g.fillStyle(0xffcf3f, 1);
+    g.fillStyle(HEX.sun, 1);
     g.fillCircle(x + 250, base - 86, 6);
   } else if (kind === 1) {
     const w = 420;
@@ -650,13 +650,13 @@ function house(g: Phaser.GameObjects.Graphics, kind: number, x: number, base: nu
     }
     win(x + 40, base - h + 60);
     win(x + 280, base - h + 60, 80, 58);
-    g.fillStyle(0x7c4527, 1);
+    g.fillStyle(HEX.woodDeep, 1);
     g.fillRect(x + 276, base - h + 122, 88, 14);
     for (let k = 0; k < 4; k += 1) {
-      g.fillStyle([0xef4f43, 0xffcf3f, 0xf06ba8, 0xffcf3f][k], 1);
+      g.fillStyle([HEX.tomato, HEX.sun, HEX.bubblegum, HEX.sun][k], 1);
       g.fillCircle(x + 290 + k * 20, base - h + 116, 9);
     }
-    box(x + 180, base - 160, 70, 160, 0x7c4527);
+    box(x + 180, base - 160, 70, 160, HEX.woodDeep);
   } else if (kind === 2) {
     const w = 360;
     box(x, base - 150, w, 350, 0xe7d5b8);
@@ -667,7 +667,7 @@ function house(g: Phaser.GameObjects.Graphics, kind: number, x: number, base: nu
       g.lineTo(x + w, base - 150 + k * 25);
       g.strokePath();
     }
-    box(x + 120, base - 150, 120, 150, 0x2f86c9);
+    box(x + 120, base - 150, 120, 150, HEX.skyDeep);
     g.lineStyle(4, BG_INK, 0.9);
     for (let k = 1; k < 8; k += 1) {
       g.beginPath();
@@ -675,14 +675,14 @@ function house(g: Phaser.GameObjects.Graphics, kind: number, x: number, base: nu
       g.lineTo(x + 120 + k * 15, base);
       g.strokePath();
     }
-    g.lineStyle(9, 0xf06ba8, 1);
+    g.lineStyle(9, HEX.bubblegum, 1);
     g.beginPath();
     g.moveTo(x + 22, base - 70);
     g.lineTo(x + 40, base - 110);
     g.lineTo(x + 60, base - 76);
     g.lineTo(x + 84, base - 116);
     g.strokePath();
-    g.lineStyle(8, 0x63d6c1, 1);
+    g.lineStyle(8, HEX.mint, 1);
     g.strokeCircle(x + 290, base - 90, 26);
   } else if (kind === 3) {
     const w = 240;
@@ -691,10 +691,10 @@ function house(g: Phaser.GameObjects.Graphics, kind: number, x: number, base: nu
     for (let fl = 0; fl < 4; fl += 1) {
       win(x + 26, base - h + 40 + fl * 130, 64, 70, false);
       win(x + 150, base - h + 40 + fl * 130, 64, 70, false);
-      g.fillStyle(0x9aa6b8, 1);
+      g.fillStyle(HEX.steel, 1);
       g.fillRect(x + 156, base - h + 116 + fl * 130, 50, 26);
     }
-    box(x + 70, base - h - 110, 100, 90, 0x2f86c9);
+    box(x + 70, base - h - 110, 100, 90, HEX.skyDeep);
     g.fillStyle(BG_INK, 1);
     g.fillRect(x + 76, base - h - 20, 10, 20);
     g.fillRect(x + 154, base - h - 20, 10, 20);
@@ -704,7 +704,7 @@ function house(g: Phaser.GameObjects.Graphics, kind: number, x: number, base: nu
     box(x, base - h, w, h + 200, tone);
     roofTri(x, base - h, w, 120);
     win(x + 34, base - h + 54);
-    box(x + 200, base - 150, 150, 150, 0xdcc394);
+    box(x + 200, base - 150, 150, 150, HEX.cream3);
     g.lineStyle(4, BG_INK, 0.7);
     for (let k = 1; k < 7; k += 1) {
       g.beginPath();
@@ -738,7 +738,7 @@ function bike(g: Phaser.GameObjects.Graphics, x: number, base: number) {
   g.moveTo(x + 30, base - 74);
   g.lineTo(x + 26, base - 90);
   g.strokePath();
-  g.lineStyle(5, 0xef4f43, 1);
+  g.lineStyle(5, HEX.tomato, 1);
   g.beginPath();
   g.moveTo(x, base - 30);
   g.lineTo(x + 36, base - 30);
@@ -767,7 +767,7 @@ function stall(g: Phaser.GameObjects.Graphics, x: number, base: number, colors: 
   }
   g.fillStyle(BG_INK, 1);
   g.fillRect(x - 8, base - 116, w + 16, 22);
-  g.fillStyle(0xb06c3f, 1);
+  g.fillStyle(HEX.wood, 1);
   g.fillRect(x - 2, base - 112, w + 4, 14);
   g.fillStyle(BG_INK, 1);
   g.fillRect(x + 4, base - 98, w - 8, 98);
@@ -797,7 +797,7 @@ function signBoard(b: Builder, c: Chunk, x: number, y: number, text: string, fil
   g.setDepth(depth);
   const w = label.width + 36;
   const h = label.height + 18;
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, 10);
   g.fillStyle(fill, 1);
   g.fillRoundedRect(-w / 2, -h / 2, w, h, 8);
@@ -812,32 +812,32 @@ function drawBleachers(b: Builder) {
     const y = floorY(bx - 6, bx + BLEACHER_W);
     const frame = add(c, scene.add.graphics());
     frame.setDepth(-17);
-    frame.fillStyle(INK, 1);
+    frame.fillStyle(HEX.ink, 1);
     frame.fillRect(bx, y - 206, 12, 210);
     frame.fillRect(bx + BLEACHER_W - 12, y - 206, 12, 210);
     frame.fillRect(bx - 6, y - 212, BLEACHER_W + 12, 12);
-    frame.fillStyle(0xef4f43, 1);
+    frame.fillStyle(HEX.tomato, 1);
     frame.fillRect(bx, y - 209, BLEACHER_W, 5);
     BLEACHER_ROWS.forEach((lift, row) => {
       const rail = add(c, scene.add.graphics());
       rail.setDepth(row === 0 ? -16.45 : -16.65);
-      rail.fillStyle(INK, 1);
+      rail.fillStyle(HEX.ink, 1);
       rail.fillRoundedRect(bx - 8, y - lift - 18, BLEACHER_W + 16, 24, 6);
       rail.fillStyle(row === 0 ? 0xc98b4a : 0xb47a3f, 1);
       rail.fillRoundedRect(bx - 3, y - lift - 14, BLEACHER_W + 6, 16, 4);
-      rail.fillStyle(INK, 1);
+      rail.fillStyle(HEX.ink, 1);
       rail.fillRect(bx + 34, y - lift, 9, lift + 4);
       rail.fillRect(bx + BLEACHER_W - 43, y - lift, 9, lift + 4);
     });
-    const balloonColors = [0xef4f43, 0xffc83d, 0x63d6c1, 0xf06ba8];
+    const balloonColors = [HEX.tomato, HEX.sun, HEX.mint, HEX.bubblegum];
     for (let k = 0; k < 3; k += 1) {
       const px = bx + 70 + k * 120;
-      frame.lineStyle(2, INK, 0.8);
+      frame.lineStyle(2, HEX.ink, 0.8);
       frame.beginPath();
       frame.moveTo(px, y - 210);
       frame.lineTo(px + 5, y - 290);
       frame.strokePath();
-      frame.fillStyle(INK, 1);
+      frame.fillStyle(HEX.ink, 1);
       frame.fillEllipse(px + 5, y - 310, 40, 46);
       frame.fillStyle(balloonColors[(k + Math.floor(bx / 700)) % 4], 1);
       frame.fillEllipse(px + 5, y - 310, 33, 39);
@@ -861,10 +861,10 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
   }
   const plate = chunkFor(zone.x0 + 300);
   const py = backY(zone.x0 + 300);
-  signBoard(b, plate, zone.x0 + 300, py - 230, copy.zones[zone.key], 0x2f86c9, "#fbf5e6", 28, -5);
+  signBoard(b, plate, zone.x0 + 300, py - 230, copy.zones[zone.key], HEX.skyDeep, CSS.paper, 28, -5);
   const post = add(plate, scene.add.graphics());
   post.setDepth(-6);
-  post.fillStyle(INK, 1);
+  post.fillStyle(HEX.ink, 1);
   post.fillRect(zone.x0 + 292, py - 214, 16, 224);
   if (zone.key === "street" && b.sample) {
     b.sampleSpots = sampleStreet(b, zone, track.start);
@@ -894,7 +894,7 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
       const g = add(c, scene.add.graphics());
       g.setDepth(-8);
       const y = backY(x);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(x, y - 300, 12, 300);
       g.fillRoundedRect(x - 2, y - 312, 60, 16, 6);
       g.fillStyle(0xffe27a, 1);
@@ -912,16 +912,16 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
     }
   } else if (zone.key === "market") {
     const palettes: [number, number][] = [
-      [0xef4f43, 0xfffaf0],
-      [0x63d6c1, 0xfffaf0],
-      [0xffc83d, 0xfffaf0],
-      [0x7b62c4, 0xfffaf0],
+      [HEX.tomato, HEX.white],
+      [HEX.mint, HEX.white],
+      [HEX.sun, HEX.white],
+      [HEX.plum500, HEX.white],
     ];
     const fruits = [
-      [0xff8a3d, 0xffc83d],
-      [0xef4f43, 0x93cf4c],
-      [0xffc83d, 0xff8a3d],
-      [0x93cf4c, 0xef4f43],
+      [HEX.tangerine, HEX.sun],
+      [HEX.tomato, HEX.lime],
+      [HEX.sun, HEX.tangerine],
+      [HEX.lime, HEX.tomato],
     ];
     const vendorStalls = VENDOR_SPOTS.map((v) => zone.x0 + v - 140);
     const placeStall = (x: number, k: number, signs: boolean) => {
@@ -932,8 +932,8 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
       const y = floorY(x, x + STALL_W);
       g.setPosition(x, y).setScale(STALL_SCALE);
       b.taken.push([x - 40, x + STALL_W + 40]);
-      if (signs && k % 2 === 1) signBoard(b, c, x + 130, y - 300, k % 4 === 1 ? copy.shop.fruit : copy.shop.pastel, 0xfffaf0, "#ef4f43", 24, -11);
-      if (signs && k % 5 === 3) signBoard(b, c, x + 210, y - 130, copy.shop.sale, 0xffc83d, "#1d1830", 20, -11, -0.12);
+      if (signs && k % 2 === 1) signBoard(b, c, x + 130, y - 300, k % 4 === 1 ? copy.shop.fruit : copy.shop.pastel, HEX.white, CSS.tomato, 24, -11);
+      if (signs && k % 5 === 3) signBoard(b, c, x + 210, y - 130, copy.shop.sale, HEX.sun, CSS.ink, 20, -11, -0.12);
     };
     vendorStalls.forEach((x, i) => {
       placeStall(x, i, false);
@@ -955,7 +955,7 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
       if (kind === 0) {
         const feet = [0, 1, 2, 3].map((col) => backY(x + col * 90) + 6);
         const top = Math.min(...feet) - 420;
-        g.lineStyle(10, INK, 1);
+        g.lineStyle(10, HEX.ink, 1);
         for (let col = 0; col < 4; col += 1) {
           g.beginPath();
           g.moveTo(x + col * 90, feet[col]);
@@ -968,26 +968,26 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
           g.lineTo(x + 280, top + row * 100);
           g.strokePath();
         }
-        g.lineStyle(5, 0xffc83d, 1);
+        g.lineStyle(5, HEX.sun, 1);
         for (let col = 0; col < 4; col += 1) {
           g.beginPath();
           g.moveTo(x + col * 90, feet[col]);
           g.lineTo(x + col * 90, top);
           g.strokePath();
         }
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillRect(x + 20, top + 90, 220, 26);
-        g.fillStyle(0xb06c3f, 1);
+        g.fillStyle(HEX.wood, 1);
         g.fillRect(x + 24, top + 94, 212, 18);
       } else if (kind === 1) {
         const y = floorY(x - 30, x + 270);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillEllipse(x + 120, y, 300, 170);
         g.fillStyle(0xe0b070, 1);
         g.fillEllipse(x + 120, y, 286, 156);
         g.fillStyle(0xc69256, 1);
         g.fillEllipse(x + 150, y + 20, 160, 70);
-        g.fillStyle(INK, 1);
+        g.fillStyle(HEX.ink, 1);
         g.fillRect(x + 220, y - 70, 8, 70);
         g.fillRect(x + 214, y - 76, 20, 10);
       } else {
@@ -996,9 +996,9 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
           for (let col = 0; col < 5 - row; col += 1) {
             const bx = x + col * 52 + row * 26;
             const by = y - 30 - row * 30;
-            g.fillStyle(INK, 1);
+            g.fillStyle(HEX.ink, 1);
             g.fillRect(bx - 3, by - 3, 52, 32);
-            g.fillStyle(0xc4352c, 1);
+            g.fillStyle(HEX.tomatoDeep, 1);
             g.fillRect(bx, by, 46, 26);
           }
         }
@@ -1011,9 +1011,9 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
         const sy = backY(x + 420);
         const post = add(c, scene.add.graphics());
         post.setDepth(-6.5);
-        post.fillStyle(INK, 1);
+        post.fillStyle(HEX.ink, 1);
         post.fillRect(x + 414, sy - 120, 12, 126);
-        signBoard(b, c, x + 420, sy - 120, r() < 0.5 ? copy.shop.detour : copy.shop.slow, 0xff8a3d, "#1d1830", 26, -6);
+        signBoard(b, c, x + 420, sy - 120, r() < 0.5 ? copy.shop.detour : copy.shop.slow, HEX.tangerine, CSS.ink, 26, -6);
       }
     }
     const craneX = (zone.x0 + zone.x1) / 2 - 500;
@@ -1022,32 +1022,32 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
     const g = add(c, scene.add.graphics());
     g.setDepth(-24);
     const y = backY(craneX);
-    g.lineStyle(10, INK, 1);
+    g.lineStyle(10, HEX.ink, 1);
     g.strokeRect(craneX, y - 900, 60, 900);
-    g.lineStyle(5, 0xffc83d, 1);
+    g.lineStyle(5, HEX.sun, 1);
     for (let k = 0; k < 9; k += 1) {
       g.beginPath();
       g.moveTo(craneX, y - k * 100);
       g.lineTo(craneX + 60, y - k * 100 - 100);
       g.strokePath();
     }
-    g.lineStyle(12, INK, 1);
+    g.lineStyle(12, HEX.ink, 1);
     g.beginPath();
     g.moveTo(craneX - 200, y - 900);
     g.lineTo(craneX + 700, y - 900);
     g.strokePath();
-    g.lineStyle(6, 0xffc83d, 1);
+    g.lineStyle(6, HEX.sun, 1);
     g.beginPath();
     g.moveTo(craneX - 200, y - 900);
     g.lineTo(craneX + 700, y - 900);
     g.strokePath();
-    signBoard(b, c, craneX + 30, y - 960, copy.shop.works, 0xffc83d, "#1d1830", 34, -23);
+    signBoard(b, c, craneX + 30, y - 960, copy.shop.works, HEX.sun, CSS.ink, 34, -23);
   } else {
     const bannerX = track.finish - 2400;
     const c = chunkFor(bannerX);
     const banners: [number, number, string, number, string, number, number][] = [
-      [bannerX, 340, copy.shop.go, 0xef4f43, "#fbf5e6", 56, 0],
-      [bannerX + 900, 300, copy.shop.cheer, 0xffc83d, "#1d1830", 40, 0.06],
+      [bannerX, 340, copy.shop.go, HEX.tomato, CSS.paper, 56, 0],
+      [bannerX + 900, 300, copy.shop.cheer, HEX.sun, CSS.ink, 40, 0.06],
     ];
     for (const [bx, lift, text, fill, color, size, rot] of banners) {
       b.taken.push([bx - 260, bx + 260]);
@@ -1055,7 +1055,7 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
       const half = label.width / 2 + 4;
       const poles = add(c, scene.add.graphics());
       poles.setDepth(-15.5);
-      poles.fillStyle(INK, 1);
+      poles.fillStyle(HEX.ink, 1);
       for (const px of [bx - half, bx + half - 12]) poles.fillRect(px, backY(bx) - lift, 12, lift + backY(px) - backY(bx) + 6);
     }
   }
@@ -1073,20 +1073,20 @@ function drawObstacle(scene: Phaser.Scene, o: Obstacle): Phaser.GameObjects.Game
   if (o.kind === "gold") return image("p-gnome-gold", 72);
   const g = scene.add.graphics();
   if (o.kind === "cone") {
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillTriangle(-26, 2, 26, 2, 0, -52);
     g.fillStyle(0xff7a1a, 1);
     g.fillTriangle(-20, -2, 20, -2, 0, -44);
     g.fillStyle(0xffffff, 1);
     g.fillRect(-11, -24, 22, 8);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-30, -4, 60, 10, 3);
   } else if (o.kind === "crate") {
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(-46, -84, 92, 86);
     g.fillStyle(0xc98b4a, 1);
     g.fillRect(-40, -78, 80, 74);
-    g.lineStyle(6, INK, 0.8);
+    g.lineStyle(6, HEX.ink, 0.8);
     g.beginPath();
     g.moveTo(-38, -76);
     g.lineTo(38, -6);
@@ -1094,7 +1094,7 @@ function drawObstacle(scene: Phaser.Scene, o: Obstacle): Phaser.GameObjects.Game
     g.lineTo(-38, -6);
     g.strokePath();
   } else if (o.kind === "barrier") {
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(-46, -50, 10, 52);
     g.fillRect(36, -50, 10, 52);
     g.fillRect(-70, -112, 140, 66);
@@ -1103,16 +1103,16 @@ function drawObstacle(scene: Phaser.Scene, o: Obstacle): Phaser.GameObjects.Game
       g.fillRect(-64 + i * 21.3, -106, 21.3, 54);
     }
   } else {
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(-260, -260 - STREET, 12, 262 + STREET);
     g.fillRect(248, -260, 12, 262);
-    g.lineStyle(4, INK, 1);
+    g.lineStyle(4, HEX.ink, 1);
     const rope = new Phaser.Curves.QuadraticBezier(v(-254, -250 - STREET), v(0, 10), v(254, -250));
     rope.draw(g, 24);
-    const clothes = [0xffcf3f, 0x6fb6ff, 0xf27aa8, 0xffffff, 0x3fc6a8];
+    const clothes = [HEX.sun, 0x6fb6ff, 0xf27aa8, 0xffffff, 0x3fc6a8];
     for (let k = 1; k < 6; k += 1) {
       const p = rope.getPoint(k / 6);
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(p.x - 24, p.y - 2, 48, 64);
       g.fillStyle(clothes[k % clothes.length], 1);
       g.fillRect(p.x - 20, p.y + 2, 40, 56);
@@ -1156,11 +1156,11 @@ function drawArlindo(b: Builder, track: Course) {
     }
     g.fillStyle(GRASS, 1);
     g.fillPoints([...top.map((p) => v(p.x, p.y - 4)), ...top.slice().reverse().map((p) => v(p.x, p.y + 28))], true);
-    g.lineStyle(6, INK, 1);
+    g.lineStyle(6, HEX.ink, 1);
     g.strokePoints(top, false);
-    g.lineStyle(4, INK, 0.7);
+    g.lineStyle(4, HEX.ink, 0.7);
     g.strokePoints(top.map((p) => v(p.x, p.y + 28)), false);
-    g.lineStyle(5, INK, 1);
+    g.lineStyle(5, HEX.ink, 1);
     g.beginPath();
     g.moveTo(c0, heightAt(yard, c0) + 28);
     g.lineTo(c0, backY(c0) + 6);
@@ -1168,9 +1168,9 @@ function drawArlindo(b: Builder, track: Course) {
     for (let x = Math.ceil(c0 / 260) * 260 + 90; x < c1 - 40; x += 260) {
       const y = heightAt(yard, x);
       const k = Math.floor(x / 260) % 3;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillCircle(x, y - 10, 13);
-      g.fillStyle([0xf06ba8, 0xffc83d, 0xfffaf0][k], 1);
+      g.fillStyle([HEX.bubblegum, HEX.sun, HEX.white][k], 1);
       g.fillCircle(x, y - 10, 9);
     }
   }
@@ -1180,18 +1180,18 @@ function drawArlindo(b: Builder, track: Course) {
   garage.setDepth(-5.5);
   const roofY = (x: number) => heightAt(roof, x);
   const floor = (x: number) => heightAt(yard, Math.min(x, yard.x1));
-  garage.fillStyle(INK, 1);
+  garage.fillStyle(HEX.ink, 1);
   garage.fillPoints([v(gx0 - 6, roofY(gx0) + 6), v(gx1 + 6, roofY(gx1) + 6), v(gx1 + 6, floor(gx1) + 6), v(gx0 - 6, floor(gx0) + 6)], true);
   garage.fillStyle(0xf2e2c4, 1);
   garage.fillPoints([v(gx0, roofY(gx0) + 12), v(gx1, roofY(gx1) + 12), v(gx1, floor(gx1)), v(gx0, floor(gx0))], true);
   for (let k = 0; k < 3; k += 1) {
     const d0 = gx0 + 90 + k * 420;
     const d1 = d0 + 260;
-    garage.fillStyle(INK, 1);
+    garage.fillStyle(HEX.ink, 1);
     garage.fillPoints([v(d0 - 5, roofY(d0) + 70), v(d1 + 5, roofY(d1) + 70), v(d1 + 5, floor(d1)), v(d0 - 5, floor(d0))], true);
-    garage.fillStyle(0x9aa6b8, 1);
+    garage.fillStyle(HEX.steel, 1);
     garage.fillPoints([v(d0, roofY(d0) + 75), v(d1, roofY(d1) + 75), v(d1, floor(d1)), v(d0, floor(d0))], true);
-    garage.lineStyle(3, INK, 0.45);
+    garage.lineStyle(3, HEX.ink, 0.45);
     for (let r = 1; r < 6; r += 1) {
       const f = r / 6;
       garage.beginPath();
@@ -1202,9 +1202,9 @@ function drawArlindo(b: Builder, track: Course) {
   }
   const gutter = add(chunkFor((gx0 + gx1) / 2), scene.add.graphics());
   gutter.setDepth(1.5);
-  gutter.fillStyle(INK, 1);
+  gutter.fillStyle(HEX.ink, 1);
   gutter.fillPoints([v(gx0 - 14, roofY(gx0) - 4), v(gx1 + 14, roofY(gx1) - 4), v(gx1 + 14, roofY(gx1) + 22), v(gx0 - 14, roofY(gx0) + 22)], true);
-  gutter.fillStyle(0x9aa6b8, 1);
+  gutter.fillStyle(HEX.steel, 1);
   gutter.fillPoints([v(gx0 - 8, roofY(gx0)), v(gx1 + 8, roofY(gx1)), v(gx1 + 8, roofY(gx1) + 16), v(gx0 - 8, roofY(gx0) + 16)], true);
   gutter.fillStyle(0xdfe6f0, 1);
   gutter.fillPoints([v(gx0 - 8, roofY(gx0)), v(gx1 + 8, roofY(gx1)), v(gx1 + 8, roofY(gx1) + 4), v(gx0 - 8, roofY(gx0) + 4)], true);
@@ -1213,13 +1213,13 @@ function drawArlindo(b: Builder, track: Course) {
   barrow.setDepth(1.6);
   const pts: Phaser.Math.Vector2[] = [];
   for (let x = wb.x0; x <= wb.x1; x += 15) pts.push(v(x, heightAt(yard, x)));
-  barrow.fillStyle(INK, 1);
+  barrow.fillStyle(HEX.ink, 1);
   barrow.fillPoints([...pts.map((p) => v(p.x, p.y - 4)), v(wb.x1 + 4, heightAt(yard, wb.x1) + 34), v(wb.x0, heightAt(yard, wb.x0) + 6)], true);
-  barrow.fillStyle(0xef4f43, 1);
+  barrow.fillStyle(HEX.tomato, 1);
   barrow.fillPoints([...pts, v(wb.x1, heightAt(yard, wb.x1) + 28), v(wb.x0 + 10, heightAt(yard, wb.x0) + 4)], true);
-  barrow.fillStyle(INK, 1);
+  barrow.fillStyle(HEX.ink, 1);
   barrow.fillCircle(wb.x1 - 20, heightAt(yard, wb.x1) + 40, 18);
-  barrow.fillStyle(0x64708a, 1);
+  barrow.fillStyle(HEX.steelDeep, 1);
   barrow.fillCircle(wb.x1 - 20, heightAt(yard, wb.x1) + 40, 11);
   const fy = heightAt(yard, set.fence) - 40;
   const fence = add(chunkFor(set.fence), scene.add.graphics());
@@ -1227,14 +1227,14 @@ function drawArlindo(b: Builder, track: Course) {
   const fb = heightAt(road, set.fence) - STREET;
   const f0 = yard.x1 - 30;
   const f1 = set.fence + 70;
-  fence.fillStyle(INK, 1);
+  fence.fillStyle(HEX.ink, 1);
   fence.fillRect(f0, fy + 40, f1 - f0, 14);
   fence.fillRect(f0, fb - 70, f1 - f0, 14);
   for (let px = f0 + 6; px < f1 - 24; px += 36) {
-    fence.fillStyle(INK, 1);
+    fence.fillStyle(HEX.ink, 1);
     fence.fillTriangle(px - 3, fy + 16, px + 27, fy + 16, px + 12, fy - 2);
     fence.fillRect(px - 3, fy + 14, 30, fb - fy - 14);
-    fence.fillStyle(0xb06c3f, 1);
+    fence.fillStyle(HEX.wood, 1);
     fence.fillTriangle(px + 2, fy + 16, px + 22, fy + 16, px + 12, fy + 5);
     fence.fillRect(px + 2, fy + 16, 20, fb - fy - 20);
   }
@@ -1269,11 +1269,11 @@ function drawPuddles(b: Builder, track: Course) {
       bottom.push(v(x, y + front * bulge));
     }
     const shape = [...top, ...bottom.reverse()];
-    g.fillStyle(INK, 0.9);
+    g.fillStyle(HEX.ink, 0.9);
     g.fillPoints(shape.map((p) => v(p.x, p.y + 3)), true);
     g.fillStyle(0x6fc3ee, 1);
     g.fillPoints(shape, true);
-    g.lineStyle(4, INK, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokePoints(shape, true);
     g.lineStyle(5, 0xd8f3ff, 0.9);
     for (const [u0, u1, k] of [[0.18, 0.34, 0.45], [0.46, 0.7, 0.3], [0.62, 0.8, 0.62]] as const) {
@@ -1293,11 +1293,11 @@ function drawChalk(b: Builder, track: Course, copy: RaceCopy) {
     const y = heightAt(s, mark.x);
     const ang = Math.atan2(heightAt(s, mark.x + 20) - heightAt(s, mark.x - 20), 40);
     const c = b.chunkFor(mark.x);
-    const text = b.add(c, b.scene.add.text(mark.x, y - (mark.surface === 0 ? 26 : 8), mark.kind === "hold" ? copy.chalk.hold : copy.chalk.jump, { fontFamily: b.fonts.display, fontSize: "30px", color: "#fffaf0" }));
+    const text = b.add(c, b.scene.add.text(mark.x, y - (mark.surface === 0 ? 26 : 8), mark.kind === "hold" ? copy.chalk.hold : copy.chalk.jump, { fontFamily: b.fonts.display, fontSize: "30px", color: CSS.white }));
     text.setOrigin(0.5, 0.5).setRotation(ang).setAlpha(0.82).setDepth(mark.surface === 0 ? 0.7 : 1.7);
     const g = b.add(c, b.scene.add.graphics());
     g.setDepth(mark.surface === 0 ? 0.7 : 1.7);
-    g.lineStyle(5, 0xfffaf0, 0.75);
+    g.lineStyle(5, HEX.white, 0.75);
     if (mark.kind === "jump") {
       const x = mark.x + 70;
       const yy = heightAt(s, x) - 20;

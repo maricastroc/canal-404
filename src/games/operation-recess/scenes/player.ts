@@ -1,24 +1,5 @@
 import * as Phaser from "phaser";
-import {
-  ACCEL,
-  AIR_ACCEL,
-  ATTACK,
-  BODY_H,
-  BODY_W,
-  BUFFER_MS,
-  COYOTE_MS,
-  DECEL,
-  FALL_MULT,
-  GRAVITY,
-  HERO_RES,
-  HERO_SCALE,
-  JUMP_CUT,
-  JUMP_V,
-  MAX_FALL,
-  RUN,
-  SLIP_ACCEL,
-  STUN_MS,
-} from "../config";
+import { ACCEL, AIR_ACCEL, ATTACK, BODY_H, BODY_W, BUFFER_MS, COYOTE_MS, DECEL, FALL_MULT, GRAVITY, HERO_RES, HERO_SCALE, JUMP_CUT, JUMP_V, MAX_FALL, RUN, SLIP_ACCEL, STUN_MS } from "../config";
 
 export type HeroInput = { left: boolean; right: boolean; jumpHeld: boolean; press?: JumpPress };
 export type JumpPress = { now: number; frameMs: number; downAt: number; upAt: number | null };

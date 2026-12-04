@@ -2,11 +2,11 @@ import * as Phaser from "phaser";
 import type { RaceCopy } from "../copy";
 import type { AntenaSet, Course } from "../sim/course";
 import { heightAt, type Surface } from "../sim/track";
-import { INK } from "./cart";
 import { BACKDROP_NAMES, CAMPINHO_NAMES, dressCampinho, MORRO_NAMES, MORRO_SEQUENCE, terraceCrowd } from "./campinho";
 import { stairs, stairsWall } from "./feira";
 import { drawFrontWall, facadeRow, kiteFor, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, LANES, type Builder } from "./terrain";
+import { CSS, HEX } from "@/games/kit/colors";
 
 const NAMES = ["antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "cano-estourado", "sapo-a", "sapo-b", ...CAMPINHO_NAMES, ...BACKDROP_NAMES, ...MORRO_NAMES];
 
@@ -87,17 +87,17 @@ function loopSign(b: Builder, course: Course, copy: RaceCopy) {
   const x = loop.x - 1500;
   const c = b.chunkFor(x);
   const y = b.backY(x);
-  const label = b.add(c, b.scene.add.text(x, y - 250, copy.loopSign, { fontFamily: b.fonts.display, fontSize: "28px", color: "#1d1830", align: "center", wordWrap: { width: 300 } }));
+  const label = b.add(c, b.scene.add.text(x, y - 250, copy.loopSign, { fontFamily: b.fonts.display, fontSize: "28px", color: CSS.ink, align: "center", wordWrap: { width: 300 } }));
   label.setOrigin(0.5).setDepth(-6.9).setRotation(-0.04);
   const g = b.add(c, b.scene.add.graphics());
   g.setDepth(-7);
   const w = label.width + 40;
   const h = label.height + 28;
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillRect(x - 60, y - 250, 14, 256);
   g.fillRect(x + 46, y - 250, 14, 256);
   g.fillRoundedRect(x - w / 2 - 6, y - 250 - h / 2 - 6, w + 12, h + 12, 10);
-  g.fillStyle(0xf06ba8, 1);
+  g.fillStyle(HEX.bubblegum, 1);
   g.fillRoundedRect(x - w / 2, y - 250 - h / 2, w, h, 8);
   b.taken.push([x - w / 2 - 20, x + w / 2 + 20]);
 }
@@ -129,24 +129,24 @@ function loopRing(b: Builder, course: Course) {
       back.fillStyle(k % 2 === 0 ? 0xb8b0cc : 0xa79fc0, 1);
       back.fillPoints(quad, true);
     }
-    back.lineStyle(3, INK, 0.35);
+    back.lineStyle(3, HEX.ink, 0.35);
     for (let k = 0; k < steps; k += 4) {
       back.beginPath();
       back.moveTo(at(k, r, 0).x, at(k, r, 0).y);
       back.lineTo(at(k, r, BACK_LANE).x, at(k, r, BACK_LANE).y);
       back.strokePath();
     }
-    back.lineStyle(5, INK, 1);
+    back.lineStyle(5, HEX.ink, 1);
     back.strokeCircle(cx, cy + BACK_LANE, r);
     const shell = b.add(c, b.scene.add.graphics());
     shell.setDepth(2.45);
-    shell.lineStyle(44, INK, 1);
+    shell.lineStyle(44, HEX.ink, 1);
     shell.strokeCircle(cx, cy, r + 22);
-    shell.lineStyle(34, 0x9aa6b8, 1);
+    shell.lineStyle(34, HEX.steel, 1);
     shell.strokeCircle(cx, cy, r + 22);
     shell.lineStyle(6, 0xdfe6f0, 0.8);
     shell.strokeCircle(cx, cy, r + 32);
-    shell.lineStyle(4, INK, 0.5);
+    shell.lineStyle(4, HEX.ink, 0.5);
     for (let k = 0; k < 12; k += 1) {
       const t = (k / 12) * Math.PI * 2;
       shell.beginPath();
@@ -154,7 +154,7 @@ function loopRing(b: Builder, course: Course) {
       shell.lineTo(cx + (r + 40) * Math.sin(t), cy + (r + 40) * Math.cos(t));
       shell.strokePath();
     }
-    shell.fillStyle(INK, 1);
+    shell.fillStyle(HEX.ink, 1);
     shell.fillRect(cx - r - 70, cy + r - 6, 50, 12);
     shell.fillRect(cx + r + 20, cy + r - 6, 50, 12);
   }
@@ -178,7 +178,7 @@ function sewer(b: Builder, course: Course) {
   };
   const roof = (x: number) => Math.max(top(x) + 6, floor(x) - TUNNEL);
   span(s.x0 - 160, s.x1 + 160, (g, xs) => {
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillPoints([...xs.map((x) => v(x, Math.max(top(x), roof(x) - 70))), ...xs.slice().reverse().map((x) => v(x, floor(x) + 120))], true);
     g.fillStyle(0x6b4a33, 1);
     g.fillPoints([...xs.map((x) => v(x, Math.max(top(x) + 6, roof(x) - 64))), ...xs.slice().reverse().map((x) => v(x, floor(x) + 112))], true);
@@ -186,15 +186,15 @@ function sewer(b: Builder, course: Course) {
     for (const x of xs) g.fillCircle(x + 30, floor(x) + 70 + ((x * 13) % 30), 9);
   }, 0.04);
   span(s.x0 - 60, s.x1 + 60, (g, xs) => {
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillPoints([...xs.map((x) => v(x, roof(x) - 8)), ...xs.slice().reverse().map((x) => v(x, floor(x) + 44))], true);
-    g.fillStyle(0x2b2150, 1);
+    g.fillStyle(HEX.plum800, 1);
     g.fillPoints([...xs.map((x) => v(x, roof(x))), ...xs.slice().reverse().map((x) => v(x, floor(x) + 36))], true);
-    g.lineStyle(3, 0x3f3170, 1);
+    g.lineStyle(3, HEX.plum700, 1);
     for (let row = 1; row < 5; row += 1) g.strokePoints(xs.map((x) => v(x, Math.max(roof(x) + 8, floor(x) - TUNNEL + row * 62))), false);
     g.fillStyle(0x4f7fa8, 0.75);
     g.fillPoints([...xs.map((x) => v(x, floor(x) + 4)), ...xs.slice().reverse().map((x) => v(x, floor(x) + 24))], true);
-    g.lineStyle(5, 0x5a4790, 1);
+    g.lineStyle(5, HEX.plum600, 1);
     g.strokePoints(xs.map((x) => v(x, floor(x))), false);
   }, 0.05);
 }
@@ -212,17 +212,17 @@ function flat(road: Surface, cx: number, u: number, y: number) {
 function drain(g: Phaser.GameObjects.Graphics, road: Surface, cx: number, half: number, wall: number) {
   const BACK = LANES.mila - BACK_DEPTH;
   const quad = (l: number, r: number, t: number, d: number) => [flat(road, cx, l, t), flat(road, cx, r, t), flat(road, cx, r, d), flat(road, cx, l, d)];
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints(quad(-half - 15, half + 15, BACK - 13, FRONT + 11), true);
-  g.fillStyle(0x9aa6b8, 1);
+  g.fillStyle(HEX.steel, 1);
   g.fillPoints(quad(-half - 10, half + 10, BACK - 8, FRONT + 6), true);
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints(quad(-half, half, BACK, FRONT), true);
-  g.fillStyle(0x140f26, 1);
+  g.fillStyle(HEX.plum950, 1);
   g.fillPoints(quad(-half + 4, half - 4, BACK + 4, FRONT - 3), true);
   g.fillStyle(wall, 1);
   g.fillPoints(quad(-half + 4, half - 4, BACK + 4, BACK + 46), true);
-  g.lineStyle(3, INK, 0.55);
+  g.lineStyle(3, HEX.ink, 0.55);
   for (const row of [BACK + 18, BACK + 32]) {
     const a = flat(road, cx, -half + 4, row);
     const b = flat(road, cx, half - 4, row);
@@ -235,7 +235,7 @@ function drain(g: Phaser.GameObjects.Graphics, road: Surface, cx: number, half: 
       g.lineBetween(a.x, a.y, b.x, b.y);
     }
   }
-  g.fillStyle(INK, 0.55);
+  g.fillStyle(HEX.ink, 0.55);
   g.fillPoints(quad(-half + 4, half - 4, BACK + 46, BACK + 60), true);
   g.lineStyle(4, 0x4fb6a8, 0.85);
   for (const [u0, u1, y] of [[-half + 16, -half + 50, FRONT - 22], [half - 52, half - 24, FRONT - 40], [-10, 14, FRONT - 64]] as const) {
@@ -253,11 +253,11 @@ function grate(g: Phaser.GameObjects.Graphics, road: Surface, cx: number) {
   const y0 = LANES.lina - 4;
   const y1 = LANES.mila - 18;
   const pts = [flat(road, cx, -50, y1), flat(road, cx, 50, y1 - 6), flat(road, cx, 54, y0 - 6), flat(road, cx, -46, y0)];
-  g.fillStyle(INK, 1);
+  g.fillStyle(HEX.ink, 1);
   g.fillPoints(pts.map((p, i) => v(p.x + [-5, 5, 5, -5][i], p.y + [-5, -5, 5, 5][i])), true);
-  g.fillStyle(0x64708a, 1);
+  g.fillStyle(HEX.steelDeep, 1);
   g.fillPoints(pts, true);
-  g.lineStyle(5, INK, 1);
+  g.lineStyle(5, HEX.ink, 1);
   for (let k = 1; k < 6; k += 1) {
     const f = k / 6;
     const ax = pts[0].x + (pts[1].x - pts[0].x) * f;
@@ -266,7 +266,7 @@ function grate(g: Phaser.GameObjects.Graphics, road: Surface, cx: number) {
     const cy = pts[3].y + (pts[2].y - pts[3].y) * f;
     g.lineBetween(ax, ay + 3, cx2, cy - 3);
   }
-  g.lineStyle(3, 0x9aa6b8, 1);
+  g.lineStyle(3, HEX.steel, 1);
   g.lineBetween(pts[3].x + 4, pts[3].y - 3, pts[2].x - 4, pts[2].y - 3);
 }
 
@@ -275,7 +275,7 @@ function holes(b: Builder, course: Course, set: AntenaSet) {
   const hx = set.hole;
   const g = b.add(b.chunkFor(hx), b.scene.add.graphics());
   g.setDepth(0.7);
-  drain(g, road, hx, 60, 0x3f3170);
+  drain(g, road, hx, 60, HEX.plum700);
   grate(g, road, hx + 175);
   const ex = set.exit;
   const eg = b.add(b.chunkFor(ex), b.scene.add.graphics());

@@ -3,7 +3,8 @@ import { MAP_POS, W, type AreaId } from "../config";
 import { ALL_POSTERS, ALL_SECRETS, ALL_TOKENS, type FolkKey, type State } from "../save";
 import { ITEM_ICON, POSTER_AREA, foundText, mainObjective, sideQuests } from "../story";
 import type { VacationText } from "../text/pt-BR";
-import { INK_HEX, type Fonts } from "../../kit/ui";
+import { type Fonts } from "../../kit/ui";
+import { CSS, HEX } from "@/games/kit/colors";
 
 export type Tab = "missions" | "found" | "collection" | "people" | "map";
 export const TABS: Tab[] = ["missions", "found", "collection", "people", "map"];
@@ -15,18 +16,18 @@ const ruleY = (k: number) => RULE0 + k * RULE;
 export const FOLKS: FolkKey[] = ["bigodes", "marola", "capi", "tilt", "placar", "marisa", "clique", "lento", "psiu", "cavuca", "chiado", "mascot"];
 export const FACE: Record<FolkKey, string> = Object.fromEntries(FOLKS.map((id) => [id, `face-${id}-normal`])) as Record<FolkKey, string>;
 export const FOLK_COLOR: Record<FolkKey, number> = {
-  bigodes: 0xef4f43,
-  marola: 0x5cb9f0,
-  tilt: 0xb9a6ef,
-  marisa: 0xffc83d,
-  psiu: 0x63d6c1,
-  lento: 0x93cf4c,
-  mascot: 0x9df0dc,
-  capi: 0x63d6c1,
-  clique: 0xff8a3d,
-  cavuca: 0xffc83d,
-  chiado: 0x5cb9f0,
-  placar: 0xef4f43,
+  bigodes: HEX.tomato,
+  marola: HEX.sky,
+  tilt: HEX.plum300,
+  marisa: HEX.sun,
+  psiu: HEX.mint,
+  lento: HEX.lime,
+  mascot: HEX.screen,
+  capi: HEX.mint,
+  clique: HEX.tangerine,
+  cavuca: HEX.sun,
+  chiado: HEX.sky,
+  placar: HEX.tomato,
 };
 
 type Pinnable = Phaser.GameObjects.GameObject & { setScrollFactor?: (x: number, y?: number) => unknown; list?: Phaser.GameObjects.GameObject[] };
@@ -59,15 +60,15 @@ export class Journal {
     private reduced: boolean,
     private text: VacationText,
   ) {
-    const dim = scene.add.rectangle(0, 0, W, 1080, 0x140f26, 0.6).setOrigin(0, 0);
+    const dim = scene.add.rectangle(0, 0, W, 1080, HEX.plum950, 0.6).setOrigin(0, 0);
     const g = scene.add.graphics();
-    g.fillStyle(INK_HEX, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(BOOK.x + 10, BOOK.y + 12, BOOK.w, BOOK.h, 34);
-    g.fillStyle(0x7c4527, 1);
+    g.fillStyle(HEX.woodDeep, 1);
     g.fillRoundedRect(BOOK.x - 14, BOOK.y - 14, BOOK.w + 28, BOOK.h + 28, 38);
-    g.fillStyle(0xfbf5e6, 1);
+    g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(BOOK.x, BOOK.y, BOOK.w, BOOK.h, 28);
-    g.lineStyle(6, INK_HEX, 1);
+    g.lineStyle(6, HEX.ink, 1);
     g.strokeRoundedRect(BOOK.x - 14, BOOK.y - 14, BOOK.w + 28, BOOK.h + 28, 38);
     g.strokeRoundedRect(BOOK.x, BOOK.y, BOOK.w, BOOK.h, 28);
     g.lineStyle(2, 0xd9c39a, 1);
@@ -76,9 +77,9 @@ export class Journal {
     g.lineBetween(BOOK.x + 80, BOOK.y + 100, BOOK.x + 80, BOOK.y + BOOK.h - 20);
     for (let i = 0; i < 9; i += 1) {
       const y = BOOK.y + 70 + i * 92;
-      g.fillStyle(0x3a3157, 1);
+      g.fillStyle(HEX.inkSoft, 1);
       g.fillCircle(BOOK.x + 36, y, 13);
-      g.lineStyle(6, 0x9aa6b8, 1);
+      g.lineStyle(6, HEX.steel, 1);
       g.beginPath();
       g.arc(BOOK.x + 10, y, 26, -0.9, 0.9);
       g.strokePath();
@@ -86,7 +87,7 @@ export class Journal {
     const parts: Phaser.GameObjects.GameObject[] = [dim, g];
     let x = BOOK.x + 110;
     for (const id of TABS) {
-      const label = scene.add.text(0, 0, text.journal.tabs[id].toUpperCase(), { fontFamily: fonts.display, fontSize: "26px", color: "#1d1830", padding: { x: 2, y: 4 } }).setOrigin(0.5);
+      const label = scene.add.text(0, 0, text.journal.tabs[id].toUpperCase(), { fontFamily: fonts.display, fontSize: "26px", color: CSS.ink, padding: { x: 2, y: 4 } }).setOrigin(0.5);
       const w = label.width + 56;
       const tg = scene.add.graphics();
       label.setPosition(x + w / 2, BOOK.y + 48);
@@ -95,11 +96,11 @@ export class Journal {
       x += w + 14;
     }
     const close = scene.add.graphics();
-    close.fillStyle(INK_HEX, 1);
+    close.fillStyle(HEX.ink, 1);
     close.fillCircle(BOOK.x + BOOK.w - 46 + 4, BOOK.y + 46 + 5, 34);
-    close.fillStyle(0xef4f43, 1);
+    close.fillStyle(HEX.tomato, 1);
     close.fillCircle(BOOK.x + BOOK.w - 46, BOOK.y + 46, 34);
-    close.lineStyle(5, INK_HEX, 1);
+    close.lineStyle(5, HEX.ink, 1);
     close.strokeCircle(BOOK.x + BOOK.w - 46, BOOK.y + 46, 34);
     const xi = scene.add.image(BOOK.x + BOOK.w - 46, BOOK.y + 46, "ui-close").setScale(0.8);
     parts.push(close, xi);
@@ -150,17 +151,17 @@ export class Journal {
     for (const t of this.tabs) {
       const on = t.id === this.tab;
       t.g.clear();
-      t.g.fillStyle(INK_HEX, 1);
+      t.g.fillStyle(HEX.ink, 1);
       t.g.fillRoundedRect(t.x + 4, BOOK.y + 18, t.w, 66, 16);
-      t.g.fillStyle(on ? 0xffc83d : 0xecd9b2, 1);
+      t.g.fillStyle(on ? HEX.sun : HEX.cream2, 1);
       t.g.fillRoundedRect(t.x, BOOK.y + (on ? 10 : 16), t.w, on ? 72 : 64, 16);
-      t.g.lineStyle(5, INK_HEX, 1);
+      t.g.lineStyle(5, HEX.ink, 1);
       t.g.strokeRoundedRect(t.x, BOOK.y + (on ? 10 : 16), t.w, on ? 72 : 64, 16);
       t.t.setY(BOOK.y + (on ? 46 : 49));
     }
   }
 
-  private txt(x: number, y: number, text: string, size: number, color = "#1d1830", opts: Phaser.Types.GameObjects.Text.TextStyle = {}) {
+  private txt(x: number, y: number, text: string, size: number, color = CSS.ink, opts: Phaser.Types.GameObjects.Text.TextStyle = {}) {
     const t = this.scene.add.text(x, y, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${size}px`, fontStyle: "600", color, padding: { x: 2, y: 4 }, ...opts });
     this.content.add(t);
     return t;
@@ -173,7 +174,7 @@ export class Journal {
     return t;
   }
 
-  private line(x: number, k: number, text: string, size: number, color = "#1d1830", opts: Phaser.Types.GameObjects.Text.TextStyle = {}) {
+  private line(x: number, k: number, text: string, size: number, color = CSS.ink, opts: Phaser.Types.GameObjects.Text.TextStyle = {}) {
     return this.onRule(this.txt(x, 0, text, size, color, opts), k);
   }
 
@@ -184,19 +185,19 @@ export class Journal {
   }
 
   private head(x: number, k: number, text: string) {
-    const t = this.scene.add.text(x, 0, text.toUpperCase(), { fontFamily: this.fonts.display, fontSize: "32px", color: "#1d1830", padding: { x: 2, y: 4 } });
+    const t = this.scene.add.text(x, 0, text.toUpperCase(), { fontFamily: this.fonts.display, fontSize: "32px", color: CSS.ink, padding: { x: 2, y: 4 } });
     this.content.add(t);
     return this.onRule(t, k);
   }
 
   private check(x: number, y: number, done: boolean) {
     const g = this.scene.add.graphics();
-    g.fillStyle(0xfffaf0, 1);
+    g.fillStyle(HEX.white, 1);
     g.fillRoundedRect(x, y, 38, 38, 8);
-    g.lineStyle(4, INK_HEX, 1);
+    g.lineStyle(4, HEX.ink, 1);
     g.strokeRoundedRect(x, y, 38, 38, 8);
     if (done) {
-      g.lineStyle(7, 0x2fa996, 1);
+      g.lineStyle(7, HEX.mintDeep, 1);
       g.beginPath();
       g.moveTo(x + 7, y + 20);
       g.lineTo(x + 16, y + 30);
@@ -229,19 +230,19 @@ export class Journal {
       const top = ruleY(0) + 12;
       const h = RULE * 2 - 20;
       const g = this.scene.add.graphics();
-      g.fillStyle(main.done ? 0xc9f2e4 : 0xffe39a, 1);
+      g.fillStyle(main.done ? 0xc9f2e4 : HEX.sunPale, 1);
       g.fillRoundedRect(L, top, 1340, h, 18);
-      g.lineStyle(5, INK_HEX, 1);
+      g.lineStyle(5, HEX.ink, 1);
       g.strokeRoundedRect(L, top, 1340, h, 18);
       this.content.add(g);
       this.content.add(this.scene.add.image(L + 46, top + h / 2, "ui-star").setScale(1));
-      this.txt(L + 92, top + 6, T.mainGoal, 20, "#7b62c4");
+      this.txt(L + 92, top + 6, T.mainGoal, 20, CSS.plum500);
       this.txt(L + 92, top + 34, main.text, 30);
       this.check(L + 1282, top + (h - 38) / 2, main.done);
       this.head(L, 3, T.sideHead);
       const side = sideQuests(s, this.text);
       side.forEach((q, i) => {
-        this.line(L + 8, 4 + i, q.text, 30, q.done ? "#2fa996" : "#1d1830");
+        this.line(L + 8, 4 + i, q.text, 30, q.done ? CSS.mintDeep : CSS.ink);
         this.check(L + 1282, ruleY(4 + i) - 44, q.done);
       });
       const kb = 5 + side.length;
@@ -252,13 +253,13 @@ export class Journal {
         const y = ruleY(kb) + 12;
         const bh = RULE * 2 - 20;
         const box = this.scene.add.graphics();
-        box.fillStyle(0xecd9b2, 1);
+        box.fillStyle(HEX.cream2, 1);
         box.fillRoundedRect(x, y, 250, bh, 16);
-        box.lineStyle(4, INK_HEX, 1);
+        box.lineStyle(4, HEX.ink, 1);
         box.strokeRoundedRect(x, y, 250, bh, 16);
         this.content.add(box);
         this.content.add(this.scene.add.image(x + 46, y + bh / 2, ITEM_ICON[it]).setDisplaySize(64, 64));
-        const name = this.txt(x + 88, 0, this.text.items[it], 22, "#1d1830", { wordWrap: { width: 150 }, lineSpacing: 0 });
+        const name = this.txt(x + 88, 0, this.text.items[it], 22, CSS.ink, { wordWrap: { width: 150 }, lineSpacing: 0 });
         name.setY(y + (bh - name.height) / 2);
       });
       return;
@@ -286,14 +287,14 @@ export class Journal {
         const x = L + i * 270;
         const got = s.posters.includes(p);
         const card = this.scene.add.graphics();
-        card.fillStyle(got ? 0xfffaf0 : 0xd9c39a, 1);
+        card.fillStyle(got ? HEX.white : 0xd9c39a, 1);
         card.fillRoundedRect(x, top, 240, ch, 16);
-        card.lineStyle(5, INK_HEX, 1);
+        card.lineStyle(5, HEX.ink, 1);
         card.strokeRoundedRect(x, top, 240, ch, 16);
         this.content.add(card);
         if (got) this.content.add(this.scene.add.image(x + 120, top + 112, `poster-${p}`).setDisplaySize(142, 187));
         else this.content.add(this.scene.add.text(x + 120, top + 112, "?", { fontFamily: this.fonts.display, fontSize: "90px", color: "#a8822f" }).setOrigin(0.5));
-        const title = this.txt(x + 120, 0, got ? this.text.posters[p].title : this.text.areas[POSTER_AREA[p]], 21, "#1d1830", { align: "center", wordWrap: { width: 216 }, lineSpacing: 0 }).setOrigin(0.5, 0);
+        const title = this.txt(x + 120, 0, got ? this.text.posters[p].title : this.text.areas[POSTER_AREA[p]], 21, CSS.ink, { align: "center", wordWrap: { width: 216 }, lineSpacing: 0 }).setOrigin(0.5, 0);
         title.setY(top + ch - 14 - title.height);
       });
       this.head(L, 7, T.tokens(s.tokens.length, ALL_TOKENS.length));
@@ -306,7 +307,7 @@ export class Journal {
       ALL_SECRETS.forEach((sec, i) => {
         const got = s.secrets.includes(sec);
         this.icon(got ? "ui-star" : "ui-dot", L + 722, 8 + i, 28, 0.75);
-        this.line(L + 756, 8 + i, got ? this.text.secrets[sec] : "???", 28, got ? "#1d1830" : "#7d6fb0");
+        this.line(L + 756, 8 + i, got ? this.text.secrets[sec] : "???", 28, got ? CSS.ink : "#7d6fb0");
       });
       return;
     }
@@ -323,7 +324,7 @@ export class Journal {
         const g = this.scene.add.graphics();
         g.fillStyle(met ? FOLK_COLOR[id] : 0xd9c39a, 1);
         g.fillCircle(cx, cy, 52);
-        g.lineStyle(5, INK_HEX, 1);
+        g.lineStyle(5, HEX.ink, 1);
         g.strokeCircle(cx, cy, 52);
         this.content.add(g);
         if (met) {
@@ -336,12 +337,12 @@ export class Journal {
           face.setMask(m.createGeometryMask());
           this.content.add(face);
           const ring = this.scene.add.graphics();
-          ring.lineStyle(5, INK_HEX, 1);
+          ring.lineStyle(5, HEX.ink, 1);
           ring.strokeCircle(cx, cy, 52);
           this.content.add(ring);
         } else this.content.add(this.scene.add.text(cx, cy, "?", { fontFamily: this.fonts.display, fontSize: "56px", color: "#a8822f" }).setOrigin(0.5));
         this.line(x + 124, k, met ? this.text.speakers[id] : "???", 27);
-        this.line(x + 124, k + 1, met ? this.text.folks[id] : T.notMet, 22, "#3a3157", { wordWrap: { width: 318 } });
+        this.line(x + 124, k + 1, met ? this.text.folks[id] : T.notMet, 22, CSS.inkSoft, { wordWrap: { width: 318 } });
       });
       return;
     }
@@ -350,7 +351,7 @@ export class Journal {
     const scale = 0.98;
     const map = this.scene.add.image(mx, my, "map-island").setOrigin(0, 0).setScale(scale);
     const frame = this.scene.add.graphics();
-    frame.lineStyle(6, INK_HEX, 1);
+    frame.lineStyle(6, HEX.ink, 1);
     frame.strokeRoundedRect(mx, my, 1200 * scale, 760 * scale, 12);
     this.content.add([map, frame]);
     const areas: AreaId[] = ["lobby", "pool", "arcade", "beach", "forest", "station"];
@@ -358,14 +359,14 @@ export class Journal {
       if (a === "station" && !s.visited.includes("station")) continue;
       const [px, py] = MAP_POS[a];
       const known = s.visited.includes(a);
-      const label = this.scene.add.text(0, 0, known ? this.text.areas[a].toUpperCase() : "???", { fontFamily: this.fonts.display, fontSize: "24px", color: "#1d1830", padding: { x: 2, y: 4 } }).setOrigin(0.5);
+      const label = this.scene.add.text(0, 0, known ? this.text.areas[a].toUpperCase() : "???", { fontFamily: this.fonts.display, fontSize: "24px", color: CSS.ink, padding: { x: 2, y: 4 } }).setOrigin(0.5);
       const w = label.width + 28;
       const lg = this.scene.add.graphics();
-      lg.fillStyle(INK_HEX, 1);
+      lg.fillStyle(HEX.ink, 1);
       lg.fillRoundedRect(-w / 2 + 3, -22 + 4, w, 44, 12);
-      lg.fillStyle(0xfffaf0, 1);
+      lg.fillStyle(HEX.white, 1);
       lg.fillRoundedRect(-w / 2, -22, w, 44, 12);
-      lg.lineStyle(4, INK_HEX, 1);
+      lg.lineStyle(4, HEX.ink, 1);
       lg.strokeRoundedRect(-w / 2, -22, w, 44, 12);
       this.content.add(this.scene.add.container(mx + px * scale, my + (py + 60) * scale, [lg, label]));
     }
@@ -396,7 +397,7 @@ export class Journal {
     ];
     legend.forEach(([icon, label], i) => {
       this.icon(icon, lx + 20, 1 + i * 3, 24, 0.85);
-      this.line(lx + 50, 1 + i * 3, label, 23, "#1d1830", { wordWrap: { width: 150 } });
+      this.line(lx + 50, 1 + i * 3, label, 23, CSS.ink, { wordWrap: { width: 150 } });
     });
   }
 

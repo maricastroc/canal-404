@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { FLOOR_Y } from "../config";
 import { InspectorFall } from "./bossFall";
 import type { HeroView, HitResult, StageApi } from "./enemies";
+import { CSS } from "@/games/kit/colors";
 
 type BossState = "wait" | "intro" | "guard" | "puff" | "blow" | "tired" | "stomp" | "charge" | "skid" | "dizzy" | "raise" | "slam" | "stuck" | "order-up" | "order" | "go" | "beaten";
 type Move = "wave" | "charge" | "slam" | "combo" | "order";
@@ -87,7 +88,7 @@ export class Inspector {
     this.sprite.setAngle(0);
     this.tex("blow");
     this.api.sfx("bigWhistle", 0.9);
-    this.api.word(this.api.words.bossWhistle, this.x, this.body.top - 50, "#fbf5e6", 48);
+    this.api.word(this.api.words.bossWhistle, this.x, this.body.top - 50, CSS.paper, 48);
   }
 
   get x() {
@@ -148,7 +149,7 @@ export class Inspector {
     const scene = this.api.scene;
     this.tex("blow");
     this.api.sfx("bigWhistle", 1);
-    this.api.word(this.api.words.silence, this.x - 40, this.body.top - 70, "#f06ba8", this.introShort ? 52 : 72);
+    this.api.word(this.api.words.silence, this.x - 40, this.body.top - 70, CSS.bubblegum, this.introShort ? 52 : 72);
     this.api.room("silence", -1);
     if (this.api.reduced) {
       this.sprite.setScale(SCALE);
@@ -276,7 +277,7 @@ export class Inspector {
         this.until = t + 1500;
         this.open();
         this.tex("hurt");
-        this.api.word(this.api.words.phew, this.x, b.top - 40, "#fbf5e6", 40);
+        this.api.word(this.api.words.phew, this.x, b.top - 40, CSS.paper, 40);
         return;
       case "stomp":
         if (!this.crouched && t >= this.until - DIVE.crouch) this.crouch();
@@ -305,7 +306,7 @@ export class Inspector {
           this.tex("puff");
           this.api.sfx("crash", 0.8);
           this.api.sfx("puff", 0.9);
-          this.api.word(this.api.words.bonk, this.x - this.facing * 60, b.top - 20, "#ffc83d", 44);
+          this.api.word(this.api.words.bonk, this.x - this.facing * 60, b.top - 20, CSS.sun, 44);
           this.api.warn(this.x, b.top - 60, COMBO_PUFF_MS);
           this.api.room("crash", -this.facing);
           if (!this.api.reduced) this.api.scene.cameras.main.shake(200, 0.008);
@@ -320,7 +321,7 @@ export class Inspector {
           this.tex("dizzy");
           this.api.sfx("crash", 1);
           this.api.burst(this.x + this.facing * 80, b.top + 60, 8, "spark");
-          this.api.word(this.api.words.bonk, this.x + this.facing * 60, b.top - 20, "#ffc83d", 56);
+          this.api.word(this.api.words.bonk, this.x + this.facing * 60, b.top - 20, CSS.sun, 56);
           this.api.room("crash", this.facing);
           if (!this.api.reduced) this.api.scene.cameras.main.shake(260, 0.012);
         }
@@ -398,7 +399,7 @@ export class Inspector {
         this.state = "stuck";
         this.until = t + 1500;
         this.open();
-        this.api.word(this.api.words.stuck, this.x + this.facing * 200, FLOOR_Y - 160, "#fbf5e6", 38);
+        this.api.word(this.api.words.stuck, this.x + this.facing * 200, FLOOR_Y - 160, CSS.paper, 38);
         return;
       case "tired":
       case "dizzy":
@@ -414,7 +415,7 @@ export class Inspector {
     this.until = t + this.tele(ORDER.raise);
     this.tex("raise");
     this.api.sfx("whistle", 0.9);
-    this.api.word(this.api.words.stop, this.x, this.body.top - 120, "#ef4f43", 60);
+    this.api.word(this.api.words.stop, this.x, this.body.top - 120, CSS.tomato, 60);
     this.api.ordered(this);
     this.showPlate("order-pare");
   }
@@ -427,7 +428,7 @@ export class Inspector {
     this.until = t + ORDER.bust;
     this.tex("stomp");
     this.api.sfx("bigWhistle", 0.8);
-    this.api.word(this.api.words.busted, this.x, this.body.top - 110, "#ef4f43", 56);
+    this.api.word(this.api.words.busted, this.x, this.body.top - 110, CSS.tomato, 56);
     this.api.warn(this.x, this.body.top - 60, ORDER.bust);
   }
 
@@ -483,7 +484,7 @@ export class Inspector {
     this.tex("stomp");
     this.sprite.setAngle(-this.facing * 6);
     this.api.sfx("crash", 0.5);
-    this.api.word(this.api.words.brake, this.x - this.facing * 40, this.body.top - 30, "#fbf5e6", 44);
+    this.api.word(this.api.words.brake, this.x - this.facing * 40, this.body.top - 30, CSS.paper, 44);
   }
 
   private showPlate(key: string) {
@@ -536,18 +537,18 @@ export class Inspector {
     this.windowHits += 1;
     if (this.hp > 0 && this.windowHits >= this.windowCap) {
       this.until = Math.min(this.until, t + CAP.close);
-      this.api.word(this.api.words.enough, this.x, this.body.top - 90, "#fbf5e6", 40);
+      this.api.word(this.api.words.enough, this.x, this.body.top - 90, CSS.paper, 40);
     }
     if (this.hp <= FINAL_HP && !this.final && this.hp > 0) {
       this.final = true;
       this.moves = ["order"];
-      this.api.word(this.api.words.lastWarning, this.x, this.body.top - 140, "#ef4f43", 50);
+      this.api.word(this.api.words.lastWarning, this.x, this.body.top - 140, CSS.tomato, 50);
       this.api.phase(3);
     }
     if (this.angry && !this.wasAngry) {
       this.wasAngry = true;
       this.api.room("angry");
-      this.api.word(this.api.words.grrr, this.x, this.body.top - 40, "#ef4f43", 46);
+      this.api.word(this.api.words.grrr, this.x, this.body.top - 40, CSS.tomato, 46);
       this.callHelp(this.heroX);
     }
     if (this.hp <= 0) {
@@ -577,7 +578,7 @@ export class Inspector {
     this.open(CAP.big);
     this.tex("dizzy");
     this.api.sfx("crash", 0.9);
-    this.api.word(this.api.words.returned, this.x, this.body.top - 60, "#9df0dc", 50);
+    this.api.word(this.api.words.returned, this.x, this.body.top - 60, CSS.screen, 50);
     this.api.room("crash", Math.sign(this.x - fromX) || 1);
     const res = this.hitBy(attackId, fromX, t);
     if (res === "hit") this.until = t + STAGGER_MS;

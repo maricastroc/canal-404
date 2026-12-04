@@ -1,39 +1,6 @@
 import * as Phaser from "phaser";
 import type { GameHostContext, GameResult } from "@/games/types";
-import {
-  AMMO_MAX,
-  CATCH,
-  IMPACT,
-  COUNTDOWN_MS,
-  AMMO_SPOTS,
-  DECO,
-  DUCK_ZONE,
-  EVENTS,
-  FOOD_EFFECTS,
-  H,
-  INVULNERABLE_MS,
-  LIVES,
-  COOK,
-  LUNCH_LADY,
-  MENU_BOARD,
-  MILA,
-  OUR_TABLE,
-  PHASES,
-  RELOAD_MS,
-  ROUND_MS,
-  RIVAL_KINDS,
-  RIVAL_LOOKS,
-  SCORE,
-  SLOTS,
-  STAINS,
-  TABLE_PROPS,
-  THROW_GAP_MS,
-  TRAY_RUSH,
-  W,
-  type Food,
-  type Phase,
-  type RivalKind,
-} from "../config";
+import { AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, H, INVULNERABLE_MS, LIVES, COOK, LUNCH_LADY, MENU_BOARD, MILA, OUR_TABLE, PHASES, RELOAD_MS, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind } from "../config";
 import { todayMenu, type DayMenu } from "../menu";
 import { freshFeats, settleChallenges, type RoundFeats } from "../challenges";
 import { challengeGoals, COPY, type FoodFightCopy } from "../copy";
@@ -48,6 +15,7 @@ import { eachKeyOnce } from "../../kit/keys";
 import { wearKid } from "../kids";
 import { Cook, LunchLady, Rival, type Reaction } from "./actors";
 import { LunchHud, type BannerTone } from "./hud";
+import { CSS, HEX } from "@/games/kit/colors";
 
 type Mode = "attract" | "tutorial" | "playing" | "ending" | "over";
 type Pt = { x: number; y: number };
@@ -278,18 +246,18 @@ export class LunchScene extends Phaser.Scene {
     this.topStrip = this.add.image(0, 0, "cafeteria-top").setOrigin(0).setDepth(0.1);
     if (!this.textures.exists("threat-ring")) {
       const g = this.make.graphics({}, false);
-      g.lineStyle(10, 0xef4f43, 1);
+      g.lineStyle(10, HEX.tomato, 1);
       g.strokeCircle(64, 64, 54);
-      g.lineStyle(4, 0xfbf5e6, 0.95);
+      g.lineStyle(4, HEX.paper, 0.95);
       g.strokeCircle(64, 64, 45);
       g.generateTexture("threat-ring", 128, 128);
       g.destroy();
     }
     if (!this.textures.exists("catch-ring")) {
       const g = this.make.graphics({}, false);
-      g.lineStyle(10, 0x93cf4c, 1);
+      g.lineStyle(10, HEX.lime, 1);
       g.strokeCircle(64, 64, 54);
-      g.lineStyle(4, 0xfbf5e6, 0.95);
+      g.lineStyle(4, HEX.paper, 0.95);
       g.strokeCircle(64, 64, 45);
       g.generateTexture("catch-ring", 128, 128);
       g.destroy();
@@ -779,7 +747,7 @@ export class LunchScene extends Phaser.Scene {
     this.hud.setStreak(0);
     this.updateScore();
     this.hud.setTimer(ROUND_MS, ROUND_MS, false);
-    this.flash(this.copy.countdown.title, "#ffc83d", 700, this.copy.countdown.sub);
+    this.flash(this.copy.countdown.title, CSS.sun, 700, this.copy.countdown.sub);
     this.sfx("beep", 0.8);
     this.announce(this.copy.countdown.announce);
     const today = this.copy.menu.say[this.menu.id];
@@ -788,7 +756,7 @@ export class LunchScene extends Phaser.Scene {
       this.announce(today);
     }
     this.time.delayedCall(COUNTDOWN_MS, () => {
-      this.flash(this.copy.countdown.go, "#93cf4c", 500);
+      this.flash(this.copy.countdown.go, CSS.lime, 500);
       this.sfx("go", 0.9);
       this.music.play("calm");
       this.mode = "playing";
@@ -851,7 +819,7 @@ export class LunchScene extends Phaser.Scene {
     for (const r of this.rivals) {
       if (r.visible && r.state !== "lowering") r.lower(() => (r.readyAt = this.t + 150));
     }
-    this.flash(this.copy.brawl.title, "#ffc83d", 1300, this.copy.brawl.sub);
+    this.flash(this.copy.brawl.title, CSS.sun, 1300, this.copy.brawl.sub);
     this.sfx("crowd", 1);
     this.milaSay(this.copy.brawl.say, 2000, "cheer", true);
     this.announce(this.copy.brawl.announce);
@@ -919,7 +887,7 @@ export class LunchScene extends Phaser.Scene {
   private endBrawl() {
     this.brawlUntil = 0;
     this.sfx("whistle", 1);
-    this.word(this.copy.brawl.whistle, this.frame.width - 160, 470, "#fbf5e6", 56);
+    this.word(this.copy.brawl.whistle, this.frame.width - 160, 470, CSS.paper, 56);
     for (const r of this.rivals) {
       if (r.visible && r.state !== "lowering") r.lower(() => (r.readyAt = this.t + 900));
     }
@@ -1065,7 +1033,7 @@ export class LunchScene extends Phaser.Scene {
     this.slowScale = CATCH.lessonScale;
     this.hud.showPointer(p.img.x, p.img.y);
     this.hideBubbles();
-    this.flash(this.copy.catch.lessonTitle, "#93cf4c", 1400, this.keyboardUsed ? this.copy.catch.lessonKeys : this.touch ? this.copy.catch.lessonTap : this.copy.catch.lessonClick);
+    this.flash(this.copy.catch.lessonTitle, CSS.lime, 1400, this.keyboardUsed ? this.copy.catch.lessonKeys : this.touch ? this.copy.catch.lessonTap : this.copy.catch.lessonClick);
     this.announce(this.copy.catch.lessonAnnounce);
     if (this.tutorial === "catch") return;
     this.catchLesson = false;
@@ -1150,7 +1118,7 @@ export class LunchScene extends Phaser.Scene {
     if (!p || this.t - this.earlySaidAt < 500) return;
     this.earlySaidAt = this.t;
     this.sfx("empty", 0.5);
-    this.word(this.copy.catch.early, p.img.x, p.img.y - 70, "#fbf5e6", 38);
+    this.word(this.copy.catch.early, p.img.x, p.img.y - 70, CSS.paper, 38);
     this.announce(this.copy.catch.earlyAnnounce, "catch-early", 3000);
   }
 
@@ -1168,7 +1136,7 @@ export class LunchScene extends Phaser.Scene {
     this.throwReadyAt = this.t + THROW_GAP_MS;
     this.setPose("throw", 260);
     this.sfx("catch", 0.9);
-    this.word(this.copy.catch.word, p.img.x, p.img.y - 80, "#93cf4c", 46);
+    this.word(this.copy.catch.word, p.img.x, p.img.y - 80, CSS.lime, 46);
     if (!this.taught.has("catch")) {
       this.taught.add("catch");
       this.milaSay(this.copy.catch.say, 1600, "cheer", true);
@@ -1237,7 +1205,7 @@ export class LunchScene extends Phaser.Scene {
     }
     if (this.ducking) {
       this.sfx("phew", 0.8);
-      this.word(this.copy.pudding.phew, DECO.x, DECO.phewY + this.frame.drop, "#9df0dc", 46);
+      this.word(this.copy.pudding.phew, DECO.x, DECO.phewY + this.frame.drop, CSS.screen, 46);
       if (Math.random() < 0.5 && thrower.sulk()) thrower.taunt(Phaser.Utils.Array.GetRandom(this.copy.sulk) as string);
       if (tut) {
         this.milaSay(this.copy.tutorial.dodged, 1800, "cheer", true);
@@ -1435,7 +1403,7 @@ export class LunchScene extends Phaser.Scene {
   private escapedWord(r: Rival, to: Pt) {
     if (this.t - (this.escapedAt.get(r) ?? -Infinity) < 600) return;
     this.escapedAt.set(r, this.t);
-    this.word(this.copy.throwing.escaped, to.x, to.y - 40, "#fbf5e6", r.slot.row === "back" ? 28 : 34);
+    this.word(this.copy.throwing.escaped, to.x, to.y - 40, CSS.paper, r.slot.row === "back" ? 28 : 34);
   }
 
   private contact(r: Rival, food: Food, at: Pt) {
@@ -1449,7 +1417,7 @@ export class LunchScene extends Phaser.Scene {
     }
     r.loseTray();
     this.sfx("clang", 0.8, 0.8);
-    this.word(this.copy.food.trayWord, r.x + 90 * r.scale, r.top() - 6, "#fbf5e6", r.slot.row === "back" ? 30 : 36);
+    this.word(this.copy.food.trayWord, r.x + 90 * r.scale, r.top() - 6, CSS.paper, r.slot.row === "back" ? 30 : 36);
     this.foodNews("tray", this.copy.food.traySay, this.copy.food.trayAnnounce);
     this.rivalHit(r, food);
   }
@@ -1528,7 +1496,7 @@ export class LunchScene extends Phaser.Scene {
     r.daze(this.t, FOOD_EFFECTS.slipMs, "slip");
     this.sfx("slip", 0.9);
     const back = r.slot.row === "back";
-    this.word(this.copy.food.slipWord, r.x, r.top() - 40, "#ffc83d", back ? 34 : 42);
+    this.word(this.copy.food.slipWord, r.x, r.top() - 40, CSS.sun, back ? 34 : 42);
     const img = peel.img;
     if (this.ctx.reducedMotion) img.destroy();
     else this.tweens.add({ targets: img, x: img.x + Phaser.Math.Between(-90, 90), y: img.y - 110, angle: 320, alpha: 0, duration: 420, ease: "Quad.easeOut", onComplete: () => img.destroy() });
@@ -1547,7 +1515,7 @@ export class LunchScene extends Phaser.Scene {
         if (this.mode === "ending" || this.mode === "over" || !r.targetable || r.shielded) return;
         r.daze(this.t, FOOD_EFFECTS.splashMs, "splash");
         this.sfx("splat", 0.35, 1.3);
-        this.word(this.copy.food.splashWord, r.x, r.top() - 40, "#b9a6ef", r.slot.row === "back" ? 30 : 36);
+        this.word(this.copy.food.splashWord, r.x, r.top() - 40, CSS.plum300, r.slot.row === "back" ? 30 : 36);
         this.foodNews("splash", this.copy.food.splashSay, this.copy.food.splashAnnounce);
       });
     }
@@ -1578,7 +1546,7 @@ export class LunchScene extends Phaser.Scene {
     this.hud.setStreak(0);
     this.sfx("clang", 0.9);
     const back = r.slot.row === "back";
-    this.word(this.copy.tray.word, r.x, r.top() - 40, "#fbf5e6", back ? 34 : 42);
+    this.word(this.copy.tray.word, r.x, r.top() - 40, CSS.paper, back ? 34 : 42);
     const img = this.add.image(at.x, at.y, food).setDepth(13).setScale(back ? 0.5 : 0.65);
     const to = { x: at.x + Phaser.Math.Between(-110, 110), y: r.tableY + 6 };
     this.launch(img, at, to, 420, 70, back ? 0.45 : 0.6, () => {
@@ -1606,7 +1574,7 @@ export class LunchScene extends Phaser.Scene {
     if (out.result === "hurt") {
       this.sfx("bonk", 0.9);
       this.hitScore += SCORE.bigHurt;
-      this.word(this.copy.throwing.ouch, f.x, top - 40, "#fbf5e6", back ? 36 : 44);
+      this.word(this.copy.throwing.ouch, f.x, top - 40, CSS.paper, back ? 36 : 44);
       this.popScore(`+${SCORE.bigHurt}`, f.x + 64 * r.scale, f.y, undefined, 36);
       this.updateScore();
       return;
@@ -1635,8 +1603,8 @@ export class LunchScene extends Phaser.Scene {
     }
     this.updateScore();
     const word = bonus ? this.copy.throwing.interruptWord : food === "pudding" ? this.copy.catch.hitWord : (Phaser.Utils.Array.GetRandom(this.copy.hitWords[food]) as string);
-    this.word(word, f.x, top - 44, bonus ? "#63d6c1" : "#ffc83d", back ? 38 : 48);
-    this.popScore(`+${points + combo + bonus}`, f.x + 64 * r.scale, f.y, r.brawl ? "#ffc83d" : "#9df0dc", 36);
+    this.word(word, f.x, top - 44, bonus ? CSS.mint : CSS.sun, back ? 38 : 48);
+    this.popScore(`+${points + combo + bonus}`, f.x + 64 * r.scale, f.y, r.brawl ? CSS.sun : CSS.screen, 36);
     this.burst(f.x, f.y, 4, "spark");
     this.hud.setStreak(this.streak);
     if (this.streak > 0 && this.streak % 5 === 0) {
@@ -1670,7 +1638,7 @@ export class LunchScene extends Phaser.Scene {
     if (food === "pudding" && !this.feats.returned.includes(r.def.kind)) this.feats.returned.push(r.def.kind);
   }
 
-  private popScore(text: string, x: number, y: number, color = "#9df0dc", rise = 60) {
+  private popScore(text: string, x: number, y: number, color = CSS.screen, rise = 60) {
     if (this.tutorial) return;
     const t = cartoonText(this, x, y, text, { size: 32, color, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(15);
     this.tweens.add({ targets: t, y: y - rise, alpha: 0, duration: 800, ease: "Quad.easeOut", onComplete: () => t.destroy() });
@@ -1687,7 +1655,7 @@ export class LunchScene extends Phaser.Scene {
     this.cook.warn();
     this.cookTook = 0;
     this.sfx("clang", 0.45);
-    this.word(this.copy.cook.word, 150, 500 + this.frame.drop, "#fbf5e6", 40);
+    this.word(this.copy.cook.word, 150, 500 + this.frame.drop, CSS.paper, 40);
     this.milaSay(this.copy.cookLines[(this.cookIndex - 1) % this.copy.cookLines.length], 2200, "shout", true);
     this.announce(this.copy.cook.announce);
   }
@@ -1715,12 +1683,12 @@ export class LunchScene extends Phaser.Scene {
     const at = { x: this.cook.img.x + 70, y: this.cook.img.y - this.cook.img.displayHeight - 10 };
     if (take > 0) {
       this.sfx("plop", 0.8);
-      this.word(this.copy.cook.took, at.x, at.y, "#ef4f43", 44);
+      this.word(this.copy.cook.took, at.x, at.y, CSS.tomato, 44);
       this.milaSay(this.copy.cook.tookSay(take), 1800, "shout", true);
       this.announce(this.copy.cook.tookAnnounce(take));
     } else {
       this.sfx("laugh", 0.6);
-      this.word(this.copy.cook.nothing, at.x, at.y, "#fbf5e6", 44);
+      this.word(this.copy.cook.nothing, at.x, at.y, CSS.paper, 44);
       this.milaSay(this.copy.cook.nothingSay, 1800, "cheer", true);
       this.announce(this.copy.cook.nothingAnnounce);
     }
@@ -1735,7 +1703,7 @@ export class LunchScene extends Phaser.Scene {
     const c = this.lunchLady.center();
     this.sfx("splat", 0.7);
     this.sfx("honk", 0.9);
-    this.word(this.copy.lady.hey, c.x, c.y - 140, "#ef4f43", 56);
+    this.word(this.copy.lady.hey, c.x, c.y - 140, CSS.tomato, 56);
     this.popScore(`-${SCORE.lunchLadyPenalty}`, c.x, c.y - 70);
     this.milaSay(this.copy.lady.hitSay, 1500, "shout", true);
     this.announce(this.copy.lady.hitAnnounce(SCORE.lunchLadyPenalty));
@@ -1783,10 +1751,10 @@ export class LunchScene extends Phaser.Scene {
     const cy = this.clock.y;
     const k = this.mode === "playing" || this.mode === "ending" ? Phaser.Math.Clamp(this.roundT / ROUND_MS, 0, 1) : 0;
     const a = -Math.PI / 2 + k * Math.PI * 2;
-    g.lineStyle(8, 0x1d1830, 1);
+    g.lineStyle(8, HEX.ink, 1);
     g.lineBetween(cx, cy, cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
     const s = -Math.PI / 2 + ((this.roundT % 6000) / 6000) * Math.PI * 2;
-    g.lineStyle(3, 0xef4f43, 1);
+    g.lineStyle(3, HEX.tomato, 1);
     g.lineBetween(cx, cy, cx + Math.cos(s) * 38, cy + Math.sin(s) * 38);
   }
 
@@ -1810,8 +1778,8 @@ export class LunchScene extends Phaser.Scene {
       this.tweens.add({ targets: this.bell, angle: { from: -12, to: 12 }, duration: 60, yoyo: true, repeat: 9, onComplete: () => this.bell.setAngle(0) });
       this.tweens.add({ targets: [this.deco, this.mila], y: "-=30", duration: 180, yoyo: true, repeat: 2, ease: "Quad.easeOut" });
     }
-    this.word(this.copy.win.ring, this.bell.x, this.bell.y + 120, "#ffc83d", 56);
-    this.flash(this.copy.win.title, "#ffc83d", 1500, this.copy.win.sub, "headline");
+    this.word(this.copy.win.ring, this.bell.x, this.bell.y + 120, CSS.sun, 56);
+    this.flash(this.copy.win.title, CSS.sun, 1500, this.copy.win.sub, "headline");
     this.standUp(true);
     this.burst(DECO.x, 520 + this.frame.drop, 14);
     this.announce(this.copy.win.announce);
@@ -1826,7 +1794,7 @@ export class LunchScene extends Phaser.Scene {
     this.sfx("lose", 1);
     this.music.quiet();
     this.time.delayedCall(700, () => this.music.finale(false));
-    this.flash(this.copy.lose.title, "#ef4f43", 1500, this.copy.lose.sub, "headline");
+    this.flash(this.copy.lose.title, CSS.tomato, 1500, this.copy.lose.sub, "headline");
     this.standUp(false);
     this.announce(this.copy.lose.announce);
     this.time.delayedCall(2000, () => this.finish(false));
@@ -1883,7 +1851,7 @@ export class LunchScene extends Phaser.Scene {
     this.lunchLady.storm(frameX(this.frame, LUNCH_LADY.enterX), stopX, () => {
       const x = this.lunchLady.img.x;
       this.sfx("whistle", 0.7);
-      this.word(this.copy.lady.whistle, x, this.lunchLady.top() - 30, "#fbf5e6", 46);
+      this.word(this.copy.lady.whistle, x, this.lunchLady.top() - 30, CSS.paper, 46);
       let spoke = false;
       for (const r of backs) {
         if (Math.abs(r.x - x) > 200 || !r.react("surprise", spoke ? undefined : this.copy.ending.surprise)) continue;
@@ -2018,7 +1986,7 @@ export class LunchScene extends Phaser.Scene {
       this.lunchLadyIndex += 1;
       this.startLunchLady();
       this.sfx("whistle", 0.45);
-      this.word(this.copy.lady.whistle, this.frame.width - 120, 400, "#fbf5e6", 40);
+      this.word(this.copy.lady.whistle, this.frame.width - 120, 400, CSS.paper, 40);
       this.milaSay(line, 2000, "shout", true);
       this.announce(this.copy.lady.announce);
     }
@@ -2030,7 +1998,7 @@ export class LunchScene extends Phaser.Scene {
     const sec = Math.ceil(left / 1000);
     if (left <= 10000 && !this.warnedLast) {
       this.warnedLast = true;
-      this.flash(this.copy.lastSeconds.title, "#ef4f43", 900);
+      this.flash(this.copy.lastSeconds.title, CSS.tomato, 900);
       this.announce(this.copy.lastSeconds.announce);
     }
     if (left <= 10000 && sec !== this.lastSecond) {

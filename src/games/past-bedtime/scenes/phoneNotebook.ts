@@ -7,10 +7,9 @@ import type { Action, Dir } from "../sim/types";
 import { iconKey, PAD_ICONS, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
 import { wobble, type Hud, type Layout, type Rect } from "./layout";
 import { COLORS, CONTROL_ICONS, legendIcon, MARKER, moveIcon, PENCIL_SOFT, runsOf, starIcon, tagTape, wobblyLine, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookMode, type NotebookOptions, type NotebookView, type PageKind } from "./notebook";
+import { CSS, HEX } from "@/games/kit/colors";
 
-const INK = 0x1d1830;
 const PENCIL = "#2f2944";
-const PAPER = 0xfbf5e6;
 const SHEET = 0xfffdf4;
 const NOTE = 0xfff1b8;
 const NOTE_FOLD = 0xe9d98c;
@@ -18,8 +17,7 @@ const RULE = 0x9cc7ea;
 const MARGIN = 0xef8a8a;
 const DECK = 0x17112c;
 const DECK_EDGE = 0x2e2552;
-const PAD = 0xfbf5e6;
-const SUN = 0xffe39a;
+const PAD = HEX.paper;
 const DEPTH = { paper: 80, page: 90 };
 const DIRS: Dir[] = [0, 1, 2, 3];
 export const NIGHT_UI_RESET = "night-reset";
@@ -187,7 +185,7 @@ export class PhoneNotebook implements NotebookView {
     }
     if (this.band) {
       const [left, right] = h.rails;
-      g.fillStyle(INK, 1);
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(left.x + left.w - this.px(3), 0, this.px(3), left.h);
       g.fillRect(right.x, 0, this.px(3), right.h);
       g.fillStyle(DECK_EDGE, 1);
@@ -196,7 +194,7 @@ export class PhoneNotebook implements NotebookView {
       this.drawPaper(g, h.strip, true);
       return;
     }
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(0, h.deck.y, h.deck.w, this.px(3));
     g.fillStyle(DECK_EDGE, 1);
     g.fillRect(0, h.deck.y + this.px(3), h.deck.w, this.px(2));
@@ -204,17 +202,17 @@ export class PhoneNotebook implements NotebookView {
     g.fillStyle(0x05030f, 0.55);
     g.fillRect(p.x, p.y + p.h, p.w, this.px(6));
     this.drawPaper(g, p, false);
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRect(p.x, p.y + p.h - this.px(2.5), p.w, this.px(2.5));
   }
 
   private drawPaper(g: Phaser.GameObjects.Graphics, r: Rect, card: boolean) {
     const radius = card ? this.px(10) : 0;
     if (card) {
-      g.fillStyle(INK, 0.9);
+      g.fillStyle(HEX.ink, 0.9);
       g.fillRoundedRect(r.x + this.px(3), r.y + this.px(4), r.w, r.h, radius);
     }
-    g.fillStyle(PAPER, 1);
+    g.fillStyle(HEX.paper, 1);
     if (card) g.fillRoundedRect(r.x, r.y, r.w, r.h, radius);
     else g.fillRect(r.x, r.y, r.w, r.h);
     const top = r.y + this.px(card ? 20 : 24);
@@ -224,7 +222,7 @@ export class PhoneNotebook implements NotebookView {
     g.lineStyle(this.px(1.3), MARGIN, 0.9);
     g.lineBetween(marginX, r.y + this.px(card ? 10 : 6), marginX, r.y + r.h - this.px(card ? 8 : 4));
     if (card) {
-      g.lineStyle(this.px(2.5), INK, 1);
+      g.lineStyle(this.px(2.5), HEX.ink, 1);
       g.strokeRoundedRect(r.x, r.y, r.w, r.h, radius);
     }
     const step = this.px(26);
@@ -233,9 +231,9 @@ export class PhoneNotebook implements NotebookView {
     for (let i = 0; i < count; i += 1) {
       const rx = x0 + i * step;
       const ry = r.y + this.px(card ? 2 : 5);
-      g.fillStyle(0x2b2150, 1);
+      g.fillStyle(HEX.plum800, 1);
       g.fillCircle(rx, ry + this.px(2), this.px(3.4));
-      g.lineStyle(this.px(1.8), 0x9aa6b8, 1);
+      g.lineStyle(this.px(1.8), HEX.steel, 1);
       g.beginPath();
       g.arc(rx, ry - this.px(2), this.px(5.6), Math.PI * 0.15, Math.PI * 0.85, true);
       g.strokePath();
@@ -277,7 +275,7 @@ export class PhoneNotebook implements NotebookView {
       t.heading.setText(this.title).setWordWrapWidth(w).setPosition(x0, t.act.y + t.act.height - this.px(1));
       this.shrink(t.heading, w, 16, 13, 2);
       const lineY = t.heading.y + t.heading.height - this.px(3);
-      wobblyLine(g, x0, lineY, x0 + Math.min(w, this.lastLineWidth(t.heading) + this.px(6)), 0xef4f43, this.px(1.6), this.par * 7);
+      wobblyLine(g, x0, lineY, x0 + Math.min(w, this.lastLineWidth(t.heading) + this.px(6)), HEX.tomato, this.px(1.6), this.par * 7);
       t.moves.setOrigin(0, 0).setPosition(x0, lineY + this.px(6));
       t.par.setOrigin(0, 0).setPosition(x0, t.moves.y + t.moves.height - this.px(1));
       this.drawStars(g, x0 + t.par.width + this.px(6) + starR, t.par.y + t.par.height / 2, starR);
@@ -295,7 +293,7 @@ export class PhoneNotebook implements NotebookView {
     t.heading.setText(this.title).setWordWrapWidth(0).setPosition(x0, t.act.y + t.act.height - this.px(this.compact ? 3 : 2));
     this.shrink(t.heading, maxW, this.compact ? 17 : 18.5, 13, 1);
     const lineY = t.heading.y + t.heading.height - this.px(3);
-    wobblyLine(g, x0, lineY, x0 + Math.min(maxW, t.heading.width + this.px(6)), 0xef4f43, this.px(1.6), this.par * 7);
+    wobblyLine(g, x0, lineY, x0 + Math.min(maxW, t.heading.width + this.px(6)), HEX.tomato, this.px(1.6), this.par * 7);
     this.sizeStatsHit(right - statsW - this.px(6), st.y - this.px(2), statsW + this.px(8), t.par.y + t.par.height - st.y + this.px(4));
   }
 
@@ -338,7 +336,7 @@ export class PhoneNotebook implements NotebookView {
         .setDisplaySize(r * STAR_SPAN, r * STAR_SPAN)
         .setAlpha(i < avail ? 1 : capped && i === 2 ? 0.2 : 0.4);
       if (capped && i === 2) {
-        g.lineStyle(this.px(1.4), 0xc4352c, 0.8);
+        g.lineStyle(this.px(1.4), HEX.tomatoDeep, 0.8);
         g.lineBetween(cx - r, y + r * 0.8, cx + r, y - r * 0.8);
       }
     }
@@ -372,15 +370,15 @@ export class PhoneNotebook implements NotebookView {
     const r = this.px(5);
     const fold = this.px(this.band ? 16 : 14);
     g.clear();
-    g.fillStyle(INK, 0.85);
+    g.fillStyle(HEX.ink, 0.85);
     g.fillRoundedRect(-w / 2 + this.px(3), -h / 2 + this.px(4), w, h, r);
     g.fillStyle(fill, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, r);
-    g.lineStyle(this.px(2), INK, 1);
+    g.lineStyle(this.px(2), HEX.ink, 1);
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, r);
     g.fillStyle(NOTE_FOLD, 1);
     g.fillTriangle(w / 2 - fold, h / 2, w / 2, h / 2 - fold, w / 2, h / 2);
-    g.lineStyle(this.px(1.2), INK, 0.7);
+    g.lineStyle(this.px(1.2), HEX.ink, 0.7);
     g.lineBetween(w / 2 - fold, h / 2, w / 2, h / 2 - fold);
     g.fillStyle(0xffffff, 0.55);
     g.fillRect(-this.px(26), -h / 2 - this.px(6), this.px(52), this.px(12));
@@ -475,8 +473,8 @@ export class PhoneNotebook implements NotebookView {
       g.fillRoundedRect(cx - half - grow + dx, cy - a / 2 - grow + dy, size + grow * 2, a + grow * 2, r + grow);
       g.fillRoundedRect(cx - a / 2 - grow + dx, cy - half - grow + dy, a + grow * 2, size + grow * 2, r + grow);
     };
-    bars(this.px(2.5), this.px(4), line, INK, 0.7);
-    bars(0, 0, line, INK, 1);
+    bars(this.px(2.5), this.px(4), line, HEX.ink, 0.7);
+    bars(0, 0, line, HEX.ink, 1);
     bars(0, 0, 0, PAD, 1);
     g.fillStyle(0xffffff, 0.75);
     g.fillRoundedRect(cx - half + this.px(8), cy - a / 2 + this.px(5), a * 0.6, this.px(3), this.px(1.5));
@@ -488,7 +486,7 @@ export class PhoneNotebook implements NotebookView {
       const ay = cy + dy * a;
       const pressed = this.padDir === d;
       if (pressed) {
-        g.fillStyle(SUN, 1);
+        g.fillStyle(HEX.sunPale, 1);
         const inset = this.px(3);
         if (dx !== 0) g.fillRoundedRect(dx > 0 ? cx + a / 2 : cx - half + inset, cy - a / 2 + inset, a - inset, a - inset * 2, { tl: dx > 0 ? 0 : r, bl: dx > 0 ? 0 : r, tr: dx > 0 ? r : 0, br: dx > 0 ? r : 0 });
         else g.fillRoundedRect(cx - a / 2 + inset, dy > 0 ? cy + a / 2 : cy - half + inset, a - inset * 2, a - inset, { tl: dy > 0 ? 0 : r, tr: dy > 0 ? 0 : r, bl: dy > 0 ? r : 0, br: dy > 0 ? r : 0 });
@@ -502,7 +500,7 @@ export class PhoneNotebook implements NotebookView {
     const dimple = a * 0.17;
     g.fillStyle(0xeee4ca, 1);
     g.fillCircle(cx, cy, dimple);
-    g.lineStyle(this.px(1.2), INK, 0.14);
+    g.lineStyle(this.px(1.2), HEX.ink, 0.14);
     g.beginPath();
     g.arc(cx, cy, dimple, Math.PI * 1.1, Math.PI * 1.9);
     g.strokePath();
@@ -631,11 +629,11 @@ export class PhoneNotebook implements NotebookView {
     const sy = pressed ? this.px(1) : this.px(4);
     const lift = pressed ? this.px(2.5) : 0;
     g.clear();
-    g.fillStyle(INK, 1);
+    g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(sx, sy, b.w, b.h, r);
     g.fillStyle(pressed ? Phaser.Display.Color.IntegerToColor(b.fill).darken(8).color : b.fill, 1);
     g.fillRoundedRect(0, lift, b.w, b.h, r);
-    g.lineStyle(this.px(2.5), INK, 1);
+    g.lineStyle(this.px(2.5), HEX.ink, 1);
     g.strokeRoundedRect(0, lift, b.w, b.h, r);
     g.lineStyle(this.px(2), 0xffffff, 0.7);
     g.lineBetween(this.px(10), lift + this.px(5), Math.min(b.w * 0.4, this.px(44)), lift + this.px(5));
@@ -661,7 +659,7 @@ export class PhoneNotebook implements NotebookView {
     this.undoPulse?.remove();
     this.undoPulse = undefined;
     b.root.setScale(1);
-    this.setButton("undo", { fill: on ? SUN : 0xf9e0b0 });
+    this.setButton("undo", { fill: on ? HEX.sunPale : 0xf9e0b0 });
     if (on) this.undoPulse = this.scene.tweens.add({ targets: b.icon, angle: { from: -12, to: 12 }, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     else b.icon.setAngle(0);
   }
@@ -751,17 +749,17 @@ export class PhoneNotebook implements NotebookView {
     this.mode = "caught";
     this.tip = { text: reason, kind: "bad" };
     const { w, h } = this.cardBox;
-    const label = this.text(0, 0, this.copy.notes.failed, this.band ? 13 : 14, "#c4352c", "display").setOrigin(0.5);
+    const label = this.text(0, 0, this.copy.notes.failed, this.band ? 13 : 14, CSS.tomatoDeep, "display").setOrigin(0.5);
     const sw = label.width + this.px(12);
     const sh = label.height + this.px(2);
     const frame = this.scene.add.graphics();
-    frame.fillStyle(INK, 0.5);
+    frame.fillStyle(HEX.ink, 0.5);
     frame.fillRoundedRect(-sw / 2 + this.px(2), -sh / 2 + this.px(3), sw, sh, this.px(6));
     frame.fillStyle(0xffe4dc, 1);
     frame.fillRoundedRect(-sw / 2, -sh / 2, sw, sh, this.px(6));
-    frame.lineStyle(this.px(2.4), 0xc4352c, 1);
+    frame.lineStyle(this.px(2.4), HEX.tomatoDeep, 1);
     frame.strokeRoundedRect(-sw / 2, -sh / 2, sw, sh, this.px(6));
-    frame.lineStyle(this.px(1.2), 0xc4352c, 0.6);
+    frame.lineStyle(this.px(1.2), HEX.tomatoDeep, 0.6);
     frame.strokeRoundedRect(-sw / 2 + this.px(3), -sh / 2 + this.px(3), sw - this.px(6), sh - this.px(6), this.px(4));
     const pos = this.band ? { x: 0, y: h / 2 - sh / 2 - this.px(10) } : { x: w / 2 - sw / 2 - this.px(10), y: 0 };
     this.stamp = this.scene.add.container(pos.x, pos.y, [frame, label]).setAngle(-6).setAlpha(0).setScale(1.7);
@@ -858,7 +856,7 @@ export class PhoneNotebook implements NotebookView {
     const pad = this.px(4);
     const r = this.px(13);
     const g = this.scene.add.graphics();
-    g.lineStyle(this.px(5), INK, 0.45);
+    g.lineStyle(this.px(5), HEX.ink, 0.45);
     g.strokeRoundedRect(-b.w / 2 - pad, -b.h / 2 - pad, b.w + pad * 2, b.h + pad * 2, r);
     g.lineStyle(this.px(3), MARKER, 1);
     g.strokeRoundedRect(-b.w / 2 - pad, -b.h / 2 - pad, b.w + pad * 2, b.h + pad * 2, r);
@@ -903,7 +901,7 @@ export class PhoneNotebook implements NotebookView {
     const s = this.scene;
     const a = this.layout.map;
     const g = s.add.graphics();
-    g.fillStyle(INK, 0.85);
+    g.fillStyle(HEX.ink, 0.85);
     g.fillRoundedRect(a.x + this.px(3), a.y + this.px(5), a.w, a.h, this.px(12));
     g.fillStyle(SHEET, 1);
     g.fillRoundedRect(a.x, a.y, a.w, a.h, this.px(12));
@@ -911,7 +909,7 @@ export class PhoneNotebook implements NotebookView {
     for (let ly = a.y + this.px(52); ly < a.y + a.h - this.px(6); ly += this.px(19)) g.lineBetween(a.x + this.px(6), ly, a.x + a.w - this.px(6), ly);
     g.lineStyle(this.px(1.3), MARGIN, 0.8);
     g.lineBetween(a.x + this.px(26), a.y + this.px(4), a.x + this.px(26), a.y + a.h - this.px(4));
-    g.lineStyle(this.px(2.5), INK, 1);
+    g.lineStyle(this.px(2.5), HEX.ink, 1);
     g.strokeRoundedRect(a.x, a.y, a.w, a.h, this.px(12));
     const blocker = s.add.zone(a.x, a.y, a.w, a.h).setOrigin(0).setInteractive();
     const title = this.text(a.x + this.px(34), a.y + this.px(14), kind === "rules" ? this.copy.pages.rules : this.copy.pages.movesTitle, 17, PENCIL, "display");
@@ -920,11 +918,11 @@ export class PhoneNotebook implements NotebookView {
     const cw = closeLabel.width + this.px(16) + this.px(26);
     const ch = this.px(36);
     const closeBg = s.add.graphics();
-    closeBg.fillStyle(INK, 1);
+    closeBg.fillStyle(HEX.ink, 1);
     closeBg.fillRoundedRect(this.px(2), this.px(3), cw, ch, this.px(9));
     closeBg.fillStyle(0xffffff, 1);
     closeBg.fillRoundedRect(0, 0, cw, ch, this.px(9));
-    closeBg.lineStyle(this.px(2), INK, 1);
+    closeBg.lineStyle(this.px(2), HEX.ink, 1);
     closeBg.strokeRoundedRect(0, 0, cw, ch, this.px(9));
     closeIcon.setPosition(this.px(16), ch / 2);
     closeLabel.setPosition(this.px(28), ch / 2);
@@ -945,7 +943,7 @@ export class PhoneNotebook implements NotebookView {
     content.setMask(mask.createGeometryMask());
     const fade = s.add.graphics();
     if (height > view.h) {
-      fade.fillStyle(INK, 0.35);
+      fade.fillStyle(HEX.ink, 0.35);
       fade.fillRoundedRect(a.x + a.w - this.px(7), view.y + this.px(4), this.px(3), view.h - this.px(8), this.px(1.5));
     }
     const root = s.add.container(0, 0, [blocker, g, title, content, fade, close]).setDepth(DEPTH.page);
