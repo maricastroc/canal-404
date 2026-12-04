@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { getAudio } from "@/lib/audio/engine";
 import type { Locale } from "@/i18n/locales";
 import { RACE_COPY, type GhostState, type RaceCopy } from "../copy";
-import { CART_IDS, UNLOCKS, type CartId } from "../sim/carts";
+import { CART_BARS, CART_IDS, UNLOCKS, type CartId } from "../sim/carts";
 import type { CourseId } from "../sim/course";
 import type { TrackWins } from "../save";
 import { DOWNHILL_SFX } from "../sounds";
@@ -31,6 +31,12 @@ const X0 = (W - (CW * 4 + GAP * 3)) / 2;
 const Y0 = 220;
 const TITLE_Y = 76;
 const TRACK_Y = 160;
+const ART_Y = 248;
+const NAME_Y = 268;
+const RIDER_Y = 306;
+const BARS_Y = 342;
+const BAR_ROW = 27;
+const TRAIT_Y = 458;
 const STREET = 804;
 const ROW_Y = 834;
 const GO_Y = 922;
@@ -45,6 +51,7 @@ const TRACK_OFF = 0xc4bbd8;
 const TRACK_RATIO = 1.8;
 const BUBBLEGUM = 0xf06ba8;
 const SPARKS = [SUN, MINT, BUBBLEGUM, CREAM];
+const BAR_FILL: Record<CartId, number> = { deco: 0xff8a1f, bruno: 0x3fb58c, lina: 0xee5d97, mila: 0x8f6fe6 };
 const POP = 1;
 const HOP = 0.42;
 const REVEAL_END = POP + 0.9;
@@ -52,7 +59,9 @@ const REVEAL_SKIP = new Set(["ArrowLeft", "KeyA", "ArrowRight", "KeyD", "ArrowDo
 
 type Badge = { g: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; count: Phaser.GameObjects.Text };
 
-type Card = { cart: CartId; x: number; g: Phaser.GameObjects.Graphics; view: CartView; name: Phaser.GameObjects.Text; rider: Phaser.GameObjects.Text; trait: Phaser.GameObjects.Text; lock: Phaser.GameObjects.Graphics | null; badge: Badge | null; shake: number };
+type Bars = { g: Phaser.GameObjects.Graphics; labels: Phaser.GameObjects.Text[] };
+
+type Card = { cart: CartId; x: number; g: Phaser.GameObjects.Graphics; view: CartView; name: Phaser.GameObjects.Text; rider: Phaser.GameObjects.Text; bars: Bars; trait: Phaser.GameObjects.Text; lock: Phaser.GameObjects.Graphics | null; badge: Badge | null; shake: number };
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -68,12 +77,14 @@ type Tile = Box & { cart: CartId; g: Phaser.GameObjects.Graphics; head: Phaser.G
 
 type Tall = {
   u: number;
+  row: number;
   card: Box;
   art: { x: number; y: number; scale: number };
   bg: Phaser.GameObjects.Graphics;
   views: Map<CartId, CartView>;
   name: Phaser.GameObjects.Text;
   rider: Phaser.GameObjects.Text;
+  bars: Bars;
   trait: Phaser.GameObjects.Text;
   lock: Phaser.GameObjects.Graphics;
   tiles: Tile[];
@@ -175,17 +186,18 @@ export class GarageScene extends Phaser.Scene {
     CART_IDS.forEach((cart, i) => {
       const x = X0 + i * (CW + GAP);
       const g = this.add.graphics();
-      const view = new CartView(this, layer, cart, { scale: 1.12 });
+      const view = new CartView(this, layer, cart, { scale: 0.94 });
       const locked = this.looksLocked(cart);
       view.setPennant(d.pennant);
-      const name = this.add.text(x + CW / 2, Y0 + 372, this.copy.carts[cart].toUpperCase(), display(32, "#1d1830")).setOrigin(0.5, 0).setDepth(3);
-      const rider = this.add.text(x + CW / 2, Y0 + 416, this.copy.rivalNames[cart], body(26, "#6a6385")).setOrigin(0.5, 0).setDepth(3);
+      const name = this.add.text(x + CW / 2, Y0 + NAME_Y, this.copy.carts[cart].toUpperCase(), display(32, "#1d1830")).setOrigin(0.5, 0).setDepth(3);
+      const rider = this.add.text(x + CW / 2, Y0 + RIDER_Y, this.copy.rivalNames[cart], body(24, "#6a6385")).setOrigin(0.5, 0).setDepth(3);
+      const bars = this.makeBars(20, 1);
       const unlock = UNLOCKS[cart];
       const text = locked && unlock ? this.copy.garage.locked[cart === "mila" ? "mila" : "lina"] : this.copy.garage.traits[cart];
-      const trait = this.add.text(x + CW / 2, Y0 + 458, text, { ...body(23, locked ? "#a3402c" : "#3d3554"), align: "center", wordWrap: { width: CW - 48 } }).setOrigin(0.5, 0).setDepth(3);
+      const trait = this.add.text(x + CW / 2, Y0 + TRAIT_Y, text, { ...body(20, locked ? "#a3402c" : "#3d3554"), align: "center", wordWrap: { width: CW - 44 } }).setOrigin(0.5, 0).setDepth(3);
       const lock = locked ? this.drawLock() : null;
       if (locked) view.setAlpha(0.45);
-      this.cards.push({ cart, x, g, view, name, rider, trait, lock, badge: this.makeBadge(cart, 4), shake: 0 });
+      this.cards.push({ cart, x, g, view, name, rider, bars, trait, lock, badge: this.makeBadge(cart, 4), shake: 0 });
     });
     if (!d.attract) {
       this.row = this.makeGhostRow({ h: 60, title: 24, lead: 20, icon: 34, pad: 18, gap: 14, track: 34, line: 5, drop: 3, max: 760 }, W / 2, ROW_Y, 14, 22, 12);
@@ -260,8 +272,19 @@ export class GarageScene extends Phaser.Scene {
     const bg = this.add.graphics().setDepth(1);
     const layer = this.add.layer();
     layer.setDepth(2);
-    const artH = card.h * 0.52;
-    const scale = Math.min((w * 0.62) / 300, (artH * 0.86) / 270);
+    const textW = card.w - 36 * u;
+    const name = this.add.text(card.x + card.w / 2, 0, "", display(60, "#1d1830")).setOrigin(0.5, 0).setDepth(3);
+    name.setData("base", (22 * u * k) / 60).setData("room", textW);
+    const rider = this.add.text(card.x + card.w / 2, 0, "", body(30, "#6a6385")).setOrigin(0.5, 0).setDepth(3).setScale((15 * u * k) / 30);
+    const row = 18 * u * k;
+    const bars = this.makeBars(30, (12 * u * k) / 30);
+    const traitScale = (13 * u * k) / 30;
+    const trait = this.add.text(card.x + card.w / 2, 0, "", { ...body(30, "#3d3554"), align: "center", wordWrap: { width: textW / traitScale } }).setOrigin(0.5, 0).setDepth(3).setScale(traitScale);
+    const texts = [...Object.values(this.copy.garage.traits), ...Object.values(this.copy.garage.locked)];
+    const traitH = Math.max(...texts.map((text) => trait.setText(text).height * traitScale));
+    const textH = name.setText("A").height * (name.getData("base") as number) + 2 * u + rider.setText("A").height * rider.scaleY + 8 * u + row * 4 + 8 * u + traitH;
+    const artH = Math.max(card.h * 0.2, Math.min(card.h * 0.37, card.h - textH - 44 * u));
+    const scale = Math.min((w * 0.62) / 300, artH / 250);
     const art = { x: card.x + card.w / 2 + 20 * scale, y: card.y + 18 * u + artH, scale };
     const views = new Map<CartId, CartView>();
     for (const cart of CART_IDS) {
@@ -270,12 +293,6 @@ export class GarageScene extends Phaser.Scene {
       view.setVisible(false);
       views.set(cart, view);
     }
-    const textW = card.w - 36 * u;
-    const name = this.add.text(card.x + card.w / 2, art.y + 18 * u, "", display(60, "#1d1830")).setOrigin(0.5, 0).setDepth(3);
-    name.setData("base", (22 * u * k) / 60).setData("room", textW);
-    const rider = this.add.text(card.x + card.w / 2, 0, "", body(30, "#6a6385")).setOrigin(0.5, 0).setDepth(3).setScale((15 * u * k) / 30);
-    const traitScale = (14 * u * k) / 30;
-    const trait = this.add.text(card.x + card.w / 2, 0, "", { ...body(30, "#3d3554"), align: "center", wordWrap: { width: textW / traitScale } }).setOrigin(0.5, 0).setDepth(3).setScale(traitScale);
     const lock = this.drawLock().setScale(0.8 * u * k).setPosition(card.x + card.w - 34 * u, card.y + 34 * u);
     const gap = 8 * u;
     const tw = (w - gap * 3) / 4;
@@ -293,7 +310,7 @@ export class GarageScene extends Phaser.Scene {
     this.goText.setScale(Math.min((28 * u * k) / 60, (go.w - 30 * u) / Math.max(1, this.goText.width)));
     this.goG.setVisible(!d.attract);
     this.goText.setVisible(!d.attract);
-    this.tall = { u, card, art, bg, views, name, rider, trait, lock, tiles, go, swipe: null, shake: 0 };
+    this.tall = { u, row, card, art, bg, views, name, rider, bars, trait, lock, tiles, go, swipe: null, shake: 0 };
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.pointerTall(p, true));
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => this.pointerTall(p, false));
     this.input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.pointerTall(p, false));
@@ -330,12 +347,16 @@ export class GarageScene extends Phaser.Scene {
     const artH = 250 * t.art.scale;
     const nameH = t.name.height * t.name.scaleY;
     const riderH = t.rider.height * t.rider.scaleY;
-    const textH = nameH + 2 * u + riderH + 6 * u + t.trait.height * t.trait.scaleY;
+    const row = t.row;
+    const barsW = Math.min(c.w - 48 * u, row * 14);
+    const textH = nameH + 2 * u + riderH + 8 * u + row * 4 + 8 * u + t.trait.height * t.trait.scaleY;
     const total = artH + 16 * u + textH;
     t.art.y = c.y + Math.max(14 * u, (c.h - total) / 2) + artH;
     t.name.setPosition(c.x + c.w / 2 + dx, t.art.y + 16 * u);
     t.rider.setPosition(c.x + c.w / 2 + dx, t.name.y + nameH + 2 * u);
-    t.trait.setPosition(c.x + c.w / 2 + dx, t.rider.y + riderH + 6 * u);
+    const barsY = t.rider.y + riderH + 8 * u;
+    this.drawBars(t.bars, cart, c.x + (c.w - barsW) / 2 + dx, barsY, barsW, row, locked ? 0.55 : 1);
+    t.trait.setPosition(c.x + c.w / 2 + dx, barsY + row * 4 + 8 * u);
     g.fillStyle(0x000000, 0.08);
     g.fillEllipse(t.art.x - 20 * t.art.scale + dx, t.art.y + 4 * u, 300 * t.art.scale, 26 * t.art.scale);
     t.lock.setVisible(locked).setX(c.x + c.w - 34 * u + dx);
@@ -410,6 +431,7 @@ export class GarageScene extends Phaser.Scene {
         if (index !== this.selected) {
           this.selected = index;
           this.redraw();
+          this.sayCart();
         }
         return;
       }
@@ -675,9 +697,10 @@ export class GarageScene extends Phaser.Scene {
         g.lineStyle(8, INK, 1);
         g.strokeRoundedRect(x - 18, y - 18, CW + 36, CH + 36, 36);
       }
-      c.name.setPosition(x + CW / 2, y + 372);
-      c.rider.setPosition(x + CW / 2, y + 416);
-      c.trait.setPosition(x + CW / 2, y + 458);
+      c.name.setPosition(x + CW / 2, y + NAME_Y);
+      c.rider.setPosition(x + CW / 2, y + RIDER_Y);
+      this.drawBars(c.bars, c.cart, x + 34, y + BARS_Y, CW - 68, BAR_ROW, locked && !sealed ? 0.55 : 1);
+      c.trait.setPosition(x + CW / 2, y + TRAIT_Y);
       c.lock?.setPosition(x + CW - 44, y + 46);
       if (c.badge) this.placeBadge(c.badge, x + CW - 22, y + 24, 48, on ? CREAM : SUN);
       if (this.reveal?.sticker && this.reveal.cart === c.cart) {
@@ -844,6 +867,43 @@ export class GarageScene extends Phaser.Scene {
     this.selected = (this.selected + step + CART_IDS.length) % CART_IDS.length;
     getAudio().play(DOWNHILL_SFX.beep);
     this.redraw();
+    this.sayCart();
+  }
+
+  private sayCart() {
+    const cart = CART_IDS[this.selected];
+    const v = CART_BARS[cart];
+    const g = this.copy.garage;
+    const text = this.looksLocked(cart) && UNLOCKS[cart] ? g.locked[cart === "mila" ? "mila" : "lina"] : g.traits[cart];
+    this.host.announce(`${this.copy.carts[cart]}, ${this.copy.rivalNames[cart]}. ${g.barsSpoken([v.speed, v.accel, v.tricks, v.control])} ${text}`);
+  }
+
+  private makeBars(size: number, scale: number): Bars {
+    const labels = this.copy.garage.bars.map((label) => this.add.text(0, 0, label, { fontFamily: this.host.fonts.display, fontSize: `${size}px`, color: "#1d1830" }).setOrigin(0, 0.5).setScale(scale).setDepth(3));
+    return { g: this.add.graphics().setDepth(3), labels };
+  }
+
+  private drawBars(b: Bars, cart: CartId, left: number, top: number, width: number, row: number, alpha: number) {
+    const v = CART_BARS[cart];
+    const values = [v.speed, v.accel, v.tricks, v.control];
+    const seg = row * 1.04;
+    const h = row * 0.62;
+    const gap = row * 0.24;
+    const line = Math.max(2, row * 0.11);
+    const x0 = left + width - (seg * 5 + gap * 4);
+    const g = b.g;
+    g.clear();
+    values.forEach((value, i) => {
+      const cy = top + row * i + row / 2;
+      b.labels[i].setPosition(left, cy).setAlpha(alpha);
+      for (let s = 0; s < 5; s += 1) {
+        const x = x0 + s * (seg + gap);
+        g.fillStyle(INK, alpha);
+        g.fillRoundedRect(x - line, cy - h / 2 - line, seg + line * 2, h + line * 2, (h + line * 2) / 3);
+        g.fillStyle(s < value ? BAR_FILL[cart] : 0xffffff, s < value ? alpha : alpha * 0.75);
+        g.fillRoundedRect(x, cy - h / 2, seg, h, h / 3);
+      }
+    });
   }
 
   private confirm() {
@@ -944,6 +1004,7 @@ export class GarageScene extends Phaser.Scene {
       if (index >= 0 && index !== this.selected) {
         this.selected = index;
         this.redraw();
+        this.sayCart();
       }
       return;
     }
@@ -977,7 +1038,7 @@ export class GarageScene extends Phaser.Scene {
       const on = i === this.selected && !this.data0.attract;
       const x = c.x + CW / 2;
       const h = this.hop(c.cart);
-      const y = Y0 + 318 + (on ? -14 : 0) + (on ? Math.sin(this.t * 5) * 4 : 0) - h * 96;
+      const y = Y0 + ART_Y + (on ? -14 : 0) + (on ? Math.sin(this.t * 5) * 4 : 0) - h * 96;
       c.view.update({ x, y, angle: (on ? Math.sin(this.t * 3) * 0.02 : 0) - h * 0.08, speed: 0, crouch: false, charge: 0, air: h > 0, spin: 0, accel: 0, bigAir: false, brace: false, paddling: false, distance: on ? this.t * 120 : 0, crash: 0, time: this.t, countdown: true }, dt);
       if (c.shake > 0) {
         c.shake = Math.max(0, c.shake - dt);

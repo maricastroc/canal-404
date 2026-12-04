@@ -39,10 +39,26 @@ export const NEUTRAL_RULES: Readonly<CartRules> = Object.freeze({
 });
 
 export const CART_RULES: Readonly<Record<CartId, Readonly<CartRules>>> = Object.freeze({
+  deco: Object.freeze({ ...NEUTRAL_RULES, drag: 0.95, spin: 0.7 }),
+  bruno: Object.freeze({ ...NEUTRAL_RULES, rolling: 1.2, perfectTol: 10, rightSelf: 120, crashTime: 0.6, jumpLine: true }),
+  lina: Object.freeze({ ...NEUTRAL_RULES, drag: 1.08, floor: 600, fanPush: 200, hitLoss: 0.6 }),
+  mila: Object.freeze({ ...NEUTRAL_RULES, drag: 1.05, rolling: 0.6, pop: 1.08, perfectTol: -6, spin: 1.5, puddle: 300, bumpy: true, hitLoss: 1.3 }),
+});
+
+export const RIVAL_RULES: Readonly<Record<CartId, Readonly<CartRules>>> = Object.freeze({
   deco: Object.freeze({ ...NEUTRAL_RULES, crashTime: 0.6 }),
   bruno: Object.freeze({ ...NEUTRAL_RULES, drag: 1.03, pop: 0.95, perfectTol: 4, rightSelf: 120, jumpLine: true }),
   lina: Object.freeze({ ...NEUTRAL_RULES, drag: 1.04, pop: 0.97, spin: 0.65, floor: 800, fanPush: 120, hitLoss: 0.6 }),
   mila: Object.freeze({ ...NEUTRAL_RULES, drag: 1.05, rolling: 0.6, pop: 1.08, perfectTol: -6, spin: 1.5, puddle: 520, bumpy: true }),
+});
+
+export type CartBars = { speed: number; accel: number; tricks: number; control: number };
+
+export const CART_BARS: Readonly<Record<CartId, Readonly<CartBars>>> = Object.freeze({
+  deco: Object.freeze({ speed: 5, accel: 3, tricks: 2, control: 3 }),
+  bruno: Object.freeze({ speed: 3, accel: 2, tricks: 3, control: 5 }),
+  lina: Object.freeze({ speed: 2, accel: 5, tricks: 3, control: 3 }),
+  mila: Object.freeze({ speed: 3, accel: 3, tricks: 5, control: 2 }),
 });
 
 export const UNLOCKS: Readonly<Record<CartId, { course: "arlindo" | "feira" | "antena"; beat: CartId } | null>> = Object.freeze({

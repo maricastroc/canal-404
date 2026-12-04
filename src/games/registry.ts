@@ -467,8 +467,9 @@ const TEXT = gameText({
       tips: [
         "Cada carrinho anda de um jeito. Experimente todos na garagem.",
         "A Banheira acelera nas poças. Os outros carrinhos perdem embalo nelas.",
-        "A Turbina da Vovó empurra nas subidas e quase nunca perde o embalo.",
-        "O Relâmpago de Madeira levanta mais rápido depois de capotar.",
+        "A Turbina da Vovó empurra no plano e nas subidas e recupera o embalo rapidinho.",
+        "O Relâmpago de Madeira é o mais rápido nas descidas compridas, mas gira devagar no ar.",
+        "O Plano B levanta mais rápido depois de capotar.",
         "Os rivais acompanham o seu ritmo. Correu melhor? Eles também apertam.",
         "Devagar demais, o piloto rema com as mãos. Ninguém fica parado.",
         "Pousar no meio de uma pose dá capotada. Solte antes de tocar o chão.",
@@ -961,8 +962,9 @@ const TEXT = gameText({
       tips: [
         "Every cart rides differently. Try them all in the garage.",
         "The Tub speeds up in puddles. The other carts lose speed in them.",
-        "Grandma's Turbo pushes you uphill and hardly ever slows down.",
-        "The Wooden Lightning gets back up faster after a wipeout.",
+        "Grandma's Turbo pushes on flats and uphill and gets back up to speed in no time.",
+        "The Wooden Lightning is the fastest on long slopes, but it spins slowly in the air.",
+        "Plan B gets back up faster after a wipeout.",
         "The rivals keep up with your pace. Raced better? So will they.",
         "Too slow and the rider paddles with their hands. Nobody ever stops.",
         "Landing mid-pose means a wipeout. Let go before you touch down.",
