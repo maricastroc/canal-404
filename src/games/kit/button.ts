@@ -28,7 +28,14 @@ export function rectButton(g: Phaser.GameObjects.Graphics, w: number, h: number,
   return press;
 }
 
-export function bindPress(target: Phaser.GameObjects.GameObject, redraw: (down: boolean) => void, action: () => void) {
+export function centerIconLabel(icon: Phaser.GameObjects.Image, label: Phaser.GameObjects.Text, gap: number) {
+  const iconW = icon.displayWidth;
+  const total = iconW + gap + label.displayWidth;
+  icon.setX(-total / 2 + iconW / 2);
+  label.setOrigin(0, label.originY).setX(-total / 2 + iconW + gap);
+}
+
+export function bindPress(target: Phaser.GameObjects.GameObject, redraw: (down: boolean) => void, action: () => void, enabled: () => boolean = () => true) {
   let down = false;
   const release = (fire: boolean) => {
     if (!down) return;
@@ -37,6 +44,7 @@ export function bindPress(target: Phaser.GameObjects.GameObject, redraw: (down: 
     if (fire) pressed(action);
   };
   target.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+    if (!enabled()) return;
     down = true;
     redraw(true);
   });

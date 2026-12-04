@@ -22,6 +22,7 @@ import { MOUSE, TOUCH, distanceToPoly, halfHeight } from "./touch";
 import { RoomView } from "./room";
 import { buildGoal, drawBlock, drawBuildArea, drawPipe, goalZone, type GoalView } from "./world";
 import { CSS, HEX } from "@/games/kit/colors";
+import { PopWords } from "@/games/kit/fx";
 
 type Mode = "attract" | "build" | "running" | "done";
 
@@ -118,6 +119,7 @@ function snap(v: number) {
 
 export class LabScene extends Phaser.Scene {
   private ctx!: GameHostContext;
+  private words!: PopWords;
   private copy!: LabCopy;
   private narrator!: Narrator;
   private level!: LevelDef;
@@ -250,6 +252,7 @@ export class LabScene extends Phaser.Scene {
 
   create() {
     this.ctx = this.registry.get("ctx") as GameHostContext;
+    this.words = new PopWords(this, this.ctx.fonts.display, this.ctx.reducedMotion);
     this.copy = COPY[this.ctx.locale];
     this.narrator = new Narrator(this.ctx.locale);
     this.levelIndex = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, LEVELS.length - 1);
@@ -816,14 +819,7 @@ export class LabScene extends Phaser.Scene {
   }
 
   private word(text: string, x: number, y: number, color: string, size = 52) {
-    const t = cartoonText(this, x, y, text, { size, color, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(15);
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(900, () => t.destroy());
-      return;
-    }
-    t.setScale(0.3).setAngle(Phaser.Math.Between(-8, 8));
-    this.tweens.add({ targets: t, scale: 1, duration: 200, ease: "Back.easeOut" });
-    this.tweens.add({ targets: t, y: y - 50, alpha: 0, delay: 650, duration: 420, onComplete: () => t.destroy() });
+    this.words.word(text, x, y, color, size);
   }
 
   private burst(x: number, y: number, count: number, tex = "star") {

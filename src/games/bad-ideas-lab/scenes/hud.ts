@@ -4,11 +4,12 @@ import type { LabCopy, LevelText } from "../copy";
 import type { Vec } from "../geometry";
 import type { Frame, FrameKind } from "../layout";
 import { actOf, type LevelDef } from "../levels";
-import { cartoonText, centerGlyphs, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
-import { pressed } from "../../kit/press";
+import { cartoonText, centerGlyphs, darkPanel, fitText, glyphOffset, paper, type Fonts } from "../../kit/ui";
 import { addIcon, setIcon, type IconName } from "../icons";
 import type { Mood } from "./lina";
 import { CSS, HEX } from "@/games/kit/colors";
+import { bindPress, centerIconLabel, rectButton } from "@/games/kit/button";
+import { Headline } from "@/games/kit/fx";
 
 export type HudHandlers = {
   onSlotDown: (type: PartType, pointer: Phaser.Input.Pointer) => void;
@@ -95,6 +96,8 @@ type Button = {
   hit: Phaser.GameObjects.Rectangle;
   w: number;
   h: number;
+  fill: number;
+  redraw: (down: boolean) => void;
 };
 
 const SLOT_W = 168;
@@ -113,16 +116,6 @@ const RUN_GAP = 30;
 const BTN = { hint: 124, clear: 150, run: 228 };
 export const WIN_STAR = 76;
 export const WIN_STAR_POP = 122;
-
-export function drawButtonBg(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number) {
-  g.clear();
-  g.fillStyle(HEX.ink, 1);
-  g.fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, 16);
-  g.fillStyle(fill, 1);
-  g.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
-  g.lineStyle(4, HEX.ink, 1);
-  g.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
-}
 
 export { centerGlyphs };
 
@@ -146,7 +139,7 @@ export class DeskHud implements LabHudView {
   private toolRemove: Button;
   private toolTouch = false;
   private celebration: Phaser.GameObjects.GameObject[] = [];
-  private banner: Phaser.GameObjects.Text;
+  private headline: Headline;
   private tag: Phaser.GameObjects.Text;
   private hintPulse?: Phaser.Tweens.Tween;
   private runPulse?: Phaser.Tweens.Tween;
@@ -226,10 +219,7 @@ export class DeskHud implements LabHudView {
     this.toolBack.root.setVisible(false);
     this.toolbar = scene.add.container(0, 0, [this.toolBack.root, this.toolRotate.root, this.toolRemove.root]).setDepth(24).setVisible(false);
 
-    this.banner = cartoonText(scene, W / 2, 330, "", { size: 110, color: CSS.sun, font: fonts.display, stroke: 0.2 })
-      .setOrigin(0.5)
-      .setDepth(26)
-      .setVisible(false);
+    this.headline = new Headline(scene, fonts.display, reduced);
     this.runArrow = scene.add.container(0, 0, [addIcon(scene, 0, 0, "arrow-down")]).setDepth(25).setVisible(false);
     this.tag = scene.add
       .text(0, 0, "", {
@@ -292,21 +282,19 @@ export class DeskHud implements LabHudView {
   ): Button {
     const scene = this.scene;
     const bg = scene.add.graphics();
-    drawButtonBg(bg, w, h, fill);
-    const ix = label ? -w / 2 + 28 : 0;
-    const images = icons.map((name) => addIcon(scene, ix, 0, name));
-    const text = cartoonText(scene, label ? -w / 2 + 50 : 0, 0, label, { size, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(label ? 0 : 0.5, 0.5);
-    centerGlyphs(text);
+    const images = icons.map((name) => addIcon(scene, 0, 0, name));
+    const text = cartoonText(scene, 0, 0, label, { size, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5, 0.5);
     const hit = scene.add.rectangle(0, 0, w, h, 0xffffff, 0).setInteractive({ useHandCursor: true });
     const root = scene.add.container(x, y, [bg, ...images, text, hit]);
-    const btn: Button = { root, bg, label: text, icon: images[0], hit, w, h };
-    hit.on("pointerdown", () => {
-      if (!this.enabled) return;
-      root.setScale(0.94);
-      pressed(onClick);
-    });
-    hit.on("pointerup", () => root.setScale(1));
-    hit.on("pointerout", () => root.setScale(1));
+    const redraw = (down: boolean) => {
+      const press = rectButton(bg, w, h, btn.fill, down, 16);
+      for (const image of images) image.setY(press);
+      text.setY(glyphOffset(text) + press);
+    };
+    const btn: Button = { root, bg, label: text, icon: images[0], hit, w, h, fill, redraw };
+    if (label) centerIconLabel(images[0], text, 4);
+    redraw(false);
+    bindPress(hit, redraw, onClick, () => this.enabled);
     return btn;
   }
 
@@ -406,9 +394,10 @@ export class DeskHud implements LabHudView {
     this.running = on;
     this.runBtn.label.setText(on ? this.copy.hud.stop : this.copy.hud.run);
     this.runBtn.label.setFontSize(on ? 30 : 36);
-    centerGlyphs(this.runBtn.label);
-    drawButtonBg(this.runBtn.bg, this.runBtn.w, this.runBtn.h, on ? HEX.tomato : HEX.lime);
+    this.runBtn.fill = on ? HEX.tomato : HEX.lime;
     setIcon(this.runBtn.icon, on ? "stop" : "play");
+    centerIconLabel(this.runBtn.icon, this.runBtn.label, 4);
+    this.runBtn.redraw(false);
     if (on) for (const slot of this.slots) slot.root.setAlpha(0.45);
     this.clearBtn.root.setAlpha(on ? 0.45 : 1);
     this.hintBtn.root.setAlpha(on ? 0.45 : 1);
@@ -505,12 +494,8 @@ export class DeskHud implements LabHudView {
   }
 
   flash(text: string, color: string, hold = 900) {
-    const b = this.banner;
-    this.scene.tweens.killTweensOf(b);
-    b.setText(text).setColor(color).setVisible(true).setAlpha(1);
-    b.setScale(this.reduced ? Math.min(this.uiScale, 1.2) : 0.3);
-    if (!this.reduced) this.scene.tweens.add({ targets: b, scale: Math.min(this.uiScale, 1.2), duration: 260, ease: "Back.easeOut" });
-    this.scene.tweens.add({ targets: b, alpha: 0, delay: hold, duration: 260, onComplete: () => b.setVisible(false) });
+    this.headline.place(W / 2, 330, (Math.min(this.uiScale, 1.2) * 110) / 108, W - 80, "center");
+    this.headline.show(text, { color, hold, tone: "headline" });
   }
 
   celebrate(stars: number, onStar: StarReveal) {
@@ -558,7 +543,7 @@ export class DeskHud implements LabHudView {
   destroy() {
     this.hintPulse?.stop();
     this.runPulse?.stop();
-    for (const obj of [this.levelCard, this.partsCard, this.tray, this.toolbar, this.banner, this.runArrow, this.tag, ...this.celebration]) {
+    for (const obj of [this.levelCard, this.partsCard, this.tray, this.toolbar, ...this.headline.objects, this.runArrow, this.tag, ...this.celebration]) {
       this.scene.tweens.killTweensOf(obj);
       obj.destroy();
     }
