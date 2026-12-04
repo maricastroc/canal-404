@@ -74,6 +74,7 @@ export type NightCopy = {
     undone: string;
     waitNow: (keys: boolean) => string;
     undoLesson: string;
+    undoLessonShort: string;
     undoInstead: string;
     undoMore: string;
     restarted: string;
@@ -113,6 +114,7 @@ export type NightCopy = {
     brunoExcuse: Record<string, string[]>;
     brunoWin: Record<string, string>;
     brunoThink: string[];
+    undoThought: string;
   };
 };
 
@@ -328,6 +330,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       undone: "Risquei a última jogada.",
       waitNow: (keys) => `Ainda não é hora de passar! ${keys ? "Aperte Esperar (Espaço)" : "Toque em Esperar"} para o relógio avançar sem mover o Bruno.`,
       undoLesson: "Pronto, voltei uma jogada! Desfazer não tira estrelas. Use quantas vezes quiser.",
+      undoLessonShort: "Pronto, voltei uma jogada! Use quantas vezes quiser.",
       undoInstead: "Folha nova! Da próxima vez, Desfazer volta só a última jogada, sem perder estrelas.",
       undoMore: "Ainda sem saída daqui. Desfaça mais uma jogada.",
       restarted: "Folha nova, plano novo.",
@@ -400,6 +403,7 @@ export const NIGHT_COPY = localized<NightCopy>({
         return: "Fita na mão. Paga a aposta, Déco!",
       },
       brunoThink: ["Pensa, Bruno, pensa…", "Se o Déco me visse agora…", "Calma. Respira. Planeja.", "Qual é o próximo passo?"],
+      undoThought: "Volto uma jogada?\nNão custa estrela!",
     },
   },
   en: {
@@ -613,6 +617,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       undone: "Crossed out the last move.",
       waitNow: (keys) => `Not time to cross yet! ${keys ? "Press Wait (Space)" : "Tap Wait"} so the clock moves on while Bruno stays put.`,
       undoLesson: "There, one move back! Undo never costs stars. Use it as often as you like.",
+      undoLessonShort: "There, one move back! Use it as often as you like.",
       undoInstead: "Fresh page! Next time, Undo takes back just the last move, no stars lost.",
       undoMore: "Still no way out from here. Undo one more move.",
       restarted: "New page, new plan.",
@@ -685,6 +690,7 @@ export const NIGHT_COPY = localized<NightCopy>({
         return: "Tape in hand. Pay up, Déco!",
       },
       brunoThink: ["Think, Bruno, think…", "If Déco could see me now…", "Calm. Breathe. Plan.", "What's the next step?"],
+      undoThought: "One move back?\nCosts no stars!",
     },
   },
 });
