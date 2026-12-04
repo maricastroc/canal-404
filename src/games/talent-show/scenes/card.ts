@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { rectButton } from "@/games/kit/button";
 import { cartoonText, fitText, paper } from "@/games/kit/ui";
 import type { TalentCopy } from "../copy";
 import type { BandMember, SongId } from "../song/notation";
@@ -365,7 +366,7 @@ class DemoLane {
   }
 }
 
-type Button = { id: CardButtonId; root: Phaser.GameObjects.Container; box: Phaser.Geom.Rectangle };
+type Button = { id: CardButtonId; root: Phaser.GameObjects.Container; box: Phaser.Geom.Rectangle; face: (down: boolean) => void };
 
 export class ShowCard {
   readonly root: Phaser.GameObjects.Container;
@@ -538,9 +539,6 @@ export class ShowCard {
     const w = Math.min(inner, this.mode === "phone" ? 720 : 520);
     const size = this.sizes.body + 6;
     const g = this.scene.add.graphics();
-    g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 5, -h / 2 + 7, w, h, 18);
-    g.fillStyle(HEX.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 18);
-    g.lineStyle(5, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
     const text = cartoonText(this.scene, 0, 0, c.primary.label.toUpperCase(), { size, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     fitText(text, w - 86, size, Math.round(size * 0.6));
     const img = this.scene.add.image(0, 0, c.primary.icon).setOrigin(0.5);
@@ -548,9 +546,15 @@ export class ShowCard {
     const total = img.displayWidth + 12 + text.width;
     img.setPosition(-total / 2 + img.displayWidth / 2, 0);
     text.setX(-total / 2 + img.displayWidth + 12 + text.width / 2);
+    const face = (down: boolean) => {
+      const press = rectButton(g, w, h, HEX.sun, down);
+      text.setY(press);
+      img.setY(press);
+    };
+    face(false);
     const root = this.scene.add.container(this.w / 2, y + h / 2, [g, text, img]);
     this.buttonLayer.add(root);
-    this.buttons.push({ id: "primary", root, box: new Phaser.Geom.Rectangle(0, 0, w, h) });
+    this.buttons.push({ id: "primary", root, box: new Phaser.Geom.Rectangle(0, 0, w, h), face });
     return y + h + 18;
   }
 
@@ -569,6 +573,6 @@ export class ShowCard {
   }
 
   press(id: CardButtonId | null) {
-    for (const b of this.buttons) b.root.setScale(b.id === id ? 0.96 : 1);
+    for (const b of this.buttons) b.face(b.id === id);
   }
 }

@@ -4,6 +4,7 @@ import type { Mark } from "../sim/judge";
 import { JURY_ART, type PaddleHold } from "./figure";
 import { DESK_LIP, type Layout } from "./layout";
 import { HEX } from "@/games/kit/colors";
+import { cartoonText, type TextOpts } from "@/games/kit/ui";
 
 export type JuryFace = "neutral" | "happy" | "angry" | "shock" | "frown" | "nod" | "oops" | "wow";
 type Motion = "shake" | "nod" | "hop" | "bounce" | "pop" | "take";
@@ -32,7 +33,7 @@ type Judge = {
 };
 
 type TextStyle = Phaser.Types.GameObjects.Text.TextStyle;
-export type JuryStyles = { name: (size: number) => TextStyle; grade: TextStyle; shh: TextStyle };
+export type JuryStyles = { name: (size: number) => TextStyle; grade: TextStyle; shh: TextOpts };
 
 const ORDER: JuryId[] = ["inspector", "arlindo", "lunch"];
 const BIAS: Record<JuryId, number> = { inspector: -1, arlindo: 0, lunch: 1 };
@@ -99,8 +100,7 @@ export class Jury {
       this.judges.set(id, { id, root, baseY, img, plate, plateText, arm, badge, badgeY, face: "neutral", faceUntil: 0, badgeFrom: 0, badgeUntil: 0, plateUntil: 0, motion: null, motionFrom: 0, motionMs: 0, busyUntil: 0, queue: [] });
     });
     const inspector = JURY_ART.inspector;
-    this.shh = scene.add
-      .text(J.xs[0] - 50 * J.scale, J.deskTop + 16 - inspector.crop * inspector.scale * J.scale + 10, shh, styles.shh)
+    this.shh = cartoonText(scene, J.xs[0] - 50 * J.scale, J.deskTop + 16 - inspector.crop * inspector.scale * J.scale + 10, shh, styles.shh)
       .setOrigin(1, 0.5)
       .setDepth(16)
       .setVisible(false);
