@@ -4,7 +4,8 @@ import type { Locale } from "@/i18n/locales";
 import { H, LIVES, SLOTS, W } from "../config";
 import { COPY, type FoodFightCopy } from "../copy";
 import type { Frame } from "../layout";
-import { cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
+import { fillRound } from "@/games/kit/shapes";
+import { cartoonText, fitText, plate, type Fonts } from "../../kit/ui";
 import { roundButton } from "@/games/kit/button";
 import { CSS, HEX } from "@/games/kit/colors";
 import { Headline, type HeadlineTone } from "@/games/kit/fx";
@@ -49,7 +50,7 @@ export class LunchHud {
   ) {
     this.copy = COPY[locale].hud;
     const lg = scene.add.graphics();
-    paper(lg, 0, 0, 330, 116, 20);
+    plate(lg, 0, 0, 330, 116, { radius: 20 });
     const lLabel = cartoonText(scene, 18, 10, this.copy.napkins, { size: LABEL.lives, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false });
     this.livesLabel = lLabel;
     const lives: Phaser.GameObjects.GameObject[] = [lg, lLabel];
@@ -61,13 +62,13 @@ export class LunchHud {
     this.livesBox = scene.add.container(24, 22, lives).setDepth(20);
 
     const tg = scene.add.graphics();
-    darkPanel(tg, -140, 0, 280, 100);
+    plate(tg, -140, 0, 280, 100, { fill: HEX.plum800, alpha: 0.94 });
     this.timerText = cartoonText(scene, 0, 44, "1:15", { size: 54, color: CSS.sun, font: fonts.display }).setOrigin(0.5);
     this.timerBar = scene.add.graphics();
     this.timerBox = scene.add.container(W / 2, 22, [tg, this.timerText, this.timerBar]).setDepth(20);
 
     const sg = scene.add.graphics();
-    darkPanel(sg, -300, 0, 300, 134);
+    plate(sg, -300, 0, 300, 134, { fill: HEX.plum800, alpha: 0.94 });
     const sLabel = cartoonText(scene, -280, 10, this.copy.score, { size: LABEL.score, color: CSS.plum300, font: fonts.display, shadow: false, stroke: 0.16 });
     this.scoreLabel = sLabel;
     this.scoreText = cartoonText(scene, -284, LABEL.scoreY, "0", { size: 54, color: CSS.sun, font: fonts.display }).setOrigin(0, 0.5);
@@ -210,9 +211,9 @@ export class LunchHud {
     g.clear();
     const k = Phaser.Math.Clamp(msLeft / total, 0, 1);
     g.fillStyle(HEX.plum950, 1);
-    g.fillRoundedRect(-110, 80, 220, 10, 5);
+    fillRound(g, -110, 80, 220, 10, 5);
     g.fillStyle(sec <= 10 ? HEX.tomato : HEX.mint, 1);
-    g.fillRoundedRect(-110, 80, 220 * k, 10, 5);
+    fillRound(g, -110, 80, 220 * k, 10, 5);
   }
 
   setScore(score: number, pop = false) {
