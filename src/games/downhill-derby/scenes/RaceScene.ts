@@ -373,7 +373,7 @@ export class RaceScene extends Phaser.Scene {
     input.releaseSource("touch");
     if (this.phone) {
       const c = this.copy;
-      this.deck = new PhoneDeck(this, this.hudLayer, this.frame, { stick: c.touch.stick, jump: c.touch.jump, kmh: c.kmh, tiers: c.tiers }, this.bridge.fonts, this.bridge.locale, DECK_THEME[this.track.id], (s: DeckState) => {
+      this.deck = new PhoneDeck(this, this.hudLayer, this.frame, { spin: c.touch.spin, crouch: c.touch.crouch, jump: c.touch.jump, kmh: c.kmh, tiers: c.tiers }, this.bridge.fonts, this.bridge.locale, DECK_THEME[this.track.id], (s: DeckState) => {
         input.setLeft(s.left, "touch");
         input.setRight(s.right, "touch");
         input.setDown(s.crouch, "touch");
