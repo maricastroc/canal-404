@@ -403,7 +403,7 @@ export const NIGHT_COPY = localized<NightCopy>({
         return: "Fita na mão. Paga a aposta, Déco!",
       },
       brunoThink: ["Pensa, Bruno, pensa…", "Se o Déco me visse agora…", "Calma. Respira. Planeja.", "Qual é o próximo passo?"],
-      undoThought: "Volto uma jogada?\nNão custa estrela!",
+      undoThought: "Melhor voltar uma jogada.\nNão vou perder estrelas!",
     },
   },
   en: {
@@ -690,7 +690,7 @@ export const NIGHT_COPY = localized<NightCopy>({
         return: "Tape in hand. Pay up, Déco!",
       },
       brunoThink: ["Think, Bruno, think…", "If Déco could see me now…", "Calm. Breathe. Plan.", "What's the next step?"],
-      undoThought: "One move back?\nCosts no stars!",
+      undoThought: "Better take one move back.\nI won't lose any stars!",
     },
   },
 });
