@@ -3,6 +3,8 @@ import type { Frame } from "../layout";
 import { cartoonText, type Fonts } from "../../kit/ui";
 import type { TouchState } from "./hud";
 import { CSS, HEX } from "@/games/kit/colors";
+import { DECK_LABEL, deckBand, deckDots, deckDotsScale, deckLabel, rockerKey, roundPad } from "@/games/kit/deck";
+import { iconOrigin } from "@/games/kit/icons";
 
 type Action = keyof TouchState;
 type Role = "move" | "jump" | "attack";
@@ -13,37 +15,6 @@ export type DeckLabels = { move: string; jump: string; attack: string };
 
 const LIP: Record<string, number> = { corridor: HEX.plum500, yard: HEX.lime, library: 0x3e8f6a, office: HEX.tomatoDeep };
 const SIZE = { r: 39, gap: 14, margin: 14, lip: 9, label: 12.5, labelGap: 8, slack: 7, reach: 22 };
-const glyphs = new Map<string, [number, number]>();
-
-function glyphOrigin(scene: Phaser.Scene, key: string): [number, number] {
-  const known = glyphs.get(key);
-  if (known) return known;
-  const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
-  const canvas = document.createElement("canvas");
-  canvas.width = src.width;
-  canvas.height = src.height;
-  const g = canvas.getContext("2d");
-  if (!g || !canvas.width || !canvas.height) return [0.5, 0.5];
-  g.drawImage(src, 0, 0);
-  const data = g.getImageData(0, 0, canvas.width, canvas.height).data;
-  let x0 = canvas.width;
-  let y0 = canvas.height;
-  let x1 = -1;
-  let y1 = -1;
-  for (let y = 0; y < canvas.height; y += 1) {
-    for (let x = 0; x < canvas.width; x += 1) {
-      if (data[(y * canvas.width + x) * 4 + 3] < 40) continue;
-      x0 = Math.min(x0, x);
-      x1 = Math.max(x1, x);
-      y0 = Math.min(y0, y);
-      y1 = Math.max(y1, y);
-    }
-  }
-  const origin: [number, number] = x1 < 0 ? [0.5, 0.5] : [(x0 + x1 + 1) / 2 / canvas.width, (y0 + y1 + 1) / 2 / canvas.height];
-  glyphs.set(key, origin);
-  return origin;
-}
-
 export class TouchDeck {
   private bg: Phaser.GameObjects.Graphics;
   private dots: Phaser.GameObjects.TileSprite;
@@ -79,12 +50,11 @@ export class TouchDeck {
     private onPress: (action: Action) => void,
     private reduced: boolean,
   ) {
-    this.makeTextures();
     this.bg = scene.add.graphics().setDepth(80).setScrollFactor(0);
-    this.dots = scene.add.tileSprite(0, 0, 8, 8, "deck-dots").setOrigin(0, 0).setDepth(80.5).setScrollFactor(0);
+    this.dots = scene.add.tileSprite(0, 0, 8, 8, deckDots(scene)).setOrigin(0, 0).setDepth(80.5).setScrollFactor(0);
     this.rocker = scene.add.graphics().setDepth(81).setScrollFactor(0);
     this.arrows = [scene.add.image(0, 0, "deck-left").setDepth(82).setScrollFactor(0), scene.add.image(0, 0, "deck-right").setDepth(82).setScrollFactor(0)];
-    const label = (text: string) => cartoonText(scene, 0, 0, text, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5, 0).setDepth(82).setScrollFactor(0).setAlpha(0.72);
+    const label = (text: string) => deckLabel(scene, text, fonts.display).setDepth(82).setScrollFactor(0);
     this.moveLabel = label(labels.move);
     const button = (role: "jump" | "attack", icon: string, color: number, text: string): Button => ({
       role,
@@ -114,15 +84,6 @@ export class TouchDeck {
     this.setVisible(false);
   }
 
-  private makeTextures() {
-    if (this.scene.textures.exists("deck-dots")) return;
-    const g = this.scene.make.graphics({}, false);
-    g.fillStyle(HEX.paper, 0.08);
-    g.fillCircle(9, 9, 2.6);
-    g.generateTexture("deck-dots", 36, 36);
-    g.destroy();
-  }
-
   get shown() {
     return this.on;
   }
@@ -145,7 +106,7 @@ export class TouchDeck {
     const size = r * 2;
     const gap = SIZE.gap * k * u;
     const margin = SIZE.margin * u;
-    const ls = (SIZE.label * u) / 30;
+    const ls = (SIZE.label * u) / DECK_LABEL.size;
     const labelGap = SIZE.labelGap * u;
     const labelH = this.moveLabel.height * ls;
     const labels = tall && (frame.deck - frame.safe.bottom) / u >= 120;
@@ -169,10 +130,10 @@ export class TouchDeck {
     this.labelsOn = this.on && labels;
     this.moveLabel.setScale(ls).setPosition(this.rockerBox.centerX, labelY).setVisible(this.on && labels);
     for (const b of this.buttons) {
-      b.icon.setOrigin(...glyphOrigin(this.scene, b.icon.texture.key)).setScale((r * 1.1) / 128);
+      b.icon.setOrigin(...iconOrigin(this.scene, b.icon.texture.key)).setScale((r * 1.1) / 128);
       b.label.setScale(ls).setPosition(b.x, labelY).setVisible(this.on && labels);
     }
-    for (const a of this.arrows) a.setOrigin(...glyphOrigin(this.scene, a.texture.key));
+    for (const a of this.arrows) a.setOrigin(...iconOrigin(this.scene, a.texture.key));
     this.arrows.forEach((a) => a.setScale((size * 0.62) / 128));
     this.drawBg();
     this.setVisible(this.on);
@@ -256,19 +217,9 @@ export class TouchDeck {
     }
     const u = f.unit;
     const top = f.height - f.deck;
-    const lip = 9 * u;
-    g.fillStyle(HEX.ink, 1);
-    g.fillRect(0, top, f.width, f.deck + 4);
-    g.fillStyle(LIP[this.theme] ?? HEX.plum500, 1);
-    g.fillRect(0, top, f.width, lip);
-    g.fillStyle(0xffffff, 0.18);
-    g.fillRect(0, top + 2 * u, f.width, 2 * u);
-    g.fillStyle(HEX.plum950, 0.55);
-    g.fillRect(0, top + lip, f.width, 6 * u);
-    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
-    g.lineBetween(0, top, f.width, top);
-    g.lineBetween(0, top + lip, f.width, top + lip);
-    this.dots.setPosition(0, top + lip).setSize(f.width, f.deck - lip + 4).setTileScale(u / 2.6);
+    const lip = SIZE.lip * u;
+    deckBand(g, 0, top, f.width, f.deck + 4, "top", u, lip, LIP[this.theme] ?? HEX.plum500);
+    this.dots.setPosition(0, top + lip).setSize(f.width, f.deck - lip + 4).setTileScale(deckDotsScale(u));
   }
 
   private setVisible(on: boolean) {
@@ -414,9 +365,6 @@ export class TouchDeck {
     const u = this.u;
     const g = this.rocker;
     const box = this.rockerBox;
-    const press = 4 * u;
-    const shadow = 6 * u;
-    const stroke = Math.max(3, 2.2 * u);
     const half = (box.width - this.split) / 2;
     const radius = Math.min(half, box.height) * 0.36;
     g.clear();
@@ -426,30 +374,12 @@ export class TouchDeck {
     ];
     for (const [dir, x] of sides) {
       const down = (dir === -1 && this.touch.left) || (dir === 1 && this.touch.right);
-      const dy = down ? press : 0;
-      g.fillStyle(HEX.ink, 1);
-      g.fillRoundedRect(x + shadow * 0.8, box.y + shadow, half, box.height, radius);
-      g.fillStyle(down ? HEX.sun : HEX.paper, 1);
-      g.fillRoundedRect(x, box.y + dy, half, box.height, radius);
-      g.fillStyle(0xffffff, down ? 0.2 : 0.5);
-      g.fillRoundedRect(x + 9 * u, box.y + dy + 6 * u, half - 18 * u, 6 * u, 3 * u);
-      g.lineStyle(stroke, HEX.ink, 1);
-      g.strokeRoundedRect(x, box.y + dy, half, box.height, radius);
+      const dy = rockerKey(g, x, box.y, half, box.height, radius, u, down);
       this.arrows[dir === -1 ? 0 : 1].setPosition(x + half / 2, box.centerY + dy);
     }
     for (const b of this.buttons) {
-      const down = this.touch[b.role];
-      const dy = down ? press : 0;
-      const bg = b.gfx;
-      bg.clear();
-      bg.fillStyle(HEX.ink, 1);
-      bg.fillCircle(b.x + shadow * 0.8, b.y + shadow, b.r);
-      bg.fillStyle(down ? Phaser.Display.Color.ValueToColor(b.color).lighten(12).color : b.color, 1);
-      bg.fillCircle(b.x, b.y + dy, b.r);
-      bg.fillStyle(0xffffff, down ? 0.18 : 0.38);
-      bg.fillEllipse(b.x - b.r * 0.2, b.y + dy - b.r * 0.52, b.r * 0.9, b.r * 0.32);
-      bg.lineStyle(stroke, HEX.ink, 1);
-      bg.strokeCircle(b.x, b.y + dy, b.r);
+      b.gfx.clear();
+      const dy = roundPad(b.gfx, b.x, b.y, b.r, b.color, u, this.touch[b.role]);
       b.icon.setPosition(b.x, b.y + dy);
     }
   }

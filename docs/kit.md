@@ -11,10 +11,11 @@ The shared look of the Phaser canvases lives in `src/games/kit`. The React shell
 | `shapes.ts` | `fillRound`, a rounded rectangle fill made of plain triangles |
 | `fx.ts` | `PopWords`, `popMotion`, `Headline` |
 | `button.ts` | `roundButton`, `rectButton`, `centerIconLabel`, `bindPress` |
+| `deck.ts` | `deckBand`, `deckDots`, `deckDotsScale`, `rockerKey`, `roundPad`, `deckLabel` for phone control decks |
 | `press.ts` | `pressed`, which runs an action and plays the click sound when the action played none |
 | `touch.ts` | `coarsePointer`, `isTouchPointer` |
 | `frame.ts`, `insets.ts` | Responsive frame helpers and safe-area insets |
-| `icons.ts`, `keyArrows.ts` | Lucide icons as textures, arrow glyphs inside key hints |
+| `icons.ts`, `keyArrows.ts` | Lucide icons as textures, `iconOrigin` (centers an icon on its visible pixels), arrow glyphs inside key hints |
 | `sting.ts` | Short end tunes |
 
 ## Colors
@@ -84,6 +85,15 @@ Phaser re-triangulates every `fillRoundedRect`, `fillPoints`, `fillCircle` and `
 - `centerIconLabel(icon, label, gap)` centers an icon and its label as one group.
 - On selection screens, the main action is `HEX.sun` with an ink label. In-game action buttons keep their game's color (the Lab's LIGAR, Rua's LANÇAR).
 
+## Phone control decks
+
+`deck.ts` draws the console under (or beside) a phone game; each game keeps its own layout and touch mapping.
+
+- `deckBand(g, x, y, w, h, edge, unit, lip, color)`: the ink band with a themed lip on the edge that faces the game (`top`, or `left`/`right` for sideways layouts), its sheen, shade and seams. Tile `deckDots(scene)` over it with `setTileScale(deckDotsScale(unit))`.
+- `rockerKey` (paper, sun while held) and `roundPad` (the game's color, lighter and with a glow while held) draw the faces with a 4-unit press drop and return the drop so icons move with the face. Center icons with `iconOrigin`.
+- `deckLabel` makes the label under a control (paper, 74% opacity, 64 px base scaled by the game).
+- Ladeira Abaixo and Operação: Recreio use these. Pijama's stick and throw button, Férias' stick deck, the Lab and Rua docks and Madrugada's D-pad are still their own.
+
 ## Balloons
 
 `speechBalloon` and `thoughtBalloon` draw every balloon as one outline with its tail. Scale them with `k = fontSize / BALLOON_FONT` (32) and aim the tail at the speaker's point. `Bubble` wraps them with text, placement and timing.
@@ -104,7 +114,7 @@ The kit stops at the frame. These are each game's skin and are not drawn with th
 - Ao Vivo no 404: the stage, lane and notes, jury, lights, bumpers and the commercial break's TV frame.
 - Ladeira Abaixo: the garage, start lights, countdown and track art.
 - Guerra de Lanche: the chalkboard menu and the keyboard table tag.
-- Character select screens and phone control decks are still drawn per game.
+- Character select screens are still drawn per game, and so are the phone controls listed under Phone control decks.
 
 ## Adding a game
 
