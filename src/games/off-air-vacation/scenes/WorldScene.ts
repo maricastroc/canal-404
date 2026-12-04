@@ -23,6 +23,7 @@ import { Player } from "./player";
 import { makeTextures } from "./textures";
 import { CSS, HEX } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
+import { popMotion } from "@/games/kit/fx";
 
 type Mode = "attract" | "play" | "party";
 type Data = { mode?: Mode; area?: AreaId; spawn?: string; intro?: boolean };
@@ -1428,22 +1429,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
   }
 
   private word(text: string, x: number, y: number, color: string) {
-    this.pop(cartoonText(this, x, y, text, { size: 44, color, font: this.ctx.fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(5900), y);
+    popMotion(this, cartoonText(this, x, y, text, { size: 44, color, font: this.ctx.fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(5900), this.reduced);
   }
 
   private wordIcon(key: string, x: number, y: number) {
-    this.pop(this.add.image(x, y, key).setDepth(5900).setDisplaySize(54, 54), y);
-  }
-
-  private pop(t: Phaser.GameObjects.Text | Phaser.GameObjects.Image, y: number) {
-    if (this.reduced) {
-      this.time.delayedCall(800, () => t.destroy());
-      return;
-    }
-    const k = t.scale;
-    t.setScale(0.3 * k);
-    this.tweens.add({ targets: t, scale: k, duration: 180, ease: "Back.easeOut" });
-    this.tweens.add({ targets: t, y: y - 50, alpha: 0, delay: 700, duration: 400, onComplete: () => t.destroy() });
+    popMotion(this, this.add.image(x, y, key).setDepth(5900).setDisplaySize(54, 54), this.reduced);
   }
 
   private flyGull(x: number, y: number, i: number) {
