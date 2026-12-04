@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { balloon, type Fonts } from "@/games/kit/ui";
+import { BALLOON_FONT, speechBalloon, type Fonts } from "@/games/kit/ui";
 import type { NightCopy } from "../copy";
 import { artKey } from "./art";
 import { BRUNO_TAPE_HANDS } from "./artManifest";
@@ -78,13 +78,7 @@ function bubble(scene: Phaser.Scene, x: number, y: number, maxW: number, text: s
   const h = label.height + size * 0.7;
   const g = scene.add.graphics();
   const tx = tailLeft ? -w * 0.22 : w * 0.22;
-  balloon(g, -w / 2, -h / 2, w, h, size * 0.6, [tx - size * 0.4, h / 2, tx + size * 0.4, h / 2, tx + (tailLeft ? -size * 0.5 : size * 0.5), h / 2 + size * 0.8], {
-    fill: CREAM,
-    ink: INK,
-    line: Math.max(2.5, size * 0.12),
-    shadow: [3, 4],
-    shadowAlpha: 0.45,
-  });
+  speechBalloon(g, -w / 2, -h / 2, w, h, { x: tx + (tailLeft ? -size * 0.5 : size * 0.5), y: h / 2 + size * 0.8 }, { k: size / BALLOON_FONT, fill: CREAM, ink: INK });
   return scene.add.container(x, y, [g, label]);
 }
 

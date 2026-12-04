@@ -10,7 +10,7 @@ import { RecessMusic } from "../music";
 import { addSticker, loadSave, writeSave, type RecessSave } from "../save";
 import { RECESS_SFX, type RecessSfx } from "../sounds";
 import { TraceRecorder } from "../trace";
-import { INK_HEX, balloon, cartoonText } from "../../kit/ui";
+import { BALLOON_FONT, INK_HEX, cartoonText, speechBalloon } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { coarsePointer, isTouchPointer } from "../../kit/touch";
 import { Inspector } from "./boss";
@@ -37,14 +37,14 @@ type Checkpoint = { level: number; col: number; score: number; kills: number; ki
 type Warning = { text: Phaser.GameObjects.Text; x: number; y: number };
 type Speech = { box: Phaser.GameObjects.Container; bg: Phaser.GameObjects.Graphics; tail: number; anchor: Anchor; at: { x: number; y: number }; w: number; h: number; half: number; lift: number };
 
-function speechBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, tail: number) {
+function sayBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, tail: number) {
   g.clear();
-  balloon(g, -w / 2, -h / 2, w, h, 16, [tail - 10, h / 2, tail + 10, h / 2, tail, h / 2 + 20], { line: 3, shadow: [3, 4], shadowAlpha: 0.9 });
+  speechBalloon(g, -w / 2, -h / 2, w, h, { x: tail, y: h / 2 + 22 }, { k: 26 / BALLOON_FONT });
 }
 
 function chipBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, tip?: number) {
   g.clear();
-  balloon(g, -w / 2, -h / 2, w, h, 12, tip === undefined ? null : [tip - 11, h / 2, tip + 11, h / 2, tip, h / 2 + 16], { fill: 0xffc83d, line: 3, shadow: [3, 4], shadowAlpha: 0.9 });
+  speechBalloon(g, -w / 2, -h / 2, w, h, tip === undefined ? null : { x: tip, y: h / 2 + 16 }, { k: 24 / BALLOON_FONT, fill: 0xffc83d });
 }
 
 const STEP_MAX_MS = 50;
@@ -660,7 +660,7 @@ export class StageScene extends Phaser.Scene {
     const w = label.width + 30;
     const h = label.height + 16;
     const bg = this.add.graphics();
-    speechBalloon(bg, w, h, 0);
+    sayBalloon(bg, w, h, 0);
     const k = this.chipScale();
     const box = this.add.container(at.x, at.y, [bg, label]).setDepth(42).setScale(k);
     const speech: Speech = { box, bg, tail: 0, anchor, at, w, h, half: (h / 2 + 22) * k, lift: 0 };
@@ -707,10 +707,10 @@ export class StageScene extends Phaser.Scene {
       const dim = covers(x) ? 0.45 : 1;
       for (const part of sp.box.list) (part as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(dim);
       sp.box.setPosition(x, y);
-      const tail = Phaser.Math.Clamp((at.x - x) / k, -sp.w / 2 + 24, sp.w / 2 - 24);
+      const tail = (at.x - x) / k;
       if (Math.abs(tail - sp.tail) > 0.5) {
         sp.tail = tail;
-        speechBalloon(sp.bg, sp.w, sp.h, tail);
+        sayBalloon(sp.bg, sp.w, sp.h, tail);
       }
     }
   }

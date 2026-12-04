@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { balloon } from "../../kit/ui";
+import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import type { RaceCopy } from "../copy";
 import { BAG_SHIFTS, BAG_SWING, bagPhase } from "../sim/antena";
 import type { AntenaSet, ArlindoSet, Course, FeiraSet } from "../sim/course";
@@ -18,6 +18,8 @@ type Actor = {
   reset: () => void;
   update: (dt: number, t: number, px: number, speed: number) => void;
 };
+
+type Shout = { root: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.Text; x: number; w: number; h: number; k: number; shift: number };
 
 const CALL_LIFE = 1.9;
 const CALL_POP = 0.32;
@@ -69,15 +71,8 @@ function drawBurst(g: Phaser.GameObjects.Graphics, rx: number, ry: number, fill:
   return { w: rx * 2 + 60, h: ry * 2 + 20 };
 }
 
-function drawBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number) {
-  const left = -w * 0.3;
-  balloon(g, -w / 2, -h / 2, w, h, Math.min(26, h / 2), [left, h / 2, left + 30, h / 2, left - 14, h / 2 + 30], {
-    fill,
-    ink: INK,
-    line: CALL_LINE,
-    shadow: [CALL_SHADOW.x, CALL_SHADOW.y],
-    shadowTail: true,
-  });
+function drawBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, size: number) {
+  speechBalloon(g, -w / 2, -h / 2, w, h, { x: -w * 0.3, y: h / 2 + 30 }, { k: size / BALLOON_FONT, fill, ink: INK });
   return { w, h: h + 34 };
 }
 
@@ -98,7 +93,7 @@ export class Ambient {
   bubbleTop = -Infinity;
   callY = 0;
   avoid: Phaser.Geom.Rectangle[] = [];
-  private bubbles: { text: Phaser.GameObjects.Text; x: number }[] = [];
+  private bubbles: Shout[] = [];
   private readonly b: Builder;
   private readonly layer: Phaser.GameObjects.Layer;
   private readonly copy: RaceCopy;
@@ -599,11 +594,28 @@ export class Ambient {
   }
 
   private bubble(text: string, x: number, y: number, size = 34) {
-    const t = this.add(this.b.scene.add.text(x, y, text, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: "#1d1830", backgroundColor: "#fbf5e6", padding: { x: 10, y: 4 } }));
+    const s = this.b.scene;
+    const t = s.add.text(0, 0, text, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: "#1d1830", padding: { x: 2, y: 4 } }).setOrigin(0.5, 0.5);
+    const w = t.width + 22;
+    const h = t.height + 4;
+    const k = size / BALLOON_FONT;
+    const g = s.add.graphics();
+    t.setY(-h / 2);
+    const root = this.add(s.add.container(x, y, [g, t]));
     const scale = this.bubbleMin > size ? this.bubbleMin / size : 1;
-    t.setOrigin(0.5, 1).setDepth(-1).setScale(scale);
-    if (this.bubbleMin > 0) this.bubbles.push({ text: t, x });
-    this.b.scene.tweens.add({ targets: t, y: y - 40 * scale, alpha: 0, duration: 800, delay: 300, onComplete: () => t.destroy() });
+    root.setDepth(-1).setScale(scale);
+    const entry: Shout = { root, g, text: t, x, w, h, k, shift: NaN };
+    this.shiftBubble(entry, 0);
+    if (this.bubbleMin > 0) this.bubbles.push(entry);
+    s.tweens.add({ targets: root, y: y - 40 * scale, alpha: 0, duration: 800, delay: 300, onComplete: () => root.destroy() });
+  }
+
+  private shiftBubble(b: Shout, x: number) {
+    if (Math.abs(x - b.shift) < 0.5) return;
+    b.shift = x;
+    b.text.setX(x);
+    b.g.clear();
+    speechBalloon(b.g, x - b.w / 2, -b.h, b.w, b.h, { x: 0, y: 24 * b.k }, { k: b.k });
   }
 
   private dog(x0: number) {
@@ -1226,7 +1238,7 @@ export class Ambient {
     const text = scene.add.text(0, 0, call, { fontFamily: this.b.fonts.display, fontSize: `${size}px`, color: win ? "#fffaf0" : "#1d1830", align: "center", lineSpacing: -6, wordWrap: { width: CALL_WRAP }, ...(win ? { stroke: "#1d1830", strokeThickness: 10 } : {}) }).setOrigin(0.5, 0.5);
     const tone = CALL_TONES[this.trackId] ?? CALL_TONES.default;
     const g = scene.add.graphics();
-    const box = win ? drawBurst(g, text.width / 2 + 52, text.height / 2 + 42, tone.win) : drawBalloon(g, text.width + 56, text.height + 30, tone.lose);
+    const box = win ? drawBurst(g, text.width / 2 + 52, text.height / 2 + 42, tone.win) : drawBalloon(g, text.width + 56, text.height + 30, tone.lose, size);
     const root = scene.add.container(0, 0, [g, text]).setDepth(11).setAlpha(0);
     this.add(root);
     this.call = { root, w: box.w, h: box.h, win, scale: this.bubbleMin > size ? this.bubbleMin / size : 1, life: 0 };
@@ -1265,13 +1277,15 @@ export class Ambient {
   update(dt: number, t: number, px: number, speed: number, camX: number, halfW: number) {
     this.updateCall(dt, camX, halfW);
     if (this.bubbles.length) {
-      this.bubbles = this.bubbles.filter((b) => b.text.active);
+      this.bubbles = this.bubbles.filter((b) => b.root.active);
       for (const b of this.bubbles) {
-        const half = (b.text.width * b.text.scaleX) / 2 + this.bubbleMin * 0.5;
-        const h = b.text.height * b.text.scaleY;
-        b.text.x = Phaser.Math.Clamp(b.x, camX - halfW + half, Math.max(camX - halfW + half, camX + halfW - half));
-        if (b.text.y - h < this.bubbleTop) b.text.y = this.bubbleTop + h;
-        if (this.avoid.some((a) => b.text.x + half > a.x && b.text.x - half < a.right && b.text.y > a.y && b.text.y - h < a.bottom)) b.text.setAlpha(Math.min(b.text.alpha, 0.2));
+        const scale = b.root.scaleX;
+        const half = (b.w * scale) / 2 + this.bubbleMin * 0.5;
+        const h = b.h * scale;
+        const x = Phaser.Math.Clamp(b.x, camX - halfW + half, Math.max(camX - halfW + half, camX + halfW - half));
+        this.shiftBubble(b, (x - b.x) / scale);
+        if (b.root.y - h < this.bubbleTop) b.root.y = this.bubbleTop + h;
+        if (this.avoid.some((a) => x + half > a.x && x - half < a.right && b.root.y > a.y && b.root.y - h < a.bottom)) b.root.setAlpha(Math.min(b.root.alpha, 0.2));
       }
     }
     for (const a of this.actors) {

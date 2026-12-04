@@ -4,7 +4,7 @@ import type { Locale } from "@/i18n/locales";
 import { loadIcons } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
 import { pressed } from "@/games/kit/press";
-import { balloon, cartoonText, type BalloonTail } from "@/games/kit/ui";
+import { BALLOON_FONT, cartoonText, speechBalloon, thoughtBalloon } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
@@ -585,21 +585,9 @@ export class StageScene extends Phaser.Scene {
     const best = options.reduce((a, b) => (b.score < a.score ? b : a));
     this.bubbleText.setWordWrapWidth(best.lines === 2 ? best.w - 44 + 2 : null).setText(text).setPosition(22, 0);
     const { w, h } = best;
-    const r = Math.min(h / 2, L.text.bubble * 0.85);
     const g = this.bubbleBg;
     g.clear();
-    const tx = mouth.x - best.x;
-    const ty = mouth.y - best.y;
-    const below = ty > h / 2;
-    const flat = w - 2 * r - 24 > 0;
-    const base = below ? { x: flat ? Math.max(r + 12, Math.min(w - r - 12, tx)) : w / 2, y: h / 2 } : { x: tx < w / 2 ? 0 : w, y: Math.max(-h / 2 + 18, Math.min(h / 2 - 18, ty)) };
-    const dx = tx - base.x;
-    const dy = ty - base.y;
-    const length = Math.hypot(dx, dy);
-    const reach = Math.min(Math.max(22, length - 10), Math.max(30, L.text.bubble * 2.4));
-    const tip = { x: base.x + (dx / Math.max(1, length)) * reach, y: base.y + (dy / Math.max(1, length)) * reach };
-    const side = below ? { x: 14, y: 0 } : { x: 0, y: 12 };
-    balloon(g, 0, -h / 2, w, h, r, [base.x - side.x, base.y - side.y, base.x + side.x, base.y + side.y, tip.x, tip.y], { fill: C.cream, ink: C.ink, shadow: [4, 5] });
+    speechBalloon(g, 0, -h / 2, w, h, { x: mouth.x - best.x, y: mouth.y - best.y }, { k: L.text.bubble / BALLOON_FONT, fill: C.cream, ink: C.ink });
     this.bubble.setPosition(best.x, best.y).setVisible(true);
     this.bubbleUntil = performance.now() + ms;
   }
@@ -770,28 +758,11 @@ export class StageScene extends Phaser.Scene {
     const x = Math.max(minX, Math.min(maxX - w, above ? headX - w / 2 : toRight ? headX + headR + 24 : headX - headR - 24 - w));
     const tx = headX + (above ? 0 : toRight ? headR * 0.4 : -headR * 0.4) - x;
     const ty = above ? headY - headR * 0.8 - y : headY - y;
-    const bx = Math.max(28, Math.min(w - 28, tx));
-    const side = toRight ? 0 : w;
-    const from = above ? { x: bx, y: h / 2 } : { x: side, y: 0 };
-    const tip = { x: from.x + (tx - from.x) * 0.55, y: from.y + (ty - from.y) * 0.55 };
-    const radius = line.think ? h / 2 : 16;
     const g = this.talkBg;
     g.clear();
-    if (line.think) {
-      balloon(g, 0, -h / 2, w, h, radius, null, { fill: C.cream, ink: C.ink, line: 4, shadow: [4, 5] });
-      for (const [k, dot] of [
-        [0.34, 8],
-        [0.68, 5],
-      ] as const) {
-        const cx = from.x + (tx - from.x) * k;
-        const cy = from.y + (ty - from.y) * k;
-        g.fillStyle(C.cream, 1).fillCircle(cx, cy, dot);
-        g.lineStyle(3, C.ink, 1).strokeCircle(cx, cy, dot);
-      }
-    } else {
-      const tail: BalloonTail = above ? [bx - 12, h / 2, bx + 12, h / 2, tip.x, tip.y] : [side, -h * 0.16, side, h * 0.24, tip.x, tip.y];
-      balloon(g, 0, -h / 2, w, h, radius, tail, { fill: C.cream, ink: C.ink, line: 4, shadow: [4, 5] });
-    }
+    const look = { k: size / BALLOON_FONT, fill: C.cream, ink: C.ink };
+    if (line.think) thoughtBalloon(g, 0, -h / 2, w, h, { x: tx, y: ty }, look);
+    else speechBalloon(g, 0, -h / 2, w, h, { x: tx, y: ty }, look);
     this.talkText.setPosition(w / 2, 0);
     this.talk.setPosition(x, y).setAlpha(1).setVisible(true);
     this.tweens.killTweensOf(this.talk);

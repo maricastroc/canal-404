@@ -1,8 +1,8 @@
 import * as Phaser from "phaser";
+import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import type { CartId } from "../sim/carts";
-import { INK } from "./cart";
 
-type Bubble = { who: CartId; root: Phaser.GameObjects.Container; box: Phaser.GameObjects.Container; w: number; age: number };
+type Bubble = { who: CartId; root: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; w: number; h: number; shift: number; age: number };
 
 export type VoiceBounds = { left: number; right: number };
 
@@ -14,7 +14,7 @@ const COOLDOWN = 5;
 const PAD_X = 16;
 const PAD_Y = 8;
 const TAIL = 14;
-const CREAM = 0xfbf5e6;
+const FONT = 30;
 
 export class RivalVoice {
   private readonly scene: Phaser.Scene;
@@ -38,24 +38,16 @@ export class RivalVoice {
     if (!urgent && (this.quiet > 0 || recent || this.said.has(line))) return false;
     this.said.add(line);
     this.drop(who);
-    const label = this.scene.add.text(0, 0, text, { fontFamily: this.font, fontSize: "30px", color: "#1d1830" }).setOrigin(0.5, 1);
+    const label = this.scene.add.text(0, 0, text, { fontFamily: this.font, fontSize: `${FONT}px`, color: "#1d1830" }).setOrigin(0.5, 1);
     const w = label.width + PAD_X * 2;
     const h = label.height + PAD_Y * 2;
     const g = this.scene.add.graphics();
-    g.fillStyle(INK, 1);
-    g.fillRoundedRect(-w / 2 - 4, -TAIL - h - 4, w + 8, h + 8, 16);
-    g.fillStyle(CREAM, 1);
-    g.fillRoundedRect(-w / 2, -TAIL - h, w, h, 12);
     label.setPosition(0, -TAIL - PAD_Y);
-    const tail = this.scene.add.graphics();
-    tail.fillStyle(INK, 1);
-    tail.fillTriangle(-TAIL - 4, -TAIL - 2, TAIL + 4, -TAIL - 2, 0, 4);
-    tail.fillStyle(CREAM, 1);
-    tail.fillTriangle(-TAIL, -TAIL - 4, TAIL, -TAIL - 4, 0, -2);
-    const box = this.scene.add.container(0, 0, [g, label]);
-    const root = this.scene.add.container(0, 0, [box, tail]).setDepth(8.4).setVisible(false);
+    const root = this.scene.add.container(0, 0, [g, label]).setDepth(8.4).setVisible(false);
     this.layer.add(root);
-    this.bubbles.push({ who, root, box, w: w + 8, age: 0 });
+    const bubble: Bubble = { who, root, g, label, w, h, shift: NaN, age: 0 };
+    this.shift(bubble, 0);
+    this.bubbles.push(bubble);
     this.last.set(who, this.clock);
     this.quiet = GAP;
     return true;
@@ -78,15 +70,15 @@ export class RivalVoice {
       const k = Math.min(1, b.age / POP);
       const pop = 0.7 + 0.3 * Phaser.Math.Easing.Back.Out(k);
       const size = scale * pop;
-      const half = (b.w / 2) * size;
-      const reach = Math.max(0, b.w / 2 - TAIL - 16);
+      const half = (b.w / 2 + 4) * size;
+      const reach = Math.max(0, b.w / 2 - TAIL - 12);
       const shift = spot.x < bounds.left + half ? bounds.left + half - spot.x : spot.x > bounds.right - half ? bounds.right - half - spot.x : 0;
       const room = bounds.right - bounds.left >= half * 2;
       if (!room || Math.abs(shift) / size > reach) {
         b.root.setVisible(false);
         continue;
       }
-      b.box.setX(shift / size);
+      this.shift(b, shift / size);
       b.root.setVisible(true).setPosition(spot.x, spot.y).setScale(size).setAlpha(Math.min(1, (LIFE - b.age) / FADE));
     }
     for (const b of this.bubbles) if (b.age >= LIFE) b.root.destroy();
@@ -99,6 +91,14 @@ export class RivalVoice {
     this.last.clear();
     this.said.clear();
     this.quiet = 0;
+  }
+
+  private shift(b: Bubble, x: number) {
+    if (Math.abs(x - b.shift) < 0.5) return;
+    b.shift = x;
+    b.label.setX(x);
+    b.g.clear();
+    speechBalloon(b.g, x - b.w / 2, -TAIL - b.h, b.w, b.h, { x: 0, y: 0 }, { k: FONT / BALLOON_FONT });
   }
 
   private drop(who: CartId) {

@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { drawBalloon, roundedRectPoints, type Fonts } from "@/games/kit/ui";
+import { BALLOON_FONT, BALLOON_RADIUS, speechBalloon, thoughtBalloon, type Fonts } from "@/games/kit/ui";
 import type { Layout } from "./layout";
 
 const INK = "#1d1830";
@@ -35,62 +35,6 @@ function overlap(a: Box, b: Box) {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
-}
-
-function cloud(w: number, h: number, bump: number) {
-  const base = roundedRectPoints(-w / 2, -h / 2, w, h, Math.min(w, h) / 2);
-  const n = base.length;
-  const seg = [0];
-  for (let i = 0; i < n; i += 1) {
-    const a = base[i];
-    const b = base[(i + 1) % n];
-    seg.push(seg[i] + Math.hypot(b.x - a.x, b.y - a.y));
-  }
-  const total = seg[n];
-  const per = 10;
-  const lobes = Math.max(8, Math.round(total / (bump * 3.2)));
-  const pts: { x: number; y: number }[] = [];
-  let j = 0;
-  for (let k = 0; k < lobes * per; k += 1) {
-    const d = (k / (lobes * per)) * total;
-    while (j < n - 1 && seg[j + 1] < d) j += 1;
-    const a = base[j];
-    const b = base[(j + 1) % n];
-    const t = (d - seg[j]) / Math.max(1e-6, seg[j + 1] - seg[j]);
-    const x = a.x + (b.x - a.x) * t;
-    const y = a.y + (b.y - a.y) * t;
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    let nx = (b.y - a.y) / len;
-    let ny = -(b.x - a.x) / len;
-    if (nx * x + ny * y < 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-    const lift = bump * Math.sin((Math.PI * (k % per)) / per);
-    pts.push({ x: x + nx * lift, y: y + ny * lift });
-  }
-  return pts;
-}
-
-function thoughtDots(g: Phaser.GameObjects.Graphics, w: number, h: number, tipX: number, tipY: number, size: number, line: number) {
-  const len = Math.hypot(tipX, tipY);
-  if (len < 1) return;
-  const ux = tipX / len;
-  const uy = tipY / len;
-  const edge = Math.min(Math.abs(ux) > 1e-3 ? w / 2 / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-3 ? h / 2 / Math.abs(uy) : Infinity);
-  const room = len - edge;
-  if (room < size * 0.4) return;
-  const dots = room < size * 1.4 ? [[0.5, 0.24]] : [[0.22, 0.31], [0.58, 0.22], [0.9, 0.15]];
-  for (const [at, r] of dots) {
-    const x = ux * (edge + room * at);
-    const y = uy * (edge + room * at);
-    g.fillStyle(INK_HEX, 0.85);
-    g.fillCircle(x + 3, y + 4, size * r);
-    g.fillStyle(PAPER, 1);
-    g.fillCircle(x, y, size * r);
-    g.lineStyle(line * 0.8, INK_HEX, 1);
-    g.strokeCircle(x, y, size * r);
-  }
 }
 
 function burst(w: number, h: number) {
@@ -129,9 +73,8 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
   const iconSize = icon ? Math.round(size * 1.3) : 0;
   const iconGap = icon ? size * 0.35 : 0;
   const content = label.width + iconSize + iconGap;
-  const bump = thought ? size * 0.3 : 0;
-  const w = Math.max(content + padX * 2, size * (tone === "shout" ? 5.2 : tagged ? 5 : 4.2)) + bump * 2;
-  const h = Math.max(label.height, iconSize) + padY * 2 + (tagged ? size * 0.22 : 0) + bump * 2;
+  const w = Math.max(content + padX * 2, size * (tone === "shout" ? 5.2 : tagged ? 5 : 4.2));
+  const h = Math.max(label.height, iconSize) + padY * 2 + (tagged ? size * 0.22 : 0);
   const gap = s * 0.32;
   const top = tagged ? size * 0.9 : 0;
   const b = layout.board;
@@ -168,28 +111,20 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
   });
   const cx = Math.max(bounds.x + w / 2, Math.min(bounds.x + bounds.w - w / 2, best.cx));
   const cy = Math.max(bounds.y + h / 2 + top, Math.min(bounds.y + bounds.h - h / 2, best.cy));
+  const k = size / BALLOON_FONT;
+  const r = Math.min(BALLOON_RADIUS * k, h / 2);
+  const tagSize = Math.round(Math.max(16, size * 0.6, layout.small * 0.86));
+  const tagText = speaker ? scene.add.text(0, 0, speaker.name.toUpperCase(), { fontFamily: fonts.display, fontSize: `${tagSize}px`, color: INK, padding: { x: 3, y: 3 } }).setOrigin(0.5) : null;
+  const tw = tagText ? tagText.width + tagSize * 0.9 : 0;
+  const th = tagSize * 1.45;
+  const tx = -w / 2 + tw / 2 + Math.min(18, w * 0.08);
+  const ty = -h / 2 - th * 0.12;
   const g = scene.add.graphics();
   const fill = BUBBLE_FILL[tone];
-  const tipX = x - cx;
-  const tipY = y - cy;
-  const lw = tone === "shout" ? 5 : 4;
-  const r = Math.min(20, h / 2);
-  const edgeX = Math.max(-w / 2 + r, Math.min(w / 2 - r, tipX * 0.5));
-  const edgeY = tipY > 0 ? h / 2 : -h / 2;
-  const sideTail = Math.abs(tipY) < h / 2;
-  const baseA = sideTail ? { x: Math.sign(tipX) * (w / 2), y: -size * 0.35 } : { x: edgeX - size * 0.42, y: edgeY };
-  const baseB = sideTail ? { x: Math.sign(tipX) * (w / 2), y: size * 0.35 } : { x: edgeX + size * 0.42, y: edgeY };
-  const len = Math.hypot(tipX, tipY);
-  const stop = Math.max(0, len - s * 0.1);
-  const tip = { x: (tipX / Math.max(1, len)) * stop, y: (tipY / Math.max(1, len)) * stop };
-  const tail = Math.abs(tip.x) > w / 2 + size * 0.4 || Math.abs(tip.y) > h / 2 + size * 0.4;
-  if (thought) {
-    thoughtDots(g, w - bump, h - bump, tipX, tipY, size, lw);
-    drawBalloon(g, cloud(w - bump * 2, h - bump * 2, bump), null, { fill, line: lw, shadow: [4, 6], shadowAlpha: 0.85 });
-  } else {
-    const shape = tone === "shout" ? burst(w, h) : roundedRectPoints(-w / 2, -h / 2, w, h, r);
-    drawBalloon(g, shape, tail ? [baseA.x, baseA.y, baseB.x, baseB.y, tip.x, tip.y] : null, { fill, line: lw, shadow: [4, 6], shadowAlpha: 0.85, shadowTail: true });
-  }
+  const to = { x: x - cx, y: y - cy };
+  const clearTop = tagText ? ([tx - tw / 2, tx + tw / 2] as const) : undefined;
+  if (thought) thoughtBalloon(g, -w / 2, -h / 2, w, h, to, { k, fill, clearTop });
+  else speechBalloon(g, -w / 2, -h / 2, w, h, to, { k, fill, clearTop, shape: tone === "shout" ? burst(w, h) : undefined });
   if (tone === "scare") {
     g.lineStyle(2.5, 0xef4f43, 0.9);
     g.strokeRoundedRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, Math.max(4, r - 6));
@@ -203,10 +138,6 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
     sparkle(g, w / 2 - 4, -h / 2 - 2, size * 0.5);
     sparkle(g, -w / 2 + 8, h / 2 + 2, size * 0.36);
     sparkle(g, w / 2 + size * 0.5, h / 2 - size * 0.3, size * 0.28);
-  }
-  if (!thought && (tone === "normal" || tone === "scare" || tone === "cheer")) {
-    g.lineStyle(3, 0xffffff, 0.8);
-    g.lineBetween(-w / 2 + r * 0.8, -h / 2 + 7, -w / 2 + r * 0.8 + Math.min(w * 0.22, 60), -h / 2 + 7);
   }
   const parts: Phaser.GameObjects.GameObject[] = [g, label];
   if (tone === "scare") {
@@ -223,13 +154,7 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
     const mark = scene.add.text(bx, by, "!", { fontFamily: fonts.display, fontSize: `${Math.round(br * 1.4)}px`, color: INK, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     parts.push(badge, mark);
   }
-  if (tagged && speaker) {
-    const tagSize = Math.round(Math.max(16, size * 0.6, layout.small * 0.86));
-    const tagText = scene.add.text(0, 0, speaker.name.toUpperCase(), { fontFamily: fonts.display, fontSize: `${tagSize}px`, color: INK, padding: { x: 3, y: 3 } }).setOrigin(0.5);
-    const tw = tagText.width + tagSize * 0.9;
-    const th = tagSize * 1.45;
-    const tx = -w / 2 + tw / 2 + Math.min(18, w * 0.08);
-    const ty = -h / 2 - th * 0.12;
+  if (tagText && speaker) {
     const tag = scene.add.graphics();
     tag.fillStyle(INK_HEX, 1);
     tag.fillRoundedRect(tx - tw / 2 + 3, ty - th / 2 + 4, tw, th, th * 0.32);

@@ -75,13 +75,13 @@ export function darkPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, 
   g.strokeRoundedRect(x, y, w, h, 22);
 }
 
-export type BalloonTail = readonly [number, number, number, number, number, number];
+type BalloonTail = readonly [number, number, number, number, number, number];
 
 export type Point = { x: number; y: number };
 
-export type BalloonStyle = { fill?: number; ink?: number; line?: number; shadow?: readonly [number, number]; shadowAlpha?: number; shadowTail?: boolean };
+type BalloonStyle = { fill?: number; ink?: number; line: number; shadow: readonly [number, number] };
 
-export function roundedRectPoints(x: number, y: number, w: number, h: number, r: number) {
+function roundedRectPoints(x: number, y: number, w: number, h: number, r: number) {
   const k = Math.max(0, Math.min(r, w / 2, h / 2));
   const steps = Math.max(3, Math.ceil(k / 2.5));
   const pts: Point[] = [];
@@ -136,28 +136,110 @@ function dedupe(pts: Point[]) {
   return out;
 }
 
-export function drawBalloon(g: Phaser.GameObjects.Graphics, shape: readonly Point[], tail: BalloonTail | null, style: BalloonStyle = {}) {
-  const { fill = CREAM_HEX, ink = INK_HEX, line = 5, shadow = [5, 6], shadowAlpha = 1, shadowTail = false } = style;
+function drawBalloon(g: Phaser.GameObjects.Graphics, shape: readonly Point[], tail: BalloonTail | null, style: BalloonStyle) {
+  const { fill = CREAM_HEX, ink = INK_HEX, line, shadow } = style;
   const outline = tail ? withTail(shape, tail) : [...shape];
-  if (shadow[0] || shadow[1]) {
-    g.fillStyle(ink, shadowAlpha);
-    g.fillPoints(
-      (shadowTail ? outline : shape).map((p) => ({ x: p.x + shadow[0], y: p.y + shadow[1] })),
-      true,
-      true,
-    );
-  }
+  g.fillStyle(ink, 1);
+  g.fillPoints(
+    shape.map((p) => ({ x: p.x + shadow[0], y: p.y + shadow[1] })),
+    true,
+    true,
+  );
   g.fillStyle(fill, 1);
   g.fillPoints(outline, true, true);
-  if (line <= 0) return;
   g.lineStyle(line, ink, 1);
   g.strokePoints(outline, true, true);
   g.fillStyle(ink, 1);
   for (const p of outline) g.fillCircle(p.x, p.y, line / 2);
 }
 
-export function balloon(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, tail: BalloonTail | null, style?: BalloonStyle) {
-  drawBalloon(g, roundedRectPoints(x, y, w, h, r), tail, style);
+export const BALLOON_FONT = 32;
+export const BALLOON_RADIUS = 16;
+
+const SPEECH = { radius: BALLOON_RADIUS, line: 5, shadow: [5, 6] as const, base: 12, min: 19, max: 38, lean: 0.7 };
+
+const THOUGHT_DOTS = [
+  { at: 12, r: 9 },
+  { at: 28, r: 5.5 },
+] as const;
+
+const DOT_RING = 2.5;
+const DOT_SHADOW = [3, 4] as const;
+
+export type BalloonLook = { k?: number; fill?: number; ink?: number; clearTop?: readonly [number, number] };
+
+export type SpeechLook = BalloonLook & { radius?: number; shape?: readonly Point[] };
+
+type Aim = { base: Point; n: Point; t: Point; reach: number; lean: number };
+
+function aimAt(x: number, y: number, w: number, h: number, r: number, to: Point, half: number, clearTop?: readonly [number, number]): Aim | null {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const dx = to.x - cx;
+  const dy = to.y - cy;
+  const side = Math.abs(dx) - w / 2 > Math.abs(dy) - h / 2;
+  const sx = Math.sign(dx) || 1;
+  const sy = Math.sign(dy) || 1;
+  const reach = side ? Math.abs(dx) - w / 2 : Math.abs(dy) - h / 2;
+  if (reach <= 0) return null;
+  const lo = (side ? y : x) + r + half;
+  const hi = (side ? y + h : x + w) - r - half;
+  const want = side ? to.y : to.x;
+  let along = lo <= hi ? Phaser.Math.Clamp(want, lo, hi) : side ? cy : cx;
+  if (!side && sy < 0 && clearTop) {
+    const a = clearTop[0] - half;
+    const b = clearTop[1] + half;
+    if (along > a && along < b) {
+      const free = [a, b].filter((v) => v >= lo && v <= hi);
+      if (free.length) along = free.reduce((p, q) => (Math.abs(q - want) < Math.abs(p - want) ? q : p));
+    }
+  }
+  return {
+    base: side ? { x: cx + (sx * w) / 2, y: along } : { x: along, y: cy + (sy * h) / 2 },
+    n: side ? { x: sx, y: 0 } : { x: 0, y: sy },
+    t: side ? { x: 0, y: 1 } : { x: 1, y: 0 },
+    reach,
+    lean: Phaser.Math.Clamp((want - along) / reach, -SPEECH.lean, SPEECH.lean),
+  };
+}
+
+function lookStyle(k: number, look: BalloonLook): BalloonStyle {
+  return { fill: look.fill, ink: look.ink, line: SPEECH.line * k, shadow: [SPEECH.shadow[0] * k, SPEECH.shadow[1] * k] };
+}
+
+export function speechBalloon(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, to: Point | null, look: SpeechLook = {}) {
+  const k = look.k ?? 1;
+  const r = Math.min(look.radius ?? SPEECH.radius * k, w / 2, h / 2);
+  const half = SPEECH.base * k;
+  const a = to ? aimAt(x, y, w, h, r, to, half, look.clearTop) : null;
+  let tail: BalloonTail | null = null;
+  if (a) {
+    const len = Phaser.Math.Clamp(a.reach, SPEECH.min * k, SPEECH.max * k);
+    const tip = { x: a.base.x + (a.n.x + a.t.x * a.lean) * len, y: a.base.y + (a.n.y + a.t.y * a.lean) * len };
+    tail = [a.base.x - a.t.x * half, a.base.y - a.t.y * half, a.base.x + a.t.x * half, a.base.y + a.t.y * half, tip.x, tip.y];
+  }
+  drawBalloon(g, look.shape ?? roundedRectPoints(x, y, w, h, r), tail, lookStyle(k, look));
+}
+
+export function thoughtBalloon(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, to: Point | null, look: BalloonLook = {}) {
+  const k = look.k ?? 1;
+  const fill = look.fill ?? CREAM_HEX;
+  const ink = look.ink ?? INK_HEX;
+  drawBalloon(g, roundedRectPoints(x, y, w, h, h / 2), null, lookStyle(k, look));
+  const a = to ? aimAt(x, y, w, h, h / 2, to, 0, look.clearTop) : null;
+  if (!a) return;
+  const dx = a.n.x + a.t.x * a.lean;
+  const dy = a.n.y + a.t.y * a.lean;
+  const len = Math.hypot(dx, dy);
+  for (const dot of THOUGHT_DOTS) {
+    const px = a.base.x + (dx / len) * dot.at * k;
+    const py = a.base.y + (dy / len) * dot.at * k;
+    g.fillStyle(ink, 1);
+    g.fillCircle(px + DOT_SHADOW[0] * k, py + DOT_SHADOW[1] * k, (dot.r + DOT_RING) * k);
+    g.fillCircle(px, py, (dot.r + DOT_RING) * k);
+    g.fillStyle(fill, 1);
+    g.fillCircle(px, py, dot.r * k);
+  }
 }
 
 export type BubbleSide = "above" | "right";
@@ -169,6 +251,7 @@ export class Bubble {
   private hideTimer?: Phaser.Time.TimerEvent;
   private baseScale = 1;
   private bounds = { left: 0, right: SCREEN_W, top: 0 };
+  private k: number;
 
   constructor(
     private scene: Phaser.Scene,
@@ -189,6 +272,7 @@ export class Bubble {
       })
       .setOrigin(0.5);
     this.container = scene.add.container(0, 0, [this.gfx, this.text]).setDepth(depth).setVisible(false);
+    this.k = size / BALLOON_FONT;
   }
 
   setBaseScale(scale: number) {
@@ -224,7 +308,7 @@ export class Bubble {
     const { w, h, left, top, cx, cy } = this.layout(text, x, y, side);
     const g = this.gfx;
     g.clear();
-    balloon(g, left, top, w, h, 18, side === "right" ? [left, -14, left, 14, 0, 0] : [-14, top + h, 14, top + h, 0, 0]);
+    speechBalloon(g, left, top, w, h, { x: 0, y: 0 }, { k: this.k });
     this.text.setPosition(left + w / 2, top + h / 2);
     const s = this.baseScale;
     this.container.setPosition(cx, cy);

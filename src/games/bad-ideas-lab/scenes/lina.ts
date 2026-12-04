@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { INK_HEX, balloon } from "../../kit/ui";
+import { BALLOON_FONT, INK_HEX, speechBalloon } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import type { Vec } from "../geometry";
 import { KID_FRAMES, LINA_EYES } from "../kidArt";
@@ -172,7 +172,7 @@ export class LinaView {
     const left = gap;
     const top = -h - gap;
     const g = this.scene.add.graphics();
-    balloon(g, left, top, w, h, 14, [left + 4, top + h, left + 20, top + h, 0, 0], { line: 4, shadow: [3, 4] });
+    speechBalloon(g, left, top, w, h, { x: 0, y: 0 }, { k: 28 / BALLOON_FONT });
     g.fillStyle(INK_HEX, 1);
     for (let i = -1; i <= 1; i += 1) g.fillCircle(left + w / 2 + i * 14, top + h / 2, 4.5);
     const hit = new Phaser.Geom.Rectangle(0, top, left + w, h + gap);
