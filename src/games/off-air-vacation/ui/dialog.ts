@@ -4,6 +4,7 @@ import { glyphOffset, plate, plateScale } from "../../kit/ui";
 import { FULL_FRAME, type Frame } from "../layout";
 import { pinUi } from "./journal";
 import { CSS, HEX } from "@/games/kit/colors";
+import { Typewriter, bobMore, portraitDisc, ruledLines } from "@/games/kit/dialog";
 
 export type DialogLine = { name: string; face: string | null; text: string; color: number; blip: () => void; label?: string };
 
@@ -33,14 +34,11 @@ export class DialogBox {
   private measure: Phaser.GameObjects.Text;
   private more: Phaser.GameObjects.Image;
   private choices: { root: Phaser.GameObjects.Container; bg: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; mark: Phaser.GameObjects.Image; w: number; raw: string }[] = [];
-  private full = "";
-  private shown = 0;
-  private typing = false;
-  private acc = 0;
+  private writer: Typewriter;
+  private moreAt = { x: 0, y: 0, k: 1 };
   private resolveLine: (() => void) | null = null;
   private resolveChoice: ((i: number) => void) | null = null;
   private selected = 0;
-  private blip: (() => void) | null = null;
   private narrator = false;
   private box: Box = { x: 260, y: 860, w: 1400, h: 184 };
   private line: DialogLine | null = null;
@@ -74,6 +72,9 @@ export class DialogBox {
       .setDepth(DEPTH)
       .setScrollFactor(0, 0, true)
       .setVisible(false);
+    this.writer = new Typewriter(scene, this.text, reduced, () => {
+      if (!this.resolveChoice) bobMore(scene, this.more, this.moreAt.x, this.moreAt.y, this.moreAt.k, reduced);
+    });
     if (frame.kind === "tall") this.applySizes();
   }
 
@@ -97,12 +98,7 @@ export class DialogBox {
     if (!this.tall) return;
     this.applySizes();
     if (!this.open || !this.line) return;
-    const wrapped = this.layout(this.line);
-    this.full = wrapped;
-    this.typing = false;
-    this.shown = wrapped.length;
-    this.text.setText(wrapped);
-    this.more.setVisible(!this.resolveChoice);
+    this.writer.finish(this.layout(this.line));
     if (this.resolveChoice) {
       const raw = this.choices.map((c) => c.raw);
       const sel = this.selected;
@@ -162,16 +158,7 @@ export class DialogBox {
     if (!narrator) {
       const cx = box.x + 16 * u + r;
       const cy = box.y + h / 2 + (padTop - padBottom) / 2;
-      const p = this.portraitBg;
-      p.fillStyle(HEX.ink, 1);
-      p.fillCircle(cx + 2 * u, cy + 3 * u, r + 1.5 * u);
-      p.fillStyle(line.color, 1);
-      p.fillCircle(cx, cy, r);
-      p.lineStyle(3 * u, HEX.ink, 1);
-      p.strokeCircle(cx, cy, r);
-      this.maskShape.clear();
-      this.maskShape.fillStyle(0xffffff, 1);
-      this.maskShape.fillCircle(cx, cy, r - 1.5 * u);
+      portraitDisc(this.portraitBg, this.maskShape, cx, cy, r, line.color, plateScale(u));
       this.portrait.setTexture(line.face!);
       const tex = this.scene.textures.get(line.face!).getSourceImage() as HTMLImageElement;
       this.portrait.setScale((r * 2 - 3 * u) / Math.max(tex.width, 1)).setPosition(cx, cy + (tex.height > tex.width ? 5 * u : 0));
@@ -187,7 +174,8 @@ export class DialogBox {
       this.nameTag.setPosition(box.x + left - 6 * u, box.y);
     }
     this.text.setPosition(box.x + left, box.y + textY).setColor(narrator ? CSS.paper : CSS.ink);
-    this.more.setTint(narrator ? MORE.plain : MORE.face).setPosition(box.x + w - 18 * u, box.y + h - 16 * u);
+    this.more.setTint(narrator ? MORE.plain : MORE.face);
+    this.moreAt = { x: box.x + w - 18 * u, y: box.y + h - 18 * u, k: plateScale(u) };
     return lines.join("\n");
   }
 
@@ -216,9 +204,7 @@ export class DialogBox {
       g.lineStyle(3, HEX.plum600, 1);
       g.strokeRoundedRect(box.x + 12, box.y + 12, w - 24, h - 24, 22);
     } else {
-      g.fillStyle(0xe2cc9f, 0.75);
-      const firstBase = box.y + PAD.top - 4 + TEXT_PAD_Y + m.ascent;
-      for (let i = 0; i < lines.length; i += 1) g.fillRect(box.x + left - 6, Math.round(firstBase + i * lineH + 6), w - left - 50, 3);
+      ruledLines(g, box.x + left - 6, box.y + PAD.top + 2 + TEXT_PAD_Y + m.ascent, w - left - 50, lineH, lines.length);
     }
 
     this.portraitBg.clear();
@@ -226,16 +212,7 @@ export class DialogBox {
     if (!narrator) {
       const cx = box.x + 116;
       const cy = box.y + Math.min(h / 2, 92);
-      const p = this.portraitBg;
-      p.fillStyle(HEX.ink, 1);
-      p.fillCircle(cx + 6, cy + 8, PORTRAIT_R + 4);
-      p.fillStyle(line.color, 1);
-      p.fillCircle(cx, cy, PORTRAIT_R);
-      p.lineStyle(7, HEX.ink, 1);
-      p.strokeCircle(cx, cy, PORTRAIT_R);
-      this.maskShape.clear();
-      this.maskShape.fillStyle(0xffffff, 1);
-      this.maskShape.fillCircle(cx, cy, PORTRAIT_R - 3);
+      portraitDisc(this.portraitBg, this.maskShape, cx, cy, PORTRAIT_R, line.color);
       this.portrait.setTexture(line.face!);
       const tex = this.scene.textures.get(line.face!).getSourceImage() as HTMLImageElement;
       this.portrait.setScale((PORTRAIT_R * 2 - 6) / Math.max(tex.width, 1)).setPosition(cx, cy + (tex.height > tex.width ? 14 : 0));
@@ -254,7 +231,8 @@ export class DialogBox {
     this.text
       .setPosition(box.x + left, box.y + PAD.top - 4)
       .setColor(narrator ? CSS.paper : CSS.ink);
-    this.more.setTint(narrator ? MORE.plain : MORE.face).setPosition(box.x + w - 46, box.y + h - 38);
+    this.more.setTint(narrator ? MORE.plain : MORE.face);
+    this.moreAt = { x: box.x + w - 46, y: box.y + h - 41, k: 1 };
     return lines.join("\n");
   }
 
@@ -263,14 +241,9 @@ export class DialogBox {
     this.line = line;
     this.clearChoices();
     const wrapped = this.layout(line);
-    this.full = wrapped;
-    this.shown = 0;
-    this.acc = 0;
-    this.typing = !this.reduced;
-    this.blip = line.blip;
-    this.text.setText(this.reduced ? wrapped : "");
-    if (this.reduced) this.shown = wrapped.length;
-    this.more.setVisible(!this.typing);
+    this.scene.tweens.killTweensOf(this.more);
+    this.more.setVisible(false);
+    this.writer.start(wrapped, this.narrator ? null : line.blip);
     if (!this.root.visible) {
       this.root.setVisible(true).setAlpha(0);
       if (this.reduced) this.root.setAlpha(1);
@@ -286,6 +259,7 @@ export class DialogBox {
 
   choose(options: string[]): Promise<number> {
     this.clearChoices();
+    this.scene.tweens.killTweensOf(this.more);
     this.more.setVisible(false);
     this.selected = 0;
     if (this.tall) {
@@ -411,11 +385,8 @@ export class DialogBox {
 
   advance() {
     if (this.resolveChoice) return;
-    if (this.typing) {
-      this.typing = false;
-      this.shown = this.full.length;
-      this.text.setText(this.full);
-      this.more.setVisible(true);
+    if (this.writer.typing) {
+      this.writer.finish();
       return;
     }
     const r = this.resolveLine;
@@ -427,31 +398,12 @@ export class DialogBox {
     this.open = false;
     this.clearChoices();
     this.resolveLine = null;
+    this.writer.stop();
     if (this.reduced) {
       this.root.setVisible(false);
       return;
     }
     this.scene.tweens.add({ targets: this.root, alpha: 0, duration: 140, onComplete: () => this.root.setVisible(false) });
-  }
-
-  update(time: number, dt: number) {
-    if (this.more.visible && !this.reduced) {
-      const u = this.frame.unit;
-      this.more.setY(this.tall ? this.box.y + this.box.h - 16 * u + Math.sin(time / 180) * 2 * u : this.box.y + this.box.h - 38 + Math.sin(time / 180) * 5);
-    }
-    if (!this.typing) return;
-    this.acc += dt * 48;
-    const next = Math.min(this.full.length, Math.floor(this.acc));
-    if (next > this.shown) {
-      const before = this.shown;
-      this.shown = next;
-      this.text.setText(this.full.slice(0, this.shown));
-      if (Math.floor(before / 3) !== Math.floor(this.shown / 3) && !this.narrator) this.blip?.();
-    }
-    if (this.shown >= this.full.length) {
-      this.typing = false;
-      this.more.setVisible(true);
-    }
   }
 
   get waitingChoice() {

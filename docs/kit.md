@@ -11,6 +11,7 @@ The shared look of the Phaser canvases lives in `src/games/kit`. The React shell
 | `shapes.ts` | `fillRound`, a rounded rectangle fill made of plain triangles |
 | `fx.ts` | `PopWords`, `popMotion`, `Headline` |
 | `button.ts` | `roundButton`, `rectButton`, `centerIconLabel`, `bindPress` |
+| `dialog.ts` | `Typewriter`, `portraitDisc`, `ruledLines`, `bobMore` for dialog and story boxes |
 | `deck.ts` | `deckBand`, `deckDots`, `deckDotsScale`, `rockerKey`, `roundPad`, `deckLabel` for phone control decks |
 | `press.ts` | `pressed`, which runs an action and plays the click sound when the action played none |
 | `touch.ts` | `coarsePointer`, `isTouchPointer` |
@@ -84,6 +85,17 @@ Phaser re-triangulates every `fillRoundedRect`, `fillPoints`, `fillCircle` and `
 - `bindPress(target, redraw, action, enabled)` redraws the face on pointer down and fires on release through `pressed`, so every canvas button clicks the same way. Releasing outside cancels.
 - `centerIconLabel(icon, label, gap)` centers an icon and its label as one group.
 - On selection screens, the main action is `HEX.sun` with an ink label. In-game action buttons keep their game's color (the Lab's LIGAR, Rua's LANÇAR).
+
+## Dialog and story boxes
+
+`dialog.ts` has the parts of a portrait dialog box; each game keeps its layout, skin, choices and placement (Férias' `DialogBox`, Madrugada's `StoryBox`).
+
+- Draw the box with `plate` (`card` tier) and the name tag with a `chip`.
+- `portraitDisc(g, mask, cx, cy, r, fill, k)` draws the round portrait (shadow, colored disc, ink ring) and shapes the mask for the face inside.
+- `ruledLines` draws the paper lines under the text.
+- `Typewriter` types a line at 48 characters per second by the clock (not by frames), can play a blip every 3 characters, shows the whole line at once under reduced motion, and `finish()` completes it when the player taps.
+- `bobMore` shows the "more" arrow with a gentle bob (still under reduced motion).
+- Announce each line to screen readers as `Speaker: line`.
 
 ## Phone control decks
 
