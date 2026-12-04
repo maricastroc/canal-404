@@ -6,6 +6,8 @@ import { H, W } from "../layout";
 import { keyArrows } from "../../kit/keyArrows";
 import { fillOval, fillRound } from "./tris";
 import { CSS, HEX } from "@/games/kit/colors";
+import { cartoonText } from "@/games/kit/ui";
+import type { GameHostContext } from "@/games/types";
 
 export { H, W };
 const SPX = 1774;
@@ -149,12 +151,15 @@ export class Hud implements RaceHud {
   private seqDrop = 0;
   private owned: Phaser.GameObjects.GameObject[] = [];
 
+  private reduced: boolean;
+
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, copy: RaceCopy, locale: Locale, fonts: { display: string; body: string }) {
     this.scene = scene;
     this.layer = layer;
     this.copy = copy;
     this.locale = locale;
     this.fonts = fonts;
+    this.reduced = Boolean((scene.registry.get("ctx") as GameHostContext | undefined)?.reducedMotion);
     this.streaks = this.add(scene.add.graphics());
     this.panel = this.add(scene.add.graphics());
     this.dynamic = this.add(scene.add.graphics());
@@ -542,7 +547,7 @@ export class Hud implements RaceHud {
     if (h) {
       h.life -= dt;
       const u = 1 - h.life / h.max;
-      const pop = u < 0.08 ? 0.55 + (u / 0.08) * 0.62 : u < 0.16 ? 1.17 - ((u - 0.08) / 0.08) * 0.17 : 1;
+      const pop = this.reduced ? 1 : u < 0.08 ? 0.55 + (u / 0.08) * 0.62 : u < 0.16 ? 1.17 - ((u - 0.08) / 0.08) * 0.17 : 1;
       const alpha = Math.min(1, h.life / 0.22);
       h.text.setScale(pop).setAlpha(alpha);
       h.sub?.setAlpha(alpha);
@@ -555,11 +560,12 @@ export class Hud implements RaceHud {
       const l = this.leaving[i];
       l.fade -= dt;
       const k = Math.max(0, l.fade / LEAVE);
-      l.text.setAlpha(k * k).setScale(0.6 + 0.4 * k);
-      l.text.y -= 160 * dt;
+      const rise = this.reduced ? 0 : 160 * dt;
+      l.text.setAlpha(k * k).setScale(this.reduced ? 1 : 0.6 + 0.4 * k);
+      l.text.y -= rise;
       if (l.sub) {
         l.sub.setAlpha(k);
-        l.sub.y -= 160 * dt;
+        l.sub.y -= rise;
       }
       if (l.fade <= 0) {
         this.drop(l);
@@ -574,9 +580,9 @@ export class Hud implements RaceHud {
         this.tags.splice(i, 1);
         continue;
       }
-      t.rise += dt * 40;
+      if (!this.reduced) t.rise += dt * 40;
       const u = 1 - t.life / t.max;
-      t.text.setScale(u < 0.1 ? 0.6 + u * 4 : 1).setAlpha(Math.min(1, t.life / 0.25));
+      t.text.setScale(this.reduced || u >= 0.1 ? 1 : 0.6 + u * 4).setAlpha(Math.min(1, t.life / 0.25));
       t.text.setPosition(this.anchor.x, this.anchor.y - i * 42 - t.rise);
     }
   }
@@ -604,7 +610,7 @@ export class Hud implements RaceHud {
       this.leaving.push(cur);
     }
     const size = opts.size ?? 60;
-    const text0 = this.add(this.scene.add.text(W / 2, HEADLINE_Y, text, { fontFamily: this.fonts.display, fontSize: `${size}px`, color: opts.color, stroke: CSS.ink, strokeThickness: Math.round(size / 5), align: "center" }));
+    const text0 = this.add(cartoonText(this.scene, W / 2, HEADLINE_Y, text, { size, color: opts.color, font: this.fonts.display, stroke: 0.2, align: "center" }));
     text0.setOrigin(0.5, 0.5);
     let sub: Phaser.GameObjects.Text | null = null;
     if (opts.sub) {
@@ -623,7 +629,7 @@ export class Hud implements RaceHud {
       same.rise = 0;
       return;
     }
-    const t = this.add(this.scene.add.text(this.anchor.x, this.anchor.y, text, { fontFamily: this.fonts.display, fontSize: "32px", color, stroke: CSS.ink, strokeThickness: 7 }));
+    const t = this.add(cartoonText(this.scene, this.anchor.x, this.anchor.y, text, { size: 32, color, font: this.fonts.display, stroke: 0.22 }));
     t.setOrigin(0.5, 1);
     this.tags.unshift({ key, text: t, sub: null, life: 0.95, max: 0.95, priority: 0, fade: 0, rise: 0 });
     while (this.tags.length > 2) {
@@ -687,8 +693,8 @@ export class Hud implements RaceHud {
     this.countText.setVisible(text !== null);
     if (text) {
       this.countText.setText(text);
-      this.countText.setScale(1.25);
-      this.scene.tweens.add({ targets: this.countText, scale: 1, duration: 220, ease: "Back.out" });
+      this.countText.setScale(this.reduced ? 1 : 1.25);
+      if (!this.reduced) this.scene.tweens.add({ targets: this.countText, scale: 1, duration: 220, ease: "Back.out" });
     }
   }
 

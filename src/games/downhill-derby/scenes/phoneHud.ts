@@ -7,6 +7,8 @@ import type { PhoneDeck } from "./deck";
 import { formatTime, type HudButton, type HudData, type LineupEntry, type Pin, type RaceHud, type ShoutOptions, type ShowMeter, type StandingRow, type TouchButton } from "./hud";
 import { keyArrows } from "../../kit/keyArrows";
 import { CSS, HEX } from "@/games/kit/colors";
+import { cartoonText } from "@/games/kit/ui";
+import type { GameHostContext } from "@/games/types";
 
 type Callout = { key: string; text: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text | null; life: number; max: number; priority: number; fade: number; rise: number };
 
@@ -109,6 +111,7 @@ export class PhoneHud implements RaceHud {
   private meterTimer = 0;
   private started = false;
   private rivalFlash = new Map<string, number>();
+  private reduced: boolean;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -119,6 +122,7 @@ export class PhoneHud implements RaceHud {
     frame: Frame,
     private readonly deck: PhoneDeck,
   ) {
+    this.reduced = Boolean((scene.registry.get("ctx") as GameHostContext | undefined)?.reducedMotion);
     const display = (color = CSS.paper, stroke = 0) => ({ fontFamily: fonts.display, fontSize: `${F}px`, color, ...(stroke ? { stroke: CSS.ink, strokeThickness: stroke } : {}) });
     const body = (color = CSS.ink) => ({ fontFamily: fonts.body, fontSize: `${F}px`, color, fontStyle: "700" });
     this.streaks = this.add(scene.add.graphics());
@@ -632,7 +636,7 @@ export class PhoneHud implements RaceHud {
     if (h) {
       h.life -= dt;
       const k = 1 - h.life / h.max;
-      const pop = k < 0.08 ? 0.55 + (k / 0.08) * 0.62 : k < 0.16 ? 1.17 - ((k - 0.08) / 0.08) * 0.17 : 1;
+      const pop = this.reduced ? 1 : k < 0.08 ? 0.55 + (k / 0.08) * 0.62 : k < 0.16 ? 1.17 - ((k - 0.08) / 0.08) * 0.17 : 1;
       const alpha = Math.min(1, h.life / 0.22);
       const base = h.text.getData("base") as number;
       h.text.setScale(Math.min(base * pop, (f.view.w - 12 * u) / Math.max(1, h.text.width))).setAlpha(alpha);
@@ -652,11 +656,12 @@ export class PhoneHud implements RaceHud {
       l.fade -= dt;
       const k = Math.max(0, l.fade / LEAVE);
       const base = l.text.getData("base") as number;
-      l.text.setAlpha(k * k).setScale(base * (0.6 + 0.4 * k));
-      l.text.y -= 80 * u * dt;
+      const rise = this.reduced ? 0 : 80 * u * dt;
+      l.text.setAlpha(k * k).setScale(base * (this.reduced ? 1 : 0.6 + 0.4 * k));
+      l.text.y -= rise;
       if (l.sub) {
         l.sub.setAlpha(k);
-        l.sub.y -= 80 * u * dt;
+        l.sub.y -= rise;
       }
       if (l.fade <= 0) {
         this.drop(l);
@@ -671,10 +676,10 @@ export class PhoneHud implements RaceHud {
         this.tags.splice(i, 1);
         continue;
       }
-      t.rise += dt * 18 * u;
+      if (!this.reduced) t.rise += dt * 18 * u;
       const k = 1 - t.life / t.max;
       const base = t.text.getData("base") as number;
-      const scale = base * (k < 0.1 ? 0.6 + k * 4 : 1);
+      const scale = base * (this.reduced || k >= 0.1 ? 1 : 0.6 + k * 4);
       t.text.setScale(scale).setAlpha(Math.min(1, t.life / 0.22));
       const half = (t.text.width * base) / 2 + 6 * u;
       const th = t.text.height * base;
@@ -722,7 +727,7 @@ export class PhoneHud implements RaceHud {
     const u = this.u;
     const f = this.frame;
     const y = this.headlineY();
-    const text0 = this.scene.add.text(f.view.w / 2, y, text, { fontFamily: this.fonts.display, fontSize: "60px", color: opts.color, stroke: CSS.ink, strokeThickness: 12, align: "center" }).setOrigin(0.5, 0.5);
+    const text0 = cartoonText(this.scene, f.view.w / 2, y, text, { size: 60, color: opts.color, font: this.fonts.display, stroke: 0.2, align: "center" }).setOrigin(0.5, 0.5);
     this.layer.add(text0);
     this.fitHeadline(text0, size);
     let sub: Phaser.GameObjects.Text | null = null;
@@ -756,7 +761,7 @@ export class PhoneHud implements RaceHud {
     for (const old of this.tags) this.drop(old);
     this.tags = [];
     const u = this.u;
-    const t = this.scene.add.text(this.anchor.x, this.anchor.y, text, { fontFamily: this.fonts.display, fontSize: `${F}px`, color, stroke: CSS.ink, strokeThickness: 15 }).setOrigin(0.5, 1);
+    const t = cartoonText(this.scene, this.anchor.x, this.anchor.y, text, { size: F, color, font: this.fonts.display, stroke: 0.23 }).setOrigin(0.5, 1);
     const base = Math.min(this.s(16), (this.frame.view.w - 24 * u) / Math.max(1, t.width));
     t.setData("base", base).setScale(base);
     this.layer.add(t);
@@ -826,9 +831,9 @@ export class PhoneHud implements RaceHud {
     const base = this.countText.getData("base") as number;
     this.countText.setText(text).setPosition(this.frame.view.w / 2, this.bottom + (this.usableBottom() - this.bottom) * 0.3);
     const fit = Math.min(base, (this.frame.view.w - 30 * this.u) / Math.max(1, this.countText.width));
-    this.countText.setScale(fit * 1.25);
     this.scene.tweens.killTweensOf(this.countText);
-    this.scene.tweens.add({ targets: this.countText, scale: fit, duration: 220, ease: "Back.out" });
+    this.countText.setScale(this.reduced ? fit : fit * 1.25);
+    if (!this.reduced) this.scene.tweens.add({ targets: this.countText, scale: fit, duration: 220, ease: "Back.out" });
   }
 
   showLineup(entries: LineupEntry[], alpha = 1) {

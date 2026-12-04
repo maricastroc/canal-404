@@ -855,7 +855,7 @@ export class GarageScene extends Phaser.Scene {
     const over = (b: Box) => this.inside(p.x, p.y, b.x, b.y, b.w, b.h);
     const t = this.tall;
     const cards = t ? t.tiles.some(over) : this.cards.some((c) => this.inside(p.x, p.y, c.x, Y0 - 20, CW, CH + 20));
-    const hover = over(this.goBox) || (!!this.row && over(this.row.hit)) || cards;
+    const hover = (over(this.goBox) && !this.looksLocked(CART_IDS[this.selected])) || (!!this.row && over(this.row.hit)) || cards;
     if (hover === this.hover) return;
     this.hover = hover;
     this.input.setDefaultCursor(hover ? "pointer" : "");
