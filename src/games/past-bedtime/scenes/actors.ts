@@ -1015,6 +1015,8 @@ export class ClockView {
   private number: Phaser.GameObjects.Text;
   private ring: Phaser.GameObjects.Graphics;
   private now: Phaser.GameObjects.Text;
+  private swinger: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+  private swingSide = 1;
   private urging = false;
 
   constructor(
@@ -1070,6 +1072,7 @@ export class ClockView {
       .setOrigin(0.5)
       .setVisible(false);
     this.container = scene.add.container(0, 0, [this.ring, this.pendulum, g, this.door, this.bird, this.number, this.now]).setDepth(30);
+    this.swinger = this.pendulum;
     if (art && hasArt("clock-body")) {
       const u = s * 0.0085;
       const place = (name: string, x: number, y: number) => {
@@ -1090,11 +1093,20 @@ export class ClockView {
       this.number.setPosition(0, 12 * u).setFontSize(Math.round(s * 0.2));
       this.container.bringToTop(this.number);
       this.container.bringToTop(this.now);
-      scene.tweens.add({ targets: pend, angle: { from: -16, to: 16 }, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.swinger = pend;
     }
     scene.tweens.add({ targets: this.ring, scale: { from: 0.85, to: 1.25 }, alpha: { from: 1, to: 0.2 }, duration: 600, repeat: -1 });
     scene.tweens.add({ targets: this.now, y: -s * 0.8, duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    scene.tweens.add({ targets: this.pendulum, angle: { from: -16, to: 16 }, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  }
+
+  tick(reducedMotion: boolean) {
+    this.swingSide = -this.swingSide;
+    this.scene.tweens.killTweensOf(this.swinger);
+    this.swinger.setAngle(0);
+    if (!reducedMotion) this.scene.tweens.add({ targets: this.swinger, angle: 18 * this.swingSide, duration: 150, yoyo: true, ease: "Sine.easeOut" });
+    if (this.urging) return;
+    this.scene.tweens.killTweensOf(this.number);
+    this.scene.tweens.add({ targets: this.number, scale: { from: reducedMotion ? 1 : 1.35, to: 1 }, duration: 240, ease: "Back.easeOut" });
   }
 
   setCountdown(n: number) {

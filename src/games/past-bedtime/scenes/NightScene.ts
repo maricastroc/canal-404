@@ -10,8 +10,8 @@ import { isCreaky, isFloor, isHiding, isWall, noiseDistances, pathTo } from "../
 import { ACTS, LEVELS } from "../sim/levels";
 import { encodeMoves } from "../sim/judge";
 import { partStars } from "../sim/score";
-import { agentPos, canMove, createSim, isCuckooTurn, isPeeking, nextTo, step, STIR_WAKE, turnsToCuckoo, turnsToKnock, turnsToToss, watchedTiles, type Sim } from "../sim/sim";
-import { solve } from "../sim/solver";
+import { agentPos, canMove, createSim, isCuckooTurn, isPeeking, nextTo, stateKey, step, STIR_WAKE, turnsToCuckoo, turnsToKnock, turnsToToss, watchedTiles, type Sim } from "../sim/sim";
+import { ACTIONS, solve } from "../sim/solver";
 import { DX, DY, type Action, type Dir, type SimEvent, type State } from "../sim/types";
 import { NIGHT_SFX } from "../sounds";
 import { BrunoView, CatView, ClockView, DadView, DogView, GrandmaView, StatusIcon, type BrunoMood } from "./actors";
@@ -27,13 +27,13 @@ import { DECO_KEY, DECO_URL, playEnding } from "./ending";
 import { drawCreakMarks, drawCreaks, drawFloor, drawHides, drawProps, drawWalls, faceMap, hideStyleFor, NIGHT, themeFor, type HideStyle, type Theme } from "./house";
 import { ARROW_ICONS, iconKey, loadNightIcons } from "./icons";
 import { computeLayout, tileCenter, wobble, type Frame, type Layout } from "./layout";
-import { Notebook, type ButtonId, type LegendItem, type NoteKind, type NotebookView } from "./notebook";
+import { Notebook, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookView } from "./notebook";
 import type { NightUiScene } from "./NightUi";
 import { PhoneNotebook } from "./phoneNotebook";
 
 export type WinReport = { level: string; index: number; turns: number; par: number; stars: number; hints: number; moves: string; wakes: number; creaks: number; covered: number };
 
-export type Carry = { actions: readonly Action[]; hints: number; lesson?: number; stripesTold?: boolean; marksTold?: MarkKind[]; repeats?: Record<string, number> };
+export type Carry = { actions: readonly Action[]; hints: number; lesson?: number; stripesTold?: boolean; marksTold?: MarkKind[]; repeats?: Record<string, number>; undoTaught?: boolean };
 
 export type NightBridge = {
   locale: Locale;
@@ -61,7 +61,7 @@ type AgentView = ({ kind: "dad"; view: DadView } | { kind: "grandma"; view: Gran
 
 type BoardMark = "safe" | "wake" | "lure" | "creak";
 
-type Focus = "creak" | "creakDad" | "marks" | "clock" | "hide" | "dad" | "grandma" | "dog" | "cat" | `${BoardMark}Marks`;
+type Focus = "creak" | "creakDad" | "marks" | "clock" | "hide" | "dad" | "grandma" | "dog" | "cat" | `${BoardMark}Marks` | FocusButton;
 
 type Note = { text: string; kind: NoteKind; fleeting?: boolean; routine?: boolean; tag?: NoteTag; repeat?: string; mark?: MarkKind; focus?: Focus };
 
@@ -72,6 +72,9 @@ type Ahead = { result: NonNullable<ReturnType<typeof step>>; striped: Set<number
 const LESSON_HOLD_MS = 1600;
 const LESSON_IDLE_MS = 3800;
 const REPEAT_CAP = 2;
+const TRAP_DEPTH = 5;
+
+const WAIT_TIPS = new Set(["doorway"]);
 
 const NOSE = { fill: 0xffb36b, edge: 0xe0782c, stripe: 0xffc48a };
 
@@ -83,8 +86,8 @@ const LESSON_TIPS: Record<string, readonly number[]> = {
 };
 
 const LESSON_FOCUS: Record<string, readonly (Focus | null)[]> = {
-  doorway: ["creak", "clock", "dad", "creak"],
-  hallway: ["clock", "dad", null],
+  doorway: ["creak", "clock", "creak", "dad"],
+  hallway: ["clock", "dad", "wait"],
   stairs: ["grandma", "grandma", "grandma"],
   kitchen: ["grandma", null, null],
   pantry: ["grandma", "hide", "hide"],
@@ -149,6 +152,7 @@ export class NightScene extends Phaser.Scene {
   private noteAt = 0;
   private lessonAt = 0;
   private lessonShownAt = 0;
+  private undoTaught = false;
   private rings: Phaser.GameObjects.Graphics[] = [];
   private flinch = false;
   private floorKind: Theme["floor"] = "wood";
@@ -207,7 +211,7 @@ export class NightScene extends Phaser.Scene {
   }
 
   carry(): Carry {
-    return { actions: [...this.actions], hints: this.hints, lesson: this.lessonAt, stripesTold: this.stripesTold, marksTold: [...this.marksTold], repeats: Object.fromEntries(this.repeats) };
+    return { actions: [...this.actions], hints: this.hints, lesson: this.lessonAt, stripesTold: this.stripesTold, marksTold: [...this.marksTold], repeats: Object.fromEntries(this.repeats), undoTaught: this.undoTaught };
   }
 
   relayout(frame: Frame) {
@@ -224,6 +228,7 @@ export class NightScene extends Phaser.Scene {
     this.hints = carry.hints;
     this.lessonAt = Math.max(this.lessonAt, carry.lesson ?? 1);
     this.stripesTold = this.stripesTold || !!carry.stripesTold;
+    this.undoTaught = this.undoTaught || !!carry.undoTaught;
     for (const mark of carry.marksTold ?? []) this.marksTold.add(mark);
     for (const [key, count] of Object.entries(carry.repeats ?? {})) this.repeats.set(key, Math.max(count, this.repeats.get(key) ?? 0));
     const lesson = this.lessonNote(this.lessonAt - 1);
@@ -374,12 +379,19 @@ export class NightScene extends Phaser.Scene {
     this.bruno.place(b.x, b.y);
     this.notebook =
       L.kind === "full"
-        ? new Notebook(this.ui, L, this.bridge.fonts, this.copy, (id) => this.onButton(id))
-        : new PhoneNotebook(this.ui, L, this.bridge.fonts, this.copy, {
-            button: (id) => this.onButton(id, "touch"),
-            move: (dir) => this.command((["up", "right", "down", "left"] as const)[dir], "touch"),
-            preview: (dir) => this.previewMove(dir),
-          });
+        ? new Notebook(this.ui, L, this.bridge.fonts, this.copy, (id) => this.onButton(id), this.notebookOptions())
+        : new PhoneNotebook(
+            this.ui,
+            L,
+            this.bridge.fonts,
+            this.copy,
+            {
+              button: (id) => this.onButton(id, "touch"),
+              move: (dir) => this.command((["up", "right", "down", "left"] as const)[dir], "touch"),
+              preview: (dir) => this.previewMove(dir),
+            },
+            this.notebookOptions(),
+          );
     const progress = this.bridge.stars();
     const text = this.copy.levels[level.id];
     const actOf = LEVELS.map((_l, i) => Math.max(0, ACTS.findIndex((a) => i >= a.first && i <= a.last)));
@@ -649,6 +661,7 @@ export class NightScene extends Phaser.Scene {
     }
     this.clearHint();
     this.clearRings();
+    this.notebook.clearFocus();
     this.hover.clear();
     this.steps.clear();
     this.history.push(this.state);
@@ -688,6 +701,7 @@ export class NightScene extends Phaser.Scene {
         }
         case "wait":
           this.sfx(NIGHT_SFX.wait);
+          this.waitPop();
           break;
         case "cuckoo":
           this.clock?.sing();
@@ -909,6 +923,7 @@ export class NightScene extends Phaser.Scene {
     this.turnTimer = undefined;
     this.busy = false;
     this.syncViews(true);
+    this.clock?.tick(this.bridge.reducedMotion);
     this.refreshOverlays();
     if (this.state.status === "caught") {
       this.queued = [];
@@ -1012,15 +1027,16 @@ export class NightScene extends Phaser.Scene {
     const stripes = this.ahead && (this.ahead.striped.size || this.ahead.nose.size) ? this.ahead : null;
     const firstStripes: Note | null = !this.stripesTold && stripes ? { text: stripes.striped.size ? n.stripes : n.stripesNose, kind: "info", tag: "rule" } : null;
     const markLesson = this.markLesson();
+    const waitTip = shownDanger ? null : this.waitTip(this.state);
     const pin = this.pinned;
     const lapse: Note | null = pin && this.notebook.showing(pin.text) && this.ahead?.result.state.status !== "caught" ? { text: pin.lapse, kind: "good", fleeting: true } : null;
     const expired = this.fleeting && this.notebook.showing(this.fleeting);
     const event = [...usable].reverse().find((p) => !p.routine) ?? null;
     const routine = [...usable].reverse().find((p) => p.routine) ?? null;
-    const lesson = shownDanger || firstStripes || markLesson || event || lapse ? null : this.lessonNote(this.lessonAt);
+    const lesson = shownDanger || waitTip || firstStripes || markLesson || event || lapse ? null : this.lessonNote(this.lessonAt);
     const shown = fresh
-      ? (shownDanger ?? [...usable].reverse().find((p) => p.tag === "alert") ?? null)
-      : (shownDanger ?? firstStripes ?? markLesson ?? event ?? lapse ?? lesson ?? routine ?? (expired ? this.introNote() : null));
+      ? (shownDanger ?? waitTip ?? [...usable].reverse().find((p) => p.tag === "alert") ?? null)
+      : (shownDanger ?? waitTip ?? firstStripes ?? markLesson ?? event ?? lapse ?? lesson ?? routine ?? (expired ? this.introNote() : null));
     this.pinned = danger;
     this.fleeting = shown?.fleeting ? shown.text : null;
     if (!shown) return;
@@ -1152,6 +1168,10 @@ export class NightScene extends Phaser.Scene {
 
   private ringFocus(target: Focus) {
     this.clearRings();
+    if (target === "wait" || target === "undo") {
+      this.notebook.focusButton(target);
+      return;
+    }
     const s = this.layout.tile;
     const r = s * (target === "dad" || target === "grandma" ? 0.62 : 0.46);
     for (const p of this.focusPoints(target)) {
@@ -1190,7 +1210,7 @@ export class NightScene extends Phaser.Scene {
     const n = this.copy.notes;
     const end = this.ahead?.result;
     if (end && end.state.status === "caught") {
-      if (!this.canEscape(st)) return { text: n.trapped, kind: "bad", tag: "alert", lapse: n.clear };
+      if (!this.canEscape(st)) return { text: n.trapped, kind: "bad", tag: "alert", lapse: n.clear, focus: "undo" };
       const woken = end.events.some((e) => e.type === "heard" && e.agent === end.state.caughtBy && e.source === -2);
       const watcher = this.sim.grid.level.agents[end.state.caughtBy]?.kind;
       if (!woken && end.state.reason === "light") return { text: watcher === "sleeper" ? n.seenDad : n.seen, kind: "bad", tag: "alert", lapse: n.clear };
@@ -1867,6 +1887,7 @@ export class NightScene extends Phaser.Scene {
     });
     const byCreak = level.agents[st.caughtBy]?.kind === "sleeper" && events.some((e) => e.type === "creak" && !e.masked);
     this.notebook.showCaught(byCreak ? this.copy.notes.creakCaught : (this.copy.notes.caught[id] ?? ""), byCreak ? (level.clock ? this.copy.notes.cause.noCuckoo : undefined) : this.caughtCause(events));
+    if (!this.undoTaught) this.time.delayedCall(450, () => this.state.status === "caught" && this.notebook.focusButton("undo"));
   }
 
   private caughtCause(events: SimEvent[]) {
@@ -1921,6 +1942,7 @@ export class NightScene extends Phaser.Scene {
     if (this.history.length === 0) return;
     this.dropPending();
     this.clearHint();
+    this.notebook.clearFocus();
     this.sfx(NIGHT_SFX.erase);
     const wasCaught = this.state.status === "caught";
     const wasWon = this.state.status === "won";
@@ -1942,12 +1964,110 @@ export class NightScene extends Phaser.Scene {
       this.refreshOverlays();
       this.notebook.setPlan(this.actions);
       this.notebook.setStats(this.state.turn, this.hints);
-      this.settleNotes(this.copy.notes.undone);
+      this.afterUndo();
     });
+  }
+
+  private afterUndo() {
+    const n = this.copy.notes;
+    const show = (note: Note) => {
+      this.settleNotes();
+      this.post(note);
+      this.fleeting = note.fleeting ? note.text : null;
+      if (note.focus) this.ringFocus(note.focus);
+    };
+    if (this.state.status === "playing" && this.trapped(this.state)) {
+      show({ text: n.undoMore, kind: "bad", tag: "alert", focus: "undo" });
+      return;
+    }
+    const danger = this.danger();
+    if (danger && !danger.soft) {
+      this.settleNotes();
+      return;
+    }
+    if (!this.undoTaught) {
+      this.undoTaught = true;
+      show({ text: n.undoLesson, kind: "good", tag: "tip" });
+      return;
+    }
+    const tip = this.waitTip(this.state);
+    if (tip) {
+      this.repeats.set("waitNow", this.timesShown("waitNow") + 1);
+      show(tip);
+      return;
+    }
+    if (this.sim.grid.level.clock && turnsToCuckoo(this.sim.grid, this.state.turn) === 1 && this.boardMarkSpots(this.state).length > 0) {
+      show({ text: n.stepNow, kind: "good", tag: "tip", fleeting: true });
+      return;
+    }
+    this.settleNotes(n.undone);
+  }
+
+  private trapped(st: State) {
+    let frontier = [st];
+    const seen = new Set<string>();
+    for (let depth = 0; depth < TRAP_DEPTH; depth += 1) {
+      const next: State[] = [];
+      for (const from of frontier) {
+        for (const action of ACTIONS) {
+          const result = step(this.sim, from, action);
+          if (!result || result.state.status === "caught") continue;
+          if (result.state.status === "won") return false;
+          const key = stateKey(this.sim, result.state);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          next.push(result.state);
+        }
+      }
+      if (next.length === 0) return true;
+      frontier = next;
+    }
+    return false;
+  }
+
+  private waitTip(st: State): Note | null {
+    const grid = this.sim.grid;
+    if (!WAIT_TIPS.has(grid.level.id) || st.status !== "playing" || this.timesShown("waitNow") >= REPEAT_CAP) return null;
+    const toGoal = (x: number, y: number) => Math.abs(x - grid.goal.x) + Math.abs(y - grid.goal.y);
+    const ahead = this.boardMarkSpots(st).some((m) => m.kind === "wake" && toGoal(m.x, m.y) < toGoal(st.x, st.y));
+    if (!ahead) return null;
+    const waited = step(this.sim, st, "wait");
+    if (!waited || waited.state.status !== "playing") return null;
+    return { text: this.copy.notes.waitNow(!this.bridge.touch), kind: "info", tag: "tip", fleeting: true, repeat: "waitNow", focus: "wait" };
+  }
+
+  private waitPop() {
+    const s = this.layout.tile;
+    const b = this.bruno.container;
+    const size = Math.max(26, s * 0.26);
+    const x = b.x + s * 0.34;
+    const y = b.y - s * 1.02;
+    const g = this.add.graphics();
+    g.fillStyle(NIGHT.ink, 0.55);
+    g.fillCircle(2, 3, size * 0.72);
+    g.fillStyle(0xfbf5e6, 1);
+    g.fillCircle(0, 0, size * 0.72);
+    g.lineStyle(Math.max(2.5, s * 0.02), NIGHT.ink, 1);
+    g.strokeCircle(0, 0, size * 0.72);
+    const icon = this.add.image(0, 0, iconKey("wait")).setDisplaySize(size, size);
+    const c = this.add.container(x, y, [g, icon]).setDepth(41);
+    if (this.bridge.reducedMotion) {
+      this.tweens.add({ targets: c, alpha: 0, delay: 450, duration: 200, onComplete: () => c.destroy() });
+      return;
+    }
+    c.setScale(0.3);
+    this.tweens.add({ targets: c, scale: 1, duration: 140, ease: "Back.easeOut" });
+    this.tweens.add({ targets: icon, angle: 180, delay: 90, duration: 260, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: c, y: y - s * 0.16, alpha: 0, delay: 400, duration: 220, onComplete: () => c.destroy() });
+  }
+
+  private notebookOptions() {
+    return { keys: !this.bridge.touch, reducedMotion: this.bridge.reducedMotion };
   }
 
   private restart() {
     if (this.history.length === 0 && this.state.status === "playing") return;
+    const fromCaught = this.state.status === "caught";
     this.music.stop();
     this.sfx(NIGHT_SFX.erase);
     this.hush();
@@ -1967,6 +2087,13 @@ export class NightScene extends Phaser.Scene {
     this.notebook.setPlan([]);
     this.notebook.setStats(0, this.hints);
     this.notebook.clearNotes();
+    if (fromCaught && !this.undoTaught) {
+      this.undoTaught = true;
+      this.settleNotes();
+      this.post({ text: this.copy.notes.undoInstead, kind: "info", tag: "tip" });
+      this.notebook.focusButton("undo");
+      return;
+    }
     this.settleNotes(this.copy.notes.restarted);
   }
 
@@ -1976,6 +2103,7 @@ export class NightScene extends Phaser.Scene {
     this.clearHint();
     if (!solution || solution.actions.length === 0) {
       this.post({ text: this.copy.notes.noHint, kind: "bad", tag: "alert" });
+      this.notebook.focusButton("undo");
       return;
     }
     this.hints += 1;

@@ -30,6 +30,15 @@ export type PageKind = "rules" | "moves";
 
 export type NotebookMode = "play" | "caught" | "won";
 
+export type FocusButton = "wait" | "undo";
+
+export type NotebookOptions = { keys: boolean; reducedMotion: boolean };
+
+export const CONTROL_ICONS: readonly { id: FocusButton; icon: NightIcon }[] = [
+  { id: "wait", icon: "wait" },
+  { id: "undo", icon: "undo" },
+];
+
 export interface NotebookView {
   setLevel(index: number, total: number, title: string, goal: string, par: number, progress: number[], legend: LegendItem[], acts?: number[], actLabel?: string): void;
   setStats(turns: number, hints: number): void;
@@ -48,6 +57,8 @@ export interface NotebookView {
   closePage(): void;
   pageOpen(): boolean;
   nudgeUndo(): void;
+  focusButton(id: FocusButton): void;
+  clearFocus(): void;
   setDirs(open: readonly boolean[]): void;
 }
 
@@ -88,7 +99,7 @@ function spotsFor(layout: Layout): Spots {
     card: { x: 64, y: lineY(10) + 26, w: w - 90, h: lineY(14) - lineY(10) - 10 },
     links: { ...col, y: buttons.y - linksH - 26, h: linksH },
     win: { ...col, line: 11 },
-    page: { x: 16, y: 118, w: w - 32, h: buttons.y - 132 },
+    page: { x: 16, y: 32, w: w - 32, h: buttons.y - 46 },
     buttons,
     lastLine: 21,
   };
@@ -296,6 +307,8 @@ export class Notebook implements NotebookView {
   private par = 0;
   private tabs: Phaser.GameObjects.Container[] = [];
   private buttons: Phaser.GameObjects.Container[] = [];
+  private buttonBoxes = new Map<ButtonId, { root: Phaser.GameObjects.Container; w: number; h: number }>();
+  private focusRings: Phaser.GameObjects.Container[] = [];
   private links: Phaser.GameObjects.Container[] = [];
   private stampObjects: Phaser.GameObjects.GameObject[] = [];
   private page: Phaser.GameObjects.Container | null = null;
@@ -309,6 +322,7 @@ export class Notebook implements NotebookView {
     private fonts: Fonts,
     private copy: NightCopy,
     private onButton: (id: ButtonId) => void,
+    private opts: NotebookOptions = { keys: false, reducedMotion: false },
   ) {
     this.spots = spotsFor(layout);
     const { x, y } = layout.notebook;
@@ -624,14 +638,23 @@ export class Notebook implements NotebookView {
         y += t.height + 10;
       }
       y += 12;
+      body.push(this.scene.add.text(58, y, this.copy.controls.title, { fontFamily: this.fonts.display, fontSize: "22px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } }));
+      y += 38;
+      for (const control of CONTROL_ICONS) {
+        const ig = this.scene.add.image(76, y + 16, iconKey(control.icon)).setDisplaySize(26, 26);
+        const t = this.scene.add.text(104, y, this.copy.controls[control.id](this.opts.keys), { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: a.w - 124 } });
+        body.push(ig, t);
+        y += Math.max(36, t.height + 8);
+      }
+      y += 12;
       const sub = this.scene.add.text(58, y, this.copy.legendTitle, { fontFamily: this.fonts.display, fontSize: "22px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } });
       body.push(sub);
-      y += 46;
+      y += 38;
       for (const item of this.legend) {
         const ig = legendIcon(this.scene, item).setPosition(76, y + 16);
         const t = this.scene.add.text(104, y, this.copy.legend[item], { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: a.w - 124 } });
         body.push(ig, t);
-        y += Math.max(40, t.height + 12);
+        y += Math.max(36, t.height + 8);
       }
       const fit = Math.min(1, (a.h - 92) / (y - 80));
       parts.push(this.scene.add.container(58 * (1 - fit), 80 * (1 - fit), body).setScale(fit));
@@ -816,7 +839,56 @@ export class Notebook implements NotebookView {
   }
 
   nudgeUndo() {
-    this.scene.tweens.add({ targets: this.container, x: this.container.x + 6, duration: 50, yoyo: true, repeat: 3 });
+    const box = this.buttonBoxes.get("undoCaught") ?? this.buttonBoxes.get("undo");
+    if (box) {
+      const x = box.root.getData("x") as number;
+      this.scene.tweens.killTweensOf(box.root);
+      box.root.setX(x);
+      this.scene.tweens.add({ targets: box.root, x: x + 6, duration: 50, yoyo: true, repeat: 3, onComplete: () => box.root.setX(x) });
+    }
+    this.focusButton("undo");
+  }
+
+  focusButton(id: FocusButton) {
+    const box = id === "undo" ? (this.buttonBoxes.get("undoCaught") ?? this.buttonBoxes.get("undo")) : this.buttonBoxes.get(id);
+    if (!box) return;
+    this.clearFocus();
+    const { root, w, h } = box;
+    const pad = 9;
+    const g = this.scene.add.graphics();
+    g.lineStyle(10, INK, 0.45);
+    g.strokeRoundedRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2, 22);
+    g.lineStyle(6, MARKER, 1);
+    g.strokeRoundedRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2, 22);
+    const ring = this.scene.add.container((root.getData("x") as number) + w / 2, root.y + h / 2, [g]).setAngle(root.angle);
+    this.container.add(ring);
+    this.focusRings.push(ring);
+    const fade = () => this.scene.tweens.add({ targets: ring, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
+    if (this.opts.reducedMotion) this.scene.time.delayedCall(2400, fade);
+    else this.scene.tweens.add({ targets: ring, scale: { from: 1.08, to: 1 }, duration: 480, yoyo: true, repeat: 2, ease: "Sine.easeInOut", onComplete: fade });
+  }
+
+  clearFocus() {
+    for (const ring of this.focusRings) {
+      this.scene.tweens.killTweensOf(ring);
+      ring.destroy();
+    }
+    this.focusRings = [];
+  }
+
+  private keycap(label: string, bw: number) {
+    const t = this.scene.add.text(0, 0, label, { fontFamily: this.round, fontStyle: "700", fontSize: "15px", color: PENCIL_SOFT, padding: { x: 2, y: 2 } }).setOrigin(0.5);
+    centerGlyphs(t);
+    const kw = Math.max(26, t.width + 14);
+    const kh = 24;
+    const g = this.scene.add.graphics();
+    g.fillStyle(INK, 0.55);
+    g.fillRoundedRect(-kw / 2 + 1, -kh / 2 + 3, kw, kh, 7);
+    g.fillStyle(0xffffff, 1);
+    g.fillRoundedRect(-kw / 2, -kh / 2, kw, kh, 7);
+    g.lineStyle(2, INK, 0.85);
+    g.strokeRoundedRect(-kw / 2, -kh / 2, kw, kh, 7);
+    return this.scene.add.container(bw - kw / 2 - 14, 1, [g, t]);
   }
 
   setDirs() {}
@@ -868,6 +940,8 @@ export class Notebook implements NotebookView {
   private buildButtons(ids: ButtonId[]) {
     for (const b of this.buttons) b.destroy();
     this.buttons = [];
+    this.buttonBoxes.clear();
+    this.clearFocus();
     if (ids.length === 0) return;
     const sp = this.spots.buttons;
     const gap = 12;
@@ -932,12 +1006,16 @@ export class Notebook implements NotebookView {
         t.setOrigin(0, 0.5).setX(left + iconSize + iconGap);
         parts.push(this.scene.add.image(left + iconSize / 2, bh / 2 + 1 - glyphOffset(t), iconKey(icon)).setDisplaySize(iconSize, iconSize));
       }
+      const key = !this.opts.keys ? null : id === "wait" ? this.copy.keys.wait : id === "undo" || id === "undoCaught" ? this.copy.keys.undo : null;
+      if (key) parts.push(this.keycap(key, bw));
       const col = i % cols;
       const row = Math.floor(i / cols);
-      const c = this.scene.add.container(sp.x + col * (bw + gap), top + row * (bh + gap), parts).setAngle((wobble(i * 9 + ids.length) - 0.5) * 1.6);
+      const x = sp.x + col * (bw + gap);
+      const c = this.scene.add.container(x, top + row * (bh + gap), parts).setAngle((wobble(i * 9 + ids.length) - 0.5) * 1.6).setData("x", x);
       this.makeClickable(c, bw, bh, () => this.onButton(id));
       this.container.add(c);
       this.buttons.push(c);
+      this.buttonBoxes.set(id, { root: c, w: bw, h: bh });
     });
   }
 }

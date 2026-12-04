@@ -32,6 +32,8 @@ export type NightCopy = {
   acts: Record<string, string>;
   actLabel: (n: number, name: string) => string;
   buttons: { wait: string; undo: string; restart: string; hint: string; undoCaught: string };
+  keys: { wait: string; undo: string };
+  controls: { title: string; wait: (keys: boolean) => string; undo: (keys: boolean) => string };
   notes: {
     cuckooSoon: string;
     stepNow: string;
@@ -70,6 +72,10 @@ export type NightCopy = {
     hintWait: (turns: number) => string;
     noHint: string;
     undone: string;
+    waitNow: (keys: boolean) => string;
+    undoLesson: string;
+    undoInstead: string;
+    undoMore: string;
     restarted: string;
     failed: string;
     caught: Record<string, string>;
@@ -122,9 +128,9 @@ export const NIGHT_COPY = localized<NightCopy>({
         target: "corredor",
         intro: [
           "Cuidado com a tábua solta! Pisar nela faz barulho e pode acordar seu pai.",
-          "O número no relógio indica quantas jogadas faltam para o cuco cantar.",
-          "Esperar duas vezes perto da cama acorda seu pai. Se você se afastar, a contagem recomeça.",
-          "Quando o relógio marcar 1, pise na tábua na próxima jogada. O canto do cuco vai esconder o barulho dos seus passos.",
+          "O relógio conta jogadas, não segundos. O número mostra quantas faltam para o cuco cantar.",
+          "Quando o relógio marcar 1, pise na tábua: o canto do cuco esconde o barulho dos seus passos.",
+          "Perto da cama, dá para esperar uma vez. Na segunda, seu pai acorda. Se você se afastar, a contagem recomeça.",
         ],
         story: "Lá vamos nós… Preciso chegar ao corredor sem acordar meu pai. Ele acorda com qualquer barulhinho!",
       },
@@ -138,7 +144,7 @@ export const NIGHT_COPY = localized<NightCopy>({
           "Precisa acertar o tempo do cuco? Use Esperar para passar uma jogada sem sair do lugar.",
         ],
         marks: {
-          wake: "Tábua com ! acorda seu pai. Espere ela virar ♪ para pisar.",
+          wake: "Tábua com ! acorda seu pai. Use Esperar até ela virar ♪.",
           creak: "Tábua com ~ range, mas daqui seu pai não ouve.",
         },
         story: "Esse corredor range mais que navio velho… E, pra piorar, meu pai vive se virando na cama!",
@@ -276,6 +282,12 @@ export const NIGHT_COPY = localized<NightCopy>({
     },
     tags: { rule: "REGRA", alert: "ATENÇÃO", tip: "DICA" },
     buttons: { wait: "Esperar", undo: "Desfazer", restart: "Recomeçar", hint: "Dica", undoCaught: "Desfazer a última jogada" },
+    keys: { wait: "Espaço", undo: "Z" },
+    controls: {
+      title: "Botões",
+      wait: (keys) => `${keys ? "Esperar (Espaço)" : "Esperar (ou tocar no Bruno)"}: o Bruno fica parado e a casa anda uma jogada.`,
+      undo: (keys) => `${keys ? "Desfazer (Z)" : "Desfazer"}: volte quantas jogadas quiser, sem perder estrelas.`,
+    },
     notes: {
       cuckooSoon: "Na próxima jogada, o cuco vai cantar!",
       stepNow: "O cuco vai cantar! Pise agora na tábua com ♪ e ninguém vai ouvir.",
@@ -286,7 +298,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       wokeDog: "A Pipoca ouviu! Lá vem ela.",
       stillAwake: (n) => (n === 1 ? "O pai dorme de novo na próxima jogada." : `O pai dorme de novo em ${n} jogadas.`),
       backToSleep: "O pai dormiu de novo. Ufa.",
-      holdBreath: (who) => (who === "dog" ? "Cuidado! Se você esperar duas vezes perto da Pipoca, ela acorda." : "Cuidado! Se você esperar duas vezes perto do seu pai, ele acorda."),
+      holdBreath: (who) => (who === "dog" ? "Pertinho da Pipoca, dá para esperar uma vez. Na segunda, ela acorda." : "Pertinho do seu pai, dá para esperar uma vez. Na segunda, ele acorda."),
       stirred: (who) => (who === "dog" ? "A Pipoca está quase acordando! Saia de perto dela." : "Seu pai está quase acordando! Saia de perto dele."),
       seen: "A lanterna vem pra cá! Preciso sair das listras.",
       seenDad: "O pai vai olhar pra cá! Preciso sair das listras.",
@@ -314,6 +326,10 @@ export const NIGHT_COPY = localized<NightCopy>({
       hintWait: (n) => (n === 1 ? "Dica: espere uma jogada aqui." : `Dica: espere ${n} jogadas aqui.`),
       noHint: "Sem saída por aqui. Melhor desfazer.",
       undone: "Risquei a última jogada.",
+      waitNow: (keys) => `Ainda não é hora de passar! ${keys ? "Aperte Esperar (Espaço)" : "Toque em Esperar"} para o relógio avançar sem mover o Bruno.`,
+      undoLesson: "Pronto, voltei uma jogada! Desfazer não tira estrelas. Use quantas vezes quiser.",
+      undoInstead: "Folha nova! Da próxima vez, Desfazer volta só a última jogada, sem perder estrelas.",
+      undoMore: "Ainda sem saída daqui. Desfaça mais uma jogada.",
       restarted: "Folha nova, plano novo.",
       failed: "PLANO FALHOU",
       caught: { dad: "O pai me pegou no flagra.", grandma: "A lanterna da Vó me achou.", pipoca: "A Pipoca me achou e fez festa." },
@@ -397,9 +413,9 @@ export const NIGHT_COPY = localized<NightCopy>({
         target: "hallway",
         intro: [
           "Watch out for the creaky board! Stepping on it makes noise and can wake Dad.",
-          "The number on the clock shows how many moves until the cuckoo sings.",
-          "Waiting twice near the bed wakes Dad. Step away and the count starts over.",
-          "When the clock shows 1, step on the board on your next move. The cuckoo's song will cover the sound of your steps.",
+          "The clock counts moves, not seconds. The number shows how many are left until the cuckoo sings.",
+          "When the clock shows 1, step on the board: the cuckoo's song covers the sound of your steps.",
+          "Near the bed, you can wait once. The second time, Dad wakes up. Step away and the count starts over.",
         ],
         story: "Here we go… I need to reach the hallway without waking Dad. The tiniest noise wakes him up!",
       },
@@ -413,7 +429,7 @@ export const NIGHT_COPY = localized<NightCopy>({
           "Need to match the cuckoo's timing? Use Wait to pass a move without leaving your spot.",
         ],
         marks: {
-          wake: "A board with ! wakes Dad. Wait for it to turn ♪ before you step.",
+          wake: "A board with ! wakes Dad. Use Wait until it turns ♪.",
           creak: "A board with ~ creaks, but Dad can't hear it from there.",
         },
         story: "This hallway creaks worse than an old ship… And to top it off, Dad keeps rolling over in bed!",
@@ -551,6 +567,12 @@ export const NIGHT_COPY = localized<NightCopy>({
     },
     tags: { rule: "RULE", alert: "WATCH OUT", tip: "TIP" },
     buttons: { wait: "Wait", undo: "Undo", restart: "Restart", hint: "Hint", undoCaught: "Undo the last move" },
+    keys: { wait: "Space", undo: "Z" },
+    controls: {
+      title: "Buttons",
+      wait: (keys) => `${keys ? "Wait (Space)" : "Wait (or tap Bruno)"}: Bruno stays put while the house takes a move.`,
+      undo: (keys) => `${keys ? "Undo (Z)" : "Undo"}: take back as many moves as you like, no stars lost.`,
+    },
     notes: {
       cuckooSoon: "The cuckoo sings on the next move!",
       stepNow: "The cuckoo's about to sing! Step on the ♪ board now and nobody will hear.",
@@ -561,7 +583,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       wokeDog: "Pipoca heard it! Here she comes.",
       stillAwake: (n) => (n === 1 ? "Dad dozes off again after the next move." : `Dad dozes off again in ${n} moves.`),
       backToSleep: "Dad's asleep again. Phew.",
-      holdBreath: (who) => (who === "dog" ? "Careful! Wait twice near Pipoca and she wakes up." : "Careful! Wait twice near Dad and he wakes up."),
+      holdBreath: (who) => (who === "dog" ? "Right next to Pipoca, you can wait once. The second time, she wakes up." : "Right next to Dad, you can wait once. The second time, he wakes up."),
       stirred: (who) => (who === "dog" ? "Pipoca's about to wake up! Get away from her." : "Dad's about to wake up! Get away from him."),
       seen: "The flashlight's coming this way! I need to get off the stripes.",
       seenDad: "Dad's about to look this way! I need to get off the stripes.",
@@ -589,6 +611,10 @@ export const NIGHT_COPY = localized<NightCopy>({
       hintWait: (n) => (n === 1 ? "Hint: wait one move right here." : `Hint: wait ${n} moves right here.`),
       noHint: "No way out from here. Better undo.",
       undone: "Crossed out the last move.",
+      waitNow: (keys) => `Not time to cross yet! ${keys ? "Press Wait (Space)" : "Tap Wait"} so the clock moves on while Bruno stays put.`,
+      undoLesson: "There, one move back! Undo never costs stars. Use it as often as you like.",
+      undoInstead: "Fresh page! Next time, Undo takes back just the last move, no stars lost.",
+      undoMore: "Still no way out from here. Undo one more move.",
       restarted: "New page, new plan.",
       failed: "PLAN FAILED",
       caught: { dad: "Dad caught me red-handed.", grandma: "Grandma's flashlight found me.", pipoca: "Pipoca found me. Party time." },
