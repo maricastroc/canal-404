@@ -80,7 +80,7 @@ const PHONE_PLATE = 0.6;
 
 export type PlateTier = keyof typeof PLATE_TIERS;
 
-export type PlateOpts = { tier?: PlateTier; k?: number; radius?: number; fill?: number; alpha?: number; flat?: boolean; fade?: number };
+export type PlateOpts = { tier?: PlateTier; k?: number; radius?: number; fill?: number; alpha?: number; flat?: boolean; fade?: number; outline?: number };
 
 export function plateScale(unit: number) {
   return unit * PHONE_PLATE;
@@ -97,7 +97,7 @@ export function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: n
   }
   g.fillStyle(opts.fill ?? HEX.paper, (opts.alpha ?? 1) * fade);
   fillRound(g, x, y, w, h, r);
-  g.lineStyle(tier.line * k, HEX.ink, fade);
+  g.lineStyle(tier.line * k, opts.outline ?? HEX.ink, fade);
   g.strokeRoundedRect(x, y, w, h, r);
 }
 

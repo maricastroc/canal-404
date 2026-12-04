@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { cartoonText, type Fonts } from "../../kit/ui";
+import { cartoonText, plate, plateScale, type Fonts } from "../../kit/ui";
 import type { Frame } from "../layout";
 import { placeVhs, type VhsLabels, type VhsMode } from "./hud";
 import { pinUi } from "./journal";
@@ -17,13 +17,12 @@ const STICK_ARROWS = ["ui-chev-right", "ui-chev-down", "ui-chev-left", "ui-chev-
 type Box = { x: number; y: number; w: number; h: number };
 type Toast = { root: Phaser.GameObjects.Container; h: number; w: number };
 
-function raised(g: Phaser.GameObjects.Graphics, b: Box, r: number, fill: number, k: number, alpha = 1) {
-  g.fillStyle(HEX.ink, alpha);
-  g.fillRoundedRect(b.x + 2 * k, b.y + 3 * k, b.w, b.h, r);
-  g.fillStyle(fill, alpha);
-  g.fillRoundedRect(b.x, b.y, b.w, b.h, r);
-  g.lineStyle(2.5 * k, HEX.ink, alpha);
-  g.strokeRoundedRect(b.x, b.y, b.w, b.h, r);
+function chip(g: Phaser.GameObjects.Graphics, b: Box, r: number, fill: number, unit: number) {
+  plate(g, b.x, b.y, b.w, b.h, { tier: "chip", k: plateScale(unit), radius: r, fill });
+}
+
+function well(g: Phaser.GameObjects.Graphics, b: Box, r: number, unit: number) {
+  plate(g, b.x, b.y, b.w, b.h, { tier: "chip", k: plateScale(unit), radius: r, fill: WELL, outline: HEX.plum600, flat: true });
 }
 
 function inside(b: Box, x: number, y: number, pad = 0) {
@@ -130,10 +129,7 @@ export class DeckHud {
     const chips: Phaser.GameObjects.GameObject[] = [];
     const makeChip = (x: number, icon: string) => {
       const cg = s.add.graphics();
-      cg.fillStyle(WELL, 1);
-      cg.fillRoundedRect(x, row1, chipW, rowH, rowH / 2);
-      cg.lineStyle(2 * u, HEX.plum600, 1);
-      cg.strokeRoundedRect(x, row1, chipW, rowH, rowH / 2);
+      well(cg, { x, y: row1, w: chipW, h: rowH }, rowH / 2, u);
       const img = s.add.image(x + rowH / 2 + 2 * u, row1 + rowH / 2, icon).setDisplaySize(rowH - 2 * u, rowH - 2 * u);
       const t = s.add.text(x + rowH + 4 * u, row1 + rowH / 2, "", { fontFamily: this.fonts.display, fontSize: `${(compact ? 14 : 15) * u}px`, color: CSS.paper, padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
       chips.push(cg, img, t);
@@ -162,7 +158,7 @@ export class DeckHud {
     const m = this.mission;
     if (!m) return;
     m.bg.clear();
-    raised(m.bg, { x: -m.box.w / 2, y: -m.box.h / 2, w: m.box.w, h: m.box.h }, 12 * this.u, lit ? HEX.sunPale : HEX.paper, this.u);
+    chip(m.bg, { x: -m.box.w / 2, y: -m.box.h / 2, w: m.box.w, h: m.box.h }, 12 * this.u, lit ? HEX.sunPale : HEX.paper, this.u);
   }
 
   private buildDeck() {
@@ -186,11 +182,8 @@ export class DeckHud {
     const pillX = action.x - 10 * u - pillW;
     const zone: Box = { x: pad, y: innerTop, w: pillX - 10 * u - pad, h: innerH };
 
-    const well = s.add.graphics();
-    well.fillStyle(WELL, 1);
-    well.fillRoundedRect(zone.x, zone.y, zone.w, zone.h, 18 * u);
-    well.lineStyle(2 * u, HEX.plum600, 1);
-    well.strokeRoundedRect(zone.x, zone.y, zone.w, zone.h, 18 * u);
+    const stickWell = s.add.graphics();
+    well(stickWell, zone, 18 * u, u);
 
     const r = Math.min(zone.h / 2 - 6 * u, zone.w / 2 - 6 * u, 50 * u);
     const rest = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
@@ -205,7 +198,7 @@ export class DeckHud {
     const pill = (id: "journal" | "map", y: number, icon: string, label: string) => {
       const box = { x: pillX, y, w: pillW, h: pillH };
       const pg = s.add.graphics();
-      raised(pg, { x: -box.w / 2, y: -box.h / 2, w: box.w, h: box.h }, 14 * u, HEX.paper, u);
+      chip(pg, { x: -box.w / 2, y: -box.h / 2, w: box.w, h: box.h }, 14 * u, HEX.paper, u);
       const iconSize = Math.min(26 * u, box.h * 0.56);
       const img = s.add.image(-box.w / 2 + 10 * u + iconSize / 2, 0, icon).setDisplaySize(iconSize, iconSize);
       const t = s.add.text(-box.w / 2 + 16 * u + iconSize, 0, label.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${13 * u}px`, color: CSS.ink, padding: { x: 2, y: 4 } }).setOrigin(0, 0.5);
@@ -224,7 +217,7 @@ export class DeckHud {
     const aroot = s.add.container(action.x + action.w / 2, action.y + action.h / 2, [abg, aicon, alabel]);
     this.action = { root: aroot, bg: abg, icon: aicon, label: alabel, box: action };
 
-    this.controls = s.add.container(0, 0, [well, base, ...arrows, knob, ...pillParts, aroot]);
+    this.controls = s.add.container(0, 0, [stickWell, base, ...arrows, knob, ...pillParts, aroot]);
     this.deck = s.add.container(0, 0, [g, this.controls]).setDepth(DEPTH.bar);
     pinUi(this.deck);
   }
@@ -344,12 +337,7 @@ export class DeckHud {
     const w = label.width + 44 * u;
     const h = 46 * u;
     const g = s.add.graphics();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(-w / 2 + 3 * u, -h / 2 + 4 * u, w, h, 10 * u);
-    g.fillStyle(HEX.paper, 1);
-    g.fillRoundedRect(-w / 2, -h / 2, w, h, 10 * u);
-    g.lineStyle(3 * u, HEX.ink, 1);
-    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 10 * u);
+    plate(g, -w / 2, -h / 2, w, h, { k: plateScale(u), radius: 10 * u });
     g.fillStyle(HEX.sun, 1);
     g.fillCircle(-w / 2 + 14 * u, 0, 4.5 * u);
     g.fillCircle(w / 2 - 14 * u, 0, 4.5 * u);
@@ -379,7 +367,7 @@ export class DeckHud {
     const t2 = s.add.text(textX, 25 * u, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: `${14.5 * u}px`, fontStyle: "700", color: CSS.ink, wordWrap: { width: w - textX - 12 * u }, padding: { x: 1, y: 2 } });
     const h = Math.max(56 * u, t2.y + t2.height + 8 * u);
     const g = s.add.graphics();
-    raised(g, { x: 0, y: 0, w, h }, 14 * u, HEX.paper, u);
+    plate(g, 0, 0, w, h, { k: plateScale(u), radius: 14 * u });
     g.fillStyle(color, 1);
     g.fillCircle(10 * u + r, h / 2, r);
     g.lineStyle(2.5 * u, HEX.ink, 1);
@@ -432,8 +420,7 @@ export class DeckHud {
       const h = this.promptText.height + pad * 0.5;
       const g = this.promptBg;
       g.clear();
-      g.fillStyle(HEX.ink, 0.92);
-      g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      plate(g, -w / 2, -h / 2, w, h, { tier: "chip", k: plateScale(this.u), radius: h / 2, fill: HEX.plum800, alpha: 0.94 });
       this.promptText.setPosition(-w / 2 + pad, 0);
     }
     this.prompt.setVisible(true).setPosition(x, y);
@@ -448,7 +435,7 @@ export class DeckHud {
     const u = this.u;
     const on = Boolean(verb);
     a.bg.clear();
-    raised(a.bg, { x: -a.box.w / 2, y: -a.box.h / 2, w: a.box.w, h: a.box.h }, 20 * u, on ? HEX.sun : DIM, u, 1);
+    chip(a.bg, { x: -a.box.w / 2, y: -a.box.h / 2, w: a.box.w, h: a.box.h }, 20 * u, on ? HEX.sun : DIM, u);
     a.icon.setAlpha(on ? 1 : 0.45);
     a.label.setText((verb ?? this.text.action).toUpperCase()).setColor(on ? CSS.ink : CSS.plum300);
     shrink(a.label, a.box.w - 14 * u, 15 * u, 10 * u);
