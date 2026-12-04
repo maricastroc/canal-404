@@ -522,7 +522,7 @@ const TEXT = gameText({
         { input: "Tocar ao lado do Bruno", action: "Ande até a casa tocada.", on: "touch" },
         { input: "Esperar ou tocar no Bruno", action: "O Bruno fica parado e o resto da casa anda uma jogada.", on: "touch" },
         { input: "Desfazer", action: "Volte uma jogada sem perder estrelas, quantas vezes quiser, mesmo depois de ser pego.", on: "touch" },
-        { input: "Dica, Regras e Jogadas", action: "Peça uma dica, veja a legenda ou confira suas jogadas. Com dica, a etapa vale no máximo 2 estrelas e fica fora do placar.", on: "touch" },
+        { input: "Dica", action: "Peça uma dica ao caderno. Com dica, a etapa vale no máximo 2 estrelas e fica fora do placar.", on: "touch" },
       ],
       howTo: [
         { title: "Pense antes de andar", text: "Cada passo conta como uma jogada, e a casa só se mexe quando você joga. Veja para onde a luz vai antes de andar." },
@@ -540,7 +540,7 @@ const TEXT = gameText({
         "A dica mostra a próxima jogada, mas a etapa passa a valer no máximo 2 estrelas e fica fora do placar.",
       ],
       keyTips: ["Aperte V para ver a casa inteira antes de escolher o caminho.", "Aperte Z para desfazer jogadas. Pode voltar quantas vezes precisar."],
-      touchTips: ["Segure uma seta para ver aonde o Bruno vai antes de andar.", "Toque em Regras para ver o que cada símbolo quer dizer."],
+      touchTips: ["Segure uma seta para ver aonde o Bruno vai antes de andar.", "Pause e toque em Como jogar para ver as regras e a legenda da etapa."],
       controlsSummary: "Madrugada. Setas andam uma casa, espaço espera, Z desfaz, R recomeça, H pede dica, V mostra a casa inteira, Esc pausa.",
       copy: {
         winTitle: "Missão cumprida!",
@@ -1016,7 +1016,7 @@ const TEXT = gameText({
         { input: "Tap next to Bruno", action: "Walk to the tile you tapped.", on: "touch" },
         { input: "Wait or tap Bruno", action: "Bruno stays put while the rest of the house takes a move.", on: "touch" },
         { input: "Undo", action: "Take back a move without losing stars, as often as you like, even after being caught.", on: "touch" },
-        { input: "Hint, Rules and Moves", action: "Ask for a hint, check the key or look over your moves. With a hint, the stage is worth 2 stars at most and stays off the board.", on: "touch" },
+        { input: "Hint", action: "Ask the notebook for a hint. With a hint, the stage is worth 2 stars at most and stays off the board.", on: "touch" },
       ],
       howTo: [
         { title: "Think before you move", text: "Every step counts as a move, and the house only moves when you do. Check where the light is headed before you go." },
@@ -1034,7 +1034,7 @@ const TEXT = gameText({
         "A hint shows the next move, but the stage is then worth 2 stars at most and stays off the board.",
       ],
       keyTips: ["Press V to see the whole house before you pick a path.", "Press Z to undo moves. Go back as many times as you need."],
-      touchTips: ["Hold an arrow to see where Bruno will go before he moves.", "Tap Rules to see what each symbol means."],
+      touchTips: ["Hold an arrow to see where Bruno will go before he moves.", "Pause and tap How to play to see the stage rules and key."],
       controlsSummary: "Past Bedtime. Arrows walk one tile, space waits, Z undoes, R restarts, H asks for a hint, V shows the whole house, Esc pauses.",
       copy: {
         winTitle: "Mission done!",

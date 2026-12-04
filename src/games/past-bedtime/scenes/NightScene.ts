@@ -1122,7 +1122,7 @@ export class NightScene extends Phaser.Scene {
   }
 
   private idleLesson() {
-    if (this.state.status !== "playing" || this.busy || this.story?.open || this.notebook.pageOpen?.() || this.overviewOn || this.pinned) return;
+    if (this.state.status !== "playing" || this.busy || this.story?.open || this.overviewOn || this.pinned) return;
     if (this.time.now - Math.max(this.lessonShownAt, this.lastInput) < LESSON_IDLE_MS) return;
     if (!this.notebook.showing(this.lessons()[this.lessonAt - 1] ?? "")) return;
     const lesson = this.lessonNote(this.lessonAt);

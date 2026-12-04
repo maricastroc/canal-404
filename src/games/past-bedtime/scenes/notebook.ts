@@ -4,7 +4,7 @@ import { pressed } from "@/games/kit/press";
 import type { LegendKey, NightCopy, NoteTag } from "../copy";
 import { partStars } from "../sim/score";
 import type { Action } from "../sim/types";
-import { ARROW_ICONS, iconKey, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
+import { iconKey, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
 import { wobble, type Layout } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -26,18 +26,11 @@ export type ButtonId = "wait" | "undo" | "restart" | "hint" | "undoCaught";
 
 export type LegendItem = LegendKey;
 
-export type PageKind = "rules" | "moves";
-
 export type NotebookMode = "play" | "caught" | "won";
 
 export type FocusButton = "wait" | "undo";
 
 export type NotebookOptions = { keys: boolean; reducedMotion: boolean };
-
-export const CONTROL_ICONS: readonly { id: FocusButton; icon: NightIcon }[] = [
-  { id: "wait", icon: "wait" },
-  { id: "undo", icon: "undo" },
-];
 
 export interface NotebookView {
   setLevel(index: number, total: number, title: string, goal: string, par: number, progress: number[], legend: LegendItem[], acts?: number[], actLabel?: string): void;
@@ -53,7 +46,6 @@ export interface NotebookView {
   showWin(turns: number, par: number, stars: number, isLast: boolean, line: string): void;
   clearWin(): void;
   getMode(): NotebookMode;
-  pageOpen?(): boolean;
   nudgeUndo(): void;
   focusButton(id: FocusButton): void;
   clearFocus(): void;
@@ -92,7 +84,7 @@ function spotsFor(layout: Layout): Spots {
     heading: { ...col, line: 4 },
     goal: { ...col, line: 5 },
     stats: { ...col, line: 8 },
-    card: { x: 64, y: cardY, w: w - 90, h: 236 },
+    card: { x: 64, y: cardY, w: w - 90, h: 212 },
     win: { ...col, line: 11 },
     buttons,
     lastLine: 21,
@@ -132,18 +124,6 @@ export function wobblyLine(g: Phaser.GameObjects.Graphics, x0: number, y0: numbe
   const steps = Math.max(4, Math.round((x1 - x0) / 24));
   for (let i = 1; i <= steps; i += 1) g.lineTo(x0 + ((x1 - x0) * i) / steps, y0 + (wobble(seed + i) - 0.5) * 5);
   g.strokePath();
-}
-
-export type Run = { action: Action; count: number };
-
-export function runsOf(actions: readonly Action[]): Run[] {
-  const runs: Run[] = [];
-  for (const a of actions) {
-    const last = runs[runs.length - 1];
-    if (last && last.action === a) last.count += 1;
-    else runs.push({ action: a, count: 1 });
-  }
-  return runs;
 }
 
 function drawLegendIcon(g: Phaser.GameObjects.Graphics, item: LegendItem, x: number, y: number) {
@@ -289,10 +269,6 @@ export function snapshotLegend(scene: Phaser.Scene, items: LegendItem[], art: Ma
       rt.destroy();
     });
   }
-}
-
-export function moveIcon(action: Action): NightIcon {
-  return action === "wait" ? "wait" : ARROW_ICONS[action];
 }
 
 export class Notebook implements NotebookView {
@@ -554,7 +530,7 @@ export class Notebook implements NotebookView {
     this.cardTag.removeAll(true);
     if (tip?.tag && this.mode === "play") this.cardTag.add(tagTape(this.scene, this.copy.tags[tip.tag], tip.tag, this.round, 15, 24, 88));
     const room = this.spots.card.h - this.cardText.y - (this.mode === "caught" ? 54 : 10);
-    for (let size = 36; size >= 24; size -= 1) {
+    for (let size = 32; size >= 23; size -= 1) {
       this.cardText.setFontSize(size);
       this.cardSub.setFontSize(size - 6);
       if (this.cardText.height + (sub ? this.cardSub.height + 8 : 0) <= room) break;
