@@ -69,6 +69,36 @@ export function fitLine(text: Phaser.GameObjects.Text, full: string, maxWidth: n
   }
 }
 
+const PLATE_TIERS = {
+  card: { line: 6, shadowX: 8, shadowY: 10, radius: 28 },
+  plate: { line: 5, shadowX: 6, shadowY: 7, radius: 22 },
+  chip: { line: 4, shadowX: 4, shadowY: 5, radius: 15 },
+};
+
+const PHONE_PLATE = 0.6;
+
+export type PlateTier = keyof typeof PLATE_TIERS;
+
+export type PlateOpts = { tier?: PlateTier; k?: number; radius?: number; fill?: number; alpha?: number; flat?: boolean };
+
+export function plateScale(unit: number) {
+  return unit * PHONE_PLATE;
+}
+
+export function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, opts: PlateOpts = {}) {
+  const tier = PLATE_TIERS[opts.tier ?? "plate"];
+  const k = opts.k ?? 1;
+  const r = Math.min(opts.radius ?? tier.radius * k, w / 2, h / 2);
+  if (!opts.flat) {
+    g.fillStyle(HEX.ink, 1);
+    g.fillRoundedRect(x + tier.shadowX * k, y + tier.shadowY * k, w, h, r);
+  }
+  g.fillStyle(opts.fill ?? HEX.paper, opts.alpha ?? 1);
+  g.fillRoundedRect(x, y, w, h, r);
+  g.lineStyle(tier.line * k, HEX.ink, 1);
+  g.strokeRoundedRect(x, y, w, h, r);
+}
+
 export function paper(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, fill = HEX.paper, shadow = 7) {
   g.fillStyle(HEX.ink, 1);
   g.fillRoundedRect(x + shadow * 0.85, y + shadow, w, h, r);
