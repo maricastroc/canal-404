@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { rectButton } from "@/games/kit/button";
-import { cartoonText, fitText, paper } from "@/games/kit/ui";
+import { cartoonText, fitText, plate } from "@/games/kit/ui";
 import type { TalentCopy } from "../copy";
 import type { BandMember, SongId } from "../song/notation";
 import { IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawBurst, drawCall, drawEcho, drawNote, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, ribbon, type Spark } from "./lane";
@@ -200,9 +200,7 @@ class DemoLane {
     this.ghostG.clear();
     this.icons.begin();
     this.ghostIcons.begin();
-    g.fillStyle(HEX.ink, 1).fillRoundedRect(4, 6, w, h, 22);
-    g.fillStyle(HEX.plum700, 1).fillRoundedRect(0, 0, w, h, 22);
-    g.lineStyle(5, HEX.ink, 1).strokeRoundedRect(0, 0, w, h, 22);
+    plate(g, 0, 0, w, h, { fill: HEX.plum700 });
     const track = { x: 10, y: 10, w: w - 20, h: h - 20 };
     drawTrack(g, track, laneY, r);
     const left = track.x + 6;
@@ -358,9 +356,7 @@ class DemoLane {
       const pw = this.popup.width + 28;
       const ph = this.popup.height + 6;
       this.popupBg.clear();
-      this.popupBg.fillStyle(HEX.ink, 1).fillRoundedRect(-pw / 2 + 3, -ph / 2 + 4, pw, ph, ph / 2);
-      this.popupBg.fillStyle(HEX.plum800, 1).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
-      this.popupBg.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+      plate(this.popupBg, -pw / 2, -ph / 2, pw, ph, { tier: "chip", radius: ph / 2, fill: HEX.plum800 });
       this.popupBorn = now;
     }
   }
@@ -516,14 +512,12 @@ export class ShowCard {
     const h = y;
     this.height = h;
     this.bg.clear();
-    paper(this.bg, 0, 0, this.w, h, 34, HEX.paper, 10);
+    plate(this.bg, 0, 0, this.w, h, { tier: "card", radius: 34 });
     this.bg.lineStyle(4, HEX.sun, 1).strokeRoundedRect(12, 12, this.w - 24, h - 24, 26);
     const kw = this.kicker.width + 40;
     const kh = Math.max(44, Math.round(this.sizes.small * 1.45));
     this.kickerBg.clear();
-    this.kickerBg.fillStyle(HEX.ink, 1).fillRoundedRect(mid - kw / 2 + 4, -kh / 2 + 5, kw, kh, 14);
-    this.kickerBg.fillStyle(HEX.mint, 1).fillRoundedRect(mid - kw / 2, -kh / 2, kw, kh, 14);
-    this.kickerBg.lineStyle(4, HEX.ink, 1).strokeRoundedRect(mid - kw / 2, -kh / 2, kw, kh, 14);
+    plate(this.kickerBg, mid - kw / 2, -kh / 2, kw, kh, { tier: "chip", radius: 14, fill: HEX.mint });
     this.kicker.setPosition(mid, 0);
     const top = Math.max(16, this.box.top + (this.box.maxH - h) / 2);
     this.top = top;

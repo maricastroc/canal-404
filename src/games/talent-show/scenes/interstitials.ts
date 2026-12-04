@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { cartoonText, fitText } from "@/games/kit/ui";
+import { cartoonText, fitText, plate } from "@/games/kit/ui";
 import { JURY_ART } from "./figure";
 import type { Layout } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -41,9 +41,7 @@ function rays(g: Phaser.GameObjects.Graphics, radius: number, count: number, col
 
 function pill(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number) {
   g.clear();
-  g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, h / 2);
-  g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-  g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  plate(g, -w / 2, -h / 2, w, h, { tier: "chip", radius: h / 2, fill });
 }
 
 export class RoundBumper {
