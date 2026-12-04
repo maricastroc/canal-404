@@ -101,24 +101,6 @@ export function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: n
   g.strokeRoundedRect(x, y, w, h, r);
 }
 
-export function paper(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, fill = HEX.paper, shadow = 7) {
-  g.fillStyle(HEX.ink, 1);
-  g.fillRoundedRect(x + shadow * 0.85, y + shadow, w, h, r);
-  g.fillStyle(fill, 1);
-  g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(5, HEX.ink, 1);
-  g.strokeRoundedRect(x, y, w, h, r);
-}
-
-export function darkPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number) {
-  g.fillStyle(HEX.ink, 1);
-  g.fillRoundedRect(x + 6, y + 7, w, h, 22);
-  g.fillStyle(HEX.plum800, 0.94);
-  g.fillRoundedRect(x, y, w, h, 22);
-  g.lineStyle(5, HEX.ink, 1);
-  g.strokeRoundedRect(x, y, w, h, 22);
-}
-
 type BalloonTail = readonly [number, number, number, number, number, number];
 
 export type Point = { x: number; y: number };
