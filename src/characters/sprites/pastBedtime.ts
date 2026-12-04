@@ -4,7 +4,7 @@ import { FLASHLIGHT_LENS } from "../canon/props";
 import { solve } from "../canon/skeleton";
 import { add, dir, mul, rotate, type V } from "../canon/vec";
 import { DAD } from "../dad/model";
-import { BED_ANGRY, BED_STRETCH, BED_UP, SOFA } from "../dad/poses";
+import { BED_ANGRY, BED_STRETCH, BED_UP, SOFA, SOFA_NAP } from "../dad/poses";
 import { GRANDMA } from "../grandma/model";
 import { PATROL_FRONT, PATROL_SIDE, SHOCK_FRONT, SHOCK_SIDE, WALK_BACK } from "../grandma/poses";
 import { turnAround } from "../canon/mirror";
@@ -202,10 +202,10 @@ export type DadSprite = { key: string; place: "lying" | "bed" | "seat"; pose: Po
 const STARTLED_LOOK: Record<DadLook, V> = { up: [0, -4], right: [6, 0], down: [0, 4], left: [-6, 0] };
 const SIDE_EYE: Record<DadLook, V> = { up: [0, -3], right: [6, 1], down: [0, 4], left: [-6, 1] };
 
-const SOFA_DOZE: Pose = { ...SOFA, id: "dad-sofa-doze", label: "Cochilando no sofá · três quartos", head: { tilt: 14 } };
-const SOFA_STIR: Pose = { ...SOFA, id: "dad-sofa-stir", label: "Mexendo no sofá · três quartos", head: { tilt: 7 } };
-const SOFA_ANGRY: Pose = { ...SOFA, id: "dad-sofa-angry", label: "Bravo no sofá · três quartos", far: { ...SOFA.far, arm: BED_ANGRY.near.arm } };
-const SOFA_STRETCH: Pose = { ...SOFA, id: "dad-sofa-stretch", label: "Espreguiçando no sofá · três quartos", far: { ...SOFA.far, arm: BED_STRETCH.far.arm } };
+const SOFA_DOZE: Pose = { ...SOFA_NAP, id: "dad-sofa-doze", label: "Cochilando no sofá · frente", head: { tilt: 14 } };
+const SOFA_STIR: Pose = { ...SOFA_NAP, id: "dad-sofa-stir", label: "Mexendo no sofá · frente", head: { tilt: 6 } };
+const SOFA_ANGRY: Pose = { ...SOFA, id: "dad-sofa-angry", label: "Bravo no sofá · frente", near: { ...SOFA.near, arm: BED_ANGRY.near.arm } };
+const SOFA_STRETCH: Pose = { ...SOFA_NAP, id: "dad-sofa-stretch", label: "Espreguiçando no sofá · frente", far: { ...SOFA.far, arm: BED_STRETCH.far.arm } };
 
 const LOOKS = Object.keys(STARTLED_LOOK) as DadLook[];
 

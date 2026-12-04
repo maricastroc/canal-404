@@ -28,13 +28,21 @@ export const BED_STRETCH = dad("bed-stretch", "Espreguiçando na cama · frente"
   far: { arm: arm(120, 200, "open"), leg: TUCKED },
 });
 
-export const SOFA = dad("sofa", "Sentado no sofá · três quartos", {
-  view: "threeQuarter",
-  pelvis: [0, -52],
-  lean: 2,
-  near: { arm: arm(4, 16, "relaxed"), leg: leg(84, 4, 0) },
-  far: { arm: arm(2, 12, "relaxed"), leg: leg(82, 2, 0) },
-  contact: { kind: "seat", y: -44 },
+const SPRAWL = { deg: [62, -2], len: [0.62, 1], foot: 0 } as const;
+
+export const SOFA = dad("sofa", "Sentado no sofá · frente", {
+  view: "front",
+  pelvis: [0, -60],
+  near: { arm: arm(14, 6, "relaxed"), leg: SPRAWL },
+  far: { arm: arm(14, 6, "relaxed"), leg: SPRAWL },
+  contact: { kind: "seat", y: -52 },
+  notes: "De frente, afundado no assento: coxas encurtadas vindo para a câmera, joelhos abertos, canelas até o chão e mãos no assento.",
 });
 
-export const DAD_POSES: Pose[] = [tall(IDLE_FRONT), tall(IDLE_THREE_QUARTER), tall(IDLE_PROFILE), tall(IDLE_BACK), BED_UP, BED_ANGRY, BED_STRETCH, SOFA];
+export const SOFA_NAP = dad("sofa-nap", "Cochilando no sofá · frente", {
+  ...SOFA,
+  near: { arm: { reach: [6, -92], bend: -1, hand: "relaxed" }, leg: SPRAWL },
+  far: { arm: { reach: [-6, -92], bend: 1, hand: "relaxed" }, leg: SPRAWL },
+});
+
+export const DAD_POSES: Pose[] = [tall(IDLE_FRONT), tall(IDLE_THREE_QUARTER), tall(IDLE_PROFILE), tall(IDLE_BACK), BED_UP, BED_ANGRY, BED_STRETCH, SOFA, SOFA_NAP];

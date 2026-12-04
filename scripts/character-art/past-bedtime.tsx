@@ -95,7 +95,7 @@ function dadInBed(sprite: DadSprite) {
 }
 
 function dadSeated(sprite: DadSprite) {
-  return svg("-56 -168 112 174", `<g transform="scale(${DAD_SEAT_UNIT})">${dadFigure(sprite)}</g>`);
+  return svg("-76 -180 152 186", `<g transform="scale(${DAD_SEAT_UNIT})">${dadFigure(sprite)}</g>`);
 }
 
 export function dadSheet(): Sheet {
