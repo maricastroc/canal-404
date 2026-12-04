@@ -341,12 +341,17 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       if (f.talkedBigodes) await d.say("deco", L.bigodesSaidShort);
       await d.say("marola", L.noWhistle, "talk");
       await d.say("marola", L.lost, "sad");
+      await d.say("marola", L.heard, "look");
       await d.say("deco", L.help);
       d.objective();
       return;
     }
-    if (f.sawFlamingo) await d.say("marola", L.flamingo, "look");
-    else await d.say("marola", L.keepLooking, "look");
+    if (!f.sawFlamingo) {
+      await d.say("marola", L.keepLooking, "look");
+      return;
+    }
+    await d.say("marola", L.flamingo, "look");
+    if (!d.has("net")) await d.say("marola", L.netTip, "talk");
   },
 
   flamingo: async (d) => {

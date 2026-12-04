@@ -51,6 +51,7 @@ export type SpotDef = {
   hint?: "item" | "secret";
   priority?: boolean;
   at?: () => [number, number];
+  mark?: () => [number, number];
   hit?: () => { x: number; y: number; width: number; height: number };
 };
 export type Builder = {
@@ -86,6 +87,7 @@ export type Builder = {
   fonts: Fonts;
   act(name: string, fn: () => Promise<void> | void): void;
   bark(who: FolkKey, text: string, sound?: ResortSfx | null): void;
+  think(text: string, awayFromX?: number): void;
   greet(who: FolkKey, lines: string[] | (() => string[]), r?: number): void;
   hero(): { x: number; y: number; speed: number; busy: boolean } | null;
   npcOf(who: FolkKey): Npc | null;
@@ -414,9 +416,62 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const [fx, fy] = POOL.flamingoHome;
     const flamingo = b.prop("flamingo", fx, fy, { origin: [0.5, 0.5], depth: fy, scale: 0.9, key2: (st) => (st.flags.gotWhistle ? "flamingo-empty" : "flamingo") });
     b.vars.flamingo = flamingo;
+    let tootAt = -Infinity;
+    let nextToot = 0;
+    let thoughtAt = -Infinity;
+    const nearPool = (x: number, y: number) => x > 820 && x < 1660 && y > 1100 && y < 1720;
     b.onUpdate((t) => {
       if (b.vars.flamingoBusy) return;
-      flamingo.setPosition(fx + Math.sin(t / 2600) * 60, fy + Math.cos(t / 3100) * 30 + Math.sin(t / 500) * 4).setAngle(Math.sin(t / 900) * 4);
+      const since = t - tootAt;
+      const dip = !b.reduced && since < 520 ? Math.sin((since / 520) * Math.PI) * 12 : 0;
+      flamingo.setPosition(fx + Math.sin(t / 2600) * 60, fy + Math.cos(t / 3100) * 30 + Math.sin(t / 500) * 4 + dip).setAngle(Math.sin(t / 900) * 4);
+    });
+    const whistleAt = (): [number, number] => {
+      const a = Phaser.Math.DegToRad(flamingo.angle);
+      const lx = 41 * flamingo.scaleX;
+      const ly = -6 * flamingo.scaleY;
+      return [flamingo.x + lx * Math.cos(a) - ly * Math.sin(a), flamingo.y + lx * Math.sin(a) + ly * Math.cos(a)];
+    };
+    const shine = b.world.add.image(0, 0, "twinkle");
+    b.onUpdate((t) => {
+      const on = !b.s.flags.gotWhistle && !flamingo.texture.key.startsWith("flamingo-empty");
+      shine.setVisible(on);
+      if (!on) return;
+      const [wx, wy] = whistleAt();
+      const p = (t % 2200) / 2200;
+      const k = b.reduced ? 0.75 : p < 0.32 ? Math.sin((p / 0.32) * Math.PI) : 0;
+      shine.setPosition(wx + 14, wy - 10).setDepth(flamingo.depth + 0.5).setAlpha(Math.min(1, k * 1.6)).setScale(0.3 + k * 0.7).setAngle(b.reduced ? 0 : p * 90);
+    });
+    b.onUpdate((t) => {
+      if (b.s.flags.gotWhistle || b.vars.flamingoBusy) return;
+      if (!nextToot) nextToot = t + 4000;
+      if (t < nextToot) return;
+      nextToot = t + 8000 + Math.random() * 4000;
+      const h = b.hero();
+      const [wx, wy] = whistleAt();
+      if (!h || h.busy || !b.world.cameras.main.worldView.contains(wx, wy)) return;
+      tootAt = t;
+      b.fx.sfx("whistle", 0.25, 1.25);
+      b.fx.word(b.text.scenery.flamingoToot, wx, wy - 70);
+      if (b.s.flags.metMarola && !b.s.flags.sawFlamingo && nearPool(h.x, h.y) && t - thoughtAt > 90000) {
+        thoughtAt = t;
+        b.world.time.delayedCall(700, () => b.think(b.text.lines.flamingo.tootThought, flamingo.x));
+      }
+    });
+    b.onUpdate((t) => {
+      const f = b.s.flags;
+      const reg = b.world.registry;
+      if (!f.sawFlamingo) {
+        reg.remove("flamingoSeenAt");
+        return;
+      }
+      if (f.gotWhistle || b.s.items.includes("net")) return;
+      if (!reg.has("flamingoSeenAt")) reg.set("flamingoSeenAt", t);
+      const h = b.hero();
+      if (!h || h.busy || h.speed < 60 || !nearPool(h.x, h.y)) return;
+      if (t - (reg.get("flamingoSeenAt") as number) < 60000 || t - thoughtAt < 90000) return;
+      thoughtAt = t;
+      b.think(b.text.lines.flamingo.netThought, flamingo.x);
     });
     const duck = b.prop("duck", 1709, 1250, { origin: [0.5, 0.5], depth: 1255, scale: 0.9 });
     let duckSpin = false;
@@ -520,7 +575,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.prop("shed", 2480, 1300, { origin: [0.5, 1], rect: [-160, -110, 320, 110], occlude: [0.96, 0.3, 0.46] });
     const posterSummer = b.prop("poster-summer", 2346, 1140, { origin: [0.5, 0.5], scale: 0.4, depth: 1301 });
-    b.prop("net-pole", 2710, 1300, { origin: [0.5, 1], circle: 12, show: (st) => !st.items.includes("net"), react: "wobble" });
+    b.prop("net-pole", 2710, 1300, { origin: [0.69, 1], circle: 12, show: (st) => !st.items.includes("net"), react: "wobble" });
     b.prop("signpost", 560, 1150, { origin: [0.5, 1], circle: 22, shadow: 60, react: "wobble" });
     b.prop("hedge", 200, 890, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
     b.prop("hibiscus", 1817, 880, { origin: [0.5, 1], rect: [-40, -50, 80, 50], scale: 0.5, react: "rustle" });
@@ -534,7 +589,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "lento", x: 2300, y: 1840, r: 160, verb: b.text.verbs.talk, script: "lento", show: (st) => Boolean(st.flags.ended) });
     b.circleBlock(2300, 1794, 40, (st) => Boolean(st.flags.ended));
     b.spot({ id: "marola", x: 790, y: 1570, r: 180, verb: b.text.verbs.talk, script: "marola" });
-    b.spot({ id: "flamingo", x: 1420, y: 1610, r: 150, verb: (st) => (st.items.includes("net") && !st.flags.gotWhistle ? b.text.verbs.useNet : st.flags.gotWhistle && pausable(st, "flamingo") ? b.text.verbs.pause : b.text.verbs.examine), script: "flamingo", hint: "item", hit: () => flamingo.getBounds() });
+    b.spot({ id: "flamingo", x: 1420, y: 1610, r: 150, verb: (st) => (st.items.includes("net") && !st.flags.gotWhistle ? b.text.verbs.useNet : st.flags.gotWhistle && pausable(st, "flamingo") ? b.text.verbs.pause : b.text.verbs.examine), script: "flamingo", hint: "item", hit: () => flamingo.getBounds(), mark: () => [flamingo.x + 50, flamingo.y - 130] });
     b.spot({ id: "net", x: 2710, y: 1340, r: 120, verb: b.text.verbs.take, script: "net", show: (st) => !st.items.includes("net") && !st.flags.gotWhistle, hint: "item" });
     b.spot({ id: "lounge", x: 1260, y: 1850, r: 120, verb: b.text.verbs.examine, script: "loungeToken", hint: "secret" });
     b.spot({ id: "bike", x: 810, y: 1660, r: 130, verb: b.text.verbs.examine, script: "bike", show: (st) => !st.flags.whistleReturned });
@@ -1226,6 +1281,37 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.onUpdate((t) => {
       if (b.s.flags.fallPaused) return;
       mist.forEach((m, i) => m.setPosition(490 + i * 26 + Math.sin(t / 400 + i) * 14, 590 - ((t / 8 + i * 30) % 80)).setAlpha(0.3 - ((t / 8 + i * 30) % 80) / 300));
+    });
+    const buzzScan = b.world.add.tileSprite(470, 118, 180, 462, "scanlines").setOrigin(0, 0).setDepth(302).setAlpha(0);
+    let buzzAt = -Infinity;
+    let nextBuzz = 0;
+    b.onUpdate((t) => {
+      const since = t - buzzAt;
+      buzzScan.setAlpha(b.s.flags.fallPaused || since > 420 ? 0 : b.reduced ? 0.3 : Math.floor(since / 80) % 2 ? 0 : 0.55);
+      if (b.s.flags.fallPaused || !b.s.items.includes("order")) return;
+      if (!nextBuzz) nextBuzz = t + 3000;
+      if (t < nextBuzz) return;
+      nextBuzz = t + 9000 + Math.random() * 4000;
+      const h = b.hero();
+      if (!h || h.busy) return;
+      buzzAt = t;
+      b.fx.sfx("bars", 0.06 + 0.3 * Math.max(0, 1 - Math.hypot(h.x - 560, h.y - 640) / 2200), 0.8);
+    });
+    let thoughtAt = -Infinity;
+    b.onUpdate((t) => {
+      const f = b.s.flags;
+      const reg = b.world.registry;
+      if (!f.gotOrder) {
+        reg.remove("orderForestAt");
+        return;
+      }
+      if (f.fallPaused || f.psiuRiddle) return;
+      if (!reg.has("orderForestAt")) reg.set("orderForestAt", t);
+      const h = b.hero();
+      if (!h || h.busy || h.speed < 60 || polyDistance(stream, h.x, h.y).d > 170) return;
+      if (t - (reg.get("orderForestAt") as number) < 60000 || t - thoughtAt < 90000) return;
+      thoughtAt = t;
+      b.think(b.text.lines.fall.thought, 560);
     });
     const trees: [string, number, number, boolean][] = [
       ["tree-a", 232, 760, false],

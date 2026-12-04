@@ -8,13 +8,26 @@ export type NpcOpts = { scale?: number; flip?: boolean; depth?: number; frames?:
 
 const NO_TURN = new Set(["tilt", "mascot", "lento"]);
 
-export function barkBubble(scene: Phaser.Scene, text: string, font: string, reduced: boolean) {
+export function barkBubble(scene: Phaser.Scene, text: string, font: string, reduced: boolean, thought: { side: -1 | 0 | 1 } | null = null) {
   const t = scene.add.text(0, 0, text, { fontFamily: font, fontSize: "28px", fontStyle: "700", color: "#1d1830", align: "center", wordWrap: { width: 380 }, padding: { x: 2, y: 4 } }).setOrigin(0.5, 1);
   const w = t.width + 40;
   const h = t.height + 22;
   const g = scene.add.graphics();
-  balloon(g, -w / 2, -h, w, h, 18, [-12, 0, 12, 0, 0, 18], { shadow: [4, 5] });
-  t.setY(-11);
+  if (thought) {
+    const { side } = thought;
+    const left = side === 0 ? -w / 2 : side < 0 ? -w + 30 : -30;
+    balloon(g, left, -h - 30, w, h, h / 2, null, { shadow: [4, 5] });
+    const dir = side === 0 ? 1 : side;
+    for (const [x, y, r] of [[18 * dir, -18, 9], [6 * dir, -2, 5.5]]) {
+      g.fillStyle(0x1d1830, 1).fillCircle(x + 3, y + 4, r + 2.5);
+      g.fillCircle(x, y, r + 2.5);
+      g.fillStyle(0xfbf5e6, 1).fillCircle(x, y, r);
+    }
+    t.setPosition(left + w / 2, -41);
+  } else {
+    balloon(g, -w / 2, -h, w, h, 18, [-12, 0, 12, 0, 0, 18], { shadow: [4, 5] });
+    t.setY(-11);
+  }
   const box = scene.add.container(0, 0, [g, t]).setDepth(5860);
   if (!reduced) {
     box.setScale(0.4);

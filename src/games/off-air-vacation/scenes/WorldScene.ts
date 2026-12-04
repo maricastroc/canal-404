@@ -16,7 +16,7 @@ import { cartoonText, fitText } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { AREAS, POOL, type Builder, type NearOpts, type PropOpts, type React, type Show, type SpotDef, type Surface } from "./areas";
 import { critter, dustAt, footprint, resident, splashAt, tread, type CritterDef, type ResidentDef } from "./life";
-import { Npc, type NpcOpts } from "./npc";
+import { barkBubble, Npc, type NpcOpts } from "./npc";
 import { currentFrame, watchFrame } from "./frame";
 import { findPath } from "./path";
 import { Player } from "./player";
@@ -83,6 +83,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private updaters: ((t: number, dt: number) => void)[] = [];
   private kicks: Kick[] = [];
   private hintMarks = new Map<string, Phaser.GameObjects.Image>();
+  private thought: { box: Phaser.GameObjects.Container; until: number } | null = null;
   private player: Player | null = null;
   private hud!: ResortHud | DeckHud;
   private cursorOver = false;
@@ -166,6 +167,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.updaters = [];
     this.kicks = [];
     this.hintMarks = new Map();
+    this.thought = null;
     this.player = null;
     this.busy = false;
     this.leaving = false;
@@ -510,6 +512,30 @@ export class WorldScene extends Phaser.Scene implements Builder {
     n.bark(text, this.ctx.fonts.round ?? this.ctx.fonts.body, this.time.now);
     if (sound) this.sfx(sound, 0.5, SPEAKERS[who].pitch);
     this.ctx.onEvent({ type: "announce", message: `${this.text.speakers[who]}: ${text}` });
+  }
+
+  think(text: string, awayFromX?: number) {
+    const p = this.player;
+    if (!p || this.mode !== "play" || this.busy || this.dialog.open || this.journal.open) return;
+    this.thought?.box.destroy();
+    const side = awayFromX === undefined ? 0 : awayFromX > p.x ? -1 : 1;
+    const box = barkBubble(this, text, this.ctx.fonts.round ?? this.ctx.fonts.body, this.reduced, { side }).setPosition(p.x, p.top - 6);
+    this.thought = { box, until: this.time.now + 2800 + text.length * 30 };
+    this.sfx("blipSoft", 0.35, SPEAKERS.deco.pitch);
+    this.ctx.onEvent({ type: "announce", message: `${this.text.speakers.deco}: ${text}` });
+  }
+
+  private updateThought(time: number) {
+    const th = this.thought;
+    const p = this.player;
+    if (!th) return;
+    if (!p || time > th.until || this.busy || this.dialog.open) {
+      this.thought = null;
+      if (this.reduced) th.box.destroy();
+      else this.tweens.add({ targets: th.box, alpha: 0, duration: 200, onComplete: () => th.box.destroy() });
+      return;
+    }
+    th.box.setPosition(p.x, p.top - 6);
   }
 
   greet(who: FolkKey, lines: string[] | (() => string[]), r = 300) {
@@ -1704,6 +1730,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.updateArrows(dt);
     this.updateGreets(time);
     this.updateNear(time);
+    this.updateThought(time);
     this.updateReactive(time);
     let best: SpotDef | null = null;
     let bestD = Infinity;
@@ -1737,7 +1764,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
           if (!n.sprite.visible || n.sprite.alpha < 0.5) continue;
           if (Math.abs(n.x - p.x) < 230 && above > n.topY - 30 && above < n.y) covers = true;
         }
-        this.hud.showPrompt(p.x, covers ? p.y + 52 : above, text);
+        this.hud.showPrompt(p.x, covers || this.thought ? p.y + 52 : above, text);
       }
       const fx = npc ? npc.x : sx;
       const fy = npc ? npc.y + 4 : sy;
@@ -1783,7 +1810,8 @@ export class WorldScene extends Phaser.Scene implements Builder {
     mark.setVisible(show);
     if (show) {
       const k = 1 - d / range;
-      mark.setPosition(sx, sy - 150 + (this.reduced ? 0 : Math.sin(time / 300) * 8)).setAlpha(0.35 + k * 0.55).setAngle(this.reduced ? 0 : time / 12);
+      const [mx, my] = sp.mark ? sp.mark() : [sx, sy - 150];
+      mark.setPosition(mx, my + (this.reduced ? 0 : Math.sin(time / 300) * 8)).setAlpha(0.35 + k * 0.55).setAngle(this.reduced ? 0 : time / 12);
     }
   }
 
