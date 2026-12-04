@@ -4,7 +4,8 @@ import type { Locale } from "@/i18n/locales";
 import { H, HEARTS, W } from "../config";
 import { HERO_FACE_SIZE } from "../kidArt";
 import { FULL_FRAME, type Frame } from "../layout";
-import { cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
+import { fillRound } from "@/games/kit/shapes";
+import { cartoonText, fitText, plate, plateScale, type Fonts } from "../../kit/ui";
 import { COPY, type RecessCopy } from "../copy";
 import { roundButton } from "@/games/kit/button";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -45,14 +46,8 @@ type Compact = {
   bounds: Phaser.Geom.Rectangle;
 };
 
-function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number) {
-  const r = h * 0.3;
-  g.fillStyle(HEX.ink, 1);
-  g.fillRoundedRect(x + 2.4 * D, y + 3 * D, w, h, r);
-  g.fillStyle(fill, fill === HEX.plum800 ? 0.96 : 1);
-  g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(2.2 * D, HEX.ink, 1);
-  g.strokeRoundedRect(x, y, w, h, r);
+function readout(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number) {
+  plate(g, x, y, w, h, { tier: "chip", k: plateScale(D), radius: h * 0.3, fill, alpha: fill === HEX.plum800 ? 0.94 : 1 });
 }
 
 export class RecessHud {
@@ -101,7 +96,7 @@ export class RecessHud {
   ) {
     this.copy = COPY[locale].hud;
     const g = scene.add.graphics();
-    paper(g, 0, 0, 380, CARD_H, 20);
+    plate(g, 0, 0, 380, CARD_H, { radius: 20 });
     const items: Phaser.GameObjects.GameObject[] = [g];
     for (let i = 0; i < HEARTS; i += 1) {
       const img = scene.add.image(36 + i * 46, 38, "icon-heart-on");
@@ -124,7 +119,7 @@ export class RecessHud {
     this.card = scene.add.container(20, 10, items).setDepth(60).setScrollFactor(0, 0, true);
 
     const pg = scene.add.graphics();
-    darkPanel(pg, -TRACK.w / 2, 0, TRACK.w, TRACK.h);
+    plate(pg, -TRACK.w / 2, 0, TRACK.w, TRACK.h, { fill: HEX.plum800, alpha: 0.94 });
     this.progressBar = scene.add.graphics();
     const flag = scene.add.image(TRACK.x0 + TRACK.len + 26, TRACK.y, "icon-flag").setScale(0.78);
     this.progressYou = this.heroHead();
@@ -132,7 +127,7 @@ export class RecessHud {
     this.progress = scene.add.container(W / 2, 12, [pg, this.progressBar, flag, ...this.progressBells, this.progressYou]).setDepth(60).setScrollFactor(0, 0, true);
 
     const bg = scene.add.graphics();
-    darkPanel(bg, -320, 0, 640, 96);
+    plate(bg, -320, 0, 640, 96, { fill: HEX.plum800, alpha: 0.94 });
     const bossName = cartoonText(scene, 0, 12, this.copy.boss, { size: 26, color: CSS.bubblegum, font: fonts.display, stroke: 0.18 }).setOrigin(0.5, 0);
     this.bossBar = scene.add.graphics();
     this.bossBox = scene.add.container(W / 2, 12, [bg, bossName, this.bossBar]).setDepth(60).setScrollFactor(0, 0, true).setVisible(false);
@@ -206,20 +201,20 @@ export class RecessHud {
     c.bounds.setTo(x0, y0, avail * u * k, h * scale + 8 * u);
 
     c.card.clear();
-    plate(c.card, 0, 0, cardW, h, HEX.paper);
+    readout(c.card, 0, 0, cardW, h, HEX.paper);
     const hs = (ROW.heart * D) / 64;
     c.hearts.forEach((img, i) => img.setPosition(10 * D + ROW.heart * D * 0.5 + i * (ROW.heart + ROW.heartGap) * D, h / 2).setScale(hs).setData("base", hs));
     c.score.setPosition(cardW - 8 * D, h / 2);
     this.fitScore();
 
     c.countBg.clear();
-    plate(c.countBg, c.countX, 0, countW, h, HEX.paper);
+    readout(c.countBg, c.countX, 0, countW, h, HEX.paper);
     c.countIcon.setPosition(c.countX + 17 * D, h / 2 + 1 * D).setScale((24 * D) / MON_HEAD.h);
     c.count.setPosition(c.countX + countW / 2 + 12 * D, h / 2);
     fitText(c.count, countW - 38 * D, 16 * D, 8 * D);
 
     c.trackBg.clear();
-    plate(c.trackBg, c.trackX, 0, trackW, h, HEX.plum800);
+    readout(c.trackBg, c.trackX, 0, trackW, h, HEX.plum800);
     c.flag.setPosition(c.trackX + trackW - 17 * D, h / 2).setScale((17 * D) / 40);
     c.bossLabel.setPosition(c.trackX + trackW / 2, 12 * D);
     fitText(c.bossLabel, trackW - 16 * D, 11 * D, 7 * D);
@@ -244,9 +239,9 @@ export class RecessHud {
     const y = h / 2;
     const k = Phaser.Math.Clamp(this.progressK, 0, 1);
     g.fillStyle(HEX.plum950, 1);
-    g.fillRoundedRect(x0, y - 4 * D, w, 8 * D, 4 * D);
+    fillRound(g, x0, y - 4 * D, w, 8 * D, 4 * D);
     g.fillStyle(HEX.mint, 1);
-    g.fillRoundedRect(x0, y - 4 * D, Math.max(8 * D, w * k), 8 * D, 4 * D);
+    fillRound(g, x0, y - 4 * D, Math.max(8 * D, w * k), 8 * D, 4 * D);
     c.bells.forEach((img, i) => {
       const m = this.progressMarks[i];
       img.setVisible(Boolean(m) && c.track.visible);
@@ -274,10 +269,10 @@ export class RecessHud {
     const [hp, max] = this.bossHp;
     const k = Phaser.Math.Clamp(hp / max, 0, 1);
     g.fillStyle(HEX.plum950, 1);
-    g.fillRoundedRect(x0, y, w, 10 * D, 5 * D);
+    fillRound(g, x0, y, w, 10 * D, 5 * D);
     if (k > 0) {
       g.fillStyle(k > 0.5 ? HEX.bubblegum : HEX.tomato, 1);
-      g.fillRoundedRect(x0, y, Math.max(10 * D, w * k), 10 * D, 5 * D);
+      fillRound(g, x0, y, Math.max(10 * D, w * k), 10 * D, 5 * D);
     }
     g.lineStyle(1.4 * D, 0x0d0a18, 1);
     g.strokeRoundedRect(x0, y, w, 10 * D, 5 * D);
@@ -483,9 +478,9 @@ export class RecessHud {
     const kk = Phaser.Math.Clamp(k, 0, 1);
     const at = x0 + len * kk;
     g.fillStyle(HEX.plum950, 1);
-    g.fillRoundedRect(x0, y - bar / 2, len, bar, bar / 2);
+    fillRound(g, x0, y - bar / 2, len, bar, bar / 2);
     g.fillStyle(HEX.mint, 1);
-    g.fillRoundedRect(x0, y - bar / 2, Math.max(bar, len * kk), bar, bar / 2);
+    fillRound(g, x0, y - bar / 2, Math.max(bar, len * kk), bar, bar / 2);
     this.progressBells.forEach((img, i) => {
       const m = marks[i];
       img.setVisible(Boolean(m));
@@ -523,11 +518,11 @@ export class RecessHud {
     const g = this.bossBar;
     g.clear();
     g.fillStyle(HEX.plum950, 1);
-    g.fillRoundedRect(-BAR_W / 2, 56, BAR_W, 22, 11);
+    fillRound(g, -BAR_W / 2, 56, BAR_W, 22, 11);
     const k = Phaser.Math.Clamp(hp / max, 0, 1);
     if (k > 0) {
       g.fillStyle(k > 0.5 ? HEX.bubblegum : HEX.tomato, 1);
-      g.fillRoundedRect(-BAR_W / 2, 56, Math.max(22, BAR_W * k), 22, 11);
+      fillRound(g, -BAR_W / 2, 56, Math.max(22, BAR_W * k), 22, 11);
     }
     g.lineStyle(3, 0x0d0a18, 1);
     g.strokeRoundedRect(-BAR_W / 2, 56, BAR_W, 22, 11);
