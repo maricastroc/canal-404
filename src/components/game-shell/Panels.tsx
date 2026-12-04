@@ -14,7 +14,7 @@ import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import { InkButton, InkLink } from "@/components/ui/Primitives";
 import type { GameMeta } from "@/games/registry";
-import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, ResultFact, ResultGoal, ResultStanding } from "@/games/types";
+import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, ResultFact, StageGuide, ResultGoal, ResultStanding } from "@/games/types";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber, ordinal } from "@/i18n/format";
@@ -885,6 +885,7 @@ export function PausePanel({
   onRestart,
   showHelp,
   onToggleHelp,
+  guide,
   album,
 }: {
   game: GameMeta;
@@ -892,6 +893,7 @@ export function PausePanel({
   onRestart?: () => void;
   showHelp: boolean;
   onToggleHelp: () => void;
+  guide?: StageGuide | null;
   album?: PauseAlbum;
 }) {
   const copy = useCopy(COPY);
@@ -946,7 +948,7 @@ export function PausePanel({
         </div>
       </div>
       <div className="mt-4 border-t-[3px] border-dashed border-ink/30 pt-4 sm:mt-5">
-        <HowToPlay game={game} />
+        <HowToPlay game={game} guide={guide} />
       </div>
       <div className="mt-5 flex max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>button]:min-h-14 max-sm:[&>button]:w-full flat:sticky flat:-bottom-6 flat:z-10 flat:-mx-4 flat:-mb-4 flat:mt-3 flat:rounded-b-[inherit] flat:border-t-[3px] flat:border-ink flat:px-4 flat:py-2.5 flat:paper [@media(max-height:420px)]:max-sm:-mb-3 [@media(max-height:420px)]:max-sm:[&>button]:min-h-11">
         <InkButton tone="cream" onClick={onToggleHelp}>

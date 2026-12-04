@@ -53,9 +53,7 @@ export interface NotebookView {
   showWin(turns: number, par: number, stars: number, isLast: boolean, line: string): void;
   clearWin(): void;
   getMode(): NotebookMode;
-  togglePage(kind: PageKind): void;
-  closePage(): void;
-  pageOpen(): boolean;
+  pageOpen?(): boolean;
   nudgeUndo(): void;
   focusButton(id: FocusButton): void;
   clearFocus(): void;
@@ -74,9 +72,7 @@ type Spots = {
   goal: Col & { line: number };
   stats: Col & { line: number };
   card: Area;
-  links: Col & { y: number; h: number; gap: number };
   win: Col & { line: number };
-  page: Area;
   buttons: Col & { y: number; h: number };
   lastLine: number;
 };
@@ -87,8 +83,7 @@ function spotsFor(layout: Layout): Spots {
   const { w, h } = layout.notebook;
   const buttons = { x: 72, w: w - 98, y: h - 168, h: 146 };
   const col = { x: 74, w: w - 100 };
-  const linksH = 48;
-  const linksGap = 10;
+  const cardY = lineY(10) + 26;
   return {
     title: { x: 74, y: 28 },
     mission: { x: 76, y: 80 },
@@ -97,10 +92,8 @@ function spotsFor(layout: Layout): Spots {
     heading: { ...col, line: 4 },
     goal: { ...col, line: 5 },
     stats: { ...col, line: 8 },
-    card: { x: 64, y: lineY(10) + 26, w: w - 90, h: lineY(14) - lineY(10) - 10 },
-    links: { ...col, y: buttons.y - linksH * 2 - linksGap - 26, h: linksH, gap: linksGap },
+    card: { x: 64, y: cardY, w: w - 90, h: 236 },
     win: { ...col, line: 11 },
-    page: { x: 16, y: 32, w: w - 32, h: buttons.y - 46 },
     buttons,
     lastLine: 21,
   };
@@ -283,6 +276,21 @@ export function legendIcon(scene: Phaser.Scene, item: LegendItem) {
   return scene.add.container(0, 0, parts);
 }
 
+export function snapshotLegend(scene: Phaser.Scene, items: LegendItem[], art: Map<LegendItem, string>) {
+  for (const item of items) {
+    if (art.has(item)) continue;
+    art.set(item, "");
+    const icon = legendIcon(scene, item).setScale(2);
+    const rt = scene.make.renderTexture({ width: 84, height: 84 }, false);
+    rt.draw(icon, 42, 42);
+    icon.destroy();
+    rt.snapshot((img) => {
+      if (img instanceof HTMLImageElement) art.set(item, img.src);
+      rt.destroy();
+    });
+  }
+}
+
 export function moveIcon(action: Action): NightIcon {
   return action === "wait" ? "wait" : ARROW_ICONS[action];
 }
@@ -300,8 +308,6 @@ export class Notebook implements NotebookView {
   private cardSub: Phaser.GameObjects.Text;
   private tip: { text: string; kind: NoteKind; tag?: NoteTag } | null = null;
   private cardTag: Phaser.GameObjects.Container;
-  private rules: string[] = [];
-  private legend: LegendItem[] = [];
   private planActions: Action[] = [];
   private hints = 0;
   private turns = 0;
@@ -310,10 +316,7 @@ export class Notebook implements NotebookView {
   private buttons: Phaser.GameObjects.Container[] = [];
   private buttonBoxes = new Map<ButtonId, { root: Phaser.GameObjects.Container; w: number; h: number }>();
   private focusRings: Phaser.GameObjects.Container[] = [];
-  private links: Phaser.GameObjects.Container[] = [];
   private stampObjects: Phaser.GameObjects.GameObject[] = [];
-  private page: Phaser.GameObjects.Container | null = null;
-  private pageKind: PageKind | null = null;
   private writeTimer?: Phaser.Time.TimerEvent;
   private mode: NotebookMode = "play";
 
@@ -464,17 +467,14 @@ export class Notebook implements NotebookView {
     this.texts.starsAt.setText(this.copy.starsAt(par));
     this.fitWidth(this.texts.starsAt.setFontSize(24), this.spots.stats.w, 19);
     this.texts.par.setText(`${this.copy.par}: ${par}`);
-    this.legend = legend;
     this.drawInk(par);
     this.drawTally();
     this.buildTabs(index, total, progress, acts);
-    this.closePage();
     this.clearStamp();
     this.mode = "play";
     this.tip = null;
     this.planActions = [];
     this.renderCard(false);
-    this.buildLinks();
     this.buildButtons(["wait", "undo", "restart", "hint"]);
   }
 
@@ -543,140 +543,6 @@ export class Notebook implements NotebookView {
     this.texts.starsAt.setText(hints > 0 ? this.copy.starsCapped : this.copy.starsAt(this.par));
     this.fitWidth(this.texts.starsAt.setFontSize(24), this.spots.stats.w, 19);
     this.drawTally();
-    if (this.pageKind === "moves") this.openPage("moves");
-    this.buildLinks();
-  }
-
-  private buildLinks() {
-    for (const l of this.links) l.destroy();
-    this.links = [];
-    if (this.mode === "won" || this.pageKind) return;
-    const sp = this.spots.links;
-    const items: { kind: PageKind; label: string; fill: number }[] = [
-      { kind: "rules", label: this.copy.pages.rules, fill: 0xdff5d2 },
-      { kind: "moves", label: `${this.copy.pages.moves} · ${this.planActions.length}`, fill: 0xfbe1ec },
-    ];
-    const h = sp.h;
-    const w = sp.w;
-    items.forEach((it, i) => {
-      const g = this.scene.add.graphics();
-      g.fillStyle(HEX.ink, 0.8);
-      g.fillRoundedRect(2, 3, w, h, 10);
-      g.fillStyle(it.fill, 1);
-      g.fillRoundedRect(0, 0, w, h, 10);
-      g.lineStyle(2, HEX.ink, 0.9);
-      g.strokeRoundedRect(0, 0, w, h, 10);
-      const t = this.scene.add.text(w / 2, h / 2, it.label, { fontFamily: this.round, fontStyle: "700", fontSize: "25px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0.5);
-      const c = this.scene.add.container(sp.x, sp.y + i * (h + sp.gap), [g, t]).setAngle((wobble(i * 5 + 2) - 0.5) * 1.2);
-      this.makeClickable(c, w, h, () => this.openPage(it.kind));
-      this.container.add(c);
-      this.links.push(c);
-    });
-  }
-
-  togglePage(kind: PageKind) {
-    if (this.pageKind === kind) this.closePage();
-    else this.openPage(kind);
-  }
-
-  closePage() {
-    this.page?.destroy();
-    this.page = null;
-    const was = this.pageKind;
-    this.pageKind = null;
-    if (was) this.buildLinks();
-  }
-
-  private openPage(kind: PageKind) {
-    this.page?.destroy();
-    this.pageKind = kind;
-    const a = this.spots.page;
-    const g = this.scene.add.graphics();
-    g.fillStyle(HEX.ink, 0.85);
-    g.fillRoundedRect(6, 8, a.w, a.h, 12);
-    g.fillStyle(0xfffdf4, 1);
-    g.fillRoundedRect(0, 0, a.w, a.h, 12);
-    g.lineStyle(3, HEX.ink, 1);
-    g.strokeRoundedRect(0, 0, a.w, a.h, 12);
-    g.lineStyle(2, 0x9cc7ea, 0.6);
-    for (let ly = 70; ly < a.h - 10; ly += STEP) g.lineBetween(10, ly, a.w - 10, ly);
-    g.lineStyle(2.5, 0xef8a8a, 0.8);
-    g.lineBetween(44, 6, 44, a.h - 6);
-    const parts: Phaser.GameObjects.GameObject[] = [g];
-    const title = this.scene.add.text(58, 14, kind === "rules" ? this.copy.pages.rulesTitle : this.copy.pages.movesTitle, { fontFamily: this.fonts.display, fontSize: "30px", color: PENCIL, padding: { x: 2, y: 3 } });
-    parts.push(title);
-    const closeW = 120;
-    const closeBg = this.scene.add.graphics();
-    closeBg.fillStyle(HEX.ink, 1);
-    closeBg.fillRoundedRect(3, 4, closeW, 46, 10);
-    closeBg.fillStyle(0xffffff, 1);
-    closeBg.fillRoundedRect(0, 0, closeW, 46, 10);
-    closeBg.lineStyle(2.5, HEX.ink, 1);
-    closeBg.strokeRoundedRect(0, 0, closeW, 46, 10);
-    const closeT = this.scene.add.text(0, 23, this.copy.pages.back, { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0, 0.5);
-    const closeIcon = this.scene.add.image(0, 23 - glyphOffset(closeT), iconKey("close")).setDisplaySize(17, 17);
-    const closeLeft = (closeW - (closeIcon.displayWidth + 6 + closeT.width)) / 2;
-    closeIcon.setX(closeLeft + closeIcon.displayWidth / 2);
-    closeT.setX(closeLeft + closeIcon.displayWidth + 6);
-    const close = this.scene.add.container(a.w - closeW - 14, 14, [closeBg, closeIcon, closeT]);
-    this.makeClickable(close, closeW, 46, () => this.closePage());
-    parts.push(close);
-    let y = 80;
-    const textW = a.w - 80;
-    if (kind === "rules") {
-      const body: Phaser.GameObjects.GameObject[] = [];
-      for (const line of this.rules) {
-        const t = this.scene.add.text(58, y, `– ${line}`, { fontFamily: this.round, fontStyle: "600", fontSize: "21px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: textW }, lineSpacing: 6 });
-        body.push(t);
-        y += t.height + 10;
-      }
-      y += 12;
-      body.push(this.scene.add.text(58, y, this.copy.controls.title, { fontFamily: this.fonts.display, fontSize: "22px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } }));
-      y += 38;
-      for (const control of CONTROL_ICONS) {
-        const ig = this.scene.add.image(76, y + 16, iconKey(control.icon)).setDisplaySize(26, 26);
-        const t = this.scene.add.text(104, y, this.copy.controls[control.id](this.opts.keys), { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: a.w - 124 } });
-        body.push(ig, t);
-        y += Math.max(36, t.height + 8);
-      }
-      y += 12;
-      const sub = this.scene.add.text(58, y, this.copy.legendTitle, { fontFamily: this.fonts.display, fontSize: "22px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } });
-      body.push(sub);
-      y += 38;
-      for (const item of this.legend) {
-        const ig = legendIcon(this.scene, item).setPosition(76, y + 16);
-        const t = this.scene.add.text(104, y, this.copy.legend[item], { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL, padding: { x: 2, y: 3 }, wordWrap: { width: a.w - 124 } });
-        body.push(ig, t);
-        y += Math.max(36, t.height + 8);
-      }
-      const fit = Math.min(1, (a.h - 92) / (y - 80));
-      parts.push(this.scene.add.container(58 * (1 - fit), 80 * (1 - fit), body).setScale(fit));
-    } else {
-      const runs = runsOf(this.planActions);
-      if (!runs.length) parts.push(this.scene.add.text(58, y, this.copy.pages.empty, { fontFamily: this.round, fontStyle: "600", fontSize: "21px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } }));
-      let x = 58;
-      for (const r of runs) {
-        const size = r.action === "wait" ? 26 : 30;
-        const arrow = this.scene.add.image(15, 24, iconKey(moveIcon(r.action))).setDisplaySize(size, size);
-        const cell: Phaser.GameObjects.GameObject[] = [arrow];
-        let w = 30;
-        if (r.count > 1) {
-          const n = this.scene.add.text(w - 1, 18, String(r.count), { fontFamily: this.round, fontStyle: "700", fontSize: "20px", color: "#a85d08", padding: { x: 2, y: 3 } });
-          cell.push(n);
-          w += n.width - 3;
-        }
-        if (x + w > a.w - 20) {
-          x = 58;
-          y += 46;
-        }
-        parts.push(this.scene.add.container(x, y, cell));
-        x += w + 12;
-      }
-      if (this.hints > 0) parts.push(this.scene.add.text(58, y + 60, this.copy.hintsUsed(this.hints), { fontFamily: this.round, fontStyle: "600", fontSize: "20px", color: PENCIL_SOFT, padding: { x: 2, y: 3 } }));
-    }
-    this.page = this.scene.add.container(a.x, a.y, parts);
-    this.container.add(this.page);
-    this.buildLinks();
   }
 
   private renderCard(animate: boolean, sub = "") {
@@ -687,8 +553,8 @@ export class Notebook implements NotebookView {
     this.cardSub.setText(sub);
     this.cardTag.removeAll(true);
     if (tip?.tag && this.mode === "play") this.cardTag.add(tagTape(this.scene, this.copy.tags[tip.tag], tip.tag, this.round, 15, 24, 88));
-    const room = this.spots.card.h - this.cardText.y - 10;
-    for (let size = 27; size >= 21; size -= 1) {
+    const room = this.spots.card.h - this.cardText.y - (this.mode === "caught" ? 54 : 10);
+    for (let size = 36; size >= 24; size -= 1) {
       this.cardText.setFontSize(size);
       this.cardSub.setFontSize(size - 6);
       if (this.cardText.height + (sub ? this.cardSub.height + 8 : 0) <= room) break;
@@ -720,7 +586,6 @@ export class Notebook implements NotebookView {
   }
 
   intro(lines: string[], tag?: NoteTag) {
-    this.rules = lines;
     this.tip = lines.length ? { text: lines[0], kind: "info", tag } : null;
     this.renderCard(true);
   }
@@ -732,8 +597,6 @@ export class Notebook implements NotebookView {
 
   setPlan(actions: readonly Action[]) {
     this.planActions = [...actions];
-    if (this.pageKind === "moves") this.openPage("moves");
-    else this.buildLinks();
   }
 
   strikeLast(done: () => void) {
@@ -741,8 +604,6 @@ export class Notebook implements NotebookView {
       done();
       return;
     }
-    const target = this.links[1];
-    if (target) this.scene.tweens.add({ targets: target, angle: { from: -6, to: 6 }, duration: 60, yoyo: true, repeat: 1 });
     this.scene.time.delayedCall(120, done);
   }
 
@@ -753,7 +614,6 @@ export class Notebook implements NotebookView {
 
   showCaught(reason: string, sub = this.copy.notes.undoTip) {
     this.clearStamp();
-    this.closePage();
     this.mode = "caught";
     this.tip = { text: reason, kind: "bad" };
     this.renderCard(false, sub);
@@ -771,7 +631,7 @@ export class Notebook implements NotebookView {
     frame.strokeRoundedRect(-sw / 2, -sh / 2, sw, sh, 10);
     frame.lineStyle(2, HEX.tomatoDeep, 0.6);
     frame.strokeRoundedRect(-sw / 2 + 5, -sh / 2 + 5, sw - 10, sh - 10, 7);
-    const box = this.scene.add.container(c.x + c.w - sw / 2 - 6, c.y + c.h + sh / 2 - 10, [frame, stamp]).setAngle(-5).setAlpha(0).setScale(1.8);
+    const box = this.scene.add.container(c.x + c.w - sw / 2 - 6, c.y + c.h - 26, [frame, stamp]).setAngle(-5).setAlpha(0).setScale(1.8);
     this.container.add(box);
     this.stampObjects.push(box);
     this.scene.tweens.add({ targets: box, alpha: 1, scale: 1, duration: 220, ease: "Back.easeOut" });
@@ -789,10 +649,8 @@ export class Notebook implements NotebookView {
 
   showWin(turns: number, par: number, stars: number, isLast: boolean, line: string) {
     this.clearStamp();
-    this.closePage();
     this.mode = "won";
     this.renderCard(false);
-    this.buildLinks();
     const sp = this.spots.win;
     const title = this.onLine(sp.x, sp.line, this.copy.wonTitle, 36, "#23794b", undefined, "display");
     const starY = lineY(sp.line + 2) - 20;
@@ -819,16 +677,11 @@ export class Notebook implements NotebookView {
     this.mode = "play";
     this.clearStamp();
     this.renderCard(false);
-    this.buildLinks();
     this.buildButtons(["wait", "undo", "restart", "hint"]);
   }
 
   getMode() {
     return this.mode;
-  }
-
-  pageOpen() {
-    return this.pageKind !== null;
   }
 
   nudgeUndo() {

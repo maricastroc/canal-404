@@ -81,6 +81,8 @@ export type GameHostContext = {
   onEvent: (event: GameEvent) => void;
 };
 
+export type StageGuide = { title: string; goal: string; rules: string[]; legendTitle: string; legend: { icon: string; text: string }[] };
+
 export type IntroProgress = { title: string; text: string; stats: { label: string; value: string }[] };
 
 export type IntroMilestone = { title: string; count: string; note: string; done: boolean };
@@ -97,6 +99,7 @@ export type GameInstance = {
   levelGoals?: () => LevelGoal[][] | null;
   milestone?: () => IntroMilestone | null;
   challenges?: () => IntroChallenges | null;
+  stageGuide?: () => StageGuide | null;
   setHighScore: (value: number) => void;
   destroy: () => void;
 };

@@ -27,7 +27,7 @@ import { DECO_KEY, DECO_URL, playEnding } from "./ending";
 import { drawCreakMarks, drawCreaks, drawFloor, drawHides, drawProps, drawWalls, faceMap, hideStyleFor, NIGHT, themeFor, type HideStyle, type Theme } from "./house";
 import { ARROW_ICONS, iconKey, loadNightIcons } from "./icons";
 import { computeLayout, tileCenter, wobble, type Frame, type Layout } from "./layout";
-import { Notebook, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookView } from "./notebook";
+import { Notebook, snapshotLegend, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookView } from "./notebook";
 import type { NightUiScene } from "./NightUi";
 import { PhoneNotebook } from "./phoneNotebook";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -59,7 +59,7 @@ function sentence(text: string) {
   return /[.!?…]$/.test(text) ? text : `${text}.`;
 }
 
-export type Command = "up" | "right" | "down" | "left" | "wait" | "undo" | "restart" | "hint" | "next" | "rules" | "view";
+export type Command = "up" | "right" | "down" | "left" | "wait" | "undo" | "restart" | "hint" | "next" | "view";
 
 export type CommandSource = "key" | "touch";
 
@@ -111,6 +111,8 @@ const TOUCH_QUEUE = 3;
 const ROUTE_PREVIEW = 4;
 const SPEAKER_COLORS = { bruno: HEX.sky, dad: 0x9db7ff, grandma: 0xff9ccf, dog: 0xffc89a, cat: 0xd9ccff } as const;
 const DIRS: Record<"up" | "right" | "down" | "left", Dir> = { up: 0, right: 1, down: 2, left: 3 };
+
+const LEGEND_ART = new Map<LegendItem, string>();
 
 export class NightScene extends Phaser.Scene {
   private bridge!: NightBridge;
@@ -405,6 +407,7 @@ export class NightScene extends Phaser.Scene {
     const act = ACTS[actOf[index]];
     this.notebook.setLevel(index, LEVELS.length, text.title, text.goal, level.par, LEVELS.map((l) => progress[l.id] ?? 0), this.legendFor(), actOf, this.copy.actLabel(actOf[index] + 1, this.copy.acts[act.id] ?? ""));
     this.notebook.setStats(0, 0);
+    snapshotLegend(this, this.legendFor(), LEGEND_ART);
     this.notebook.intro(text.intro, this.lessonTag(0));
     this.bridge.announce([text.title, text.goal, text.intro[0] ?? ""].filter(Boolean).map(sentence).join(" "));
     this.noteTag = this.lessonTag(0);
@@ -578,6 +581,13 @@ export class NightScene extends Phaser.Scene {
     return [p.x, p.y];
   }
 
+  stageGuide() {
+    const level = LEVELS[this.levelIndex];
+    const text = this.copy.levels[level.id];
+    const legend = this.legendFor().map((item) => ({ icon: LEGEND_ART.get(item) ?? "", text: this.copy.legend[item] }));
+    return { title: `${this.levelIndex + 1}. ${text.title}`, goal: text.goal, rules: text.intro, legendTitle: this.copy.legendTitle, legend: legend.filter((l) => l.icon) };
+  }
+
   private legendFor(): LegendItem[] {
     const level = this.sim.grid.level;
     const items: LegendItem[] = [];
@@ -602,10 +612,6 @@ export class NightScene extends Phaser.Scene {
 
   command(cmd: Command, from: CommandSource = "key") {
     this.lastInput = this.time.now;
-    if (cmd === "rules") {
-      this.notebook.togglePage("rules");
-      return;
-    }
     if (cmd === "view") {
       if (this.overviewOn) this.focusBruno();
       else this.showOverview();
@@ -1116,7 +1122,7 @@ export class NightScene extends Phaser.Scene {
   }
 
   private idleLesson() {
-    if (this.state.status !== "playing" || this.busy || this.story?.open || this.notebook.pageOpen() || this.overviewOn || this.pinned) return;
+    if (this.state.status !== "playing" || this.busy || this.story?.open || this.notebook.pageOpen?.() || this.overviewOn || this.pinned) return;
     if (this.time.now - Math.max(this.lessonShownAt, this.lastInput) < LESSON_IDLE_MS) return;
     if (!this.notebook.showing(this.lessons()[this.lessonAt - 1] ?? "")) return;
     const lesson = this.lessonNote(this.lessonAt);

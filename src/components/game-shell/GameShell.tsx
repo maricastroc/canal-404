@@ -11,7 +11,7 @@ import { usePressSound, useSound } from "@/lib/audio/hooks";
 import { useTouchScreen } from "@/lib/device";
 import { GAME_LOADERS } from "@/games/loaders";
 import { getGame, type GameMeta } from "@/games/registry";
-import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LoadStage, StartOptions } from "@/games/types";
+import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LoadStage, StageGuide, StartOptions } from "@/games/types";
 import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber } from "@/i18n/format";
@@ -165,6 +165,7 @@ export function GameShell({ slug }: { slug: string }) {
   const [levelGoals, setLevelGoals] = useState<LevelGoal[][] | null>(null);
   const [milestone, setMilestone] = useState<IntroMilestone | null>(null);
   const [challenges, setChallenges] = useState<IntroChallenges | null>(null);
+  const [stageGuide, setStageGuide] = useState<StageGuide | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [showLoader, setShowLoader] = useState(true);
   const { regions, announce, afterFocus } = useAnnouncer();
@@ -597,6 +598,10 @@ export function GameShell({ slug }: { slug: string }) {
     focusGame();
   };
 
+  useEffect(() => {
+    if (stage === "paused") setStageGuide(instanceRef.current?.stageGuide?.() ?? null);
+  }, [stage]);
+
   const pause = () => {
     if (stage !== "playing") return;
     play("click");
@@ -756,6 +761,7 @@ export function GameShell({ slug }: { slug: string }) {
               onRestart={game.resumable ? undefined : restart}
               showHelp={showHelp}
               onToggleHelp={() => setShowHelp((v) => !v)}
+              guide={stageGuide}
               album={game.album ? { node: <RecessAlbum inPanel />, label: copy.album, open: showAlbum, onToggle: () => setShowAlbum((v) => !v) } : undefined}
             />
           )}
