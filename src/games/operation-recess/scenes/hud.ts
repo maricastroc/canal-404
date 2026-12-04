@@ -6,7 +6,9 @@ import { HERO_FACE_SIZE } from "../kidArt";
 import { FULL_FRAME, type Frame } from "../layout";
 import { cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
 import { COPY, type RecessCopy } from "../copy";
+import { roundButton } from "@/games/kit/button";
 import { CSS, HEX } from "@/games/kit/colors";
+import { Headline, type HeadlineTone } from "@/games/kit/fx";
 
 export type TouchState = { left: boolean; right: boolean; jump: boolean; attack: boolean };
 type PadAction = keyof TouchState;
@@ -71,10 +73,8 @@ export class RecessHud {
   private bossBounds = new Phaser.Geom.Rectangle(W / 2 - 320, 10, 640, 100);
   private bossBox: Phaser.GameObjects.Container;
   private bossBar: Phaser.GameObjects.Graphics;
-  private banner: Phaser.GameObjects.Text;
+  private headline: Headline;
   private bannerHigh = false;
-  private sub: Phaser.GameObjects.Text;
-  private plate: Phaser.GameObjects.Graphics;
   private pads: Pad[] = [];
   private pointers = new Map<number, PadAction>();
   private touchOn = false;
@@ -137,17 +137,7 @@ export class RecessHud {
     this.bossBar = scene.add.graphics();
     this.bossBox = scene.add.container(W / 2, 12, [bg, bossName, this.bossBar]).setDepth(60).setScrollFactor(0, 0, true).setVisible(false);
 
-    this.banner = cartoonText(scene, W / 2, 360, "", { size: 92, color: CSS.sun, font: fonts.display, stroke: 0.2, align: "center" })
-      .setOrigin(0.5)
-      .setDepth(70)
-      .setScrollFactor(0)
-      .setVisible(false);
-    this.sub = cartoonText(scene, W / 2, 450, "", { size: 38, color: CSS.paper, font: fonts.display, stroke: 0.2, align: "center" })
-      .setOrigin(0.5)
-      .setDepth(70)
-      .setScrollFactor(0)
-      .setVisible(false);
-    this.plate = scene.add.graphics().setDepth(69.9).setScrollFactor(0).setVisible(false);
+    this.headline = new Headline(scene, fonts.display, reduced, 70);
 
     this.compact = this.makeCompact(fonts, bells);
 
@@ -328,16 +318,9 @@ export class RecessHud {
   }
 
   private drawPad(pad: Pad, down: boolean) {
-    const g = pad.bg;
     const s = pad.base;
-    g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillCircle(pad.x + 5 * s, pad.y + 7 * s, pad.r * s);
-    g.fillStyle(pad.color, 1);
-    g.fillCircle(pad.x, pad.y + (down ? 5 * s : 0), pad.r * s);
-    g.lineStyle(6 * s, HEX.ink, 1);
-    g.strokeCircle(pad.x, pad.y + (down ? 5 * s : 0), pad.r * s);
-    pad.icon.setPosition(pad.x, pad.y + (down ? 5 * s : 0)).setScale(s);
+    const press = roundButton(pad.bg.setPosition(pad.x, pad.y).setScale(s), pad.r, pad.color, down);
+    pad.icon.setPosition(pad.x, pad.y + press * s).setScale(s);
     pad.hit.setPosition(pad.x, pad.y).setScale(s);
   }
 
@@ -373,35 +356,24 @@ export class RecessHud {
       this.layoutCompact(frame);
       if (this.touchOn) this.showTouch(false);
     } else this.layoutFull(displayScale);
-    if (this.banner.visible) {
-      const s = this.placeBanner();
-      this.banner.setScale(s);
-      this.drawPlate(s);
-    }
+    this.placeHeadline();
   }
 
   get compactMode() {
     return this.frame.kind !== "full";
   }
 
-  private placeBanner() {
+  private placeHeadline() {
     const f = this.frame;
     if (f.kind === "full") {
-      const s = Math.min(this.uiScale, 1.2);
-      this.banner.setPosition(W / 2, 360);
-      this.sub.setScale(s).setPosition(W / 2, 360 + 92 * s);
-      return s;
+      this.headline.place(W / 2, 360, Math.min(this.uiScale, 1.2), W - 80, "center");
+      return;
     }
     const u = f.unit;
-    const room = f.width - f.safe.left - f.safe.right - 36 * u;
-    const big = Math.min((f.kind === "tall" ? 38 : 34) * u / 92, room / Math.max(1, this.banner.width));
-    const small = Math.min(15 * u / 38, room / Math.max(1, this.sub.width));
     const top = this.compact.bounds.bottom;
     const bottom = f.height - f.deck;
     const cy = top + (bottom - top) * (f.kind === "tall" ? 0.3 : this.bannerHigh ? BANNER_HIGH : 0.36);
-    this.banner.setPosition(f.width / 2, cy);
-    this.sub.setScale(small).setPosition(f.width / 2, cy + 40 * u);
-    return big;
+    this.headline.place(f.width / 2, cy, ((f.kind === "tall" ? 38 : 34) * u) / 84, f.width - f.safe.left - f.safe.right - 36 * u, "center");
   }
 
   private layoutFull(displayScale: number) {
@@ -414,8 +386,6 @@ export class RecessHud {
     this.bossBox.setScale(Math.min(s, 1.2));
     this.progressBounds.setTo(W / 2 - (TRACK.w / 2 + 20) * Math.min(s, 1.2), 10, (TRACK.w + 40) * Math.min(s, 1.2), (TRACK.h + 30) * Math.min(s, 1.2));
     this.bossBounds.setTo(W / 2 - 320 * Math.min(s, 1.2), 10, 640 * Math.min(s, 1.2), 100 * Math.min(s, 1.2));
-    this.banner.setScale(Math.min(s, 1.2));
-    this.sub.setScale(Math.min(s, 1.2)).setY(360 + 92 * Math.min(s, 1.2));
     const ps = Math.min(s, 1.35);
     const place: Record<PadAction, [number, number]> = {
       left: [40 + 95 * ps, H - 40 - 95 * ps],
@@ -563,36 +533,10 @@ export class RecessHud {
     g.strokeRoundedRect(-BAR_W / 2, 56, BAR_W, 22, 11);
   }
 
-  private drawPlate(s: number) {
-    const g = this.plate.clear();
-    if (!this.sub.visible || !this.sub.text) {
-      g.setVisible(false);
-      return;
-    }
-    const b = this.banner;
-    const sub = this.sub;
-    const w = Math.max(b.width * s, sub.width * sub.scaleX) + 64 * s;
-    const top = b.y - (b.height * s) / 2 - 18 * s;
-    const bottom = sub.y + (sub.height * sub.scaleY) / 2 + 18 * s;
-    g.fillStyle(HEX.ink, 0.82);
-    g.fillRoundedRect(b.x - w / 2, top, w, bottom - top, 22 * s);
-    g.setVisible(true).setAlpha(1);
-  }
-
-  flash(text: string, color = CSS.sun, hold = 1000, sub = "", high = false) {
-    const b = this.banner;
+  flash(text: string, color = CSS.sun, hold = 1000, sub = "", high = false, tone: HeadlineTone = "alert") {
     this.bannerHigh = high;
-    this.scene.tweens.killTweensOf([b, this.sub, this.plate]);
-    b.setText(text).setColor(color).setVisible(true).setAlpha(1);
-    this.sub.setText(sub).setVisible(Boolean(sub)).setAlpha(1);
-    const s = this.placeBanner();
-    this.drawPlate(s);
-    if (this.reduced) b.setScale(s);
-    else {
-      b.setScale(s * 0.3);
-      this.scene.tweens.add({ targets: b, scale: s, duration: 240, ease: "Back.easeOut" });
-    }
-    if (hold > 0) this.scene.tweens.add({ targets: [b, this.sub, this.plate], alpha: 0, delay: hold, duration: 260, onComplete: () => [b, this.sub, this.plate].forEach((o) => o.setVisible(false)) });
+    this.placeHeadline();
+    this.headline.show(text, { color, hold, sub, tone });
   }
 
   hideControls() {

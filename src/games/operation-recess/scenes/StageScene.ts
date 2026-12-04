@@ -28,6 +28,7 @@ import { Hero, type JumpPress } from "./player";
 import { Scenery } from "./scenery";
 import { buildWorld, cx, cy, type World } from "./world";
 import { CSS, HEX } from "@/games/kit/colors";
+import { PopWords } from "@/games/kit/fx";
 
 type Mode = "attract" | "play" | "ko" | "won";
 type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return" | "brace";
@@ -67,7 +68,6 @@ const HARD_LANDING = 330;
 const SAY_GAP = 700;
 const SAFE_MARGIN = 200;
 const TITLE_HOLD_MS = 1300;
-const WORDS = { max: 2, reach: 240 };
 const EPILOGUE_AT_MS = 3000;
 const KID_CLEAR = 90;
 const BANNER_AFTER_FALL_MS = 740;
@@ -144,7 +144,7 @@ export class StageScene extends Phaser.Scene {
   private press: JumpPress | null = null;
   private blamed = new Map<Blame, number>();
   private chips: Chip[] = [];
-  private words: Phaser.GameObjects.Text[] = [];
+  private words!: PopWords;
   private exitZone: Phaser.Geom.Rectangle | null = null;
   private lastSound = new Map<string, number>();
   private api!: StageApi;
@@ -213,7 +213,6 @@ export class StageScene extends Phaser.Scene {
     this.arrows = false;
     this.blamed = new Map();
     this.chips = [];
-    this.words = [];
     this.exitZone = null;
     this.lastSound = new Map();
     this.warnings = [];
@@ -230,6 +229,7 @@ export class StageScene extends Phaser.Scene {
     this.copy = COPY[this.ctx.locale];
     this.text = levelCopy(this.copy, this.level.id);
     const reduced = this.ctx.reducedMotion;
+    this.words = new PopWords(this, this.ctx.fonts.display, reduced, 40);
     const cp = this.registry.get("checkpoint") as Checkpoint | null;
     const resume = Boolean(this.registry.get("resume")) && cp?.level === this.levelIndex ? cp : null;
     if (!resume) this.registry.set("checkpoint", null);
@@ -593,29 +593,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private word(text: string, x: number, y: number, color: string, size = 48) {
-    this.words = this.words.filter((w) => w.active);
-    const near = this.words.filter((w) => Math.abs(w.x - x) < WORDS.reach && Math.abs(w.y - y) < WORDS.reach * 0.6);
-    for (const old of near.slice(0, Math.max(0, near.length - WORDS.max + 1))) {
-      this.words = this.words.filter((w) => w !== old);
-      this.tweens.killTweensOf(old);
-      this.tweens.add({ targets: old, alpha: 0, duration: 90, onComplete: () => old.destroy() });
-    }
-    const t = cartoonText(this, x, y, text, { size, color, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(40);
-    for (const other of this.words) {
-      if (Math.abs(other.x - x) > (other.width + t.width) / 2 || Math.abs(other.y - y) > (other.height + t.height) / 2) continue;
-      this.tweens.killTweensOf(other);
-      other.setScale(1);
-      this.tweens.add({ targets: other, y: y - (other.height + t.height) / 2 - 4, duration: 90, ease: "Quad.easeOut" });
-      this.tweens.add({ targets: other, alpha: 0, delay: 260, duration: 240, onComplete: () => other.destroy() });
-    }
-    this.words.push(t);
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(700, () => t.destroy());
-      return;
-    }
-    t.setScale(0.3).setAngle(Phaser.Math.Between(-8, 8));
-    this.tweens.add({ targets: t, scale: 1, duration: 160, ease: "Back.easeOut" });
-    this.tweens.add({ targets: t, y: y - 50, alpha: 0, delay: 420, duration: 340, onComplete: () => t.destroy() });
+    this.words.word(text, x, y, color, size);
   }
 
   private burst(x: number, y: number, count: number, tex = "pow") {
@@ -1005,7 +983,7 @@ export class StageScene extends Phaser.Scene {
     if (cp) cp.hits = this.hits;
     const lose = this.copy.result;
     const byBoss = Boolean(this.boss && this.arena.entered);
-    this.hud.flash(this.copy.banner.caught, CSS.tomato, 1200, cp ? this.copy.banner.caughtFromBell : this.copy.banner.caughtAgain);
+    this.hud.flash(this.copy.banner.caught, CSS.tomato, 1200, cp ? this.copy.banner.caughtFromBell : this.copy.banner.caughtAgain, false, "headline");
     this.announce(byBoss ? this.copy.say.caughtBoss : this.copy.say.caught);
     const result: GameResult = {
       won: false,
@@ -1103,7 +1081,7 @@ export class StageScene extends Phaser.Scene {
     }
     this.sfx("door", 1);
     this.time.delayedCall(420, () => this.music.finale("clear"));
-    this.hud.flash(this.copy.banner.passed, CSS.lime, 1100, this.copy.banner.next);
+    this.hud.flash(this.copy.banner.passed, CSS.lime, 1100, this.copy.banner.next, false, "headline");
     this.kidAtDoor();
     this.announce(this.copy.say.passed(this.text.title));
     this.time.delayedCall(1600, () => this.ctx.onEvent({ type: "finished", result }));
@@ -1151,8 +1129,8 @@ export class StageScene extends Phaser.Scene {
     this.sfx("bell", 1);
     this.time.delayedCall(300, () => this.sfx("cheer", 1));
     this.time.delayedCall(700, () => this.music.finale("recess"));
-    if (this.boss && !reduced) this.time.delayedCall(BANNER_AFTER_FALL_MS, () => this.hud.flash(this.copy.banner.recess, CSS.lime, 2800 - BANNER_AFTER_FALL_MS, this.copy.banner.recessSub, true));
-    else this.hud.flash(this.copy.banner.recess, CSS.lime, 2800, this.copy.banner.recessSub);
+    if (this.boss && !reduced) this.time.delayedCall(BANNER_AFTER_FALL_MS, () => this.hud.flash(this.copy.banner.recess, CSS.lime, 2800 - BANNER_AFTER_FALL_MS, this.copy.banner.recessSub, true, "headline"));
+    else this.hud.flash(this.copy.banner.recess, CSS.lime, 2800, this.copy.banner.recessSub, false, "headline");
     this.announce(this.copy.say.recess);
     const left = this.arena.left;
     const view = this.cameras.main.worldView;
@@ -1551,7 +1529,7 @@ export class StageScene extends Phaser.Scene {
         this.stickers += 1;
         this.addScore(SCORE.sticker);
         this.sfx("coin", 0.8);
-        this.word(`+${SCORE.sticker}`, it.img.x, it.img.y - 40, CSS.sun, 36);
+        this.words.score(`+${SCORE.sticker}`, it.img.x, it.img.y - 40, CSS.sun);
         if (it.sticker && this.collect(it.sticker)) {
           this.word(this.copy.words.newSticker, it.img.x, it.img.y - 96, CSS.bubblegum, 40);
           this.toAlbum(it.sticker, it.img.x, it.img.y);
@@ -1827,7 +1805,7 @@ export class StageScene extends Phaser.Scene {
     this.killScore += pts;
     this.addScore(pts);
     const x = e.x;
-    this.time.delayedCall(150, () => this.word(`+${pts}`, x, top - 110, CSS.screen, 34));
+    this.time.delayedCall(150, () => this.words.score(`+${pts}`, x, top - 110, CSS.screen));
   }
 
   private bury(x0: number, x1: number, dir: number) {
