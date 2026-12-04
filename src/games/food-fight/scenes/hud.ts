@@ -83,7 +83,7 @@ export class LunchHud {
     this.drawDuck();
 
     this.headline = new Headline(scene, fonts.display, reduced);
-    this.headline.place(W / 2, 150, 1, W);
+    this.headline.place(W / 2, 150, 1, W - 80);
     this.streak = cartoonText(scene, W - 40, 190, "", { size: 34, color: CSS.mint, font: fonts.display, stroke: 0.2 })
       .setOrigin(1, 0.5)
       .setDepth(20)
@@ -170,7 +170,7 @@ export class LunchHud {
       bannerTop = 22 + 100 * Math.min(s, 1.3);
     }
     if (this.duckPulse) this.pulseDuck(true);
-    this.headline.place(cx, bannerTop, this.uiScale, frame.width);
+    this.headline.place(cx, bannerTop, this.uiScale, frame.width - 80);
     SLOTS.forEach((slot, i) => this.tags[i].setPosition(view.slotX[i] ?? slot.x, (view.slotY[i] ?? slot.tableY) + (slot.row === "back" ? 52 : 70)));
   }
 

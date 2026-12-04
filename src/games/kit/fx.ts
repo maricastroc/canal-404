@@ -84,9 +84,10 @@ export class Headline {
   private sub: Text;
   private plate: Phaser.GameObjects.Graphics;
   private cx = 0;
-  private top = 0;
+  private y = 0;
   private scale = 1;
-  private width = 1920;
+  private room = 1840;
+  private anchor: "top" | "center" = "top";
   private tone: HeadlineTone = "alert";
   private timer?: Phaser.Time.TimerEvent;
 
@@ -96,16 +97,17 @@ export class Headline {
     private reduced: boolean,
     depth = 26,
   ) {
-    this.plate = scene.add.graphics().setDepth(depth).setVisible(false);
-    this.title = cartoonText(scene, 0, 0, "", { size: HEADLINE.size, color: CSS.sun, font, stroke: 0.2 }).setOrigin(0.5).setDepth(depth).setVisible(false);
-    this.sub = cartoonText(scene, 0, 0, "", { size: HEADLINE.sub, color: CSS.paper, font, stroke: 0.2 }).setOrigin(0.5).setDepth(depth).setVisible(false);
+    this.plate = scene.add.graphics().setDepth(depth).setScrollFactor(0).setVisible(false);
+    this.title = cartoonText(scene, 0, 0, "", { size: HEADLINE.size, color: CSS.sun, font, stroke: 0.2 }).setOrigin(0.5).setDepth(depth).setScrollFactor(0).setVisible(false);
+    this.sub = cartoonText(scene, 0, 0, "", { size: HEADLINE.sub, color: CSS.paper, font, stroke: 0.2 }).setOrigin(0.5).setDepth(depth).setScrollFactor(0).setVisible(false);
   }
 
-  place(cx: number, top: number, scale: number, width: number) {
+  place(cx: number, y: number, scale: number, room: number, anchor: "top" | "center" = "top") {
     this.cx = cx;
-    this.top = top;
+    this.y = y;
     this.scale = scale;
-    this.width = width;
+    this.room = room;
+    this.anchor = anchor;
     this.arrange(false);
   }
 
@@ -133,12 +135,12 @@ export class Headline {
 
   private fit(text: Text) {
     const s = Math.min(this.scale, 1.2) * TONES[this.tone];
-    return Math.min(s, (this.width - 80) / Math.max(1, text.width));
+    return Math.min(s, this.room / Math.max(1, text.width));
   }
 
   private arrange(pop: boolean) {
     const s = this.fit(this.title);
-    const y = this.top + HEADLINE.gap + HEADLINE.half * s;
+    const y = this.anchor === "top" ? this.y + HEADLINE.gap + HEADLINE.half * s : this.y;
     this.title.setPosition(this.cx, y);
     if (!pop) this.title.setScale(s);
     this.sub.setScale(this.fit(this.sub)).setPosition(this.cx, y + HEADLINE.subGap * s);
