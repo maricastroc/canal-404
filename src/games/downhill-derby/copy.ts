@@ -124,7 +124,7 @@ export type RaceCopy = {
     touch: string;
     fresh: { tag: string; announce: (cart: string, rider: string, trait: string) => string };
   };
-  touch: { jump: string; spin: string };
+  touch: { crouch: string; jump: string; spin: string };
   rivalNames: Record<CartId, string>;
   carts: Record<CartId, string>;
   youAre: (name: string) => string;
@@ -140,8 +140,8 @@ export const RACE_COPY = localized<RaceCopy>({
     best: "Melhor",
     noBest: "Sem tempo ainda",
     hint: "↓ agacha · ESPAÇO pula (segure no ar para fazer pose) · ← → giram no ar e empinam no chão",
-    hintTouch: "O carrinho já desce agachado · toque em PULAR (segure no ar para fazer pose) · as setas giram no ar e empinam no chão",
-    hintSteps: ["O carrinho já desce agachado: toque em PULAR para pular", "No ar, segure PULAR para fazer pose", "As setas giram no ar e empinam no chão"],
+    hintTouch: "Segure AGACHAR · toque em PULAR sem soltar (segure no ar para fazer pose) · as setas giram no ar e empinam no chão",
+    hintSteps: ["Segure AGACHAR e toque em PULAR sem soltar", "No ar, segure PULAR para fazer pose", "As setas giram no ar e empinam no chão"],
     tiers: ["Rolando", "Embalado", "Voando baixo", "Sem freio"],
     kmh: "km/h",
     passed: { deco: "Você passou o Déco!", lina: "Você passou a Lina!", bruno: "Você passou o Bruno!", mila: "Você passou a Mila!" },
@@ -239,9 +239,9 @@ export const RACE_COPY = localized<RaceCopy>({
       awnings: "Aperte ESPAÇO bem quando o carrinho tocar o toldo",
       awningsTouch: "Toque PULAR bem quando o carrinho tocar o toldo",
       loop: "Segure ↓ na descida para chegar embalado no looping",
-      loopTouch: "Chegue embalado no looping: pouse reto e evite batidas na descida",
+      loopTouch: "Segure AGACHAR na descida para chegar embalado no looping",
       jumpLine: "Plano B: segure ↓ e a linha pontilhada mostra onde o pulo cai",
-      jumpLineTouch: "Plano B: a linha pontilhada mostra onde o pulo cai",
+      jumpLineTouch: "Plano B: segure AGACHAR e a linha pontilhada mostra onde o pulo cai",
     },
     signs: {
       crouch: "AGACHE NA DESCIDA",
@@ -321,7 +321,7 @@ export const RACE_COPY = localized<RaceCopy>({
       touch: "Toque num carrinho e depois em CORRER!",
       fresh: { tag: "NOVO!", announce: (cart, rider, trait) => `Carrinho novo na garagem: ${cart}, da ${rider}. ${trait}` },
     },
-    touch: { jump: "PULAR", spin: "GIRAR" },
+    touch: { crouch: "AGACHAR", jump: "PULAR", spin: "GIRAR" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
     carts: { deco: "Relâmpago de Madeira", lina: "Turbina da Vovó", bruno: "Plano B", mila: "Banheira" },
     mastery: { title: "Mestre das Ladeiras", count: (won, total) => `${won} de ${total}`, todo: "Vença cada pista com os 4 carrinhos para ganhar a flâmula dourada.", done: "Você completou todos os desafios e desbloqueou a flâmula dourada! Agora ela acompanha seu carrinho em todas as corridas." },
@@ -336,8 +336,8 @@ export const RACE_COPY = localized<RaceCopy>({
     best: "Best",
     noBest: "No time yet",
     hint: "↓ crouches · SPACE jumps (hold in the air to strike a pose) · ← → spin in the air and pop wheelies on the ground",
-    hintTouch: "The cart already rides crouched · tap JUMP (hold in the air to strike a pose) · the arrows spin in the air and pop wheelies on the ground",
-    hintSteps: ["The cart already rides crouched: tap JUMP to jump", "In the air, hold JUMP to strike a pose", "The arrows spin in the air and pop wheelies on the ground"],
+    hintTouch: "Hold CROUCH · tap JUMP without letting go (hold in the air to strike a pose) · the arrows spin in the air and pop wheelies on the ground",
+    hintSteps: ["Hold CROUCH and tap JUMP without letting go", "In the air, hold JUMP to strike a pose", "The arrows spin in the air and pop wheelies on the ground"],
     tiers: ["Rolling", "Picking up", "Flying low", "No brakes"],
     kmh: "km/h",
     passed: { deco: "You passed Déco!", lina: "You passed Lina!", bruno: "You passed Bruno!", mila: "You passed Mila!" },
@@ -435,9 +435,9 @@ export const RACE_COPY = localized<RaceCopy>({
       awnings: "Press SPACE right as the cart touches the awning",
       awningsTouch: "Tap JUMP right as the cart touches the awning",
       loop: "Hold ↓ on the way down to hit the loop at full speed",
-      loopTouch: "Hit the loop at full speed: land straight and avoid bumps on the way down",
+      loopTouch: "Hold CROUCH on the way down to hit the loop at full speed",
       jumpLine: "Plan B: hold ↓ and the dotted line shows where the jump lands",
-      jumpLineTouch: "Plan B: the dotted line shows where the jump lands",
+      jumpLineTouch: "Plan B: hold CROUCH and the dotted line shows where the jump lands",
     },
     signs: {
       crouch: "CROUCH ON THE WAY DOWN",
@@ -517,7 +517,7 @@ export const RACE_COPY = localized<RaceCopy>({
       touch: "Tap a cart, then RACE!",
       fresh: { tag: "NEW!", announce: (cart, rider, trait) => `New cart in the garage: ${cart}, ${rider}'s ride. ${trait}` },
     },
-    touch: { jump: "JUMP", spin: "SPIN" },
+    touch: { crouch: "CROUCH", jump: "JUMP", spin: "SPIN" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
     carts: { deco: "Wooden Lightning", lina: "Grandma's Turbo", bruno: "Plan B", mila: "The Tub" },
     mastery: { title: "Hill Master", count: (won, total) => `${won} of ${total}`, todo: "Win every track with all 4 carts to earn the golden pennant.", done: "You completed every challenge and unlocked the golden pennant! Now it rides with your cart in every race." },

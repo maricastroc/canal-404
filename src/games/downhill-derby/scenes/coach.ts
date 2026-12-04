@@ -37,7 +37,8 @@ function wrap(a: number) {
 }
 
 export function coachButton(beat: CoachBeat | null): TouchButton | null {
-  if (!beat || beat.pressed || beat.kind === "hold") return null;
+  if (!beat || beat.pressed) return null;
+  if (beat.kind === "hold") return "crouch";
   if (beat.kind === "jump") return "jump";
   return beat.dir < 0 ? "left" : "right";
 }
@@ -173,6 +174,7 @@ export class CoachView {
 
   private style(beat: CoachBeat, touch: boolean): Style {
     if (touch) {
+      if (beat.kind === "hold") return { w: 104, h: 104, round: true, fill: HEX.mint, icon: "dd-ico-crouch", text: null };
       if (beat.kind === "jump") return { w: 116, h: 116, round: true, fill: HEX.sun, icon: "dd-ico-jump", text: null };
       return { w: 100, h: 88, round: false, fill: HEX.paper, icon: beat.dir < 0 ? "dd-ico-ccw" : "dd-ico-cw", text: null };
     }

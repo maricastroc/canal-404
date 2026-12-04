@@ -15,7 +15,7 @@ const SPX = 1774;
 const BAR_X = 690;
 const BAR_W = 540;
 
-export type TouchButton = "left" | "right" | "jump";
+export type TouchButton = "left" | "right" | "crouch" | "jump";
 
 export type HudButton = TouchButton;
 
@@ -274,9 +274,10 @@ export class Hud implements RaceHud {
       this.touchG.clear();
       return;
     }
-    this.buttons.push({ id: "left", x: 150, y: 920, r: 96, label: "", icon: "ccw" });
-    this.buttons.push({ id: "right", x: 380, y: 920, r: 96, label: "", icon: "cw" });
-    this.buttons.push({ id: "jump", x: 1770, y: 800, r: 112, label: this.copy.touch.jump });
+    this.buttons.push({ id: "crouch", x: 170, y: 900, r: 104, label: this.copy.touch.crouch });
+    this.buttons.push({ id: "left", x: 410, y: 940, r: 88, label: "", icon: "ccw" });
+    this.buttons.push({ id: "right", x: 610, y: 940, r: 88, label: "", icon: "cw" });
+    this.buttons.push({ id: "jump", x: 1750, y: 880, r: 116, label: this.copy.touch.jump });
     for (const b of this.buttons) {
       if (b.icon) {
         const size = (b.r * 0.46 * 24) / 9;
