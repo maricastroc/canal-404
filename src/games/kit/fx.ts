@@ -13,6 +13,19 @@ export type HeadlineShow = { color?: string; sub?: string; hold?: number; tone?:
 
 type Text = Phaser.GameObjects.Text;
 
+type Popping = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.AlphaSingle;
+
+export function popMotion(scene: Phaser.Scene, target: Popping, reduced: boolean) {
+  if (reduced) {
+    target.setScale(1);
+    scene.time.delayedCall(WORD.calm, () => target.destroy());
+    return;
+  }
+  target.setScale(0.3);
+  scene.tweens.add({ targets: target, scale: 1, duration: WORD.pop, ease: "Back.easeOut" });
+  scene.tweens.add({ targets: target, y: target.y - WORD.rise, alpha: 0, delay: WORD.hold, duration: WORD.fade, onComplete: () => target.destroy() });
+}
+
 export class PopWords {
   private live: Text[] = [];
 
@@ -41,13 +54,8 @@ export class PopWords {
       scene.tweens.add({ targets: other, alpha: 0, delay: 260, duration: 240, onComplete: () => other.destroy() });
     }
     this.live.push(t);
-    if (this.reduced) {
-      scene.time.delayedCall(WORD.calm, () => t.destroy());
-      return t;
-    }
-    t.setScale(0.3).setAngle(Phaser.Math.Between(-WORD.tilt, WORD.tilt));
-    scene.tweens.add({ targets: t, scale: 1, duration: WORD.pop, ease: "Back.easeOut" });
-    scene.tweens.add({ targets: t, y: y - WORD.rise, alpha: 0, delay: WORD.hold, duration: WORD.fade, onComplete: () => t.destroy() });
+    if (!this.reduced) t.setAngle(Phaser.Math.Between(-WORD.tilt, WORD.tilt));
+    popMotion(scene, t, this.reduced);
     return t;
   }
 
