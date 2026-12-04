@@ -8,6 +8,7 @@ import { fillRound } from "@/games/kit/shapes";
 import { fillOval } from "./tris";
 import { CSS, HEX } from "@/games/kit/colors";
 import { cartoonText, plate } from "@/games/kit/ui";
+import { attentionAlpha, attentionRing } from "@/games/kit/coach";
 import type { GameHostContext } from "@/games/types";
 
 export { H, W };
@@ -328,13 +329,7 @@ export class Hud implements RaceHud {
       g.fillCircle(b.x, b.y, b.r);
       g.lineStyle(6, on ? HEX.sun : HEX.paper, on ? 0.95 : 0.55);
       g.strokeCircle(b.x, b.y, b.r);
-      if (this.coachButton === b.id && !on) {
-        const m = 14 + Math.sin(this.coachClock * 9) * 7;
-        g.lineStyle(14, HEX.ink, 0.6);
-        g.strokeCircle(b.x, b.y, b.r + m);
-        g.lineStyle(8, HEX.sun, 1);
-        g.strokeCircle(b.x, b.y, b.r + m);
-      }
+      if (this.coachButton === b.id && !on) attentionRing(g, { x: b.x, y: b.y, r: b.r + 16 }, 2, attentionAlpha(this.coachClock * 1000, this.reduced));
     }
   }
 

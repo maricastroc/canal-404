@@ -15,6 +15,7 @@ The shared look of the Phaser canvases lives in `src/games/kit`. The React shell
 | `deck.ts` | `deckBand`, `deckDots`, `deckDotsScale`, `rockerKey`, `roundPad`, `deckLabel` for phone control decks |
 | `press.ts` | `pressed`, which runs an action and plays the click sound when the action played none |
 | `touch.ts` | `coarsePointer`, `isTouchPointer` |
+| `coach.ts` | `attentionRing`, `attentionPulse`, `attentionAlpha` for tutorial rings around controls |
 | `frame.ts`, `insets.ts` | Responsive frame helpers and safe-area insets |
 | `icons.ts`, `keyArrows.ts` | Lucide icons as textures, `iconOrigin` (centers an icon on its visible pixels), arrow glyphs inside key hints |
 | `sting.ts` | Short end tunes |
@@ -109,6 +110,10 @@ Phaser re-triangulates every `fillRoundedRect`, `fillPoints`, `fillCircle` and `
 ## Balloons
 
 `speechBalloon` and `thoughtBalloon` draw every balloon as one outline with its tail. Scale them with `k = fontSize / BALLOON_FONT` (32) and aim the tail at the speaker's point. `Bubble` wraps them with text, placement and timing.
+
+## Attention rings
+
+When a tutorial points at a control, draw the ring with `attentionRing(g, shape, k, alpha)` (ink under yellow, around a circle or a rounded rectangle) and pulse it with `attentionPulse(scene, ring, reduced)` (560 ms, down to 30% alpha). A ring redrawn every frame uses `attentionAlpha(ms, reduced)` for the same curve. Both stay still under reduced motion. Recreio, Rua and Ladeira use them; Madrugada's pencil marker and the Lab's slot highlight are part of their skins.
 
 ## Motion and accessibility
 

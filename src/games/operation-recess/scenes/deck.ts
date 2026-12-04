@@ -5,6 +5,7 @@ import type { TouchState } from "./hud";
 import { CSS, HEX } from "@/games/kit/colors";
 import { DECK_LABEL, deckBand, deckDots, deckDotsScale, deckLabel, rockerKey, roundPad } from "@/games/kit/deck";
 import { iconOrigin } from "@/games/kit/icons";
+import { attentionPulse, attentionRing } from "@/games/kit/coach";
 
 type Action = keyof TouchState;
 type Role = "move" | "jump" | "attack";
@@ -148,9 +149,8 @@ export class TouchDeck {
     if (role) this.coachText.setText(text);
     this.placeCoach();
     this.applyAlpha();
-    if (!role || !this.on || this.reduced) return;
-    this.coachRing.setAlpha(1);
-    this.coachPulse = this.scene.tweens.add({ targets: this.coachRing, alpha: 0.25, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    if (!role || !this.on) return;
+    this.coachPulse = attentionPulse(this.scene, this.coachRing, this.reduced);
   }
 
   private coachTarget(role: Role) {
@@ -196,14 +196,13 @@ export class TouchDeck {
     this.coachBox.setPosition(x, y);
     const ring = this.coachRing;
     ring.clear();
-    ring.lineStyle(4 * u, HEX.sun, 1);
     if (role === "move") {
       const box = Phaser.Geom.Rectangle.Clone(this.rockerBox);
       Phaser.Geom.Rectangle.Inflate(box, 8 * u, 8 * u);
-      ring.strokeRoundedRect(box.x, box.y + 3 * u, box.width, box.height, 30 * u);
+      attentionRing(ring, { x: box.x, y: box.y + 3 * u, w: box.width, h: box.height, radius: 30 * u }, u);
     } else {
       const b = this.buttons.find((btn) => btn.role === role)!;
-      ring.strokeCircle(b.x, b.y + 3 * u, b.r + 9 * u);
+      attentionRing(ring, { x: b.x, y: b.y + 3 * u, r: b.r + 9 * u }, u);
     }
   }
 
