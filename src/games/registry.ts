@@ -452,9 +452,8 @@ const TEXT = gameText({
         { input: "Espaço", action: "Pule rampas e obstáculos. Se estiver agachado, o pulo sai mais alto. Segure no ar para fazer uma pose.", on: "keys" },
         { input: "← → ou A D", action: "No ar, gire o carrinho para acertar o pouso. No chão, empine e equilibre para ganhar pontos.", on: "keys" },
         { input: "Esc ou P", action: "Pause ou retome a corrida.", on: "keys" },
-        { input: "AGACHAR", action: "Segure com o polegar esquerdo para ganhar velocidade nas descidas. Toque em PULAR sem soltar e o pulo sai mais alto.", on: "touch" },
-        { input: "PULAR", action: "Toque para pular. Segure no ar para fazer uma pose.", on: "touch" },
-        { input: "Setas de girar", action: "No ar, gire o carrinho para acertar o pouso. No chão, empine e equilibre para ganhar pontos.", on: "touch" },
+        { input: "Controle", action: "Puxe para baixo para agachar e ganhar velocidade nas descidas. Para os lados, gira o carrinho no ar e empina no chão. Na diagonal, faz os dois.", on: "touch" },
+        { input: "PULAR", action: "Toque para pular. Agachado, o pulo sai mais alto. Segure no ar para fazer uma pose.", on: "touch" },
         {
           input: "Fantasma",
           action: "Corra contra você mesmo! O fantasma reproduz sua melhor corrida nesta sessão, usando o mesmo carrinho e a mesma pista. Ele aparece na pista e na barra de progresso para você comparar seu desempenho em tempo real. O fantasma fica disponível depois da sua primeira corrida e é atualizado sempre que você melhora seu tempo. Ao sair do jogo, ele desaparece.",
@@ -482,7 +481,7 @@ const TEXT = gameText({
         "Vença cada pista com os 4 carrinhos para virar Mestre das Ladeiras e ganhar a flâmula dourada.",
       ],
       keyTips: ["Com o Plano B, segure ↓ e a linha pontilhada mostra onde o pulo vai cair.", "No chão, ← → empinam o carrinho. Equilibre para ganhar pontos."],
-      touchTips: ["Com o Plano B, segure AGACHAR e a linha pontilhada mostra onde o pulo vai cair.", "No chão, as setas de girar empinam o carrinho. Equilibre para ganhar pontos."],
+      touchTips: ["Com o Plano B, agachado, a linha pontilhada mostra onde o pulo vai cair.", "No chão, leve o controle para os lados para empinar o carrinho. Equilibre para ganhar pontos."],
       controlsSummary: "Ladeira Abaixo. Na garagem, setas para os lados trocam o carrinho, G liga ou desliga o fantasma e Enter corre. Na pista, seta para baixo agacha, espaço pula, setas para os lados giram no ar e empinam no chão, Esc pausa.",
       copy: {
         winTitle: "Pódio!",
@@ -946,9 +945,8 @@ const TEXT = gameText({
         { input: "Space", action: "Jump ramps and obstacles. Jump while crouching to go higher. Hold in the air to strike a pose.", on: "keys" },
         { input: "← → or A D", action: "In the air, spin the cart to land straight. On the ground, pop a wheelie and balance it for points.", on: "keys" },
         { input: "Esc or P", action: "Pause or resume the race.", on: "keys" },
-        { input: "CROUCH", action: "Hold with your left thumb to build speed on the way down. Tap JUMP without letting go for a higher jump.", on: "touch" },
-        { input: "JUMP", action: "Tap to jump. Hold in the air to strike a pose.", on: "touch" },
-        { input: "Spin arrows", action: "In the air, spin the cart to land straight. On the ground, pop a wheelie and balance it for points.", on: "touch" },
+        { input: "Stick", action: "Pull down to crouch and build speed on the way down. Sideways spins the cart in the air and pops a wheelie on the ground. Diagonal does both.", on: "touch" },
+        { input: "JUMP", action: "Tap to jump. Jump while crouching to go higher. Hold in the air to strike a pose.", on: "touch" },
         {
           input: "Ghost",
           action: "Race against yourself! The ghost replays your best run of this session, with the same cart on the same track. It shows on the track and on the progress bar so you can compare your run in real time. The ghost shows up after your first race and updates every time you beat your time. When you leave the game, it's gone.",
@@ -976,7 +974,7 @@ const TEXT = gameText({
         "Win every track with all 4 carts to become a Hill Master and earn the golden pennant.",
       ],
       keyTips: ["With Plan B, hold ↓ and a dotted line shows where the jump will land.", "On the ground, ← → pop a wheelie. Keep it balanced for points."],
-      touchTips: ["With Plan B, hold CROUCH and a dotted line shows where the jump will land.", "On the ground, the spin arrows pop a wheelie. Keep it balanced for points."],
+      touchTips: ["With Plan B, a dotted line shows where the jump will land while you crouch.", "On the ground, move the stick sideways to pop a wheelie. Keep it balanced for points."],
       controlsSummary: "Downhill Derby. In the garage, left and right arrows switch carts, G turns the ghost on or off and Enter races. On the track, down arrow crouches, space jumps, left and right arrows spin in the air and wheelie on the ground, Esc pauses.",
       copy: {
         winTitle: "Podium!",
