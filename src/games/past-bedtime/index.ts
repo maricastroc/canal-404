@@ -24,13 +24,12 @@ const KEYS: Record<string, Command> = {
   Backspace: "undo",
   KeyR: "restart",
   KeyH: "hint",
-  KeyL: "rules",
   KeyV: "view",
   Enter: "next",
   NumpadEnter: "next",
 };
 
-const ONCE = new Set<Command>(["undo", "restart", "hint", "rules", "view"]);
+const ONCE = new Set<Command>(["undo", "restart", "hint", "view"]);
 
 const WIN_HOLD_MS = 1700;
 const ENDING_HOLD_MS = 9000;
@@ -209,6 +208,9 @@ function mount(ctx: GameHostContext): GameInstance {
       paused = false;
       releaseScenes();
       scene()?.loadPart(level);
+    },
+    stageGuide() {
+      return scene()?.stageGuide() ?? null;
     },
     setHighScore() {},
     destroy() {
