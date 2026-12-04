@@ -153,6 +153,7 @@ export class NightScene extends Phaser.Scene {
   private lessonAt = 0;
   private lessonShownAt = 0;
   private undoTaught = false;
+  private undoThought = false;
   private rings: Phaser.GameObjects.Graphics[] = [];
   private flinch = false;
   private floorKind: Theme["floor"] = "wood";
@@ -847,7 +848,7 @@ export class NightScene extends Phaser.Scene {
     if (masked) this.time.delayedCall(80, () => this.clock && popIcon(this, this.clock.container.x + s * 0.5, this.clock.container.y - s * 0.4, [iconKey("noteEdge"), iconKey("note")], Math.round(s * 0.42)));
   }
 
-  private talk(x: number, y: number, text: string, tone: BubbleTone, duration: number, who?: keyof typeof SPEAKER_COLORS) {
+  private talk(x: number, y: number, text: string, tone: BubbleTone, duration: number, who?: keyof typeof SPEAKER_COLORS, icon?: string) {
     this.bubbles = this.bubbles.filter((b) => b.active);
     const v = this.cameras.main.worldView;
     const bounds = { x: v.x + 8, y: v.y + 8, w: v.width - 16, h: v.height - 16 };
@@ -858,7 +859,7 @@ export class NightScene extends Phaser.Scene {
       for (const b of this.bubbles) if (b.active && b.getData("who") === who) b.destroy();
       this.bubbles = this.bubbles.filter((b) => b.active);
     }
-    const bubble = say(this, this.layout, this.bridge.fonts, x, y, text, { tone, duration, avoid: this.avoidBoxes(), area: bounds, speaker });
+    const bubble = say(this, this.layout, this.bridge.fonts, x, y, text, { tone, duration, avoid: this.avoidBoxes(), area: bounds, speaker, icon });
     bubble.setData("who", who ?? null);
     this.bubbles.push(bubble);
     return bubble;
@@ -1879,10 +1880,14 @@ export class NightScene extends Phaser.Scene {
       this.sfx(NIGHT_SFX.bark);
     }
     this.time.delayedCall(700, () => {
-      if (this.state.status !== "caught") return;
+      if (this.state.status !== "caught" || this.busy) return;
       this.bruno.setMood("caught");
       this.hush();
       const b = this.bruno.container;
+      if (!this.undoTaught) {
+        this.undoThought = !!this.talk(b.x, b.y - s * 0.5, this.copy.lines.undoThought, "thought", 6000, "bruno", iconKey("undo"));
+        return;
+      }
       this.talk(b.x, b.y - s * 0.5, this.pick(this.copy.lines.brunoExcuse[id] ?? ["…"]), "normal", 2400, "bruno");
     });
     const byCreak = level.agents[st.caughtBy]?.kind === "sleeper" && events.some((e) => e.type === "creak" && !e.masked);
@@ -1987,7 +1992,7 @@ export class NightScene extends Phaser.Scene {
     }
     if (!this.undoTaught) {
       this.undoTaught = true;
-      show({ text: n.undoLesson, kind: "good", tag: "tip" });
+      show({ text: this.undoThought ? n.undoLessonShort : n.undoLesson, kind: "good", tag: "tip" });
       return;
     }
     const tip = this.waitTip(this.state);
