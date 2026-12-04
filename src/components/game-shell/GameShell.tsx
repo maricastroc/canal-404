@@ -661,11 +661,11 @@ export function GameShell({ slug }: { slug: string }) {
             <span className="truncate">{copy.mission(missionText(missionRun, locale).title)}</span>
           </p>
         ) : null}
-        {game.hudScore ? null : (
+        {game.headerScore ? (
           <p className="ml-auto hidden shrink-0 whitespace-nowrap rounded-lg border-[3px] border-ink bg-plum-950 px-3 py-0.5 font-display text-sm tabular-nums text-cream sm:block" aria-hidden>
             {copy.points(score)}
           </p>
-        )}
+        ) : null}
         {game.album ? (
           <RecessAlbumButton
             disabled={!canControl}
@@ -686,7 +686,7 @@ export function GameShell({ slug }: { slug: string }) {
           }}
           disabled={!canControl}
           aria-label={copy.howTo}
-          className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-cream shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.album ? "" : game.hudScore ? "ml-auto" : "ml-auto sm:ml-0"} ${game.leanPhoneHeader ? "max-sm:hidden" : ""}`}
+          className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-cream shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.album ? "" : game.headerScore ? "ml-auto sm:ml-0" : "ml-auto"} ${game.leanPhoneHeader ? "max-sm:hidden" : ""}`}
         >
           <QuestionIcon className="size-6" />
         </button>
