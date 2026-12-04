@@ -7,7 +7,8 @@ import type { PhoneDeck } from "./deck";
 import { formatTime, type HudButton, type HudData, type LineupEntry, type Pin, type RaceHud, type ShoutOptions, type ShowMeter, type StandingRow, type TouchButton } from "./hud";
 import { keyArrows } from "../../kit/keyArrows";
 import { CSS, HEX } from "@/games/kit/colors";
-import { cartoonText } from "@/games/kit/ui";
+import { fillRound } from "@/games/kit/shapes";
+import { cartoonText, plate, plateScale } from "@/games/kit/ui";
 import type { GameHostContext } from "@/games/types";
 
 type Callout = { key: string; text: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text | null; life: number; max: number; priority: number; fade: number; rise: number };
@@ -28,14 +29,8 @@ const PIN_ICONS: Record<Pin["kind"], string> = { jump: "dd-ico-jump", duck: "dd-
 const ON_CREAM: Record<string, string> = { [CSS.mint]: "#1d7a58", "#ff9a72": "#c2452d", [CSS.sun]: "#9a6a06", [CSS.paper]: "#3d3554" };
 const QUIET_TAGS = new Set(["lip", "near"]);
 
-function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number, u: number, alpha = 1, shadow = 1) {
-  const r = Math.min(h / 2, 12 * u);
-  g.fillStyle(HEX.ink, alpha);
-  g.fillRoundedRect(x + 2.4 * u * shadow, y + 3 * u * shadow, w, h, r);
-  g.fillStyle(fill, alpha);
-  g.fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(Math.max(3, 1.8 * u), HEX.ink, alpha);
-  g.strokeRoundedRect(x, y, w, h, r);
+function readout(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number, u: number, fade = 1) {
+  plate(g, x, y, w, h, { tier: "chip", k: plateScale(u), radius: Math.min(h / 2, 12 * u), fill, alpha: fill === HEX.plum800 ? 0.94 : 1, fade });
 }
 
 export class PhoneHud implements RaceHud {
@@ -231,9 +226,9 @@ export class PhoneHud implements RaceHud {
     const g = this.plates;
     const u = this.u;
     g.clear();
-    plate(g, this.placeBox.x, this.placeBox.y, this.placeBox.width, this.placeBox.height, HEX.paper, u);
-    plate(g, this.timeBox.x, this.timeBox.y, this.timeBox.width, this.timeBox.height, HEX.paper, u);
-    plate(g, this.trackBox.x, this.trackBox.y, this.trackBox.width, this.trackBox.height, HEX.plum800, u);
+    readout(g, this.placeBox.x, this.placeBox.y, this.placeBox.width, this.placeBox.height, HEX.paper, u);
+    readout(g, this.timeBox.x, this.timeBox.y, this.timeBox.width, this.timeBox.height, HEX.paper, u);
+    readout(g, this.trackBox.x, this.trackBox.y, this.trackBox.width, this.trackBox.height, HEX.plum800, u);
   }
 
   setTouch(touch: boolean) {
@@ -301,7 +296,7 @@ export class PhoneHud implements RaceHud {
     this.ofText.setPosition(this.placeText.x + this.placeText.width * ps + 3 * u, this.placeBox.centerY + 4 * u).setVisible(this.placeText.x + this.placeText.width * ps + this.ofText.width * this.ofText.scaleX + 6 * u < this.placeBox.right);
     if (this.placeFlash > 0) {
       g.fillStyle(this.placeGain ? HEX.mint : 0xff9a72, 0.55 * this.placeFlash);
-      g.fillRoundedRect(this.placeBox.x, this.placeBox.y, this.placeBox.width, this.placeBox.height, Math.min(this.placeBox.height / 2, 12 * u));
+      fillRound(g, this.placeBox.x, this.placeBox.y, this.placeBox.width, this.placeBox.height, Math.min(this.placeBox.height / 2, 12 * u));
     }
     if (you) {
       const mood = this.placeFlash > 0 ? (this.placeGain ? "smug" : "wow") : place === 1 ? "happy" : "normal";
@@ -334,7 +329,7 @@ export class PhoneHud implements RaceHud {
     const x1 = box.right - pad - flagW - 4 * u;
     const y = box.centerY;
     g.fillStyle(HEX.plum950, 1);
-    g.fillRoundedRect(x0 - 4 * u, y - 3.5 * u, x1 - x0 + 8 * u, 7 * u, 3.5 * u);
+    fillRound(g, x0 - 4 * u, y - 3.5 * u, x1 - x0 + 8 * u, 7 * u, 3.5 * u);
     for (let i = 0; i < 3; i += 1) {
       for (let j = 0; j < 2; j += 1) {
         g.fillStyle((i + j) % 2 === 0 ? 0xffffff : HEX.ink, 1);
@@ -347,7 +342,7 @@ export class PhoneHud implements RaceHud {
     if (youMarker) {
       const k = Phaser.Math.Clamp((youMarker.x - data.startX) / span, 0, 1);
       g.fillStyle(0xff7a1a, 0.55);
-      g.fillRoundedRect(x0 - 4 * u, y - 3.5 * u, Math.max(7 * u, (x1 - x0) * k + 4 * u), 7 * u, 3.5 * u);
+      fillRound(g, x0 - 4 * u, y - 3.5 * u, Math.max(7 * u, (x1 - x0) * k + 4 * u), 7 * u, 3.5 * u);
     }
     for (const m of order) {
       const k = Phaser.Math.Clamp((m.x - data.startX) / span, 0, 1);
@@ -427,7 +422,7 @@ export class PhoneHud implements RaceHud {
     const last = items[items.length - 1];
     const plateW = last.x + last.w + pad - this.placeBox.x;
     this.rivalRight = this.placeBox.x + plateW;
-    plate(g, this.placeBox.x, y, plateW, h, HEX.plum800, u, 0.92, 0.6);
+    readout(g, this.placeBox.x, y, plateW, h, HEX.plum800, u);
     items.forEach((it, i) => {
       const b = this.badges[i];
       const cy = y + h / 2;
@@ -436,7 +431,7 @@ export class PhoneHud implements RaceHud {
       this.rivalFlash.set(it.row.who, flash);
       if (flash > 0) {
         g.fillStyle(it.row.color, 0.45 * flash);
-        g.fillRoundedRect(it.x - 1 * u, y + 2 * u, it.w + 2 * u, h - 4 * u, (h - 4 * u) / 2);
+        fillRound(g, it.x - 1 * u, y + 2 * u, it.w + 2 * u, h - 4 * u, (h - 4 * u) / 2);
       }
       const dx = it.x + 2 * u * k + dot;
       g.fillStyle(HEX.ink, 1);
@@ -463,7 +458,7 @@ export class PhoneHud implements RaceHud {
     if (a > 0.02) {
       const w = Math.max(this.timeBox.width * 0.82, this.showLabel.width * this.showLabel.scaleX + this.showTotal.width * this.showTotal.scaleX + 18 * u);
       const x = right - w;
-      plate(g, x, y, w, h, HEX.plum800, u, 0.92 * a, 0.6);
+      readout(g, x, y, w, h, HEX.plum800, u, a);
       this.showLabel.setPosition(x + 7 * u, y + h / 2 + 1 * u);
       this.showTotal.setPosition(x + w - 7 * u, y + h / 2 + 1 * u);
       right = x - ROW.gap * u;
@@ -480,7 +475,7 @@ export class PhoneHud implements RaceHud {
     const sw = seq > 0.02 ? this.showSeq.width * this.showSeq.scaleX : 0;
     const w = Math.max(tw, sw) + pad * 2;
     const x = right - w;
-    plate(g, x, y, w, h, HEX.plum800, u, 0.92 * vis, 0.6);
+    readout(g, x, y, w, h, HEX.plum800, u, vis);
     const shake = this.seqDrop > 0 ? Math.sin(this.seqDrop * 60) * 3 * u : 0;
     this.showSeq.setPosition(x + w / 2 + shake, y + h / 2 + 1 * u);
     this.showTrick.setPosition(x + w / 2, y + h / 2 + 1 * u);
@@ -488,9 +483,9 @@ export class PhoneHud implements RaceHud {
       const bw = w - pad * 2;
       const by = y + h - 4.5 * u;
       g.fillStyle(HEX.plum950, 0.8 * seq);
-      g.fillRoundedRect(x + pad, by, bw, 2.5 * u, 1.25 * u);
+      fillRound(g, x + pad, by, bw, 2.5 * u, 1.25 * u);
       g.fillStyle(this.meterTimer > 0.3 ? HEX.mint : HEX.sun, seq);
-      g.fillRoundedRect(x + pad, by, Math.max(2.5 * u, bw * Math.min(1, this.meterTimer)), 2.5 * u, 1.25 * u);
+      fillRound(g, x + pad, by, Math.max(2.5 * u, bw * Math.min(1, this.meterTimer)), 2.5 * u, 1.25 * u);
     }
   }
 
@@ -562,13 +557,7 @@ export class PhoneHud implements RaceHud {
     const x = DOCK.margin * u;
     const y = f.view.h - DOCK.margin * u - h;
     box.setPosition(f.view.w / 2, y + h / 2 + 1 * u);
-    const r = Math.min(h / 2, 14 * u);
-    bg.fillStyle(HEX.ink, 0.9 * alpha);
-    bg.fillRoundedRect(x + 2 * u, y + 2.5 * u, w, h, r);
-    bg.fillStyle(HEX.paper, 0.97 * alpha);
-    bg.fillRoundedRect(x, y, w, h, r);
-    bg.lineStyle(Math.max(2, 1.6 * u), HEX.ink, alpha);
-    bg.strokeRoundedRect(x, y, w, h, r);
+    plate(bg, x, y, w, h, { tier: "chip", k: plateScale(u), radius: Math.min(h / 2, 14 * u), fade: alpha });
   }
 
   showMeter(dt: number, m: ShowMeter) {
@@ -854,10 +843,9 @@ export class PhoneHud implements RaceHud {
       const x = 8 * u + (i % cols) * (cw + gap);
       const y = y0 + Math.floor(i / cols) * (ch + gap);
       const g = s.add.graphics();
-      g.fillStyle(HEX.ink, 0.92);
-      g.fillRoundedRect(x, y, cw, ch, 12 * u);
+      plate(g, x, y, cw, ch, { k: plateScale(u), radius: 12 * u, fill: HEX.plum800, alpha: 0.94 });
       g.fillStyle(e.color, 1);
-      g.fillRoundedRect(x + 5 * u, y + 5 * u, ch - 10 * u, ch - 10 * u, 9 * u);
+      fillRound(g, x + 5 * u, y + 5 * u, ch - 10 * u, ch - 10 * u, 9 * u);
       c.add(g);
       c.add(s.add.image(x + ch / 2, y + ch / 2 + 6 * u, `${e.who}-head-${i === 0 ? "strain" : e.who === "lina" ? "smug" : "normal"}`).setScale((34 * u) / 190).setOrigin(0.5, 0.62));
       const name = s.add.text(x + ch + 2 * u, y + 7 * u, e.name.toUpperCase(), { fontFamily: this.fonts.display, fontSize: `${F}px`, color: CSS.paper });
