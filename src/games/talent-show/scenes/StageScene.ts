@@ -46,6 +46,7 @@ export type TalentBridge = {
   onPauseRequest: () => void;
   onScore: (score: number) => void;
   onSkip: () => void;
+  announce: (message: string) => void;
 };
 
 type Mode = "idle" | "bumper" | "intro" | "tutorial" | "countin" | "playing" | "paused" | "resuming" | "cut" | "results";
@@ -151,6 +152,10 @@ function overlap(a: Rect, b: Rect) {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
+}
+
+function sentence(text: string) {
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
 }
 
 function byBar(notes: ChartNote[]) {
@@ -324,7 +329,7 @@ export class StageScene extends Phaser.Scene {
     this.makeStaticTexture();
     this.makeNoteTexture();
     this.buildBackdrop();
-    this.jury = new Jury(this, this.L, this.copy.jury, this.copy.host.shh, { name: (size) => this.font("body", size, CSS.ink), grade: this.font("display", 62, CSS.ink), shh: this.outlined("display", this.L.text.bubble, CSS.tomato) }, this.bridge.reducedMotion);
+    this.jury = new Jury(this, this.L, this.copy.jury, this.copy.host.shh, { name: (size) => this.font("body", size, CSS.ink), grade: this.font("display", 62, CSS.ink), shh: { size: this.L.text.bubble, color: CSS.tomato, font: this.bridge.fonts.display, stroke: 0.19 } }, this.bridge.reducedMotion);
     this.buildHost();
     this.buildBand();
     this.crowd = new Crowd(this, this.L, this.bridge.reducedMotion);
@@ -355,10 +360,6 @@ export class StageScene extends Phaser.Scene {
 
   private font(kind: "display" | "body", size: number, color = CSS.cream): Phaser.Types.GameObjects.Text.TextStyle {
     return { fontFamily: this.bridge.fonts[kind], fontSize: `${size}px`, color, fontStyle: kind === "body" ? "700" : undefined };
-  }
-
-  private outlined(kind: "display" | "body", size: number, color = CSS.cream, thickness = 8): Phaser.Types.GameObjects.Text.TextStyle {
-    return { ...this.font(kind, size, color), stroke: CSS.ink, strokeThickness: thickness };
   }
 
   private makeStaticTexture() {
@@ -442,8 +443,8 @@ export class StageScene extends Phaser.Scene {
 
   private buildHud() {
     const L = this.L;
-    this.titleText = this.add.text(L.title.x, L.title.y, "", this.outlined("display", L.title.size)).setOrigin(0, 0.5).setDepth(20);
-    this.subtitleText = this.add.text(L.title.x, L.title.y + L.title.size * 0.92, "", this.outlined("body", L.text.label + 2, CSS.plum300, 6)).setOrigin(0, 0.5).setDepth(20);
+    this.titleText = cartoonText(this, L.title.x, L.title.y, "", { size: L.title.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.17 }).setOrigin(0, 0.5).setDepth(20);
+    this.subtitleText = cartoonText(this, L.title.x, L.title.y + L.title.size * 0.92, "", { size: L.text.label + 2, color: CSS.plum300, font: this.bridge.fonts.body, stroke: 0.17, shadow: false }).setFontStyle("700").setOrigin(0, 0.5).setDepth(20);
     const live = cartoonText(this, 0, 0, this.copy.live, { size: L.live.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.2, shadow: false }).setOrigin(1, 0.5);
     const w = live.width + 58;
     const h = L.live.size * 1.55;
@@ -1013,12 +1014,11 @@ export class StageScene extends Phaser.Scene {
     this.count(null);
     this.modeSince = performance.now();
     this.pressedButton = null;
-    if (mode === "intro") {
+    if (mode === "intro" || mode === "tutorial") {
+      const content = mode === "intro" ? this.introContent() : this.tutorialContent();
       this.setKidFaces("normal");
-      this.card.show(this.introContent());
-    } else if (mode === "tutorial") {
-      this.setKidFaces("normal");
-      this.card.show(this.tutorialContent());
+      this.card.show(content);
+      this.bridge.announce([content.kicker, content.title, content.lead, content.how].map(sentence).join(" "));
     } else {
       this.card.hide();
     }
@@ -1115,6 +1115,7 @@ export class StageScene extends Phaser.Scene {
       this.bridge.rounds.done(round.id);
       this.setMode("bumper");
       this.bumper.show(this.copy.title, this.copy.rounds[round.id], this.copy.bumperSongs(SONG_ORDER.indexOf(id) + 1));
+      this.bridge.announce(`${this.copy.rounds[round.id]}. ${this.copy.bumperSongs(SONG_ORDER.indexOf(id) + 1)}`);
       this.studio?.tune(FANFARE[round.id], 0.11);
       this.studio?.applause(0.15, BUMPER_CHEER);
       return;

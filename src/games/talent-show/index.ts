@@ -128,6 +128,7 @@ function mount(ctx: GameHostContext): GameInstance {
         pending = window.setTimeout(show, ctx.reducedMotion ? 400 : finale ? FINALE_HOLD_MS : cut ? CUT_HOLD_MS : result.won ? SHOW_HOLD_MS : RESULT_HOLD_MS);
       },
       onSkip: () => reveal?.(),
+      announce: (message) => ctx.onEvent({ type: "announce", message }),
       onPauseRequest: () => ctx.onEvent({ type: "pause-request" }),
       onScore: (score) => ctx.onEvent({ type: "score", score }),
     };

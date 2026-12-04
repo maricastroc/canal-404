@@ -6,7 +6,7 @@ const SCREEN_W = 1920;
 
 export type Fonts = { display: string; body: string; hand: string; round?: string };
 
-type TextOpts = {
+export type TextOpts = {
   size: number;
   color: string;
   font: string;
