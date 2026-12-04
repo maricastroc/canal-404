@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import type { GameHostContext } from "@/games/types";
 import { CSS, HEX } from "./colors";
 
 const SCREEN_W = 1920;
@@ -51,6 +52,20 @@ export function fitText(text: Phaser.GameObjects.Text, maxWidth: number, baseSiz
   while (text.width > maxWidth && size > minSize) {
     size -= 2;
     text.setFontSize(size);
+  }
+}
+
+export function fitLine(text: Phaser.GameObjects.Text, full: string, maxWidth: number, baseSize: number, minSize: number) {
+  text.setText(full).setFontSize(baseSize);
+  let size = baseSize;
+  while (text.width > maxWidth && size > minSize) {
+    size -= Math.max(0.5, baseSize / 30);
+    text.setFontSize(size);
+  }
+  let n = full.length;
+  while (n > 1 && text.width > maxWidth) {
+    n -= 1;
+    text.setText(`${full.slice(0, n).trimEnd()}…`);
   }
 }
 
@@ -249,6 +264,7 @@ export class Bubble {
   private baseScale = 1;
   private bounds = { left: 0, right: SCREEN_W, top: 0 };
   private k: number;
+  private calm: boolean;
 
   constructor(
     private scene: Phaser.Scene,
@@ -270,6 +286,7 @@ export class Bubble {
       .setOrigin(0.5);
     this.container = scene.add.container(0, 0, [this.gfx, this.text]).setDepth(depth).setVisible(false);
     this.k = size / BALLOON_FONT;
+    this.calm = Boolean((scene.registry.get("ctx") as GameHostContext | undefined)?.reducedMotion);
   }
 
   setBaseScale(scale: number) {
@@ -309,9 +326,9 @@ export class Bubble {
     this.text.setPosition(left + w / 2, top + h / 2);
     const s = this.baseScale;
     this.container.setPosition(cx, cy);
-    this.container.setVisible(true).setAlpha(1).setScale(s * 0.4);
     this.scene.tweens.killTweensOf(this.container);
-    this.scene.tweens.add({ targets: this.container, scale: s, duration: 200, ease: "Back.easeOut" });
+    this.container.setVisible(true).setAlpha(1).setScale(this.calm ? s : s * 0.4);
+    if (!this.calm) this.scene.tweens.add({ targets: this.container, scale: s, duration: 200, ease: "Back.easeOut" });
     this.hideTimer?.remove();
     this.hideTimer = this.scene.time.delayedCall(duration, () => this.hide());
   }
@@ -323,7 +340,7 @@ export class Bubble {
     this.scene.tweens.add({
       targets: this.container,
       alpha: 0,
-      scale: this.baseScale * 0.85,
+      scale: this.calm ? this.baseScale : this.baseScale * 0.85,
       duration: 140,
       onComplete: () => this.container.setVisible(false),
     });

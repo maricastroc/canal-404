@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { Vec } from "../geometry";
 import { TALL, type Frame } from "../layout";
-import { cartoonText } from "../../kit/ui";
+import { cartoonText, fitLine } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { setIcon } from "../icons";
 import type { HudSetup, Mood, StarReveal, ViewState } from "./hud";
@@ -14,21 +14,6 @@ const SIZE = { pad: 8, gap: 8, chip: 30, chipW: 92, starsW: 54, usedW: 66, slotM
 
 
 const FACE = { x: LINA_FACE[0] - KID_FRAMES.lina[0], y: LINA_FACE[1] - KID_FRAMES.lina[1], size: LINA_FACE[2] };
-
-function fitLine(text: Phaser.GameObjects.Text, full: string, max: number, size: number, min: number) {
-  text.setText(full).setFontSize(size);
-  let px = size;
-  while (text.width > max && px > min) {
-    px -= 0.5 * (size / 15);
-    text.setFontSize(px);
-  }
-  if (text.width <= max) return;
-  let n = full.length;
-  while (n > 1 && text.width > max) {
-    n -= 1;
-    text.setText(`${full.slice(0, n).trimEnd()}…`);
-  }
-}
 
 export class DockHud extends TouchHud {
   readonly kind = "tall";

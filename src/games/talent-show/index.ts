@@ -7,6 +7,7 @@ import type { RoundId } from "./song/notation";
 import { SONG_ORDER } from "./song/songs";
 import { destroyGame } from "../kit/game";
 import { CSS } from "@/games/kit/colors";
+import { coarsePointer } from "@/games/kit/touch";
 
 const TUTORIAL_KEY = "canal404:talent-show:tutorial:v1";
 const OLD_CALIBRATION_KEY = "canal404:talent-show:calibration:v1";
@@ -46,13 +47,9 @@ function tutorialSeen() {
   return read(TUTORIAL_KEY) === "1";
 }
 
-function coarse() {
-  return window.matchMedia?.("(pointer: coarse)").matches ?? false;
-}
-
 function shapeOf(parent: HTMLElement): Shape {
   const { width, height } = parent.getBoundingClientRect();
-  return shapeFor(width, height, coarse());
+  return shapeFor(width, height, coarsePointer());
 }
 
 function inlineScore(parent: HTMLElement) {
@@ -88,7 +85,7 @@ function mount(ctx: GameHostContext): GameInstance {
       locale: ctx.locale,
       fonts: { display: ctx.fonts.display, body: ctx.fonts.body },
       shape,
-      touch: coarse(),
+      touch: coarsePointer(),
       inlineScore: inlineScore(ctx.parent),
       reducedMotion: ctx.reducedMotion,
       tutorial: { seen: tutorialSeen, done: () => write(TUTORIAL_KEY, "1") },

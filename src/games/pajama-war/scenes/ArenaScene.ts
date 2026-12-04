@@ -24,12 +24,13 @@ import { Pillow } from "./pillows";
 import { Room } from "./room";
 import { SpecialDrop } from "./special-drop";
 import { CSS, HEX } from "@/games/kit/colors";
+import { coarsePointer } from "@/games/kit/touch";
 
 type Mode = "attract" | "intro" | "play" | "over";
 type Aim = { angle: number; target: Fighter | null; x: number; y: number; free: boolean };
 type AimMark = "blockInk" | "block" | "lock" | "reticleInk" | "reticle";
 
-const TOUCH_UI = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+const TOUCH_UI = coarsePointer();
 const SKIP_AFTER = 900;
 const SKIP_CALM = 450;
 const CHEER_ZOOM = 1.18;

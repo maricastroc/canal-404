@@ -13,6 +13,7 @@ import { star } from "./fx";
 import { H, W } from "./hud";
 import { keyArrows } from "../../kit/keyArrows";
 import { CSS, HEX } from "@/games/kit/colors";
+import { coarsePointer } from "@/games/kit/touch";
 
 export type GarageHost = {
   locale: Locale;
@@ -198,7 +199,7 @@ export class GarageScene extends Phaser.Scene {
     });
     if (!d.attract) {
       this.row = this.makeGhostRow({ h: 60, title: 24, lead: 20, icon: 34, pad: 18, gap: 14, track: 34, line: 5, drop: 3, max: 760 }, W / 2, ROW_Y, 14, 22, 12);
-      const touch = window.matchMedia?.("(pointer: coarse)").matches === true;
+      const touch = coarsePointer();
       keyArrows(this.add.text(W / 2, HINT.y, touch ? this.copy.garage.touch : this.copy.garage.keys, body(HINT.size, CSS.paper)).setOrigin(0.5).setDepth(6));
     }
     const goW = Math.max(GO_MIN_W, this.row?.box.w ?? 0);

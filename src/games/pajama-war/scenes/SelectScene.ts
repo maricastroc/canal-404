@@ -15,12 +15,13 @@ import { KID_RES } from "./BootScene";
 import { currentFrame, watchFrame } from "./frame";
 import { makeTextures } from "./room";
 import { CSS, HEX } from "@/games/kit/colors";
+import { coarsePointer } from "@/games/kit/touch";
 
 const CARD = { w: 450, h: 640 };
 const CARD_KID = 1.18;
 const CARD_BG: Record<KidId, number> = { deco: 0xffb27a, bruno: 0x9fe6d8, mila: 0xcdbcff };
 const BAR_ICONS = ["icon-speed", "icon-attack", "icon-regen"];
-const TOUCH_UI = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+const TOUCH_UI = coarsePointer();
 
 type Card = {
   kid: KidId;

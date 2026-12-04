@@ -22,6 +22,7 @@ import { findPath } from "./path";
 import { Player } from "./player";
 import { makeTextures } from "./textures";
 import { CSS, HEX } from "@/games/kit/colors";
+import { coarsePointer } from "@/games/kit/touch";
 
 type Mode = "attract" | "play" | "party";
 type Data = { mode?: Mode; area?: AreaId; spawn?: string; intro?: boolean };
@@ -33,7 +34,7 @@ type Kick = { img: Phaser.GameObjects.Image; vx: number; vy: number; next: numbe
 type Near = NearOpts & { x: number; y: number; r: number; inside: boolean; next: number };
 type Reactive = { img: Phaser.GameObjects.Image; kind: React; r: number; band: [number, number]; inside: boolean; next: number; sx: number; sy: number; angle: number };
 
-const TOUCH_UI = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+const TOUCH_UI = coarsePointer();
 const SPEAKER_COLOR: Record<Speaker, number> = {
   deco: HEX.sun,
   bigodes: HEX.tomato,

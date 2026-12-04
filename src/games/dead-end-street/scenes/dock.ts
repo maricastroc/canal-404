@@ -6,7 +6,7 @@ import { KID_FACES } from "../kidArt";
 import { COPY, type StreetCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
 import type { PhaseDef } from "../phases";
-import { cartoonText, glyphOffset, type Fonts } from "../../kit/ui";
+import { cartoonText, fitLine, glyphOffset, type Fonts } from "../../kit/ui";
 import { pressed } from "../../kit/press";
 import { targetArrow, type StreetHud } from "./ui";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -70,21 +70,6 @@ function raised(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number,
   g.fillRoundedRect(x, y, w, h, r);
   g.lineStyle(2.5 * k, HEX.ink, alpha);
   g.strokeRoundedRect(x, y, w, h, r);
-}
-
-function fitLine(text: Phaser.GameObjects.Text, full: string, max: number, size: number, min: number) {
-  text.setText(full).setFontSize(size);
-  let px = size;
-  while (text.width > max && px > min) {
-    px -= Math.max(0.5, size / 30);
-    text.setFontSize(px);
-  }
-  if (text.width <= max) return;
-  let n = full.length;
-  while (n > 1 && text.width > max) {
-    n -= 1;
-    text.setText(`${full.slice(0, n).trimEnd()}…`);
-  }
 }
 
 export class DockHud implements StreetHud {
