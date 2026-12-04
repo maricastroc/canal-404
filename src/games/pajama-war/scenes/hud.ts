@@ -5,7 +5,9 @@ import type { PajamaCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
 import { cartoonText, speechBalloon, type Fonts } from "../../kit/ui";
 import { isTouchPointer } from "../../kit/touch";
+import { roundButton } from "@/games/kit/button";
 import { CSS, HEX } from "@/games/kit/colors";
+import { Headline } from "@/games/kit/fx";
 
 type PortraitStyle = "row" | "big" | "ring";
 
@@ -55,8 +57,7 @@ export class PajamaHud {
   readonly touch: Touch = { x: 0, y: 0, throwing: false, active: false, tapAt: -99999, aim: null, shot: null, walk: null };
   private timer: Phaser.GameObjects.Text;
   private portraits = new Map<KidId, Portrait>();
-  private banner: Phaser.GameObjects.Text;
-  private sub: Phaser.GameObjects.Text;
+  private headline: Headline;
   private bannerAt: FlashAt = "center";
   private stickBase: Phaser.GameObjects.Arc;
   private stickKnob: Phaser.GameObjects.Arc;
@@ -78,7 +79,6 @@ export class PajamaHud {
   private buttonScale = 1;
   private touchUi = false;
   private controlsOn = true;
-  private bannerTimer?: Phaser.Time.TimerEvent;
   private tag: Phaser.GameObjects.Container;
   private timerBox: Phaser.GameObjects.Container;
   private order: Portrait[] = [];
@@ -150,8 +150,7 @@ export class PajamaHud {
     }
     this.top = scene.add.container(0, 0, items).setDepth(2000);
 
-    this.banner = cartoonText(scene, 0, 0, "", { size: 120, color: CSS.sun, font: fonts.display, stroke: 0.2, align: "center" }).setOrigin(0.5).setDepth(2010).setVisible(false);
-    this.sub = cartoonText(scene, 0, 0, "", { size: 44, color: CSS.paper, font: fonts.display, stroke: 0.2, align: "center" }).setOrigin(0.5).setDepth(2010).setVisible(false);
+    this.headline = new Headline(scene, fonts.display, reduced, 2010);
 
     this.deck = scene.add.graphics().setDepth(1990).setVisible(false);
     this.deckDots = scene.add.tileSprite(0, 0, 8, 8, "deck-dots").setOrigin(0, 0).setDepth(1991).setVisible(false);
@@ -161,12 +160,7 @@ export class PajamaHud {
     this.stickLabel = cartoonText(scene, 0, 0, text.move, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(2006).setVisible(false);
     this.throwLabel = cartoonText(scene, 0, 0, text.throwHelp, { size: 30, color: CSS.sun, font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(2006).setVisible(false);
     const bg = scene.add.graphics();
-    bg.fillStyle(HEX.ink, 1);
-    bg.fillCircle(6, 8, BUTTON_R);
-    bg.fillStyle(HEX.bubblegum, 1);
-    bg.fillCircle(0, 0, BUTTON_R);
-    bg.lineStyle(7, HEX.ink, 1);
-    bg.strokeCircle(0, 0, BUTTON_R);
+    roundButton(bg, BUTTON_R, HEX.bubblegum);
     this.throwPress = scene.add.circle(0, 0, BUTTON_R - 4, 0xffffff, 0.3).setVisible(false);
     this.throwRing = scene.add.graphics();
     this.throwIcon = scene.add.image(0, -6, "pillow").setScale(1.05 / 1.25).setAngle(-12);
@@ -514,44 +508,28 @@ export class PajamaHud {
 
   flash(text: string, color: string, ms: number, opts: { sub?: string; at?: FlashAt } = {}) {
     const sub = opts.sub ?? "";
-    this.bannerTimer?.remove();
-    this.scene.tweens.killTweensOf([this.banner, this.sub]);
     this.bannerAt = opts.at ?? "center";
-    this.banner.setText(text).setColor(color).setVisible(true).setAlpha(1);
-    this.sub.setText(sub).setVisible(Boolean(sub)).setAlpha(1);
-    const scale = this.placeBanner();
-    const burst = this.bannerAt === "start" && !sub;
-    if (!this.reduced) {
-      this.banner.setScale(scale * 0.4);
-      this.scene.tweens.add({ targets: this.banner, scale, duration: burst ? 200 : 260, ease: "Back.easeOut" });
-    }
-    this.bannerTimer = this.scene.time.delayedCall(ms, () => {
-      this.scene.tweens.add({ targets: [this.banner, this.sub], alpha: 0, duration: burst ? 180 : 220, onComplete: () => this.banner.setVisible(false) });
-      if (burst && !this.reduced) this.scene.tweens.add({ targets: this.banner, scale: scale * 1.25, duration: 180, ease: "Quad.easeIn" });
-    });
+    this.placeHeadline();
+    const tone = this.bannerAt === "end" || this.bannerAt === "center" ? "headline" : "alert";
+    this.headline.show(text, { color, hold: ms, sub, tone, exit: this.bannerAt === "start" && !sub ? "burst" : "fade" });
   }
 
-  private placeBanner() {
+  private placeHeadline() {
     const f = this.frame;
     const at = this.bannerAt;
+    const k = at === "event" ? 0.8 : 1;
     if (f.kind === "full") {
-      const [y, k, gap, ks] = at === "start" ? [250, 0.8, 84, 0.86] : at === "event" ? [216, 0.62, 66, 0.8] : at === "end" ? [175, 1, 100, 1] : [f.height / 2 - 70, 1, 110, 1];
-      this.banner.setScale(k).setPosition(f.width / 2, y);
-      this.sub.setScale(ks).setPosition(f.width / 2, y + gap);
-      return k;
+      const y = at === "start" ? 250 : at === "event" ? 216 : at === "end" ? 175 : f.height / 2 - 70;
+      this.headline.place(f.width / 2, y, k, f.width - 80, "center");
+      return;
     }
     const u = f.unit;
-    const room = f.width - 32 * u - f.safe.left - f.safe.right;
     const band = f.kind === "band";
-    const [kb, kSub] = at === "start" ? [band ? 0.72 : 0.86, band ? 0.9 : 1] : at === "event" ? [band ? 0.56 : 0.68, 0.9] : [1, 1];
-    const big = Math.min(((f.kind === "tall" ? 46 : 52) * u * kb) / 120, room / Math.max(1, this.banner.width));
-    const small = Math.min(((f.kind === "tall" ? 17 : 18) * u * kSub) / 44, room / Math.max(1, this.sub.width));
+    const room = f.width - 32 * u - f.safe.left - f.safe.right;
     const fieldTop = f.hud;
     const fieldBottom = f.height - f.deck;
     const cy = at === "end" ? fieldTop + 70 * u : at === "start" ? fieldTop + (fieldBottom - fieldTop) * (band ? 0.17 : 0.24) : at === "event" ? fieldTop + (band ? 26 : 52) * u : (fieldTop + fieldBottom) / 2 - 24 * u;
-    this.banner.setScale(big).setPosition(f.width / 2, cy);
-    this.sub.setScale(small).setPosition(f.width / 2, cy + (at === "event" ? 36 : 46) * u * kb);
-    return big;
+    this.headline.place(f.width / 2, cy, ((f.kind === "tall" ? 46 : 52) * u * k) / 108, room, "center");
   }
 
   get playfield(): Playfield {
@@ -573,7 +551,7 @@ export class PajamaHud {
       this.tip.setScale(this.tipScale);
       this.placeTip();
     }
-    if (this.banner.visible) this.placeBanner();
+    if (this.headline.visible) this.placeHeadline();
     if (this.call.visible) this.placeCall();
   }
 
@@ -917,7 +895,7 @@ export class PajamaHud {
   }
 
   get busy() {
-    return this.banner.visible || this.tip.visible || this.call.visible;
+    return this.headline.visible || this.tip.visible || this.call.visible;
   }
 
   get aiming() {
