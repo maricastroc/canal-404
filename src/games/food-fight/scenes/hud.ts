@@ -5,15 +5,13 @@ import { H, LIVES, SLOTS, W } from "../config";
 import { COPY, type FoodFightCopy } from "../copy";
 import type { Frame } from "../layout";
 import { cartoonText, darkPanel, fitText, paper, type Fonts } from "../../kit/ui";
+import { roundButton } from "@/games/kit/button";
 import { CSS, HEX } from "@/games/kit/colors";
+import { Headline, type HeadlineTone } from "@/games/kit/fx";
 
-const DUCK = { x: 150, y: H - 128, r: 86, press: 5, iconY: -16, iconSize: 88, labelY: 42 };
+const DUCK = { x: 150, y: H - 128, r: 86, iconY: -16, iconSize: 88, labelY: 42 };
 const TAP_SIZE = 120;
-const BANNER = { gap: 22, half: 58, sub: 84 };
-const TONES = { alert: 0.78, headline: 1 };
 const LABEL = { lives: 22, score: 24, phone: 31, scoreY: 62, phoneScoreY: 70 };
-
-export type BannerTone = keyof typeof TONES;
 
 export type HudView = { frame: Frame; perCss: number; slotX: number[]; slotY: number[] };
 
@@ -35,17 +33,13 @@ export class LunchHud {
   private duckLabel: Phaser.GameObjects.Text;
   private duckPulse?: Phaser.Tweens.Tween;
   readonly duckHit: Phaser.GameObjects.Arc;
-  private banner: Phaser.GameObjects.Text;
-  private bannerSub: Phaser.GameObjects.Text;
+  private headline: Headline;
   private streak: Phaser.GameObjects.Text;
   private tags: Phaser.GameObjects.Text[] = [];
   private pointer: Phaser.GameObjects.Container;
   private pointerTween?: Phaser.Tweens.Tween;
   private duckState: "idle" | "danger" | "down" = "idle";
   private copy: FoodFightCopy["hud"];
-  private viewWidth = W;
-  private bannerTop = 150;
-  private tone: BannerTone = "alert";
 
   constructor(
     private scene: Phaser.Scene,
@@ -88,14 +82,8 @@ export class LunchHud {
     this.duckHit.setInteractive({ useHandCursor: true });
     this.drawDuck();
 
-    this.banner = cartoonText(scene, W / 2, 0, "", { size: 108, color: CSS.sun, font: fonts.display, stroke: 0.2 })
-      .setOrigin(0.5)
-      .setDepth(26)
-      .setVisible(false);
-    this.bannerSub = cartoonText(scene, W / 2, 392, "", { size: 40, color: CSS.paper, font: fonts.display, stroke: 0.2 })
-      .setOrigin(0.5)
-      .setDepth(26)
-      .setVisible(false);
+    this.headline = new Headline(scene, fonts.display, reduced);
+    this.headline.place(W / 2, 150, 1, W);
     this.streak = cartoonText(scene, W - 40, 190, "", { size: 34, color: CSS.mint, font: fonts.display, stroke: 0.2 })
       .setOrigin(1, 0.5)
       .setDepth(20)
@@ -124,16 +112,8 @@ export class LunchHud {
   }
 
   private drawDuck() {
-    const g = this.duckBg;
     const fill = this.duckState === "down" ? HEX.mint : this.duckState === "danger" ? HEX.tomato : HEX.sun;
-    const press = this.duckState === "down" ? DUCK.press : 0;
-    g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillCircle(5, 7, DUCK.r);
-    g.fillStyle(fill, 1);
-    g.fillCircle(0, press, DUCK.r);
-    g.lineStyle(6, HEX.ink, 1);
-    g.strokeCircle(0, press, DUCK.r);
+    const press = roundButton(this.duckBg, DUCK.r, fill, this.duckState === "down");
     this.duckIcon.setY(DUCK.iconY + press);
     this.duckLabel.setY(DUCK.labelY + press);
   }
@@ -158,7 +138,7 @@ export class LunchHud {
 
   layout(view: HudView) {
     const { frame, perCss } = view;
-    this.viewWidth = frame.width;
+    let bannerTop: number;
     const cx = frame.width / 2;
     const phone = frame.kind === "portrait";
     this.livesLabel.setFontSize(phone ? LABEL.phone : LABEL.lives);
@@ -173,7 +153,7 @@ export class LunchHud {
       this.timerBox.setScale(s * 0.92).setPosition(cx, top);
       this.scoreBox.setScale(s).setPosition(frame.width - 20, top);
       this.streak.setScale(Math.min(s, 1.3)).setPosition(frame.width - 34, top + 150 * s + 18);
-      this.bannerTop = top + 141 * s;
+      bannerTop = top + 141 * s;
       if (frame.duck) {
         const ds = frame.duck.r / DUCK.r;
         this.duck.setData("base", ds).setScale(ds).setPosition(frame.duck.x - 5 * ds, frame.duck.y - 7 * ds);
@@ -187,27 +167,11 @@ export class LunchHud {
       const ds = Math.min(s, 1.6);
       this.duck.setData("base", ds).setScale(ds).setPosition(DUCK.x + (ds - 1) * 40, DUCK.y - (ds - 1) * 30);
       this.streak.setScale(Math.min(s, 1.3)).setPosition(W - 40, 22 + 150 * Math.min(s, 1.4) + 20);
-      this.bannerTop = 22 + 100 * Math.min(s, 1.3);
+      bannerTop = 22 + 100 * Math.min(s, 1.3);
     }
     if (this.duckPulse) this.pulseDuck(true);
-    this.banner.setX(cx);
-    this.bannerSub.setX(cx);
-    this.placeBanner(false);
+    this.headline.place(cx, bannerTop, this.uiScale, frame.width);
     SLOTS.forEach((slot, i) => this.tags[i].setPosition(view.slotX[i] ?? slot.x, (view.slotY[i] ?? slot.tableY) + (slot.row === "back" ? 52 : 70)));
-  }
-
-  private bannerScale(text: Phaser.GameObjects.Text) {
-    const s = Math.min(this.uiScale, 1.2) * TONES[this.tone];
-    return Math.min(s, (this.viewWidth - 80) / Math.max(1, text.width));
-  }
-
-  private placeBanner(pop: boolean) {
-    const s = this.bannerScale(this.banner);
-    const y = this.bannerTop + BANNER.gap + BANNER.half * s;
-    this.banner.setY(y);
-    if (!pop) this.banner.setScale(s);
-    this.bannerSub.setScale(this.bannerScale(this.bannerSub)).setY(y + BANNER.sub * s);
-    return s;
   }
 
   setLives(lives: number) {
@@ -297,31 +261,8 @@ export class LunchHud {
     this.pointer.setVisible(false);
   }
 
-  flash(text: string, color = CSS.sun, hold = 900, sub = "", tone: BannerTone = "alert") {
-    const b = this.banner;
-    this.scene.tweens.killTweensOf([b, this.bannerSub]);
-    this.tone = tone;
-    b.setText(text).setColor(color).setVisible(true).setAlpha(1);
-    this.bannerSub.setText(sub).setVisible(Boolean(sub)).setAlpha(1);
-    const s = this.placeBanner(true);
-    if (this.reduced) {
-      b.setScale(s);
-    } else {
-      b.setScale(s * 0.3);
-      this.scene.tweens.add({ targets: b, scale: s, duration: 240, ease: "Back.easeOut" });
-    }
-    if (hold > 0) {
-      this.scene.tweens.add({
-        targets: [b, this.bannerSub],
-        alpha: 0,
-        delay: hold,
-        duration: 250,
-        onComplete: () => {
-          b.setVisible(false);
-          this.bannerSub.setVisible(false);
-        },
-      });
-    }
+  flash(text: string, color = CSS.sun, hold = 900, sub = "", tone: HeadlineTone = "alert", exit: "fade" | "burst" = "fade") {
+    this.headline.show(text, { color, hold, sub, tone, exit });
   }
 
   hideControls() {
