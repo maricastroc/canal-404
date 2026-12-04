@@ -142,7 +142,7 @@ const COVER_GRANDMA: Pose = {
   head: { tilt: -8 },
   near: { arm: arm(66, 124, "grip"), leg: leg(18, 2) },
   far: { arm: arm(-50, 40), leg: leg(-12, -10, 10) },
-  hold: [{ prop: "flashlight", side: "near", angle: 30 }],
+  hold: [{ prop: "flashlight", side: "near", angle: 60 }],
 };
 
 const CARD_GRANDMA: Pose = {

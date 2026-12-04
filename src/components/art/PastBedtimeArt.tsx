@@ -43,7 +43,7 @@ const SIZES = {
 
 type SpriteName = keyof typeof SIZES;
 
-const COVER_LINE = 1.9;
+const COVER_LINE = 2.4;
 const CARD_LINE = 1.25;
 const CAST_LINE = 2.4;
 
@@ -115,26 +115,31 @@ function beamFrom([lx, ly]: readonly [number, number], far: string, [dx, dy]: re
   return `${r1(lx - dx)},${r1(ly - dy)} ${far} ${r1(lx + dx)},${r1(ly + dy)}`;
 }
 
-const COVER_GRANDMA: GrandmaSpot = { scene: "cover", x: 42, y: 217, k: 0.56 };
+const COVER_GRANDMA: GrandmaSpot = { scene: "cover", x: 58, y: 234, k: 0.66 };
 const CARD_GRANDMA: GrandmaSpot = { scene: "cardPlan", x: 112, y: 101, k: 0.26 };
 const CAST_GRANDMA: GrandmaSpot = { scene: "castIntro", x: 69, y: 168, k: 0.42 };
 
-function Room({ width, height, floorY, line, children }: { width: number; height: number; floorY: number; line: number; children?: React.ReactNode }) {
+type RoomColors = { wall: string; stripe: string; floor: string; plank: string };
+
+const NIGHT_ROOM: RoomColors = { wall: N.wall, stripe: N.stripe, floor: N.floor, plank: N.plank };
+const COVER_ROOM: RoomColors = { wall: "#2c3a82", stripe: "#34449a", floor: "#8a5436", plank: "#673b26" };
+
+function Room({ width, height, floorY, line, colors = NIGHT_ROOM, plank = 12, board = 44, children }: { width: number; height: number; floorY: number; line: number; colors?: RoomColors; plank?: number; board?: number; children?: React.ReactNode }) {
   const stripes = Array.from({ length: Math.ceil(width / 16) }, (_, i) => i * 16 + 8);
-  const planks = Array.from({ length: Math.ceil((height - floorY) / 12) }, (_, i) => floorY + 12 + i * 12);
+  const planks = Array.from({ length: Math.ceil((height - floorY) / plank) }, (_, i) => floorY + plank + i * plank);
   return (
     <g>
-      <rect width={width} height={height} fill={N.wall} />
+      <rect width={width} height={height} fill={colors.wall} />
       {stripes.map((x) => (
-        <path key={x} d={`M${x} 0 L${x} ${floorY}`} stroke={N.stripe} strokeWidth={5} />
+        <path key={x} d={`M${x} 0 L${x} ${floorY}`} stroke={colors.stripe} strokeWidth={5} />
       ))}
       {children}
-      <rect y={floorY} width={width} height={height - floorY} fill={N.floor} />
+      <rect y={floorY} width={width} height={height - floorY} fill={colors.floor} />
       {planks.map((y, i) => (
         <g key={y}>
-          <path d={`M0 ${y} L${width} ${y}`} stroke={N.plank} strokeWidth={1.6} />
-          {Array.from({ length: Math.ceil(width / 44) + 1 }, (_, k) => (
-            <path key={k} d={`M${k * 44 + (i % 2) * 22} ${y - 12} L${k * 44 + (i % 2) * 22} ${y}`} stroke={N.plank} strokeWidth={1.2} />
+          <path d={`M0 ${y} L${width} ${y}`} stroke={colors.plank} strokeWidth={1.6} />
+          {Array.from({ length: Math.ceil(width / board) + 1 }, (_, k) => (
+            <path key={k} d={`M${r1(k * board + (i % 2) * board * 0.5)} ${y - plank} L${r1(k * board + (i % 2) * board * 0.5)} ${y}`} stroke={colors.plank} strokeWidth={1.2} />
           ))}
         </g>
       ))}
@@ -279,6 +284,27 @@ function LightCone({ from: [lx, ly], pool }: { from: readonly [number, number]; 
   );
 }
 
+function FlatCone({ from: [lx, ly], pool }: { from: readonly [number, number]; pool: Pool }) {
+  const edge = (rx: number, ry: number) => {
+    const pts = Array.from({ length: 48 }, (_, i) => {
+      const a = (i / 48) * Math.PI * 2;
+      return [pool.cx + Math.cos(a) * rx, pool.cy + Math.sin(a) * ry] as const;
+    });
+    const angles = pts.map(([x, y]) => Math.atan2(y - ly, x - lx));
+    const lo = pts[angles.indexOf(Math.min(...angles))];
+    const hi = pts[angles.indexOf(Math.max(...angles))];
+    return `${r1(lx)},${r1(ly)} ${r1(lo[0])},${r1(lo[1])} ${r1(hi[0])},${r1(hi[1])}`;
+  };
+  return (
+    <g pointerEvents="none">
+      <polygon points={edge(pool.rx, pool.ry)} fill={N.beam} opacity={0.3} />
+      <polygon points={edge(pool.rx * 0.55, pool.ry * 0.55)} fill={N.beam} opacity={0.22} />
+      <ellipse cx={pool.cx} cy={pool.cy} rx={pool.rx} ry={pool.ry} fill={N.beam} opacity={0.42} />
+      <ellipse cx={pool.cx} cy={pool.cy} rx={r1(pool.rx * 0.6)} ry={r1(pool.ry * 0.6)} fill={N.beam} opacity={0.4} />
+    </g>
+  );
+}
+
 function ClockHands({ cx, base, w, line }: { cx: number; base: number; w: number; line: number }) {
   const k = w / 80;
   const fx = cx;
@@ -318,43 +344,33 @@ function Note({ x, y, size, fill = P.sun }: { x: number; y: number; size: number
 export function PastBedtimeCoverArt() {
   return (
     <>
-      <Room width={320} height={240} floorY={168} line={COVER_LINE}>
-        <Sprite name="window-curtain-160x90" cx={167} base={76} w={96} line={COVER_LINE} />
-        <Sprite name="clock-body" cx={94} base={70} w={38} line={COVER_LINE} />
-        <ClockHands cx={94} base={70} w={38} line={COVER_LINE * 0.8} />
-        <path d="M94 70 L94 92" stroke={P.ink} strokeWidth={COVER_LINE} />
-        <circle cx={94} cy={95} r={4} fill={P.sun} stroke={P.ink} strokeWidth={COVER_LINE} />
-        <Sprite name="clock-bird" cx={94} base={40} w={20} line={COVER_LINE} />
-        <Sprite name="frame-0-80x75" cx={38} base={54} w={34} line={COVER_LINE} />
-        <Sprite name="calendar-50x58" cx={236} base={76} w={22} line={COVER_LINE} />
-        <Sprite name="plates" cx={288} base={40} w={46} line={COVER_LINE} />
-        <rect x={252} y={150} width={68} height={56} fill={P.woodDark} stroke={P.ink} strokeWidth={COVER_LINE} />
-        <Sprite name="prop-tv-1x1" cx={284} base={152} w={54} line={COVER_LINE} />
+      <Room width={320} height={240} floorY={150} line={COVER_LINE} colors={COVER_ROOM} plank={15} board={104}>
+        <Sprite name="window-curtain-160x90" cx={190} base={80} w={100} line={COVER_LINE} />
+        <Sprite name="clock-body" cx={108} base={64} w={38} line={COVER_LINE} />
+        <ClockHands cx={108} base={64} w={38} line={COVER_LINE * 0.8} />
+        <path d="M108 64 L108 84" stroke={P.ink} strokeWidth={COVER_LINE} />
+        <circle cx={108} cy={88} r={4.2} fill={P.sun} stroke={P.ink} strokeWidth={COVER_LINE} />
+        <Sprite name="clock-bird" cx={108} base={34} w={20} line={COVER_LINE} />
+        <Sprite name="plates" cx={286} base={36} w={48} line={COVER_LINE} />
       </Room>
-      <Shadow x={286} y={207} rx={36} ry={5} />
-      <Sprite name="cat-idle" cx={267} base={98} w={34} line={COVER_LINE} flip />
-      <rect width={320} height={240} fill={N.nightDeep} opacity={0.28} pointerEvents="none" />
-      <polygon points="128,72 206,72 236,168 104,168" fill={N.moon} opacity={0.12} />
-      <ellipse cx={170} cy={176} rx={60} ry={8} fill={N.moon} opacity={0.12} />
-      <Halo x={284} y={106} r={44} color={P.mint} />
-      <Halo x={286} y={184} r={40} color={P.sunPale} />
-      <Shadow x={286} y={205} rx={24} ry={4} />
-      <Sprite name="prop-vcr-1x1" cx={286} base={204} w={46} line={COVER_LINE} />
-      <Glow x={296} y={174} r={16} color={P.tomato} />
-      <Shadow x={244} y={235} rx={30} ry={5} />
-      <Sprite name="dog-sleep" cx={244} base={236} w={60} line={COVER_LINE} />
-      <Zzz x={248} y={212} size={12} />
-      <Shadow x={42} y={217} rx={26} />
-      <LightCone from={lensAt(COVER_GRANDMA)} pool={{ cx: 168, cy: 208, rx: 28, ry: 9 }} />
+      <polygon points="150,82 230,82 258,150 124,150" fill={N.moon} opacity={0.14} />
+      <ellipse cx={192} cy={158} rx={62} ry={8} fill={N.moon} opacity={0.14} />
+      <rect x={248} y={136} width={80} height={70} fill={P.woodDark} stroke={P.ink} strokeWidth={COVER_LINE} />
+      <Sprite name="prop-tv-1x1" cx={290} base={138} w={64} line={COVER_LINE} />
+      <Sprite name="cat-idle" cx={270} base={78} w={40} line={COVER_LINE} flip />
+      <Sprite name="prop-vcr-1x1" cx={292} base={202} w={52} line={COVER_LINE} />
+      <Twinkle x={260} y={164} r={5} />
+      <Twinkle x={276} y={146} r={3.4} />
+      <FlatCone from={lensAt(COVER_GRANDMA)} pool={{ cx: 159, cy: 222, rx: 28, ry: 8.5 }} />
+      <Shadow x={62} y={234} rx={34} />
       <Grandma {...COVER_GRANDMA} line={COVER_LINE} />
-      <Shadow x={206} y={204} rx={17} />
-      <path d="M180 196 l3 -3 l3 3 l3 -3 M184 188 l3 -3 l3 3 l3 -3" fill="none" stroke={N.creak} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-      <Bruno scene="cover" cx={208} base={208} w={62} line={COVER_LINE} />
-      <Dark width={320} height={240} cx={200} cy={150} />
-      <Twinkle x={268} y={156} r={3} />
-      <Twinkle x={308} y={162} r={2.4} />
-      <Twinkle x={142} y={42} r={3} />
-      <Twinkle x={190} y={34} r={2.4} />
+      <Shadow x={208} y={224} rx={24} />
+      <path d="M168 210 l4 -4 l4 4 l4 -4 M172 199 l4 -4 l4 4 l4 -4" fill="none" stroke={N.creak} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+      <Bruno scene="cover" cx={210} base={226} w={90} line={COVER_LINE} />
+      <Shadow x={266} y={238} rx={36} ry={6} />
+      <Sprite name="dog-sleep" cx={262} base={242} w={74} line={COVER_LINE} />
+      <Zzz x={236} y={208} size={14} />
+      <Twinkle x={172} y={34} r={3.2} />
     </>
   );
 }
