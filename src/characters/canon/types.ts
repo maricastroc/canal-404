@@ -6,7 +6,7 @@ export type Facing = 1 | -1;
 export type Side = "near" | "far";
 export type BodySide = "left" | "right";
 export type HandKind = "open" | "relaxed" | "grip" | "hold" | "point" | "fist" | "release";
-export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating" | "hurt" | "dizzy" | "defiant" | "grimace" | "watching" | "worried" | "smug" | "sneaky" | "holdingBreath" | "relieved" | "curious" | "puzzled" | "suspicious" | "satisfied";
+export type Expression = "neutral" | "happy" | "angry" | "scared" | "sad" | "tired" | "surprised" | "celebrating" | "hurt" | "dizzy" | "defiant" | "grimace" | "watching" | "worried" | "smug" | "sneaky" | "holdingBreath" | "relieved" | "curious" | "puzzled" | "suspicious" | "satisfied" | "asleep" | "yawning";
 export type Layer = "farArm" | "farLeg" | "nearLeg" | "legs" | "hairBack" | "torso" | "head" | "collar" | "nearArm" | "arms";
 
 export type ArmPose =
@@ -46,7 +46,7 @@ export type Palette = { main: string; shade: string };
 export type Outfit = {
   id: string;
   label: string;
-  shirt: Palette & { trim: string; band?: { color: string; shade: string; at: number; width: number; count?: number; gap?: number } };
+  shirt: Palette & { trim: string; band?: { color: string; shade: string; at: number; width: number; count?: number; gap?: number }; stripes?: { color: string; at: readonly number[]; width: number } };
   collar: "point" | "vee" | "crew";
   pocket?: { side: BodySide; fill: string; pens: string[] };
   buttons?: string;
@@ -67,7 +67,7 @@ export type HeadArt = {
   bounds: readonly [number, number, number, number];
   skull: readonly [number, number, number];
   hull?: readonly string[];
-  draw: (props: { expression: Expression; facing: Facing; blink?: boolean }) => React.ReactNode;
+  draw: (props: { expression: Expression; facing: Facing; blink?: boolean; look?: V }) => React.ReactNode;
   drawBack?: (props: { facing: Facing }) => React.ReactNode;
   coversCollar?: boolean;
   native: Facing;

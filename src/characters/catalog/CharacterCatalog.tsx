@@ -20,6 +20,7 @@ const DecoScenes = dynamic(() => import("./DecoScenes").then((m) => m.DecoScenes
 const MilaScenes = dynamic(() => import("./MilaScenes").then((m) => m.MilaScenes), { ssr: false });
 const LinaScenes = dynamic(() => import("./LinaScenes").then((m) => m.LinaScenes), { ssr: false });
 const GrandmaScenes = dynamic(() => import("./GrandmaScenes").then((m) => m.GrandmaScenes), { ssr: false });
+const DadScenes = dynamic(() => import("./DadScenes").then((m) => m.DadScenes), { ssr: false });
 const TutorialCards = dynamic(() => import("./TutorialCards").then((m) => m.TutorialCards), { ssr: false });
 const Lineup = dynamic(() => import("./Lineup").then((m) => m.Lineup), { ssr: false });
 const PhaserDemo = dynamic(() => import("./PhaserDemo").then((m) => m.PhaserDemo), { ssr: false });
@@ -115,7 +116,7 @@ export function CharacterCatalog({ initial }: { initial?: string }) {
 
       <section id="scenes" className="mb-10">
         <h2 className="mb-3 font-display text-2xl uppercase tracking-wide text-ink">Cenas reais</h2>
-        {who === "deco" ? <DecoScenes look={view} /> : who === "mila" ? <MilaScenes look={view} /> : who === "lina" ? <LinaScenes look={view} /> : who === "grandma" ? <GrandmaScenes look={view} /> : <Scenes look={view} xray={xray} />}
+        {who === "deco" ? <DecoScenes look={view} /> : who === "mila" ? <MilaScenes look={view} /> : who === "lina" ? <LinaScenes look={view} /> : who === "grandma" ? <GrandmaScenes look={view} /> : who === "dad" ? <DadScenes look={view} /> : <Scenes look={view} xray={xray} />}
       </section>
 
       {who === "bruno" && (

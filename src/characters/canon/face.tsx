@@ -39,6 +39,8 @@ export const EXPRESSIONS: Record<Expression, FaceSpec> = {
   puzzled: { eyes: "open", look: [4, -1], brows: "cocky", mouth: "wavy" },
   suspicious: { eyes: "half", look: [5, 1], brows: "angry", mouth: "flat" },
   satisfied: { eyes: "smile", look: [0, 0], brows: "raised", mouth: "smile", blush: true, sweat: true },
+  asleep: { eyes: "closed", look: [0, 0], brows: "calm", mouth: "o" },
+  yawning: { eyes: "squeeze", look: [0, 0], brows: "low", mouth: "gasp" },
 };
 
 export const EXPRESSION_LABELS: Record<Expression, string> = {
@@ -64,6 +66,8 @@ export const EXPRESSION_LABELS: Record<Expression, string> = {
   puzzled: "Intrigado",
   suspicious: "Desconfiado",
   satisfied: "Satisfeito",
+  asleep: "Dormindo",
+  yawning: "Bocejando",
 };
 
 export type MouthLayout = { at: V; sx: number; far?: number; tilt?: number; sy?: number };
@@ -243,8 +247,8 @@ function Sweat({ at }: { at: V }) {
 
 const BLINKS: readonly EyeShape[] = ["open", "wide", "half", "angry", "blank"];
 
-export function specFor(expression: Expression, overrides?: Partial<Record<Expression, Partial<FaceSpec>>>, blink?: boolean): FaceSpec {
-  const spec = { ...EXPRESSIONS[expression], ...overrides?.[expression] };
+export function specFor(expression: Expression, overrides?: Partial<Record<Expression, Partial<FaceSpec>>>, blink?: boolean, look?: V): FaceSpec {
+  const spec = { ...EXPRESSIONS[expression], ...overrides?.[expression], ...(look ? { look } : {}) };
   return blink && BLINKS.includes(spec.eyes) ? { ...spec, eyes: "closed" } : spec;
 }
 
