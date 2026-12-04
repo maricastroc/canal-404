@@ -111,6 +111,10 @@ export class Headline {
     this.arrange(false);
   }
 
+  get visible() {
+    return this.title.visible;
+  }
+
   show(text: string, opts: HeadlineShow = {}) {
     const { color = CSS.sun, sub = "", hold = 900, tone = "alert", exit = "fade" } = opts;
     const parts = [this.title, this.sub, this.plate];

@@ -25,6 +25,7 @@ import { Room } from "./room";
 import { SpecialDrop } from "./special-drop";
 import { CSS, HEX } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
+import { PopWords } from "@/games/kit/fx";
 
 type Mode = "attract" | "intro" | "play" | "over";
 type Aim = { angle: number; target: Fighter | null; x: number; y: number; free: boolean };
@@ -46,6 +47,7 @@ const FRAME_MAX_MS = 200;
 
 export class ArenaScene extends Phaser.Scene {
   private ctx!: GameHostContext;
+  private words!: PopWords;
   private locale!: Locale;
   private text!: PajamaCopy["arena"];
   private levelIndex = 0;
@@ -191,6 +193,7 @@ export class ArenaScene extends Phaser.Scene {
     this.locale = this.ctx.locale;
     this.text = COPY[this.locale].arena;
     const reduced = this.ctx.reducedMotion;
+    this.words = new PopWords(this, this.ctx.fonts.display, reduced, 1450);
     this.levelIndex = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, ARENAS.length - 1);
     const arena = ARENAS[this.levelIndex];
     this.aiWindup = Math.round(130 + (1 - arena.ai) * 240);
@@ -785,14 +788,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private word(text: string, x: number, y: number, color: string, size = 46) {
-    const t = cartoonText(this, x, y, text, { size, color, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(1450);
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(650, () => t.destroy());
-      return;
-    }
-    t.setScale(0.3).setAngle(Phaser.Math.Between(-10, 10));
-    this.tweens.add({ targets: t, scale: 1, duration: 150, ease: "Back.easeOut" });
-    this.tweens.add({ targets: t, y: y - 46, alpha: 0, delay: 380, duration: 320, onComplete: () => t.destroy() });
+    this.words.word(text, x, y, color, size);
   }
 
   private release(f: Fighter, angle: number) {

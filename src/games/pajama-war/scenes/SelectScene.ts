@@ -16,6 +16,7 @@ import { currentFrame, watchFrame } from "./frame";
 import { makeTextures } from "./room";
 import { CSS, HEX } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
+import { bindPress, rectButton } from "@/games/kit/button";
 
 const CARD = { w: 450, h: 640 };
 const CARD_KID = 1.18;
@@ -128,16 +129,16 @@ export class SelectScene extends Phaser.Scene {
     this.dots = this.add.graphics();
 
     const btnBg = this.add.graphics();
-    btnBg.fillStyle(HEX.ink, 1);
-    btnBg.fillRoundedRect(-160 + 7, -46 + 8, 320, 92, 18);
-    btnBg.fillStyle(HEX.bubblegum, 1);
-    btnBg.fillRoundedRect(-160, -46, 320, 92, 18);
-    btnBg.lineStyle(6, HEX.ink, 1);
-    btnBg.strokeRoundedRect(-160, -46, 320, 92, 18);
     const play = this.add.image(-92, 0, "icon-play").setScale(0.9);
-    const label = cartoonText(this, 26, 0, this.text.start, { size: 44, color: CSS.paper, font: fonts.display, stroke: 0.18 }).setOrigin(0.5);
+    const label = cartoonText(this, 26, 0, this.text.start, { size: 44, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    const drawBtn = (down: boolean) => {
+      const press = rectButton(btnBg, 320, 92, HEX.sun, down);
+      play.setY(press);
+      label.setY(press);
+    };
+    drawBtn(false);
     const btn = this.add.container(W - 230, H - 70, [btnBg, play, label]).setSize(320, 92).setInteractive({ useHandCursor: true });
-    btn.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.go());
+    bindPress(btn, drawBtn, () => this.go());
     this.startBtn = btn;
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.swipeStart, this);
     this.input.on(Phaser.Input.Events.POINTER_UP, this.swipeEnd, this);
