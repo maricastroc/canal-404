@@ -6,7 +6,7 @@ import { GuestBust, guestCardClass } from "@/components/art/GameCast";
 import { GameCover } from "@/components/art/Covers";
 import { GAME_LOGOS } from "@/components/art/GameLogos";
 import { GameHowToPanel } from "@/components/art/GameHowTo";
-import { ArrowLeftIcon, ChevronRightIcon, PlayIcon } from "@/components/art/Icons";
+import { ArrowLeftIcon, PlayIcon } from "@/components/art/Icons";
 import { GameStats } from "@/components/catalog/GameStats";
 import { RecessAlbum } from "@/components/catalog/RecessAlbum";
 import { ChampionTicker } from "@/components/records/ChampionTicker";
@@ -14,9 +14,9 @@ import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import { InkLink, inkStyle, PaperPanel, Tag } from "@/components/ui/Primitives";
 import { IntentLink } from "@/components/ui/IntentLink";
-import { KeyText } from "@/components/ui/KeyText";
+import { ControlCards, HowToCard, MoreControls } from "@/components/ui/HowTo";
 import { SpeechBubble } from "@/components/ui/SpeechBubble";
-import { CATEGORY_LABELS, GAMES, getGame, type ControlHint } from "@/games/registry";
+import { CATEGORY_LABELS, GAMES, getGame } from "@/games/registry";
 import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
 import { isGameSlug } from "@/lib/competition/boards";
@@ -24,37 +24,6 @@ import { CHARACTERS } from "@/lib/characters";
 import { ogImage, pageMetadata } from "@/lib/site";
 
 const castBasis = { 2: "max-sm:basis-[calc((100%-0.75rem)/2)]", 3: "max-sm:basis-[calc((100%-1.5rem)/3)]" } as const;
-
-function ControlCards({ items }: { items: ControlHint[] }) {
-  return (
-    <dl className="grid gap-2 sm:grid-cols-2">
-      {items.map((c) => (
-        <div key={c.input} className="flex flex-col rounded-lg border-2 border-ink bg-cream-2 px-3 py-2">
-          <dt className="font-display text-sm uppercase tracking-wide text-ink">
-            <KeyText text={c.input} />
-          </dt>
-          <dd className="leading-snug text-ink-soft">
-            <KeyText text={c.action} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function MoreControls({ label, items }: { label: string; items: ControlHint[] }) {
-  return (
-    <details className="group mt-3">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-display text-sm uppercase tracking-wide text-ink underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden">
-        <ChevronRightIcon className="size-4 transition-transform group-open:rotate-90" />
-        {label}
-      </summary>
-      <div className="mt-2">
-        <ControlCards items={items} />
-      </div>
-    </details>
-  );
-}
 
 const COPY = localized({
   "pt-BR": {
@@ -207,16 +176,7 @@ export default async function GamePage({ params }: PageProps<"/[lang]/games/[slu
           {(game.howToIntro ?? game.objective) && <p className="mx-auto mt-2 max-w-xl text-center font-hand text-xl text-cream-2">{game.howToIntro ?? game.objective}</p>}
           <ol className="mt-6 grid gap-6 md:grid-cols-3">
             {game.howTo.map((step, i) => (
-              <li key={step.title} className={`paper border-[3px] border-ink p-3 shadow-[var(--shadow-ink)] wobbly-sm ${i === 1 ? "md:translate-y-3 md:rotate-1" : "md:-rotate-1"}`}>
-                <div className="aspect-[200/130] overflow-hidden rounded-lg border-[3px] border-ink">
-                  <GameHowToPanel slug={game.slug} step={i as 0 | 1 | 2} locale={locale} />
-                </div>
-                <p className="mt-3 font-display text-2xl uppercase text-ink">
-                  <span className="mr-2 inline-grid size-9 place-items-center rounded-full border-[3px] border-ink bg-sun text-lg">{i + 1}</span>
-                  {step.title}
-                </p>
-                <p className="mt-1 leading-snug text-ink-soft">{step.text}</p>
-              </li>
+              <HowToCard key={step.title} index={i} title={step.title} text={step.text} art={<GameHowToPanel slug={game.slug} step={i as 0 | 1 | 2} locale={locale} />} className={i === 1 ? "md:translate-y-3 md:rotate-1" : "md:-rotate-1"} />
             ))}
           </ol>
           {controls.length > 0 && (
