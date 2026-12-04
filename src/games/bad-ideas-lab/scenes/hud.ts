@@ -4,7 +4,8 @@ import type { LabCopy, LevelText } from "../copy";
 import type { Vec } from "../geometry";
 import type { Frame, FrameKind } from "../layout";
 import { actOf, type LevelDef } from "../levels";
-import { cartoonText, centerGlyphs, darkPanel, fitText, glyphOffset, paper, type Fonts } from "../../kit/ui";
+import { fillRound } from "@/games/kit/shapes";
+import { cartoonText, centerGlyphs, fitText, glyphOffset, plate, type Fonts } from "../../kit/ui";
 import { addIcon, setIcon, type IconName } from "../icons";
 import type { Mood } from "./lina";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -165,7 +166,7 @@ export class DeskHud implements LabHudView {
     const lg = scene.add.graphics();
     const cardW = LEVEL_CARD_W;
     const cardH = CARD_H;
-    paper(lg, 0, 0, cardW, cardH, 22);
+    plate(lg, 0, 0, cardW, cardH);
     const kicker = cartoonText(scene, 22, 12, copy.hud.level(index + 1, total, actOf(index)), { size: 24, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false });
     const title = cartoonText(scene, 20, 40, text.title.toUpperCase(), { size: 42, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false });
     title.setShadow(3, 3, CSS.cream3, 0, false, true);
@@ -176,7 +177,7 @@ export class DeskHud implements LabHudView {
 
     const pg = scene.add.graphics();
     const pw = PARTS_CARD_W;
-    darkPanel(pg, -pw, 0, pw, cardH);
+    plate(pg, -pw, 0, pw, cardH, { fill: HEX.plum800, alpha: 0.94 });
     const plabel = cartoonText(scene, -pw + 20, 12, copy.hud.parts, { size: 24, color: CSS.screen, font: fonts.display, shadow: false, stroke: 0.16 });
     this.usedText = cartoonText(scene, -pw + 20, 86, "0", { size: 64, color: CSS.sun, font: fonts.display }).setOrigin(0, 0.5);
     this.parText = scene.add.text(-pw + 128, 104, "", { fontFamily: fonts.hand, fontSize: "22px", color: CSS.cream, padding: { x: 2, y: 2 } }).setOrigin(0, 0.5);
@@ -191,7 +192,7 @@ export class DeskHud implements LabHudView {
     const buttonsW = BTN.hint + BTN.clear + BTN.run + GAP + RUN_GAP;
     this.trayW = TRAY_PAD * 2 + slotTypes.length * SLOT_W + (slotTypes.length - 1) * GAP + 28 + buttonsW;
     const tg = scene.add.graphics();
-    paper(tg, -this.trayW / 2, -SLOT_H - TRAY_PAD * 2, this.trayW, SLOT_H + TRAY_PAD * 2, 24);
+    plate(tg, -this.trayW / 2, -SLOT_H - TRAY_PAD * 2, this.trayW, SLOT_H + TRAY_PAD * 2, { radius: 24 });
     const trayChildren: Phaser.GameObjects.GameObject[] = [tg];
     let x = -this.trayW / 2 + TRAY_PAD;
     const cy = -SLOT_H / 2 - TRAY_PAD;
@@ -239,17 +240,14 @@ export class DeskHud implements LabHudView {
     const def = PARTS[type];
     const label = this.copy.parts[type].noun.word.toUpperCase();
     const g = scene.add.graphics();
-    g.fillStyle(HEX.white, 1);
-    g.fillRoundedRect(-SLOT_W / 2, -SLOT_H / 2, SLOT_W, SLOT_H, 16);
-    g.lineStyle(4, HEX.ink, 1);
-    g.strokeRoundedRect(-SLOT_W / 2, -SLOT_H / 2, SLOT_W, SLOT_H, 16);
+    plate(g, -SLOT_W / 2, -SLOT_H / 2, SLOT_W, SLOT_H, { tier: "chip", radius: 16, fill: HEX.white, flat: true });
     const icon = scene.add.image(0, -12, def.tex);
     icon.setScale(Math.min(100 / icon.width, 46 / icon.height));
     if (type === "fan") icon.setX(-6);
     const name = cartoonText(scene, 0, 30, label, { size: 22, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const keyChip = scene.add.graphics();
     keyChip.fillStyle(HEX.plum800, 1);
-    keyChip.fillRoundedRect(-SLOT_W / 2 + 8, -SLOT_H / 2 + 8, 26, 26, 7);
+    fillRound(keyChip, -SLOT_W / 2 + 8, -SLOT_H / 2 + 8, 26, 26, 7);
     const keyText = cartoonText(scene, -SLOT_W / 2 + 21, -SLOT_H / 2 + 21, String(key), { size: 18, color: CSS.paper, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const badge = scene.add.graphics();
     const count = cartoonText(scene, SLOT_W / 2 - 20, -SLOT_H / 2 + 20, "", { size: 22, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
@@ -360,10 +358,7 @@ export class DeskHud implements LabHudView {
       slot.count.setText(`×${n}`);
       const g = slot.badge;
       g.clear();
-      g.fillStyle(n > 0 ? HEX.sun : 0xd9d2c3, 1);
-      g.lineStyle(3, HEX.ink, 1);
-      g.fillRoundedRect(36, -40, 46, 30, 10);
-      g.strokeRoundedRect(36, -40, 46, 30, 10);
+      plate(g, 36, -40, 46, 30, { tier: "chip", radius: 10, fill: n > 0 ? HEX.sun : 0xd9d2c3, flat: true });
       slot.count.setPosition(59, -25);
       slot.root.setAlpha(n > 0 ? 1 : 0.45);
     }
@@ -506,15 +501,10 @@ export class DeskHud implements LabHudView {
       .setDepth(26);
     const plateW = 318;
     const plateH = 100;
-    const plate = scene.add.graphics();
-    plate.fillStyle(HEX.ink, 1);
-    plate.fillRoundedRect(-plateW / 2 + 6, -plateH / 2 + 7, plateW, plateH, 26);
-    plate.fillStyle(HEX.plum800, 1);
-    plate.fillRoundedRect(-plateW / 2, -plateH / 2, plateW, plateH, 26);
-    plate.lineStyle(5, HEX.ink, 1);
-    plate.strokeRoundedRect(-plateW / 2, -plateH / 2, plateW, plateH, 26);
+    const starPlate = scene.add.graphics();
+    plate(starPlate, -plateW / 2, -plateH / 2, plateW, plateH, { radius: 26, fill: HEX.plum800, alpha: 0.94 });
     const icons = [0, 1, 2].map((i) => addIcon(scene, (i - 1) * 96, 0, "star", WIN_STAR).setTint(0x5a4d8a).setAlpha(0.55));
-    const group = scene.add.container(W / 2, 196 + 122 * s, [plate, ...icons]).setDepth(26).setScale(s);
+    const group = scene.add.container(W / 2, 196 + 122 * s, [starPlate, ...icons]).setDepth(26).setScale(s);
     this.celebration = [title, group];
     const reveal = (i: number) => {
       const icon = icons[i];
