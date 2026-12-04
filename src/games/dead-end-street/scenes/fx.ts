@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { H, W, type ProjectileId } from "../config";
 import { cartoonText, type Fonts } from "./ui";
 import { CSS, HEX } from "@/games/kit/colors";
+import { popMotion } from "@/games/kit/fx";
 
 type Emitter = Phaser.GameObjects.Particles.ParticleEmitter;
 
@@ -128,6 +129,7 @@ export class Fx {
   }
 
   ring(x: number, y: number, color = 0xffffff, radius = 90) {
+    if (this.reduced) return;
     const g = this.scene.add.graphics().setDepth(12);
     const state = { r: 12, a: 1 };
     this.scene.tweens.add({
@@ -193,20 +195,11 @@ export class Fx {
     return cartoonText(this.scene, p.x, p.y, text, { size: Math.round(size * s), color, font: this.fonts.display, stroke: 0.22 })
       .setOrigin(0.5)
       .setDepth(depth)
-      .setAngle(Phaser.Math.Between(-tilt, tilt))
-      .setScale(0.3);
+      .setAngle(this.reduced ? 0 : Phaser.Math.Between(-tilt, tilt));
   }
 
   private pop(t: Phaser.GameObjects.Text) {
-    this.scene.tweens.add({ targets: t, scale: 1, duration: 170, ease: "Back.easeOut" });
-    this.scene.tweens.add({
-      targets: t,
-      alpha: 0,
-      y: t.y - 36,
-      delay: 480,
-      duration: 260,
-      onComplete: () => t.destroy(),
-    });
+    popMotion(this.scene, t, this.reduced);
   }
 
   popup(text: string, x: number, y: number, color: string, size = 56, sub?: string) {
@@ -225,7 +218,12 @@ export class Fx {
     }
     const bounds = { w: t.width, h: t.height * 0.8 + (sub ? size * s * 0.5 : 0) };
     const py = this.place(p.x, p.y, bounds.w, bounds.h, 900);
-    const c = this.scene.add.container(p.x, py, parts).setDepth(14).setScale(0.4);
+    const c = this.scene.add.container(p.x, py, parts).setDepth(14);
+    if (this.reduced) {
+      this.scene.tweens.add({ targets: c, alpha: 0, delay: 900, duration: 200, onComplete: () => c.destroy() });
+      return;
+    }
+    c.setScale(0.4);
     this.scene.tweens.add({ targets: c, scale: { from: 0.4, to: 1 }, duration: 220, ease: "Back.easeOut" });
     this.scene.tweens.add({
       targets: c,
