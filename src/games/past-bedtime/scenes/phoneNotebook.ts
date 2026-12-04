@@ -6,7 +6,7 @@ import { partStars } from "../sim/score";
 import type { Action, Dir } from "../sim/types";
 import { iconKey, PAD_ICONS, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
 import { wobble, type Hud, type Layout, type Rect } from "./layout";
-import { COLORS, legendIcon, moveIcon, PENCIL_SOFT, runsOf, starIcon, tagTape, wobblyLine, type ButtonId, type LegendItem, type NoteKind, type NotebookMode, type NotebookView, type PageKind } from "./notebook";
+import { COLORS, CONTROL_ICONS, legendIcon, MARKER, moveIcon, PENCIL_SOFT, runsOf, starIcon, tagTape, wobblyLine, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookMode, type NotebookOptions, type NotebookView, type PageKind } from "./notebook";
 
 const INK = 0x1d1830;
 const PENCIL = "#2f2944";
@@ -83,6 +83,7 @@ export class PhoneNotebook implements NotebookView {
   private open: boolean[] = [true, true, true, true];
   private buttons = new Map<ActionId, Button>();
   private undoPulse?: Phaser.Tweens.Tween;
+  private focusRing: Phaser.GameObjects.Container | null = null;
   private page: Page | null = null;
   private tip: { text: string; kind: NoteKind; tag?: NoteTag } | null = null;
   private cardTag!: Phaser.GameObjects.Container;
@@ -105,6 +106,7 @@ export class PhoneNotebook implements NotebookView {
     private fonts: Fonts,
     private copy: NightCopy,
     private handlers: PhoneHandlers,
+    private opts: NotebookOptions = { keys: false, reducedMotion: false },
   ) {
     this.u = layout.unit;
     this.hud = layout.hud!;
@@ -846,6 +848,41 @@ export class PhoneNotebook implements NotebookView {
     this.scene.tweens.killTweensOf(b.root);
     b.root.setX(b.x);
     this.scene.tweens.add({ targets: b.root, x: b.x + this.px(4), duration: 50, yoyo: true, repeat: 3, onComplete: () => b.root.setX(b.x) });
+    this.focusButton("undo");
+  }
+
+  focusButton(id: FocusButton) {
+    const b = this.buttons.get(id);
+    if (!b) return;
+    this.clearFocus();
+    const pad = this.px(4);
+    const r = this.px(13);
+    const g = this.scene.add.graphics();
+    g.lineStyle(this.px(5), INK, 0.45);
+    g.strokeRoundedRect(-b.w / 2 - pad, -b.h / 2 - pad, b.w + pad * 2, b.h + pad * 2, r);
+    g.lineStyle(this.px(3), MARKER, 1);
+    g.strokeRoundedRect(-b.w / 2 - pad, -b.h / 2 - pad, b.w + pad * 2, b.h + pad * 2, r);
+    const ring = this.scene.add.container(b.x + b.w / 2, b.root.y + b.h / 2, [g]).setAngle(b.root.angle).setDepth(DEPTH.paper + 1);
+    this.focusRing = ring;
+    const fade = () =>
+      this.scene.tweens.add({
+        targets: ring,
+        alpha: 0,
+        duration: 420,
+        onComplete: () => {
+          ring.destroy();
+          if (this.focusRing === ring) this.focusRing = null;
+        },
+      });
+    if (this.opts.reducedMotion) this.scene.time.delayedCall(2400, fade);
+    else this.scene.tweens.add({ targets: ring, scale: { from: 1.08, to: 1 }, duration: 480, yoyo: true, repeat: 2, ease: "Sine.easeInOut", onComplete: fade });
+  }
+
+  clearFocus() {
+    if (!this.focusRing) return;
+    this.scene.tweens.killTweensOf(this.focusRing);
+    this.focusRing.destroy();
+    this.focusRing = null;
   }
 
   togglePage(kind: PageKind) {
@@ -958,6 +995,15 @@ export class PhoneNotebook implements NotebookView {
     add(starsText, 14);
     add(this.text(x, 0, this.copy.pages.rulesTitle, 14, PENCIL_SOFT, "display"), 6);
     for (const line of this.rules) add(this.text(x, 0, `– ${line}`, 14.5, PENCIL).setWordWrapWidth(w).setLineSpacing(this.px(2)), 8);
+    y += this.px(8);
+    add(this.text(x, 0, this.copy.controls.title, 14, PENCIL_SOFT, "display"), 8);
+    for (const control of CONTROL_ICONS) {
+      const t = this.text(x + this.px(34), 0, this.copy.controls[control.id](this.opts.keys), 14, PENCIL).setWordWrapWidth(w - this.px(34));
+      t.setY(y);
+      const ig = this.scene.add.image(x + this.px(12), y + Math.max(this.px(11), Math.min(t.height / 2, this.px(13))), iconKey(control.icon)).setDisplaySize(this.px(19), this.px(19));
+      content.add([ig, t]);
+      y += Math.max(t.height, this.px(26)) + this.px(8);
+    }
     y += this.px(8);
     add(this.text(x, 0, this.copy.legendTitle, 14, PENCIL_SOFT, "display"), 8);
     const k = this.px(0.72);
