@@ -118,6 +118,13 @@ export function makeTextures(scene: Phaser.Scene) {
     g.fillTriangle(0, 15, 15, 11, 15, 19);
     g.fillTriangle(30, 15, 15, 11, 15, 19);
   });
+  gfx("twinkle", 44, 44, (g) => {
+    const star = [22, 3, 26.5, 17.5, 41, 22, 26.5, 26.5, 22, 41, 17.5, 26.5, 3, 22, 17.5, 17.5].reduce<Phaser.Math.Vector2[]>((pts, v, i, a) => (i % 2 ? pts : [...pts, new Phaser.Math.Vector2(v, a[i + 1])]), []);
+    g.fillStyle(0xfff3c4, 1);
+    g.fillPoints(star, true);
+    g.lineStyle(3.5, 0x1d1830, 1);
+    g.strokePoints(star, true, true);
+  });
   gfx("leaf", 26, 16, (g) => {
     g.fillStyle(0x1d1830, 1);
     g.fillEllipse(13, 8, 26, 16);
