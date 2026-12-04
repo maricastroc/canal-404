@@ -123,6 +123,15 @@ export class Headline {
     return this.title.visible;
   }
 
+  get objects() {
+    return [this.plate, this.title, this.sub];
+  }
+
+  destroy() {
+    this.timer?.remove();
+    for (const part of this.objects) part.destroy();
+  }
+
   show(text: string, opts: HeadlineShow = {}) {
     const { color = CSS.sun, sub = "", hold = 900, tone = "alert", exit = "fade" } = opts;
     const parts = [this.title, this.sub, this.plate];

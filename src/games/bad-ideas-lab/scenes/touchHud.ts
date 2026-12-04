@@ -9,6 +9,7 @@ import { pressed } from "../../kit/press";
 import { addIcon, setIcon, type IconName } from "../icons";
 import { WIN_STAR, WIN_STAR_POP, centerGlyphs, type HudHandlers, type HudSetup, type LabHudView, type Mood, type StarReveal, type ToolbarAnchor, type ViewState } from "./hud";
 import { CSS, HEX } from "@/games/kit/colors";
+import { Headline } from "@/games/kit/fx";
 
 export const PANEL_FILL = HEX.plum800;
 const BOX_FILL = HEX.mint;
@@ -84,7 +85,8 @@ export abstract class TouchHud implements LabHudView {
   protected toolbar: Phaser.GameObjects.Container;
   protected tools: RailButton[];
   protected tag: Phaser.GameObjects.Text;
-  protected banner: Phaser.GameObjects.Text;
+  private headline: Headline;
+  private bannerPx = 44;
   protected goal: Phaser.GameObjects.Container;
   private goalBg: Phaser.GameObjects.Graphics;
   private goalKicker: Phaser.GameObjects.Text;
@@ -145,7 +147,8 @@ export abstract class TouchHud implements LabHudView {
         .setDepth(DEPTH.tag)
         .setVisible(false),
     );
-    this.banner = this.fix(cartoonText(scene, 0, 0, "", { size: 44, color: CSS.sun, font: fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(DEPTH.banner).setVisible(false));
+    this.headline = new Headline(scene, fonts.display, reduced, DEPTH.banner);
+    for (const part of this.headline.objects) this.fix(part);
 
     this.goalBg = this.fix(scene.add.graphics());
     this.goalKicker = this.fix(cartoonText(scene, 0, 0, copy.hud.level(index + 1, total, actOf(index)), { size: 11, color: CSS.plum500, font: fonts.display, stroke: 0, shadow: false }));
@@ -328,8 +331,7 @@ export abstract class TouchHud implements LabHudView {
     const step = (TOOL.size + TOOL.gap) * k;
     this.tools.forEach((t, i) => t.root.setPosition((i - 1) * step, 0));
     this.tag.setFontSize(12 * k).setPadding(8 * k, 4 * k, 8 * k, 4 * k);
-    const banner = Math.min(44 * k, st.w / 7);
-    this.banner.setFontSize(banner).setStroke(CSS.ink, Math.round(banner * 0.2));
+    this.bannerPx = Math.min(44 * k, st.w / 7);
     this.layoutGoal();
     this.runArrow.setDisplaySize(30 * k, 30 * k);
     if (this.runPulseOn) this.pulseRun(true);
@@ -597,13 +599,9 @@ export abstract class TouchHud implements LabHudView {
   }
 
   flash(text: string, color: string, hold = 900) {
-    const b = this.banner;
     const st = this.frame.stage;
-    this.scene.tweens.killTweensOf(b);
-    b.setText(text).setColor(color).setPosition(st.x + st.w / 2, st.y + st.h * 0.3).setVisible(true).setAlpha(1);
-    b.setScale(this.reduced ? 1 : 0.3);
-    if (!this.reduced) this.scene.tweens.add({ targets: b, scale: 1, duration: 260, ease: "Back.easeOut" });
-    this.scene.tweens.add({ targets: b, alpha: 0, delay: hold, duration: 260, onComplete: () => b.setVisible(false) });
+    this.headline.place(st.x + st.w / 2, st.y + st.h * 0.3, this.bannerPx / 108, st.w - 24, "center");
+    this.headline.show(text, { color, hold, tone: "headline" });
   }
 
   celebrate(stars: number, onStar: StarReveal) {
