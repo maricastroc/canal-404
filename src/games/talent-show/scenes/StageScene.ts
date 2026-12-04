@@ -4,7 +4,8 @@ import type { Locale } from "@/i18n/locales";
 import { loadIcons } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
 import { pressed } from "@/games/kit/press";
-import { BALLOON_FONT, cartoonText, speechBalloon, thoughtBalloon } from "@/games/kit/ui";
+import { fillRound } from "@/games/kit/shapes";
+import { BALLOON_FONT, cartoonText, plate, speechBalloon, thoughtBalloon } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
@@ -449,9 +450,7 @@ export class StageScene extends Phaser.Scene {
     const w = live.width + 58;
     const h = L.live.size * 1.55;
     const pill = this.add.graphics();
-    pill.fillStyle(HEX.ink, 1).fillRoundedRect(-w + 4, -h / 2 + 5, w, h, h / 2);
-    pill.fillStyle(HEX.tomato, 1).fillRoundedRect(-w, -h / 2, w, h, h / 2);
-    pill.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w, -h / 2, w, h, h / 2);
+    plate(pill, -w, -h / 2, w, h, { tier: "chip", radius: h / 2, fill: HEX.tomato });
     live.setPosition(-14, 0);
     this.liveDot = this.add.graphics();
     this.liveDot.fillStyle(HEX.cream, 1).fillCircle(-w + 24, 0, 9);
@@ -461,9 +460,7 @@ export class StageScene extends Phaser.Scene {
     const m = L.meter;
     const label = cartoonText(this, 0, 0, this.copy.crowd.toUpperCase(), { size: L.text.label, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.22, shadow: false }).setOrigin(0, 0.5);
     const mg = this.add.graphics();
-    mg.fillStyle(HEX.ink, 1).fillRoundedRect(4, 5, m.w, m.h, m.h / 2);
-    mg.fillStyle(HEX.plum800, 1).fillRoundedRect(0, 0, m.w, m.h, m.h / 2);
-    mg.lineStyle(4, HEX.ink, 1).strokeRoundedRect(0, 0, m.w, m.h, m.h / 2);
+    plate(mg, 0, 0, m.w, m.h, { tier: "chip", radius: m.h / 2, fill: HEX.plum800 });
     label.setPosition(18, m.h / 2);
     this.meterG = this.add.graphics();
     this.add.container(m.x, m.y, [mg, label, this.meterG]).setDepth(15);
@@ -498,9 +495,7 @@ export class StageScene extends Phaser.Scene {
       const w = icon.displayWidth + 12 + text.width + 44;
       const h = size * 1.8;
       const g = this.add.graphics();
-      g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, h / 2);
-      g.fillStyle(HEX.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-      g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      plate(g, -w / 2, -h / 2, w, h, { tier: "chip", radius: h / 2, fill: HEX.sun });
       icon.setPosition(-w / 2 + 22 + icon.displayWidth / 2, 0);
       text.setPosition(icon.x + icon.displayWidth / 2 + 12, 0);
       this.hint.add([g, icon, text]).setPosition(L.hint.x, L.hint.y);
@@ -534,9 +529,7 @@ export class StageScene extends Phaser.Scene {
     const h = this.L.text.tag * 1.6;
     const g = this.nameTagBg;
     g.clear();
-    g.fillStyle(HEX.ink, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, 14);
-    g.fillStyle(HEX.sun, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
-    g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
+    plate(g, -w / 2, -h / 2, w, h, { tier: "chip", radius: 14, fill: HEX.sun });
     g.fillStyle(HEX.ink, 1).fillTriangle(-10, -h / 2 + 1, 10, -h / 2 + 1, 0, -h / 2 - 12);
   }
 
@@ -810,8 +803,8 @@ export class StageScene extends Phaser.Scene {
     const { housing: H, track } = this.L.lane;
     const r = this.L.lane.r;
     const g = this.framed(this.add.graphics().setDepth(10));
-    g.fillStyle(HEX.ink, 0.6).fillRoundedRect(H.x + 8, H.y + 12, H.w, H.h, 34);
-    g.fillStyle(HEX.plum700, 1).fillRoundedRect(H.x, H.y, H.w, H.h, 34);
+    fillRound(g.fillStyle(HEX.ink, 0.6), H.x + 8, H.y + 12, H.w, H.h, 34);
+    fillRound(g.fillStyle(HEX.plum700, 1), H.x, H.y, H.w, H.h, 34);
     g.lineStyle(6, HEX.ink, 1).strokeRoundedRect(H.x, H.y, H.w, H.h, 34);
     g.lineStyle(3, HEX.plum500, 1).strokeRoundedRect(H.x + 7, H.y + 7, H.w - 14, H.h - 14, 28);
     drawTrack(g, track, this.laneY, r);
@@ -879,9 +872,7 @@ export class StageScene extends Phaser.Scene {
     if (chip) {
       const g = this.chipBg;
       const top = chipY - chipH / 2;
-      g.fillStyle(HEX.ink, 1).fillRoundedRect(4, top + 5, chipW, chipH, chipH / 2);
-      g.fillStyle(chip.heard ? HEX.plum950 : chip.color, 1).fillRoundedRect(0, top, chipW, chipH, chipH / 2);
-      g.lineStyle(4, chip.heard ? chip.color : HEX.ink, 1).strokeRoundedRect(0, top, chipW, chipH, chipH / 2);
+      plate(g, 0, top, chipW, chipH, { tier: "chip", radius: chipH / 2, fill: chip.heard ? HEX.plum950 : chip.color, outline: chip.heard ? chip.color : HEX.ink });
       this.chipText.setPosition(size * 0.55, chipY + 1);
     }
     this.wordText.setPosition(0, wordY);
@@ -1747,9 +1738,7 @@ export class StageScene extends Phaser.Scene {
     const h = this.L.text.label * 1.7;
     const g = this.streakBg;
     g.clear();
-    g.fillStyle(HEX.ink, 1).fillRoundedRect(4, -h / 2 + 5, w, h, h / 2);
-    g.fillStyle(HEX.sun, 1).fillRoundedRect(0, -h / 2, w, h, h / 2);
-    g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(0, -h / 2, w, h, h / 2);
+    plate(g, 0, -h / 2, w, h, { tier: "chip", radius: h / 2, fill: HEX.sun });
     this.streak.setVisible(true);
     if (!this.bridge.reducedMotion && n % 10 === 0) this.tweens.add({ targets: this.streak, scale: { from: 1.25, to: 1 }, duration: 260, ease: "Back.easeOut" });
   }
@@ -1846,10 +1835,10 @@ export class StageScene extends Phaser.Scene {
     const y = 8;
     const h = m.h - 16;
     g.clear();
-    g.fillStyle(HEX.plum950, 1).fillRoundedRect(x, y, w, h, h / 2);
+    fillRound(g.fillStyle(HEX.plum950, 1), x, y, w, h, h / 2);
     const level = Math.max(0, Math.min(100, this.displayCrowd)) / 100;
     const color = level < 0.3 ? HEX.tomato : level < 0.6 ? HEX.sun : HEX.mint;
-    if (level > 0.02) g.fillStyle(color, 1).fillRoundedRect(x + 3, y + 3, Math.max(h - 6, (w - 6) * level), h - 6, (h - 6) / 2);
+    if (level > 0.02) fillRound(g.fillStyle(color, 1), x + 3, y + 3, Math.max(h - 6, (w - 6) * level), h - 6, (h - 6) / 2);
     g.lineStyle(3, HEX.ink, 1).strokeRoundedRect(x, y, w, h, h / 2);
   }
 
@@ -1860,8 +1849,8 @@ export class StageScene extends Phaser.Scene {
     if (OFFSTAGE.includes(this.mode)) return;
     const end = this.compiled.endMs;
     const k = Math.max(0, Math.min(1, shown / end));
-    g.fillStyle(HEX.plum950, 1).fillRoundedRect(P.x, P.y - P.h / 2, P.w, P.h, P.h / 2);
-    if (k > 0) g.fillStyle(HEX.sun, 1).fillRoundedRect(P.x, P.y - P.h / 2, Math.max(P.h, P.w * k), P.h, P.h / 2);
+    fillRound(g.fillStyle(HEX.plum950, 1), P.x, P.y - P.h / 2, P.w, P.h, P.h / 2);
+    if (k > 0) fillRound(g.fillStyle(HEX.sun, 1), P.x, P.y - P.h / 2, Math.max(P.h, P.w * k), P.h, P.h / 2);
     for (const s of this.compiled.sections) {
       const x = P.x + (P.w * s.endMs) / end;
       g.fillStyle(HEX.cream, 1).fillCircle(x, P.y, P.h * 0.75);
