@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import type { Fonts } from "../../kit/ui";
-import { glyphOffset } from "../../kit/ui";
+import { glyphOffset, plate, plateScale } from "../../kit/ui";
 import { FULL_FRAME, type Frame } from "../layout";
 import { pinUi } from "./journal";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -152,12 +152,7 @@ export class DialogBox {
     this.box = box;
     const g = this.panel;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(box.x + 3 * u, box.y + 4 * u, w, h, 18 * u);
-    g.fillStyle(narrator ? NIGHT : HEX.paper, 1);
-    g.fillRoundedRect(box.x, box.y, w, h, 18 * u);
-    g.lineStyle(3 * u, HEX.ink, 1);
-    g.strokeRoundedRect(box.x, box.y, w, h, 18 * u);
+    plate(g, box.x, box.y, w, h, { tier: "card", k: plateScale(u), radius: 18 * u, fill: narrator ? NIGHT : HEX.paper });
     if (narrator) {
       g.lineStyle(1.5 * u, HEX.plum600, 1);
       g.strokeRoundedRect(box.x + 6 * u, box.y + 6 * u, w - 12 * u, h - 12 * u, 13 * u);
@@ -187,12 +182,7 @@ export class DialogBox {
       const fill = narrator ? HEX.sun : line.color;
       const th = 24 * u;
       nb.clear();
-      nb.fillStyle(HEX.ink, 1);
-      nb.fillRoundedRect(2 * u, -th / 2 + 3 * u, tagW, th, 7 * u);
-      nb.fillStyle(fill, 1);
-      nb.fillRoundedRect(0, -th / 2, tagW, th, 7 * u);
-      nb.lineStyle(2.5 * u, HEX.ink, 1);
-      nb.strokeRoundedRect(0, -th / 2, tagW, th, 7 * u);
+      plate(nb, 0, -th / 2, tagW, th, { tier: "chip", k: plateScale(u), radius: 7 * u, fill });
       this.nameText.setPosition(11 * u, -1 * u);
       this.nameTag.setPosition(box.x + left - 6 * u, box.y);
     }
@@ -221,12 +211,7 @@ export class DialogBox {
 
     const g = this.panel;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(box.x + 8, box.y + 10, w, h, 30);
-    g.fillStyle(narrator ? NIGHT : HEX.paper, 1);
-    g.fillRoundedRect(box.x, box.y, w, h, 30);
-    g.lineStyle(6, HEX.ink, 1);
-    g.strokeRoundedRect(box.x, box.y, w, h, 30);
+    plate(g, box.x, box.y, w, h, { tier: "card", radius: 30, fill: narrator ? NIGHT : HEX.paper });
     if (narrator) {
       g.lineStyle(3, HEX.plum600, 1);
       g.strokeRoundedRect(box.x + 12, box.y + 12, w - 24, h - 24, 22);
@@ -261,12 +246,7 @@ export class DialogBox {
       const nb = this.nameBg;
       const fill = narrator ? HEX.sun : line.color;
       nb.clear();
-      nb.fillStyle(HEX.ink, 1);
-      nb.fillRoundedRect(4, -24, tagW, 50, 14);
-      nb.fillStyle(fill, 1);
-      nb.fillRoundedRect(0, -28, tagW, 50, 14);
-      nb.lineStyle(5, HEX.ink, 1);
-      nb.strokeRoundedRect(0, -28, tagW, 50, 14);
+      plate(nb, 0, -28, tagW, 50, { tier: "chip", radius: 14, fill });
       this.nameText.setPosition(20, -3);
       this.nameTag.setPosition(box.x + left - 10, box.y - 2);
     }
@@ -383,12 +363,7 @@ export class DialogBox {
       this.choices.forEach((c, i) => {
         const on = i === this.selected;
         c.bg.clear();
-        c.bg.fillStyle(HEX.ink, 1);
-        c.bg.fillRoundedRect(3 * u, -h / 2 + 4 * u, c.w, h, 14 * u);
-        c.bg.fillStyle(on ? HEX.sun : NIGHT, 1);
-        c.bg.fillRoundedRect(0, -h / 2, c.w, h, 14 * u);
-        c.bg.lineStyle(2.5 * u, on ? HEX.ink : HEX.plum500, 1);
-        c.bg.strokeRoundedRect(0, -h / 2, c.w, h, 14 * u);
+        plate(c.bg, 0, -h / 2, c.w, h, { k: plateScale(u), radius: 14 * u, fill: on ? HEX.sun : NIGHT, outline: on ? HEX.ink : HEX.plum500 });
         c.label.setColor(on ? CSS.ink : CSS.paper);
         c.mark.setVisible(on);
       });
@@ -397,12 +372,7 @@ export class DialogBox {
     this.choices.forEach((c, i) => {
       const on = i === this.selected;
       c.bg.clear();
-      c.bg.fillStyle(HEX.ink, 1);
-      c.bg.fillRoundedRect(6, -30, c.w, 66, 18);
-      c.bg.fillStyle(on ? HEX.sun : NIGHT, 1);
-      c.bg.fillRoundedRect(0, -36, c.w, 66, 18);
-      c.bg.lineStyle(5, on ? HEX.ink : HEX.plum500, 1);
-      c.bg.strokeRoundedRect(0, -36, c.w, 66, 18);
+      plate(c.bg, 0, -36, c.w, 66, { radius: 18, fill: on ? HEX.sun : NIGHT, outline: on ? HEX.ink : HEX.plum500 });
       c.label.setColor(on ? CSS.ink : CSS.paper);
       c.mark.setVisible(on);
     });

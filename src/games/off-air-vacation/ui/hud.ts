@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { H, W } from "../config";
-import { cartoonText, glyphOffset, type Fonts } from "../../kit/ui";
+import { cartoonText, glyphOffset, plate, type Fonts } from "../../kit/ui";
 import { CSS, HEX } from "@/games/kit/colors";
 import { rectButton } from "@/games/kit/button";
 
@@ -69,10 +69,7 @@ export class ResortHud {
       rectButton(g, 88, 88, HEX.paper, false, 22);
       const img = scene.add.image(0, -2, icon).setScale(0.9);
       const kg = scene.add.graphics();
-      kg.fillStyle(HEX.sun, 1);
-      kg.fillRoundedRect(20, 18, 34, 32, 8);
-      kg.lineStyle(3.5, HEX.ink, 1);
-      kg.strokeRoundedRect(20, 18, 34, 32, 8);
+      plate(kg, 20, 18, 34, 32, { tier: "chip", radius: 8, fill: HEX.sun, flat: true });
       const kt = scene.add.text(37, 34, key, { fontFamily: fonts.display, fontSize: "20px", color: CSS.ink }).setOrigin(0.5);
       const root = scene.add.container(x, y, [g, img, kg, kt]);
       this.buttons.push({ root, x, y, r: 50, action });
@@ -146,12 +143,7 @@ export class ResortHud {
     const g = this.goalBg;
     const r = Math.min(30, h / 2);
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(5, 6, w, h, r);
-    g.fillStyle(HEX.paper, 1);
-    g.fillRoundedRect(0, 0, w, h, r);
-    g.lineStyle(4, HEX.ink, 1);
-    g.strokeRoundedRect(0, 0, w, h, r);
+    plate(g, 0, 0, w, h, { tier: "chip", radius: r });
     this.goalBox = { x: this.goalBox.x, y: this.goalBox.y, w, h };
     this.goal.setVisible(!this.hidden);
     if (flash && !this.reduced) {
@@ -191,12 +183,7 @@ export class ResortHud {
     const w = this.bannerText.width + 80;
     const g = this.bannerBg;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(-w / 2 + 6, -42 + 8, w, 84, 14);
-    g.fillStyle(HEX.paper, 1);
-    g.fillRoundedRect(-w / 2, -42, w, 84, 14);
-    g.lineStyle(6, HEX.ink, 1);
-    g.strokeRoundedRect(-w / 2, -42, w, 84, 14);
+    plate(g, -w / 2, -42, w, 84, { radius: 14 });
     g.fillStyle(HEX.sun, 1);
     g.fillCircle(-w / 2 + 26, 0, 9);
     g.fillCircle(w / 2 - 26, 0, 9);
@@ -215,12 +202,7 @@ export class ResortHud {
     const t2 = this.scene.add.text(110, 54, text, { fontFamily: this.fonts.round ?? this.fonts.body, fontSize: "29px", fontStyle: "600", color: CSS.ink, wordWrap: { width: 520 }, padding: { x: 2, y: 2 } });
     const h = Math.max(110, t2.height + 76);
     const w = Math.max(t1.width, Math.min(520, t2.width)) + 150;
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(6, 7, w, h, 18);
-    g.fillStyle(HEX.paper, 1);
-    g.fillRoundedRect(0, 0, w, h, 18);
-    g.lineStyle(5, HEX.ink, 1);
-    g.strokeRoundedRect(0, 0, w, h, 18);
+    plate(g, 0, 0, w, h, { radius: 18 });
     g.fillStyle(color, 1);
     g.fillCircle(56, h / 2, 38);
     g.lineStyle(4, HEX.ink, 1);
@@ -264,14 +246,8 @@ export class ResortHud {
       const w = this.promptText.width + (this.touchUi ? 34 : 84);
       const g = this.promptBg;
       g.clear();
-      g.fillStyle(HEX.ink, 0.92);
-      g.fillRoundedRect(-w / 2, -30, w, 60, 30);
-      if (!this.touchUi) {
-        g.fillStyle(HEX.sun, 1);
-        g.fillRoundedRect(-w / 2 + 10, -22, 44, 44, 10);
-        g.lineStyle(3, HEX.ink, 1);
-        g.strokeRoundedRect(-w / 2 + 10, -22, 44, 44, 10);
-      }
+      plate(g, -w / 2, -30, w, 60, { tier: "chip", radius: 30, fill: HEX.plum800, alpha: 0.94 });
+      if (!this.touchUi) plate(g, -w / 2 + 10, -22, 44, 44, { tier: "chip", radius: 10, fill: HEX.sun, flat: true });
       this.promptKey.setPosition(-w / 2 + 32, 0).setVisible(!this.touchUi);
       this.promptText.setPosition(-w / 2 + (this.touchUi ? 17 : 66), 0);
     }
