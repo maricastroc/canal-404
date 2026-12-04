@@ -4,6 +4,9 @@ import { formatNumber } from "@/i18n/format";
 import type { Frame } from "../layout";
 import type { CourseId } from "../sim/course";
 import { CSS, HEX } from "@/games/kit/colors";
+import { deckBand, deckDots, deckDotsScale, deckLabel, rockerKey, roundPad } from "@/games/kit/deck";
+import { iconOrigin } from "@/games/kit/icons";
+import { fillRound } from "@/games/kit/shapes";
 
 export type DeckState = { left: boolean; right: boolean; crouch: boolean; jump: boolean };
 
@@ -21,42 +24,6 @@ const SIDE = { pad: 10, height: 300, width: 92 };
 const SIZE = { square: 64, gap: 9, crouch: 31, jump: 36, padGap: 12, margin: 12, lip: 8, label: 12, labelGap: 6, reach: 32, slack: 10, gauge: 29, tierGap: 11, tierPad: 6, tierMin: 7.2 };
 const F = 64;
 const TIER_COLORS = [HEX.mint, HEX.mint, HEX.sun, 0xff7a4a];
-
-function glyphOrigin(scene: Phaser.Scene, key: string): [number, number] {
-  const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
-  const canvas = document.createElement("canvas");
-  canvas.width = src.width;
-  canvas.height = src.height;
-  const g = canvas.getContext("2d");
-  if (!g || !canvas.width || !canvas.height) return [0.5, 0.5];
-  g.drawImage(src, 0, 0);
-  const data = g.getImageData(0, 0, canvas.width, canvas.height).data;
-  let x0 = canvas.width;
-  let y0 = canvas.height;
-  let x1 = -1;
-  let y1 = -1;
-  for (let y = 0; y < canvas.height; y += 1) {
-    for (let x = 0; x < canvas.width; x += 1) {
-      if (data[(y * canvas.width + x) * 4 + 3] < 40) continue;
-      x0 = Math.min(x0, x);
-      x1 = Math.max(x1, x);
-      y0 = Math.min(y0, y);
-      y1 = Math.max(y1, y);
-    }
-  }
-  return x1 < 0 ? [0.5, 0.5] : [(x0 + x1 + 1) / 2 / canvas.width, (y0 + y1 + 1) / 2 / canvas.height];
-}
-
-const origins = new Map<string, [number, number]>();
-
-function originOf(scene: Phaser.Scene, key: string) {
-  let o = origins.get(key);
-  if (!o) {
-    o = glyphOrigin(scene, key);
-    origins.set(key, o);
-  }
-  return o;
-}
 
 export class PhoneDeck {
   private readonly owned: Phaser.GameObjects.GameObject[] = [];
@@ -110,19 +77,13 @@ export class PhoneDeck {
     private readonly theme: number,
     private readonly apply: (state: DeckState) => void,
   ) {
-    if (!scene.textures.exists("dd-deck-dots")) {
-      const g = scene.make.graphics({}, false);
-      g.fillStyle(HEX.paper, 0.08);
-      g.fillCircle(9, 9, 2.6);
-      g.generateTexture("dd-deck-dots", 36, 36);
-      g.destroy();
-    }
+    const dots = deckDots(scene);
     this.bg = this.add(scene.add.graphics());
-    this.dots = this.add(scene.add.tileSprite(0, 0, 8, 8, "dd-deck-dots").setOrigin(0, 0));
-    this.dotsRight = this.add(scene.add.tileSprite(0, 0, 8, 8, "dd-deck-dots").setOrigin(0, 0).setVisible(false));
+    this.dots = this.add(scene.add.tileSprite(0, 0, 8, 8, dots).setOrigin(0, 0));
+    this.dotsRight = this.add(scene.add.tileSprite(0, 0, 8, 8, dots).setOrigin(0, 0).setVisible(false));
     this.rocker = this.add(scene.add.graphics());
     this.arrows = [this.add(scene.add.image(0, 0, "dd-ico-ccw")), this.add(scene.add.image(0, 0, "dd-ico-cw"))];
-    const label = (text: string) => this.add(scene.add.text(0, 0, text, { fontFamily: fonts.display, fontSize: `${F}px`, color: CSS.paper }).setOrigin(0.5, 0).setAlpha(0.74));
+    const label = (text: string) => this.add(deckLabel(scene, text, fonts.display));
     this.spinLabel = label(copy.spin);
     const round = (id: Pad, color: number, icon: string, text: string): Round => ({ id, x: 0, y: 0, r: 0, color, gfx: this.add(scene.add.graphics()), icon: this.add(scene.add.image(0, 0, icon)), label: label(text) });
     this.rounds = [round("crouch", HEX.mint, "dd-ico-crouch", copy.crouch), round("jump", HEX.sun, "dd-ico-jump", copy.jump)];
@@ -199,9 +160,9 @@ export class PhoneDeck {
     this.spinLabel.setScale(labelScale).setPosition(this.box.centerX, labelY);
     for (const r of this.rounds) {
       r.label.setScale(labelScale).setPosition(r.x, labelY);
-      r.icon.setOrigin(...originOf(this.scene, r.icon.texture.key)).setScale((r.r * 1.08) / 128);
+      r.icon.setOrigin(...iconOrigin(this.scene, r.icon.texture.key)).setScale((r.r * 1.08) / 128);
     }
-    this.arrows.forEach((a) => a.setOrigin(...originOf(this.scene, a.texture.key)).setScale((square * 0.56) / 128));
+    this.arrows.forEach((a) => a.setOrigin(...iconOrigin(this.scene, a.texture.key)).setScale((square * 0.56) / 128));
     const free = crouch.x - crouch.r - this.box.right;
     this.gaugeR = Math.min(SIZE.gauge * k, free / 2 - 6 * u);
     this.gaugeX = this.box.right + free / 2;
@@ -257,9 +218,9 @@ export class PhoneDeck {
     jump.y = crouch.y - crouch.r - SIZE.padGap * k - labelH - labelGap - jump.r;
     for (const r of this.rounds) {
       r.label.setScale(labelScale).setPosition(r.x, r.y + r.r + labelGap);
-      r.icon.setOrigin(...originOf(this.scene, r.icon.texture.key)).setScale((r.r * 1.08) / 128);
+      r.icon.setOrigin(...iconOrigin(this.scene, r.icon.texture.key)).setScale((r.r * 1.08) / 128);
     }
-    this.arrows.forEach((a) => a.setOrigin(...originOf(this.scene, a.texture.key)).setScale((square * 0.56) / 128));
+    this.arrows.forEach((a) => a.setOrigin(...iconOrigin(this.scene, a.texture.key)).setScale((square * 0.56) / 128));
     this.split = 0;
     const room = jump.y - jump.r - SIZE.padGap * k - top;
     this.gaugeR = Math.min(SIZE.gauge * k, (rightR - rightL) / 2, (room - 30 * u) / 2);
@@ -289,29 +250,15 @@ export class PhoneDeck {
     const bottom = f.height - this.oy;
     const lip = SIZE.lip * u;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRect(x0, y0, this.ox, f.height);
-    g.fillRect(vw, y0, right - vw, f.height);
+    deckBand(g, x0, y0, this.ox, f.height, "right", u, lip, this.theme);
+    deckBand(g, vw, y0, right - vw, f.height, "left", u, lip, this.theme);
     if (this.oy > 0) {
+      g.fillStyle(HEX.ink, 1);
       g.fillRect(0, y0, vw, this.oy);
       g.fillRect(0, vh, vw, bottom - vh);
     }
-    g.fillStyle(this.theme, 1);
-    g.fillRect(-lip, y0, lip, f.height);
-    g.fillRect(vw, y0, lip, f.height);
-    g.fillStyle(0xffffff, 0.2);
-    g.fillRect(-lip + 2 * u, y0, 2 * u, f.height);
-    g.fillRect(vw + lip - 4 * u, y0, 2 * u, f.height);
-    g.fillStyle(HEX.plum950, 0.55);
-    g.fillRect(-lip - 6 * u, y0, 6 * u, f.height);
-    g.fillRect(vw + lip, y0, 6 * u, f.height);
-    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
-    g.lineBetween(0, y0, 0, bottom);
-    g.lineBetween(-lip, y0, -lip, bottom);
-    g.lineBetween(vw, y0, vw, bottom);
-    g.lineBetween(vw + lip, y0, vw + lip, bottom);
-    this.dots.setPosition(x0, y0).setSize(this.ox - lip, f.height).setTileScale(u / 2.6);
-    this.dotsRight.setVisible(true).setPosition(vw + lip, y0).setSize(right - vw - lip, f.height).setTileScale(u / 2.6);
+    this.dots.setPosition(x0, y0).setSize(this.ox - lip, f.height).setTileScale(deckDotsScale(u));
+    this.dotsRight.setVisible(true).setPosition(vw + lip, y0).setSize(right - vw - lip, f.height).setTileScale(deckDotsScale(u));
   }
 
   private drawBg() {
@@ -322,18 +269,8 @@ export class PhoneDeck {
     this.dotsRight.setVisible(false);
     const lip = SIZE.lip * u;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRect(0, top, f.width, f.deck.h + 4);
-    g.fillStyle(this.theme, 1);
-    g.fillRect(0, top, f.width, lip);
-    g.fillStyle(0xffffff, 0.2);
-    g.fillRect(0, top + 2 * u, f.width, 2 * u);
-    g.fillStyle(HEX.plum950, 0.55);
-    g.fillRect(0, top + lip, f.width, 6 * u);
-    g.lineStyle(Math.max(3, 1.6 * u), HEX.ink, 1);
-    g.lineBetween(0, top, f.width, top);
-    g.lineBetween(0, top + lip, f.width, top + lip);
-    this.dots.setPosition(0, top + lip).setSize(f.width, f.deck.h - lip + 4).setTileScale(u / 2.6);
+    deckBand(g, 0, top, f.width, f.deck.h + 4, "top", u, lip, this.theme);
+    this.dots.setPosition(0, top + lip).setSize(f.width, f.deck.h - lip + 4).setTileScale(deckDotsScale(u));
   }
 
   enable(on: boolean) {
@@ -525,7 +462,7 @@ export class PhoneDeck {
     const pw = this.tierText.width * this.tierBase + SIZE.tierPad * 2 * u;
     const ph = this.tierText.height * this.tierBase + 3 * u;
     g.fillStyle(HEX.plum800, 1);
-    g.fillRoundedRect(x - pw / 2, this.tierY - ph / 2, pw, ph, ph / 2);
+    fillRound(g, x - pw / 2, this.tierY - ph / 2, pw, ph, ph / 2);
     g.lineStyle(Math.max(2, 1.2 * u), TIER_COLORS[tier], 0.55);
     g.strokeRoundedRect(x - pw / 2, this.tierY - ph / 2, pw, ph, ph / 2);
   }
@@ -533,41 +470,15 @@ export class PhoneDeck {
   private redraw() {
     const u = this.u;
     const g = this.rocker;
-    const press = 4 * u;
-    const shadow = 6 * u;
-    const stroke = Math.max(3, 2.2 * u);
     g.clear();
     for (const dir of [-1, 1] as const) {
       const { x, y, w: bw, h: bh, radius } = this.spinRect(dir);
-      const on = dir === -1 ? this.state.left : this.state.right;
-      const dy = on ? press : 0;
-      g.fillStyle(HEX.ink, 1);
-      g.fillRoundedRect(x + shadow * 0.8, y + shadow, bw, bh, radius);
-      g.fillStyle(on ? HEX.sun : HEX.paper, 1);
-      g.fillRoundedRect(x, y + dy, bw, bh, radius);
-      g.fillStyle(0xffffff, on ? 0.2 : 0.5);
-      g.fillRoundedRect(x + 9 * u, y + dy + 6 * u, bw - 18 * u, 6 * u, 3 * u);
-      g.lineStyle(stroke, HEX.ink, 1);
-      g.strokeRoundedRect(x, y + dy, bw, bh, radius);
+      const dy = rockerKey(g, x, y, bw, bh, radius, u, dir === -1 ? this.state.left : this.state.right);
       this.arrows[dir === -1 ? 0 : 1].setPosition(x + bw / 2, y + bh / 2 + dy);
     }
     for (const b of this.rounds) {
-      const on = this.state[b.id];
-      const dy = on ? press : 0;
-      const bg = b.gfx;
-      bg.clear();
-      if (on) {
-        bg.fillStyle(b.color, 0.28);
-        bg.fillCircle(b.x, b.y + dy, b.r + 9 * u);
-      }
-      bg.fillStyle(HEX.ink, 1);
-      bg.fillCircle(b.x + shadow * 0.8, b.y + shadow, b.r);
-      bg.fillStyle(on ? Phaser.Display.Color.ValueToColor(b.color).lighten(14).color : b.color, 1);
-      bg.fillCircle(b.x, b.y + dy, b.r);
-      bg.fillStyle(0xffffff, on ? 0.18 : 0.38);
-      bg.fillEllipse(b.x - b.r * 0.2, b.y + dy - b.r * 0.52, b.r * 0.9, b.r * 0.32);
-      bg.lineStyle(stroke, HEX.ink, 1);
-      bg.strokeCircle(b.x, b.y + dy, b.r);
+      b.gfx.clear();
+      const dy = roundPad(b.gfx, b.x, b.y, b.r, b.color, u, this.state[b.id]);
       b.icon.setPosition(b.x, b.y + dy);
     }
   }

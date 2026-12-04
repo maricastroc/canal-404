@@ -32,3 +32,34 @@ export function loadIcons(scene: Phaser.Scene, specs: IconSpec[]) {
   }
   scene.load.once(Phaser.Loader.Events.COMPLETE, () => urls.forEach((url) => URL.revokeObjectURL(url)));
 }
+
+const origins = new Map<string, [number, number]>();
+
+export function iconOrigin(scene: Phaser.Scene, key: string): [number, number] {
+  const known = origins.get(key);
+  if (known) return known;
+  const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+  const canvas = document.createElement("canvas");
+  canvas.width = src.width;
+  canvas.height = src.height;
+  const g = canvas.getContext("2d");
+  if (!g || !canvas.width || !canvas.height) return [0.5, 0.5];
+  g.drawImage(src, 0, 0);
+  const data = g.getImageData(0, 0, canvas.width, canvas.height).data;
+  let x0 = canvas.width;
+  let y0 = canvas.height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < canvas.height; y += 1) {
+    for (let x = 0; x < canvas.width; x += 1) {
+      if (data[(y * canvas.width + x) * 4 + 3] < 40) continue;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+  }
+  const origin: [number, number] = x1 < 0 ? [0.5, 0.5] : [(x0 + x1 + 1) / 2 / canvas.width, (y0 + y1 + 1) / 2 / canvas.height];
+  origins.set(key, origin);
+  return origin;
+}
