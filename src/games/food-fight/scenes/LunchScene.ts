@@ -8,13 +8,14 @@ import { LANDSCAPE_FRAME, SCENERY, frameFor, frameX, landscapeX, landscapeY, row
 import { LUNCH_SFX, type LunchSfx } from "../sounds";
 import { LunchMusic, type LunchMood } from "../music";
 import { loadSave, writeSave } from "../save";
-import { Bubble, cartoonText } from "../../kit/ui";
+import { Bubble } from "../../kit/ui";
 import { insetsOf } from "../../kit/insets";
 import { coarsePointer } from "../../kit/touch";
 import { eachKeyOnce } from "../../kit/keys";
 import { wearKid } from "../kids";
 import { Cook, LunchLady, Rival, type Reaction } from "./actors";
-import { LunchHud, type BannerTone } from "./hud";
+import { LunchHud } from "./hud";
+import { PopWords, type HeadlineTone } from "@/games/kit/fx";
 import { CSS, HEX } from "@/games/kit/colors";
 
 type Mode = "attract" | "tutorial" | "playing" | "ending" | "over";
@@ -102,6 +103,7 @@ export class LunchScene extends Phaser.Scene {
   private bubble!: Bubble;
   private sideBubble!: Bubble;
   private hud!: LunchHud;
+  private words!: PopWords;
   private clockHands!: Phaser.GameObjects.Graphics;
   private bell!: Phaser.GameObjects.Image;
   private tutorial: "throw" | "duck" | "catch" | null = null;
@@ -306,6 +308,7 @@ export class LunchScene extends Phaser.Scene {
     this.sideBubble = new Bubble(this, fonts, "left", 32, 16);
 
     this.hud = new LunchHud(this, fonts, reduced, this.ctx.locale);
+    this.words = new PopWords(this, fonts.display, reduced);
     this.hud.setRecord(this.highScore);
     this.hud.setLives(this.lives);
     this.hud.setScore(0);
@@ -449,8 +452,8 @@ export class LunchScene extends Phaser.Scene {
     });
   }
 
-  private flash(text: string, color: string, hold: number, sub = "", tone: BannerTone = "alert") {
-    this.hud.flash(text, color, hold, sub, tone);
+  private flash(text: string, color: string, hold: number, sub = "", tone: HeadlineTone = "alert", exit: "fade" | "burst" = "fade") {
+    this.hud.flash(text, color, hold, sub, tone, exit);
     if (this.frame.kind !== "landscape" || !this.menuParts.length) return;
     this.dimMenu(true);
     this.menuDim?.remove();
@@ -561,16 +564,7 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private word(text: string, x: number, y: number, color: string, size = 50) {
-    const t = cartoonText(this, x, y, text, { size, color, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(15);
-    const view = this.cameras.main.worldView;
-    if (view.width > t.width) t.setX(Phaser.Math.Clamp(x, view.x + t.width / 2 + 8, view.right - t.width / 2 - 8));
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(800, () => t.destroy());
-      return;
-    }
-    t.setScale(0.3).setAngle(Phaser.Math.Between(-10, 10));
-    this.tweens.add({ targets: t, scale: 1, duration: 180, ease: "Back.easeOut" });
-    this.tweens.add({ targets: t, y: y - 50, alpha: 0, delay: 520, duration: 380, onComplete: () => t.destroy() });
+    this.words.word(text, x, y, color, size);
   }
 
   private burst(x: number, y: number, count: number, tex = "star") {
@@ -756,7 +750,7 @@ export class LunchScene extends Phaser.Scene {
       this.announce(today);
     }
     this.time.delayedCall(COUNTDOWN_MS, () => {
-      this.flash(this.copy.countdown.go, CSS.lime, 500);
+      this.flash(this.copy.countdown.go, CSS.lime, 500, "", "alert", "burst");
       this.sfx("go", 0.9);
       this.music.play("calm");
       this.mode = "playing";
@@ -1639,9 +1633,7 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private popScore(text: string, x: number, y: number, color = CSS.screen, rise = 60) {
-    if (this.tutorial) return;
-    const t = cartoonText(this, x, y, text, { size: 32, color, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(15);
-    this.tweens.add({ targets: t, y: y - rise, alpha: 0, duration: 800, ease: "Quad.easeOut", onComplete: () => t.destroy() });
+    if (!this.tutorial) this.words.score(text, x, y, color, rise);
   }
 
   private updateScore() {
