@@ -3,7 +3,7 @@ import type { CallSide } from "../arenas";
 import { HP, KID_INFO, W, type KidId } from "../config";
 import type { PajamaCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
-import { cartoonText, speechBalloon, type Fonts } from "../../kit/ui";
+import { cartoonText, plate, speechBalloon, type Fonts } from "../../kit/ui";
 import { isTouchPointer } from "../../kit/touch";
 import { roundButton } from "@/games/kit/button";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -118,23 +118,13 @@ export class PajamaHud {
     const tg = scene.add.graphics();
     const label = cartoonText(scene, 0, 0, arenaTitle.toUpperCase(), { size: 34, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const tw = label.width + 44;
-    tg.fillStyle(HEX.ink, 1);
-    tg.fillRoundedRect(-tw / 2 + 5, -30, tw, 62, 8);
-    tg.fillStyle(HEX.paper, 1);
-    tg.fillRoundedRect(-tw / 2, -34, tw, 62, 8);
-    tg.lineStyle(5, HEX.ink, 1);
-    tg.strokeRoundedRect(-tw / 2, -34, tw, 62, 8);
+    plate(tg, -tw / 2, -34, tw, 62, { radius: 8 });
     label.setY(-3);
     tag.add([tg, label]);
     tag.setX(28 + tw / 2);
 
     const tb = scene.add.graphics();
-    tb.fillStyle(HEX.ink, 1);
-    tb.fillRoundedRect(-118 + 5, 8, 236, 76, 18);
-    tb.fillStyle(HEX.plum800, 0.96);
-    tb.fillRoundedRect(-118, 4, 236, 76, 18);
-    tb.lineStyle(5, HEX.ink, 1);
-    tb.strokeRoundedRect(-118, 4, 236, 76, 18);
+    plate(tb, -118, 4, 236, 76, { radius: 18, fill: HEX.plum800, alpha: 0.94 });
     const icon = scene.add.image(-74, 42, "icon-timer");
     this.timer = cartoonText(scene, 18, 42, "00:00", { size: 48, color: CSS.paper, font: fonts.display, stroke: 0.14 }).setOrigin(0.5);
     const timerBox = scene.add.container(0, 10, [tb, icon, this.timer]);
@@ -248,12 +238,7 @@ export class PajamaHud {
     this.tipText.setY(top + (titled ? this.tipTitle.height + gap : 0) + this.tipText.height / 2);
     const g = this.tipBg;
     g.clear();
-    g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(-w / 2 + 6, -h / 2 + 7, w, h, 14);
-    g.fillStyle(0xfff3b0, 1);
-    g.fillRoundedRect(-w / 2, -h / 2, w, h, 14);
-    g.lineStyle(5, HEX.ink, 1);
-    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
+    plate(g, -w / 2, -h / 2, w, h, { radius: 14, fill: 0xfff3b0 });
     this.tip.setVisible(true).setAlpha(1).setScale(this.tipScale);
     this.placeTip();
     if (!this.reduced) {
@@ -336,7 +321,7 @@ export class PajamaHud {
     ring.strokeCircle(0, 0, 46);
     ring.lineStyle(4, HEX.ink, 1);
     ring.strokeCircle(0, 0, isPlayer ? 51 : 49);
-    const plate = s.add.graphics();
+    const strip = s.add.graphics();
     const life = s.add.graphics().setVisible(false);
     const lifeIcon = s.add.image(0, LIFE_R + 2, "icon-heart-on").setScale(0.62).setVisible(false);
     const hearts: Portrait["hearts"] = [];
@@ -346,16 +331,11 @@ export class PajamaHud {
       const on = s.add.image(hx, 1, "icon-heart-on").setScale(0.78);
       hearts.push({ off, on });
     }
-    const parts: Phaser.GameObjects.GameObject[] = [plate, ...hearts.flatMap((h) => [h.off, h.on]), life, g, face, ring, lifeIcon];
+    const parts: Phaser.GameObjects.GameObject[] = [strip, ...hearts.flatMap((h) => [h.off, h.on]), life, g, face, ring, lifeIcon];
     let youTag: Phaser.GameObjects.Container | null = null;
     if (isPlayer) {
       const tg = s.add.graphics();
-      tg.fillStyle(HEX.ink, 1);
-      tg.fillRoundedRect(-44 + 3, 38 + 4, 88, 32, 9);
-      tg.fillStyle(HEX.sun, 1);
-      tg.fillRoundedRect(-44, 38, 88, 32, 9);
-      tg.lineStyle(4, HEX.ink, 1);
-      tg.strokeRoundedRect(-44, 38, 88, 32, 9);
+      plate(tg, -44, 38, 88, 32, { tier: "chip", radius: 9, fill: HEX.sun });
       const you = cartoonText(s, 0, 54, this.text.you, { size: 24, color: CSS.ink, font: this.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
       youTag = s.add.container(0, 0, [tg, you]);
       parts.push(youTag);
@@ -376,7 +356,7 @@ export class PajamaHud {
     const out = s.add.container(0, 0, [outBg, outTxt]).setVisible(false);
     parts.push(out, badge);
     const root = s.add.container(0, 0, parts);
-    const portrait: Portrait = { kid, root, face, hearts, plate, you: youTag, life, lifeIcon, out, badge, hp: HP, faceUntil: 0, scale: 1, style: "big", width: 0 };
+    const portrait: Portrait = { kid, root, face, hearts, plate: strip, you: youTag, life, lifeIcon, out, badge, hp: HP, faceUntil: 0, scale: 1, style: "big", width: 0 };
     this.stylePortrait(portrait, "row");
     return portrait;
   }
@@ -390,10 +370,7 @@ export class PajamaHud {
     const first = big ? 74 : 66;
     const end = first + step * (p.hearts.length - 1) + (big ? 30 : 14);
     p.plate.clear();
-    if (style !== "ring") {
-      p.plate.fillStyle(HEX.ink, 0.88);
-      p.plate.fillRoundedRect(36, big ? -28 : -22, end - 36, big ? 56 : 46, big ? 18 : 14);
-    }
+    if (style !== "ring") plate(p.plate, 36, big ? -28 : -22, end - 36, big ? 56 : 46, { tier: "chip", radius: big ? 18 : 14, fill: HEX.plum800, alpha: 0.94 });
     p.hearts.forEach((h, i) => {
       const x = first + i * step;
       for (const img of [h.off, h.on]) img.setPosition(x, 1).setScale(heart).setVisible(style !== "ring");
