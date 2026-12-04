@@ -12,7 +12,6 @@ import { CheckIcon, ControllerIcon, LevelsIcon, LockIcon, PennantIcon, ShareIcon
 import { NextProgram } from "@/components/catalog/NextProgram";
 import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
-import { KeyText } from "@/components/ui/KeyText";
 import { InkButton, InkLink } from "@/components/ui/Primitives";
 import type { GameMeta } from "@/games/registry";
 import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, ResultFact, ResultGoal, ResultStanding } from "@/games/types";
@@ -30,6 +29,7 @@ import { missionOverridesStars } from "@/lib/missions/goals";
 import type { MissionState, MissionView } from "@/lib/missions/types";
 import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
+import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
 
 const EDGE_FADE = 36;
@@ -276,40 +276,6 @@ export function OverlayFrame({
       >
         {children}
       </motion.div>
-    </div>
-  );
-}
-
-export function ControlsList({ game, roomy = false }: { game: GameMeta; roomy?: boolean }) {
-  const device = useTouchScreen() ? "touch" : "keys";
-  const controls = game.controls?.filter((c) => !c.on || c.on === device);
-  return (
-    <div className={`grid ${roomy ? "gap-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-5" : "gap-3 sm:grid-cols-2"}`}>
-      <ol className={roomy ? "space-y-3" : "space-y-2"}>
-        {game.howTo?.map((step, i) => (
-          <li key={step.title} className="flex gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-sun font-display text-sm text-ink">
-              {i + 1}
-            </span>
-            <span className={`leading-snug text-ink-soft ${roomy ? "pt-0.5 text-pretty" : ""}`}>
-              <strong className="font-display text-base uppercase tracking-wide text-ink">{step.title}: </strong>
-              {step.text}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <dl className={`rounded-xl border-2 border-ink bg-cream-2 ${roomy ? "space-y-2.5 self-start p-3.5" : "space-y-1.5 p-3"}`}>
-        {controls?.map((c) => (
-          <div key={c.input} className="flex flex-col">
-            <dt className={`font-display uppercase tracking-wider text-ink ${roomy ? "text-sm" : "text-xs"}`}>
-              <KeyText text={c.input} />
-            </dt>
-            <dd className={`leading-snug text-ink-soft ${roomy ? "text-[15px]" : "text-sm"}`}>
-              <KeyText text={c.action} />
-            </dd>
-          </div>
-        ))}
-      </dl>
     </div>
   );
 }
@@ -761,7 +727,7 @@ export function IntroPanel({
   const help = (
     <div id="how-to-play-panel" className={sectioned ? "" : "mt-5 border-t-[3px] border-dashed border-ink/30 pt-4"}>
       {sectioned ? <h2 className="mb-3 font-display text-xl uppercase tracking-wide text-ink">{copy.howTo}</h2> : null}
-      <ControlsList game={game} />
+      <HowToPlay game={game} />
     </div>
   );
   return (
@@ -810,7 +776,7 @@ export function IntroPanel({
             <div className="mb-3">
               <PickHeader title={copy.howTo} meta={recordText} />
             </div>
-            <ControlsList game={game} />
+            <HowToPlay game={game} />
           </div>
         ) : null}
         {challenges && challenges.goals.length > 0 && !picking && !adventure && !mission && !missionPending ? <ChallengeList challenges={challenges} /> : null}
@@ -980,7 +946,7 @@ export function PausePanel({
         </div>
       </div>
       <div className="mt-4 border-t-[3px] border-dashed border-ink/30 pt-4 sm:mt-5">
-        <ControlsList game={game} roomy />
+        <HowToPlay game={game} />
       </div>
       <div className="mt-5 flex max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>button]:min-h-14 max-sm:[&>button]:w-full flat:sticky flat:-bottom-6 flat:z-10 flat:-mx-4 flat:-mb-4 flat:mt-3 flat:rounded-b-[inherit] flat:border-t-[3px] flat:border-ink flat:px-4 flat:py-2.5 flat:paper [@media(max-height:420px)]:max-sm:-mb-3 [@media(max-height:420px)]:max-sm:[&>button]:min-h-11">
         <InkButton tone="cream" onClick={onToggleHelp}>
