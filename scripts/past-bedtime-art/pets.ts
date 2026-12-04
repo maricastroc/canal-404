@@ -130,9 +130,12 @@ function remote() {
 }
 
 function scarf() {
-  let stripes = "";
-  for (let i = 0; i < 8; i += 1) stripes += `<rect x="${i * 14}" y="0" width="7" height="16" fill="#fbf5e6"/>`;
-  return svg("-4 -4 122 46", `<g transform="rotate(-4 56 8)"><rect x="0" y="0" width="112" height="16" rx="3" fill="${P.tomato}" ${ink(2)}/>${stripes}<rect x="0" y="0" width="112" height="16" rx="3" fill="none" ${ink(2)}/></g><path d="M100 12 L104 38 L94 38 Z" fill="${P.tomato}" ${ink(1.8)}/><path d="M95 38 L95 42 M99 38 L99 42 M103 38 L103 42" stroke="#fbf5e6" stroke-width="2"/>`);
+  let band = "";
+  for (let i = 0; i < 5; i += 1) band += `<rect x="${12 + i * 10}" y="0" width="5" height="12" fill="#fbf5e6"/>`;
+  let end = "";
+  for (let i = 0; i < 3; i += 1) end += `<rect x="44" y="${12 + i * 9}" width="14" height="4.5" fill="#fbf5e6"/>`;
+  const fringe = [46, 50, 54].map((x) => `M${x} 38 L${x} 44`).join(" ");
+  return svg("-4 -6 72 58", `<g transform="rotate(-3 32 6)"><rect x="4" y="0" width="56" height="12" rx="4" fill="${P.tomato}" ${ink(2)}/>${band}<rect x="4" y="0" width="56" height="12" rx="4" fill="none" ${ink(2)}/></g><g transform="rotate(7 51 6)"><path d="${fringe}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="${fringe}" stroke="#fbf5e6" stroke-width="2" stroke-linecap="round"/><rect x="44" y="3" width="14" height="36" rx="2" fill="${P.tomato}" ${ink(2)}/>${end}<rect x="44" y="3" width="14" height="36" rx="2" fill="none" ${ink(2)}/></g>`);
 }
 
 function poster404() {
