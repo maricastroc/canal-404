@@ -6,11 +6,10 @@ import { partStars } from "../sim/score";
 import type { Action, Dir } from "../sim/types";
 import { iconKey, PAD_ICONS, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
 import { wobble, type Hud, type Layout, type Rect } from "./layout";
-import { COLORS, CONTROL_ICONS, legendIcon, MARKER, moveIcon, PENCIL_SOFT, runsOf, starIcon, tagTape, wobblyLine, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookMode, type NotebookOptions, type NotebookView, type PageKind } from "./notebook";
+import { COLORS, MARKER, PENCIL_SOFT, starIcon, tagTape, wobblyLine, type ButtonId, type FocusButton, type LegendItem, type NoteKind, type NotebookMode, type NotebookOptions, type NotebookView } from "./notebook";
 import { CSS, HEX } from "@/games/kit/colors";
 
 const PENCIL = "#2f2944";
-const SHEET = 0xfffdf4;
 const NOTE = 0xfff1b8;
 const NOTE_FOLD = 0xe9d98c;
 const RULE = 0x9cc7ea;
@@ -18,7 +17,7 @@ const MARGIN = 0xef8a8a;
 const DECK = 0x17112c;
 const DECK_EDGE = 0x2e2552;
 const PAD = HEX.paper;
-const DEPTH = { paper: 80, page: 90 };
+const DEPTH = { paper: 80 };
 const DIRS: Dir[] = [0, 1, 2, 3];
 export const NIGHT_UI_RESET = "night-reset";
 
@@ -28,7 +27,7 @@ export type PhoneHandlers = {
   preview: (dir: Dir | null) => void;
 };
 
-type ActionId = "wait" | "undo" | "hint" | "rules" | "moves";
+type ActionId = "wait" | "undo" | "hint";
 
 type Button = {
   id: ActionId;
@@ -44,17 +43,6 @@ type Button = {
   iconY: number;
   labelY: number;
   x: number;
-};
-
-type Page = {
-  kind: PageKind;
-  root: Phaser.GameObjects.Container;
-  content: Phaser.GameObjects.Container;
-  mask: Phaser.GameObjects.Graphics;
-  view: Rect;
-  height: number;
-  drag: { id: number; y0: number; c0: number; last: number; t: number } | null;
-  velocity: number;
 };
 
 export class PhoneNotebook implements NotebookView {
@@ -82,18 +70,14 @@ export class PhoneNotebook implements NotebookView {
   private buttons = new Map<ActionId, Button>();
   private undoPulse?: Phaser.Tweens.Tween;
   private focusRing: Phaser.GameObjects.Container | null = null;
-  private page: Page | null = null;
   private tip: { text: string; kind: NoteKind; tag?: NoteTag } | null = null;
   private cardTag!: Phaser.GameObjects.Container;
-  private rules: string[] = [];
-  private legend: LegendItem[] = [];
   private planActions: Action[] = [];
   private hints = 0;
   private turns = 0;
   private par = 0;
   private title = "";
   private actLabel = "";
-  private goal = "";
   private mode: NotebookMode = "play";
   private writeTimer?: Phaser.Time.TimerEvent;
   private offs: (() => void)[] = [];
@@ -146,26 +130,21 @@ export class PhoneNotebook implements NotebookView {
     const move = (p: Phaser.Input.Pointer) => this.onMove(p);
     const up = (p: Phaser.Input.Pointer) => this.onUp(p, true);
     const outside = (p: Phaser.Input.Pointer) => this.onUp(p, false);
-    const tick = (_t: number, dt: number) => this.scrollTick(dt);
     input.on("pointermove", move);
     input.on("pointerup", up);
     input.on("pointerupoutside", outside);
     const loose = () => this.letGo();
-    this.scene.events.on("update", tick);
     this.scene.events.on(Phaser.Scenes.Events.RESUME, loose);
     this.scene.events.on(Phaser.Scenes.Events.PAUSE, loose);
     this.offs.push(
       () => input.off("pointermove", move),
       () => input.off("pointerup", up),
       () => input.off("pointerupoutside", outside),
-      () => this.scene.events.off("update", tick),
       () => this.scene.events.off(Phaser.Scenes.Events.RESUME, loose),
       () => this.scene.events.off(Phaser.Scenes.Events.PAUSE, loose),
     );
     this.scene.events.once(NIGHT_UI_RESET, () => {
       this.offs.forEach((off) => off());
-      this.page?.mask.destroy();
-      this.page = null;
     });
   }
 
@@ -250,13 +229,6 @@ export class PhoneNotebook implements NotebookView {
     this.texts = { act, heading, moves, par };
     this.headerStars = [0, 1, 2].map(() => this.keep(this.scene.add.image(0, 0, iconKey("starEmpty")).setOrigin(0.5, STAR_ORIGIN_Y)));
     this.stripInk = this.keep(this.scene.add.graphics());
-    const hit = this.keep(this.scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true }));
-    hit.on("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
-      ev.stopPropagation();
-      pressed(() => this.togglePage("moves"));
-    });
-    hit.setData("stats", true);
-    this.texts.moves.setData("hit", hit);
   }
 
   private layoutStrip() {
@@ -279,7 +251,6 @@ export class PhoneNotebook implements NotebookView {
       t.moves.setOrigin(0, 0).setPosition(x0, lineY + this.px(6));
       t.par.setOrigin(0, 0).setPosition(x0, t.moves.y + t.moves.height - this.px(1));
       this.drawStars(g, x0 + t.par.width + this.px(6) + starR, t.par.y + t.par.height / 2, starR);
-      this.sizeStatsHit(x0 - this.px(4), t.moves.y - this.px(2), w, t.par.y + t.par.height - t.moves.y + this.px(4));
       return;
     }
     t.moves.setOrigin(1, 0).setPosition(right, st.y + this.px(this.compact ? 1 : 2));
@@ -294,13 +265,6 @@ export class PhoneNotebook implements NotebookView {
     this.shrink(t.heading, maxW, this.compact ? 17 : 18.5, 13, 1);
     const lineY = t.heading.y + t.heading.height - this.px(3);
     wobblyLine(g, x0, lineY, x0 + Math.min(maxW, t.heading.width + this.px(6)), HEX.tomato, this.px(1.6), this.par * 7);
-    this.sizeStatsHit(right - statsW - this.px(6), st.y - this.px(2), statsW + this.px(8), t.par.y + t.par.height - st.y + this.px(4));
-  }
-
-  private sizeStatsHit(x: number, y: number, w: number, h: number) {
-    const hit = this.texts.moves.getData("hit") as Phaser.GameObjects.Zone;
-    hit.setPosition(x, y).setSize(w, h);
-    hit.input?.hitArea.setTo(0, 0, w, h);
   }
 
   private lastLineWidth(t: Phaser.GameObjects.Text) {
@@ -431,10 +395,6 @@ export class PhoneNotebook implements NotebookView {
     zone.on("pointerdown", (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
       ev.stopPropagation();
       if (this.padOwner !== null) return;
-      if (this.page) {
-        this.closePage();
-        return;
-      }
       const dir = this.dirAt(p.x, p.y);
       if (dir === null) return;
       this.padOwner = p.id;
@@ -512,7 +472,6 @@ export class PhoneNotebook implements NotebookView {
       this.setPadDir(null);
     }
     for (const b of this.buttons.values()) if (b.down !== null) this.release(b);
-    if (this.page) this.page.drag = null;
   }
 
   private onMove(p: Phaser.Input.Pointer) {
@@ -523,15 +482,6 @@ export class PhoneNotebook implements NotebookView {
     for (const b of this.buttons.values()) {
       if (b.down !== p.id) continue;
       if (!this.inside(b, p.x, p.y, this.px(14))) this.release(b);
-    }
-    const page = this.page;
-    if (page?.drag && page.drag.id === p.id) {
-      const now = this.scene.time.now;
-      const y = page.drag.c0 + (p.y - page.drag.y0);
-      const dt = Math.max(1, now - page.drag.t);
-      page.velocity = ((y - page.content.y) / dt) * 16;
-      page.drag.t = now;
-      this.scrollTo(y);
     }
   }
 
@@ -549,7 +499,6 @@ export class PhoneNotebook implements NotebookView {
       this.release(b);
       if (hit) pressed(() => this.fire(b.id));
     }
-    if (this.page?.drag && this.page.drag.id === p.id) this.page.drag = null;
   }
 
   private inside(b: Button, x: number, y: number, pad: number) {
@@ -558,11 +507,6 @@ export class PhoneNotebook implements NotebookView {
   }
 
   private fire(id: ActionId) {
-    if (id === "rules" || id === "moves") {
-      this.togglePage(id);
-      return;
-    }
-    if (this.page) this.closePage();
     this.handlers.button(id);
   }
 
@@ -573,11 +517,8 @@ export class PhoneNotebook implements NotebookView {
     const bigH = (r.h - smallH - gap * 2) / 2;
     this.makeButton("wait", r.x, r.y, r.w, bigH, 0xffffff, "wait", this.copy.buttons.wait, false);
     this.makeButton("undo", r.x, r.y + bigH + gap, r.w, bigH, 0xf9e0b0, "undo", this.copy.buttons.undo, false);
-    const sw = (r.w - gap * 2) / 3;
     const sy = r.y + r.h - smallH;
-    this.makeButton("hint", r.x, sy, sw, smallH, 0xe4dbff, "hint", this.copy.buttons.hint, true);
-    this.makeButton("rules", r.x + sw + gap, sy, sw, smallH, 0xdff5d2, "rules", this.copy.touch.rules, true);
-    this.makeButton("moves", r.x + (sw + gap) * 2, sy, sw, smallH, 0xfbe1ec, "moves", this.copy.touch.plan, true);
+    this.makeButton("hint", r.x, sy, r.w, smallH, 0xe4dbff, "hint", this.copy.buttons.hint, false);
   }
 
   private makeButton(id: ActionId, x: number, y: number, w: number, h: number, fill: number, icon: NightIcon, label: string, small: boolean) {
@@ -669,17 +610,14 @@ export class PhoneNotebook implements NotebookView {
     this.drawPad();
   }
 
-  setLevel(index: number, _total: number, title: string, goal: string, par: number, _progress: number[], legend: LegendItem[], _acts?: number[], actLabel = "") {
+  setLevel(index: number, _total: number, title: string, _goal: string, par: number, _progress: number[], _legend: LegendItem[], _acts?: number[], actLabel = "") {
     this.title = `${index + 1}. ${title}`;
-    this.goal = goal;
     this.par = par;
     this.turns = 0;
     this.hints = 0;
-    this.legend = legend;
     this.actLabel = actLabel;
     this.texts.moves.setText(`${this.copy.moves}: 0`);
     this.texts.par.setText(`${this.copy.par}: ${par}`);
-    this.closePage();
     this.clearStamp();
     this.mode = "play";
     this.tip = null;
@@ -694,11 +632,9 @@ export class PhoneNotebook implements NotebookView {
     this.turns = turns;
     this.texts.moves.setText(`${this.copy.moves}: ${turns}`);
     this.layoutStrip();
-    if (this.page?.kind === "moves") this.openPage("moves");
   }
 
   intro(lines: string[], tag?: NoteTag) {
-    this.rules = lines;
     this.tip = lines.length ? { text: lines[0], kind: "info", tag } : null;
     this.renderCard(true);
   }
@@ -721,7 +657,6 @@ export class PhoneNotebook implements NotebookView {
 
   setPlan(actions: readonly Action[]) {
     this.planActions = [...actions];
-    if (this.page?.kind === "moves") this.openPage("moves");
   }
 
   strikeLast(done: () => void) {
@@ -745,7 +680,6 @@ export class PhoneNotebook implements NotebookView {
 
   showCaught(reason: string, sub = this.copy.notes.undoTip) {
     this.clearStamp();
-    this.closePage();
     this.mode = "caught";
     this.tip = { text: reason, kind: "bad" };
     const { w, h } = this.cardBox;
@@ -783,7 +717,6 @@ export class PhoneNotebook implements NotebookView {
 
   showWin(turns: number, par: number, stars: number) {
     this.clearStamp();
-    this.closePage();
     this.mode = "won";
     this.tip = null;
     this.renderCard(false);
@@ -836,10 +769,6 @@ export class PhoneNotebook implements NotebookView {
     return this.mode;
   }
 
-  pageOpen() {
-    return this.page !== null;
-  }
-
   nudgeUndo() {
     const b = this.buttons.get("undo");
     if (!b) return;
@@ -882,173 +811,4 @@ export class PhoneNotebook implements NotebookView {
     this.focusRing.destroy();
     this.focusRing = null;
   }
-
-  togglePage(kind: PageKind) {
-    if (this.page?.kind === kind) this.closePage();
-    else this.openPage(kind);
-  }
-
-  closePage() {
-    if (!this.page) return;
-    this.page.mask.destroy();
-    this.page.root.destroy();
-    this.page = null;
-  }
-
-  private openPage(kind: PageKind) {
-    const keepScroll = this.page?.kind === kind ? this.page.content.y : null;
-    this.closePage();
-    const s = this.scene;
-    const a = this.layout.map;
-    const g = s.add.graphics();
-    g.fillStyle(HEX.ink, 0.85);
-    g.fillRoundedRect(a.x + this.px(3), a.y + this.px(5), a.w, a.h, this.px(12));
-    g.fillStyle(SHEET, 1);
-    g.fillRoundedRect(a.x, a.y, a.w, a.h, this.px(12));
-    g.lineStyle(this.px(1.1), RULE, 0.55);
-    for (let ly = a.y + this.px(52); ly < a.y + a.h - this.px(6); ly += this.px(19)) g.lineBetween(a.x + this.px(6), ly, a.x + a.w - this.px(6), ly);
-    g.lineStyle(this.px(1.3), MARGIN, 0.8);
-    g.lineBetween(a.x + this.px(26), a.y + this.px(4), a.x + this.px(26), a.y + a.h - this.px(4));
-    g.lineStyle(this.px(2.5), HEX.ink, 1);
-    g.strokeRoundedRect(a.x, a.y, a.w, a.h, this.px(12));
-    const blocker = s.add.zone(a.x, a.y, a.w, a.h).setOrigin(0).setInteractive();
-    const title = this.text(a.x + this.px(34), a.y + this.px(14), kind === "rules" ? this.copy.pages.rules : this.copy.pages.movesTitle, 17, PENCIL, "display");
-    const closeLabel = this.text(0, 0, this.copy.pages.back, 14, PENCIL, "round", "700").setOrigin(0, 0.5);
-    const closeIcon = s.add.image(0, 0, iconKey("close")).setDisplaySize(this.px(16), this.px(16));
-    const cw = closeLabel.width + this.px(16) + this.px(26);
-    const ch = this.px(36);
-    const closeBg = s.add.graphics();
-    closeBg.fillStyle(HEX.ink, 1);
-    closeBg.fillRoundedRect(this.px(2), this.px(3), cw, ch, this.px(9));
-    closeBg.fillStyle(0xffffff, 1);
-    closeBg.fillRoundedRect(0, 0, cw, ch, this.px(9));
-    closeBg.lineStyle(this.px(2), HEX.ink, 1);
-    closeBg.strokeRoundedRect(0, 0, cw, ch, this.px(9));
-    closeIcon.setPosition(this.px(16), ch / 2);
-    closeLabel.setPosition(this.px(28), ch / 2);
-    const close = s.add.container(a.x + a.w - cw - this.px(10), a.y + this.px(9), [closeBg, closeIcon, closeLabel]);
-    const closeHit = s.add.zone(0, 0, cw, ch).setOrigin(0).setInteractive({ useHandCursor: true });
-    close.add(closeHit);
-    closeHit.on("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
-      ev.stopPropagation();
-      pressed(() => this.closePage());
-    });
-    if (title.x + title.width > close.x - this.px(8)) this.shrink(title, close.x - this.px(8) - title.x, 17, 12, 1);
-    const view: Rect = { x: a.x, y: a.y + this.px(54), w: a.w, h: a.h - this.px(60) };
-    const content = s.add.container(0, view.y);
-    const height = kind === "rules" ? this.fillRules(content, a) : this.fillMoves(content, a);
-    const mask = s.make.graphics({}, false);
-    mask.fillStyle(0xffffff, 1);
-    mask.fillRect(view.x, view.y, view.w, view.h);
-    content.setMask(mask.createGeometryMask());
-    const fade = s.add.graphics();
-    if (height > view.h) {
-      fade.fillStyle(HEX.ink, 0.35);
-      fade.fillRoundedRect(a.x + a.w - this.px(7), view.y + this.px(4), this.px(3), view.h - this.px(8), this.px(1.5));
-    }
-    const root = s.add.container(0, 0, [blocker, g, title, content, fade, close]).setDepth(DEPTH.page);
-    const page: Page = { kind, root, content, mask, view, height, drag: null, velocity: 0 };
-    blocker.on("pointerdown", (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
-      ev.stopPropagation();
-      page.velocity = 0;
-      page.drag = { id: p.id, y0: p.y, c0: content.y, last: p.y, t: s.time.now };
-    });
-    blocker.on("wheel", (_p: Phaser.Input.Pointer, _dx: number, dy: number) => {
-      page.velocity = 0;
-      this.scrollTo(content.y - dy * 0.8);
-    });
-    this.page = page;
-    if (keepScroll !== null) this.scrollTo(keepScroll);
-  }
-
-  private scrollTo(y: number) {
-    const page = this.page;
-    if (!page) return;
-    const min = Math.min(page.view.y, page.view.y + page.view.h - page.height - this.px(12));
-    page.content.y = Math.max(min, Math.min(page.view.y, y));
-  }
-
-  private scrollTick(dt: number) {
-    const page = this.page;
-    if (!page || page.drag || Math.abs(page.velocity) < 0.2) return;
-    this.scrollTo(page.content.y + page.velocity * (dt / 16));
-    page.velocity *= Math.pow(0.92, dt / 16);
-  }
-
-  private fillRules(content: Phaser.GameObjects.Container, a: Rect) {
-    const x = a.x + this.px(34);
-    const w = a.w - this.px(48);
-    let y = this.px(2);
-    const add = (t: Phaser.GameObjects.Text, after: number) => {
-      t.setPosition(t.x, y);
-      content.add(t);
-      y += t.height + this.px(after);
-      return t;
-    };
-    add(this.text(x, 0, this.title, 16, PENCIL).setWordWrapWidth(w), 0);
-    add(this.text(x, 0, `${this.copy.touch.goal}: ${this.goal}`, 14.5, PENCIL).setWordWrapWidth(w), 4);
-    const r = this.px(6);
-    for (let i = 0; i < 3; i += 1) content.add(starIcon(this.scene, x + r + i * r * 2.3, y + this.px(11), r, false));
-    const starsText = this.text(x + r * 7.4, 0, this.hints > 0 ? this.copy.starsCapped : this.copy.starsAt(this.par), 13, PENCIL_SOFT).setWordWrapWidth(w - r * 7.4);
-    add(starsText, 14);
-    add(this.text(x, 0, this.copy.pages.rulesTitle, 14, PENCIL_SOFT, "display"), 6);
-    for (const line of this.rules) add(this.text(x, 0, `– ${line}`, 14.5, PENCIL).setWordWrapWidth(w).setLineSpacing(this.px(2)), 8);
-    y += this.px(8);
-    add(this.text(x, 0, this.copy.controls.title, 14, PENCIL_SOFT, "display"), 8);
-    for (const control of CONTROL_ICONS) {
-      const t = this.text(x + this.px(34), 0, this.copy.controls[control.id](this.opts.keys), 14, PENCIL).setWordWrapWidth(w - this.px(34));
-      t.setY(y);
-      const ig = this.scene.add.image(x + this.px(12), y + Math.max(this.px(11), Math.min(t.height / 2, this.px(13))), iconKey(control.icon)).setDisplaySize(this.px(19), this.px(19));
-      content.add([ig, t]);
-      y += Math.max(t.height, this.px(26)) + this.px(8);
-    }
-    y += this.px(8);
-    add(this.text(x, 0, this.copy.legendTitle, 14, PENCIL_SOFT, "display"), 8);
-    const k = this.px(0.72);
-    for (const item of this.legend) {
-      const ig = legendIcon(this.scene, item).setScale(k);
-      const t = this.text(x + this.px(34), 0, this.copy.legend[item], 14, PENCIL).setWordWrapWidth(w - this.px(34));
-      t.setY(y);
-      ig.setPosition(x + this.px(12), y + Math.max(this.px(11), t.height / 2));
-      content.add([ig, t]);
-      y += Math.max(t.height, this.px(26)) + this.px(8);
-    }
-    return y;
-  }
-
-  private fillMoves(content: Phaser.GameObjects.Container, a: Rect) {
-    const left = a.x + this.px(34);
-    const right = a.x + a.w - this.px(14);
-    let x = left;
-    let y = this.px(2);
-    const runs = runsOf(this.planActions);
-    if (!runs.length) {
-      content.add(this.text(left, y, this.copy.pages.empty, 15, PENCIL_SOFT));
-      return y + this.px(30);
-    }
-    for (const r of runs) {
-      const size = this.px(r.action === "wait" ? 19 : 22);
-      const arrow = this.scene.add.image(this.px(11), this.px(17), iconKey(moveIcon(r.action))).setDisplaySize(size, size);
-      const cell: Phaser.GameObjects.GameObject[] = [arrow];
-      let w = this.px(22);
-      if (r.count > 1) {
-        const n = this.text(w - this.px(0.5), this.px(12), String(r.count), 13.5, "#a85d08", "round", "700");
-        cell.push(n);
-        w += n.width - this.px(1);
-      }
-      if (x + w > right) {
-        x = left;
-        y += this.px(36);
-      }
-      content.add(this.scene.add.container(x, y, cell));
-      x += w + this.px(9);
-    }
-    y += this.px(44);
-    if (this.hints > 0) {
-      content.add(this.text(left, y, this.copy.hintsUsed(this.hints), 14, PENCIL_SOFT));
-      y += this.px(26);
-    }
-    return y;
-  }
 }
-

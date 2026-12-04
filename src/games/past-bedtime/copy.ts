@@ -19,13 +19,11 @@ export type NightCopy = {
   par: string;
   starsAt: (turns: number) => string;
   starsCapped: string;
-  hintsUsed: (n: number) => string;
   speaker: string;
   names: { dad: string; grandma: string; dog: string; cat: string; bruno: string };
   view: { house: string; back: string };
-  touch: { house: string; back: string; rules: string; plan: string; goal: string };
+  touch: { house: string; back: string };
   status: { toss: (n: number) => string; sleepsIn: (n: number) => string; looking: (n: number) => string; sniffing: (n: number) => string; going: string; returning: string; knock: (n: number) => string; look: (n: number) => string; peek: (n: number) => string };
-  pages: { rules: string; moves: string; back: string; rulesTitle: string; movesTitle: string; empty: string };
   legendTitle: string;
   legend: Record<LegendKey, string>;
   tags: Record<NoteTag, string>;
@@ -33,7 +31,6 @@ export type NightCopy = {
   actLabel: (n: number, name: string) => string;
   buttons: { wait: string; undo: string; restart: string; hint: string; undoCaught: string };
   keys: { wait: string; undo: string };
-  controls: { title: string; wait: (keys: boolean) => string; undo: (keys: boolean) => string };
   notes: {
     cuckooSoon: string;
     stepNow: string;
@@ -243,11 +240,10 @@ export const NIGHT_COPY = localized<NightCopy>({
     par: "Meta",
     starsAt: (turns) => `3 estrelas em até ${turns} jogadas.`,
     starsCapped: "Com dica: até 2 estrelas",
-    hintsUsed: (n) => (n === 1 ? "1 dica usada" : `${n} dicas usadas`),
     speaker: "Bruno",
     names: { dad: "Pai", grandma: "Vó", dog: "Pipoca", cat: "Pixel", bruno: "Bruno" },
     view: { house: "Ver a casa toda (V)", back: "Voltar para o Bruno (V)" },
-    touch: { house: "Ver a casa", back: "Voltar ao Bruno", rules: "Regras", plan: "Jogadas", goal: "Objetivo" },
+    touch: { house: "Ver a casa", back: "Voltar ao Bruno" },
     status: {
       toss: (n) => (n === 1 ? "vai virar!" : `vira em ${n}`),
       sleepsIn: (n) => `dorme em ${n}`,
@@ -259,7 +255,6 @@ export const NIGHT_COPY = localized<NightCopy>({
       look: (n) => (n === 1 ? "vai olhar!" : `olha em ${n}`),
       peek: (n) => (n === 1 ? "vai espiar!" : `espia em ${n}`),
     },
-    pages: { rules: "Regras e legenda", moves: "Histórico de jogadas", back: "Voltar", rulesTitle: "Como funciona", movesTitle: "Suas jogadas até agora", empty: "Nenhuma jogada ainda." },
     legendTitle: "Legenda",
     actLabel: (n, name) => (n === 4 ? "Final" : `Ato ${n} · ${name}`),
     acts: { upstairs: "Lá em cima", grandma: "A Vó acordada", pets: "Pipoca e Pixel", back: "A volta" },
@@ -285,11 +280,6 @@ export const NIGHT_COPY = localized<NightCopy>({
     tags: { rule: "REGRA", alert: "ATENÇÃO", tip: "DICA" },
     buttons: { wait: "Esperar", undo: "Desfazer", restart: "Recomeçar", hint: "Dica", undoCaught: "Desfazer a última jogada" },
     keys: { wait: "Espaço", undo: "Z" },
-    controls: {
-      title: "Botões",
-      wait: (keys) => `${keys ? "Esperar (Espaço)" : "Esperar (ou tocar no Bruno)"}: o Bruno fica parado e a casa anda uma jogada.`,
-      undo: (keys) => `${keys ? "Desfazer (Z)" : "Desfazer"}: volte quantas jogadas quiser, sem perder estrelas.`,
-    },
     notes: {
       cuckooSoon: "Na próxima jogada, o cuco vai cantar!",
       stepNow: "O cuco vai cantar! Pise agora na tábua com ♪ e ninguém vai ouvir.",
@@ -530,11 +520,10 @@ export const NIGHT_COPY = localized<NightCopy>({
     par: "Target",
     starsAt: (turns) => `3 stars in ${turns} moves or fewer.`,
     starsCapped: "With a hint: 2 stars at most",
-    hintsUsed: (n) => (n === 1 ? "1 hint used" : `${n} hints used`),
     speaker: "Bruno",
     names: { dad: "Dad", grandma: "Grandma", dog: "Pipoca", cat: "Pixel", bruno: "Bruno" },
     view: { house: "See the whole house (V)", back: "Back to Bruno (V)" },
-    touch: { house: "See the house", back: "Back to Bruno", rules: "Rules", plan: "Moves", goal: "Goal" },
+    touch: { house: "See the house", back: "Back to Bruno" },
     status: {
       toss: (n) => (n === 1 ? "rolling over!" : `rolls in ${n}`),
       sleepsIn: (n) => `asleep in ${n}`,
@@ -546,7 +535,6 @@ export const NIGHT_COPY = localized<NightCopy>({
       look: (n) => (n === 1 ? "about to look!" : `looks in ${n}`),
       peek: (n) => (n === 1 ? "about to peek!" : `peeks in ${n}`),
     },
-    pages: { rules: "Rules and key", moves: "Move history", back: "Back", rulesTitle: "How it works", movesTitle: "Your moves so far", empty: "No moves yet." },
     legendTitle: "Key",
     actLabel: (n, name) => (n === 4 ? "Finale" : `Act ${n} · ${name}`),
     acts: { upstairs: "Upstairs", grandma: "Grandma's up", pets: "Pipoca and Pixel", back: "The way back" },
@@ -572,11 +560,6 @@ export const NIGHT_COPY = localized<NightCopy>({
     tags: { rule: "RULE", alert: "WATCH OUT", tip: "TIP" },
     buttons: { wait: "Wait", undo: "Undo", restart: "Restart", hint: "Hint", undoCaught: "Undo the last move" },
     keys: { wait: "Space", undo: "Z" },
-    controls: {
-      title: "Buttons",
-      wait: (keys) => `${keys ? "Wait (Space)" : "Wait (or tap Bruno)"}: Bruno stays put while the house takes a move.`,
-      undo: (keys) => `${keys ? "Undo (Z)" : "Undo"}: take back as many moves as you like, no stars lost.`,
-    },
     notes: {
       cuckooSoon: "The cuckoo sings on the next move!",
       stepNow: "The cuckoo's about to sing! Step on the ♪ board now and nobody will hear.",
