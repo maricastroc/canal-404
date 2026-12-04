@@ -17,12 +17,12 @@ type Popping = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Tra
 
 export function popMotion(scene: Phaser.Scene, target: Popping, reduced: boolean) {
   if (reduced) {
-    target.setScale(1);
     scene.time.delayedCall(WORD.calm, () => target.destroy());
     return;
   }
-  target.setScale(0.3);
-  scene.tweens.add({ targets: target, scale: 1, duration: WORD.pop, ease: "Back.easeOut" });
+  const k = target.scaleX;
+  target.setScale(0.3 * k);
+  scene.tweens.add({ targets: target, scale: k, duration: WORD.pop, ease: "Back.easeOut" });
   scene.tweens.add({ targets: target, y: target.y - WORD.rise, alpha: 0, delay: WORD.hold, duration: WORD.fade, onComplete: () => target.destroy() });
 }
 

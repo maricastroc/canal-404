@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { H, W } from "../config";
 import { cartoonText, glyphOffset, type Fonts } from "../../kit/ui";
 import { CSS, HEX } from "@/games/kit/colors";
+import { rectButton } from "@/games/kit/button";
 
 const DEPTH = 8000;
 
@@ -65,12 +66,7 @@ export class ResortHud {
   ) {
     const mk = (x: number, y: number, icon: string, key: string, action: string) => {
       const g = scene.add.graphics();
-      g.fillStyle(HEX.ink, 1);
-      g.fillRoundedRect(-44 + 5, -44 + 6, 88, 88, 22);
-      g.fillStyle(HEX.paper, 1);
-      g.fillRoundedRect(-44, -44, 88, 88, 22);
-      g.lineStyle(5, HEX.ink, 1);
-      g.strokeRoundedRect(-44, -44, 88, 88, 22);
+      rectButton(g, 88, 88, HEX.paper, false, 22);
       const img = scene.add.image(0, -2, icon).setScale(0.9);
       const kg = scene.add.graphics();
       kg.fillStyle(HEX.sun, 1);
