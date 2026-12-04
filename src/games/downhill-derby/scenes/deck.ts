@@ -8,18 +8,20 @@ import { deckBand, deckDots, deckDotsScale, deckLabel, rockerKey, roundPad } fro
 import { iconOrigin } from "@/games/kit/icons";
 import { fillRound } from "@/games/kit/shapes";
 
-export type DeckState = { left: boolean; right: boolean; jump: boolean };
+export type DeckState = { left: boolean; right: boolean; crouch: boolean; jump: boolean };
 
-export type DeckCopy = { spin: string; jump: string; kmh: string; tiers: readonly string[] };
+export type DeckCopy = { spin: string; crouch: string; jump: string; kmh: string; tiers: readonly string[] };
 
-type Grip = { role: "spin"; dir: -1 | 1 } | { role: "jump" };
+type Pad = "crouch" | "jump";
 
-type Round = { x: number; y: number; r: number; color: number; gfx: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text };
+type Grip = { role: "spin"; dir: -1 | 1 } | { role: "pad"; over: Pad; latched: boolean };
+
+type Round = { id: Pad; x: number; y: number; r: number; color: number; gfx: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text };
 
 export const DECK_THEME: Record<CourseId, number> = { arlindo: 0xff9a3d, feira: HEX.lime, antena: 0xa98bef };
 
 const SIDE = { pad: 10, height: 300, width: 92 };
-const SIZE = { square: 64, gap: 9, jump: 40, padGap: 12, margin: 12, lip: 8, label: 12, labelGap: 6, reach: 32, slack: 10, gauge: 29, tierGap: 11, tierPad: 6, tierMin: 7.2 };
+const SIZE = { square: 64, gap: 9, crouch: 31, jump: 36, padGap: 12, margin: 12, lip: 8, label: 12, labelGap: 6, reach: 32, slack: 10, gauge: 29, tierGap: 11, tierPad: 6, tierMin: 7.2 };
 const F = 64;
 const TIER_COLORS = [HEX.mint, HEX.mint, HEX.sun, 0xff7a4a];
 
@@ -31,7 +33,7 @@ export class PhoneDeck {
   private readonly rocker: Phaser.GameObjects.Graphics;
   private readonly arrows: [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
   private readonly spinLabel: Phaser.GameObjects.Text;
-  private readonly jump: Round;
+  private readonly rounds: [Round, Round];
   private readonly coachG: Phaser.GameObjects.Graphics;
   private coachClock = 0;
   private readonly gauge: Phaser.GameObjects.Graphics;
@@ -53,7 +55,7 @@ export class PhoneDeck {
   private oy = 0;
   private vertical = false;
   private enabled = true;
-  private state: DeckState = { left: false, right: false, jump: false };
+  private state: DeckState = { left: false, right: false, crouch: false, jump: false };
   private shownTier = -1;
   private tierPop = 0;
   private deltaLife = 0;
@@ -83,7 +85,8 @@ export class PhoneDeck {
     this.arrows = [this.add(scene.add.image(0, 0, "dd-ico-ccw")), this.add(scene.add.image(0, 0, "dd-ico-cw"))];
     const label = (text: string) => this.add(deckLabel(scene, text, fonts.display));
     this.spinLabel = label(copy.spin);
-    this.jump = { x: 0, y: 0, r: 0, color: HEX.sun, gfx: this.add(scene.add.graphics()), icon: this.add(scene.add.image(0, 0, "dd-ico-jump")), label: label(copy.jump) };
+    const round = (id: Pad, color: number, icon: string, text: string): Round => ({ id, x: 0, y: 0, r: 0, color, gfx: this.add(scene.add.graphics()), icon: this.add(scene.add.image(0, 0, icon)), label: label(text) });
+    this.rounds = [round("crouch", HEX.mint, "dd-ico-crouch", copy.crouch), round("jump", HEX.sun, "dd-ico-jump", copy.jump)];
     this.coachG = this.add(scene.add.graphics());
     this.gauge = this.add(scene.add.graphics());
     this.trend = [this.add(scene.add.image(0, 0, "dd-ico-trend-up").setVisible(false)), this.add(scene.add.image(0, 0, "dd-ico-trend-down").setVisible(false))];
@@ -146,16 +149,21 @@ export class PhoneDeck {
     const square = SIZE.square * k;
     const gap = SIZE.gap * k;
     this.box.setTo(left, cy - square / 2, square * 2 + gap, square);
-    const jump = this.jump;
+    const [crouch, jump] = this.rounds;
     jump.r = SIZE.jump * k;
     jump.x = right - jump.r;
     jump.y = cy;
+    crouch.r = SIZE.crouch * k;
+    crouch.x = jump.x - jump.r - SIZE.padGap * k - crouch.r;
+    crouch.y = cy + (jump.r - crouch.r) * 0.6;
     const labelY = cy + Math.max(square / 2, jump.r) + SIZE.labelGap * u;
     this.spinLabel.setScale(labelScale).setPosition(this.box.centerX, labelY);
-    jump.label.setScale(labelScale).setPosition(jump.x, labelY);
-    jump.icon.setOrigin(...iconOrigin(this.scene, jump.icon.texture.key)).setScale((jump.r * 1.08) / 128);
+    for (const r of this.rounds) {
+      r.label.setScale(labelScale).setPosition(r.x, labelY);
+      r.icon.setOrigin(...iconOrigin(this.scene, r.icon.texture.key)).setScale((r.r * 1.08) / 128);
+    }
     this.arrows.forEach((a) => a.setOrigin(...iconOrigin(this.scene, a.texture.key)).setScale((square * 0.56) / 128));
-    const free = jump.x - jump.r - this.box.right;
+    const free = crouch.x - crouch.r - this.box.right;
     this.gaugeR = Math.min(SIZE.gauge * k, free / 2 - 6 * u);
     this.gaugeX = this.box.right + free / 2;
     this.gaugeY = cy - 2 * u;
@@ -165,8 +173,8 @@ export class PhoneDeck {
     this.speedText.setVisible(showGauge).setScale((18 * gs * u) / F).setPosition(this.gaugeX, this.gaugeY - 3 * gs * u);
     this.unitText.setVisible(showGauge).setScale((8.5 * gs * u) / F).setPosition(this.gaugeX, this.gaugeY + 12 * gs * u);
     const spinRight = this.box.centerX + (this.spinLabel.width * labelScale) / 2;
-    const jumpLeft = jump.x - (jump.label.width * labelScale) / 2;
-    this.tierRoom = 2 * Math.min(this.gaugeX - spinRight, jumpLeft - this.gaugeX) - 2 * (SIZE.tierGap + SIZE.tierPad) * u;
+    const crouchLeft = crouch.x - (crouch.label.width * labelScale) / 2;
+    this.tierRoom = 2 * Math.min(this.gaugeX - spinRight, crouchLeft - this.gaugeX) - 2 * (SIZE.tierGap + SIZE.tierPad) * u;
     this.tierY = labelY + labelH / 2;
     this.tierOn = showGauge && this.gaugeR >= 24 * u;
     this.fitTier();
@@ -201,12 +209,17 @@ export class PhoneDeck {
     const spinBottom = bottom - labelH - labelGap;
     this.box.setTo(leftX - square / 2, spinBottom - square * 2 - gap, square, square * 2 + gap);
     this.spinLabel.setScale(labelScale).setPosition(leftX, spinBottom + labelGap);
-    const jump = this.jump;
+    const [crouch, jump] = this.rounds;
+    crouch.r = Math.min(SIZE.crouch * k * 1.12, (rightR - rightL) / 2);
+    crouch.x = rightX;
+    crouch.y = bottom - labelH - labelGap - crouch.r;
     jump.r = Math.min(SIZE.jump * k, (rightR - rightL) / 2);
     jump.x = rightX;
-    jump.y = bottom - labelH - labelGap - jump.r;
-    jump.label.setScale(labelScale).setPosition(jump.x, jump.y + jump.r + labelGap);
-    jump.icon.setOrigin(...iconOrigin(this.scene, jump.icon.texture.key)).setScale((jump.r * 1.08) / 128);
+    jump.y = crouch.y - crouch.r - SIZE.padGap * k - labelH - labelGap - jump.r;
+    for (const r of this.rounds) {
+      r.label.setScale(labelScale).setPosition(r.x, r.y + r.r + labelGap);
+      r.icon.setOrigin(...iconOrigin(this.scene, r.icon.texture.key)).setScale((r.r * 1.08) / 128);
+    }
     this.arrows.forEach((a) => a.setOrigin(...iconOrigin(this.scene, a.texture.key)).setScale((square * 0.56) / 128));
     this.split = 0;
     const room = jump.y - jump.r - SIZE.padGap * k - top;
@@ -264,12 +277,22 @@ export class PhoneDeck {
     this.enabled = on;
     if (!on) this.release();
     const a = on ? 1 : 0.5;
-    for (const o of [this.rocker, ...this.arrows, this.jump.gfx, this.jump.icon]) o.setAlpha(a);
+    for (const o of [this.rocker, ...this.arrows, ...this.rounds.flatMap((r) => [r.gfx, r.icon])]) o.setAlpha(a);
   }
 
   release() {
     this.grips.clear();
     this.sync();
+  }
+
+  private padAt(x: number, y: number, prev: Pad | null): Pad {
+    const [crouch, jump] = this.rounds;
+    const dc = Phaser.Math.Distance.Between(x, y, crouch.x, crouch.y) / crouch.r;
+    const dj = Phaser.Math.Distance.Between(x, y, jump.x, jump.y) / jump.r;
+    const slack = (SIZE.slack * this.u) / ((crouch.r + jump.r) / 2);
+    if (prev === "crouch" && dc < dj + slack) return "crouch";
+    if (prev === "jump" && dj < dc + slack) return "jump";
+    return dc < dj ? "crouch" : "jump";
   }
 
   private dirAt(x: number, y: number, prev: -1 | 1 | 0): -1 | 1 {
@@ -287,7 +310,10 @@ export class PhoneDeck {
     const y = p.y - this.oy;
     if (this.vertical ? x >= 0 && x <= this.frame.view.w : y < this.top - SIZE.reach * this.u) return;
     if (x < this.split) this.grips.set(p.id, { role: "spin", dir: this.dirAt(x, y, 0) });
-    else this.grips.set(p.id, { role: "jump" });
+    else {
+      const over = this.padAt(x, y, null);
+      this.grips.set(p.id, { role: "pad", over, latched: over === "crouch" });
+    }
     this.sync();
   }
 
@@ -296,10 +322,16 @@ export class PhoneDeck {
     if (!grip || !p.isDown) return;
     const x = p.x - this.ox;
     const y = p.y - this.oy;
-    if (grip.role !== "spin") return;
-    const dir = this.dirAt(x, y, grip.dir);
-    if (dir === grip.dir) return;
-    grip.dir = dir;
+    if (grip.role === "spin") {
+      const dir = this.dirAt(x, y, grip.dir);
+      if (dir === grip.dir) return;
+      grip.dir = dir;
+    } else {
+      const over = this.padAt(x, y, grip.over);
+      if (over === grip.over) return;
+      grip.over = over;
+      if (over === "crouch") grip.latched = true;
+    }
     this.sync();
   }
 
@@ -315,16 +347,17 @@ export class PhoneDeck {
     const next: DeckState = {
       left: last?.role === "spin" && last.dir === -1,
       right: last?.role === "spin" && last.dir === 1,
-      jump: grips.some((g) => g.role === "jump"),
+      crouch: grips.some((g) => g.role === "pad" && (g.latched || g.over === "crouch")),
+      jump: grips.some((g) => g.role === "pad" && g.over === "jump"),
     };
     const s = this.state;
-    if (next.left === s.left && next.right === s.right && next.jump === s.jump) return;
+    if (next.left === s.left && next.right === s.right && next.crouch === s.crouch && next.jump === s.jump) return;
     this.state = next;
     this.apply(next);
     this.redraw();
   }
 
-  coach(button: "left" | "right" | "jump" | null, dt: number) {
+  coach(button: "left" | "right" | "crouch" | "jump" | null, dt: number) {
     this.coachClock += dt;
     const g = this.coachG;
     g.clear();
@@ -337,9 +370,9 @@ export class PhoneDeck {
       g.lineStyle(3 * u, HEX.sun, 1);
       draw(m);
     };
-    if (button === "jump") {
-      if (this.state.jump) return;
-      const b = this.jump;
+    if (button === "crouch" || button === "jump") {
+      if (this.state[button]) return;
+      const b = this.rounds[button === "crouch" ? 0 : 1];
       ring((pad) => g.strokeCircle(b.x, b.y, b.r + pad));
       return;
     }
@@ -443,9 +476,10 @@ export class PhoneDeck {
       const dy = rockerKey(g, x, y, bw, bh, radius, u, dir === -1 ? this.state.left : this.state.right);
       this.arrows[dir === -1 ? 0 : 1].setPosition(x + bw / 2, y + bh / 2 + dy);
     }
-    const b = this.jump;
-    b.gfx.clear();
-    const dy = roundPad(b.gfx, b.x, b.y, b.r, b.color, u, this.state.jump);
-    b.icon.setPosition(b.x, b.y + dy);
+    for (const b of this.rounds) {
+      b.gfx.clear();
+      const dy = roundPad(b.gfx, b.x, b.y, b.r, b.color, u, this.state[b.id]);
+      b.icon.setPosition(b.x, b.y + dy);
+    }
   }
 }
