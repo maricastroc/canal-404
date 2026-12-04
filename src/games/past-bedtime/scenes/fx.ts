@@ -1,5 +1,6 @@
 import type * as Phaser from "phaser";
-import { BALLOON_FONT, BALLOON_RADIUS, speechBalloon, thoughtBalloon, type Fonts } from "@/games/kit/ui";
+import { popMotion } from "@/games/kit/fx";
+import { BALLOON_FONT, BALLOON_RADIUS, cartoonText, speechBalloon, thoughtBalloon, type Fonts } from "@/games/kit/ui";
 import type { Layout } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -26,6 +27,10 @@ function sparkle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number
   g.fillPoints(pts, true);
   g.lineStyle(2.5, HEX.ink, 1);
   g.strokePoints(pts, true);
+}
+
+function calm(scene: Phaser.Scene) {
+  return Boolean((scene.registry.get("bridge") as { reducedMotion?: boolean } | undefined)?.reducedMotion);
 }
 
 function overlap(a: Box, b: Box) {
@@ -182,23 +187,16 @@ export function say(scene: Phaser.Scene, layout: Layout, fonts: Fonts, x: number
 }
 
 export function pop(scene: Phaser.Scene, fonts: Fonts, x: number, y: number, text: string, size: number, color = CSS.sun, depth = 58) {
-  const t = scene.add
-    .text(x, y, text, { fontFamily: fonts.display, fontSize: `${size}px`, color, stroke: CSS.ink, strokeThickness: Math.max(4, size * 0.16), padding: { x: 4, y: 4 } })
-    .setOrigin(0.5)
-    .setDepth(depth)
-    .setScale(0.2);
-  scene.tweens.add({ targets: t, scale: 1, duration: 200, ease: "Back.easeOut" });
-  scene.tweens.add({ targets: t, y: y - size * 0.6, alpha: 0, delay: 700, duration: 380, onComplete: () => t.destroy() });
+  const t = cartoonText(scene, x, y, text, { size, color, font: fonts.display, stroke: 0.16 }).setOrigin(0.5).setDepth(depth);
+  popMotion(scene, t, calm(scene));
   return t;
 }
 
 export function popIcon(scene: Phaser.Scene, x: number, y: number, keys: string[], size: number, depth = 58) {
   const c = scene.add
     .container(x, y, keys.map((key) => scene.add.image(0, 0, key).setDisplaySize(size, size)))
-    .setDepth(depth)
-    .setScale(0.2);
-  scene.tweens.add({ targets: c, scale: 1, duration: 200, ease: "Back.easeOut" });
-  scene.tweens.add({ targets: c, y: y - size * 0.6, alpha: 0, delay: 700, duration: 380, onComplete: () => c.destroy() });
+    .setDepth(depth);
+  popMotion(scene, c, calm(scene));
   return c;
 }
 
@@ -208,8 +206,9 @@ export function floatZ(scene: Phaser.Scene, fonts: Fonts, x: number, y: number, 
     .setOrigin(0.5)
     .setDepth(depth)
     .setAlpha(0);
-  scene.tweens.add({ targets: t, alpha: { from: 0, to: 0.9 }, duration: 300, yoyo: true, hold: 700 });
-  scene.tweens.add({ targets: t, x: x + size * 0.9, y: y - size * 1.6, scale: 1.5, duration: 1300, ease: "Sine.easeOut", onComplete: () => t.destroy() });
+  const still = calm(scene);
+  scene.tweens.add({ targets: t, alpha: { from: 0, to: 0.9 }, duration: 300, yoyo: true, hold: 700, onComplete: () => still && t.destroy() });
+  if (!still) scene.tweens.add({ targets: t, x: x + size * 0.9, y: y - size * 1.6, scale: 1.5, duration: 1300, ease: "Sine.easeOut", onComplete: () => t.destroy() });
 }
 
 export function noiseRing(scene: Phaser.Scene, x: number, y: number, radius: number, color: number, depth = 30) {
@@ -226,10 +225,13 @@ export function squiggle(scene: Phaser.Scene, fonts: Fonts, x: number, y: number
   const t = scene.add
     .text(x, y, text, { fontFamily: fonts.display, fontSize: `${size}px`, color, stroke: CSS.ink, strokeThickness: Math.max(3, size * 0.14), padding: { x: 4, y: 4 } })
     .setOrigin(0.5)
-    .setDepth(depth)
-    .setAngle(-8);
-  scene.tweens.add({ targets: t, angle: 8, duration: 60, yoyo: true, repeat: 5 });
-  scene.tweens.add({ targets: t, y: y - size, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
+    .setDepth(depth);
+  const still = calm(scene);
+  if (!still) {
+    t.setAngle(-8);
+    scene.tweens.add({ targets: t, angle: 8, duration: 60, yoyo: true, repeat: 5 });
+  }
+  scene.tweens.add({ targets: t, y: still ? y : y - size, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
 }
 
 export function soundLine(scene: Phaser.Scene, x0: number, y0: number, x1: number, y1: number, s: number, depth = 52) {
