@@ -5,6 +5,20 @@ export type Blame = "monitor" | "wave" | "watcher" | "ball" | "locker" | "light"
 
 export const COPY = localized({
   "pt-BR": {
+    signs: {
+      exits: { corridor: "PÁTIO", yard: "BIBLIOTECA", library: "DIREÇÃO" },
+      watcher: "VIGIA",
+      cafeteria: "REFEITÓRIO",
+      recess: "RECREIO",
+      rules: "REGRAS",
+      soup: "HOJE:\nSOPA DE\nSILÊNCIO",
+      confiscated: "CONFISCADAS",
+      comeBack: "VOLTA, RECREIO!",
+      returns: "DEVOLUÇÃO",
+      whereRecess: "E O RECREIO?",
+      silence: "SILÊNCIO",
+      insideOnly: "SÓ LÁ DENTRO!",
+    },
     levels: {
       corridor: {
         title: "Corredor proibido",
@@ -218,6 +232,20 @@ export const COPY = localized({
     },
   },
   en: {
+    signs: {
+      exits: { corridor: "SCHOOLYARD", yard: "LIBRARY", library: "OFFICE" },
+      watcher: "LOOKOUT",
+      cafeteria: "CAFETERIA",
+      recess: "RECESS",
+      rules: "RULES",
+      soup: "TODAY:\nSILENCE\nSOUP",
+      confiscated: "CONFISCATED",
+      comeBack: "COME BACK, RECESS!",
+      returns: "RETURNS",
+      whereRecess: "AND RECESS?",
+      silence: "SILENCE",
+      insideOnly: "INSIDE ONLY!",
+    },
     levels: {
       corridor: {
         title: "Forbidden hallway",

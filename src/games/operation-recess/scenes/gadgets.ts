@@ -327,6 +327,7 @@ export class Watcher {
     col: number,
     private look: number,
     font: string,
+    label: string,
     private onCaught: (x: number, dir: number) => void,
   ) {
     const scene = api.scene;
@@ -349,7 +350,7 @@ export class Watcher {
     plaqueBg.fillRoundedRect(this.x - 52, FLOOR_Y - 90, 104, 40, 8);
     plaqueBg.fillStyle(HEX.sun, 1);
     plaqueBg.fillRoundedRect(this.x - 48, FLOOR_Y - 86, 96, 32, 6);
-    cartoonText(scene, this.x, FLOOR_Y - 70, "VIGIA", { size: 22, color: CSS.ink, font, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(8.8);
+    cartoonText(scene, this.x, FLOOR_Y - 70, label, { size: 22, color: CSS.ink, font, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(8.8);
     this.paperY = FLOOR_Y - 140;
     const pg = scene.add.graphics();
     pg.fillStyle(HEX.ink, 1);

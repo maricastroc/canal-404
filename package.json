@@ -15,6 +15,7 @@
     "solve:bedtime": "jiti scripts/past-bedtime-solve.ts",
     "art:bedtime": "jiti scripts/past-bedtime-art/build.ts && jiti scripts/english-art.ts",
     "art:english": "jiti scripts/english-art.ts",
+    "art:signs": "jiti scripts/sign-art/build.ts",
     "art:talent": "jiti scripts/talent-show-art/build.ts",
     "art:downhill": "jiti scripts/downhill-art/build.ts",
     "art:characters": "jiti scripts/character-art/build.ts",

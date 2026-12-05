@@ -239,7 +239,7 @@ export class StageScene extends Phaser.Scene {
     this.cameras.main.setZoom(ZOOM);
     this.uiCam = this.cameras.add(0, 0, this.frame.width, this.frame.height).setName("ui");
     this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.route, this);
-    this.scenery = new Scenery(this, this.level, this.level.length * TILE, reduced, this.ctx.fonts);
+    this.scenery = new Scenery(this, this.level, this.level.length * TILE, reduced, this.ctx.fonts, this.copy.signs);
     this.world = buildWorld(this, this.level);
     const width = this.world.width;
     this.physics.world.setBounds(0, -400, width, H + 800);
@@ -275,7 +275,7 @@ export class StageScene extends Phaser.Scene {
     if (this.level.exit) {
       const ex = cx(this.level.exit.col) + TILE / 2;
       this.add.image(ex, FLOOR_Y, "door-plain").setOrigin(0.5, 1).setDepth(3);
-      const plaque = cartoonText(this, ex, FLOOR_Y - 290, this.level.exit.label, { size: 34, color: CSS.ink, font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(3.2);
+      const plaque = cartoonText(this, ex, FLOOR_Y - 290, this.copy.signs.exits[this.level.id as keyof RecessCopy["signs"]["exits"]], { size: 34, color: CSS.ink, font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5).setDepth(3.2);
       const pg = this.add.graphics().setDepth(3.1);
       pg.fillStyle(HEX.ink, 1);
       pg.fillRoundedRect(ex - plaque.width / 2 - 18, FLOOR_Y - 318, plaque.width + 36, 56, 10);
@@ -293,7 +293,7 @@ export class StageScene extends Phaser.Scene {
     }
     makeGadgetTextures(this);
     (this.level.lockers ?? []).forEach((col, i) => this.lockers.push(new Locker(this.api, col, i, i === 0 && !resume, this.level.theme === "library" ? "returns" : "locker")));
-    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, (x, dir) => this.mode === "play" && this.waves.push(new Wave(this, x, FLOOR_Y, dir, true))));
+    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, this.copy.signs.watcher, (x, dir) => this.mode === "play" && this.waves.push(new Wave(this, x, FLOOR_Y, dir, true))));
     for (const r of this.level.ropes ?? []) this.ropes.push(new Rope(this.api, r));
     for (const col of this.level.pads ?? []) this.pads.push(new Pad(this.api, col));
     for (const l of this.level.lights ?? []) this.spotlights.push(new Searchlight(this.api, l));

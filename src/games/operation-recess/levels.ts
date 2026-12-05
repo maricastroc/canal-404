@@ -18,7 +18,7 @@ export type LevelDef = {
   checkpoints: number[];
   balls?: { col: number; every: number; offset: number; wake: number }[];
   carts?: { from: number; to: number; speed: number }[];
-  exit?: { col: number; label: string };
+  exit?: { col: number };
   boss?: { arena: number };
   lockers?: number[];
   watchers?: { col: number; look: number }[];
@@ -67,7 +67,7 @@ export const LEVELS: LevelDef[] = [
       { kind: "sticker", col: 51, row: 6, id: "bafo" },
     ],
     checkpoints: [44],
-    exit: { col: 70, label: "PÁTIO" },
+    exit: { col: 70 },
     lockers: [34, 60],
     watchers: [{ col: 48, look: 1500 }],
   },
@@ -111,7 +111,7 @@ export const LEVELS: LevelDef[] = [
     ],
     checkpoints: [50],
     balls: [{ col: 41, every: 2600, offset: 400, wake: 1200 }],
-    exit: { col: 78, label: "BIBLIOTECA" },
+    exit: { col: 78 },
     ropes: [{ col: 13, w: 5.5, period: 1400 }],
     pads: [52],
   },
@@ -155,7 +155,7 @@ export const LEVELS: LevelDef[] = [
     ],
     checkpoints: [37, 62],
     carts: [{ from: 48, to: 51, speed: 180 }],
-    exit: { col: 84, label: "DIREÇÃO" },
+    exit: { col: 84 },
     lockers: [6],
     watchers: [{ col: 33, look: 1400 }],
     pads: [65],
