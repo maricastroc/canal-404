@@ -30,6 +30,7 @@ export class Pillow {
   readonly lift: number;
   readonly size: number;
   private spin: number;
+  private resting: number;
 
   constructor(
     private scene: Phaser.Scene,
@@ -54,6 +55,8 @@ export class Pillow {
     this.shadow = scene.add.image(x, y, "blob").setDisplaySize(74 * big, 22 * big).setAlpha(0.55).setDepth(30);
     const color = special ? HEX.ink : KID_INFO[owner.kid].color;
     const tint = special ? HEX.sun : KID_INFO[owner.kid].tint;
+    const mix = Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(special ? HEX.sun : KID_INFO[owner.kid].pale), Phaser.Display.Color.ValueToColor(MUTED), 100, 45);
+    this.resting = Phaser.Display.Color.GetColor(mix.r, mix.g, mix.b);
     this.halo = scene.add.image(x, y - this.z, "pillow").setScale(this.size * (special ? 1.16 : 1.24)).setTintFill(color).setAlpha(0.95).setDepth(y + 2.9);
     if (!reduced) {
       for (const a of [0.34, 0.2, 0.1]) this.ghosts.push(scene.add.image(x, y - this.z, "pillow").setScale(this.size * 0.92).setTint(tint).setAlpha(a).setDepth(y + 2.8));
@@ -109,15 +112,18 @@ export class Pillow {
     this.vx = 0;
     this.vy = 0;
     this.z = 0;
-    this.img.setPosition(this.x, this.y - 10).setDepth(40 + this.y / 100).setTint(MUTED).setAlpha(0.85);
-    this.shadow.setVisible(false);
+    const big = this.size / SIZE;
+    this.img.setPosition(this.x, this.y - 10).setDepth(40 + this.y / 100).setTint(this.resting).setAlpha(0.95);
+    this.shadow.setPosition(this.x, this.y - 1).setDisplaySize(62 * big, 14 * big).setAlpha(0.3);
     this.clearTrail();
+    const angle = Phaser.Math.Between(-10, 10);
     if (this.reduced) {
-      this.img.setAngle(0).setScale(this.size * 0.98, this.size * 0.72);
+      this.img.setAngle(angle).setScale(this.size, this.size * 0.88);
     } else {
-      this.scene.tweens.add({ targets: this.img, angle: Phaser.Math.Between(-24, 24), scaleY: this.size * 0.72, scaleX: this.size * 1.04, y: this.y - 8, duration: 160, ease: "Quad.easeOut" });
+      this.img.setAngle(angle * 0.4).setScale(this.size * 1.14, this.size * 0.62);
+      this.scene.tweens.add({ targets: this.img, angle, scaleX: this.size, scaleY: this.size * 0.88, duration: 240, ease: "Back.easeOut" });
     }
-    this.scene.tweens.add({ targets: this.img, alpha: 0, delay: 700, duration: 400, onComplete: () => this.kill() });
+    this.scene.tweens.add({ targets: [this.img, this.shadow], alpha: 0, delay: 700, duration: 400, onComplete: () => this.kill() });
   }
 
   private clearTrail() {
@@ -142,7 +148,7 @@ export class Pillow {
       this.img.setAngle(a + 90).setScale(this.size * 1.45, this.size * 0.5);
       this.scene.tweens.add({ targets: this.img, scaleX: this.size * 0.9, scaleY: this.size * 1.1, duration: 90, delay: 50, ease: "Back.easeOut" });
       this.scene.tweens.add({ targets: this.img, x: x - this.vx * 0.08, y: y - 40, angle: this.img.angle + 160, duration: 240, delay: 120, ease: "Quad.easeOut" });
-      this.img.setTint(MUTED);
+      this.img.setTint(this.resting);
       this.scene.tweens.add({ targets: this.img, alpha: 0, delay: 380, duration: 260, onComplete: () => this.kill() });
       this.vx = 0;
       this.vy = 0;
@@ -152,12 +158,12 @@ export class Pillow {
       targets: this.img,
       x: x - this.vx * 0.06,
       y: y - 6,
-      angle: this.img.angle + 120,
-      scaleY: this.size * 0.55,
+      angle: this.img.angle + 50,
+      scaleY: this.size * 0.84,
       duration: 260,
       ease: "Quad.easeIn",
     });
-    this.img.setTint(MUTED);
+    this.img.setTint(this.resting);
     this.scene.tweens.add({ targets: this.img, alpha: 0, delay: 700, duration: 400, onComplete: () => this.kill() });
     this.vx = 0;
     this.vy = 0;
