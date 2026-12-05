@@ -22,7 +22,7 @@ export function ControlCards({ items }: { items: ControlHint[] }) {
   return (
     <dl className="grid gap-2 sm:grid-cols-2">
       {items.map((c) => (
-        <div key={c.input} className="flex flex-col rounded-lg border-2 border-ink bg-cream-2 px-3 py-2">
+        <div key={c.input} className="flex flex-col rounded-lg border-2 border-ink bg-cream-2 px-3 py-2 sm:[&:last-child:nth-child(odd)]:col-span-2">
           <dt className="font-display text-sm uppercase tracking-wide text-ink">
             <KeyText text={c.input} />
           </dt>

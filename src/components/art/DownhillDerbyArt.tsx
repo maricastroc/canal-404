@@ -299,7 +299,7 @@ function Ramp({ road, x0, len, rise, back = RAMP_BACK }: { road: Road; x0: numbe
   const xs = Array.from({ length: 9 }, (_, i) => x0 + ((x1 - x0) * i) / 8);
   const top = (x: number, lane: number) => roadAt(road, x) + lane * s - rampLift(x, x0, x1, H);
   const pts = (lane: number, dx = 0, dy = 0) => xs.map((x) => `${r1(x + dx)} ${r1(top(x, lane) + dy)}`);
-  const base = (x: number) => `${r1(x)} ${r1(roadAt(road, x) + 6 * s)}`;
+  const base = (x: number) => `${r1(x)} ${r1(roadAt(road, x) + 4 * s)}`;
   const lipBack = top(x1, back);
   const lipFront = top(x1, 0);
   return (
@@ -313,13 +313,15 @@ function Ramp({ road, x0, len, rise, back = RAMP_BACK }: { road: Road; x0: numbe
       <path d={`M${r1(x1)} ${r1(lipBack)} L${r1(x1)} ${r1(lipFront)}`} stroke={P.ink} strokeWidth={5 * s} />
       <path d={`M${pts(0, 6 * s).join(" L")} L${base(x1 + 6 * s)} L${base(x0 + 6 * s)} Z`} fill={P.ink} />
       <path d={`M${pts(0).join(" L")} L${base(x1)} L${base(x0)} Z`} fill={C.wood} />
-      <path d={`M${pts(0).join(" L")} L${pts(0, 0, 16 * s).reverse().join(" L")} Z`} fill={C.woodLight} />
+      <path d={`M${pts(0).join(" L")} L${xs.map((x) => `${r1(x)} ${r1(Math.min(top(x, 0) + 16 * s, roadAt(road, x) + 4 * s))}`).reverse().join(" L")} Z`} fill={C.woodLight} />
       {[1, 2, 3, 4, 5].map((k) => {
         const px = x0 + ((x1 - x0) * k) / 6;
+        if (top(px, 0) + 24 * s > roadAt(road, px)) return null;
         return <path key={k} d={`M${r1(px)} ${r1(top(px, 0) + 18 * s)} L${r1(px)} ${r1(roadAt(road, px))}`} stroke={P.ink} strokeWidth={4 * s} opacity={0.55} />;
       })}
       <path d={`M${pts(0).join(" L")}`} fill="none" stroke={P.ink} strokeWidth={6 * s} />
-      <path d={`M${r1(x1)} ${r1(lipFront)} L${r1(x1)} ${r1(roadAt(road, x1) + 6 * s)}`} stroke={P.ink} strokeWidth={6 * s} />
+      <path d={`M${r1(x1)} ${r1(lipFront)} L${r1(x1)} ${r1(roadAt(road, x1))}`} stroke={P.ink} strokeWidth={6 * s} />
+      <path d={`M${r1(x0)} ${r1(roadAt(road, x0))} L${r1(x1 + 6 * s)} ${r1(roadAt(road, x1 + 6 * s))}`} stroke={P.ink} strokeWidth={10 * s} />
       {[4, 5, 6, 7].map((i) => (
         <path key={i} d={`M${r1(xs[i])} ${r1(top(xs[i], 0) - 4 * s)} L${r1(xs[i] + (xs[1] - xs[0]) * 0.55)} ${r1(top(xs[i] + (xs[1] - xs[0]) * 0.55, 0) - 4 * s)}`} stroke={P.white} strokeWidth={6 * s} opacity={0.85} />
       ))}
