@@ -12,6 +12,7 @@ import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { Feather, Pillow } from "./PajamaWarProps";
+import { CAST_LINE } from "./castLines";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const LAST_STANDING = localized({ "pt-BR": "ÚLTIMO DE PÉ!", en: "LAST ONE STANDING!" });
@@ -138,7 +139,7 @@ export function Rug({ x, y, rx, line }: { x: number; y: number; rx: number; line
   );
 }
 
-function SideBed({ x, floor, w, flip = false, teddy = false }: { x: number; floor: number; w: number; flip?: boolean; teddy?: boolean }) {
+function SideBed({ x, floor, w, flip = false, teddy = false, heart = true }: { x: number; floor: number; w: number; flip?: boolean; teddy?: boolean; heart?: boolean }) {
   const k = w / 170;
   const sw = 3.2 * k;
   const st = { stroke: P.ink, strokeWidth: sw, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -146,7 +147,7 @@ function SideBed({ x, floor, w, flip = false, teddy = false }: { x: number; floo
     <g transform={`translate(${x} ${floor}) scale(${flip ? -k : k} ${k})`}>
       <ellipse cx={86} cy={0} rx={96} ry={6} fill={P.ink} opacity={0.3} />
       <rect x={-2} y={-142} width={26} height={140} rx={10} fill="#c98552" {...st} strokeWidth={3.2} />
-      <path d="M11 -122 Q4 -130 0 -124 Q-3 -118 11 -108 Q25 -118 22 -124 Q18 -130 11 -122 Z" transform="translate(0 6)" fill={P.bubblegum} stroke={P.ink} strokeWidth={2.4} strokeLinejoin="round" />
+      {heart && <path d="M11 -122 Q4 -130 0 -124 Q-3 -118 11 -108 Q25 -118 22 -124 Q18 -130 11 -122 Z" transform="translate(0 6)" fill={P.bubblegum} stroke={P.ink} strokeWidth={2.4} strokeLinejoin="round" />}
       <rect x={162} y={-88} width={16} height={86} rx={6} fill="#c98552" {...st} strokeWidth={3.2} />
       <rect x={14} y={-30} width={160} height={14} rx={3} fill="#9c5f37" {...st} strokeWidth={3.2} />
       <rect x={30} y={-18} width={10} height={18} rx={2} fill="#9c5f37" {...st} strokeWidth={3} />
@@ -352,7 +353,6 @@ export function PajamaWarHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale:
 }
 
 const CAST_KIDS: KidId[] = ["deco", "bruno", "mila"];
-const CAST_LINE = 2.4;
 
 function isKid(id: string | undefined): id is KidId {
   return CAST_KIDS.includes(id as KidId);
@@ -385,16 +385,17 @@ function CastRug({ x, y, rx }: { x: number; y: number; rx: number }) {
 }
 
 function IntroScene() {
-  const bruno: Placement = { x: 154, feet: 140, h: 112 };
-  const deco: Placement = { x: 50, feet: 200, h: 142 };
-  const mila: Placement = { x: 254, feet: 200, h: 142, flip: true };
+  const floor = 184;
+  const bruno: Placement = { x: 142, feet: 138, h: 110, flip: true };
+  const deco: Placement = { x: 46, feet: floor + 8, h: 136 };
+  const mila: Placement = { x: 222, feet: floor + 8, h: 136, flip: true };
   const hand = local(deco, KID_HANDS["throw-s"]);
-  const pillow = { x: 120, y: 96 };
+  const pillow = { x: 108, y: 86 };
   return (
     <>
-      <Floorboards top={192} />
-      <CastRug x={150} y={195} rx={100} />
-      <SideBed x={92} floor={190} w={116} />
+      <Floorboards top={floor} />
+      <CastRug x={144} y={floor + 3} rx={90} />
+      <SideBed x={86} floor={floor - 2} w={106} heart={false} />
       <HeldPillow who="bruno" pose="windup-s" at={bruno} />
       <KidSprite who="bruno" pose="windup-s" at={bruno} shadow={false} />
       <HeldPillow who="mila" pose="windup-s" at={mila} />
@@ -402,11 +403,10 @@ function IntroScene() {
       <KidSprite who="deco" pose="throw-s" at={deco} />
       <path d={`M${hand.x + 6} ${hand.y - 6} Q${(hand.x + pillow.x) / 2 - 4} ${pillow.y + 4} ${pillow.x - 16} ${pillow.y + 8}`} fill="none" stroke={P.white} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="0.1 5" />
       <Speed d={`M${pillow.x - 22} ${pillow.y - 6} L${pillow.x - 36} ${pillow.y - 2} M${pillow.x - 22} ${pillow.y + 8} L${pillow.x - 38} ${pillow.y + 14}`} w={2.2} />
-      <Pillow x={pillow.x} y={pillow.y} w={38} rotate={-18} tint={TINT.deco} />
-      <Feather x={96} y={40} rotate={-30} s={1.2} />
-      <Feather x={214} y={30} rotate={30} s={1.1} />
-      <Feather x={22} y={50} rotate={10} s={1} />
-      <Feather x={274} y={52} rotate={-20} s={1} />
+      <Pillow x={pillow.x} y={pillow.y} w={36} rotate={-18} tint={TINT.deco} />
+      <Feather x={70} y={36} rotate={-30} s={1.1} />
+      <Feather x={22} y={58} rotate={10} s={1} />
+      <Feather x={268} y={44} rotate={-20} s={1} />
     </>
   );
 }

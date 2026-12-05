@@ -5,6 +5,7 @@ import { BEDTIME_BRUNO, BEDTIME_FRAME, BEDTIME_GRANDMA, BEDTIME_OUTFIT, BEDTIME_
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
+import { CAST_LINE } from "./castLines";
 
 const ART = "/assets/past-bedtime";
 const display = { fontFamily: "var(--font-luckiest)" };
@@ -45,7 +46,6 @@ type SpriteName = keyof typeof SIZES;
 
 const COVER_LINE = 2.4;
 const CARD_LINE = 1.4;
-const CAST_LINE = 2.4;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 

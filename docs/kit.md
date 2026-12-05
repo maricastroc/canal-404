@@ -145,6 +145,20 @@ Rules:
 
 `npm run art:lines` applies `scripts/line-standard/rules.ts`, which gives each file an outline cap in SVG units, the inner ratio or both. Caps make it safe to run again, and `art:signs`, `art:bedtime` and `art:talent` run it after they write. For new art, divide the table values by the asset's on-screen px per unit to get stroke widths, and add a rule only when a file needs one.
 
+### Start panel illustrations
+
+The illustration at the top of the start panel (`GAME_CAST` with `mood="intro"`) draws in a 300×210 viewBox and shows at 288 px on desktop and 224 px on small tablets. Operação: Recreio is the reference, and `src/components/art/castLines.ts` holds the shared values:
+
+| Value | Use |
+|---|---|
+| `CAST_FIGURE_LINE` (2 u, about 1.9 px at 288 px) | Visible outline of the lead characters. A canon kid gets it at 134 u tall (3 u × height ÷ 200); kids drawn smaller, like the Ladeira riders, reach it through `weighInk` |
+| `CAST_LINE` (2.4 u) | Floors, roads, rugs and bursts |
+
+- The leads stand 120 to 150 u tall, and seated leads keep heads about 32 u wide or more, so faces read at 224 px.
+- Characters behind the leads stay at 1.5 u or less, and feathers, paper and speed lines at about 1.3 u. When the back of a scene is busy, fade it toward the paper color instead of adding effects (Ladeira's riders behind the leads fade 30%).
+- One idea per scene: two leads up front, anyone else smaller or partly hidden behind them.
+- Everything stays inside x 8 to 292 and y 14 to 206, so nothing spills past the panel padding.
+
 ## What stays per game
 
 The kit stops at the frame. These are each game's skin and are not drawn with the kit:
