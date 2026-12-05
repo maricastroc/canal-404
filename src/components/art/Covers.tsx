@@ -363,6 +363,19 @@ function CoverKid({ art, x, y, unit }: { art: LunchScene; x: number; y: number; 
   return <Figure model={LUNCH_KIDS[art.kid]} pose={art.pose} outfit={LUNCH_OUTFIT} expression={art.expression} x={x} y={y} height={200 * unit} />;
 }
 
+function ffBuntingY(x: number) {
+  const [x0, cx, x1, y0, cy, y1] = x < 160 ? [-4, 80, 160, 10, 30, 18] : [160, 240, 324, 18, 6, 22];
+  let lo = 0;
+  let hi = 1;
+  for (let k = 0; k < 24; k++) {
+    const t = (lo + hi) / 2;
+    if ((1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * cx + t * t * x1 < x) lo = t;
+    else hi = t;
+  }
+  const t = (lo + hi) / 2;
+  return Math.round(((1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * cy + t * t * y1) * 10) / 10;
+}
+
 export function FoodFightCover({ decorative, locale = DEFAULT_LOCALE }: CoverProps) {
   const [gx, gy] = solve(LUNCH_KIDS.deco.body, LUNCH_SCENES.coverDeco.pose).arms.far.grip;
   const throwGrip = { x: FF_COVER.deco.x + gx * FF_COVER.deco.unit, y: FF_COVER.deco.y + (gy - 12) * FF_COVER.deco.unit };
@@ -381,9 +394,9 @@ export function FoodFightCover({ decorative, locale = DEFAULT_LOCALE }: CoverPro
       <path d="M-4 10 Q80 30 160 18 Q240 6 324 22" fill="none" stroke={P.ink} strokeWidth="2.5" />
       {Array.from({ length: 11 }, (_, i) => {
         const x = 6 + i * 30;
-        const t = x / 320;
-        const y = Math.round((t < 0.5 ? 10 + 18 * Math.sin(t * Math.PI * 2) * 0.5 : 18 + 4 * Math.sin((t - 0.5) * Math.PI * 2)) * 10) / 10;
-        return <path key={x} d={`M${x - 11} ${y} L${x + 11} ${y + 1} L${x} ${y + 20} Z`} fill={flags[i % flags.length]} {...ink} strokeWidth={2.5} />;
+        const l = ffBuntingY(x - 11);
+        const r = ffBuntingY(x + 11);
+        return <path key={x} d={`M${x - 11} ${l} L${x + 11} ${r} L${x} ${(l + r) / 2 + 20} Z`} fill={flags[i % flags.length]} {...ink} strokeWidth={2.5} />;
       })}
       <path d="M268 50 L244 52 M264 64 L240 62" stroke={P.ink} strokeWidth="3.5" strokeLinecap="round" />
       <Grapes x={212} y={46} rotate={-30} />
