@@ -57,6 +57,7 @@ type Helpers = {
   confetti: (count: number) => void;
   lina: (mood: "wow" | "yay") => void;
   bubble: (b: Bubble) => void;
+  closeUp: (bruno: number) => void;
 };
 
 type Tv = { screen: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; x: number; y: number; w: number; h: number };
@@ -359,6 +360,7 @@ export class RoomView {
       fx.sfx("fanfare", 0.9);
       fx.confetti(60);
       fx.lina("wow");
+      if (this.at.bruno !== undefined) fx.closeUp(this.at.bruno);
     });
     const bx = this.at.bruno;
     if (bx !== undefined) {

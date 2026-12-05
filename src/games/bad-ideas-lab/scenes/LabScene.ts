@@ -72,6 +72,7 @@ const RUNS_KEY = "labRuns";
 const TRAMPOLINE = 4;
 const OFF_TOP = -30;
 
+const CLOSE_UP = { pad: 70, bubble: 330, above: 330, below: 60, ms: 700 };
 const BUBBLE = { emptyBuild: 0.3, busyBuild: 2, block: 2, line: 2500, lines: 3 };
 
 function greedyLines(text: string, max: number) {
@@ -153,6 +154,7 @@ export class LabScene extends Phaser.Scene {
   private blockSounds: LabSfx[] = [];
   private acc = 0;
   private inWind = false;
+  private closedUp = false;
   private trail: [number, number][] = [];
   private trailGfx!: Phaser.GameObjects.Graphics;
   private fails = 0;
@@ -212,6 +214,7 @@ export class LabScene extends Phaser.Scene {
     this.blockSounds = [];
     this.acc = 0;
     this.inWind = false;
+    this.closedUp = false;
     this.trail = [];
     this.fails = 0;
     this.runs = 0;
@@ -289,9 +292,16 @@ export class LabScene extends Phaser.Scene {
           lina: (kind) => this.lina.set(kind),
           bubble: (b) => {
             const f = this.frame;
+            if (this.closedUp) {
+              const v = this.camera.visible();
+              b.setBaseScale((this.hud.textScale * this.camera.base.zoom) / this.camera.zoom);
+              b.setBounds(v.x, v.x + v.w, v.y);
+              return;
+            }
             b.setBaseScale(this.hud.textScale);
             b.setBounds(f.stage.x + f.scrollX, f.stage.x + f.stage.w + f.scrollX, f.stage.y + f.scrollY);
           },
+          closeUp: (bruno) => this.closeUp(bruno),
         }),
       reduced,
       text: this.copy.world,
@@ -772,6 +782,14 @@ export class LabScene extends Phaser.Scene {
   private tellStory(ms: number) {
     this.say(this.storyLine(this.hud.kind), ms, this.level.guide ? 20 : 28);
     this.goal.point?.();
+  }
+
+  private closeUp(bruno: number) {
+    if (!this.camera.free) return;
+    this.closedUp = true;
+    const left = Math.max(0, this.lina.x - CLOSE_UP.pad);
+    const right = bruno + CLOSE_UP.bubble;
+    this.camera.animateTo(this.camera.fit({ x: left, y: FLOOR_Y - CLOSE_UP.above, w: right - left, h: CLOSE_UP.above + CLOSE_UP.below }), CLOSE_UP.ms);
   }
 
   private goalPose(): Pose {
