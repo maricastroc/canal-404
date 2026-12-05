@@ -2011,6 +2011,7 @@ export class StageScene extends Phaser.Scene {
     let holding = false;
     let progress = 0;
     let near = 0;
+    const heads: (() => void)[] = [];
     for (let n = compiled.notes.length - 1; n >= 0; n -= 1) {
       const note = compiled.notes[n];
       const x = xOf(note.at);
@@ -2031,22 +2032,22 @@ export class StageScene extends Phaser.Scene {
       if (grade === null && note.kind !== "echo" && signal !== "lost") near = Math.max(near, 1 - Math.abs(x - hitX) / (LN.pxPerBeat * 0.5));
       if (note.kind === "echo") {
         if (grade === null) continue;
-        if (grade === "miss") this.drawMissed(g, x, laneY, r, fall, fade(x));
+        if (grade === "miss") heads.push(() => this.drawMissed(g, x, laneY, r, fall, fade(x)));
         continue;
       }
       if (note.kind === "hold") {
         const held = grade !== null && grade !== "miss" && tail === null;
         if (grade === null) {
           drawTail(layer, x, xEnd, laneY, nr, color, 0.6 * signalAlpha, left, right);
-          drawNote(layer, icons, x, laneY, nr, color, signalAlpha, false);
+          heads.push(() => drawNote(layer, icons, x, laneY, nr, color, signalAlpha, false));
         } else if (grade === "miss") {
           drawTail(g, x, xEnd, laneY, nr, GRAY, 0.55 * fade(xEnd), left, right);
-          this.drawMissed(g, x, laneY, nr, fall, fade(x));
+          heads.push(() => this.drawMissed(g, x, laneY, nr, fall, fade(x)));
         } else if (held) {
           holding = true;
           progress = Math.max(progress, (shown - note.at) / (note.end - note.at));
           if (xEnd > hitX) drawTail(g, hitX, xEnd, laneY, nr, color, 0.95, left, right);
-          drawNote(g, this.noteIcons, hitX, laneY, nr, color, 1, false);
+          heads.push(() => drawNote(g, this.noteIcons, hitX, laneY, nr, color, 1, false));
         } else if (tail === "dropped") {
           const release = verdict?.releases[note.index];
           const from = release !== null && release !== undefined ? xOf(release) : x;
@@ -2055,12 +2056,13 @@ export class StageScene extends Phaser.Scene {
         continue;
       }
       if (grade === "miss") {
-        this.drawMissed(g, x, laneY, nr, fall, fade(x));
+        heads.push(() => this.drawMissed(g, x, laneY, nr, fall, fade(x)));
         continue;
       }
       if (grade !== null) continue;
-      drawNote(layer, icons, x, laneY, nr, color, signalAlpha, nr === r);
+      heads.push(() => drawNote(layer, icons, x, laneY, nr, color, signalAlpha, nr === r));
     }
+    for (const head of heads) head();
     this.noteIcons.end();
     this.missIcons.end();
     this.ghostIcons.end();
