@@ -55,8 +55,8 @@ function NightCast({ mood }: { mood: CastMood }) {
   return <PastBedtimeCast mood={mood} className={mood === "intro" ? "w-56 md:w-72" : "w-40 sm:w-48 sm:shorter:w-40"} />;
 }
 
-function ShowCast({ mood }: { mood: CastMood }) {
-  return <TalentShowCast mood={mood} className={mood === "intro" ? "w-56 md:w-72" : "w-40 sm:w-48 sm:shorter:w-40"} />;
+function ShowCast({ mood, featured }: { mood: CastMood; featured?: string }) {
+  return <TalentShowCast mood={mood} featured={featured} className={mood === "intro" ? "w-56 md:w-72" : "w-40 sm:w-48 sm:shorter:w-40"} />;
 }
 
 function CanteenCast({ mood }: { mood: CastMood }) {

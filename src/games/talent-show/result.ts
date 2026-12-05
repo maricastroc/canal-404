@@ -7,7 +7,7 @@ import { plateBase, plateGrades } from "./scenes/jury";
 import type { RunReport } from "./scenes/StageScene";
 import { POINTS, runScore, runStats, SCORE_PER_POINT, type Mark } from "./sim/judge";
 import type { SongId } from "./song/notation";
-import { SONG_ORDER } from "./song/songs";
+import { SONG_ORDER, SONGS } from "./song/songs";
 
 export const REPLAY_KIND = "talent-taps";
 
@@ -175,6 +175,7 @@ export function songResult(report: RunReport, locale: Locale): GameResult {
     stats: runStats(v),
     replay: report.log,
     level: { index, id: report.song, title: game.songs[report.song].title, total: SONG_ORDER.length },
+    featured: SONGS[report.song].segments[0].featured,
     copy: text,
     summary: cut ? copy.crowdLeft(Math.max(1, Math.round((v.cutAt ?? 0) / 1000))) : copy.jury(plateGrades(plateBase(v.points, v.maxPoints))),
     starHint: cut ? copy.cutHint : (driftHint ?? (v.stars < 3 ? copy.hints[v.stars as 0 | 1 | 2] : undefined)),
