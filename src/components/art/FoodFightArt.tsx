@@ -7,6 +7,7 @@ import { LUNCH_KIDS, LUNCH_OUTFIT, LUNCH_SCENES, LUNCH_SPRITES, type LunchScene 
 import { DECO, KID_UNIT, MILA, OUR_TABLE } from "@/games/food-fight/config";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
+import { CAST_LINE } from "./castLines";
 import { PointingHand } from "./PointingHand";
 
 const ink = { stroke: P.ink, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -48,18 +49,9 @@ function gripAt(art: LunchScene, x: number, y: number): Pt {
 
 type Food = "sandwich" | "apple" | "grapes" | "banana";
 
-function Outline() {
+function CastDefs() {
   return (
     <defs>
-      <filter id="ff-outline" x="-10%" y="-10%" width="120%" height="120%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius={3.4} result="grown" />
-        <feFlood floodColor={P.ink} />
-        <feComposite in2="grown" operator="in" result="edge" />
-        <feMerge>
-          <feMergeNode in="edge" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
       <clipPath id="ff-above-our-table">
         <rect x={0} y={0} width={1920} height={OUR_TABLE.y + 30} />
       </clipPath>
@@ -67,7 +59,7 @@ function Outline() {
   );
 }
 
-function Sprite({ name, x, y, w, h, ax = 0.5, ay = 1, rotate = 0, flip = false, outline = "ff-outline", opacity }: { name: string; x: number; y: number; w: number; h: number; ax?: number; ay?: number; rotate?: number; flip?: boolean; outline?: string | null; opacity?: number }) {
+function Sprite({ name, x, y, w, h, ax = 0.5, ay = 1, rotate = 0, flip = false, outline = null, opacity }: { name: string; x: number; y: number; w: number; h: number; ax?: number; ay?: number; rotate?: number; flip?: boolean; outline?: string | null; opacity?: number }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${rotate})${flip ? " scale(-1 1)" : ""}`} opacity={opacity}>
       <image href={`${ART}/${name}.svg`} x={-w * ax} y={-h * ay} width={w} height={h} filter={outline ? `url(#${outline})` : undefined} />
@@ -75,7 +67,7 @@ function Sprite({ name, x, y, w, h, ax = 0.5, ay = 1, rotate = 0, flip = false, 
   );
 }
 
-function FoodSprite({ food, x, y, s = 0.62, rotate = 0, outline = "ff-outline" }: { food: Food; x: number; y: number; s?: number; rotate?: number; outline?: string | null }) {
+function FoodSprite({ food, x, y, s = 0.62, rotate = 0, outline = null }: { food: Food; x: number; y: number; s?: number; rotate?: number; outline?: string | null }) {
   const size = SIZES[food];
   return <Sprite name={food} x={x} y={y} w={size.w * s} h={size.h * s} rotate={rotate} outline={outline} />;
 }
@@ -83,9 +75,7 @@ function FoodSprite({ food, x, y, s = 0.62, rotate = 0, outline = "ff-outline" }
 function Kid({ who, pose }: { who: "deco" | "mila"; pose: string }) {
   return (
     <g clipPath="url(#ff-above-our-table)">
-      <g filter="url(#ff-outline)">
-        <LunchKid art={SPRITES[`${who}-${pose}`]} x={who === "deco" ? DECO.x : MILA.x} y={who === "deco" ? DECO_GROUND : MILA_GROUND} />
-      </g>
+      <LunchKid art={SPRITES[`${who}-${pose}`]} x={who === "deco" ? DECO.x : MILA.x} y={who === "deco" ? DECO_GROUND : MILA_GROUND} />
     </g>
   );
 }
@@ -359,14 +349,16 @@ const CAST_POSES: Record<CastMood, { deco: string; mila: string; splat: boolean 
   lose: { deco: "splat", mila: "shout", splat: true },
 };
 
+const CAST_BOX = { x: 148, y: 440, w: 620, h: 540 };
+
 export function FoodFightCast({ mood, className }: { mood: CastMood; className?: string }) {
   const pose = CAST_POSES[mood];
   const table = { x: 455, w: 560 };
   const floor = OUR_TABLE.y + SIZES.ourTable.h - 22;
   return (
-    <svg viewBox="148 440 620 540" className={className} aria-hidden overflow="visible">
-      <Outline />
-      <path d={`M150 ${floor - 4} Q150 ${floor - 12} 162 ${floor - 12} L754 ${floor - 12} Q766 ${floor - 12} 766 ${floor - 4} L766 ${floor + 10} Q766 ${floor + 18} 754 ${floor + 18} L162 ${floor + 18} Q150 ${floor + 18} 150 ${floor + 10} Z`} fill="#dcc394" stroke={P.ink} strokeWidth={2.875} />
+    <svg viewBox={`${CAST_BOX.x} ${CAST_BOX.y} ${CAST_BOX.w} ${CAST_BOX.h}`} className={className} aria-hidden overflow="visible">
+      <CastDefs />
+      <path d={`M150 ${floor - 4} Q150 ${floor - 12} 162 ${floor - 12} L754 ${floor - 12} Q766 ${floor - 12} 766 ${floor - 4} L766 ${floor + 10} Q766 ${floor + 18} 754 ${floor + 18} L162 ${floor + 18} Q150 ${floor + 18} 150 ${floor + 10} Z`} fill="#dcc394" stroke={P.ink} strokeWidth={CAST_LINE * (CAST_BOX.w / 300)} />
       <path d={`M190 ${floor + 4} L250 ${floor + 4} M640 ${floor + 6} L720 ${floor + 6}`} stroke="#c4a873" strokeWidth={6} strokeLinecap="round" />
       <ellipse cx={table.x} cy={floor + 2} rx={table.w * 0.5} ry={12} fill={P.ink} opacity={0.22} />
       <Kid who="deco" pose={pose.deco} />
@@ -376,7 +368,7 @@ export function FoodFightCast({ mood, className }: { mood: CastMood; className?:
       <FoodSprite food="apple" x={300} y={AMMO_Y} s={0.85} />
       <FoodSprite food="grapes" x={478} y={AMMO_Y} s={0.8} />
       <FoodSprite food="banana" x={690} y={AMMO_Y} s={0.85} rotate={8} />
-      {pose.splat ? <Sprite name="splat-pudding" x={380} y={AMMO_Y + 4} w={SIZES.splatPudding.w * 0.6} h={SIZES.splatPudding.h * 0.45} outline={null} /> : null}
+      {pose.splat ? <Sprite name="splat-pudding" x={380} y={AMMO_Y + 4} w={SIZES.splatPudding.w * 0.6} h={SIZES.splatPudding.h * 0.45} /> : null}
     </svg>
   );
 }
