@@ -7,6 +7,7 @@ import { house } from "./house";
 import { residents } from "./residents";
 import { rooms } from "./rooms";
 import type { Sheet } from "./kit";
+import { writeArt } from "../sign-art/outline";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -26,7 +27,7 @@ async function main() {
     const { svg, res } = sheet[name];
     const vb = /viewBox="([^"]+)"/.exec(svg)?.[1].split(/\s+/).map(Number) ?? [0, 0, 100, 100];
     const sized = svg.replace("<svg ", `<svg width="${vb[2]}" height="${vb[3]}" `);
-    writeFileSync(join(out, `${name}.svg`), sized);
+    writeArt(join(out, `${name}.svg`), sized);
     lines.push(`  "${name}": [${vb.join(", ")}, ${res ?? 2}],`);
   }
   lines.push("};", "", brunoTapeHands(), grandmaPoints());

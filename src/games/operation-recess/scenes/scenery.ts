@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y, H, TILE, W } from "../config";
+import type { RecessCopy } from "../copy";
 import type { LevelDef, Theme } from "../levels";
 import { type Fonts } from "../../kit/ui";
 import { OfficeSet } from "./officeArt";
@@ -351,6 +352,7 @@ export class Scenery {
     private width: number,
     private reduced: boolean,
     private fonts: Fonts,
+    private signs: RecessCopy["signs"],
   ) {
     makeLightTextures(scene);
     makeWallTextures(scene);
@@ -636,7 +638,7 @@ export class Scenery {
     for (let i = 0; i < 6; i += 1) this.layer(this.img("cloud", 200 + i * 520, 170 + (i % 3) * 70, D.far, [0.5, 0.5]).setScrollFactor(0.1, 0).setScale(0.8 + (i % 2) * 0.3));
     for (let i = 0; i < 3; i += 1) this.layer(this.img("trees-far", i * 1600, 840, D.far + 0.05, [0, 1]).setScrollFactor(0.2, 0).setScale(1.3));
     this.layer(this.img("yard-hall", at(3120, 0.38), 862, D.mid, [0.5, 1]).setScrollFactor(0.38, 0).setScale(0.95));
-    this.plaque(at(3120, 0.38) - 10, 620, "REFEITÓRIO", { size: 26, fill: HEX.sun, color: CSS.ink, depth: D.mid + 0.001, scroll: 0.38 });
+    this.plaque(at(3120, 0.38) - 10, 620, this.signs.cafeteria, { size: 26, fill: HEX.sun, color: CSS.ink, depth: D.mid + 0.001, scroll: 0.38 });
     this.layer(this.img("yard-annex", at(5800, 0.38), 862, D.mid, [0.5, 1]).setScrollFactor(0.38, 0).setScale(0.92));
     this.layer(this.img("yard-haze", -W, 280, D.mid + 0.01, [0, 0]).setScrollFactor(0, 0).setDisplaySize(W * 4, 600));
     this.layer(this.img("building-b", at(1270, 0.5), 852, D.mid + 0.02, [0.5, 1]).setScrollFactor(0.5, 0).setScale(1.15));
@@ -675,8 +677,8 @@ export class Scenery {
     for (const dx of [-90, 90]) this.layer(this.img("yard-post", x + dx * k, roof, depth - 0.0005, [0.5, 1]).setScrollFactor(f, 0).setDisplaySize(14, roof - y));
     this.layer(this.img("yard-scoreboard", x, y, depth, [0.5, 0.5]).setScrollFactor(f, 0).setScale(k));
     const label = { fill: HEX.plum800, color: CSS.paper, depth: depth + 0.001, scroll: f, plain: true };
-    this.plaque(x - 83 * k, y - 52 * k, "RECREIO", { ...label, size: Math.round(21 * k) });
-    this.plaque(x + 83 * k, y - 52 * k, "REGRAS", { ...label, size: Math.round(21 * k) });
+    this.plaque(x - 83 * k, y - 52 * k, this.signs.recess, { ...label, size: Math.round(21 * k) });
+    this.plaque(x + 83 * k, y - 52 * k, this.signs.rules, { ...label, size: Math.round(21 * k) });
     this.plaque(x - 83 * k, y + 13 * k, "0", { ...label, size: Math.round(64 * k), color: CSS.sun });
     this.plaque(x + 83 * k, y + 13 * k, "10", { ...label, size: Math.round(64 * k), color: "#ff8a5c" });
   }
@@ -709,10 +711,10 @@ export class Scenery {
     this.img("kiosk", 3060, FLOOR_Y, D.back);
     this.img("picnic-table", 2770, FLOOR_Y, D.floor).setScale(0.85);
     this.grounded(this.img("yard-chalkboard", 2610, FLOOR_Y, D.floor + 0.02), 0.6);
-    this.plaque(2610, 878, "HOJE:\nSOPA DE\nSILÊNCIO", { size: 22, fill: 0x2f5d4a, color: "#f4f1e6", depth: D.floor + 0.03, plain: true, font: "hand" });
+    this.plaque(2610, 878, this.signs.soup, { size: 22, fill: 0x2f5d4a, color: "#f4f1e6", depth: D.floor + 0.03, plain: true, font: "hand" });
     this.grounded(this.react(this.img("bin", 3322, FLOOR_Y, D.back + 0.01).setScale(0.7), "bin"), 0.7);
     const tape = this.img("yard-tape", 3440, 872, 6.05, [0.5, 0.5]).setAngle(-7).setScale(0.82);
-    this.plaque(tape.x, tape.y, "CONFISCADAS", { size: 19, fill: HEX.tomato, color: CSS.paper, depth: 6.06, plain: true, angle: -7 });
+    this.plaque(tape.x, tape.y, this.signs.confiscated, { size: 19, fill: HEX.tomato, color: CSS.paper, depth: 6.06, plain: true, angle: -7 });
     for (const x of [3540, 4300]) this.img("lamp-post", x, FLOOR_Y, D.back + 0.02).setScale(0.9);
     this.bunting(3540, 4300, 560, 30);
   }
@@ -721,20 +723,20 @@ export class Scenery {
     this.img("tree-ipe-yellow", 4380, FLOOR_Y + 8, D.back).setScale(0.88);
     this.react(this.img("backpack", 4660, FLOOR_Y + 4, D.floor + 0.1).setScale(0.7).setFlipX(true), "plant");
     this.img("yard-chalk", 4176, FLOOR_Y + 24, 5.1, [0, 0]);
-    this.scene.add.text(4930, FLOOR_Y + 46, "VOLTA, RECREIO!", { fontFamily: this.fonts.hand, fontSize: "30px", color: "#ffffff" }).setOrigin(0.5).setAlpha(0.72).setAngle(-3).setDepth(5.1);
+    this.scene.add.text(4930, FLOOR_Y + 46, this.signs.comeBack, { fontFamily: this.fonts.hand, fontSize: "30px", color: "#ffffff" }).setOrigin(0.5).setAlpha(0.72).setAngle(-3).setDepth(5.1);
   }
 
   private garden() {
     this.img("tree-ipe-pink", 5860, FLOOR_Y + 8, D.back);
     this.grounded(this.react(this.img("yard-bookdrop", 5700, FLOOR_Y, D.back + 0.01), "metal"), 0.7);
-    this.plaque(5700, 846, "DEVOLUÇÃO", { size: 15, fill: 0x3f6fb5, color: CSS.paper, depth: D.back + 0.02, plain: true });
+    this.plaque(5700, 846, this.signs.returns, { size: 15, fill: 0x3f6fb5, color: CSS.paper, depth: D.back + 0.02, plain: true });
     const note = this.react(this.img("yard-note", 5708, 930, D.back + 0.03, [0.5, 0.5]).setAngle(5).setScale(0.62), "swing");
-    this.plaque(note.x, note.y, "E O RECREIO?", { size: 17, fill: 0xfdf0c2, color: CSS.tomatoDeep, depth: D.back + 0.04, plain: true, font: "hand", angle: 5 });
+    this.plaque(note.x, note.y, this.signs.whereRecess, { size: 17, fill: 0xfdf0c2, color: CSS.tomatoDeep, depth: D.back + 0.04, plain: true, font: "hand", angle: 5 });
     this.grounded(this.img("yard-post", 5990, FLOOR_Y, D.back, [0.5, 1]).setDisplaySize(20, 330), 0.25);
     const plate = this.react(this.img("yard-plate", 5990, 694, D.back + 0.01, [0.5, 0.5]), "swing");
-    this.plaque(plate.x, plate.y, "SILÊNCIO", { size: 32, fill: HEX.paper, color: CSS.tomatoDeep, depth: D.back + 0.02, plain: true });
+    this.plaque(plate.x, plate.y, this.signs.silence, { size: 32, fill: HEX.paper, color: CSS.tomatoDeep, depth: D.back + 0.02, plain: true });
     const kid = this.img("yard-note", 6000, 760, D.back + 0.03, [0.5, 0.5]).setAngle(-4).setScale(0.78);
-    this.plaque(kid.x, kid.y, "SÓ LÁ DENTRO!", { size: 19, fill: 0xfdf0c2, color: CSS.plum800, depth: D.back + 0.04, plain: true, font: "hand", angle: -4 });
+    this.plaque(kid.x, kid.y, this.signs.insideOnly, { size: 19, fill: 0xfdf0c2, color: CSS.plum800, depth: D.back + 0.04, plain: true, font: "hand", angle: -4 });
   }
 
   private plaque(x: number, y: number, text: string, o: { size: number; fill: number; color: string; depth: number; scroll?: number; plain?: boolean; font?: "display" | "hand"; angle?: number }) {

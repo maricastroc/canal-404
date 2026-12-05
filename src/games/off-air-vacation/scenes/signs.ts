@@ -68,7 +68,7 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "clock": {
     view: 140,
     lines: [
-      { text: "4:04", size: 18, w: 42, fill: CSS.paper, stroke: CSS.ink, strokeW: 1, m: [1, 0, 0, 1, 70, 186] },
+      { text: "4:04", size: 18, w: 42, fill: CSS.ink, m: [1, 0, 0, 1, 70, 186] },
     ],
   },
   "chips": {
@@ -179,8 +179,8 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "lobby-banner": {
     view: 600,
     lines: [
-      { text: "BEM-VINDOS AO", size: 25, w: 240, align: "right", fill: CSS.paper, stroke: CSS.ink, strokeW: 1.5, m: [1, 0, 0, 1, 281, 72] },
-      { text: "RESORT CANAL 404!", size: 25, w: 250, align: "left", fill: CSS.paper, stroke: CSS.ink, strokeW: 1.5, m: [1, 0, 0, 1, 321, 72] },
+      { text: "BEM-VINDOS AO", size: 25, w: 240, align: "right", fill: CSS.paper, m: [1, 0, 0, 1, 281, 72] },
+      { text: "RESORT CANAL 404!", size: 25, w: 250, align: "left", fill: CSS.paper, m: [1, 0, 0, 1, 321, 72] },
     ],
   },
   "neon-sign": {
@@ -212,7 +212,7 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "poster-summer": {
     view: 190,
     lines: [
-      { text: "VERÃO 404", size: 20, w: 124.5, fill: CSS.paper, stroke: CSS.ink, strokeW: 1, m: [1, 0, 0, 1, 95, 200] },
+      { text: "VERÃO 404", size: 20, w: 124.5, fill: CSS.paper, m: [1, 0, 0, 1, 95, 200] },
       { text: "FESTA NA PISCINA", size: 13, w: 135.4, fill: CSS.ink, m: [1, 0, 0, 1, 95, 224] },
     ],
   },
@@ -273,7 +273,7 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   "poster-surf": {
     view: 190,
     lines: [
-      { text: "SURFE 404", size: 20, w: 121.1, fill: CSS.paper, stroke: CSS.ink, strokeW: 1, m: [1, 0, 0, 1, 95, 200] },
+      { text: "SURFE 404", size: 20, w: 121.1, fill: CSS.paper, m: [1, 0, 0, 1, 95, 200] },
       { text: "ONDA AO VIVO", size: 13, w: 106.4, fill: CSS.ink, m: [1, 0, 0, 1, 95, 224] },
     ],
   },
@@ -365,7 +365,7 @@ export function paintSigns(scene: Phaser.Scene, font: string, locale: Locale) {
     const english = locale === "en" ? SIGNS_EN[key] : undefined;
     sign.lines.forEach((line, i) => {
       const text = english?.[i] ?? line.text;
-      c.font = `700 ${line.size * GROW}px ${font}`;
+      c.font = `${line.size * GROW}px ${font}`;
       c.textAlign = line.align ?? "center";
       const fit = Math.min(1, line.w / c.measureText(text).width);
       const [a, b, cc, d, e, f] = line.m;
