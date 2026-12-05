@@ -4,6 +4,7 @@ import { pressed } from "../../kit/press";
 import type { Vec } from "../geometry";
 import { KID_FRAMES, LINA_EYES } from "../kidArt";
 import { HEX } from "@/games/kit/colors";
+import { floorShadow } from "./world";
 
 export type Mood = "idle" | "yay" | "oops" | "watch" | "flinch" | "cover" | "close" | "wow";
 
@@ -59,6 +60,7 @@ export class LinaView {
     private readonly reduced: boolean,
     private readonly onMood: (kind: Mood) => void,
   ) {
+    floorShadow(scene, x, 116, 13.9);
     this.img = standOnGround(scene.add.image(x, y, "lina"), "lina").setDepth(14);
     this.pupils = scene.add.graphics().setDepth(14.1).setVisible(false);
     if (!reduced) scene.tweens.add({ targets: this.img, scaleY: 0.97, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });

@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { FAN_HALF, FAN_REACH, PARTS, partAngle, partFacing, type PartType } from "../config";
 import { partPoly } from "../geometry";
 import { HEX } from "@/games/kit/colors";
+import { WALL_SHADE } from "./world";
 
 export type PartLook = "idle" | "selected" | "valid" | "invalid";
 
@@ -21,6 +22,9 @@ export class PartView {
   private chevrons?: Phaser.GameObjects.Graphics;
   private overlay: Phaser.GameObjects.Graphics;
   private outline: Phaser.GameObjects.Graphics;
+  private shade: Phaser.GameObjects.Container;
+  private shadeBlade?: Phaser.GameObjects.Image;
+  private lifted = false;
   private look: PartLook = "idle";
   private running = false;
   private phase = 0;
@@ -48,6 +52,13 @@ export class PartView {
     this.hit = scene.add.rectangle(0, 0, Math.max(def.w, HIT_MIN), Math.max(def.h + 30, HIT_MIN), 0xffffff, 0);
     children.push(this.hit);
     this.container = scene.add.container(0, 0, children).setDepth(9);
+    const shadeImg = scene.add.image(0, 0, def.tex).setTintFill(HEX.ink);
+    const shadeKids: Phaser.GameObjects.GameObject[] = [shadeImg];
+    if (this.blade) {
+      this.shadeBlade = scene.add.image(26, -14, "fan-blade").setTintFill(HEX.ink);
+      shadeKids.push(this.shadeBlade);
+    }
+    this.shade = scene.add.container(0, 0, shadeKids).setDepth(2.8).setAlpha(WALL_SHADE.alpha);
     this.overlay = scene.add.graphics().setDepth(8);
     this.outline = scene.add.graphics().setDepth(10);
     this.hit.setInteractive({ useHandCursor: true });
@@ -75,7 +86,10 @@ export class PartView {
     if (this.type === "fan") {
       this.img.setFlipX(f < 0);
       this.blade?.setX(26 * f);
+      (this.shade.list[0] as Phaser.GameObjects.Image).setFlipX(f < 0);
+      this.shadeBlade?.setX(26 * f);
     }
+    this.placeShade();
     this.drawChevrons();
     this.drawOverlay();
     this.drawOutline();
@@ -87,7 +101,14 @@ export class PartView {
     this.drawOutline();
   }
 
+  private placeShade() {
+    const o = this.lifted ? WALL_SHADE.lift : WALL_SHADE;
+    this.shade.setPosition(this.x + o.x, this.y + o.y).setAngle(this.angle).setAlpha(o.alpha);
+  }
+
   setDepthLift(lifted: boolean) {
+    this.lifted = lifted;
+    this.placeShade();
     this.container.setDepth(lifted ? 22 : 9);
     this.outline.setDepth(lifted ? 23 : 10);
     this.overlay.setDepth(lifted ? 21 : 8);
@@ -140,6 +161,7 @@ export class PartView {
 
   setVisible(v: boolean) {
     this.container.setVisible(v);
+    this.shade.setVisible(v);
     this.overlay.setVisible(v);
     this.outline.setVisible(v);
   }
@@ -147,6 +169,7 @@ export class PartView {
   destroy() {
     this.bladeTween?.stop();
     this.container.destroy();
+    this.shade.destroy();
     this.overlay.destroy();
     this.outline.destroy();
   }

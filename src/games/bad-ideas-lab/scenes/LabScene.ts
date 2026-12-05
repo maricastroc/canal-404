@@ -19,7 +19,7 @@ import { LinaView, type Mood } from "./lina";
 import { PartView } from "./parts";
 import { RailHud } from "./railHud";
 import { MOUSE, TOUCH, distanceToPoly, halfHeight } from "./touch";
-import { RoomView } from "./room";
+import { BUSY_DECOR, RoomView } from "./room";
 import { buildGoal, drawBlock, drawBuildArea, drawPipe, goalZone, type GoalView } from "./world";
 import { CSS, HEX } from "@/games/kit/colors";
 import { PopWords } from "@/games/kit/fx";
@@ -300,7 +300,7 @@ export class LabScene extends Phaser.Scene {
       const box = polyBox(blockPoly(b));
       return { x: box.left, y: box.top, w: box.right - box.left, h: box.bottom - box.top };
     });
-    this.buildArea = drawBuildArea(this, level.build, fonts, this.copy.world.buildHere, [pipeZone(level), this.zone, ...blockBoxes]);
+    this.buildArea = drawBuildArea(this, level.build, fonts, this.copy.world.buildHere, [pipeZone(level), this.zone, ...blockBoxes, ...BUSY_DECOR]);
     this.trailGfx = this.add.graphics().setDepth(6);
     this.drawGuide();
 

@@ -1,11 +1,11 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y } from "../config";
 import type { LabCopy } from "../copy";
-import { LEVELS } from "../levels";
+import { LEVELS, type Rect } from "../levels";
 import type { LabSfx } from "../sounds";
 import { Bubble, cartoonText, type Fonts } from "../../kit/ui";
 import { standOnGround } from "./lina";
-import { BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE, catPose } from "./world";
+import { BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE, WALL_SHADE, catPose, floorShadow } from "./world";
 import { CSS, HEX } from "@/games/kit/colors";
 
 type Memento = "target" | "pixel" | "toaster" | "juice" | "tv" | "bell" | "pet" | "record" | "pins";
@@ -28,15 +28,24 @@ const LAYOUT: Record<string, Layout> = {
   pixel: { target: 330 },
   toast: { target: 1830, pixel: 1690 },
   juice: { target: 1830, pixel: 1680, shelf: { x: 1300, y: 560 } },
-  remote: { target: 1855, pixel: 1745, juice: 1585, shelf: { x: 1600, y: 560 } },
-  finale: { target: 1865, pixel: 1300, juice: 1450, tv: 1620, shelf: { x: 1300, y: 690 } },
-  kibble: { target: 1868, bell: 1838, tv: 1688, juice: 1700, shelf: { x: 1770, y: 600 } },
-  vinyl: { pet: 1120, tv: 1410, target: 1830, bell: 1730, juice: 1600, shelf: { x: 1790, y: 470 } },
-  strike: { target: 240, bell: 335, juice: 290, pet: 1557, tv: 1829, shelf: { x: 1580, y: 520 } },
-  chain: { target: 420, bell: 540, juice: 600, tv: 1250, pet: 1455, pins: 1740, shelf: { x: 1480, y: 620 }, bruno: 270 },
+  remote: { target: 1830, pixel: 1690, juice: 1540, shelf: { x: 1600, y: 560 } },
+  finale: { target: 1838, pixel: 1300, juice: 1462, tv: 1642, shelf: { x: 1300, y: 690 } },
+  kibble: { target: 1830, bell: 1700, tv: 1560, juice: 1360, shelf: { x: 1770, y: 600 } },
+  vinyl: { pet: 1120, tv: 1410, target: 1830, bell: 1712, juice: 1600, shelf: { x: 1790, y: 470 } },
+  strike: { target: 262, bell: 348, juice: 402, pet: 1535, tv: 1808, shelf: { x: 1580, y: 520 } },
+  chain: { target: 420, bell: 540, juice: 600, tv: 1250, pet: 1455, pins: 1762, shelf: { x: 1480, y: 620 }, bruno: 270 },
 };
 
 const DEPTH = { back: 1.2, item: 1.6, front: 2.2 };
+const WINDOW = { glass: { x: 1333.5, y: 131.5, w: 190.5, h: 138 }, bars: { x: 1428.75, y: 200.5 }, k: 0.75 };
+const LED = { x: 690.8, y: 436.4, r: 5.6 };
+
+export const BUSY_DECOR: Rect[] = [
+  { x: 630, y: 398, w: 200, h: 56 },
+  { x: 1008, y: 398, w: 200, h: 56 },
+  { x: 1311, y: 118, w: 235, h: 174 },
+  { x: 1582, y: 194, w: 92, h: 92 },
+];
 const SCALE = { target: 0.8, tv: 0.8, record: 0.85, pin: 1, hopper: 0.7 };
 const BURNT = 0x9a6440;
 
@@ -57,6 +66,7 @@ export class RoomView {
   private readonly shown: Set<Memento>;
   private target?: Phaser.GameObjects.Image;
   private cat?: Phaser.GameObjects.Image;
+  private zzz?: Phaser.GameObjects.Text;
   private toast?: Phaser.GameObjects.Image;
   private jar?: { x: number; y: number };
   private record?: { x: number; y: number };
@@ -140,6 +150,7 @@ export class RoomView {
       s.add.image(x, FLOOR_Y + 2, "bowl").setOrigin(0.5, 1).setScale(BOWL_SCALE).setDepth(DEPTH.item + 0.01);
       this.cat = catPose(s.add.image(x + 104, FLOOR_Y + 4, "cat-sleep"), "cat-sleep").setScale(PIXEL_SCALE).setFlipX(true).setDepth(DEPTH.front);
       const zzz = cartoonText(s, x + 96, FLOOR_Y - 84, this.text.zzz, { size: 24, color: CSS.paper, font: this.fonts.display, stroke: 0.18 }).setDepth(DEPTH.front);
+      this.zzz = zzz;
       if (!this.reduced) {
         s.tweens.add({ targets: this.cat, scaleY: PIXEL_SCALE * 0.965, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
         s.tweens.add({ targets: zzz, y: FLOOR_Y - 108, alpha: { from: 1, to: 0.15 }, duration: 2000, repeat: -1 });
@@ -166,6 +177,9 @@ export class RoomView {
     const gap = 14;
     const total = items.reduce((a, it) => a + widths[it], 0) + gap * (items.length - 1);
     const w = total + 40;
+    const shade = s.add.graphics().setDepth(DEPTH.back - 0.01);
+    shade.fillStyle(HEX.ink, WALL_SHADE.alpha);
+    shade.fillRoundedRect(spot.x - w / 2 + WALL_SHADE.x, spot.y + WALL_SHADE.y, w, 16, 6);
     const g = s.add.graphics().setDepth(DEPTH.back);
     g.lineStyle(5, HEX.ink, 1);
     g.fillStyle(0x8d98ab, 1);
@@ -245,33 +259,31 @@ export class RoomView {
 
   private ambient() {
     const s = this.scene;
-    const glass = { x: 1446, y: 138, w: 254, h: 184 };
+    const { glass, bars: cross, k } = WINDOW;
     const mask = s.make.graphics({}, false);
     mask.fillStyle(0xffffff, 1);
     mask.fillRect(glass.x, glass.y, glass.w, glass.h);
     const cloud = s.add.graphics().setDepth(0.2);
     cloud.fillStyle(HEX.paper, 1);
-    cloud.lineStyle(4, HEX.ink, 1);
+    cloud.lineStyle(3, HEX.ink, 1);
     const puff = [
       [0, 0, 18],
       [20, -8, 16],
       [38, 0, 14],
       [18, 6, 15],
-    ];
+    ].map(([px, py, r]) => [px * k, py * k, r * k]);
     for (const [px, py, r] of puff) cloud.fillCircle(px, py, r);
-    cloud.strokeCircle(0, 0, 18);
-    cloud.strokeCircle(20, -8, 16);
-    cloud.strokeCircle(38, 0, 14);
-    for (const [px, py, r] of puff) cloud.fillCircle(px, py, r - 2.5);
-    cloud.setPosition(glass.x + 150, glass.y + 34).setMask(mask.createGeometryMask());
+    for (const [px, py, r] of puff.slice(0, 3)) cloud.strokeCircle(px, py, r);
+    for (const [px, py, r] of puff) cloud.fillCircle(px, py, r - 2);
+    cloud.setPosition(glass.x + 112, glass.y + 26).setMask(mask.createGeometryMask());
     const bars = s.add.graphics().setDepth(0.3);
-    bars.lineStyle(8, HEX.ink, 1);
-    bars.lineBetween(1573, glass.y, 1573, glass.y + glass.h);
-    bars.lineBetween(glass.x, 230, glass.x + glass.w, 230);
-    const led = s.add.circle(716, 458, 7, 0xffd7d2, 1).setDepth(0.2).setAlpha(0);
+    bars.lineStyle(5, HEX.ink, 1);
+    bars.lineBetween(cross.x, glass.y, cross.x, glass.y + glass.h);
+    bars.lineBetween(glass.x, cross.y, glass.x + glass.w, cross.y);
+    const led = s.add.circle(LED.x, LED.y, LED.r, 0xffd7d2, 1).setDepth(0.2).setAlpha(0);
     if (this.reduced) return;
-    cloud.setX(glass.x - 60);
-    s.tweens.add({ targets: cloud, x: glass.x + glass.w + 30, duration: 26000, repeat: -1, ease: "Linear" });
+    cloud.setX(glass.x - 45);
+    s.tweens.add({ targets: cloud, x: glass.x + glass.w + 22, duration: 26000, repeat: -1, ease: "Linear" });
     s.tweens.add({ targets: led, alpha: 0.95, duration: 140, hold: 220, yoyo: true, repeatDelay: 1500, repeat: -1 });
   }
 
@@ -328,6 +340,9 @@ export class RoomView {
       const c = this.cat;
       if (!c) return;
       s.tweens.killTweensOf(c);
+      if (this.zzz) s.tweens.killTweensOf(this.zzz);
+      this.zzz?.destroy();
+      this.zzz = undefined;
       catPose(c, "cat-scared").setScale(PIXEL_SCALE);
       fx.word(this.text.meow, c.x, c.y - 130, CSS.bubblegum, 40);
       if (!reduced) s.tweens.add({ targets: c, y: c.y - 70, duration: 200, yoyo: true, ease: "Quad.easeOut" });
@@ -355,7 +370,9 @@ export class RoomView {
 
   private bruno(x: number, fx: Helpers) {
     const s = this.scene;
-    const img = standOnGround(s.add.image(this.reduced ? x : -120, FLOOR_Y + 4, "bruno"), "bruno").setDepth(13.5);
+    const start = this.reduced ? x : -120;
+    const shadow = floorShadow(s, 0, 112, 13.4).setX(start);
+    const img = standOnGround(s.add.image(start, FLOOR_Y + 4, "bruno"), "bruno").setDepth(13.5);
     const react = () => {
       img.setTexture("bruno-shock");
       fx.sfx("gasp", 0.8);
@@ -367,7 +384,7 @@ export class RoomView {
       react();
       return;
     }
-    s.tweens.add({ targets: img, x, duration: 560, ease: "Quad.easeOut", onComplete: react });
+    s.tweens.add({ targets: [img, shadow], x, duration: 560, ease: "Quad.easeOut", onComplete: react });
     s.tweens.add({ targets: img, y: FLOOR_Y - 4, duration: 90, yoyo: true, repeat: 5 });
   }
 }
