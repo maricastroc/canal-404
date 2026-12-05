@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/art/Icons";
 import { useCopy } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
+import { PLAYABLE } from "@/games/registry";
 import { useSound } from "@/lib/audio/hooks";
+import { useHydrated, useProgress } from "@/lib/progress/hooks";
+import { track } from "@/lib/telemetry";
 import { scrollMotion } from "@/lib/device";
 import { SCENE, SPOTS, spotCenter } from "./layout";
 
@@ -22,12 +25,14 @@ const COPY = localized({
     left: "Olhar para a esquerda da sala",
     right: "Olhar para a direita da sala",
     nav: "Ir para um canto da sala",
+    games: (n: number) => `${n} jogos`,
   },
   en: {
     zones: { window: "Window", tv: "TV", arcade: "Arcade" },
     left: "Look at the left side of the room",
     right: "Look at the right side of the room",
     nav: "Go to a corner of the room",
+    games: (n: number) => `${n} games`,
   },
 });
 
@@ -47,6 +52,15 @@ export function RoomPanner({ children }: { children: React.ReactNode }) {
   const [edges, setEdges] = useState({ start: true, end: true });
   const [zone, setZone] = useState<ZoneId | null>("tv");
   const zoneRef = useRef<ZoneId | null>("tv");
+  const hydrated = useHydrated();
+  const visits = useProgress().visits;
+  const newcomer = hydrated && visits <= 1;
+  const [invited, setInvited] = useState(false);
+  const arcadeVia = useRef<"tab" | "pan" | "seen">("pan");
+  const firstVisit = useRef(false);
+  useEffect(() => {
+    firstVisit.current = newcomer;
+  }, [newcomer]);
 
   const measure = useCallback(() => {
     const el = ref.current;
@@ -70,6 +84,11 @@ export function RoomPanner({ children }: { children: React.ReactNode }) {
     }
     zoneRef.current = nearest;
     setZone(nearest);
+    if (nearest === "arcade" && arcadeVia.current !== "seen") {
+      track({ name: "room_arcade", via: arcadeVia.current, first: firstVisit.current });
+      arcadeVia.current = "seen";
+      setInvited(true);
+    }
   }, []);
 
   const scrollToX = useCallback((sceneX: number, smooth: boolean) => {
@@ -143,6 +162,8 @@ export function RoomPanner({ children }: { children: React.ReactNode }) {
           <ul className="relative flex gap-1 rounded-full border-[3px] border-ink bg-plum-800 p-1 shadow-[var(--shadow-ink)]">
             {ZONES.map((z) => {
               const active = zone === z.id;
+              const arcade = z.id === "arcade";
+              const invite = arcade && newcomer && !invited && !active;
               return (
                 <li key={z.id} className="flex flex-auto">
                   <button
@@ -150,17 +171,25 @@ export function RoomPanner({ children }: { children: React.ReactNode }) {
                     aria-current={active ? "location" : undefined}
                     onClick={() => {
                       play("click");
+                      if (arcade && arcadeVia.current !== "seen") arcadeVia.current = "tab";
                       zoneRef.current = z.id;
                       setZone(z.id);
                       scrollToX(spotCenter(z.spot).x, true);
                     }}
-                    className={`min-h-11 w-full rounded-full border-2 px-2 font-display text-xs uppercase tracking-wide transition-[background-color,color,transform] duration-150 active:translate-y-px ${
+                    onAnimationEnd={arcade ? () => setInvited(true) : undefined}
+                    className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border-2 px-2 font-display text-xs uppercase tracking-wide transition-[background-color,color,transform] duration-150 active:translate-y-px ${
                       active
                         ? "border-ink bg-sun text-ink shadow-[0_2px_0_0_var(--color-ink)]"
                         : "border-transparent text-cream hover:bg-plum-600 focus-visible:bg-plum-600"
-                    }`}
+                    } ${invite ? "animate-[hop_0.8s_ease-in-out_1.6s_3]" : ""}`}
                   >
                     {copy.zones[z.id]}
+                    {arcade ? (
+                      <span className={`grid h-5 min-w-5 place-items-center rounded-full border-2 border-ink px-1 text-[11px] leading-none text-ink ${active ? "bg-cream" : "bg-sun"}`}>
+                        <span aria-hidden>{PLAYABLE.length}</span>
+                        <span className="sr-only">{copy.games(PLAYABLE.length)}</span>
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               );
