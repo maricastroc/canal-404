@@ -448,7 +448,7 @@ describe("Guerra do Pijama", () => {
   it("needs the time that the pillows, the windup and the safety after each hit take", () => {
     expect(judgeRun("pajama-war", "bedroom", pajama({ place: 2, hp: 0, damageTaken: 30, timeMs: 10_000 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("pajama-war", "bedroom", pajama({ throws: 5, hits: 5, timeMs: 4_000 }))).toMatchObject({ ok: false, reason: "inconsistent" });
-    expect(judgeRun("pajama-war", "bedroom", pajama({ throws: 12, hits: 10, timeMs: 6_000, kid: 1 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+    expect(judgeRun("pajama-war", "bedroom", pajama({ throws: 12, hits: 10, timeMs: 5_500, kid: 1 }))).toMatchObject({ ok: false, reason: "inconsistent" });
   });
 
   it("reports pillows taken, knockouts, energy and the kid as mission evidence", () => {

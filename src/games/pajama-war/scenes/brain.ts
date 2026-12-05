@@ -33,7 +33,7 @@ export type BrainBody = {
   lastHurtAt: number;
   special: boolean;
   hurtBy: BrainBody | null;
-  readonly stats: { cooldown: number };
+  readonly stats: { cooldown: number; pillow: number };
   canThrow(t: number): boolean;
 };
 
@@ -560,7 +560,7 @@ export class Brain {
       this.hesitateUntil = t + 160;
       return;
     }
-    const flight = dist / PILLOW.speed;
+    const flight = dist / (PILLOW.speed * me.stats.pillow);
     const lead = this.style.lead * (0.35 + skill * 0.65);
     const px = victim.x + victim.vx * flight * lead;
     const py = victim.y + victim.vy * flight * lead;
