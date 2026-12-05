@@ -2,11 +2,14 @@ import { ArrowBigUp } from "lucide-react";
 import type React from "react";
 import { Figure } from "@/characters/canon/Figure";
 import { solve } from "@/characters/canon/skeleton";
+import { LINE } from "@/characters/canon/units";
+import { weighInk } from "@/characters/canon/weight";
 import type { Layer } from "@/characters/canon/types";
 import { DAZED, DERBY_FACES, DERBY_KIDS, DERBY_OUTFIT, RIDER_UNIT, riderPose, riderShift, type DerbyArm, type DerbyBody, type DerbyFace } from "@/characters/sprites/downhillDerby";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
+import { CAST_FIGURE_LINE, CAST_LINE } from "./castLines";
 
 const ART = "/assets/downhill-derby";
 const display = { fontFamily: "var(--font-luckiest)" };
@@ -98,9 +101,9 @@ function riderBody(arm: Arm, crouch: boolean, body?: DerbyBody): DerbyBody {
   return arm === "up" ? "open" : "seat";
 }
 
-function Rider({ who, face, arm, body, reach = 0, only }: { who: RiderId; face: Face; arm: Arm; body: DerbyBody; reach?: number; only?: Layer[] }) {
+function Rider({ who, face, arm, body, reach = 0, only, ink = 1 }: { who: RiderId; face: Face; arm: Arm; body: DerbyBody; reach?: number; only?: Layer[]; ink?: number }) {
   const pose = riderPose(who, body, arm, reach);
-  return <Figure model={DERBY_KIDS[who]} pose={pose} outfit={DERBY_OUTFIT[who]} expression={DERBY_FACES[face]} height={200 * RIDER_UNIT} y={riderShift(body)} only={only} />;
+  return weighInk(<Figure model={DERBY_KIDS[who]} pose={pose} outfit={DERBY_OUTFIT[who]} expression={DERBY_FACES[face]} height={200 * RIDER_UNIT} y={riderShift(body)} only={only} />, ink);
 }
 
 const FIT: Record<RiderId, { cart: number; seat: Pt; floor: number }> = {
@@ -179,13 +182,13 @@ function LiteSoapbox() {
   );
 }
 
-type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean; rail?: number; knot?: boolean };
+type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean; rail?: number; knot?: boolean; ink?: number };
 
 const KNOT: Pt = { x: 74, y: -84 };
 
 const NOSE_CLIP = "M-120 -170 L78 -170 L78 -89 L103 -62 L130 -62 L130 10 L-120 10 Z";
 
-function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail, knot = false }: RacerProps) {
+function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail, knot = false, ink = 1 }: RacerProps) {
   const rig = RIGS[who];
   const fit = FIT[who];
   const k = fit.cart;
@@ -211,7 +214,7 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
       )}
       <g clipPath={clip ? `url(#${clip})` : undefined}>
         <g transform={`translate(${seat.x} ${seat.y}) rotate(${r1(deg(tilt))})`}>
-          <Rider who={who} face={face} arm={arm} body={pose} reach={reach} />
+          <Rider who={who} face={face} arm={arm} body={pose} reach={reach} ink={ink} />
         </g>
       </g>
       <g transform={cart}>
@@ -232,7 +235,7 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
           </clipPath>
           <g clipPath={`url(#${`dd-rail-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_")})`}>
             <g transform={`translate(${seat.x} ${seat.y}) rotate(${r1(deg(tilt))})`}>
-              <Rider who={who} face={face} arm={arm} body={pose} reach={reach} only={["nearArm"]} />
+              <Rider who={who} face={face} arm={arm} body={pose} reach={reach} only={["nearArm"]} ink={ink} />
             </g>
           </g>
         </g>
@@ -431,30 +434,31 @@ type View = { v: Pt; ref: number; near: number; far: number };
 const VIEW: View = { v: { x: -140, y: 70 }, ref: 320, near: 300, far: 124 };
 const SPAN = [-40, 360] as const;
 
-const depth = (x: number) => (x - VIEW.v.x) / (VIEW.ref - VIEW.v.x);
-const laneY = (x: number, lane: number) => VIEW.v.y + (VIEW.near + (VIEW.far - VIEW.near) * lane - VIEW.v.y) * depth(x);
-const laneAngle = (x: number, lane: number) => deg(Math.atan2(laneY(x, lane) - VIEW.v.y, x - VIEW.v.x));
-
-function band(a: number, b: number, x0: number = SPAN[0], x1: number = SPAN[1]) {
-  return `M${x0} ${r1(laneY(x0, a))} L${x1} ${r1(laneY(x1, a))} L${x1} ${r1(laneY(x1, b))} L${x0} ${r1(laneY(x0, b))} Z`;
+function lens(view: View, span: readonly [number, number]) {
+  const depth = (x: number) => (x - view.v.x) / (view.ref - view.v.x);
+  const laneY = (x: number, lane: number) => view.v.y + (view.near + (view.far - view.near) * lane - view.v.y) * depth(x);
+  const laneAngle = (x: number, lane: number) => deg(Math.atan2(laneY(x, lane) - view.v.y, x - view.v.x));
+  const band = (a: number, b: number, x0: number = span[0], x1: number = span[1]) =>
+    `M${x0} ${r1(laneY(x0, a))} L${x1} ${r1(laneY(x1, a))} L${x1} ${r1(laneY(x1, b))} L${x0} ${r1(laneY(x0, b))} Z`;
+  const edge = (lane: number, w: number) => {
+    const k = w / (view.near - view.far);
+    return band(lane - k / 2, lane + k / 2);
+  };
+  const dashes = (lane: number, len: number, w: number) => {
+    const out: string[] = [];
+    let x = span[0];
+    while (x < span[1]) {
+      const d = len * depth(x);
+      const k = w / (view.near - view.far);
+      out.push(band(lane - k / 2, lane + k / 2, x, x + d));
+      x += d * 2;
+    }
+    return out;
+  };
+  return { depth, laneY, laneAngle, band, edge, dashes };
 }
 
-function edge(lane: number, w: number) {
-  const k = w / (VIEW.near - VIEW.far);
-  return band(lane - k / 2, lane + k / 2);
-}
-
-function dashes(lane: number, len: number, w: number) {
-  const out: string[] = [];
-  let x = SPAN[0];
-  while (x < SPAN[1]) {
-    const d = len * depth(x);
-    const k = (w * depth(x)) / (VIEW.near - VIEW.far) / depth(x);
-    out.push(band(lane - k / 2, lane + k / 2, x, x + d));
-    x += d * 2;
-  }
-  return out;
-}
+const { depth, laneY, laneAngle, band, edge, dashes } = lens(VIEW, SPAN);
 
 const STREET_FAR = 1;
 const WALK = 1.15;
@@ -726,46 +730,90 @@ export function DownhillDerbyHowToPanel({ step, locale }: { step: 0 | 1 | 2; loc
   return <ShowPanel locale={locale} />;
 }
 
-const CAST_LINE = 2.4;
+const CAST_VIEW: View = { v: { x: -300, y: 95 }, ref: 300, near: 192, far: 120 };
+const CAST_SPAN = [8, 292] as const;
+const CAST = lens(CAST_VIEW, CAST_SPAN);
+const CAST_TOP = 1.16;
+const CAST_BOTTOM = -0.2;
+const CAST_CURB = 1.04;
 
-function CastStreet({ road, l, r }: { road: Road; l: number; r: number }) {
-  const s = road.s;
-  const yl = roadAt(road, l);
-  const yr = roadAt(road, r);
-  const top = (y: number) => r1(y - 158 * s);
-  const bot = (y: number) => r1(y + 24 * s);
+function castShape() {
+  const [l, r] = CAST_SPAN;
   const k = 7;
-  const shape = `M${l + k} ${top(yl) + 1} L${r - k} ${top(yr) - 1} Q${r} ${top(yr)} ${r} ${top(yr) + k} L${r} ${bot(yr) - k} Q${r} ${bot(yr)} ${r - k} ${bot(yr)} L${l + k} ${bot(yl)} Q${l} ${bot(yl)} ${l} ${bot(yl) - k} L${l} ${top(yl) + k} Q${l} ${top(yl)} ${l + k} ${top(yl) + 1} Z`;
+  const tl = { x: l, y: CAST.laneY(l, CAST_TOP) };
+  const tr = { x: r, y: CAST.laneY(r, CAST_TOP) };
+  const br = { x: r, y: CAST.laneY(r, CAST_BOTTOM) };
+  const bl = { x: l, y: CAST.laneY(l, CAST_BOTTOM) };
+  const along = (a: Pt, b: Pt, d: number) => {
+    const n = Math.hypot(b.x - a.x, b.y - a.y);
+    return `${r1(a.x + ((b.x - a.x) * d) / n)} ${r1(a.y + ((b.y - a.y) * d) / n)}`;
+  };
+  return `M${along(tl, tr, k)} L${along(tr, tl, k)} Q${tr.x} ${r1(tr.y)} ${along(tr, br, k)} L${along(br, tr, k)} Q${br.x} ${r1(br.y)} ${along(br, bl, k)} L${along(bl, br, k)} Q${bl.x} ${r1(bl.y)} ${along(bl, tl, k)} L${along(tl, bl, k)} Q${tl.x} ${r1(tl.y)} ${along(tl, tr, k)} Z`;
+}
+
+function CastStreet() {
+  const shape = castShape();
   return (
     <g>
       <clipPath id="dd-cast-street">
         <path d={shape} />
       </clipPath>
       <g clipPath="url(#dd-cast-street)">
-        <Street road={{ ...road, x0: l - 10, y0: roadAt(road, l - 10), x1: r + 10, y1: roadAt(road, r + 10) }} deep={60} />
+        <path d={CAST.band(CAST_TOP, CAST_CURB)} fill={C.sidewalk} />
+        <path d={CAST.band(CAST_CURB, 0.5)} fill={C.asphaltFar} />
+        <path d={CAST.band(0.5, 0)} fill={C.asphaltTop} />
+        <path d={CAST.band(0, -0.07)} fill={C.asphalt} />
+        <path d={CAST.band(-0.07, CAST_BOTTOM)} fill={C.sidewalk} />
+        {CAST.dashes(0.5, 22, 3.2).map((d) => (
+          <path key={d} d={d} fill={C.dash} opacity={0.85} />
+        ))}
+        <path d={CAST.edge(CAST_CURB, 1.8)} fill={P.ink} opacity={0.55} />
+        <path d={CAST.edge(-0.07, 2.4)} fill={P.ink} />
       </g>
       <path d={shape} fill="none" stroke={P.ink} strokeWidth={CAST_LINE} strokeLinejoin="round" />
     </g>
   );
 }
 
+const CAST_LEAD = 0.64;
+const CAST_INK = CAST_FIGURE_LINE / (LINE.outline * RIDER_UNIT * CAST_LEAD);
+
+function castPlace(x: number, lane: number, k: number) {
+  return { x, y: CAST.laneY(x, lane), s: k, a: CAST.laneAngle(x, lane) };
+}
+
+const CAST_HAZE = 0.3;
+const PAPER = [0.91, 0.84, 0.71] as const;
+
+function CastHaze() {
+  return (
+    <filter id="dd-cast-haze">
+      <feComponentTransfer>
+        <feFuncR type="linear" slope={1 - CAST_HAZE} intercept={PAPER[0] * CAST_HAZE} />
+        <feFuncG type="linear" slope={1 - CAST_HAZE} intercept={PAPER[1] * CAST_HAZE} />
+        <feFuncB type="linear" slope={1 - CAST_HAZE} intercept={PAPER[2] * CAST_HAZE} />
+      </feComponentTransfer>
+    </filter>
+  );
+}
+
 function CastIntro() {
-  const road: Road = { x0: 0, y0: 160, x1: 300, y1: 202, s: 0.42 };
-  const a = roadAngle(road);
-  const s = road.s;
-  const at = (x: number, l: number) => ({ x, y: roadAt(road, x) + l * s });
-  const mila = at(68, -126);
-  const bruno = at(120, -84);
-  const lina = at(194, -42);
-  const deco = at(246, 0);
+  const mila = castPlace(40, 0.52, 0.24);
+  const bruno = castPlace(76, 1, 0.22);
+  const lina = castPlace(170, 0.84, 0.52);
+  const deco = castPlace(212, 0.2, CAST_LEAD);
   return (
     <>
-      <CastStreet road={road} l={8} r={292} />
-      <Racer who="mila" x={mila.x} y={mila.y} s={s} angle={a} face="smug" />
-      <Racer who="bruno" x={bruno.x} y={bruno.y} s={s} angle={a} face="strain" arm="grip" />
-      <Racer who="lina" x={lina.x} y={lina.y} s={s} angle={a} face="happy" spin={24} />
-      <SpeedLines x={deco.x - 44} y={deco.y - 30} angle={a} s={s} rows={[[-50, -10, -60], [-10, -20, -80]]} />
-      <Racer who="deco" x={deco.x} y={deco.y} s={s} angle={a} face="happy" arm="grip" crouch />
+      <CastHaze />
+      <CastStreet />
+      <g filter="url(#dd-cast-haze)">
+        <Racer who="bruno" x={bruno.x} y={bruno.y} s={bruno.s} angle={bruno.a} face="panic" arm="grip" lite ink={CAST_INK} />
+        <Racer who="mila" x={mila.x} y={mila.y} s={mila.s} angle={mila.a} face="happy" reach={18} ink={CAST_INK} />
+      </g>
+      <Shadow x={lina.x} y={lina.y} w={200 * lina.s} angle={lina.a} />
+      <Racer who="lina" x={lina.x} y={lina.y} s={lina.s} angle={lina.a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} ink={CAST_INK} />
+      <Shadow x={deco.x} y={deco.y} w={170 * deco.s} angle={deco.a} opacity={0.3} />
+      <Racer who="deco" x={deco.x} y={deco.y} s={deco.s} angle={deco.a} face="happy" arm="grip" crouch knot ink={CAST_INK} />
     </>
   );
 }

@@ -18,7 +18,10 @@ function pairedInner(a: ReactNode, b: ReactNode) {
 }
 
 function walkList(list: ReactNode[], factor: number, ctx: Ctx): ReactNode[] {
-  return list.map((child, i) => walk(child, factor, ctx, pairedInner(child, list[i + 1])));
+  return list.map((child, i) => {
+    const out = walk(child, factor, ctx, pairedInner(child, list[i + 1]));
+    return isValidElement(out) && out.key === null ? cloneElement(out, { key: i }) : out;
+  });
 }
 
 function walk(node: ReactNode, factor: number, ctx: Ctx, inner?: number): ReactNode {

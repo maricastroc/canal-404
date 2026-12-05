@@ -5,6 +5,7 @@ import { artUrl } from "@/lib/art/englishArt";
 import { P } from "@/lib/palette";
 import { RECESS_SCENES, swordTip, type RecessScene } from "@/characters/sprites/operationRecess";
 import { RecessFigure } from "./RecessFigure";
+import { CAST_LINE } from "./castLines";
 
 const display = { fontFamily: "var(--font-luckiest)" };
 const ART = "/assets/operation-recess";
@@ -299,7 +300,6 @@ export function OperationRecessCoverArt({ locale }: { locale: Locale }) {
   );
 }
 
-const CAST_LINE = 2.4;
 const FLOOR = 186;
 
 function CastFloor() {
