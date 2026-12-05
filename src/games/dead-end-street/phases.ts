@@ -33,7 +33,7 @@ export type TargetName = "gnome" | "flamingo" | "golden-gnome" | "mailbox" | "bi
 
 export type TargetDef = PieceDef & { name: TargetName; kind: "knock" | "soak"; points: number; direct?: boolean; wobble?: number };
 
-export type StaticLook = "none" | "beam" | "post" | "metal" | "hedge" | "brick" | "roof" | "shelf" | "stump" | "ramp";
+export type StaticLook = "none" | "beam" | "post" | "metal" | "hedge" | "brick" | "roof" | "shelf" | "stump" | "ramp" | "spout";
 
 export type StaticDef = { x: number; y: number; w: number; h: number; angle?: number; look: StaticLook };
 
@@ -230,7 +230,7 @@ export const PHASES: PhaseDef[] = [
       { x: 930, y: 840, w: 540, h: 220, look: "brick" },
       { x: 1380, y: 840, w: 414, h: 18, angle: 29, look: "ramp" },
       { x: 1505, y: 590, w: 590, h: 40, look: "roof" },
-      { x: 1226, y: 630, w: 24, h: 50, look: "beam" },
+      { x: 1226, y: 630, w: 24, h: 50, look: "spout" },
     ],
     pieces: [
       ...[0, 1, 2, 3, 4, 5].map((i) => brick(`brick-${i + 1}`, 720 + i * 68, 682)),
@@ -291,7 +291,7 @@ export const PHASES: PhaseDef[] = [
       { x: 1316, y: 737, w: 12, h: 32, look: "beam" },
       { x: 1603, y: 827, w: 366, h: 245, look: "brick" },
       { x: 1660, y: 555, w: 260, h: 40, look: "roof" },
-      { x: 1540, y: 608, w: 24, h: 66, look: "beam" },
+      { x: 1540, y: 608, w: 24, h: 66, look: "spout" },
     ],
     pieces: [
       { id: "bowling", tex: "bowling-ball", x: 850, y: 444, shape: { type: "ball", r: 26 }, density: 0.01, restitution: 0.1, friction: 0.05, frictionAir: 0.0005, material: "rubber" },

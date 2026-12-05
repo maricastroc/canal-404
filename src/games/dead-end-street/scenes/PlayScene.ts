@@ -18,7 +18,8 @@ import { Fx } from "./fx";
 import { GadgetView } from "./gadgets";
 import { Arlindo, birdFlyOut, Cat, popLid } from "./neighborhood";
 import { Bubble, Hud, targetArrow, type StreetHud } from "./ui";
-import { decorate, drawStatics, plankTexture } from "./yard";
+import { decorate, drawHinges, drawStatics, dressPhase, plankTexture } from "./yard";
+import { DAYLIGHT } from "./daylight";
 import { CSS, HEX } from "@/games/kit/colors";
 
 type SoundMaterial = Material | "soft" | "water" | "squeaky" | "rubber";
@@ -53,6 +54,8 @@ const SETTLE = { speed: 1.4, wait: 3200 };
 const UNTOUCHED = { speed: 4, delay: 700 };
 const FINALE_BEAT = { music: 950, farewell: 3000, overview: 4300, encore: 4700, result: 7000 };
 const KID_GROUND = GROUND_Y + 1;
+const DECO_X = 78;
+const DODGE = { angle: -13, squash: 0.94, step: -10 };
 
 function standOnGround(img: Phaser.GameObjects.Image, kid: Kid) {
   const [x, y, w, h] = KID_FRAMES[kid];
@@ -156,6 +159,9 @@ export class PlayScene extends Phaser.Scene {
   private untouchedShot = -1;
   private untouchedLine = 0;
   private moodTimers: Partial<Record<Kid, Phaser.Time.TimerEvent>> = {};
+  private moods: Partial<Record<Kid, Mood>> = {};
+  private decoSway?: Phaser.Tweens.Tween;
+  private dodging = false;
 
   constructor() {
     super("play");
@@ -185,6 +191,9 @@ export class PlayScene extends Phaser.Scene {
     this.untouchedShot = -1;
     this.untouchedLine = 0;
     this.moodTimers = {};
+    this.moods = {};
+    this.decoSway = undefined;
+    this.dodging = false;
     this.dock = null;
     this.frame = FULL_FRAME;
     this.uiCam = null;
@@ -221,6 +230,7 @@ export class PlayScene extends Phaser.Scene {
     this.buildBackground();
     decorate(this, this.phaseIndex, this.copy, this.ctx.fonts);
     drawStatics(this, this.phaseDef);
+    dressPhase(this, this.phaseDef);
     this.fx = new Fx(this, this.ctx.fonts, reduced);
     this.sim = new StreetSim(this.phaseDef, {
       load: (def) => this.onLoad(def),
@@ -241,6 +251,7 @@ export class PlayScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.music.destroy());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.music.destroy());
     this.buildLevel();
+    drawHinges(this, this.phaseDef.gadgets);
     this.camera.setBounds(this.levelBounds());
     this.gadgets = new GadgetView(this, this.sim, this.fx, reduced);
     this.buildLauncher();
@@ -318,7 +329,7 @@ export class PlayScene extends Phaser.Scene {
       }
       this.uiCam.setSize(frame.width, frame.height);
       this.placeSling(frame);
-      main.setBackgroundColor("#7ccaf3");
+      main.setBackgroundColor(DAYLIGHT[this.phaseDef.act].top);
       return;
     }
     main.setBackgroundColor("rgba(0,0,0,0)");
@@ -439,14 +450,16 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private buildBackground() {
-    this.add.image(0, 0, "sky").setOrigin(0).setDepth(0);
+    const light = DAYLIGHT[this.phaseDef.act];
+    const warm = (img: Phaser.GameObjects.Image, tint?: number) => (tint === undefined ? img : img.setTint(tint));
+    this.add.image(0, 0, light.sky).setOrigin(0).setDepth(0);
     const clouds: [string, number, number, number][] = [
       ["cloud-a", 260, 150, 70],
       ["cloud-b", 900, 90, 90],
       ["cloud-a", 1400, 230, 110],
     ];
     for (const [key, x, y, duration] of clouds) {
-      const cloud = this.add.image(x, y, key).setDepth(1);
+      const cloud = warm(this.add.image(x, y, key).setDepth(1), light.clouds);
       if (!this.ctx.reducedMotion) {
         this.tweens.add({
           targets: cloud,
@@ -460,13 +473,14 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     const back = this.add.graphics().setDepth(-1);
-    back.fillGradientStyle(0x5fb3ec, 0x5fb3ec, 0x7ccaf3, 0x7ccaf3, 1);
+    back.fillGradientStyle(light.high, light.high, light.top, light.top, 1);
     back.fillRect(-W, -2200, W * 3, 2200);
     back.fillStyle(0xd8a066, 1);
     back.fillRect(-W, H, W * 3, 1400);
-    for (const [key, x, y] of HIGH_CLOUDS) this.add.image(x, y, key).setDepth(1);
-    this.add.image(0, 0, "houses").setOrigin(0).setDepth(2);
-    this.add.image(0, 0, "yard").setOrigin(0).setDepth(3);
+    for (const [key, x, y] of HIGH_CLOUDS) warm(this.add.image(x, y, key).setDepth(1), light.clouds);
+    warm(this.add.image(0, 0, "houses").setOrigin(0).setDepth(2), light.houses);
+    warm(this.add.image(0, 0, "yard").setOrigin(0).setDepth(3), light.yard);
+    if (light.wash) this.add.rectangle(W / 2, H / 2 - 600, W * 3, H * 5, light.wash.color, light.wash.alpha).setDepth(10.5);
   }
 
   private textureFor(def: PieceDef) {
@@ -555,7 +569,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private buildLauncher() {
-    this.deco = standOnGround(this.add.image(78, KID_GROUND, "deco"), "deco").setDepth(5);
+    this.deco = standOnGround(this.add.image(DECO_X, KID_GROUND, "deco"), "deco").setDepth(5);
     this.lina = standOnGround(this.add.image(478, KID_GROUND, "lina"), "lina").setDepth(5);
     this.add.image(WAGON.x, WAGON.y, "wagon").setOrigin(0).setDepth(6);
     this.bandBack = this.add.graphics().setDepth(7);
@@ -564,7 +578,7 @@ export class PlayScene extends Phaser.Scene {
     this.aimGfx = this.add.graphics().setDepth(11);
     if (!this.ctx.reducedMotion) {
       this.tweens.add({ targets: this.lina, scaleY: 1.03, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      this.tweens.add({ targets: this.deco, angle: 2, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.decoSway = this.tweens.add({ targets: this.deco, angle: 2, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
   }
 
@@ -579,8 +593,35 @@ export class PlayScene extends Phaser.Scene {
   private setMood(who: Kid, mood: Mood | null, ms = 0) {
     this.moodTimers[who]?.remove();
     this.moodTimers[who] = undefined;
-    this.kid(who).setTexture(mood ? `${who}-${mood}` : who);
+    this.moods[who] = mood ?? undefined;
+    this.dressKid(who);
     if (mood && ms > 0) this.moodTimers[who] = this.time.delayedCall(ms, () => this.setMood(who, null));
+  }
+
+  private dressKid(who: Kid) {
+    const mood = who === "deco" && this.dodging ? "worried" : this.moods[who];
+    this.kid(who).setTexture(mood ? `${who}-${mood}` : who);
+  }
+
+  private dodge(on: boolean) {
+    if (on === this.dodging) return;
+    this.dodging = on;
+    this.dressKid("deco");
+    const pose = on ? { angle: DODGE.angle, x: DECO_X + DODGE.step, scaleY: DODGE.squash } : { angle: 0, x: DECO_X, scaleY: 1 };
+    if (this.ctx.reducedMotion) {
+      this.deco.setAngle(pose.angle).setX(pose.x).setScale(1, pose.scaleY);
+      return;
+    }
+    this.decoSway?.pause();
+    this.tweens.add({
+      targets: this.deco,
+      ...pose,
+      duration: on ? 160 : 240,
+      ease: on ? "Back.easeOut" : "Sine.easeInOut",
+      onComplete: () => {
+        if (!this.dodging) this.decoSway?.resume();
+      },
+    });
   }
 
   private drop(bubble: Bubble) {
@@ -1783,6 +1824,7 @@ export class PlayScene extends Phaser.Scene {
     const phase = this.sim.phase;
     const showing = phase === "ready" && this.readyImage;
     if (!showing || !this.readyImage) {
+      this.dodge(false);
       this.drawSpeedLines(g);
       if (phase !== "attract") this.hud.setAim(null, null);
       return;
@@ -1790,6 +1832,7 @@ export class PlayScene extends Phaser.Scene {
     const pos = this.pulledPosition();
     const p = this.aimPower;
     const pop = this.readyPop.value;
+    this.dodge(pos.y > 700 && pos.y < 880 && pos.x < (pos.y > 800 ? 186 : 168));
     this.readyImage.setPosition(pos.x, pos.y);
     this.readyImage.setAngle(-this.aimAngle);
     this.readyImage.setScale((1 + p * 0.22) * pop, (1 - p * 0.14) * pop);

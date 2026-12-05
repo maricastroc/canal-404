@@ -10,6 +10,8 @@ const BASE = "/assets/dead-end-street/";
 
 export const ASSETS: [key: string, file: string, width: number, height: number][] = [
   ["sky", "sky.svg", 1920, 1080],
+  ["sky-afternoon", "sky-afternoon.svg", 1920, 1080],
+  ["sky-dusk", "sky-dusk.svg", 1920, 1080],
   ["houses", "houses.svg", 1920, 1080],
   ["yard", "yard.svg", 1920, 1080],
   ["cloud-a", "cloud-a.svg", 280, 120],
