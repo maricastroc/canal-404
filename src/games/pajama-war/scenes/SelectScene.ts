@@ -36,6 +36,7 @@ type Card = {
   pop: Phaser.GameObjects.Image;
   x: number;
   hover: boolean;
+  hoverAt: number;
 };
 
 type Spot = { cx: number; cardY: number; scale: number; spacing: number; carousel: boolean };
@@ -345,10 +346,11 @@ export class SelectScene extends Phaser.Scene {
       if (i === this.index) this.go();
       else this.choose(i);
     });
-    const card: Card = { kid, root, sprite, held, heldBack, frame, fx, flyer, pop, x, hover: false };
+    const card: Card = { kid, root, sprite, held, heldBack, frame, fx, flyer, pop, x, hover: false, hoverAt: 0 };
     root.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => {
       if (TOUCH_UI || this.spot.carousel) return;
       card.hover = true;
+      card.hoverAt = this.time.now;
       this.paint();
     });
     root.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => {
@@ -534,12 +536,13 @@ export class SelectScene extends Phaser.Scene {
     const scale = CARD_KID / KID_RES;
     this.cards.forEach((c, j) => {
       const on = j === this.index;
+      const live = on || (c.hover && !this.spot.carousel && !this.starting);
       let act: Act | null = null;
       if (on && this.starting) {
         act = this.perform(c.kid, 99999);
         act.pose = "cheer";
-      } else if (on && !reduced) act = this.perform(c.kid, (time - this.loopStart) % LOOP[c.kid]);
-      const pose = act?.pose ?? (on && reduced ? "cheer" : "idle-f");
+      } else if (live && !reduced) act = this.perform(c.kid, (time - (on ? this.loopStart : c.hoverAt)) % LOOP[c.kid]);
+      const pose = act?.pose ?? (live && reduced ? "cheer" : "idle-f");
       const facing = act?.facing ?? 1;
       const t = kidTexture(c.kid, pose, facing);
       c.sprite.setTexture(t.key).setOrigin(t.ox, t.oy).setX(act?.x ?? 0).setAngle(act?.angle ?? 0);
@@ -557,7 +560,7 @@ export class SelectScene extends Phaser.Scene {
       c.flyer.setVisible(Boolean(act?.flyer));
       if (act?.flyer) c.flyer.setPosition(act.flyer.x, act.flyer.y).setAngle(act.flyer.angle);
       c.fx.clear();
-      if (on && act && c.kid === "deco" && act.lines) {
+      if (live && act && c.kid === "deco" && act.lines) {
         const x = act.x - act.lines * 70;
         for (const [dy, len] of [
           [-110, 60],
@@ -570,7 +573,7 @@ export class SelectScene extends Phaser.Scene {
           c.fx.lineBetween(x, dy, x - act.lines * len, dy);
         }
       }
-      if (on && c.kid === "bruno" && !reduced) {
+      if (live && c.kid === "bruno" && !reduced) {
         const wob = act ? act.target * Math.sin(time / 30) * 6 : 0;
         const tx = TARGET.x + wob;
         c.fx.fillStyle(HEX.ink, 1);
@@ -590,7 +593,7 @@ export class SelectScene extends Phaser.Scene {
         c.fx.lineBetween(tx, TARGET.y + 34, tx, FLOOR_Y);
       }
       const pop = act?.pop ?? 0;
-      c.pop.setVisible(on && pop > 0 && pop < 1);
+      c.pop.setVisible(live && pop > 0 && pop < 1);
       if (pop > 0 && pop < 1) {
         const at = c.kid === "bruno" ? { x: TARGET.x, y: TARGET.y - 40 } : { x: 104, y: -118 };
         c.pop.setPosition(at.x, at.y - pop * 40).setScale((c.kid === "mila" ? 1.1 : 0.9) * (0.6 + Math.min(1, pop * 3) * 0.6)).setAlpha(1 - Math.max(0, pop - 0.7) / 0.3).setAngle(pop * 90);
