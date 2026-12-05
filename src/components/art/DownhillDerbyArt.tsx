@@ -426,15 +426,6 @@ function Trail({ from, via, to, w = 1.3, dash = "3 3.4" }: { from: Pt; via: Pt; 
   );
 }
 
-function Dust({ x, y, angle, r }: { x: number; y: number; angle: number; r: number }) {
-  return (
-    <g transform={`translate(${r1(x)} ${r1(y)}) rotate(${r1(angle)})`}>
-      <Puff x={-r * 1.6} y={-r * 0.6} r={r} opacity={0.9} />
-      <Puff x={-r * 4} y={-r * 1.2} r={r * 0.7} opacity={0.6} />
-    </g>
-  );
-}
-
 type View = { v: Pt; ref: number; near: number; far: number };
 
 const VIEW: View = { v: { x: -140, y: 70 }, ref: 320, near: 300, far: 124 };
@@ -495,6 +486,23 @@ function House({ name, x, w, h }: { name: string; x: number; w: number; h: numbe
   return <Kit name={`sample/${name}`} cx={x} ground={laneY(x, WALK) + 2} k={r1(k * 1000) / 1000} w={w} h={h} />;
 }
 
+const DUST: [number, number, number, number][] = [
+  [-18, -10, 14, 0.9],
+  [-52, -16, 10, 0.7],
+  [-80, -20, 7, 0.5],
+];
+
+function DustTrail({ x, y, angle, s, from, n = DUST.length }: { x: number; y: number; angle: number; s: number; from: number; n?: number }) {
+  return (
+    <g>
+      {DUST.slice(0, n).map(([u, v, r, o]) => {
+        const p = local({ x, y }, angle, s, from + u, v);
+        return <Puff key={u} x={r1(p.x)} y={r1(p.y)} r={r1(r * s)} opacity={o} />;
+      })}
+    </g>
+  );
+}
+
 const RACE_K = 0.86;
 
 type Spot = { x: number; lane: number; lift?: number; k?: number };
@@ -510,7 +518,6 @@ export function DownhillDerbyCoverArt() {
   const mila = place({ x: 146, lane: 1, k: 0.27 });
   const bruno = place({ x: 20, lane: 0.62, k: 0.26 });
   const jump = deco.a - 10;
-  const rear = local(deco, jump, deco.s, -58, 0);
   return (
     <>
       <rect width={320} height={240} fill={C.sky} />
@@ -526,14 +533,16 @@ export function DownhillDerbyCoverArt() {
       <House name="facade-sobrado-agua" x={300} w={428} h={648} />
       <CoverStreet />
       <Shadow x={bruno.x} y={bruno.y} w={150 * bruno.s} angle={bruno.a} opacity={0.28} />
+      <DustTrail x={bruno.x} y={bruno.y} angle={bruno.a} s={bruno.s} from={-58} />
       <Racer who="bruno" x={bruno.x} y={bruno.y} s={bruno.s} angle={bruno.a - 4} face="panic" arm="grip" lite />
       <Shadow x={mila.x} y={mila.y} w={190 * mila.s} angle={mila.a} />
+      <DustTrail x={mila.x} y={mila.y} angle={mila.a} s={mila.s} from={-64} />
       <Racer who="mila" x={mila.x} y={mila.y} s={mila.s} angle={mila.a} face="happy" reach={18} />
       <Shadow x={lina.x} y={lina.y} w={200 * lina.s} angle={lina.a} />
-      <Dust x={lina.x - 70 * lina.s} y={lina.y} angle={lina.a} r={10 * lina.s} />
+      <DustTrail x={lina.x} y={lina.y} angle={lina.a} s={lina.s} from={-67} />
       <Racer who="lina" x={lina.x} y={lina.y} s={lina.s} angle={lina.a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} />
       <Shadow x={deco.x} y={laneY(deco.x, 0.22)} w={170 * deco.s} angle={deco.a} opacity={0.3} />
-      <Puff x={r1(rear.x - 8)} y={r1(laneY(rear.x - 8, 0.22) - 3)} r={5} opacity={0.9} />
+      <DustTrail x={deco.x} y={laneY(deco.x, 0.22)} angle={deco.a} s={deco.s} from={-58} n={2} />
       <Racer who="deco" x={deco.x} y={deco.y} s={deco.s} angle={jump} face="happy" reach={-4} knot />
     </>
   );
