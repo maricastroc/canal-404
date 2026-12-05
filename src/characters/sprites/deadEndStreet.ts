@@ -8,6 +8,7 @@ export type StreetSprite = { key: string; kid: StreetKid; pose: Pose; expression
 
 export const STREET_KIDS: Record<StreetKid, CharacterModel> = { deco: DECO, lina: LINA };
 export const STREET_OUTFIT = "everyday";
+export const STREET_LINE = 5 / 3;
 
 const STANCE = leg(5, 0);
 const RELAXED = arm(9, 3);

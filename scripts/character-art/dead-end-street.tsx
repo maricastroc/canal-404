@@ -3,7 +3,8 @@ import { Figure } from "@/characters/canon/Figure";
 import { solve } from "@/characters/canon/skeleton";
 import { figureBounds } from "@/characters/canon/validate";
 import { add, rotate, type V } from "@/characters/canon/vec";
-import { STREET_FACE_FROM, STREET_KIDS, STREET_OUTFIT, STREET_SPRITES, type StreetKid } from "@/characters/sprites/deadEndStreet";
+import { weighInk } from "@/characters/canon/weight";
+import { STREET_FACE_FROM, STREET_KIDS, STREET_LINE, STREET_OUTFIT, STREET_SPRITES, type StreetKid } from "@/characters/sprites/deadEndStreet";
 
 type Frame = readonly [number, number, number, number];
 export type StreetSheet = { files: Record<string, string>; frames: Record<StreetKid, Frame>; faces: Record<StreetKid, Frame> };
@@ -49,7 +50,7 @@ export function deadEndStreetSheet(): StreetSheet {
   const files: Record<string, string> = {};
   for (const { key, kid, pose, expression } of STREET_SPRITES) {
     const frame = frames[kid];
-    const body = toMarkup(<Figure model={STREET_KIDS[kid]} pose={pose} outfit={STREET_OUTFIT} expression={expression} />);
+    const body = toMarkup(weighInk(<Figure model={STREET_KIDS[kid]} pose={pose} outfit={STREET_OUTFIT} expression={expression} />, STREET_LINE));
     files[key] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${frame.join(" ")}" width="${frame[2]}" height="${frame[3]}">${body}</svg>\n`;
   }
   return { files, frames, faces };
