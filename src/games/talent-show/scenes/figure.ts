@@ -5,6 +5,8 @@ export const KID_UNIT = 430 / 200;
 
 export const HOST_BOX = { x: -24, y: -8, w: 248, h: 304, feet: 292 };
 
+export const AD_BOX = { w: 440, h: 480, counter: 330, top: 16, bleed: 60 };
+
 export type Point = readonly [number, number];
 export type ArmStroke = { from: Point; via: Point; to: Point; color: number; width: number };
 export type PaddleHold = { fist: Point; arm: readonly ArmStroke[]; skin: number | null; front: boolean };

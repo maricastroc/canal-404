@@ -1,4 +1,12 @@
 export const ART_FILES: Record<string, readonly [number, number, number, number, number]> = {
+  "ad-antenna": [0, 0, 440, 480, 2],
+  "ad-antenna-front": [0, 0, 440, 480, 2],
+  "ad-earplugs": [0, 0, 440, 480, 2],
+  "ad-earplugs-front": [0, 0, 440, 480, 2],
+  "ad-gnome": [0, 0, 440, 480, 2],
+  "ad-gnome-front": [0, 0, 440, 480, 2],
+  "ad-pudding": [0, 0, 440, 480, 2],
+  "ad-pudding-front": [0, 0, 440, 480, 2],
   "amp-cone": [0, 0, 72, 72, 2],
   "body-bruno-hit": [-45, -131, 90, 137, 2],
   "body-bruno-hit-lead": [-45, -131, 90, 137, 4],

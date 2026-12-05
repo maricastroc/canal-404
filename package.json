@@ -16,7 +16,7 @@
     "art:bedtime": "jiti scripts/past-bedtime-art/build.ts && jiti scripts/english-art.ts && jiti scripts/line-standard/apply.ts past-bedtime",
     "art:english": "jiti scripts/english-art.ts",
     "art:signs": "jiti scripts/sign-art/build.ts && jiti scripts/line-standard/apply.ts",
-    "art:talent": "jiti scripts/talent-show-art/build.ts && jiti scripts/line-standard/apply.ts talent-show",
+    "art:talent": "JITI_TSCONFIG_PATHS=1 jiti scripts/talent-show-art/build.ts && jiti scripts/line-standard/apply.ts talent-show",
     "art:downhill": "jiti scripts/downhill-art/build.ts",
     "art:characters": "jiti scripts/character-art/build.ts",
     "art:lines": "jiti scripts/line-standard/apply.ts",

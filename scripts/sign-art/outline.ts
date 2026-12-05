@@ -131,6 +131,10 @@ function publish(name: string, svg: string) {
   return 2;
 }
 
+export function outlineText(svg: string, file: string) {
+  return render(svg, null, 1, file);
+}
+
 export function isSignArt(svg: string) {
   if (!svg.includes("<text")) return false;
   const fonts = [...svg.matchAll(/font-family(?:="|:)([^";]*)/g)].map((m) => m[1]);

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 import type { Sheet } from "../past-bedtime-art/kit";
 import { HOST_BOX } from "../../src/games/talent-show/scenes/figure";
+import { adSheet } from "./ads";
 import { juryFaces } from "./jury";
 import { studioSheet } from "./studio";
 
@@ -30,7 +31,8 @@ const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, alias:
 
 async function main() {
   const { bandSheet } = await jiti.import<typeof import("../character-art/talent-show")>("../character-art/talent-show.tsx");
-  const sheet: Sheet = { ...sources, ...juryFaces(sources), ...studioSheet(), ...bandSheet() };
+  const faces = juryFaces(sources);
+  const sheet: Sheet = { ...sources, ...faces, ...adSheet({ ...sources, ...faces }), ...studioSheet(), ...bandSheet() };
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
