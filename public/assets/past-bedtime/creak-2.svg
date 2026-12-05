@@ -6,4 +6,4 @@
     <path d="M52 29 L64 34 L74 30" stroke="#9a6a3c" stroke-width="2" fill="none" stroke-linecap="round"/>
     <path d="M14 27 Q26 32 38 28" stroke="#9a6a3c" stroke-width="2" fill="none" stroke-linecap="round"/>
     <circle cx="10" cy="28.6" r="3" fill="#b9c2d6" stroke="#1d1830" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M86 31 l6 -6" stroke="#1d1830" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="24" r="2.4" fill="#b9c2d6" stroke="#1d1830" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <path d="M86 31 l6 -6" stroke="#1d1830" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="24" r="2.4" fill="#b9c2d6" stroke="#1d1830" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/></svg>

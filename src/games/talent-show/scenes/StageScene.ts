@@ -143,7 +143,17 @@ function tintKid(view: KidView, tint: number) {
   for (const img of [view.hair, view.body, view.head, view.front]) img?.setTint(tint);
 }
 
-type KidView = { root: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; hair: Phaser.GameObjects.Image | null; pose: Pose; poseUntil: number; face: KidFace; flash: KidFace; faceUntil: number; base: KidFace; spot: Spot };
+type KidView = { root: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; hair: Phaser.GameObjects.Image | null; lead: boolean; pose: Pose; poseUntil: number; face: KidFace; flash: KidFace; faceUntil: number; base: KidFace; spot: Spot };
+
+const weight = (view: KidView) => (view.lead ? "-lead" : "");
+
+function dressKid(id: Kid, view: KidView) {
+  const tag = weight(view);
+  if (view.hair) fitKid(view.hair, `hair-${id}${tag}`);
+  fitKid(view.body, `body-${id}-${view.pose}${tag}`);
+  fitKid(view.head, `head-${id}-${view.face}${tag}`);
+  fitKid(view.front, `front-${id}-${view.pose}${tag}`);
+}
 type Floater = { img: Phaser.GameObjects.Image; born: number; x: number; y: number; drift: number };
 type ListenSpan = { from: number; to: number; echo: boolean };
 
@@ -641,7 +651,7 @@ export class StageScene extends Phaser.Scene {
       const head = layer(`head-${id}-normal`);
       const front = layer(`front-${id}-ready`);
       const root = this.add.container(0, 0, hair ? [hair, body, head, front] : [body, head, front]).setDepth(4);
-      this.kids.set(id, { root, body, head, front, hair, pose: "ready", poseUntil: 0, face: "normal", flash: "wow", faceUntil: 0, base: "normal", spot: { x: 0, y: 0, scale: 1 } });
+      this.kids.set(id, { root, body, head, front, hair, lead: false, pose: "ready", poseUntil: 0, face: "normal", flash: "wow", faceUntil: 0, base: "normal", spot: { x: 0, y: 0, scale: 1 } });
     });
     for (let i = 0; i < 6; i += 1) this.floaters.push({ img: this.add.image(0, 0, "note-glyph").setDepth(9).setVisible(false), born: -Infinity, x: 0, y: 0, drift: 0 });
   }
@@ -669,6 +679,10 @@ export class StageScene extends Phaser.Scene {
       const view = this.kids.get(id);
       if (!view) return;
       const lead = id === featured;
+      if (view.lead !== lead) {
+        view.lead = lead;
+        dressKid(id, view);
+      }
       view.spot = lead ? performer : this.backlineSpot(id, featured);
       view.root.setDepth(lead ? 8 : 4);
       tintKid(view, lead ? 0xffffff : 0xd9d2ee);
@@ -1910,14 +1924,14 @@ export class StageScene extends Phaser.Scene {
       const pose: Pose = now < view.poseUntil || (lead && holding) || backline ? "hit" : "ready";
       if (pose !== view.pose) {
         view.pose = pose;
-        fitKid(view.body, `body-${id}-${pose}`);
-        fitKid(view.front, `front-${id}-${pose}`);
+        fitKid(view.body, `body-${id}-${pose}${weight(view)}`);
+        fitKid(view.front, `front-${id}-${pose}${weight(view)}`);
       }
       const base: KidFace = moving && lead && streak >= 10 ? "happy" : view.base;
       const face = now < view.faceUntil ? view.flash : base;
       if (face !== view.face) {
         view.face = face;
-        fitKid(view.head, `head-${id}-${face}`);
+        fitKid(view.head, `head-${id}-${face}${weight(view)}`);
       }
     });
     if (this.mode === "playing" && this.compiled.calls.some((c) => Math.abs(c.at - shown) < 30)) this.kidHit("mila", 140);

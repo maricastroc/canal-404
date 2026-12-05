@@ -10,6 +10,7 @@ export type LunchSprite = { key: string; kid: LunchKid; pose: Pose; expression: 
 
 export const LUNCH_KIDS: Record<LunchKid, CharacterModel> = { deco: DECO, mila: MILA };
 export const LUNCH_OUTFIT = "everyday";
+export const LUNCH_LINE = 0.84;
 
 const STANCE = leg(5, 0);
 const RELAXED = arm(9, 3);

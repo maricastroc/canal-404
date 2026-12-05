@@ -13,6 +13,7 @@ export type BandLayer = "hair" | "body" | "head" | "front";
 
 export const BAND_KIDS: Record<BandKid, CharacterModel> = { deco: DECO, lina: LINA, bruno: BRUNO, mila: MILA };
 export const BAND_OUTFIT: Record<BandKid, string> = { deco: "everyday", lina: "everyday", bruno: "school", mila: "everyday" };
+export const LEAD_LINE = 0.78;
 export const BAND_FACES: Record<BandFace, Expression> = { normal: "neutral", happy: "happy", wow: "surprised" };
 export const BAND_LAYERS: Record<BandLayer, Layer[]> = { hair: ["hairBack"], body: ["legs", "torso"], head: ["head"], front: ["collar", "arms"] };
 
