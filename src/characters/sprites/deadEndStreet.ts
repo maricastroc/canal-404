@@ -67,8 +67,8 @@ export const STREET_CAST: Record<"intro" | "win" | "lose", Record<StreetKid, Str
     lina: { kid: "lina", expression: "happy", pose: behindFence("cast-lina-win", UP, fence(-26, 1), undefined, { tilt: 4 }) },
   },
   lose: {
-    deco: { kid: "deco", expression: "neutral", pose: behindFence("cast-deco-lose", fence(26, -1), fence(-26, 1)) },
-    lina: { kid: "lina", expression: "neutral", pose: behindFence("cast-lina-lose", fence(26, -1), fence(-26, 1)) },
+    deco: { kid: "deco", expression: "sad", pose: behindFence("cast-deco-lose", fence(26, -1), fence(-26, 1), undefined, { tilt: 5 }) },
+    lina: { kid: "lina", expression: "worried", pose: behindFence("cast-lina-lose", fence(26, -1), fence(-26, 1), undefined, { tilt: -4 }) },
   },
 };
 
