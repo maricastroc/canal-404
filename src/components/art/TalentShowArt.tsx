@@ -656,19 +656,6 @@ function CastIntro() {
   );
 }
 
-function CastBand({ face, pose, host }: { face: Face; pose: Pose; host: HostMood }) {
-  return (
-    <>
-      <ellipse cx={100} cy={181} rx={84} ry={6} fill={P.ink} opacity={0.2} />
-      <Kid who="lina" x={40} feet={150} s={0.17} face={face} pose={pose} />
-      <Kid who="mila" x={162} feet={150} s={0.17} face={face} pose={pose} />
-      <Host x={100} feet={146} s={0.27} mood={host} />
-      <Kid who="deco" x={72} feet={184} s={0.21} face={face} pose={pose} />
-      <Kid who="bruno" x={130} feet={182} s={0.2} face={face} pose={pose} />
-    </>
-  );
-}
-
 function Sunburst({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: string }) {
   const count = 14;
   return (
@@ -686,25 +673,24 @@ function CastWin() {
   const id = useId().replace(/:/g, "");
   return (
     <>
-      <Paddle x={22} y={40} s={0.25} score={10} tilt={-20} />
-      <Paddle x={178} y={40} s={0.25} score={10} tilt={20} />
       <defs>
         <clipPath id={`ts-win${id}`}>
           <circle cx={100} cy={94} r={82} />
         </clipPath>
       </defs>
       <circle cx={100} cy={94} r={82} fill={P.sunPale} />
-      <g clipPath={`url(#ts-win${id})`} opacity={0.55}>
-        <Sunburst cx={100} cy={100} r={120} fill={P.sun} />
+      <g clipPath={`url(#ts-win${id})`} opacity={0.4}>
+        <Sunburst cx={100} cy={110} r={130} fill={P.sun} />
       </g>
       <circle cx={100} cy={94} r={82} fill="none" stroke={P.ink} strokeWidth={4} />
-      <CastBand face="happy" pose="hit" host="excited" />
-      <Star x={12} y={104} r={7} rotate={-12} />
-      <Star x={190} y={108} r={8} rotate={14} />
-      <Confetti x={70} y={6} a={-30} c={P.tomato} />
-      <Confetti x={130} y={6} a={24} c={P.mint} />
-      <Confetti x={6} y={146} a={60} c={P.sky} />
-      <Confetti x={196} y={150} a={-40} c={P.bubblegum} />
+      <ellipse cx={150} cy={161} rx={26} ry={4} fill={P.ink} opacity={0.18} />
+      <Host x={148} feet={160} s={0.4} mood="excited" />
+      <ellipse cx={72} cy={181} rx={46} ry={6} fill={P.ink} opacity={0.2} />
+      <Kid who="deco" x={68} feet={182} s={0.27} face="happy" pose="hit" />
+      <Star x={24} y={52} r={11} rotate={-12} />
+      <Star x={186} y={120} r={7} rotate={14} />
+      <Confetti x={62} y={12} a={-30} c={P.tomato} />
+      <Confetti x={16} y={130} a={50} c={P.mint} />
     </>
   );
 }
@@ -719,11 +705,12 @@ function CastLose() {
         </clipPath>
       </defs>
       <circle cx={100} cy={94} r={82} fill={P.plum300} />
-      <g clipPath={`url(#ts-lose${id})`} opacity={0.2}>
-        <Static x={18} y={12} w={170} h={170} cell={10} />
+      <g clipPath={`url(#ts-lose${id})`} opacity={0.14}>
+        <Static x={18} y={12} w={170} h={170} cell={12} />
       </g>
       <circle cx={100} cy={94} r={82} fill="none" stroke={P.ink} strokeWidth={4} />
-      <CastBand face="wow" pose="ready" host="sad" />
+      <ellipse cx={100} cy={180} rx={44} ry={6} fill={P.ink} opacity={0.2} />
+      <Host x={100} feet={180} s={0.52} mood="sad" />
     </>
   );
 }
