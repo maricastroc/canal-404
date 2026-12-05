@@ -33,7 +33,7 @@ import { PopWords } from "@/games/kit/fx";
 type Mode = "attract" | "play" | "ko" | "won";
 type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return" | "brace";
 type Anchor = () => { x: number; y: number } | null;
-type Chip = { box: Phaser.GameObjects.Container; bg: Phaser.GameObjects.Graphics; w: number; h: number; half: number; lift: number; dx: number; leaving: boolean; anchor?: Anchor; tip?: number; at?: { x: number; y: number } };
+type Chip = { box: Phaser.GameObjects.Container; w: number; h: number; half: number; lift: number; dx: number; leaving: boolean; anchor?: Anchor; at?: { x: number; y: number } };
 type Hint = { lesson: Lesson; anchor: Anchor; past: number };
 type Checkpoint = { level: number; col: number; score: number; kills: number; killScore: number; stickers: number; extras: number; hits: number };
 type Warning = { text: Phaser.GameObjects.Text; x: number; y: number };
@@ -44,9 +44,8 @@ function sayBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, tail: 
   speechBalloon(g, -w / 2, -h / 2, w, h, { x: tail, y: h / 2 + 22 }, { k: 26 / BALLOON_FONT });
 }
 
-function chipBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, tip?: number) {
-  g.clear();
-  speechBalloon(g, -w / 2, -h / 2, w, h, tip === undefined ? null : { x: tip, y: h / 2 + 16 }, { k: 24 / BALLOON_FONT, fill: HEX.sun });
+function chipNote(g: Phaser.GameObjects.Graphics, w: number, h: number) {
+  speechBalloon(g, -w / 2, -h / 2, w, h, null, { k: 24 / BALLOON_FONT, fill: HEX.sun });
 }
 
 const STEP_MAX_MS = 50;
@@ -756,8 +755,7 @@ export class StageScene extends Phaser.Scene {
     const w = iconsW + label.width + 28;
     const h = Math.max(46, label.height + 14);
     const bg = this.add.graphics();
-    const tip = anchor ? 0 : undefined;
-    chipBalloon(bg, w, h, tip);
+    chipNote(bg, w, h);
     const parts: Phaser.GameObjects.GameObject[] = [bg];
     let x = -w / 2 + 14;
     for (const key of icons) {
@@ -768,7 +766,7 @@ export class StageScene extends Phaser.Scene {
     label.setX(x);
     parts.push(label);
     const start = anchor?.() ?? { x: this.hero.x, y: this.hero.top - 34 };
-    const chip: Chip = { box: this.add.container(start.x, start.y, parts).setDepth(45).setAlpha(0).setScale(k), bg, w, h, half: (w / 2) * k, lift: 0, dx: 0, leaving: false, anchor, tip, at: start };
+    const chip: Chip = { box: this.add.container(start.x, start.y, parts).setDepth(45).setAlpha(0).setScale(k), w, h, half: (w / 2) * k, lift: 0, dx: 0, leaving: false, anchor, at: start };
     chip.box.setData("k", k).setData("h", h * k);
     this.chips.push(chip);
     if (this.ctx.reducedMotion) {
@@ -816,13 +814,6 @@ export class StageScene extends Phaser.Scene {
         const half = ((chip.box.getData("h") as number | undefined) ?? 46) / 2;
         const y = this.compact ? Phaser.Math.Clamp(at.y, field + half + 24, view.bottom - half - 40) : Phaser.Math.Clamp(at.y, view.y + 150, view.bottom - 160);
         chip.box.setPosition(x, y - chip.lift);
-        if (chip.tip !== undefined) {
-          const tip = Phaser.Math.Clamp((at.x - x) / ((chip.box.getData("k") as number | undefined) ?? 1), -chip.w / 2 + 22, chip.w / 2 - 22);
-          if (Math.abs(tip - chip.tip) > 0.5) {
-            chip.tip = tip;
-            chipBalloon(chip.bg, chip.w, chip.h, tip);
-          }
-        }
         continue;
       }
       chip.dx = Phaser.Math.Linear(chip.dx, want, 0.12);
