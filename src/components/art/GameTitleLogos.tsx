@@ -41,7 +41,6 @@ export function DeadEndStreetLogo({ className, bare = false }: { className?: str
           <text x={t.firstX} y="88" textAnchor="middle" fontSize={t.firstSize} fill={P.lime} stroke={P.ink} strokeWidth="11" paintOrder="stroke" strokeLinejoin="round" letterSpacing="2">
             {t.first}
           </text>
-          <path d="M60 40 q8 -8 18 -6" stroke={P.white} strokeWidth="6" fill="none" strokeLinecap="round" opacity="0.8" />
         </g>
         <g transform="rotate(-12 236 70)">
           <rect x="206" y="40" width="64" height="34" rx="8" fill={P.tomato} stroke={P.ink} strokeWidth="5" />
