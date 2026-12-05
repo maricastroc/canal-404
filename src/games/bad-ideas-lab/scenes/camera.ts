@@ -64,6 +64,11 @@ export class LabCamera {
     return this.clamp({ x: v.x + v.w / 2, y: v.y + v.h / 2, zoom: this.frame.view.min });
   }
 
+  fit(r: Rect): Pose {
+    const c = this.cam;
+    return this.clamp({ x: r.x + r.w / 2, y: r.y + r.h / 2, zoom: Math.min(c.width / r.w, c.height / r.h) });
+  }
+
   isOverview() {
     return this.free && this.cam.zoom <= this.frame.view.min * 1.03;
   }
