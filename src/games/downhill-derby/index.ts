@@ -6,6 +6,7 @@ import { firstWin, settleGoals, trackGoals } from "./goals";
 import { goalOf, raceResult } from "./result";
 import { addWin, isMaster, isUnlocked, loadSave, MASTER_TOTAL, masterCount, updateSave, writeSave } from "./save";
 import { BootScene } from "./scenes/BootScene";
+import { CourseArtScene } from "./scenes/CourseArtScene";
 import { measureFrame } from "./scenes/frame";
 import { GarageScene, type GarageData, type GarageHost } from "./scenes/GarageScene";
 import { RaceScene, type RaceFinish, type RaceForm, type SceneBridge } from "./scenes/RaceScene";
@@ -139,7 +140,7 @@ function mount(ctx: GameHostContext): GameInstance {
     banner: false,
     audio: { noAudio: true },
     disableContextMenu: true,
-    scene: [BootScene, GarageScene],
+    scene: [BootScene, GarageScene, CourseArtScene],
     callbacks: {
       preBoot: (g) => {
         g.registry.set("ctx", ctx);
@@ -151,6 +152,11 @@ function mount(ctx: GameHostContext): GameInstance {
       postBoot: () => ctx.onProgress(0.05, "art"),
     },
   });
+
+  const courseArt = (id: CourseId) => {
+    const scene = game.scene.getScene("course-art") as CourseArtScene | null;
+    return scene && game.scene.isActive("course-art") ? scene.prepare(id) : Promise.resolve();
+  };
 
   const raceScene = () => (game.scene.getScene("race") as RaceScene | null) ?? null;
   const garageScene = () => (game.scene.isActive("garage") || game.scene.isPaused("garage") ? (game.scene.getScene("garage") as GarageScene) : null);
@@ -181,7 +187,7 @@ function mount(ctx: GameHostContext): GameInstance {
   const race = async () => {
     const ticket = (token += 1);
     const id = course();
-    const defs = await rivalsFor(id);
+    const [defs] = await Promise.all([rivalsFor(id), courseArt(id)]);
     if (destroyed || ticket !== token) return;
     input.releaseAll();
     resumeAll();
@@ -240,6 +246,7 @@ function mount(ctx: GameHostContext): GameInstance {
     start(options?: StartOptions) {
       level = Phaser.Math.Clamp(options?.level ?? 0, 0, RACE_COURSES.length - 1);
       void rivalsFor(course());
+      void courseArt(course());
       if (options?.next && chosen && !loadSave().reveal) void race();
       else garage();
     },
