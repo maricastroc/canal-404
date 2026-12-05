@@ -59,7 +59,7 @@ type Kid = Exclude<BandMember, "404">;
 const BAND: Kid[] = ["deco", "lina", "bruno", "mila"];
 const MARK_COLOR: Record<Mark, string> = { perfect: CSS.sun, good: CSS.mint, near: CSS.cream, miss: CSS.tomato, held: CSS.sun, dropped: CSS.tomato, noise: CSS.tomato };
 const MARK_TINT: Record<Mark, number> = { perfect: HEX.sun, good: HEX.mint, near: HEX.cream, miss: HEX.tomato, held: HEX.sun, dropped: HEX.tomato, noise: HEX.tomato };
-const SONG_FACE: Record<SongId, string | null> = { theme: "head-deco-happy", signoff: "head-lina-happy", recess: "head-mila-happy", street: "head-bruno-happy", static: "host-happy", medley: null };
+const SONG_FACES: Record<SongId, readonly string[]> = { theme: ["head-deco-happy"], signoff: ["head-lina-happy"], recess: ["head-mila-happy"], street: ["head-bruno-happy"], static: ["host-happy"], medley: BAND.map((kid) => `head-${kid}-happy`) };
 const CUT_STING = [69, 72, 76, 74, 72, 69];
 const CARD_MODES: Mode[] = ["intro", "tutorial"];
 const OFFSTAGE: Mode[] = ["idle", "bumper", "intro", "tutorial"];
@@ -1053,8 +1053,7 @@ export class StageScene extends Phaser.Scene {
       kicker: copy.kicker(copy.rounds[roundOf(this.songId)], SONG_ORDER.indexOf(this.songId) + 1, SONG_ORDER.length),
       title: song.title,
       lead: song.who,
-      face: SONG_FACE[this.songId],
-      credit: true,
+      faces: SONG_FACES[this.songId],
       demo: DEMO_OF[this.songId],
       how: song.how,
       primary: { label: copy.begin, icon: "icon-play" },
@@ -1068,8 +1067,7 @@ export class StageScene extends Phaser.Scene {
       kicker: copy.tutorialKicker,
       title: copy.tutorialTitle,
       lead: this.L.lane.vertical ? copy.tutorialLeadDown : copy.tutorialLead,
-      face: null,
-      credit: false,
+      faces: [],
       demo: "learn",
       how: copy.tapAnywhere(this.bridge.touch),
       primary: { label: copy.tutorialGo, icon: "icon-play" },
