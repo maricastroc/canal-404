@@ -123,7 +123,7 @@ const COPY = localized({
       dusk: "O sol tá indo embora. A transmissão, não.",
       night: "Já é noite! Hora de dormir... ou de só mais uma partida.",
     } as Record<SkyPeriod, string>,
-    greetNew: (games: number) => `Ei! Visitante novo! Esta sala tem ${games} jogos na programação, e quase tudo aqui faz alguma coisa. Mexe à vontade!`,
+    greetNew: (games: number) => `Ei! Visitante novo! Aperta JOGAR AGORA na TV ou vai no Fliperama ver os ${games} jogos. E mexe à vontade: quase tudo aqui faz alguma coisa!`,
     greetUnplayed: (title: string) => `Ei! Você voltou! Ainda tem programa inédito pra você: ${title}. Tá passando agora na TV!`,
     greetBest: (title: string) => `Ei! Você voltou! Já viu todos os programas. Seu melhor recorde é em ${title}. Dá pra bater?`,
     greetBack: "Ei! Você voltou! Bora jogar alguma coisa?",
@@ -259,7 +259,7 @@ const COPY = localized({
       dusk: "The sun is going down. The broadcast isn't.",
       night: "It's already night! Time for bed... or just one more game.",
     },
-    greetNew: (games: number) => `Hey! A new visitor! This room has ${games} games on the schedule, and almost everything here does something. Go ahead, mess with it!`,
+    greetNew: (games: number) => `Hey! A new visitor! Hit PLAY NOW on the TV or head to the Arcade for all ${games} games. And go ahead, almost everything here does something!`,
     greetUnplayed: (title: string) => `Hey! You're back! There's still a brand-new show for you: ${title}. It's on TV right now!`,
     greetBest: (title: string) => `Hey! You're back! You've seen every show. Your best record is in ${title}. Can you beat it?`,
     greetBack: "Hey! You're back! Want to play something?",
@@ -495,6 +495,14 @@ export function BroadcastRoom() {
     };
   }, []);
 
+  const lookAtSpot = useCallback((spot: Spot) => {
+    const target = spotCenter(spot);
+    const origin = spotCenter(SPOTS.mascot);
+    const dx = (target.x - origin.x) / 500;
+    const dy = (target.y - origin.y) / 360;
+    look.set(dx, dy);
+  }, [look]);
+
   useEffect(() => {
     if (!hydrated || greeted.current || !missionSettled) return;
     greeted.current = true;
@@ -513,11 +521,12 @@ export function BroadcastRoom() {
       window.setTimeout(() => {
         if (returning && mission) say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 9000, announce: false, skippable: true });
         else say({ text, expression: returning ? "happy" : "excited", duration: 9000, announce: false, skippable: true });
+        if (!returning) lookAtSpot(SPOTS.arcade);
         poke();
       }, 450),
     );
     if (!returning && mission) greetTimers.current.push(window.setTimeout(() => say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 7000, announce: false, skippable: true }), 9700));
-  }, [copy, hydrated, locale, missionSettled, momentOf, progress, schedule, say, poke]);
+  }, [copy, hydrated, locale, lookAtSpot, missionSettled, momentOf, progress, schedule, say, poke]);
 
   useEffect(() => {
     if (!onAir) return;
@@ -539,14 +548,6 @@ export function BroadcastRoom() {
     }, wait);
     return () => window.clearTimeout(id);
   }, [locale, onAir, momentOf, say]);
-
-  const lookAtSpot = useCallback((spot: Spot) => {
-    const target = spotCenter(spot);
-    const origin = spotCenter(SPOTS.mascot);
-    const dx = (target.x - origin.x) / 500;
-    const dy = (target.y - origin.y) / 360;
-    look.set(dx, dy);
-  }, [look]);
 
   const quietFocus = useRef(false);
 
