@@ -16,6 +16,7 @@ export type CardContent = {
   title: string;
   lead: string;
   face: string | null;
+  credit: boolean;
   demo: DemoKind | null;
   how: string;
   primary: { label: string; icon: string } | null;
@@ -23,7 +24,8 @@ export type CardContent = {
   footerIcon?: string;
 };
 
-const AVATAR_R: Record<CardMode, number> = { row: 46, stacked: 52, phone: 56 };
+const AVATAR_R: Record<CardMode, number> = { row: 46, stacked: 52, phone: 96 };
+const PHONE_DEMO = { w: 330, minH: 580 };
 const AVATAR_GAP = 14;
 const AVATAR_FRAME: Record<string, { fill: number; drop: number }> = { "host-happy": { fill: 1.55, drop: 0.72 } };
 const AVATAR_FIT = { fill: 0.98, drop: 0.14 };
@@ -166,10 +168,6 @@ class DemoLane {
     });
   }
 
-  hitFromEnd() {
-    return this.geo.hitX;
-  }
-
   headroom() {
     return Math.round(this.popup.height + 6 + 6 + POPUP_RISE + 10);
   }
@@ -181,7 +179,7 @@ class DemoLane {
   setup(kind: DemoKind, w: number, h: number) {
     this.kind = kind;
     if (this.vertical) {
-      const r = Math.round(Math.min(44, h * 0.19));
+      const r = Math.round(Math.min(52, h * 0.16));
       const hitX = Math.round(r * 3.4);
       this.geo = { w, h, hitX, laneY: Math.round(h / 2), r, ppb: Math.round(Math.min(180, (w - hitX - 10) / 3.3)) };
     } else {
@@ -325,9 +323,8 @@ class DemoLane {
     const age = (now - this.popupBorn) / 620;
     const rise = this.reduced ? 0 : age * POPUP_RISE;
     if (age >= 0 && age < 1) {
-      const pw = this.popup.width + 28;
       const ph = this.popup.height + 6;
-      if (this.vertical) this.popupBox.setPosition(hitX + rise, h + 16 + pw / 2);
+      if (this.vertical) this.popupBox.setPosition(hitX + r + RING_GAP + 18 + ph / 2 + rise, laneY);
       else this.popupBox.setPosition(hitX, -ph / 2 - 6 - rise);
       this.popupBox.setVisible(true).setAlpha(1 - age * age);
     } else this.popupBox.setVisible(false);
@@ -446,9 +443,10 @@ export class ShowCard {
     this.title.setPosition(mid, y + this.title.height / 2);
     y += this.title.height + 6;
     const column = this.mode === "phone" && c.demo !== null;
-    const demoW = 264;
+    const demoW = column ? PHONE_DEMO.w : 264;
     const textW = inner - demoW - 34;
-    this.lead.setFontFamily(c.face ? this.fonts.display : this.fonts.body).setFontStyle(c.face ? "" : "700");
+    this.lead.setFontFamily(c.credit ? this.fonts.display : this.fonts.body).setFontStyle(c.credit ? "" : "700").setFontSize(column ? this.sizes.body + 4 : this.sizes.body);
+    this.how.setFontSize(column ? this.sizes.body + 8 : this.sizes.body + 2);
     this.lead.setText(wrapLines(this.lead, c.lead, column ? textW : inner));
     let textBottom = y;
     this.face.setVisible(false);
@@ -473,11 +471,10 @@ export class ShowCard {
       const r = AVATAR_R.phone;
       const leadH = c.face ? r * 2 + AVATAR_GAP + this.lead.height : this.lead.height;
       const textH = leadH + 26 + (c.how ? this.how.height : 0);
-      const demoH = Math.round(Math.max(textH + 40, Math.min(560, Math.max(460, this.box.maxH * 0.34))));
+      const demoH = Math.round(Math.max(textH + 64, PHONE_DEMO.minH));
       this.demo.place(pad, y, demoW, demoH);
       this.demo.setup(c.demo, demoH, demoW);
-      const ringY = y + demoH - this.demo.hitFromEnd();
-      let ty = y + Math.max(0, Math.min((demoH - textH) / 2, (ringY - 70 - y - textH) / 2));
+      let ty = y + (demoH - textH) / 2;
       if (c.face) {
         this.placeAvatar(c.face, textX, ty + r, r);
         this.lead.setPosition(textX - this.lead.width / 2, ty + r * 2 + AVATAR_GAP);
