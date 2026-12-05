@@ -420,7 +420,7 @@ export class ShowCard {
     this.how = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${sizes.body + 2}px`, color: CSS.ink, align: "center", lineSpacing: 2 }).setOrigin(0.5, 0);
     this.buttonLayer = scene.add.container(0, 0);
     this.footerIcon = scene.add.image(0, 0, "icon-sound").setOrigin(0, 0.5);
-    this.footer = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${sizes.small - 2}px`, color: CSS.plum500, align: "left", lineSpacing: 2 }).setOrigin(0, 0.5);
+    this.footer = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${sizes.small - 2}px`, color: CSS.ink, align: "left", lineSpacing: 2 }).setOrigin(0, 0.5);
     this.root = scene.add
       .container(this.x0, this.top, [this.bg, this.kickerBg, this.kicker, this.title, this.avatarBg, this.face, this.lead, this.demo.root, this.how, this.buttonLayer, this.footerIcon, this.footer])
       .setDepth(30)
@@ -448,6 +448,7 @@ export class ShowCard {
     const column = this.mode === "phone" && c.demo !== null;
     const demoW = 264;
     const textW = inner - demoW - 34;
+    this.lead.setFontFamily(c.face ? this.fonts.display : this.fonts.body).setFontStyle(c.face ? "" : "700");
     this.lead.setText(wrapLines(this.lead, c.lead, column ? textW : inner));
     let textBottom = y;
     this.face.setVisible(false);
