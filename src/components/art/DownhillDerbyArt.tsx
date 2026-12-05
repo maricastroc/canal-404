@@ -179,9 +179,13 @@ function LiteSoapbox() {
   );
 }
 
-type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean; rail?: number };
+type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean; rail?: number; knot?: boolean };
 
-function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail }: RacerProps) {
+const KNOT: Pt = { x: 74, y: -84 };
+
+const NOSE_CLIP = "M-120 -170 L78 -170 L78 -89 L103 -62 L130 -62 L130 10 L-120 10 Z";
+
+function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail, knot = false }: RacerProps) {
   const rig = RIGS[who];
   const fit = FIT[who];
   const k = fit.cart;
@@ -189,7 +193,9 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
   const tilt = (crouch ? 0.36 : 0) + lean;
   const seat = { x: fit.seat.x, y: fit.seat.y - lift };
   const grip = handAt(who, arm, pose, reach, seat, tilt);
-  const rope = rig.rope && { x: rig.rope.x * k, y: rig.rope.y * k };
+  const anchor = knot ? KNOT : rig.rope;
+  const rope = anchor && { x: anchor.x * k, y: anchor.y * k };
+  const nose = knot ? `dd-nose-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_") : null;
   const cart = k === 1 ? undefined : `scale(${k})`;
   const clip = tilt ? `dd-floor-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_") : null;
   return (
@@ -209,7 +215,12 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
         </g>
       </g>
       <g transform={cart}>
-        {lite && who === "lina" ? <LiteBasket /> : lite && who === "bruno" ? <LiteSoapbox /> : <Sheet name={`cart-${who}-front`} box={rig.front} />}
+        {nose && (
+          <clipPath id={nose}>
+            <path d={NOSE_CLIP} />
+          </clipPath>
+        )}
+        <g clipPath={nose ? `url(#${nose})` : undefined}>{lite && who === "lina" ? <LiteBasket /> : lite && who === "bruno" ? <LiteSoapbox /> : <Sheet name={`cart-${who}-front`} box={rig.front} />}</g>
         {rig.wheels.map(([kind, wx, wr]) => (
           <image key={wx} href={`${ART}/wheel-${kind}.svg`} x={wx - WHEEL[kind] / 2} y={-wr - WHEEL[kind] / 2} width={WHEEL[kind]} height={WHEEL[kind]} />
         ))}
@@ -230,6 +241,7 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
         <g strokeLinecap="round">
           <path d={`M${rope.x} ${rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke={P.ink} strokeWidth={7} />
           <path d={`M${rope.x} ${rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke="#e8c27a" strokeWidth={3} />
+          {knot && <circle cx={rope.x} cy={rope.y} r={5} fill="#e8c27a" stroke={P.ink} strokeWidth={3} />}
         </g>
       )}
     </g>
@@ -399,51 +411,6 @@ function Puff({ x, y, r, opacity = 0.9 }: { x: number; y: number; r: number; opa
   );
 }
 
-const COVER_ROAD: Road = { x0: -20, y0: 156, x1: 340, y1: 246, s: 0.35 };
-const COVER_STREET = 285;
-const BACK_ROW = -250;
-const HOUSE_K = 0.175;
-
-function CoverHouse({ name, x, w, h, road, k = HOUSE_K, flip }: { name: string; x: number; w: number; h: number; road: Road; k?: number; flip?: boolean }) {
-  const ground = roadAt(road, x + (w * k) / 2) - (COVER_STREET + 26) * road.s + 3;
-  return <Kit name={`sample/${name}`} cx={x} ground={ground} k={k} w={w} h={h} flip={flip} />;
-}
-
-function Dust({ x, y, angle, r }: { x: number; y: number; angle: number; r: number }) {
-  return (
-    <g transform={`translate(${r1(x)} ${r1(y)}) rotate(${r1(angle)})`}>
-      <Puff x={-r * 1.6} y={-r * 0.6} r={r} opacity={0.9} />
-      <Puff x={-r * 4} y={-r * 1.2} r={r * 0.7} opacity={0.6} />
-    </g>
-  );
-}
-
-function RoadHump({ road, x, w, h }: { road: Road; x: number; w: number; h: number }) {
-  const s = road.s;
-  const xs = Array.from({ length: 13 }, (_, i) => x - w / 2 + (w * i) / 12);
-  const lift = (px: number) => Math.sin((Math.PI * (px - (x - w / 2))) / w) * h;
-  const curve = (lane: number) => xs.map((px) => `${r1(px)} ${r1(roadAt(road, px) + lane * s - lift(px))}`);
-  const base = (lane: number) => xs.map((px) => `${r1(px)} ${r1(roadAt(road, px) + lane * s)}`).reverse();
-  const lens = (lane: number) => `M${[...curve(lane), ...base(lane)].join(" L")} Z`;
-  const stripes = 7;
-  const step = w / stripes;
-  const stripe = (k: number) => {
-    const sx = Array.from({ length: 5 }, (_, i) => x - w / 2 + k * step + (step * i) / 4);
-    const top = sx.map((px) => `${r1(px)} ${r1(roadAt(road, px) - lift(px))}`);
-    const bottom = sx.map((px) => `${r1(px)} ${r1(roadAt(road, px))}`).reverse();
-    return `M${[...top, ...bottom].join(" L")} Z`;
-  };
-  return (
-    <g strokeLinejoin="round" strokeLinecap="round">
-      <path d={lens(0)} fill={C.asphaltTop} />
-      {Array.from({ length: stripes }, (_, k) => (
-        <path key={k} d={stripe(k)} fill={k % 2 === 0 ? C.dash : P.ink} />
-      ))}
-      <path d={`M${curve(0).join(" L")}`} fill="none" stroke={P.ink} strokeWidth={6 * s} />
-    </g>
-  );
-}
-
 function local(o: Pt, angle: number, s: number, u: number, v: number): Pt {
   const r = (angle * Math.PI) / 180;
   return { x: o.x + (u * Math.cos(r) - v * Math.sin(r)) * s, y: o.y + (u * Math.sin(r) + v * Math.cos(r)) * s };
@@ -459,48 +426,124 @@ function Trail({ from, via, to, w = 1.3, dash = "3 3.4" }: { from: Pt; via: Pt; 
   );
 }
 
+type View = { v: Pt; ref: number; near: number; far: number };
+
+const VIEW: View = { v: { x: -140, y: 70 }, ref: 320, near: 300, far: 124 };
+const SPAN = [-40, 360] as const;
+
+const depth = (x: number) => (x - VIEW.v.x) / (VIEW.ref - VIEW.v.x);
+const laneY = (x: number, lane: number) => VIEW.v.y + (VIEW.near + (VIEW.far - VIEW.near) * lane - VIEW.v.y) * depth(x);
+const laneAngle = (x: number, lane: number) => deg(Math.atan2(laneY(x, lane) - VIEW.v.y, x - VIEW.v.x));
+
+function band(a: number, b: number, x0: number = SPAN[0], x1: number = SPAN[1]) {
+  return `M${x0} ${r1(laneY(x0, a))} L${x1} ${r1(laneY(x1, a))} L${x1} ${r1(laneY(x1, b))} L${x0} ${r1(laneY(x0, b))} Z`;
+}
+
+function edge(lane: number, w: number) {
+  const k = w / (VIEW.near - VIEW.far);
+  return band(lane - k / 2, lane + k / 2);
+}
+
+function dashes(lane: number, len: number, w: number) {
+  const out: string[] = [];
+  let x = SPAN[0];
+  while (x < SPAN[1]) {
+    const d = len * depth(x);
+    const k = (w * depth(x)) / (VIEW.near - VIEW.far) / depth(x);
+    out.push(band(lane - k / 2, lane + k / 2, x, x + d));
+    x += d * 2;
+  }
+  return out;
+}
+
+const STREET_FAR = 1;
+const WALK = 1.15;
+const HOUSE_K = 0.27;
+
+function CoverStreet() {
+  return (
+    <g>
+      <path d={band(WALK, STREET_FAR)} fill={C.sidewalk} />
+      <path d={edge(WALK, 2.4)} fill={P.ink} opacity={0.5} />
+      <path d={band(STREET_FAR, 0.5)} fill={C.asphaltFar} />
+      <path d={band(0.5, 0)} fill={C.asphaltTop} />
+      <path d={band(0, -0.08)} fill={C.asphalt} />
+      <path d={edge(STREET_FAR, 3)} fill={P.ink} />
+      {dashes(0.5, 18, 3.4).map((d) => (
+        <path key={d} d={d} fill={C.dash} opacity={0.85} />
+      ))}
+      <path d={band(-0.08, -0.2)} fill={C.sidewalk} />
+      <path d={edge(-0.08, 4)} fill={P.ink} />
+      <path d={band(-0.2, -0.6)} fill={C.grass} />
+      <path d={band(-0.45, -2)} fill={C.grassDeep} />
+      <path d={edge(-0.2, 2.4)} fill={P.ink} opacity={0.7} />
+    </g>
+  );
+}
+
+function House({ name, x, w, h }: { name: string; x: number; w: number; h: number }) {
+  const k = HOUSE_K * depth(x);
+  return <Kit name={`sample/${name}`} cx={x} ground={laneY(x, WALK) + 2} k={r1(k * 1000) / 1000} w={w} h={h} />;
+}
+
+const DUST: [number, number, number, number][] = [
+  [-18, -10, 14, 0.9],
+  [-52, -16, 10, 0.7],
+  [-80, -20, 7, 0.5],
+];
+
+function DustTrail({ x, y, angle, s, from, n = DUST.length }: { x: number; y: number; angle: number; s: number; from: number; n?: number }) {
+  return (
+    <g>
+      {DUST.slice(0, n).map(([u, v, r, o]) => {
+        const p = local({ x, y }, angle, s, from + u, v);
+        return <Puff key={u} x={r1(p.x)} y={r1(p.y)} r={r1(r * s)} opacity={o} />;
+      })}
+    </g>
+  );
+}
+
+const RACE_K = 0.86;
+
+type Spot = { x: number; lane: number; lift?: number; k?: number };
+
+function place({ x, lane, lift = 0, k = RACE_K * depth(x) }: Spot) {
+  const s = r1(k * 1000) / 1000;
+  return { x, y: laneY(x, lane) - lift * s, s, a: laneAngle(x, lane) };
+}
+
 export function DownhillDerbyCoverArt() {
-  const road = COVER_ROAD;
-  const a = roadAngle(road);
-  const near = 0.4;
-  const far = 0.36;
-  const lane = (x: number, l: number) => roadAt(road, x) + l * road.s;
-  const bump = { x: 206, w: 42, h: 9 };
-  const crest = { x: bump.x + 4, y: lane(bump.x + 4, -6) - bump.h };
-  const bruno = { x: 110, y: lane(110, BACK_ROW) };
-  const mila = { x: 204, y: lane(204, BACK_ROW) };
-  const lina = { x: 78, y: lane(78, -8) };
-  const jump = a - 9;
-  const deco = { x: 262, y: lane(262, 0) - 24 };
-  const rear = local(deco, jump, near, -58, 0);
+  const deco = place({ x: 220, lane: 0.22, lift: 46, k: 0.72 });
+  const lina = place({ x: 92, lane: 0.38, k: 0.4 });
+  const mila = place({ x: 146, lane: 1, k: 0.27 });
+  const bruno = place({ x: 20, lane: 0.62, k: 0.26 });
+  const jump = deco.a - 10;
   return (
     <>
       <rect width={320} height={240} fill={C.sky} />
-      <circle cx={282} cy={32} r={19} fill={C.sun} />
-      <Cloud x={118} y={26} s={0.5} opacity={0.9} />
-      <path d="M-10 84 C 50 60, 120 58, 172 70 S 262 56, 330 68 L 330 170 L -10 170 Z" fill="#cde9cf" />
-      <Kit name="antena/antena-404" cx={246} ground={73} k={0.045} w={648} h={1196} opacity={0.85} />
-      <CoverHouse road={road} name="facade-terrea-amarelo" x={10} w={468} h={390} />
-      <CoverHouse road={road} name="muro-rosa" x={86} w={328} h={276} />
-      <CoverHouse road={road} name="facade-arlindo" x={140} w={424} h={416} />
-      <CoverHouse road={road} name="facade-terrea-lilas" x={222} w={468} h={390} />
-      <CoverHouse road={road} name="muro-agua" x={306} w={328} h={276} />
-      <Kit name="sample/ipe" cx={276} ground={roadAt(road, 276) - (COVER_STREET + 26) * road.s + 2} k={0.16} w={448} h={486} />
-      <rect width={320} height={240} fill={C.sky} opacity={0.16} />
-      <Street road={road} width={COVER_STREET} />
-      <Shadow x={bruno.x + 2} y={bruno.y} w={50} angle={a} opacity={0.3} />
-      <Puff x={r1(bruno.x - 14)} y={r1(lane(bruno.x - 14, BACK_ROW) - 2)} r={2.6} opacity={0.85} />
-      <Racer who="bruno" x={bruno.x} y={bruno.y - 9} s={far} angle={a - 7} face="panic" arm="grip" lite />
-      <Shadow x={mila.x} y={mila.y} w={64} angle={a} />
-      <Racer who="mila" x={mila.x} y={mila.y} s={far} angle={a} face="smug" reach={18} />
-      <Shadow x={lina.x} y={lina.y} w={70} angle={a} />
-      <Dust x={lina.x - 36} y={lina.y} angle={a} r={4.2} />
-      <Racer who="lina" x={lina.x} y={lina.y} s={near} angle={a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} />
-      <RoadHump road={road} x={bump.x} w={bump.w} h={bump.h} />
-      <Shadow x={deco.x + 2} y={lane(deco.x + 2, -10)} w={48} angle={a} opacity={0.3} />
-      <Puff x={crest.x + 2} y={crest.y + 4} r={3.4} opacity={0.85} />
-      <Trail from={{ x: crest.x + 5, y: crest.y - 2 }} via={{ x: (crest.x + rear.x) / 2 - 2, y: rear.y - 10 }} to={{ x: rear.x - 5, y: rear.y - 4 }} />
-      <Racer who="deco" x={deco.x} y={deco.y} s={near} angle={jump} face="happy" reach={-4} />
+      <circle cx={196} cy={30} r={16} fill={C.sun} />
+      <Cloud x={120} y={24} s={0.5} />
+      <path d={`M-10 ${r1(laneY(-10, WALK) - 26)} C 40 70, 90 62, 140 ${r1(laneY(140, WALK) - 40)} L 140 200 L -10 200 Z`} fill="#cde9cf" />
+      <Kit name="antena/antena-404" cx={104} ground={r1(laneY(104, WALK) - 24)} k={0.045} w={648} h={1196} />
+      <House name="facade-terrea-lilas" x={14} w={468} h={390} />
+      <House name="muro-rosa" x={64} w={328} h={276} />
+      <House name="facade-arlindo" x={110} w={424} h={416} />
+      <House name="facade-terrea-amarelo" x={176} w={468} h={390} />
+      <Kit name="sample/ipe" cx={244} ground={r1(laneY(244, WALK) + 2)} k={r1(0.34 * depth(244) * 100) / 100} w={448} h={486} />
+      <House name="facade-sobrado-agua" x={300} w={428} h={648} />
+      <CoverStreet />
+      <Shadow x={bruno.x} y={bruno.y} w={150 * bruno.s} angle={bruno.a} opacity={0.28} />
+      <DustTrail x={bruno.x} y={bruno.y} angle={bruno.a} s={bruno.s} from={-58} />
+      <Racer who="bruno" x={bruno.x} y={bruno.y} s={bruno.s} angle={bruno.a - 4} face="panic" arm="grip" lite />
+      <Shadow x={mila.x} y={mila.y} w={190 * mila.s} angle={mila.a} />
+      <DustTrail x={mila.x} y={mila.y} angle={mila.a} s={mila.s} from={-64} />
+      <Racer who="mila" x={mila.x} y={mila.y} s={mila.s} angle={mila.a} face="happy" reach={18} />
+      <Shadow x={lina.x} y={lina.y} w={200 * lina.s} angle={lina.a} />
+      <DustTrail x={lina.x} y={lina.y} angle={lina.a} s={lina.s} from={-67} />
+      <Racer who="lina" x={lina.x} y={lina.y} s={lina.s} angle={lina.a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} />
+      <Shadow x={deco.x} y={laneY(deco.x, 0.22)} w={170 * deco.s} angle={deco.a} opacity={0.3} />
+      <DustTrail x={deco.x} y={laneY(deco.x, 0.22)} angle={deco.a} s={deco.s} from={-58} n={2} />
+      <Racer who="deco" x={deco.x} y={deco.y} s={deco.s} angle={jump} face="happy" reach={-4} knot />
     </>
   );
 }
