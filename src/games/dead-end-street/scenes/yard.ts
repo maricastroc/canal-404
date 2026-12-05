@@ -111,6 +111,8 @@ export function plankTexture(scene: Phaser.Scene, key: string, w: number, h: num
 
 type Decor = (scene: Phaser.Scene, copy: StreetCopy, fonts: Fonts) => void;
 
+const FENCE_LINE = 3.6;
+
 function sign(scene: Phaser.Scene, x: number, y: number, text: string, fonts: Fonts, angle: number) {
   const t = scene.add.text(0, -4, text, { fontFamily: fonts.display, fontSize: "20px", color: CSS.tomatoDeep, align: "center", padding: { x: 2, y: 2 }, wordWrap: { width: 130 } }).setOrigin(0.5);
   const w = Math.max(120, t.width + 24);
@@ -118,11 +120,11 @@ function sign(scene: Phaser.Scene, x: number, y: number, text: string, fonts: Fo
   const g = scene.add.graphics();
   g.fillStyle(HEX.woodDeep, 1);
   g.fillRect(-5, 0, 10, h / 2 + 70);
-  g.lineStyle(4, HEX.ink, 1);
+  g.lineStyle(3.4, HEX.ink, 1);
   g.strokeRect(-5, 0, 10, h / 2 + 70);
   g.fillStyle(HEX.paper, 1);
   g.fillRoundedRect(-w / 2, -h / 2 - 4, w, h, 6);
-  g.lineStyle(5, HEX.ink, 1);
+  g.lineStyle(4, HEX.ink, 1);
   g.strokeRoundedRect(-w / 2, -h / 2 - 4, w, h, 6);
   scene.add.container(x, y, [g, t]).setDepth(3.4).setAngle(angle);
 }
@@ -143,7 +145,7 @@ const DECOR: Decor[] = [
       g.rotateCanvas((angle * Math.PI) / 180);
       g.fillStyle(0xe9a36b, 1);
       g.fillPoints([new Phaser.Math.Vector2(-22, 0), new Phaser.Math.Vector2(-22, -230), new Phaser.Math.Vector2(0, -246), new Phaser.Math.Vector2(22, -230), new Phaser.Math.Vector2(22, 0)], true);
-      g.lineStyle(5, HEX.ink, 1);
+      g.lineStyle(FENCE_LINE, HEX.woodDark, 1);
       g.strokePoints([new Phaser.Math.Vector2(-22, 0), new Phaser.Math.Vector2(-22, -230), new Phaser.Math.Vector2(0, -246), new Phaser.Math.Vector2(22, -230), new Phaser.Math.Vector2(22, 0)], true);
       g.restore();
     };
