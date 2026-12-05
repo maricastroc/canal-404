@@ -78,7 +78,8 @@ export class Jury {
     desk.setScale(s / 2).setY(J.deskTop - DESK_LIP * s).setDepth(6);
     const plateY = J.deskTop + (97 - DESK_LIP) * s;
     const landscape = L.kind === "landscape" || L.kind === "wide";
-    const nameSize = Math.round((landscape ? 26 : 28) * s);
+    const nameSize = Math.round((landscape ? 24 : 26) * s);
+    const labels: Phaser.GameObjects.Text[] = [];
     ORDER.forEach((id, i) => {
       const art = JURY_ART[id];
       const img = scene.add.image(0, 0, ART[id].neutral!).setOrigin(art.originX, art.crop / art.h).setScale(art.scale / 2);
@@ -95,10 +96,11 @@ export class Jury {
       const badge = scene.add.image(spot.x, badgeY, "icon-heart").setDisplaySize(BADGE_SIZE, BADGE_SIZE).setVisible(false);
       const baseY = J.deskTop + 16;
       const root = scene.add.container(J.xs[i], baseY, art.hold.front ? [img, plate, arm, badge] : [plate, img, arm, badge]).setScale(J.scale).setDepth(5);
-      const name = scene.add.text(J.xs[i], plateY, names[id], styles.name(nameSize)).setOrigin(0.5).setDepth(6.5);
-      if (name.width > 146 * s) name.setScale((146 * s) / name.width);
+      labels.push(scene.add.text(J.xs[i], plateY, names[id], styles.name(nameSize)).setOrigin(0.5).setDepth(6.5));
       this.judges.set(id, { id, root, baseY, img, plate, plateText, arm, badge, badgeY, face: "neutral", faceUntil: 0, badgeFrom: 0, badgeUntil: 0, plateUntil: 0, motion: null, motionFrom: 0, motionMs: 0, busyUntil: 0, queue: [] });
     });
+    const fit = Math.min(1, (128 * s) / Math.max(...labels.map((label) => label.width)));
+    labels.forEach((label) => label.setScale(fit));
     const inspector = JURY_ART.inspector;
     this.shh = cartoonText(scene, J.xs[0] - 50 * J.scale, J.deskTop + 16 - inspector.crop * inspector.scale * J.scale + 10, shh, styles.shh)
       .setOrigin(1, 0.5)
