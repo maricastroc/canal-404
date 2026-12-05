@@ -544,19 +544,19 @@ export class DockHud implements StreetHud {
       g.fillCircle(0, 0, r);
       g.lineStyle((on ? 3.5 : 2.5) * k, HEX.ink, on ? 1 : 0.6);
       g.strokeCircle(0, 0, r);
-      const br = 10 * k;
-      const bx = slot.size / 2 - 8 * k;
-      const by = -slot.size / 2 + 8 * k;
-      g.fillStyle(on ? HEX.ink : HEX.paper, 1);
-      g.fillCircle(bx, by, br);
-      g.lineStyle(2.5 * k, HEX.ink, 1);
-      g.strokeCircle(bx, by, br);
-      slot.count.setText(String(left)).setColor(on ? CSS.sun : CSS.ink);
-      slot.count.setPosition(bx, by + glyphOffset(slot.count));
       if (on) {
         g.lineStyle(3 * k, HEX.white, 0.95);
         g.strokeCircle(0, 0, r + 3.5 * k);
       }
+      const br = 10 * k;
+      const bx = slot.size / 2 - 8 * k;
+      const by = -slot.size / 2 + 8 * k;
+      g.fillStyle(HEX.paper, 1);
+      g.fillCircle(bx, by, br);
+      g.lineStyle(2.5 * k, HEX.ink, 1);
+      g.strokeCircle(bx, by, br);
+      slot.count.setText(String(left)).setColor(CSS.ink);
+      slot.count.setPosition(bx, by + glyphOffset(slot.count));
       slot.root.setAlpha(this.navigating ? 0.4 : left > 0 ? 1 : 0.35);
       const slotHit = slot.root.list[3] as Phaser.GameObjects.Rectangle;
       if (slotHit.input) slotHit.input.enabled = !this.navigating;
