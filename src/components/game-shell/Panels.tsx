@@ -843,6 +843,7 @@ export function PausePanel({
   onToggleHelp,
   guide,
   album,
+  onLevels,
 }: {
   game: GameMeta;
   onResume: () => void;
@@ -851,8 +852,10 @@ export function PausePanel({
   onToggleHelp: () => void;
   guide?: StageGuide | null;
   album?: PauseAlbum;
+  onLevels?: () => void;
 }) {
   const copy = useCopy(COPY);
+  const word = game.levelWord ?? "fase";
   const narrow = useNarrowScreen();
   const resumeRef = useRef<HTMLButtonElement>(null);
   const howToRef = useRef<HTMLButtonElement>(null);
@@ -941,9 +944,16 @@ export function PausePanel({
                   <QuestionIcon className="size-5" /> {copy.howTo}
                 </InkButton>
               </div>
-              <Link href={`/games/${game.slug}`} className={`${TERTIARY} mt-1 self-center [@media(max-height:420px)]:col-span-2 [@media(max-height:420px)]:mt-0 [@media(max-height:420px)]:justify-self-center [@media(max-height:420px)]:py-0`}>
-                <ArrowLeftIcon className="size-4" /> {copy.quit}
-              </Link>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-4 [@media(max-height:420px)]:col-span-2 [@media(max-height:420px)]:mt-0 [@media(max-height:420px)]:[&>*]:py-0">
+                {onLevels ? (
+                  <button type="button" onClick={onLevels} className={TERTIARY}>
+                    <LevelsIcon className="size-4" /> {copy.pickLevel(word)}
+                  </button>
+                ) : null}
+                <Link href={`/games/${game.slug}`} className={TERTIARY}>
+                  <ArrowLeftIcon className="size-4" /> {copy.quit}
+                </Link>
+              </div>
             </div>
           </motion.div>
         )}
@@ -976,7 +986,12 @@ export function PausePanel({
               <QuestionIcon className="size-5" /> {copy.howTo}
             </InkButton>
           </div>
-          <div className="mt-6 flat:mt-4">
+          <div className="mt-6 flex flex-wrap gap-3 flat:mt-4">
+            {onLevels ? (
+              <InkButton tone="cream" size="sm" onClick={onLevels} className="px-4">
+                <LevelsIcon className="size-4" /> {copy.pickLevel(word)}
+              </InkButton>
+            ) : null}
             <InkLink href={`/games/${game.slug}`} tone="cream" size="sm" className="px-4">
               <ArrowLeftIcon className="size-4" /> {copy.quit}
             </InkLink>
