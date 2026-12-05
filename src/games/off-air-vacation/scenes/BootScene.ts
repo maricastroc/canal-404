@@ -142,7 +142,7 @@ export class BootScene extends Phaser.Scene {
   create() {
     const ctx = this.registry.get("ctx") as GameHostContext;
     const load = this.registry.get("textLoad") as Promise<VacationText>;
-    paintSigns(this, ctx.fonts.round ?? ctx.fonts.body);
+    paintSigns(this, ctx.fonts.round ?? ctx.fonts.body, ctx.locale);
     load
       .then((text) => {
         if (!(this.sys.game as Phaser.Game | null)) return;

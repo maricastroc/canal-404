@@ -22,7 +22,7 @@ function isFolk(id: string | undefined): id is FolkId {
   return Boolean(id && id in FOLK_INFO);
 }
 
-function ResortCast({ mood, featured }: { mood: CastMood; featured?: string }) {
+function ResortCast({ mood, featured, locale }: { mood: CastMood; featured?: string; locale: Locale }) {
   if (mood === "intro") {
     return (
       <div className="flex shrink-0 items-end">
@@ -32,7 +32,7 @@ function ResortCast({ mood, featured }: { mood: CastMood; featured?: string }) {
       </div>
     );
   }
-  return <OffAirVacationResult ending={featured === "off" ? "off" : "on"} className="w-36 sm:w-44 sm:shorter:w-36" />;
+  return <OffAirVacationResult ending={featured === "off" ? "off" : "on"} locale={locale} className="w-36 sm:w-44 sm:shorter:w-36" />;
 }
 
 function StreetCast({ mood }: { mood: CastMood }) {

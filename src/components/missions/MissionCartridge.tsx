@@ -67,7 +67,7 @@ export function MissionCartridge({ data, offset }: { data: MissionTodayResponse;
           <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,12rem)_1fr] sm:p-5">
             <div className="relative mx-auto mb-3 w-full max-w-[16rem] sm:mb-0 sm:max-w-none">
               <div className="relative aspect-[4/3] w-full -rotate-2 overflow-hidden rounded-lg border-[3px] border-ink shadow-[var(--shadow-ink-sm)]">
-                <GameCover slug={mission.game} decorative />
+                <GameCover slug={mission.game} decorative locale={locale} />
                 <span aria-hidden className="absolute inset-0 scanlines opacity-30" />
               </div>
               {state === "completed" ? (

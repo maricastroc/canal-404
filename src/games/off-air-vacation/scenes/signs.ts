@@ -1,5 +1,6 @@
 import type * as Phaser from "phaser";
 import { CSS } from "@/games/kit/colors";
+import type { Locale } from "@/i18n/locales";
 
 type SignLine = { text: string; size: number; w: number; align?: CanvasTextAlign; fill: string; stroke?: string; strokeW?: number; m: [number, number, number, number, number, number] };
 
@@ -307,7 +308,48 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
   },
 };
 
-export function paintSigns(scene: Phaser.Scene, font: string) {
+const SIGNS_EN: Record<string, string[]> = {
+  "arcade-front": ["ARCADE", "OPEN", "NEW", "RECORD", "????"],
+  "big-button": ["END OF", "BROADCAST"],
+  "cab-a": ["DEAD END", "STREET"],
+  "cab-b": ["BAD IDEAS LAB"],
+  "cab-c": ["FOOD", "FIGHT"],
+  "cab-d": ["???", "OUT OF ORDER"],
+  calendar: ["DEC 2004"],
+  chips: ["CHIPS"],
+  cliff: ["BROADCAST"],
+  "door-404": ["404", "DO NOT", "DISTURB"],
+  claw: ["GRAB IT"],
+  console: ["CONTROL DESK"],
+  doormat: ["WELCOME"],
+  counter: ["RECEPTION"],
+  dish: ["ANTENNA 404"],
+  elevator: ["OUT OF", "ORDER"],
+  "guest-book": ["GUESTS"],
+  kiosk: ["KIOSK"],
+  "juice-bar": ["JUICES", "MANGO", "PINEAPPLE", "GRAPE 404"],
+  "lobby-banner": ["WELCOME TO THE", "CANAL 404 RESORT!"],
+  "neon-sign": ["ARCADE", "ARCADE"],
+  "poster-pijama": ["PAJAMA", "WAR"],
+  "prize-counter": ["PRIZES"],
+  pool: ["NO RUNNING"],
+  "poster-summer": ["SUMMER 404", "POOL PARTY"],
+  shed: ["STORAGE"],
+  "statue-404": ["MASCOT"],
+  "ruin-arch": ["GHOST TRAIN", "404", "CLOSED", "SINCE 2004"],
+  "tape-deck": ["RERUNS"],
+  pinball: ["BOOM!"],
+  "ticket-booth": ["TICKETS"],
+  "poster-tilt": ["TILT: CHAMPION", "1999 TOURNAMENT"],
+  "poster-club": ["404", "THE 404", "CLUB — 1998"],
+  "poster-surf": ["SURF 404", "LIVE WAVE"],
+  records: ["RECORDS"],
+  "poster-ghost": ["GHOST TRAIN", "BACK IN 2005"],
+  signpost: ["BEACH", "FOREST", "↑ HOTEL"],
+  "wave-sign": ["WAVES", "EVERY DAY", "AT 4:04"],
+};
+
+export function paintSigns(scene: Phaser.Scene, font: string, locale: Locale) {
   for (const [key, sign] of Object.entries(SIGNS)) {
     if (!scene.textures.exists(key)) continue;
     const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
@@ -320,23 +362,25 @@ export function paintSigns(scene: Phaser.Scene, font: string) {
     const k = src.width / sign.view;
     c.textBaseline = "alphabetic";
     c.lineJoin = "round";
-    for (const line of sign.lines) {
+    const english = locale === "en" ? SIGNS_EN[key] : undefined;
+    sign.lines.forEach((line, i) => {
+      const text = english?.[i] ?? line.text;
       c.font = `700 ${line.size * GROW}px ${font}`;
       c.textAlign = line.align ?? "center";
-      const fit = Math.min(1, line.w / c.measureText(line.text).width);
+      const fit = Math.min(1, line.w / c.measureText(text).width);
       const [a, b, cc, d, e, f] = line.m;
       c.setTransform(k * a, k * b, k * cc, k * d, k * e, k * f);
       c.scale(fit, Math.min(1, fit / SQUEEZE));
       if (line.stroke) {
         c.strokeStyle = line.stroke;
         c.lineWidth = (line.strokeW ?? 1) * (line.fill === "none" ? 1 : 2.4);
-        c.strokeText(line.text, 0, 0);
+        c.strokeText(text, 0, 0);
       }
       if (line.fill !== "none") {
         c.fillStyle = line.fill;
-        c.fillText(line.text, 0, 0);
+        c.fillText(text, 0, 0);
       }
-    }
+    });
     scene.textures.remove(key);
     scene.textures.addCanvas(key, canvas);
   }

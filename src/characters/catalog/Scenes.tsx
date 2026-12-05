@@ -18,7 +18,7 @@ function RecessAdopted({ look }: { look: Look }) {
       <p className="mb-2 max-w-3xl text-sm text-ink/70">Adotado no jogo: Bruno em três quartos com a espada na mão direita na capa, e as mesmas poses do jogo nos cards de abertura, vitória e derrota.</p>
       <div className="flex flex-wrap gap-4" data-scene="Recreio">
         <svg viewBox="0 0 320 240" width={560} height={420} className="rounded-xl border-[3px] border-ink bg-white">
-          <OperationRecessCoverArt />
+          <OperationRecessCoverArt locale="pt-BR" />
         </svg>
         {(["intro", "win", "lose"] as const).map((mood) => (
           <div key={mood} className="w-[300px] rounded-xl border-[3px] border-ink bg-cream p-4">

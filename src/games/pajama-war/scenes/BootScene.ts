@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { ArrowBigDown, Crosshair, Heart, HeartPulse, Play, Star, Timer, Trophy, X, Zap } from "lucide";
 import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
-import { reportFailedLoads } from "../../kit/load";
+import { localizeArt, reportFailedLoads } from "../../kit/load";
 import { KIDS, POSES } from "../config";
 import { kidTexture } from "../sprites";
 import { CSS } from "@/games/kit/colors";
@@ -85,6 +85,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     const ctx = this.registry.get("ctx") as GameHostContext;
     this.load.on("progress", (value: number) => ctx.onProgress(value, "art"));
+    localizeArt(this, ctx.locale);
     for (const kid of KIDS) {
       for (const pose of POSES) {
         for (const facing of [1, -1]) {
@@ -94,10 +95,7 @@ export class BootScene extends Phaser.Scene {
       }
       for (const face of ["normal", "happy", "ouch", "dizzy"]) this.load.svg(`face-${kid}-${face}`, `${BASE}face-${kid}-${face}.svg`, { width: 200, height: 222 });
     }
-    for (const [key, width, height] of PROPS) {
-      const file = key === "poster-rocket" && ctx.locale === "en" ? "poster-rocket-en" : key;
-      this.load.svg(key, `${BASE}${file}.svg`, { width: width * 1.25, height: height * 1.25 });
-    }
+    for (const [key, width, height] of PROPS) this.load.svg(key, `${BASE}${key}.svg`, { width: width * 1.25, height: height * 1.25 });
     loadIcons(this, [
       { key: "icon-heart-on", icon: Heart, size: 40, color: CSS.ink, fill: CSS.tomato, strokeWidth: 2.4 },
       { key: "icon-heart-off", icon: Heart, size: 40, color: "#7d6fb0", fill: CSS.inkSoft, strokeWidth: 2.4 },

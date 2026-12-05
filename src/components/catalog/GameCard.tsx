@@ -73,7 +73,7 @@ export function GameCard({ game, index }: { game: GameMeta; index: number }) {
     >
       <div className="relative aspect-[4/3] overflow-hidden rounded-[10px] border-[3px] border-ink">
         <div className={`h-full w-full transition-transform duration-300 group-hover:scale-[1.04] ${available ? "" : "saturate-[0.65]"}`}>
-          <GameCover slug={game.slug} decorative />
+          <GameCover slug={game.slug} decorative locale={locale} />
         </div>
         {!available && (
           <>
