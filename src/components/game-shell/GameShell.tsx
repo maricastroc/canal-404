@@ -640,6 +640,15 @@ export function GameShell({ slug }: { slug: string }) {
 
   const canControl = stage === "playing" || stage === "paused";
 
+  const chooseLevel = () => {
+    abandonRun();
+    setShowHelp(false);
+    setShowAlbum(false);
+    setLevelGoals(instanceRef.current?.levelGoals?.() ?? null);
+    setMilestone(instanceRef.current?.milestone?.() ?? null);
+    setStage("intro");
+  };
+
   const startMission = () => {
     const index = activeMission?.level && game.levels ? game.levels.findIndex((l) => l.id === activeMission.level) : -1;
     start(index >= 0 ? index : undefined);
@@ -763,6 +772,7 @@ export function GameShell({ slug }: { slug: string }) {
               onToggleHelp={() => setShowHelp((v) => !v)}
               guide={stageGuide}
               album={game.album ? { node: <RecessAlbum inPanel />, label: copy.album, open: showAlbum, onToggle: () => setShowAlbum((v) => !v) } : undefined}
+              onLevels={game.levels && game.levels.length > 1 ? chooseLevel : undefined}
             />
           )}
           {stage === "result" && result && (
@@ -782,15 +792,7 @@ export function GameShell({ slug }: { slug: string }) {
                   : undefined
               }
               onAlt={result.result.alt && !result.mission?.setup?.character ? alt : undefined}
-              onLevels={
-                game.levels
-                  ? () => {
-                      setLevelGoals(instanceRef.current?.levelGoals?.() ?? null);
-                      setMilestone(instanceRef.current?.milestone?.() ?? null);
-                      setStage("intro");
-                    }
-                  : undefined
-              }
+              onLevels={game.levels ? chooseLevel : undefined}
             />
           )}
           {stage === "error" && (
