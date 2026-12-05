@@ -359,6 +359,19 @@ body {
   }
 }
 
+@keyframes swipe-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  35% {
+    transform: translateX(-36px);
+  }
+  55% {
+    transform: translateX(-30px);
+  }
+}
+
 @keyframes peek-bob {
   0%,
   100% {
