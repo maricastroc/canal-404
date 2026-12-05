@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { getAudio } from "@/lib/audio/engine";
 import type { SoundRecipe } from "@/lib/audio/types";
 import { glyphOffset, type Fonts } from "@/games/kit/ui";
-import { reportFailedLoads } from "@/games/kit/load";
+import { localizeArt, reportFailedLoads } from "@/games/kit/load";
 import { pressed } from "@/games/kit/press";
 import type { Locale } from "@/i18n/locales";
 import { NIGHT_COPY, type MarkKind, type NightCopy, type NoteTag, type Sleeper } from "../copy";
@@ -186,6 +186,7 @@ export class NightScene extends Phaser.Scene {
   preload() {
     const bridge = this.registry.get("bridge") as NightBridge;
     this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => bridge.onLoad(value));
+    localizeArt(this, bridge.locale);
     if (bridge.art === "final") loadArt(this);
     if (!this.textures.exists(DECO_KEY)) this.load.svg(DECO_KEY, DECO_URL, { scale: 2 });
     loadNightIcons(this);

@@ -1,5 +1,7 @@
 import type React from "react";
 import { Bigodes, Marisa, type FolkMood } from "@/components/characters/ResortFolks";
+import { localized } from "@/i18n/copy";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { Figure } from "@/characters/canon/Figure";
 import { faceView, TALK_REACH, VACATION_DECO, VACATION_OUTFIT, VACATION_SCENES, type VacationScene } from "@/characters/sprites/offAirVacation";
@@ -1015,7 +1017,9 @@ export function OffAirVacationHowToPanel({ step }: { step: 0 | 1 | 2 }) {
 
 const CAST = { feet: 176, x: 110, height: 143.7 };
 
-function OnAirSign({ lit }: { lit: boolean }) {
+const ON_AIR = localized({ "pt-BR": { on: "NO AR", off: "FORA DO AR" }, en: { on: "ON AIR", off: "OFF AIR" } });
+
+function OnAirSign({ lit, locale }: { lit: boolean; locale: Locale }) {
   const w = lit ? 76 : 98;
   return (
     <g transform={`translate(${lit ? 44 : 54} 40) rotate(-9)`}>
@@ -1024,20 +1028,20 @@ function OnAirSign({ lit }: { lit: boolean }) {
       <rect x={-w / 2} y={-16} width={w} height={32} rx={8} fill={lit ? P.tomato : P.plum700} stroke={P.ink} strokeWidth={2.6} />
       <rect x={-w / 2 + 5} y={-11} width={w - 10} height={22} rx={5} fill="none" stroke={lit ? "#ffb0a8" : P.plum500} strokeWidth={1.4} />
       <text x={0} y={lit ? 7.5 : 6.5} textAnchor="middle" fontSize={lit ? 21 : 17} fill={lit ? P.white : P.cream3} style={display}>
-        {lit ? "NO AR" : "FORA DO AR"}
+        {lit ? ON_AIR[locale].on : ON_AIR[locale].off}
       </text>
     </g>
   );
 }
 
-export function OffAirVacationResult({ ending, className }: { ending: "on" | "off"; className?: string }) {
+export function OffAirVacationResult({ ending, className, locale = DEFAULT_LOCALE }: { ending: "on" | "off"; className?: string; locale?: Locale }) {
   const on = ending === "on";
   return (
     <svg viewBox="0 0 200 190" className={className} aria-hidden overflow="visible">
       <circle cx={100} cy={96} r={80} fill={on ? P.skyPale : "#c9eee3"} stroke={P.ink} strokeWidth={2.4} />
       <ellipse cx={104} cy={176} rx={46} ry={6} fill={P.ink} opacity={0.22} />
       <Figure model={VACATION_DECO} pose={VACATION_SCENES.castWin.pose} outfit={VACATION_OUTFIT} expression={VACATION_SCENES.castWin.expression} x={CAST.x} y={CAST.feet} height={CAST.height} />
-      <OnAirSign lit={on} />
+      <OnAirSign lit={on} locale={locale} />
       <g fill={P.sun} stroke={P.ink} strokeWidth={1.8} strokeLinejoin="round">
         <path d="M178 66 l3 7 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1 z" />
         <path d="M24 136 l2.4 5.4 l5.6 0.8 l-4 4 l1 5.6 l-5 -2.6 l-5 2.6 l1 -5.6 l-4 -4 l5.6 -0.8 z" />

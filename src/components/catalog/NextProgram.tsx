@@ -3,7 +3,7 @@
 import Link from "@/i18n/Link";
 import { GameCover } from "@/components/art/Covers";
 import { PlayIcon } from "@/components/art/Icons";
-import { useCopy } from "@/i18n/client";
+import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { useSound } from "@/lib/audio/hooks";
 import { useSchedule } from "./useSchedule";
@@ -16,6 +16,7 @@ const COPY = localized({
 export function NextProgram({ current }: { current: string }) {
   const schedule = useSchedule();
   const copy = useCopy(COPY);
+  const locale = useLocale();
   const { play, hover } = useSound();
   const pick = schedule.next([current]);
   if (!pick) return null;
@@ -30,7 +31,7 @@ export function NextProgram({ current }: { current: string }) {
         className="group flex items-center gap-3 rounded-lg [--focus:var(--color-sun)]"
       >
         <span className="relative block aspect-[4/3] w-24 shrink-0 self-start overflow-hidden rounded-md border-[3px] border-ink sm:w-28">
-          <GameCover slug={game.slug} decorative />
+          <GameCover slug={game.slug} decorative locale={locale} />
           <span aria-hidden className="absolute inset-0 scanlines opacity-50" />
         </span>
         <span className="min-w-0 flex-1">

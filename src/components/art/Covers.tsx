@@ -414,7 +414,7 @@ export function FoodFightCover({ decorative, locale = DEFAULT_LOCALE }: CoverPro
 export function OperationRecessCover({ decorative, locale = DEFAULT_LOCALE }: CoverProps) {
   return (
     <Frame decorative={decorative} bg="#f3e6c4" label={COVER_ALT[locale]["operation-recess"]}>
-      <OperationRecessCoverArt />
+      <OperationRecessCoverArt locale={locale} />
     </Frame>
   );
 }

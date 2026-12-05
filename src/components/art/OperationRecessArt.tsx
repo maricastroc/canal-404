@@ -1,6 +1,7 @@
 import type React from "react";
 import { localized } from "@/i18n/copy";
-import type { Locale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
+import { artUrl } from "@/lib/art/englishArt";
 import { P } from "@/lib/palette";
 import { RECESS_SCENES, swordTip, type RecessScene } from "@/characters/sprites/operationRecess";
 import { RecessFigure } from "./RecessFigure";
@@ -25,14 +26,14 @@ const MON = { w: 260, h: 256, cx: 130, feet: 255, tall: 254 };
 
 type At = { x: number; feet: number; h: number; flip?: boolean };
 
-function Monitor({ name, at, shadow = true, lift = 0 }: { name: string; at: At; shadow?: boolean; lift?: number }) {
+function Monitor({ name, at, shadow = true, lift = 0, locale = DEFAULT_LOCALE }: { name: string; at: At; shadow?: boolean; lift?: number; locale?: Locale }) {
   const r = MON;
   const s = at.h / r.tall;
   return (
     <g>
       {shadow && <ellipse cx={at.x} cy={at.feet + lift} rx={at.h * (lift ? 0.2 : 0.27)} ry={at.h * 0.05} fill={P.ink} opacity={lift ? 0.14 : 0.26} />}
       <g transform={`translate(${at.x} ${at.feet}) scale(${at.flip ? -s : s} ${s}) translate(${-r.cx} ${-r.feet})`}>
-        <image href={`${ART}/${name}.svg`} width={r.w} height={r.h} />
+        <image href={artUrl(`${ART}/${name}.svg`, locale)} width={r.w} height={r.h} />
       </g>
     </g>
   );
@@ -47,11 +48,11 @@ function Hero({ scene, at, shadow = true }: { scene: RecessScene; at: At; shadow
   );
 }
 
-function Prop({ name, x, bottom, h, w0, h0, flip = false, opacity }: { name: string; x: number; bottom: number; h: number; w0: number; h0: number; flip?: boolean; opacity?: number }) {
+function Prop({ name, x, bottom, h, w0, h0, flip = false, opacity, locale = DEFAULT_LOCALE }: { name: string; x: number; bottom: number; h: number; w0: number; h0: number; flip?: boolean; opacity?: number; locale?: Locale }) {
   const w = (h * w0) / h0;
   return (
     <g transform={flip ? `translate(${2 * x} 0) scale(-1 1)` : undefined} opacity={opacity}>
-      <image href={`${ART}/${name}.svg`} x={x - w / 2} y={bottom - h} width={w} height={h} />
+      <image href={artUrl(`${ART}/${name}.svg`, locale)} x={x - w / 2} y={bottom - h} width={w} height={h} />
     </g>
   );
 }
@@ -133,7 +134,7 @@ function Dust({ x, y, s = 1, flip = false }: { x: number; y: number; s?: number;
   );
 }
 
-function RunPanel() {
+function RunPanel({ locale }: { locale: Locale }) {
   const ground = 119;
   const puddle = 110;
   const bruno: At = { x: puddle, feet: 84, h: 50 };
@@ -149,8 +150,8 @@ function RunPanel() {
       <Prop name="hall-light" x={52} bottom={30} h={18} w0={140} h0={100} />
       <Prop name="hall-light" x={152} bottom={30} h={18} w0={140} h0={100} />
       <Prop name="lockers-a" x={18} bottom={102} h={58} w0={342} h0={244} />
-      <Prop name="poster-norun" x={150} bottom={66} h={32} w0={180} h0={230} />
-      <Prop name="door-class-a" x={188} bottom={102} h={64} w0={180} h0={276} />
+      <Prop name="poster-norun" x={150} bottom={66} h={32} w0={180} h0={230} locale={locale} />
+      <Prop name="door-class-a" x={188} bottom={102} h={64} w0={180} h0={276} locale={locale} />
       <Prop name="cone" x={34} bottom={ground + 2} h={22} w0={90} h0={130} />
       <Prop name="puddle" x={puddle} bottom={ground + 5} h={10} w0={240} h0={40} />
       <ellipse cx={bruno.x} cy={ground} rx={9} ry={2} fill={P.ink} opacity={0.18} />
@@ -172,8 +173,8 @@ function AttackPanel({ locale }: { locale: Locale }) {
   const tip = { x: Math.round((bruno.x + tx * s) * 10) / 10, y: Math.round((bruno.feet + ty * s) * 10) / 10 };
   return (
     <Panel>
-      <Prop name="poster-quiet" x={102} bottom={54} h={34} w0={140} h0={180} />
-      <Prop name="door-class-b" x={30} bottom={102} h={66} w0={180} h0={276} />
+      <Prop name="poster-quiet" x={102} bottom={54} h={34} w0={140} h0={180} locale={locale} />
+      <Prop name="door-class-b" x={30} bottom={102} h={66} w0={180} h0={276} locale={locale} />
       <Prop name="locker-bank" x={176} bottom={102} h={52} w0={250} h0={242} />
       <g opacity={0.9}>
         <Prop name="slash" x={tip.x - 18} bottom={tip.y + 22} h={44} w0={220} h0={200} />
@@ -222,7 +223,7 @@ function AdvancePanel({ locale }: { locale: Locale }) {
     <Panel>
       <Prop name="hall-light" x={24} bottom={28} h={16} w0={140} h0={100} />
       <Prop name="lockers-a" x={0} bottom={102} h={52} w0={342} h0={244} />
-      <Prop name="door-class-c" x={186} bottom={102} h={64} w0={180} h0={276} />
+      <Prop name="door-class-c" x={186} bottom={102} h={64} w0={180} h0={276} locale={locale} />
       <Sticker id="marbles" x={136} y={84} size={18} tilt={-8} glow />
       <Sticker id="top" x={166} y={66} size={18} tilt={8} glow />
       <Rays x={got.x} y={got.y} r0={14} r1={20} n={10} />
@@ -239,18 +240,20 @@ function AdvancePanel({ locale }: { locale: Locale }) {
 }
 
 export function OperationRecessHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale: Locale }) {
-  if (step === 0) return <RunPanel />;
+  if (step === 0) return <RunPanel locale={locale} />;
   if (step === 1) return <AttackPanel locale={locale} />;
   return <AdvancePanel locale={locale} />;
 }
 
-function DirectionSign({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+const OFFICE = localized({ "pt-BR": "DIREÇÃO", en: "PRINCIPAL" });
+
+function DirectionSign({ x, y, s = 1, locale }: { x: number; y: number; s?: number; locale: Locale }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <path d="M-46 -4 L36 -4 L52 12 L36 28 L-46 28 Z" transform="translate(3 3)" fill={P.ink} />
       <path d="M-46 -4 L36 -4 L52 12 L36 28 L-46 28 Z" fill={P.tomato} stroke={P.ink} strokeWidth="3.4" strokeLinejoin="round" />
-      <text x={-4} y={19.5} textAnchor="middle" fontSize="15" fill={P.sun} style={display}>
-        DIREÇÃO
+      <text x={-4} y={19.5} textAnchor="middle" fontSize="15" fill={P.sun} style={display} {...(locale === "en" ? { textLength: 72, lengthAdjust: "spacingAndGlyphs" } : {})}>
+        {OFFICE[locale]}
       </text>
     </g>
   );
@@ -260,7 +263,7 @@ function Sheet({ x, y, s, a }: { x: number; y: number; s: number; a: number }) {
   return <image href={`${ART}/paper.svg`} x={-20} y={-25} width={40} height={50} transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`} />;
 }
 
-export function OperationRecessCoverArt() {
+export function OperationRecessCoverArt({ locale }: { locale: Locale }) {
   const bruno: At = { x: 88, feet: 234, h: 128 };
   const mon: At = { x: 202, feet: 212, h: 116, flip: true };
   const back: At = { x: 294, feet: 194, h: 84 };
@@ -271,11 +274,11 @@ export function OperationRecessCoverArt() {
       <ellipse cx={240} cy={70} rx={60} ry={46} fill={P.sunPale} opacity={0.35} />
       <Prop name="hall-light" x={92} bottom={44} h={28} w0={140} h0={100} />
       <Prop name="hall-light" x={240} bottom={44} h={28} w0={140} h0={100} />
-      <Prop name="poster-quiet" x={162} bottom={110} h={52} w0={140} h0={180} />
+      <Prop name="poster-quiet" x={162} bottom={110} h={52} w0={140} h0={180} locale={locale} />
       <Prop name="lockers-a" x={56} bottom={180} h={94} w0={342} h0={244} />
-      <Prop name="door-class-b" x={164} bottom={180} h={102} w0={180} h0={276} />
-      <DirectionSign x={272} y={56} s={0.72} />
-      <Monitor name="mon-shield-walk-a-l" at={back} />
+      <Prop name="door-class-b" x={164} bottom={180} h={102} w0={180} h0={276} locale={locale} />
+      <DirectionSign x={272} y={56} s={0.72} locale={locale} />
+      <Monitor name="mon-shield-walk-a-l" at={back} locale={locale} />
       <Prop name="paper-pile" x={156} bottom={224} h={12} w0={120} h0={50} />
       <Monitor name="mon-whistle-blow-still" at={mon} />
       <g style={display} transform={`translate(${mon.x + 10} ${mon.feet - mon.h - 6}) rotate(6)`}>

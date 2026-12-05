@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { ArrowBigUp, ArrowLeft, ArrowRight, Bell, ChevronLeft, ChevronRight, Flag, Heart, Sword, TriangleAlert, Waves } from "lucide";
 import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
-import { reportFailedLoads } from "../../kit/load";
+import { localizeArt, reportFailedLoads } from "../../kit/load";
 import { STICKER_IDS } from "../album";
 import { HERO_TEX } from "../config";
 import { HERO_FACE_SIZE, KID_FRAME } from "../kidArt";
@@ -174,6 +174,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     const ctx = this.registry.get("ctx") as GameHostContext;
     this.load.on("progress", (value: number) => ctx.onProgress(value, "art"));
+    localizeArt(this, ctx.locale);
     for (const p of HERO) for (const side of ["", "-l"]) this.load.svg(`hero-${p}${side}`, `${BASE}hero-${p}${side}.svg`, { width: HERO_TEX.w, height: HERO_TEX.h });
     for (const [kind, poses] of Object.entries(MON)) {
       for (const p of poses) {
