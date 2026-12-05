@@ -115,6 +115,8 @@ export const COPY = localized({
       shield: ["PARE! FISCALIZAÇÃO!", "NEM VEM QUE NÃO TEM!", "SEM AUTORIZAÇÃO NÃO PASSA!"],
       fallen: ["EI! CAIU UM DOS NOSSOS!", "REFORÇO AQUI!", "ESSE MENINO DE NOVO?!"],
       down: ["DESCE DAÍ!", "UMA HORA VOCÊ DESCE!", "NADA DE SUBIR NOS MÓVEIS!"],
+      inspectorCall: ["MONITORES! REFORÇO!", "MONITORES, AQUI!"],
+      called: ["CHAMOU, CHEFE?", "PRESENTE, INSPETOR!"],
     },
     words: {
       ouch: ["AI!", "UI!", "OPA!"],
@@ -342,6 +344,8 @@ export const COPY = localized({
       shield: ["STOP! INSPECTION!", "DON'T EVEN TRY!", "NO PERMIT, NO PASSING!"],
       fallen: ["HEY! WE LOST ONE!", "BACKUP OVER HERE!", "THAT KID AGAIN?!"],
       down: ["GET DOWN FROM THERE!", "YOU HAVE TO COME DOWN SOMETIME!", "NO CLIMBING ON THE FURNITURE!"],
+      inspectorCall: ["MONITORS! BACKUP!", "MONITORS, OVER HERE!"],
+      called: ["YOU CALLED, BOSS?", "HERE, INSPECTOR!"],
     },
     words: {
       ouch: ["OW!", "OOF!", "WHOA!"],

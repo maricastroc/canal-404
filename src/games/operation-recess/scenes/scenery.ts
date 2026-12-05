@@ -9,7 +9,7 @@ import { makeYardTextures, YARD_SECTORS, yardSector, type YardSector } from "./y
 import { CSS, HEX } from "@/games/kit/colors";
 
 export type ReactKind = "locker" | "bin" | "swing" | "plant" | "metal";
-export type RoomEvent = "intro" | "silence" | "stomp" | "crash" | "slam" | "whistle" | "hit" | "angry" | "defeat";
+export type RoomEvent = "intro" | "silence" | "stomp" | "crash" | "slam" | "whistle" | "wings" | "hit" | "angry" | "defeat";
 type ArenaRefs = {
   banner: Phaser.GameObjects.Image;
   board: Phaser.GameObjects.Image;
@@ -25,6 +25,7 @@ type Pile = { x: number; y: number; at: number; img: Phaser.GameObjects.Image };
 export type SceneryHero = { x: number; top: number; feet: number; vx: number; grounded: boolean };
 
 const D = { far: 0.1, mid: 0.4, wall: 0.6, back: 0.8, floor: 0.9, front: 52 };
+const WINGS = D.floor + 0.05;
 const REST_SCROLL_Y = (H - H / 1.22) / 2;
 const YARD_FLOOR: Record<YardSector, string> = { court: "floor-court", canteen: "floor-canteen", commons: "floor-yard", garden: "floor-garden" };
 const HALF_VIEW = W / 2;
@@ -997,8 +998,8 @@ export class Scenery {
     const s = this.scene;
     const cx = left + W / 2;
     const curtainTop = FLOOR_Y - 680 * 0.9;
-    const cl = this.img("curtain", left, curtainTop, D.back + 0.05, [0, 0]).setScale(0.9);
-    const cr = this.img("curtain", left + W, curtainTop, D.back + 0.05, [1, 0]).setScale(0.9).setFlipX(true);
+    const cl = this.img("curtain", left, curtainTop, WINGS, [0, 0]).setScale(0.9);
+    const cr = this.img("curtain", left + W, curtainTop, WINGS, [1, 0]).setScale(0.9).setFlipX(true);
     const banner = this.img("banner-discipline", cx, 170, D.back, [0.5, 0]).setScale(0.95);
     const board = this.img("rules-board", left + 470, 520, D.back, [0.5, 0.5]).setScale(0.9);
     const shelf = this.img("trophy-shelf", left + W - 470, 520, D.back, [0.5, 0.5]).setScale(0.9);
@@ -1136,6 +1137,10 @@ export class Scenery {
     }
   }
 
+  get backstage() {
+    return WINGS - 0.01;
+  }
+
   crumble(x: number, power: number) {
     return this.set?.crumble(x, power) ?? false;
   }
@@ -1176,6 +1181,9 @@ export class Scenery {
         this.shake(r.desk, 0.6);
         this.swing(r.board, 0.8);
         this.deskPapers(3);
+        return;
+      case "wings":
+        this.billow(r.curtains[dir > 0 ? 0 : 1], dir);
         return;
       case "whistle":
         this.billow(r.curtains[0], dir || 1);

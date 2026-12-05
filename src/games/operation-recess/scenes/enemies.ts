@@ -28,13 +28,15 @@ export type StageApi = {
   clang: (x: number, y: number) => void;
   surface: (x: number, y: number) => number | null;
   impact: (x: number, power: number) => void;
-  say: (text: string, anchor: Anchor) => boolean;
+  say: (text: string, anchor: Anchor, force?: boolean, hold?: number) => boolean;
   orderClear: (self: Enemy) => boolean;
   ordered: (self: Orderer) => void;
   braced: (self: Enemy) => void;
   phase: (n: number) => void;
-  summon: (x: number, style: EnemyStyle) => void;
+  summon: (call: Summon) => void;
 };
+
+export type Summon = { from: number; to: number; style: EnemyStyle; reply: boolean };
 
 export type HitResult = "hit" | "block" | "kill" | "dodge" | null;
 
@@ -47,6 +49,7 @@ const STYLE_ART: Record<EnemyStyle, string> = { patrol: "common", mixed: "common
 const SAY_EVERY = 3200;
 const CALM = new Set(["patrol", "wait", "watch", "lost", "home"]);
 const LOST_MS = 900;
+const ENTER = { speed: 460, settle: 12, hop: 18, spot: 700 };
 const CONTACT = { half: 24, top: 50 };
 const DAZE = { ms: 950, again: 2400 };
 const DASH = { min: 280, max: 560, aim: 420, speed: 760, ms: 620, recover: 760, again: 2600 };
@@ -63,7 +66,7 @@ const SHIELD_TOUCHY = new Set(["guard", "windup", "bash", "rush"]);
 let slot = 0;
 const turns = new WeakMap<readonly string[], number>();
 
-function pick(pool: readonly string[]) {
+export function pick(pool: readonly string[]) {
   const turn = (turns.get(pool) ?? 0) + 1;
   turns.set(pool, turn);
   return pool[turn % pool.length];
@@ -79,6 +82,8 @@ export abstract class Enemy {
   private flashFace: Expression | null = null;
   private flashUntil = 0;
   private saidAt = -1e9;
+  private stageDepth: number;
+  private hidden = false;
   facing = -1;
   dead = false;
   protected state = "idle";
@@ -116,6 +121,7 @@ export abstract class Enemy {
     this.body = this.rect.body as Phaser.Physics.Arcade.Body;
     this.body.setMaxVelocity(700, 1500);
     const depth = 15 + (slot++ % 400) * 0.002;
+    this.stageDepth = depth;
     this.sprite = scene.add.image(x, feet, `mon-${art}-walk-a`).setOrigin(0.5, 1).setScale(MON_SCALE).setDepth(depth);
     this.shadow = scene.add.image(x, feet + 2, "blob").setDepth(14).setDisplaySize(150, 30);
     this.face = scene.add.image(x, feet, kind === "shield" ? "mon-shield-face-watch-a" : `mon-${art}-face-watch`).setOrigin(0.5, 1).setScale(MON_SCALE).setDepth(depth + 0.001).setVisible(false);
@@ -126,9 +132,24 @@ export abstract class Enemy {
     this.flashUntil = this.t + ms;
   }
 
-  protected bark(pool: readonly string[], force = false) {
+  protected bark(pool: readonly string[], force = false, loud = false) {
     if (!force && this.t - this.saidAt < SAY_EVERY) return;
-    if (this.api.say(pick(pool), () => (this.dead ? null : { x: this.x, y: this.headTop + 12 }))) this.saidAt = this.t;
+    if (this.api.say(pick(pool), () => (this.dead ? null : { x: this.x, y: this.headTop + 12 }), loud)) this.saidAt = this.t;
+  }
+
+  protected hide(depth: number) {
+    this.hidden = true;
+    this.sprite.setDepth(depth);
+    this.face?.setDepth(depth + 0.001);
+    this.shadow.setDepth(depth - 0.001);
+  }
+
+  protected unhide() {
+    if (!this.hidden) return;
+    this.hidden = false;
+    this.sprite.setDepth(this.stageDepth);
+    this.face?.setDepth(this.stageDepth + 0.001);
+    this.shadow.setDepth(14);
   }
 
   private engagedBefore = false;
@@ -274,6 +295,7 @@ export abstract class Enemy {
   hitBy(attackId: number, fromX: number, t: number): HitResult {
     if (this.dead || attackId === this.lastHit) return null;
     this.lastHit = attackId;
+    this.unhide();
     if (this.blocks(fromX)) {
       this.onBlock(t);
       return "block";
@@ -334,6 +356,7 @@ export abstract class Enemy {
 
   crush(dir: number) {
     if (this.dead) return false;
+    this.unhide();
     this.dead = true;
     this.alarm?.destroy();
     this.alarm = null;
@@ -434,6 +457,7 @@ export abstract class Enemy {
   }
 
   stomp(t: number) {
+    this.unhide();
     this.state = "dazed";
     this.until = t + DAZE.ms;
     this.stompReady = t + DAZE.again;
@@ -552,6 +576,7 @@ export class CommonMonitor extends Enemy {
   private braceHeld = false;
   private connected = false;
   private openUntil = 0;
+  private entry: { from: number; to: number; reveal: number; reply: readonly string[] | null } | null = null;
 
   constructor(
     api: StageApi,
@@ -564,6 +589,28 @@ export class CommonMonitor extends Enemy {
     this.guardUp = style === "guard";
     this.state = style === "guard" ? "wait" : "patrol";
     this.mood = "watch";
+  }
+
+  enter(to: number, backstage: number, reveal: number, reply: readonly string[] | null) {
+    this.entry = { from: this.x, to, reveal, reply };
+    this.spawnX = to;
+    this.state = "enter";
+    this.mood = null;
+    this.facing = to >= this.x ? 1 : -1;
+    this.hide(backstage);
+  }
+
+  private arrive(t: number) {
+    const reply = this.entry?.reply ?? null;
+    this.entry = null;
+    this.unhide();
+    this.hold();
+    this.state = "patrol";
+    this.turnedAt = t;
+    this.mood = "watch";
+    this.express("spot", ENTER.spot);
+    this.hop(ENTER.hop);
+    if (reply) this.bark(reply, true, true);
   }
 
   private notice(t: number, hop: boolean) {
@@ -708,6 +755,18 @@ export class CommonMonitor extends Enemy {
     const near = Math.abs(dx) < this.tune.sight && level;
     if (!this.guardUp && this.style === "guard" && t >= this.guardBackAt) this.guardUp = true;
     switch (this.state) {
+      case "enter": {
+        const e = this.entry;
+        if (!e) {
+          this.state = "patrol";
+          return;
+        }
+        if (Math.abs(this.x - e.from) >= e.reveal) this.unhide();
+        this.facing = e.to >= this.x ? 1 : -1;
+        if (Math.abs(e.to - this.x) > ENTER.settle && this.walk(ENTER.speed, dt)) return;
+        this.arrive(t);
+        return;
+      }
       case "patrol":
         this.mood = "watch";
         if (near) {

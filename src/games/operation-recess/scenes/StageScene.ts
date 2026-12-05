@@ -17,7 +17,7 @@ import { Inspector } from "./boss";
 import type { EpilogueData } from "./EpilogueScene";
 import { FrameCamera, type Focus, type High } from "./camera";
 import { TouchDeck } from "./deck";
-import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type Orderer, type StageApi } from "./enemies";
+import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type Orderer, type StageApi, type Summon } from "./enemies";
 import { Ball, BallSpawner, Bell, Cart, Item } from "./hazards";
 import { currentFrame, watchFrame } from "./frame";
 import { BookTower } from "./bookTower";
@@ -66,6 +66,8 @@ const PITCH_SPREAD = 0.14;
 const BEYOND = { w: 1600, color: HEX.ink };
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
+const SAY_HOLD = 1400;
+const WINGS_REVEAL = 300;
 const SAFE_MARGIN = 200;
 const TITLE_HOLD_MS = 1300;
 const EPILOGUE_AT_MS = 3000;
@@ -264,9 +266,9 @@ export class StageScene extends Phaser.Scene {
       clang: (x, y) => this.clang(x, y),
       surface: (x, y) => this.surface(x, y),
       impact: (x, power) => this.scenery.impact(x, power),
-      say: (text, anchor) => this.say(text, anchor),
+      say: (text, anchor, force, hold) => this.say(text, anchor, force, hold),
       orderClear: (self) => this.orderClear(self),
-      summon: (x, style) => this.summon(x, style),
+      summon: (call) => this.summon(call),
       ordered: (self) => this.ordered(self),
       braced: (self) => this.braced(self),
       phase: (n) => this.bossPhase(n),
@@ -630,10 +632,10 @@ export class StageScene extends Phaser.Scene {
     return t;
   }
 
-  private say(text: string, anchor: Anchor) {
+  private say(text: string, anchor: Anchor, force = false, hold = SAY_HOLD) {
     const at = anchor();
     const view = this.cameras.main.worldView;
-    if (!at || this.t - this.lastSay < SAY_GAP || at.x < view.x + 40 || at.x > view.right - 40) return false;
+    if (!at || (!force && this.t - this.lastSay < SAY_GAP) || at.x < view.x + 40 || at.x > view.right - 40) return false;
     this.lastSay = this.t;
     const label = this.add.text(0, 0, text, { fontFamily: this.ctx.fonts.display, fontSize: "26px", color: CSS.ink, align: "center", padding: { x: 2, y: 3 }, wordWrap: { width: 300 } }).setOrigin(0.5);
     const w = label.width + 30;
@@ -651,13 +653,13 @@ export class StageScene extends Phaser.Scene {
     if (this.ctx.reducedMotion) {
       box.setAlpha(0);
       this.tweens.add({ targets: box, alpha: 1, duration: 120 });
-      this.tweens.add({ targets: box, alpha: 0, delay: 1500, duration: 200, onComplete: done });
+      this.tweens.add({ targets: box, alpha: 0, delay: hold + 100, duration: 200, onComplete: done });
       return true;
     }
     box.setScale(k * 0.5).setAlpha(0);
     this.tweens.add({ targets: box, scale: k, alpha: 1, duration: 170, ease: "Back.easeOut" });
-    this.tweens.add({ targets: box, alpha: 0, delay: 1400, duration: 240, onComplete: done });
-    this.tweens.add({ targets: speech, lift: 14, delay: 1400, duration: 240 });
+    this.tweens.add({ targets: box, alpha: 0, delay: hold, duration: 240, onComplete: done });
+    this.tweens.add({ targets: speech, lift: 14, delay: hold, duration: 240 });
     return true;
   }
 
@@ -1782,13 +1784,15 @@ export class StageScene extends Phaser.Scene {
     if (res === "kill") this.bossDown();
   }
 
-  private summon(x: number, style: EnemyStyle) {
-    const enemy = makeEnemy(this.api, "common", x, FLOOR_Y, style);
+  private summon({ from, to, style, reply }: Summon) {
+    const enemy = new CommonMonitor(this.api, from, FLOOR_Y, style);
     enemy.summoned = true;
     this.physics.add.collider(enemy.rect, this.world.solids);
     this.enemies.push(enemy);
-    this.dust(x, FLOOR_Y, 0);
-    this.burst(x, FLOOR_Y - 120, 4);
+    const dir = Math.sign(to - from) || 1;
+    enemy.enter(to, this.scenery.backstage, WINGS_REVEAL, reply ? this.copy.barks.called : null);
+    this.scenery.room("wings", dir);
+    this.sfx("shout", 0.5);
     if (!this.called) {
       this.called = true;
       this.announce(this.copy.say.bossCall);
