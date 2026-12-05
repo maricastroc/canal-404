@@ -218,7 +218,7 @@ export class ArenaScene extends Phaser.Scene {
         regen: (who) => this.onRegen(who),
       }, reduced);
       f.facing = x < W / 2 ? 1 : -1;
-      f.rest = this.attract ? 0 : arena.rest;
+      f.rest = this.attract ? 0 : Math.round(arena.rest * (isPlayer ? f.stats.rest : 1));
       if (isPlayer) {
         f.facing = 1;
         this.player = f;
