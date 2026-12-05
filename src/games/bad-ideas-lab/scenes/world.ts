@@ -11,6 +11,31 @@ const WOOD = 0xf2c48a;
 const WOOD_DARK = 0xd9a066;
 const METAL = 0xb8c2d1;
 const METAL_DARK = 0x8d98ab;
+export const WALL_SHADE = { x: 9, y: 13, alpha: 0.13, lift: { x: 18, y: 26, alpha: 0.1 } };
+
+export function shadeImage(scene: Phaser.Scene, src: Phaser.GameObjects.Image, depth: number) {
+  return scene.add
+    .image(src.x + WALL_SHADE.x, src.y + WALL_SHADE.y, src.texture.key)
+    .setOrigin(src.originX, src.originY)
+    .setScale(src.scaleX, src.scaleY)
+    .setFlipX(src.flipX)
+    .setAngle(src.angle)
+    .setTintFill(HEX.ink)
+    .setAlpha(WALL_SHADE.alpha)
+    .setDepth(depth);
+}
+
+function blockShade(scene: Phaser.Scene, b: Block, r: number) {
+  const shade = scene.add.graphics();
+  const top = -b.h / 2 + WALL_SHADE.y;
+  const floor = b.angle ? Infinity : FLOOR_Y - b.y;
+  const bottom = Math.min(b.h / 2 + WALL_SHADE.y, floor);
+  if (bottom <= top) return shade;
+  shade.fillStyle(HEX.ink, WALL_SHADE.alpha);
+  if (b.kind === "pole") shade.fillRect(-b.w / 2 + WALL_SHADE.x - 2, top, b.w + 4, bottom - top);
+  else shade.fillRoundedRect(-b.w / 2 + WALL_SHADE.x, top, b.w, bottom - top, Math.min(r, (bottom - top) / 2 - 1));
+  return shade;
+}
 
 function drawBox(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, radius: number) {
   g.fillStyle(HEX.ink, 1);
@@ -98,7 +123,7 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
       break;
     }
   }
-  return scene.add.container(b.x, b.y, [g]).setAngle(b.angle ?? 0).setDepth(3);
+  return scene.add.container(b.x, b.y, [blockShade(scene, b, r), g]).setAngle(b.angle ?? 0).setDepth(3);
 }
 
 function overlapArea(a: Rect, b: Rect) {
@@ -156,6 +181,7 @@ export function drawPipe(scene: Phaser.Scene, level: LevelDef) {
   const flip = Boolean(level.pipe.flip);
   const img = scene.add.image(level.pipe.x + (flip ? 4 : -4), level.pipe.y, "pipe").setDepth(12);
   img.setOrigin(flip ? 10 / 196 : 186 / 196, 400 / 450).setFlipX(flip);
+  shadeImage(scene, img, 2.9);
   return img;
 }
 
