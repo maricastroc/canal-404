@@ -46,7 +46,7 @@ export class Pillow {
     this.lift = PILLOW.lift * (special ? SPECIAL.lift : 1);
     this.size = SIZE * (special ? SPECIAL.scale : 1);
     this.z = this.lift;
-    const speed = PILLOW.speed * speedMul * (special ? SPECIAL.speed : 1);
+    const speed = PILLOW.speed * owner.stats.pillow * speedMul * (special ? SPECIAL.speed : 1);
     this.vx = Math.cos(angle) * speed;
     this.vy = Math.sin(angle) * speed * 0.86;
     this.spin = (Math.cos(angle) >= 0 ? 1 : -1) * (reduced ? 0 : special ? 420 : 720);

@@ -19,12 +19,12 @@ export const KID_INFO: Record<KidId, { name: string; title: Localized<string>; c
   mila: { name: "Mila", title: localized({ "pt-BR": "A incansável", en: "The tireless one" }), color: HEX.plum500, css: CSS.plum500, pale: 0xe2d8ff, tint: 0xe6ddff },
 };
 
-export type KidStats = { speed: number; cooldown: number; regenDelay: number; regenEvery: number; bars: [number, number, number] };
+export type KidStats = { speed: number; cooldown: number; windup: number; pillow: number; regenDelay: number; regenEvery: number; bars: [number, number, number] };
 
 export const STATS: Record<KidId, KidStats> = {
-  deco: { speed: 450, cooldown: 760, regenDelay: 3600, regenEvery: 2300, bars: [5, 2, 3] },
-  bruno: { speed: 330, cooldown: 470, regenDelay: 3600, regenEvery: 2300, bars: [2, 5, 3] },
-  mila: { speed: 380, cooldown: 640, regenDelay: 2200, regenEvery: 1350, bars: [3, 3, 5] },
+  deco: { speed: 450, cooldown: 760, windup: 130, pillow: 1, regenDelay: 3600, regenEvery: 2300, bars: [5, 2, 3] },
+  bruno: { speed: 330, cooldown: 470, windup: 70, pillow: 1.25, regenDelay: 3600, regenEvery: 2300, bars: [2, 5, 3] },
+  mila: { speed: 380, cooldown: 640, windup: 130, pillow: 1, regenDelay: 2200, regenEvery: 1350, bars: [3, 3, 5] },
 };
 
 export const HP = 10;

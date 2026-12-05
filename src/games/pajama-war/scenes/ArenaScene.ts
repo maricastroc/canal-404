@@ -867,7 +867,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private led(p: Fighter, o: Fighter) {
-    const k = (Math.hypot(o.x - p.x, o.y - p.y) / PILLOW.speed) * 0.55;
+    const k = (Math.hypot(o.x - p.x, o.y - p.y) / (PILLOW.speed * p.stats.pillow)) * 0.55;
     return { x: o.x + o.vx * k, y: o.y + o.vy * k };
   }
 
@@ -1098,7 +1098,7 @@ export class ArenaScene extends Phaser.Scene {
             const wants = k.space.isDown || this.mouseDown || Boolean(touch?.throwing) || queued;
             if (wants && f.canThrow(t)) {
               const manual = touch && tapped && touch.shot !== null ? this.manualAim(f, touch.shot).angle : null;
-              f.requestThrow(t, manual ?? this.aimAngle(f, queued), PILLOW.windup + (f.special ? SPECIAL.windup : 0));
+              f.requestThrow(t, manual ?? this.aimAngle(f, queued), f.stats.windup + (f.special ? SPECIAL.windup : 0));
               if (this.tutorial) this.learn(false, true, manual !== null);
               this.throwQueued = -99999;
               if (touch) {
