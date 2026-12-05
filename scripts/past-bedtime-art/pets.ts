@@ -100,7 +100,7 @@ function crookedFrame() {
 }
 
 function pennant() {
-  return svg("-4 -6 90 44", `<rect x="0" y="0" width="6" height="34" rx="2" fill="#7c4527" ${ink(1.6)}/><path d="M6 2 L84 16 L6 30 Z" fill="${P.tomato}" ${ink(2.2)}/><path d="M6 8 L54 16 L6 24" fill="none" stroke="#fbf5e6" stroke-width="2.6"/><text x="30" y="19" font-family="Arial Black, sans-serif" font-size="7" fill="#fbf5e6" text-anchor="middle">CAMPEÃO</text><circle cx="66" cy="16" r="4" fill="${P.sun}" ${ink(1)}/>`);
+  return svg("-4 -6 90 44", `<rect x="0" y="0" width="6" height="34" rx="2" fill="#7c4527" ${ink(1.6)}/><path d="M6 2 L84 16 L6 30 Z" fill="${P.tomato}" ${ink(2.2)}/><path d="M6 8 L54 16 L6 24" fill="none" stroke="#fbf5e6" stroke-width="2.6"/><text data-fit="26" x="25" y="18.3" font-family="Arial Black, sans-serif" font-size="6" fill="#fbf5e6" text-anchor="middle">CAMPEÃO</text><circle cx="66" cy="16" r="4" fill="${P.sun}" ${ink(1)}/>`);
 }
 
 function turntable() {
