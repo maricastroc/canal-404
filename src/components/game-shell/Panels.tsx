@@ -32,46 +32,6 @@ import { MissionBrief, MissionLine } from "./MissionLine";
 import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
 
-const EDGE_FADE = 36;
-
-const SCROLL_FADE_CLASS =
-  "[-webkit-mask-image:var(--scroll-fade)] [mask-image:var(--scroll-fade)] focus-visible:[-webkit-mask-image:none] focus-visible:[mask-image:none]";
-
-function useScrollFade(el: HTMLElement | null) {
-  const [edges, setEdges] = useState({ top: false, bottom: false });
-  useEffect(() => {
-    if (!el) return;
-    const measure = () => {
-      const room = el.scrollHeight - el.clientHeight;
-      const scrollable = room > 1 && getComputedStyle(el).overflowY !== "visible";
-      const top = scrollable && el.scrollTop > 1;
-      const bottom = scrollable && el.scrollTop < room - 1;
-      setEdges((prev) => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
-    };
-    const observer = new ResizeObserver(measure);
-    const watch = () => {
-      observer.observe(el);
-      Array.from(el.children).forEach((child) => observer.observe(child));
-    };
-    const mutations = new MutationObserver(() => {
-      watch();
-      measure();
-    });
-    watch();
-    measure();
-    el.addEventListener("scroll", measure, { passive: true });
-    mutations.observe(el, { childList: true });
-    return () => {
-      el.removeEventListener("scroll", measure);
-      observer.disconnect();
-      mutations.disconnect();
-    };
-  }, [el]);
-  const top = edges.top ? `transparent, #000 ${EDGE_FADE}px` : "#000";
-  const bottom = edges.bottom ? `#000 calc(100% - ${EDGE_FADE}px), transparent` : "#000";
-  return { "--scroll-fade": edges.top || edges.bottom ? `linear-gradient(to bottom, ${top}, ${bottom})` : "none" } as CSSProperties;
-}
-
 function longestWord(text: string) {
   return Math.max(1, ...text.split(/\s+/).map((word) => word.length));
 }
@@ -687,8 +647,6 @@ export function IntroPanel({
   const adventure = narrow && progress && !mission && !missionPending && !picking ? progress : null;
   const sectioned = picking || Boolean(adventure);
   const confirmRef = useRef<HTMLDivElement>(null);
-  const [body, setBody] = useState<HTMLDivElement | null>(null);
-  const bodyFade = useScrollFade(body);
   useEffect(() => {
     if (confirming) confirmRef.current?.scrollIntoView({ block: "nearest", behavior: scrollMotion() });
   }, [confirming]);
@@ -733,7 +691,7 @@ export function IntroPanel({
   return (
     <OverlayFrame
       label={copy.introLabel(game.title)}
-      className={`flex max-h-full max-w-3xl flex-col p-5 sm:p-7 shorter:py-4 max-sm:max-h-none max-sm:py-5 flat:block flat:max-h-none [@media(max-height:540px)]:p-4 ${adventure || howFirst ? "max-sm:min-h-full" : "max-sm:block"}`}
+      className={`flex max-w-3xl flex-col p-5 sm:p-7 shorter:py-4 max-sm:py-5 flat:block [@media(max-height:540px)]:p-4 ${adventure || howFirst ? "max-sm:min-h-full" : "max-sm:block"}`}
     >
       <div className="grid shrink-0 items-center gap-4 sm:grid-cols-[1fr_auto]">
         <div className="[@media(max-height:540px)]:flex [@media(max-height:540px)]:items-center [@media(max-height:540px)]:gap-4">
@@ -748,12 +706,10 @@ export function IntroPanel({
       </div>
       <div
         data-testid="intro-body"
-        ref={setBody}
-        style={bodyFade}
         tabIndex={showHelp ? 0 : undefined}
         role={showHelp ? "region" : undefined}
         aria-label={showHelp ? copy.howTo : undefined}
-        className={`-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-1 outline-none focus-visible:ring-4 focus-visible:ring-sun max-sm:overflow-visible flat:overflow-visible ${SCROLL_FADE_CLASS}`}
+        className="-mx-2 flex-1 px-2 pb-1 outline-none focus-visible:ring-4 focus-visible:ring-sun"
       >
         {missionNotice ? (
           <p role="status" className="mt-4 rounded-lg border-[3px] border-ink bg-sun px-3 py-2 font-semibold leading-snug text-ink">
@@ -862,7 +818,7 @@ export function IntroPanel({
         {showHelp && !sectioned && !howFirst ? help : null}
       </div>
       <ActionBar
-        className={`mt-5 flex shrink-0 flex-wrap items-center gap-3 shorter:mt-3 flat:sticky flat:-bottom-6 flat:z-10 flat:-mx-4 flat:-mb-4 flat:mt-3 flat:rounded-b-[inherit] flat:border-t-[3px] flat:border-ink flat:px-4 flat:py-2.5 flat:paper max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>button]:min-h-11 max-sm:[&>button]:px-2 max-sm:[&>button]:text-[15px] max-[380px]:[&>button>svg]:hidden max-sm:[&>button_svg]:size-5 max-sm:[&>p]:col-span-2 max-sm:[&>p]:justify-center max-[380px]:[&>button]:gap-1 max-[380px]:[&>button]:leading-tight max-[380px]:[&>button]:[text-wrap:balance] max-[380px]:[&>button]:text-sm max-[380px]:[&>button]:tracking-normal max-[380px]:[&_svg]:size-4 ${missionPending ? "invisible" : ""}`}
+        className={`mt-5 flex shrink-0 flex-wrap items-center gap-3 shorter:mt-3 sm:sticky sm:-bottom-6 sm:z-10 sm:-mx-7 sm:-mb-7 sm:rounded-b-[inherit] sm:border-t-[3px] sm:border-ink sm:px-7 sm:py-4 sm:paper sm:shorter:-mb-4 sm:shorter:py-3 flat:sticky flat:-bottom-6 flat:z-10 flat:-mx-4 flat:-mb-4 flat:mt-3 flat:rounded-b-[inherit] flat:border-t-[3px] flat:border-ink flat:px-4 flat:py-2.5 flat:paper max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>button]:min-h-11 max-sm:[&>button]:px-2 max-sm:[&>button]:text-[15px] max-[380px]:[&>button>svg]:hidden max-sm:[&>button_svg]:size-5 max-sm:[&>p]:col-span-2 max-sm:[&>p]:justify-center max-[380px]:[&>button]:gap-1 max-[380px]:[&>button]:leading-tight max-[380px]:[&>button]:[text-wrap:balance] max-[380px]:[&>button]:text-sm max-[380px]:[&>button]:tracking-normal max-[380px]:[&_svg]:size-4 ${missionPending ? "invisible" : ""}`}
         actions={introActions}
         note={
           !leveled && !mission && !adventure && !howFirst ? (
