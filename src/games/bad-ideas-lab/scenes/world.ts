@@ -167,6 +167,39 @@ export type GoalView = {
 
 export const HOPPER_ORIGIN_X = 55 / 150;
 export const PIXEL_SCALE = 1.1;
+const CAT_FOOT = { "cat-sleep": 63.75 / 70, "cat-grumpy": 103.75 / 110, "cat-scared": 96.88 / 100 };
+
+export function catPose(img: Phaser.GameObjects.Image, key: keyof typeof CAT_FOOT) {
+  return img.setTexture(key).setOrigin(0.5, CAT_FOOT[key]);
+}
+
+export function floorShadow(scene: Phaser.Scene, x: number, w: number, depth: number) {
+  const g = scene.add.graphics().setDepth(depth);
+  g.fillStyle(HEX.ink, 0.22);
+  g.fillEllipse(x, FLOOR_Y + 2, w, 14);
+  return g;
+}
+
+const STAND_FOOT = { w: 92, top: 44, h: 18, steps: 8 };
+
+function standFoot(scene: Phaser.Scene, x: number) {
+  const { w, top, h, steps } = STAND_FOOT;
+  const base = FLOOR_Y + 2;
+  const rx = (w - top) / 2;
+  const pts: Phaser.Math.Vector2[] = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= steps; i++) {
+      const a = (Math.PI / 2) * (side < 0 ? i / steps : 1 - i / steps);
+      pts.push(new Phaser.Math.Vector2(x + side * (top / 2 + rx * Math.cos(a)), base - h * Math.sin(a)));
+    }
+  }
+  const g = scene.add.graphics().setDepth(3.5);
+  g.fillStyle(HEX.plum500, 1);
+  g.lineStyle(4, HEX.ink, 1);
+  g.fillPoints(pts, true);
+  g.strokePoints(pts, true);
+  return [floorShadow(scene, x, w + 24, 2), g];
+}
 export const BOWL_SCALE = 0.65;
 const GLOW = { fill: HEX.sun, rings: [0.34, 0.2, 0.1], spread: 9 };
 
@@ -223,13 +256,8 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
   const layers: Phaser.GameObjects.GameObject[] = [];
   switch (goal.type) {
     case "target": {
-      const g = scene.add.graphics().setDepth(2);
-      g.fillStyle(HEX.ink, 1);
-      g.fillEllipse(goal.x, FLOOR_Y - 2, 96, 22);
-      g.fillStyle(HEX.plum500, 1);
-      g.fillEllipse(goal.x, FLOOR_Y - 6, 86, 16);
       const board = scene.add.image(goal.x, goal.y, "target").setDepth(4);
-      layers.push(g, board);
+      layers.push(...standFoot(scene, goal.x), board);
       if (!fx.reduced) scene.tweens.add({ targets: board, angle: { from: -3, to: 3 }, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       return {
         layers,
@@ -248,10 +276,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
     case "bell": {
       const g = scene.add.graphics().setDepth(2);
       if (goal.stand === "pole") {
-        g.fillStyle(HEX.ink, 1);
-        g.fillEllipse(goal.x, FLOOR_Y - 2, 96, 22);
-        g.fillStyle(HEX.plum500, 1);
-        g.fillEllipse(goal.x, FLOOR_Y - 6, 86, 16);
+        layers.push(...standFoot(scene, goal.x));
       } else {
         const top = findCeiling(level.blocks, goal.x, goal.y);
         g.lineStyle(9, HEX.ink, 1);
@@ -268,9 +293,9 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
       let cat: Phaser.GameObjects.Image | null = null;
       let zzz: Phaser.GameObjects.Text | null = null;
       if (level.decor.includes("cat")) {
-        cat = scene.add.image(goal.x + 130, FLOOR_Y + 4, "cat-sleep").setOrigin(0.5, 1).setScale(PIXEL_SCALE).setDepth(13);
+        cat = catPose(scene.add.image(goal.x + 130, FLOOR_Y + 4, "cat-sleep"), "cat-sleep").setScale(PIXEL_SCALE).setDepth(13);
         zzz = cartoonText(scene, goal.x + 100, FLOOR_Y - 96, fx.text.zzz, { size: 30, color: CSS.paper, font: fonts.display, stroke: 0.18 }).setDepth(13);
-        layers.push(cat, zzz);
+        layers.push(floorShadow(scene, goal.x + 130, 150, 2), cat, zzz);
         if (!fx.reduced) {
           scene.tweens.add({ targets: zzz, y: FLOOR_Y - 120, alpha: { from: 1, to: 0.2 }, duration: 1800, repeat: -1 });
           scene.tweens.add({ targets: cat, scaleY: PIXEL_SCALE * 0.96, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -290,7 +315,7 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
             scene.time.delayedCall(350, () => {
               zzz?.destroy();
               scene.tweens.killTweensOf(c);
-              c.setTexture("cat-scared").setScale(PIXEL_SCALE);
+              catPose(c, "cat-scared").setScale(PIXEL_SCALE);
               fx.sfx("meow", 0.9);
               fx.word(fx.text.meow, c.x, c.y - 140, CSS.bubblegum, 48);
               if (!fx.reduced) scene.tweens.add({ targets: c, y: c.y - 60, duration: 180, yoyo: true, ease: "Quad.easeOut" });
@@ -480,7 +505,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
     g.setAlpha(0);
     scene.tweens.add({ targets: g, alpha: 1, delay, duration: 280, yoyo: true, hold: 120, repeat: 1, ease: "Sine.easeInOut", onComplete: () => g.setVisible(false) });
   };
-  const cat = scene.add.image(goal.x + 70, FLOOR_Y + 4, "cat-grumpy").setOrigin(0.5, 1).setScale(PIXEL_SCALE).setDepth(13);
+  const cat = catPose(scene.add.image(goal.x + 70, FLOOR_Y + 4, "cat-grumpy"), "cat-grumpy").setScale(PIXEL_SCALE).setDepth(13);
   const pad = scene.add.image(goal.x, goal.y + 2, "feeder").setOrigin(0.5, 1).setDepth(4);
   const layers: Phaser.GameObjects.GameObject[] = [padGlow, feederGlow, cable, hopper, bowl, food, cat, pad, spark];
   return {
@@ -524,7 +549,7 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
         fx.burst(bowlX, FLOOR_Y - 40, 6, "spark");
       });
       scene.time.delayedCall(700, () => {
-        cat.setTexture("cat-sleep").setFlipX(true);
+        catPose(cat, "cat-sleep").setFlipX(true);
         if (fx.reduced) cat.setX(bowlX + 104);
         else scene.tweens.add({ targets: cat, x: bowlX + 104, duration: 360, ease: "Quad.easeOut" });
         fx.sfx("crunch", 0.9);
