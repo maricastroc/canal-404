@@ -1,15 +1,15 @@
 import * as Phaser from "phaser";
 import { FLOOR_Y } from "../config";
 import { InspectorFall } from "./bossFall";
-import type { HeroView, HitResult, StageApi } from "./enemies";
+import { pick, type HeroView, type HitResult, type StageApi, type Summon } from "./enemies";
 import { CSS } from "@/games/kit/colors";
 
-type BossState = "wait" | "intro" | "guard" | "puff" | "blow" | "tired" | "stomp" | "charge" | "skid" | "dizzy" | "raise" | "slam" | "stuck" | "order-up" | "order" | "go" | "beaten";
+type BossState = "wait" | "intro" | "guard" | "call" | "puff" | "blow" | "tired" | "stomp" | "charge" | "skid" | "dizzy" | "raise" | "slam" | "stuck" | "order-up" | "order" | "go" | "beaten";
 type Move = "wave" | "charge" | "slam" | "combo" | "order";
 
 const SCALE = 0.82;
 const WHISTLE = { x: 52, y: 225 };
-const TOUCHY = new Set<BossState>(["guard", "puff", "blow", "stomp", "raise", "skid", "order-up", "order"]);
+const TOUCHY = new Set<BossState>(["guard", "call", "puff", "blow", "stomp", "raise", "skid", "order-up", "order"]);
 const OPEN = new Set<BossState>(["tired", "dizzy", "stuck", "go"]);
 const CAP = { base: 2, big: 3, close: 240 };
 const BRAKE = { near: 330, stop: 250, skid: 300, raise: 560 };
@@ -24,7 +24,7 @@ const STAGGER_MS = 2000;
 const SHADOW_W = 260;
 const SLIDE_SHADOW = { w: 340, back: 30 };
 const COMBO_PUFF_MS = 420;
-const CALL = { near: 140, far: 330 };
+const CALL = { inhale: 300, say: 420, hold: 1000, ms: 1700, first: 650, second: 900, from: 40, near: 330, step: 10, apart: 180, clear: 240, keep: 300, head: 30, word: 170 };
 const INTRO = { stomp: 420, inhale: 460, blast: 820, guard: 380, shortStomp: 260, shortBlast: 520, shortGuard: 250 };
 
 export class Inspector {
@@ -63,6 +63,10 @@ export class Inspector {
   private wasGrounded = true;
   private plate: Phaser.GameObjects.Image;
   private graceUntil = 0;
+  private calling = false;
+  private callBlowAt = 0;
+  private callSayAt = 0;
+  private summons: (Summon & { at: number })[] = [];
 
   constructor(
     private api: StageApi,
@@ -204,7 +208,20 @@ export class Inspector {
       b.setVelocityX(0);
       return;
     }
+    this.sendIn(t);
     switch (this.state) {
+      case "call":
+        b.setVelocityX(0);
+        if (this.callBlowAt && t >= this.callBlowAt) {
+          this.callBlowAt = 0;
+          this.callBlow();
+        }
+        if (this.callSayAt && t >= this.callSayAt) {
+          this.callSayAt = 0;
+          this.api.say(pick(this.api.barks.inspectorCall), () => (this.state === "beaten" ? null : { x: this.x, y: this.sprite.y - this.sprite.displayHeight + CALL.head }), true, CALL.hold);
+        }
+        if (t >= this.until) this.guard(t, this.angry ? 450 : 750);
+        return;
       case "intro":
         b.setVelocityX(0);
         if (t < this.until) return;
@@ -226,6 +243,10 @@ export class Inspector {
         b.setVelocityX(0);
         this.facing = h.x >= this.x ? 1 : -1;
         if (t < this.until) return;
+        if (this.calling) {
+          this.startCall(t);
+          return;
+        }
         const m = this.nextMove();
         if (m === "wave") {
           this.state = "puff";
@@ -549,7 +570,7 @@ export class Inspector {
       this.wasAngry = true;
       this.api.room("angry");
       this.api.word(this.api.words.grrr, this.x, this.body.top - 40, CSS.tomato, 46);
-      this.callHelp(this.heroX);
+      this.calling = true;
     }
     if (this.hp <= 0) {
       this.state = "beaten";
@@ -567,7 +588,10 @@ export class Inspector {
   stagger(attackId: number, fromX: number, t: number): HitResult {
     if (this.state === "beaten" || this.state === "wait" || this.state === "intro") return null;
     this.body.setVelocityX(0);
-    this.sprite.setAngle(0);
+    this.callBlowAt = 0;
+    this.callSayAt = 0;
+    this.api.scene.tweens.killTweensOf(this.sprite);
+    this.sprite.setScale(SCALE).setAngle(0);
     this.shock.setVisible(false);
     this.comboing = false;
     this.braking = false;
@@ -585,13 +609,56 @@ export class Inspector {
     return res;
   }
 
-  private callHelp(heroX: number) {
-    const leftGap = heroX - this.left;
-    const side = leftGap > this.right - heroX ? -1 : 1;
+  private startCall(t: number) {
+    this.calling = false;
+    const side = this.heroX - this.left > this.right - this.heroX ? -1 : 1;
     const edge = side < 0 ? this.left : this.right;
-    this.api.sfx("bigWhistle", 0.8);
-    this.api.summon(edge - side * CALL.near, "rush");
-    this.api.summon(edge - side * CALL.far, "patrol");
+    const [near, far] = this.callSpots(Math.abs(this.heroX - edge), Math.abs(this.x - edge));
+    this.state = "call";
+    this.until = t + CALL.ms;
+    this.callBlowAt = t + CALL.inhale;
+    this.callSayAt = t + CALL.say;
+    this.facing = side;
+    this.tex("puff");
+    this.api.sfx("puff", 0.8);
+    this.summons = [
+      { at: t + CALL.first, from: edge - side * CALL.from, to: edge - side * near, style: "rush", reply: true },
+      { at: t + CALL.second, from: edge - side * CALL.from, to: edge - side * far, style: "patrol", reply: false },
+    ];
+    if (this.api.reduced) return;
+    this.api.scene.tweens.add({ targets: this.sprite, scaleX: SCALE * 1.06, scaleY: SCALE * 1.03, duration: CALL.inhale - 40, ease: "Quad.easeIn" });
+  }
+
+  private callSpots(heroGap: number, bossGap: number) {
+    const spots: number[] = [];
+    for (let d = CALL.near; spots.length < 2 && d <= heroGap - CALL.keep; d += CALL.step) {
+      if (Math.abs(d - bossGap) < CALL.clear || (spots.length && d - spots[0] < CALL.apart)) continue;
+      spots.push(d);
+    }
+    if (!spots.length) spots.push(CALL.near);
+    if (spots.length < 2) spots.push(spots[0] + CALL.apart);
+    return spots;
+  }
+
+  private callBlow() {
+    this.tex("blow");
+    this.api.sfx("bigWhistle", 0.9);
+    this.api.word(this.api.words.bossWhistle, this.x + this.facing * CALL.word, FLOOR_Y - WHISTLE.y - 40, CSS.paper, 48);
+    this.api.room("whistle", this.facing);
+    if (this.api.reduced) {
+      this.sprite.setScale(SCALE);
+      return;
+    }
+    const scene = this.api.scene;
+    scene.tweens.killTweensOf(this.sprite);
+    this.sprite.setScale(SCALE * 0.96, SCALE * 1.03);
+    scene.tweens.add({ targets: this.sprite, scaleX: SCALE, scaleY: SCALE, duration: 220, ease: "Back.easeOut" });
+    const ring = scene.add.image(this.x + this.facing * WHISTLE.x, FLOOR_Y - WHISTLE.y, "shock-ring").setDepth(17.5).setScale(0.15).setAlpha(0.95);
+    scene.tweens.add({ targets: ring, scale: 2.6, alpha: 0, duration: 520, ease: "Quad.easeOut", onComplete: () => ring.destroy() });
+  }
+
+  private sendIn(t: number) {
+    while (this.summons.length && t >= this.summons[0].at) this.api.summon(this.summons.shift()!);
   }
 
   contactBox(): Phaser.Geom.Rectangle | null {
