@@ -5,7 +5,7 @@ import { LEVELS } from "../levels";
 import type { LabSfx } from "../sounds";
 import { Bubble, cartoonText, type Fonts } from "../../kit/ui";
 import { standOnGround } from "./lina";
-import { BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE } from "./world";
+import { BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE, catPose } from "./world";
 import { CSS, HEX } from "@/games/kit/colors";
 
 type Memento = "target" | "pixel" | "toaster" | "juice" | "tv" | "bell" | "pet" | "record" | "pins";
@@ -138,7 +138,7 @@ export class RoomView {
       s.add.image(x - 86, FLOOR_Y + 2, "hopper").setOrigin(HOPPER_ORIGIN_X, 1).setScale(SCALE.hopper).setDepth(DEPTH.item);
       s.add.image(x, FLOOR_Y - 18, "kibble-full").setScale(0.8, 0.7).setDepth(DEPTH.item);
       s.add.image(x, FLOOR_Y + 2, "bowl").setOrigin(0.5, 1).setScale(BOWL_SCALE).setDepth(DEPTH.item + 0.01);
-      this.cat = s.add.image(x + 104, FLOOR_Y + 4, "cat-sleep").setOrigin(0.5, 1).setScale(PIXEL_SCALE).setFlipX(true).setDepth(DEPTH.front);
+      this.cat = catPose(s.add.image(x + 104, FLOOR_Y + 4, "cat-sleep"), "cat-sleep").setScale(PIXEL_SCALE).setFlipX(true).setDepth(DEPTH.front);
       const zzz = cartoonText(s, x + 96, FLOOR_Y - 84, this.text.zzz, { size: 24, color: CSS.paper, font: this.fonts.display, stroke: 0.18 }).setDepth(DEPTH.front);
       if (!this.reduced) {
         s.tweens.add({ targets: this.cat, scaleY: PIXEL_SCALE * 0.965, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -148,7 +148,7 @@ export class RoomView {
     }
     if (this.has("pixel") && at.pixel !== undefined && LEVELS[this.levelIndex].goal.type !== "feeder") {
       this.floorShadow(at.pixel, 100);
-      this.cat = s.add.image(at.pixel, FLOOR_Y + 4, "cat-grumpy").setOrigin(0.5, 1).setScale(PIXEL_SCALE).setDepth(DEPTH.front);
+      this.cat = catPose(s.add.image(at.pixel, FLOOR_Y + 4, "cat-grumpy"), "cat-grumpy").setScale(PIXEL_SCALE).setDepth(DEPTH.front);
       if (!this.reduced) s.tweens.add({ targets: this.cat, scaleY: PIXEL_SCALE * 0.976, duration: 1700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
   }
@@ -328,10 +328,10 @@ export class RoomView {
       const c = this.cat;
       if (!c) return;
       s.tweens.killTweensOf(c);
-      c.setTexture("cat-scared").setScale(PIXEL_SCALE);
+      catPose(c, "cat-scared").setScale(PIXEL_SCALE);
       fx.word(this.text.meow, c.x, c.y - 130, CSS.bubblegum, 40);
       if (!reduced) s.tweens.add({ targets: c, y: c.y - 70, duration: 200, yoyo: true, ease: "Quad.easeOut" });
-      at(1500, () => c.setTexture("cat-grumpy"));
+      at(1500, () => catPose(c, "cat-grumpy"));
     });
     at(2650, () => {
       fx.sfx("strike", 0.8);
