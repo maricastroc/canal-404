@@ -78,7 +78,7 @@ function spotsFor(layout: Layout): Spots {
   const cardY = lineY(10) + 26;
   return {
     title: { x: 74, y: 28 },
-    mission: { x: 76, y: 80 },
+    mission: { x: 76, y: 66 },
     tabs: { x: 72, w: w - 98, y: lineY(1) },
     act: { ...col, line: 3 },
     heading: { ...col, line: 4 },
@@ -313,9 +313,7 @@ export class Notebook implements NotebookView {
     this.drawPaper();
     const sp = this.spots;
     this.texts.title = this.raw(sp.title.x, sp.title.y, copy.notebookTitle, 29, PENCIL, undefined, "display");
-    this.texts.mission = this.raw(sp.mission.x, sp.mission.y, copy.mission, 22, PENCIL_SOFT);
-    const missionRoom = layout.notebook.w - sp.mission.x - 24;
-    if (this.texts.mission.width > missionRoom) this.texts.mission.setFontSize(Math.floor((parseFloat(String(this.texts.mission.style.fontSize)) * missionRoom) / this.texts.mission.width));
+    this.texts.mission = this.raw(sp.mission.x, sp.mission.y, copy.mission, 26, PENCIL_SOFT, layout.notebook.w - sp.mission.x - 24).setLineSpacing(-4);
     this.texts.act = this.onLine(sp.act.x, sp.act.line, "", 25, PENCIL_SOFT, undefined, "round", "600", -6);
     this.texts.heading = this.onLine(sp.heading.x, sp.heading.line, "", 48, PENCIL, undefined, "round", "700");
     this.texts.goal = this.onLine(sp.goal.x, sp.goal.line, "", 31, PENCIL, sp.goal.w);
@@ -420,15 +418,6 @@ export class Notebook implements NotebookView {
       g.arc(rx, 2, 13, Math.PI * 0.15, Math.PI * 0.85, true);
       g.strokePath();
     }
-    const dx = w - 92;
-    const dy = 44;
-    g.lineStyle(2.5, 0x8a83a3, 0.8);
-    g.strokeRoundedRect(dx, dy, 56, 42, 8);
-    g.strokeCircle(dx + 42, dy + 21, 5);
-    g.lineBetween(dx + 18, dy - 12, dx + 26, dy);
-    g.lineBetween(dx + 40, dy - 12, dx + 32, dy);
-    g.lineBetween(dx + 8, dy + 13, dx + 28, dy + 29);
-    g.lineBetween(dx + 28, dy + 13, dx + 8, dy + 29);
   }
 
   setLevel(index: number, total: number, title: string, goal: string, par: number, progress: number[], legend: LegendItem[], acts: number[] = [], actLabel = "") {
