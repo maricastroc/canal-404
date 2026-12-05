@@ -7,6 +7,7 @@ The shared look of the Phaser canvases lives in `src/games/kit`. The React shell
 | File | What |
 |---|---|
 | `colors.ts` | `HEX` (numbers for Phaser) and `CSS` (strings) built from `src/lib/palette.ts` |
+| `lines.ts` | `LINE`, `kidLine`, `outlineCap`: the shared line weights for game art |
 | `ui.ts` | `plate`, `plateScale`, `cartoonText`, `fitText`, `fitLine`, `glyphOffset`, `centerGlyphs`, `speechBalloon`, `thoughtBalloon`, `Bubble` |
 | `shapes.ts` | `fillRound`, a rounded rectangle fill made of plain triangles |
 | `fx.ts` | `PopWords`, `popMotion`, `Headline` |
@@ -122,6 +123,28 @@ When a tutorial points at a control, draw the ring with `attentionRing(g, shape,
 - Touch layouts check `coarsePointer()` from `touch.ts`, not their own media queries.
 - The header "N PTS" pill appears only for games that set `headerScore` in the registry (games whose canvas shows no score).
 
+## Line weights
+
+The line standard comes from Operação: Recreio and lives in `lines.ts`. Widths are on-screen px on the 1920×1080 desktop canvas: an SVG stroke of `w` units shows as `w` × texture px per unit × sprite scale × camera zoom.
+
+| Token | Value | Use |
+|---|---|---|
+| `kidLine(height)` | 1.5% of the kid's on-screen height, between 2.8 and 4.2 px | Kid outlines. This is the canon's 3 u line, held at 2.8 px for small kids and at 4.2 px for close-ups |
+| `LINE.cast` | 4 to 5.5 px | Adults, monitors, villains and animals that act |
+| `LINE.fine` | 1.5 to 2 px | Faces and texture details |
+| `outlineCap(height)` | 4.5 px below 130 px, 6.2 px up to 320 px, 7.5 px above | Outline of props, furniture and buildings by on-screen height |
+| `LINE.backdrop` | 0.7 × the cap | Anything behind the play plane |
+| `LINE.inner` | 0.6 × the outline | Lines inside scenery: drawers, planks, window bars, folds |
+| `LINE.coverage` | 9.5% | Most of the play area that ink lines may cover |
+
+Rules:
+
+- Kids stay thinner than the scenery around them. They stand out through color and face detail, never through a heavier line.
+- A kid drawn bigger in one shot gets a lighter export instead of a thicker line: `weighInk` with the game's factor (`STREET_LINE`, `LUNCH_LINE`, `LEAD_LINE` for Ao Vivo's featured kid, who swaps to the `-lead` layers).
+- Small things never borrow the big pen, and walls, panels and floors use a darker shade of their own color instead of ink.
+
+`npm run art:lines` applies `scripts/line-standard/rules.ts`, which gives each file an outline cap in SVG units, the inner ratio or both. Caps make it safe to run again, and `art:signs`, `art:bedtime` and `art:talent` run it after they write. For new art, divide the table values by the asset's on-screen px per unit to get stroke widths, and add a rule only when a file needs one.
+
 ## What stays per game
 
 The kit stops at the frame. These are each game's skin and are not drawn with the kit:
@@ -140,3 +163,4 @@ The kit stops at the frame. These are each game's skin and are not drawn with th
 3. Titles and words with `cartoonText`, `PopWords` and `Headline`; buttons with `rectButton`/`roundButton` and `bindPress`.
 4. `reduced` passed to every moving helper, and `announce` events for the moments a player must not miss.
 5. Rounded shapes redrawn every frame with `fillRound`.
+6. Art lines inside the bands of `lines.ts`: kids at `kidLine`, scenery under `outlineCap`, inner lines at most 0.6 of the outline.

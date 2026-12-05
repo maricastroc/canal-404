@@ -1,15 +1,16 @@
 import { toMarkup } from "@/characters/canon/export";
+import { weighInk } from "@/characters/canon/weight";
 import { Figure } from "@/characters/canon/Figure";
 import { solve } from "@/characters/canon/skeleton";
 import type { Layer, Pose } from "@/characters/canon/types";
 import { arm } from "@/characters/canon/poses";
 import { figureBounds } from "@/characters/canon/validate";
-import { BAND_FACES, BAND_KIDS, BAND_LAYERS, BAND_OUTFIT, BAND_POSES, type BandKid } from "@/characters/sprites/talentShow";
+import { BAND_FACES, BAND_KIDS, BAND_LAYERS, BAND_OUTFIT, BAND_POSES, LEAD_LINE, type BandKid } from "@/characters/sprites/talentShow";
 
 export type BandSheet = Record<string, { svg: string; res: number }>;
 
 const MARGIN = 4;
-const RES = 4;
+const RES = { band: 2, lead: 4 } as const;
 
 type Frame = readonly [number, number, number, number];
 
@@ -26,24 +27,27 @@ function frameOf(kid: BandKid, full: Pose, part: "all" | "head" | "body" = "all"
   return [x0, y0, Math.ceil(b.x1 + MARGIN) - x0, Math.ceil(y1 + MARGIN) - y0];
 }
 
-function layer(kid: BandKid, pose: Pose, only: Layer[], frame: Frame, expression = BAND_FACES.normal) {
+function layer(kid: BandKid, pose: Pose, only: Layer[], frame: Frame, expression = BAND_FACES.normal, lead = false) {
   const [x, y, w, h] = frame;
-  const body = toMarkup(<Figure model={BAND_KIDS[kid]} pose={pose} outfit={BAND_OUTFIT[kid]} expression={expression} only={only} />);
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}">${body}</svg>\n`, res: RES };
+  const figure = <Figure model={BAND_KIDS[kid]} pose={pose} outfit={BAND_OUTFIT[kid]} expression={expression} only={only} />;
+  const body = toMarkup(lead ? weighInk(figure, LEAD_LINE) : figure);
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}">${body}</svg>\n`, res: lead ? RES.lead : RES.band };
 }
 
 export function bandSheet(): BandSheet {
   const sheet: BandSheet = {};
-  for (const kid of Object.keys(BAND_KIDS) as BandKid[]) {
-    const poses = BAND_POSES[kid];
-    for (const [name, pose] of Object.entries(poses)) {
-      const frame = frameOf(kid, pose);
-      sheet[`body-${kid}-${name}`] = layer(kid, pose, BAND_LAYERS.body, frameOf(kid, pose, "body"));
-      sheet[`front-${kid}-${name}`] = layer(kid, pose, BAND_LAYERS.front, frame);
+  for (const lead of [false, true]) {
+    const tag = lead ? "-lead" : "";
+    for (const kid of Object.keys(BAND_KIDS) as BandKid[]) {
+      const poses = BAND_POSES[kid];
+      for (const [name, pose] of Object.entries(poses)) {
+        sheet[`body-${kid}-${name}${tag}`] = layer(kid, pose, BAND_LAYERS.body, frameOf(kid, pose, "body"), BAND_FACES.normal, lead);
+        sheet[`front-${kid}-${name}${tag}`] = layer(kid, pose, BAND_LAYERS.front, frameOf(kid, pose), BAND_FACES.normal, lead);
+      }
+      const headFrame = frameOf(kid, poses.ready, "head");
+      for (const [face, expression] of Object.entries(BAND_FACES)) sheet[`head-${kid}-${face}${tag}`] = layer(kid, poses.ready, BAND_LAYERS.head, headFrame, expression, lead);
+      if (BAND_KIDS[kid].heads.front.drawBack) sheet[`hair-${kid}${tag}`] = layer(kid, poses.ready, BAND_LAYERS.hair, frameOf(kid, poses.ready, "head"), BAND_FACES.normal, lead);
     }
-    const headFrame = frameOf(kid, poses.ready, "head");
-    for (const [face, expression] of Object.entries(BAND_FACES)) sheet[`head-${kid}-${face}`] = layer(kid, poses.ready, BAND_LAYERS.head, headFrame, expression);
-    if (BAND_KIDS[kid].heads.front.drawBack) sheet[`hair-${kid}`] = layer(kid, poses.ready, BAND_LAYERS.hair, frameOf(kid, poses.ready, "head"));
   }
   return sheet;
 }

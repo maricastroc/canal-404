@@ -1,10 +1,11 @@
 import { toMarkup } from "@/characters/canon/export";
+import { weighInk } from "@/characters/canon/weight";
 import { Figure } from "@/characters/canon/Figure";
 import { turnAround } from "@/characters/canon/mirror";
 import { solve } from "@/characters/canon/skeleton";
 import type { Pose } from "@/characters/canon/types";
 import { figureBounds } from "@/characters/canon/validate";
-import { LUNCH_KIDS, LUNCH_OUTFIT, LUNCH_SPRITES, MIRRORED, type LunchSprite } from "@/characters/sprites/foodFight";
+import { LUNCH_KIDS, LUNCH_LINE, LUNCH_OUTFIT, LUNCH_SPRITES, MIRRORED, type LunchSprite } from "@/characters/sprites/foodFight";
 
 type Frame = readonly [number, number, number, number];
 export type LunchSheet = { files: Record<string, string>; frames: Record<string, Frame> };
@@ -17,7 +18,7 @@ function render({ kid, expression }: LunchSprite, pose: Pose) {
   const x = Math.floor(b.x0 - MARGIN);
   const y = Math.floor(b.y0 - MARGIN);
   const frame: Frame = [x, y, Math.ceil(b.x1 + MARGIN) - x, Math.ceil(b.y1 + MARGIN) - y];
-  const body = toMarkup(<Figure model={model} pose={pose} outfit={LUNCH_OUTFIT} expression={expression} />);
+  const body = toMarkup(weighInk(<Figure model={model} pose={pose} outfit={LUNCH_OUTFIT} expression={expression} />, LUNCH_LINE));
   return { frame, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${frame.join(" ")}" width="${frame[2]}" height="${frame[3]}">${body}</svg>\n` };
 }
 

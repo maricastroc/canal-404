@@ -6,14 +6,14 @@
     <path d="M55 130 Q58 146 80 146 L138 142" fill="none" stroke-width="17"/>
     <path d="M55 130 Q58 146 80 146 L138 142" fill="none" stroke="#9aa6b8" stroke-width="8"/>
     <path d="M60 136 Q66 142 82 142 L134 139" fill="none" stroke="#c8d0dc" stroke-width="2.5"/>
-    <path d="M30 112 L80 112 L66 132 L44 132 Z" fill="#7b62c4"/>
+    <path d="M30 112 L80 112 L66 132 L44 132 Z" fill="#7b62c4" stroke-width="3.6"/>
     <path d="M20 34 L90 34 L86 108 Q86 118 76 118 L34 118 Q24 118 24 108 Z" fill="#d7eefb"/>
     <path d="M23 74 Q38 68 55 74 Q72 80 88 74 L86 108 Q86 118 76 118 L34 118 Q24 118 24 108 Z" fill="#c9824f" stroke="none"/>
     <g fill="#8a5230" stroke="none"><circle cx="34" cy="96" r="4"/><circle cx="48" cy="104" r="4"/><circle cx="66" cy="100" r="4"/><circle cx="78" cy="92" r="4"/><circle cx="40" cy="84" r="3.5"/><circle cx="60" cy="110" r="4"/><circle cx="76" cy="108" r="3.5"/></g>
     <path d="M23 74 Q38 68 55 74 Q72 80 88 74" fill="none" stroke="#8a5230" stroke-width="3"/>
     <path d="M20 34 L90 34 L86 108 Q86 118 76 118 L34 118 Q24 118 24 108 Z" fill="none"/>
     <path d="M30 44 L32 64" stroke="#ffffff" stroke-width="5" opacity="0.8"/>
-    <circle cx="55" cy="56" r="15" fill="#fbf5e6" stroke-width="4"/>
+    <circle cx="55" cy="56" r="15" fill="#fbf5e6" stroke-width="3.6"/>
     <g fill="#7b62c4" stroke="none"><ellipse cx="55" cy="61" rx="6.5" ry="5"/><circle cx="46.5" cy="54" r="2.7"/><circle cx="51.5" cy="50" r="2.7"/><circle cx="58.5" cy="50" r="2.7"/><circle cx="63.5" cy="54" r="2.7"/></g>
     <path d="M22 18 L30 2 L42 16 Z" fill="#ef4f43"/>
     <path d="M68 16 L80 2 L88 18 Z" fill="#ef4f43"/>

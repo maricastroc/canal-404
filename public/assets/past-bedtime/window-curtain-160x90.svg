@@ -1,6 +1,6 @@
 <svg width="184" height="114" xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 184 114">
-    <rect x="-5" y="-5" width="170" height="100" rx="3" fill="#eee4cf" stroke="#1d1830" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    <rect x="0" y="0" width="160" height="90" fill="#24306a" stroke="#1d1830" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="-5" y="-5" width="170" height="100" rx="3" fill="#eee4cf" stroke="#1d1830" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="0" y="0" width="160" height="90" fill="#24306a" stroke="#1d1830" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
     <rect x="0" y="49.50000000000001" width="160" height="40.5" fill="#34458a"/>
     <path d="M0 70.2 L24 55.8 L48 64.8 L76.8 52.199999999999996 L112 66.6 L136 57.6 L160 64.8 L160 90 L0 90 Z" fill="#1d2550"/>
     <circle cx="12.8" cy="9" r="1" fill="#fff" opacity="0.9"/><circle cx="72" cy="16.2" r="1" fill="#fff" opacity="0.9"/><circle cx="131.2" cy="23.400000000000002" r="1" fill="#fff" opacity="0.9"/><circle cx="56.00000000000001" cy="30.599999999999998" r="1" fill="#fff" opacity="0.9"/><circle cx="115.19999999999999" cy="37.800000000000004" r="1" fill="#fff" opacity="0.9"/><circle cx="40" cy="45" r="1" fill="#fff" opacity="0.9"/><circle cx="99.2" cy="11.700000000000001" r="1" fill="#fff" opacity="0.9"/><circle cx="24.000000000000004" cy="18.900000000000002" r="1" fill="#fff" opacity="0.9"/><circle cx="83.2" cy="26.1" r="1" fill="#fff" opacity="0.9"/><circle cx="142.4" cy="33.3" r="1" fill="#fff" opacity="0.9"/>
