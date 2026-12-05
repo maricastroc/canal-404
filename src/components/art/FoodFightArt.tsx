@@ -5,12 +5,10 @@ import { solve } from "@/characters/canon/skeleton";
 import type { Layer } from "@/characters/canon/types";
 import { LUNCH_KIDS, LUNCH_OUTFIT, LUNCH_SCENES, LUNCH_SPRITES, type LunchScene } from "@/characters/sprites/foodFight";
 import { DECO, KID_UNIT, MILA, OUR_TABLE } from "@/games/food-fight/config";
-import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
 import { PointingHand } from "./PointingHand";
 
-const display = { fontFamily: "var(--font-luckiest)" };
 const ink = { stroke: P.ink, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
 type Pt = { x: number; y: number };
@@ -152,19 +150,14 @@ function Dots({ pts, r, line }: { pts: Pt[]; r: number; line: number }) {
 
 const BUTTON_SCALE = 0.8;
 
-const DUCK = localized({ "pt-BR": "ABAIXAR", en: "DUCK" });
-
-function DuckButton({ at, u: unit, locale }: { at: Pt; u: number; locale: Locale }) {
+function DuckButton({ at, u: unit }: { at: Pt; u: number }) {
   const u = unit * BUTTON_SCALE;
   const r = 11 * u;
   return (
     <g>
       <circle cx={at.x + 0.9 * u} cy={at.y + 1.1 * u} r={r} fill={P.ink} />
       <circle cx={at.x} cy={at.y} r={r} fill={P.mint} stroke={P.ink} strokeWidth={1.2 * u} />
-      <ArrowBigDown x={at.x - 4.4 * u} y={at.y - 8.2 * u} width={8.8 * u} height={8.8 * u} fill={P.cream} stroke={P.ink} strokeWidth={2.4} />
-      <text x={at.x} y={at.y + 5.6 * u} textAnchor="middle" fontSize={3 * u} fill={P.ink} style={display}>
-        {DUCK[locale]}
-      </text>
+      <ArrowBigDown x={at.x - 6.4 * u} y={at.y - 6 * u} width={12.8 * u} height={12.8 * u} fill={P.cream} stroke={P.ink} strokeWidth={2} />
       <PointingHand x={at.x + 7.4 * u} y={at.y + 6 * u} rotate={-48} s={u * 0.42} gesture="none" />
     </g>
   );
@@ -259,7 +252,7 @@ const PEEK_DROP = 59 + 113 * KID_UNIT;
 
 const DUCK_SCENE = { cam: { x: 196, y: 400, w: 800 }, rival: { x: 850, up: 806, table: 790, s: 0.95 }, path: [{ x: 912, y: 626 }, { x: 875, y: 530 }, { x: 620, y: 530 }, { x: 130, y: 600 }], at: 0.756 } as const;
 
-function DuckPanel({ locale }: { locale: Locale }) {
+function DuckPanel() {
   const { cam, rival, path, at } = DUCK_SCENE;
   const fly = (t: number) => cubic(path, t);
   const u = cam.w / 200;
@@ -308,7 +301,7 @@ function DuckPanel({ locale }: { locale: Locale }) {
         <path d={streak(14, 52)} />
       </g>
       <Pudding x={pudding.x} y={pudding.y} s={1.05} rotate={heading - 180 + 14} line={1.05 * u} />
-      <DuckButton at={{ x: cam.x + 15 * u, y: cam.y + 114 * u }} u={u} locale={locale} />
+      <DuckButton at={{ x: cam.x + 15 * u, y: cam.y + 114 * u }} u={u} />
     </Panel>
   );
 }
@@ -317,7 +310,7 @@ const SANDWICH_REACH = 11;
 
 const RELOAD = { cam: { x: 130, y: 470, w: 700 }, deco: 236, foods: [{ food: "grapes", x: 344 }, { food: "apple", x: 398 }, { food: "banana", x: 454 }] as { food: Food; x: number }[], spot: 514, table: { x: 470, y: 756 } };
 
-function ReloadPanel({ locale }: { locale: Locale }) {
+function ReloadPanel() {
   const { cam, deco, foods, spot, table } = RELOAD;
   const u = cam.w / 200;
   const art = LUNCH_SCENES.reload;
@@ -347,15 +340,15 @@ function ReloadPanel({ locale }: { locale: Locale }) {
         <path d={arc(-2, -50, 10)} />
       </g>
       <LunchKid art={art} x={mila.x} y={mila.y} only={["arms"]} />
-      <DuckButton at={{ x: cam.x + 15 * u, y: cam.y + 114 * u }} u={u} locale={locale} />
+      <DuckButton at={{ x: cam.x + 15 * u, y: cam.y + 114 * u }} u={u} />
     </Panel>
   );
 }
 
-export function FoodFightHowToPanel({ step, locale }: { step: 0 | 1 | 2; locale: Locale }) {
+export function FoodFightHowToPanel({ step }: { step: 0 | 1 | 2; locale: Locale }) {
   if (step === 0) return <AimPanel />;
-  if (step === 1) return <DuckPanel locale={locale} />;
-  return <ReloadPanel locale={locale} />;
+  if (step === 1) return <DuckPanel />;
+  return <ReloadPanel />;
 }
 
 type CastMood = "intro" | "win" | "lose";
