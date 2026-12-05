@@ -669,7 +669,13 @@ function Sunburst({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill
   );
 }
 
-function CastWin() {
+type Performer = KidId | "404";
+
+const WIN_KID_X: Record<KidId, number> = { deco: 68, lina: 68, mila: 68, bruno: 56 };
+
+const isPerformer = (id: string | undefined): id is Performer => id === "404" || id === "deco" || id === "lina" || id === "mila" || id === "bruno";
+
+function CastWin({ who }: { who: Performer }) {
   const id = useId().replace(/:/g, "");
   return (
     <>
@@ -683,10 +689,19 @@ function CastWin() {
         <Sunburst cx={100} cy={110} r={130} fill={P.sun} />
       </g>
       <circle cx={100} cy={94} r={82} fill="none" stroke={P.ink} strokeWidth={4} />
-      <ellipse cx={150} cy={161} rx={26} ry={4} fill={P.ink} opacity={0.18} />
-      <Host x={148} feet={160} s={0.4} mood="excited" />
-      <ellipse cx={72} cy={181} rx={46} ry={6} fill={P.ink} opacity={0.2} />
-      <Kid who="deco" x={68} feet={182} s={0.27} face="happy" pose="hit" />
+      {who === "404" ? (
+        <>
+          <ellipse cx={100} cy={180} rx={44} ry={6} fill={P.ink} opacity={0.2} />
+          <Host x={100} feet={180} s={0.52} mood="excited" />
+        </>
+      ) : (
+        <>
+          <ellipse cx={150} cy={161} rx={26} ry={4} fill={P.ink} opacity={0.18} />
+          <Host x={148} feet={160} s={0.4} mood="excited" />
+          <ellipse cx={WIN_KID_X[who] + 4} cy={181} rx={46} ry={6} fill={P.ink} opacity={0.2} />
+          <Kid who={who} x={WIN_KID_X[who]} feet={182} s={0.27} face="happy" pose="hit" />
+        </>
+      )}
       <Star x={24} y={52} r={11} rotate={-12} />
       <Star x={186} y={120} r={7} rotate={14} />
       <Confetti x={62} y={12} a={-30} c={P.tomato} />
@@ -715,10 +730,10 @@ function CastLose() {
   );
 }
 
-export function TalentShowCast({ mood, className }: { mood: "intro" | "win" | "lose"; className?: string }) {
+export function TalentShowCast({ mood, featured, className }: { mood: "intro" | "win" | "lose"; featured?: string; className?: string }) {
   return (
     <svg viewBox={mood === "intro" ? "0 0 300 210" : "0 0 200 190"} className={className} aria-hidden overflow="visible">
-      {mood === "intro" ? <CastIntro /> : mood === "win" ? <CastWin /> : <CastLose />}
+      {mood === "intro" ? <CastIntro /> : mood === "win" ? <CastWin who={isPerformer(featured) ? featured : "deco"} /> : <CastLose />}
     </svg>
   );
 }
