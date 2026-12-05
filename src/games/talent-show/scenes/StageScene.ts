@@ -340,7 +340,7 @@ export class StageScene extends Phaser.Scene {
     this.makeStaticTexture();
     this.makeNoteTexture();
     this.buildBackdrop();
-    this.jury = new Jury(this, this.L, this.copy.jury, this.copy.host.shh, { name: (size) => this.font("body", size, CSS.ink), grade: this.font("display", 62, CSS.ink), shh: { size: this.L.text.bubble, color: CSS.tomato, font: this.bridge.fonts.display, stroke: 0.19 } }, this.bridge.reducedMotion);
+    this.jury = new Jury(this, this.L, this.copy.jury, this.copy.host.shh, { name: (size) => this.font("display", size, CSS.ink), grade: this.font("display", 62, CSS.ink), shh: { size: this.L.text.bubble, color: CSS.tomato, font: this.bridge.fonts.display, stroke: 0.19 } }, this.bridge.reducedMotion);
     this.buildHost();
     this.buildBand();
     this.crowd = new Crowd(this, this.L, this.bridge.reducedMotion);
