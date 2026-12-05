@@ -3,7 +3,7 @@
   <rect width="1920" height="620" fill="#a9e0fa"/>
   <rect width="1920" height="360" fill="#8fd4f7"/>
   <rect width="1920" height="160" fill="#7ccaf3"/>
-  <g transform="translate(1660 150)">
+  <g transform="translate(690 212) scale(0.86)">
     <g stroke="#1d1830" stroke-width="3" stroke-linecap="round">
       <path d="M0 -118 L0 -96"/><path d="M0 96 L0 118"/><path d="M-118 0 L-96 0"/><path d="M96 0 L118 0"/>
       <path d="M-84 -84 L-68 -68"/><path d="M68 68 L84 84"/><path d="M84 -84 L68 -68"/><path d="M-68 68 L-84 84"/>
