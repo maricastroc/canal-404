@@ -179,9 +179,13 @@ function LiteSoapbox() {
   );
 }
 
-type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean; rail?: number };
+type RacerProps = { who: RiderId; x: number; y: number; s: number; angle?: number; face?: Face; arm?: Arm; body?: DerbyBody; crouch?: boolean; lift?: number; lean?: number; spin?: number; reach?: number; lite?: boolean; rail?: number; knot?: boolean };
 
-function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail }: RacerProps) {
+const KNOT: Pt = { x: 74, y: -84 };
+
+const NOSE_CLIP = "M-120 -170 L78 -170 L78 -89 L103 -62 L130 -62 L130 10 L-120 10 Z";
+
+function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail, knot = false }: RacerProps) {
   const rig = RIGS[who];
   const fit = FIT[who];
   const k = fit.cart;
@@ -189,7 +193,9 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
   const tilt = (crouch ? 0.36 : 0) + lean;
   const seat = { x: fit.seat.x, y: fit.seat.y - lift };
   const grip = handAt(who, arm, pose, reach, seat, tilt);
-  const rope = rig.rope && { x: rig.rope.x * k, y: rig.rope.y * k };
+  const anchor = knot ? KNOT : rig.rope;
+  const rope = anchor && { x: anchor.x * k, y: anchor.y * k };
+  const nose = knot ? `dd-nose-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_") : null;
   const cart = k === 1 ? undefined : `scale(${k})`;
   const clip = tilt ? `dd-floor-${who}-${r1(x)}-${r1(y)}`.replace(/\./g, "_") : null;
   return (
@@ -209,7 +215,12 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
         </g>
       </g>
       <g transform={cart}>
-        {lite && who === "lina" ? <LiteBasket /> : lite && who === "bruno" ? <LiteSoapbox /> : <Sheet name={`cart-${who}-front`} box={rig.front} />}
+        {nose && (
+          <clipPath id={nose}>
+            <path d={NOSE_CLIP} />
+          </clipPath>
+        )}
+        <g clipPath={nose ? `url(#${nose})` : undefined}>{lite && who === "lina" ? <LiteBasket /> : lite && who === "bruno" ? <LiteSoapbox /> : <Sheet name={`cart-${who}-front`} box={rig.front} />}</g>
         {rig.wheels.map(([kind, wx, wr]) => (
           <image key={wx} href={`${ART}/wheel-${kind}.svg`} x={wx - WHEEL[kind] / 2} y={-wr - WHEEL[kind] / 2} width={WHEEL[kind]} height={WHEEL[kind]} />
         ))}
@@ -230,6 +241,7 @@ function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, 
         <g strokeLinecap="round">
           <path d={`M${rope.x} ${rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke={P.ink} strokeWidth={7} />
           <path d={`M${rope.x} ${rope.y} L${r1(grip.x)} ${r1(grip.y)}`} stroke="#e8c27a" strokeWidth={3} />
+          {knot && <circle cx={rope.x} cy={rope.y} r={5} fill="#e8c27a" stroke={P.ink} strokeWidth={3} />}
         </g>
       )}
     </g>
@@ -495,7 +507,7 @@ function place({ x, lane, lift = 0, k = RACE_K * depth(x) }: Spot) {
 export function DownhillDerbyCoverArt() {
   const deco = place({ x: 220, lane: 0.22, lift: 46, k: 0.72 });
   const lina = place({ x: 92, lane: 0.38, k: 0.4 });
-  const mila = place({ x: 150, lane: 0.98, k: 0.33 });
+  const mila = place({ x: 146, lane: 1, k: 0.27 });
   const bruno = place({ x: 20, lane: 0.62, k: 0.26 });
   const jump = deco.a - 10;
   const rear = local(deco, jump, deco.s, -58, 0);
@@ -516,13 +528,13 @@ export function DownhillDerbyCoverArt() {
       <Shadow x={bruno.x} y={bruno.y} w={150 * bruno.s} angle={bruno.a} opacity={0.28} />
       <Racer who="bruno" x={bruno.x} y={bruno.y} s={bruno.s} angle={bruno.a - 4} face="panic" arm="grip" lite />
       <Shadow x={mila.x} y={mila.y} w={190 * mila.s} angle={mila.a} />
-      <Racer who="mila" x={mila.x} y={mila.y} s={mila.s} angle={mila.a} face="smug" reach={18} />
+      <Racer who="mila" x={mila.x} y={mila.y} s={mila.s} angle={mila.a} face="happy" reach={18} />
       <Shadow x={lina.x} y={lina.y} w={200 * lina.s} angle={lina.a} />
       <Dust x={lina.x - 70 * lina.s} y={lina.y} angle={lina.a} r={10 * lina.s} />
       <Racer who="lina" x={lina.x} y={lina.y} s={lina.s} angle={lina.a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} />
       <Shadow x={deco.x} y={laneY(deco.x, 0.22)} w={170 * deco.s} angle={deco.a} opacity={0.3} />
       <Puff x={r1(rear.x - 8)} y={r1(laneY(rear.x - 8, 0.22) - 3)} r={5} opacity={0.9} />
-      <Racer who="deco" x={deco.x} y={deco.y} s={deco.s} angle={jump} face="happy" reach={-4} />
+      <Racer who="deco" x={deco.x} y={deco.y} s={deco.s} angle={jump} face="happy" reach={-4} knot />
     </>
   );
 }
