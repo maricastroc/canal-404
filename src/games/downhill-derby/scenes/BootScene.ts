@@ -64,6 +64,7 @@ export class BootScene extends Phaser.Scene {
   create() {
     const ctx = this.registry.get("ctx") as GameHostContext;
     ctx.onProgress(1, "scene");
+    this.scene.launch("course-art");
     this.scene.start("garage", this.registry.get("attract"));
     ctx.onReady();
   }
