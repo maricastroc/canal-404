@@ -317,7 +317,7 @@ export class StageScene extends Phaser.Scene {
       { key: "icon-pointer", icon: Pointer, size: 96, color: CSS.ink, fill: CSS.cream, strokeWidth: 2 },
       { key: "icon-play", icon: Play, size: 64, color: CSS.ink, fill: CSS.ink, strokeWidth: 2.4 },
       { key: "icon-next", icon: ArrowRight, size: 64, color: CSS.ink, strokeWidth: 3.2 },
-      { key: "icon-sound", icon: Volume2, size: 40, color: CSS.plum500, strokeWidth: 2.6 },
+      { key: "icon-sound", icon: Volume2, size: 40, color: CSS.ink, strokeWidth: 2.6 },
       { key: "icon-heart", icon: Heart, size: 116, color: CSS.ink, fill: CSS.bubblegum, strokeWidth: 1.8 },
       { key: "icon-thumbs-up", icon: ThumbsUp, size: 116, color: CSS.ink, fill: CSS.sun, strokeWidth: 1.8 },
       { key: "icon-thumbs-down", icon: ThumbsDown, size: 116, color: CSS.ink, fill: CSS.tomato, strokeWidth: 1.8 },
@@ -455,7 +455,7 @@ export class StageScene extends Phaser.Scene {
   private buildHud() {
     const L = this.L;
     this.titleText = cartoonText(this, L.title.x, L.title.y, "", { size: L.title.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.17 }).setOrigin(0, 0.5).setDepth(20);
-    this.subtitleText = cartoonText(this, L.title.x, L.title.y + L.title.size * 0.92, "", { size: L.text.label + 2, color: CSS.plum300, font: this.bridge.fonts.body, stroke: 0.17, shadow: false }).setFontStyle("700").setOrigin(0, 0.5).setDepth(20);
+    this.subtitleText = cartoonText(this, L.title.x, L.title.y + L.title.size * 0.92, "", { size: L.text.label + 2, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.17 }).setOrigin(0, 0.5).setDepth(20);
     const live = cartoonText(this, 0, 0, this.copy.live, { size: L.live.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.2, shadow: false }).setOrigin(1, 0.5);
     const w = live.width + 58;
     const h = L.live.size * 1.55;
