@@ -32,9 +32,28 @@
     <path d="M1174 386 L1216 392 L1216 516 L1174 522 Z" fill="#63d6c1"/>
     <path d="M1426 386 L1384 392 L1384 516 L1426 522 Z" fill="#63d6c1"/>
     <path d="M1186 410 L1206 412 M1186 440 L1206 442 M1186 470 L1206 472 M1414 410 L1394 412 M1414 440 L1394 442 M1414 470 L1394 472" stroke-width="2.4"/>
+    <g stroke-width="3">
+      <path d="M1252 565 L1264 578 L1264 565 Z M1348 565 L1336 578 L1336 565 Z" fill="#3f3170" stroke-width="2.4"/>
+      <g fill="#5e9e34" stroke-width="2.4">
+        <path d="M1232 544 Q1230 530 1242 528 Q1244 518 1256 522 Q1262 514 1272 520 L1272 544 Z"/>
+        <path d="M1270 544 Q1270 522 1284 520 Q1292 512 1302 520 Q1314 514 1320 524 L1320 544 Z"/>
+        <path d="M1318 544 Q1318 524 1330 522 Q1340 514 1350 522 Q1364 522 1368 544 Z"/>
+      </g>
+      <path d="M1240 534 Q1246 526 1254 528 M1286 528 Q1294 520 1302 524 M1334 528 Q1342 522 1350 526" fill="none" stroke="#93cf4c" stroke-width="3"/>
+      <rect x="1226" y="539" width="148" height="26" rx="4" fill="#63d6c1"/>
+      <path d="M1229 559 L1371 559" stroke="#2fa996" stroke-width="4"/>
+      <path d="M1275 543 L1275 557 M1325 543 L1325 557" stroke="#2fa996" stroke-width="2"/>
+      <g stroke-width="1.8">
+        <circle cx="1243" cy="527" r="5.6" fill="#b9a6ef"/><circle cx="1262" cy="519" r="5.6" fill="#fffaf0"/><circle cx="1281" cy="524" r="5.6" fill="#f06ba8"/>
+        <circle cx="1298" cy="516" r="5.6" fill="#b9a6ef"/><circle cx="1316" cy="522" r="5.6" fill="#fffaf0"/><circle cx="1336" cy="518" r="5.6" fill="#b9a6ef"/><circle cx="1356" cy="526" r="5.6" fill="#fffaf0"/>
+      </g>
+      <g fill="#ffc83d" stroke="none">
+        <circle cx="1243" cy="527" r="2"/><circle cx="1262" cy="519" r="2"/><circle cx="1281" cy="524" r="2"/>
+        <circle cx="1298" cy="516" r="2"/><circle cx="1316" cy="522" r="2"/><circle cx="1336" cy="518" r="2"/><circle cx="1356" cy="526" r="2"/>
+      </g>
+    </g>
     <rect x="1476" y="396" width="128" height="118" fill="#7c4527"/>
     <rect x="1488" y="408" width="104" height="94" fill="#a9dcf7"/>
-    <path d="M1488 408 Q1520 460 1500 502 L1488 502 Z M1592 408 Q1560 460 1580 502 L1592 502 Z" fill="#f06ba8"/>
     <path d="M1540 408 L1540 502" stroke-width="2.4"/>
     <rect x="1468" y="512" width="144" height="16" rx="4" fill="#b06c3f"/>
     <circle cx="1420" cy="250" r="26" fill="#a9dcf7"/>
