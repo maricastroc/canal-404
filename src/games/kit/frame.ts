@@ -25,9 +25,29 @@ export function measureWith<F extends Sized>(parent: HTMLElement, rules: FrameRu
   return rules.frameFor(r.width, r.height, insetsOf(parent));
 }
 
+const RETRIES = 3;
+
 export function watchFrameWith<F extends Sized>(scene: Phaser.Scene, rules: FrameRules<F>, apply: (frame: F) => void, options: WatchOptions<F> = {}) {
   let live = true;
   let applied: F | null = null;
+  let resizing = false;
+  let retries = 0;
+  let pending = 0;
+  const settle = (frame: F) => {
+    if (options.skipSame && applied && rules.same(applied, frame)) return;
+    applied = frame;
+    apply(frame);
+  };
+  const retry = () => {
+    if (pending || retries >= RETRIES) return;
+    retries += 1;
+    pending = window.requestAnimationFrame(() => {
+      pending = 0;
+      if (!live) return;
+      if (scene.scale.getParentBounds()) scene.scale.refresh();
+      else onResize();
+    });
+  };
   const onResize = () => {
     if (!live) return;
     const ctx = scene.registry.get("ctx") as GameHostContext;
@@ -36,18 +56,29 @@ export function watchFrameWith<F extends Sized>(scene: Phaser.Scene, rules: Fram
     const now = frameOf(scene, rules.fallback);
     const next = parent.width > 0 && parent.height > 0 ? rules.frameFor(parent.width, parent.height, insetsOf(ctx.parent)) : now;
     if (options.swap?.(next, now)) return;
-    if (!rules.same(now, next)) scene.registry.set("frame", next);
-    if (next.width !== size.width || next.height !== size.height) {
-      scene.scale.setGameSize(next.width, next.height);
+    const fits = next.width === size.width && next.height === size.height;
+    if (!fits && resizing) {
+      settle(now);
+      retry();
       return;
     }
-    const frame = options.fresh ? next : frameOf(scene, rules.fallback);
-    if (options.skipSame && applied && rules.same(applied, frame)) return;
-    applied = frame;
-    apply(frame);
+    if (!rules.same(now, next)) scene.registry.set("frame", next);
+    if (!fits) {
+      resizing = true;
+      try {
+        scene.scale.setGameSize(next.width, next.height);
+      } finally {
+        resizing = false;
+      }
+      return;
+    }
+    retries = 0;
+    settle(options.fresh ? next : frameOf(scene, rules.fallback));
   };
   const stop = () => {
     live = false;
+    if (pending) window.cancelAnimationFrame(pending);
+    pending = 0;
     scene.scale.off(Phaser.Scale.Events.RESIZE, onResize);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, stop);
     scene.events.off(Phaser.Scenes.Events.DESTROY, stop);

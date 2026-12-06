@@ -665,7 +665,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   return (
-    <div data-game-shell onFocus={afterFocus} {...pressSound} className={`on-dark flex h-dvh bg-plum-900 ${rail ? "flex-row" : "flex-col"}`} style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
+    <div data-game-shell onFocus={afterFocus} {...pressSound} className={`on-dark flex h-dvh overflow-clip bg-plum-900 ${rail ? "flex-row" : "flex-col"}`} style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
       <header className={`${rail ? "flex w-auto shrink-0 flex-col items-center gap-2 overflow-y-auto border-r-[3px] border-ink bg-plum-800 py-2 pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] [&>*]:!ml-0" : "flex h-14 shrink-0 items-center gap-1.5 border-b-[3px] border-ink bg-plum-800 safe-inline [--pad-inline:0.5rem] max-[359px]:gap-1 max-[359px]:[--pad-inline:0.375rem] sm:gap-3 sm:[--pad-inline:1rem]"} [&_.press]:relative [&_.press]:after:absolute [&_.press]:after:-inset-[5px] [&_.press]:after:content-['']`}>
         <Link
           href={`/games/${slug}`}
