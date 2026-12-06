@@ -17,6 +17,8 @@ import { POST as recoveryPost } from "./players/me/recovery/route";
 import { DELETE as meDelete, GET as meGet, PATCH as mePatch } from "./players/me/route";
 import { POST as recoverPost } from "./players/recover/route";
 import { POST as join } from "./players/route";
+import { POST as metricsPost } from "./metrics/route";
+import { POST as ownerPost } from "./metrics/owner/route";
 import { POST as submit } from "./runs/route";
 import { POST as ticket } from "./runs/tickets/route";
 import { GET as status } from "./status/route";
@@ -357,5 +359,81 @@ describe.skipIf(!hasTestDb)("competition API", () => {
     const ok = await cleanupGet(apiRequest("/api/cron/cleanup", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }));
     expect(ok.status).toBe(200);
     expect((await body(ok)).removed).toMatchObject({ rateLimits: expect.any(Number) });
+  });
+});
+
+describe.skipIf(!hasTestDb)("usage metrics", () => {
+  const OWNER = "owner-key-for-canal-404-metrics";
+  const BROWSER = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+  let db: Db;
+
+  beforeEach(async () => {
+    db = testDb();
+    await resetDb(db);
+    vi.stubEnv("METRICS_OWNER_KEY", OWNER);
+    vi.stubEnv("VERCEL_ENV", "production");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const send = (events: unknown[], options: { address?: string; agent?: string; batch?: string } = {}) =>
+    metricsPost(
+      apiRequest("/api/metrics", {
+        method: "POST",
+        body: { batch: options.batch ?? crypto.randomUUID(), events },
+        headers: { "x-forwarded-for": options.address ?? "203.0.113.10", "user-agent": options.agent ?? BROWSER },
+      }),
+    );
+
+  const totals = async () => {
+    const rows = await db.metricDay.findMany();
+    return Object.fromEntries(rows.map((row) => [`${row.metric}${row.game ? `:${row.game}` : ""}`, row.count]));
+  };
+
+  it("adds each batch to the day's totals", async () => {
+    expect((await send([{ type: "visit", first: true }, { type: "start", game: "food-fight", first: true, firstInGame: true, firstToday: true }])).status).toBe(202);
+    await send([{ type: "finish", game: "food-fight" }, { type: "start", game: "food-fight", first: false, firstInGame: false, firstToday: false }]);
+    await send([{ type: "visit", first: false }], { address: "198.51.100.7" });
+    expect(await totals()).toEqual({
+      visitors: 2,
+      new_visitors: 1,
+      players: 1,
+      new_players: 1,
+      "new_game_players:food-fight": 1,
+      "starts:food-fight": 2,
+      "finishes:food-fight": 1,
+    });
+  });
+
+  it("counts a repeated batch once and refuses unknown games", async () => {
+    const batch = crypto.randomUUID();
+    await send([{ type: "visit", first: true }], { batch });
+    await send([{ type: "visit", first: true }], { batch });
+    expect((await send([{ type: "start", game: "tetris", first: true, firstInGame: true, firstToday: true }])).status).toBe(400);
+    expect(await totals()).toEqual({ visitors: 1, new_visitors: 1 });
+  });
+
+  it("leaves out robots and preview deployments", async () => {
+    await send([{ type: "visit", first: true }], { agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36" });
+    vi.stubEnv("VERCEL_ENV", "preview");
+    await send([{ type: "visit", first: true }]);
+    expect(await totals()).toEqual({});
+  });
+
+  it("leaves out the owner's network once the owner key is shown", async () => {
+    const owner = (key: string) => ownerPost(apiRequest("/api/metrics/owner", { method: "POST", body: { key }, headers: { "x-forwarded-for": "203.0.113.10" } }));
+    expect((await owner("not-the-owner-key-at-all-000")).status).toBe(401);
+    expect((await owner(OWNER)).status).toBe(200);
+    await send([{ type: "visit", first: true }]);
+    await send([{ type: "visit", first: true }], { address: "198.51.100.7" });
+    expect(await totals()).toEqual({ visitors: 1, new_visitors: 1 });
+  });
+
+  it("stops counting first visits from one address after the daily cap", async () => {
+    for (let n = 0; n < LIMITS.metricsFirsts.max; n += 1) await send([{ type: "visit", first: true }]);
+    await send([{ type: "visit", first: true }]);
+    expect(await totals()).toEqual({ visitors: LIMITS.metricsFirsts.max, new_visitors: LIMITS.metricsFirsts.max });
   });
 });

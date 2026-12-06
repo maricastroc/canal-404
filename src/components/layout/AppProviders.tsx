@@ -7,7 +7,8 @@ import { LocaleProvider } from "@/i18n/client";
 import type { Locale } from "@/i18n/locales";
 import { getAudio } from "@/lib/audio/engine";
 import { useProgress } from "@/lib/progress/hooks";
-import { registerVisit, welcomeLater } from "@/lib/progress/store";
+import { claimOwner, countVisit } from "@/lib/metrics/client";
+import { hasVisited, registerVisit, welcomeLater } from "@/lib/progress/store";
 import { reportError, track } from "@/lib/telemetry";
 import { ToastStack } from "./ToastStack";
 
@@ -18,7 +19,10 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
   const pathname = usePathname();
 
   useEffect(() => {
+    claimOwner();
+    const first = !hasVisited();
     const back = registerVisit(GAME_PAGE.test(window.location.pathname));
+    countVisit(first);
     if (back) track({ name: "return_visit", ...back });
     void import("@/lib/progress/backfill").then(({ backfillAchievements }) => backfillAchievements()).catch(() => {});
   }, []);

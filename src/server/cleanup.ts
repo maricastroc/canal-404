@@ -15,5 +15,6 @@ export async function cleanup(db: Db, now = new Date()) {
   const rejectedRuns = await db.run.deleteMany({ where: { verification: "rejected", createdAt: { lt: before(RETENTION.rejectedRunsDays) } } });
   const oldRuns = await db.run.deleteMany({ where: { createdAt: { lt: before(RETENTION.runsDays) }, bests: { none: {} } } });
   const players = await db.player.deleteMany({ where: { lastSeenAt: { lt: before(RETENTION.inactivePlayersDays) } } });
-  return { rateLimits: rateLimits.count, rejectedRuns: rejectedRuns.count, oldRuns: oldRuns.count, players: players.count };
+  const exclusions = await db.metricExclusion.deleteMany({ where: { expiresAt: { lt: now } } });
+  return { rateLimits: rateLimits.count, rejectedRuns: rejectedRuns.count, oldRuns: oldRuns.count, players: players.count, exclusions: exclusions.count };
 }

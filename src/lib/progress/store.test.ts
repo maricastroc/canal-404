@@ -67,6 +67,23 @@ describe("progress store", () => {
       }
     });
 
+    it("tells whether a start is the device's first ever, in the game and today", async () => {
+      const day = 86_400_000;
+      const first = new Date(2026, 11, 1, 10).getTime();
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(first);
+        const store = await loadStore();
+        expect(store.recordGameStart("food-fight")).toEqual({ first: true, firstInGame: true, firstToday: true });
+        expect(store.recordGameStart("food-fight")).toEqual({ first: false, firstInGame: false, firstToday: false });
+        expect(store.recordGameStart("pajama-war")).toEqual({ first: false, firstInGame: true, firstToday: false });
+        vi.setSystemTime(first + day);
+        expect(store.recordGameStart("food-fight")).toEqual({ first: false, firstInGame: false, firstToday: true });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("backs up a corrupted save before it gets overwritten", async () => {
       const store = await loadStore("{not json");
       store.registerVisit();

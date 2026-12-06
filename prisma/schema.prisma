@@ -168,3 +168,21 @@ model RateLimit {
   @@index([windowStart])
   @@map("rate_limits")
 }
+
+model MetricDay {
+  day    DateTime @db.Date
+  metric String   @db.VarChar(24)
+  game   String   @default("") @db.VarChar(32)
+  count  Int      @default(0)
+
+  @@id([day, metric, game])
+  @@map("metric_days")
+}
+
+model MetricExclusion {
+  addressKey String   @id @map("address_key") @db.Char(32)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("metric_exclusions")
+}

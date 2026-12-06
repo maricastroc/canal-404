@@ -26,6 +26,7 @@ import { missionText } from "@/lib/missions/text";
 import type { MissionView } from "@/lib/missions/types";
 import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
+import { countFinish, countStart } from "@/lib/metrics/client";
 import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement } from "@/lib/progress/store";
 import { isStaleChunkError, reportLoadError, track } from "@/lib/telemetry";
 import { computeLevelProgress } from "./levelProgress";
@@ -392,6 +393,7 @@ export function GameShell({ slug }: { slug: string }) {
                 const r = event.result;
                 const run = runRef.current;
                 runRef.current = null;
+                countFinish(slug);
                 track({
                   name: "game_finish",
                   game: slug,
@@ -591,7 +593,7 @@ export function GameShell({ slug }: { slug: string }) {
 
   const start = (level?: number, next = false, fresh = false) => {
     play("confirm");
-    recordGameStart(slug);
+    countStart(slug, recordGameStart(slug));
     const mission = beginRun(game.levels ? (game.levels[level ?? 0]?.id ?? String(level ?? 0)) : "-", fresh);
     setScore(0);
     setResult(null);
@@ -628,7 +630,7 @@ export function GameShell({ slug }: { slug: string }) {
 
   const restart = () => {
     play("confirm");
-    recordGameStart(slug);
+    countStart(slug, recordGameStart(slug));
     beginRun(lastLevelRef.current, false);
     setResult(null);
     setScore(0);
@@ -639,7 +641,7 @@ export function GameShell({ slug }: { slug: string }) {
 
   const alt = () => {
     play("confirm");
-    recordGameStart(slug);
+    countStart(slug, recordGameStart(slug));
     beginRun(lastLevelRef.current, false);
     setResult(null);
     setScore(0);

@@ -1,5 +1,7 @@
 # 0002: Privacy-first gameplay telemetry
 
+> Public usage numbers are counted by the channel itself since [decision 0018](0018-own-usage-metrics.md); Umami keeps answering behaviour questions.
+
 ## Context
 
 The portal had no analytics and no error reporting. Game errors were swallowed by the shell, and there was no way to know which games are started, finished or abandoned, or where players give up. The project is a hobby portal for all ages, so collecting personal data is not acceptable, and the setup has to stay cheap to maintain.
