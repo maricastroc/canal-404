@@ -212,6 +212,9 @@ export class CartView {
   private pennant: Phaser.GameObjects.Graphics | null = null;
   private pennantOn = false;
   private crashing = false;
+  private floor: ((x: number, near: number) => number) | null = null;
+  private crashNear = 0;
+  private readonly box = new Phaser.Geom.Rectangle();
   private readonly baseScale: number;
   private elapsed = 0;
   label?: Phaser.GameObjects.Text;
@@ -313,6 +316,22 @@ export class CartView {
     }
     this.helmetOn = on;
     this.helmet?.setVisible(on);
+  }
+
+  setFloor(floor: (x: number, near: number) => number) {
+    this.floor = floor;
+  }
+
+  private sink(objects: readonly Phaser.GameObjects.GameObject[]) {
+    if (!this.floor) return 0;
+    let lift = 0;
+    for (const o of objects) {
+      const img = o as Phaser.GameObjects.Image;
+      if (!img.visible || typeof img.getBounds !== "function") continue;
+      const b = img.getBounds(this.box);
+      lift = Math.max(lift, b.bottom - this.floor(b.centerX, this.crashNear));
+    }
+    return lift;
   }
 
   setPennant(on: boolean) {
@@ -439,6 +458,7 @@ export class CartView {
 
   private startCrash(x: number, y: number, angle: number, speed: number) {
     this.crashing = true;
+    this.crashNear = y;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const make = (tex: string, lx: number, ly: number, view?: View, scale = 1 / ART_RES) => {
@@ -488,6 +508,14 @@ export class CartView {
         f.img.rotation += f.spin * dt;
       }
       f.img.setPosition(f.x, f.y);
+      const lift = back ? 0 : this.sink([f.img]);
+      if (lift > 0) {
+        f.y -= lift;
+        f.img.setY(f.y);
+        if (f.vy > 0) f.vy = -f.vy * 0.3;
+        f.vx *= 0.8;
+        f.spin *= 0.6;
+      }
     }
   }
 
@@ -552,11 +580,19 @@ export class CartView {
       this.tiltVel += ((tiltTarget - this.tilt) * 90 - this.tiltVel * 11) * h;
       this.tilt += this.tiltVel * h;
     }
-    const cy = pose.y + this.crouchBlend * 3;
+    let cy = pose.y + this.crouchBlend * 3;
     for (const c of [this.back, this.front]) {
       c.setPosition(pose.x, cy);
       c.setRotation(angle);
       c.setScale(sx, sy);
+    }
+    if (crashing) {
+      const lift = this.sink(this.front.list);
+      if (lift > 0) {
+        cy -= lift;
+        this.back.setY(cy);
+        this.front.setY(cy);
+      }
     }
     const spin = pose.distance / 22;
     this.rig.wheels.forEach((w, i) => {
@@ -594,6 +630,10 @@ export class CartView {
     this.rider.setPosition(rx, ry);
     this.rider.setRotation(rr);
     this.rider.setScale(sx, sy);
+    if (crashing) {
+      const lift = this.sink(this.rider.list);
+      if (lift > 0) this.rider.setY(ry - lift);
+    }
     if (this.faceOverride) {
       this.faceOverride.left -= dt;
       if (this.faceOverride.left <= 0) this.faceOverride = null;

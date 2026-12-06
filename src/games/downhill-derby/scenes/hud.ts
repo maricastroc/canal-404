@@ -71,6 +71,7 @@ export interface RaceHud {
   fadeLineup(dt: number): void;
   clearPopups(): void;
   destroy(): void;
+  readonly calloutBoxes: readonly Phaser.Geom.Rectangle[];
 }
 
 const SHOW_X = 1468;
@@ -122,6 +123,7 @@ export class Hud implements RaceHud {
   private headline: Callout | null = null;
   private leaving: Callout[] = [];
   private tags: Callout[] = [];
+  private boxes: Phaser.Geom.Rectangle[] = [];
   private anchor = { x: W / 2, y: 520 };
   private readonly tipText: Phaser.GameObjects.Text;
   private tipLife = 0;
@@ -526,6 +528,10 @@ export class Hud implements RaceHud {
     this.showTrickText(text, "#ff9a72");
   }
 
+  get calloutBoxes() {
+    return this.boxes;
+  }
+
   private updateCallouts(dt: number) {
     const h = this.headline;
     if (h) {
@@ -568,6 +574,12 @@ export class Hud implements RaceHud {
       const u = 1 - t.life / t.max;
       t.text.setScale(this.reduced || u >= 0.1 ? 1 : 0.6 + u * 4).setAlpha(Math.min(1, t.life / 0.25));
       t.text.setPosition(this.anchor.x, this.anchor.y - i * 42 - t.rise);
+    }
+    this.boxes = [];
+    for (const c of [this.headline, ...this.tags]) {
+      if (!c) continue;
+      this.boxes.push(c.text.getBounds());
+      if (c.sub) this.boxes.push(c.sub.getBounds());
     }
   }
 

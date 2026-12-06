@@ -3,7 +3,7 @@ import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import type { CartId } from "../sim/carts";
 import { CSS } from "@/games/kit/colors";
 
-type Bubble = { who: CartId; root: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; w: number; h: number; shift: number; age: number };
+type Bubble = { who: CartId; root: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; w: number; h: number; shift: number; age: number; box: Phaser.Geom.Rectangle };
 
 export type VoiceBounds = { left: number; right: number };
 
@@ -46,7 +46,7 @@ export class RivalVoice {
     label.setPosition(0, -TAIL - PAD_Y);
     const root = this.scene.add.container(0, 0, [g, label]).setDepth(8.4).setVisible(false);
     this.layer.add(root);
-    const bubble: Bubble = { who, root, g, label, w, h, shift: NaN, age: 0 };
+    const bubble: Bubble = { who, root, g, label, w, h, shift: NaN, age: 0, box: new Phaser.Geom.Rectangle() };
     this.shift(bubble, 0);
     this.bubbles.push(bubble);
     this.last.set(who, this.clock);
@@ -55,13 +55,15 @@ export class RivalVoice {
   }
 
   speaking(who: CartId) {
-    return this.bubbles.some((b) => b.who === who);
+    return this.bubbles.some((b) => b.who === who && b.root.visible);
   }
 
-  update(dt: number, spots: ReadonlyMap<CartId, { x: number; y: number }>, scale: number, bounds: VoiceBounds) {
+  update(dt: number, spots: ReadonlyMap<CartId, { x: number; y: number }>, scale: number, bounds: VoiceBounds, avoid: readonly Phaser.Geom.Rectangle[] = []) {
     this.clock += dt;
     this.quiet = Math.max(0, this.quiet - dt);
-    for (const b of this.bubbles) {
+    const placed: Phaser.Geom.Rectangle[] = [];
+    for (let i = this.bubbles.length - 1; i >= 0; i -= 1) {
+      const b = this.bubbles[i];
       b.age += dt;
       const spot = spots.get(b.who);
       if (!spot || b.age >= LIFE) {
@@ -80,6 +82,13 @@ export class RivalVoice {
         continue;
       }
       this.shift(b, shift / size);
+      b.box.setTo(spot.x + (b.shift - b.w / 2) * size, spot.y - (b.h + TAIL) * size, b.w * size, (b.h + TAIL) * size);
+      const hit = (r: Phaser.Geom.Rectangle) => Phaser.Geom.Intersects.RectangleToRectangle(r, b.box);
+      if (avoid.some(hit) || placed.some(hit)) {
+        b.root.setVisible(false);
+        continue;
+      }
+      placed.push(b.box);
       b.root.setVisible(true).setPosition(spot.x, spot.y).setScale(size).setAlpha(Math.min(1, (LIFE - b.age) / FADE));
     }
     for (const b of this.bubbles) if (b.age >= LIFE) b.root.destroy();

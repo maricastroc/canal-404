@@ -304,6 +304,8 @@ export class RaceScene extends Phaser.Scene {
       const frames = this.framesFor(def, 0);
       const view = new CartView(this, this.worldLayer, id, { alpha: 1 });
       view.setDepth(SLOT_DEPTHS[slot]);
+      const lane = LANES[slot];
+      view.setFloor((x, near) => this.floorNear(x, near - lane) + lane);
       const name = this.copy.rivalNames[id];
       const label = this.add.text(0, 0, name.toUpperCase(), { fontFamily: this.bridge.fonts.display, fontSize: "30px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 8 });
       label.setOrigin(0.5, 1).setDepth(8);
@@ -321,6 +323,7 @@ export class RaceScene extends Phaser.Scene {
     this.worldLayer.add(this.ghostLabel);
     this.cart = new CartView(this, this.worldLayer, this.player);
     this.cart.setDepth(10);
+    this.cart.setFloor((x, near) => this.floorNear(x, near));
     this.cart.setPennant(this.bridge.pennant);
     this.overlay = this.add.graphics();
     this.overlay.setDepth(9);
@@ -1501,7 +1504,7 @@ export class RaceScene extends Phaser.Scene {
     for (const l of labels) if (this.phase === "race" && l.r.label.alpha > 0) spots.set(l.r.id, { x: l.r.label.x, y: l.r.label.y });
     const vz = this.cam.zoom;
     const inset = (this.frame.kind === "tall" ? 8 * this.frame.unit : 16) / vz + this.camSpeed * dt;
-    this.voice.update(dt, spots, ls, { left: this.cam.x - this.vw / (2 * vz) + inset, right: this.cam.x + this.vw / (2 * vz) - inset });
+    this.voice.update(dt, spots, ls, { left: this.cam.x - this.vw / (2 * vz) + inset, right: this.cam.x + this.vw / (2 * vz) - inset }, this.ambient.avoid);
     for (const l of labels) if (this.voice.speaking(l.r.id)) l.r.label.setAlpha(0);
     const ghost = this.bridge.form.ghost;
     const showGhost = !!ghost && this.bridge.ghost;
@@ -1564,13 +1567,8 @@ export class RaceScene extends Phaser.Scene {
   private shieldBubbles() {
     const hud = this.phoneHud;
     this.ambient.callY = this.toWorld(0, hud ? hud.hudBottom + this.vh * 0.14 : this.vh * 0.31).y;
-    if (!hud) {
-      this.ambient.bubbleTop = -Infinity;
-      this.ambient.avoid = [];
-      return;
-    }
-    this.ambient.bubbleTop = this.toWorld(0, hud.hudBottom + 4 * this.frame.unit).y;
-    this.ambient.avoid = hud.calloutBoxes.map((box) => {
+    this.ambient.bubbleTop = hud ? this.toWorld(0, hud.hudBottom + 4 * this.frame.unit).y : -Infinity;
+    this.ambient.avoid = this.hud.calloutBoxes.map((box) => {
       const a = this.toWorld(box.x, box.y);
       const b = this.toWorld(box.right, box.bottom);
       return new Phaser.Geom.Rectangle(a.x, a.y, b.x - a.x, b.y - a.y);
@@ -1888,6 +1886,17 @@ export class RaceScene extends Phaser.Scene {
     const sx = Phaser.Math.Clamp(p.x - 10 * this.cam.zoom, 170 * s, this.vw - 170 * s);
     const sy = Phaser.Math.Clamp(p.y - 280 * this.cam.zoom - 70 * s, top, this.vh - 120 * s);
     this.coachView.update(dt, shown, sx, sy, s, touch);
+  }
+
+  private floorNear(x: number, near: number) {
+    let best = Infinity;
+    for (const s of this.track.surfaces) {
+      if (!covers(s, x)) continue;
+      const h = heightAt(s, x);
+      if (h >= near - 60 && h < best) best = h;
+    }
+    const road = this.track.surfaces[0];
+    return Number.isFinite(best) ? best : heightAt(road, Math.max(road.x0, Math.min(x, road.x1)));
   }
 
   private groundBelow(x: number) {
