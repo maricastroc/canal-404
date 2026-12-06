@@ -62,6 +62,7 @@ function mount(ctx: GameHostContext): GameInstance {
   let ready = false;
   let level = 0;
   let started = false;
+  let idle = true;
   let pending: number | null = null;
   let reveal: (() => void) | null = null;
   let shape = shapeOf(ctx.parent);
@@ -105,7 +106,10 @@ function mount(ctx: GameHostContext): GameInstance {
             current.restore(kept);
             if (then === "resume") current.resume();
             else if (then === "restart") current.restartSong();
-          } else if (started) current?.prepare(SONG_ORDER[level]);
+          } else if (started) {
+            current?.prepare(SONG_ORDER[level]);
+            if (then === "restart") current?.restartSong();
+          }
           if (stale) reshape();
           return;
         }
@@ -115,6 +119,7 @@ function mount(ctx: GameHostContext): GameInstance {
       },
       onRun: (report) => {
         clearPending();
+        idle = true;
         const result = songResult(report, ctx.locale);
         ctx.onEvent({ type: "score", score: result.score });
         const finale = report.song === "medley" && result.won;
@@ -202,7 +207,7 @@ function mount(ctx: GameHostContext): GameInstance {
       return false;
     }
     const current = scene();
-    if (!ready || !current || (current.live() && next.kind === shape.kind)) {
+    if (!ready || !current || (current.live() ? next.kind === shape.kind : idle)) {
       stale = true;
       return false;
     }
@@ -231,6 +236,7 @@ function mount(ctx: GameHostContext): GameInstance {
     start(options?: StartOptions) {
       clearPending();
       started = true;
+      idle = false;
       carried = null;
       afterRestore = null;
       level = Math.max(0, Math.min(SONG_ORDER.length - 1, options?.level ?? 0));
@@ -246,7 +252,9 @@ function mount(ctx: GameHostContext): GameInstance {
     },
     restart() {
       clearPending();
+      idle = false;
       if (carried) afterRestore = "restart";
+      else if (stale && reshape()) afterRestore = "restart";
       else scene()?.restartSong();
     },
     setHighScore() {},
