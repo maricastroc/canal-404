@@ -68,6 +68,7 @@ export const TEXT = {
     cabB: "Laboratório",
     cabC: "Guerra de Lanche",
     cabD: "Máquina quebrada",
+    cabLive: "Máquina ???",
     claw: "Pega-pega",
     curtain: "Cortina",
     gold: "Máquina dourada",
@@ -162,6 +163,7 @@ export const TEXT = {
     posters: (n: number, total: number) => `Pôsteres perdidos do Canal 404 (${n}/${total})`,
     tokens: (n: number, total: number) => `Fichas douradas (${n}/${total})`,
     room: "Abrir o quarto 404",
+    cartridge: "Achar onde o cartucho encaixa",
     lento: "Será que o Seu Lento chegou?",
   },
   verbs: {
@@ -176,6 +178,7 @@ export const TEXT = {
     play: "Jogar",
     screen: "Ver a tela",
     insertTokens: "Colocar fichas",
+    insertCartridge: "Colocar o cartucho",
     listen: "Escutar",
     pauseSea: "Pausar o mar",
     look: "Olhar",
@@ -484,6 +487,12 @@ export const TEXT = {
       wink: "FORA DE SERVIÇO. Mas... ela acabou de piscar pra você?",
       tap: "Uma máquina FORA DE SERVIÇO. Você dá um tapinha de leve na lateral...",
       deco: "Onde a água faz chiado... onde fica isso?",
+    },
+    cabLive: {
+      insert: "Você encaixa o cartucho dourado. A máquina FORA DE SERVIÇO liga na primeira.",
+      screen: "Na tela: um fliperama, uma máquina e um menino de costas, olhando a tela.",
+      deco: "Ué. Sou eu.",
+      more: ["Na tela, um menino olha uma máquina. Na máquina, um menino olha uma máquina.", "Você acena. O menino da tela acena de volta, um pouquinho atrasado.", "Ainda é você. A máquina não passa outra coisa."],
     },
     records: {
       tilt: "TILT: 404.404 pontos.",

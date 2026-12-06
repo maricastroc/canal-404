@@ -161,6 +161,7 @@ export const LINE_RULES: Record<string, Record<string, LineRule>> = {
     "cab-b.svg": { inner: 0.6 },
     "cab-c.svg": { inner: 0.6 },
     "cab-d.svg": { inner: 0.6 },
+    "cab-d-on.svg": { inner: 0.6 },
     "calendar.svg": { inner: 0.6 },
     "carousel-horse.svg": { outline: 6.2, inner: 0.6 },
     "cartridge.svg": { inner: 0.6 },
