@@ -62,7 +62,7 @@ export async function apiCall<T>(path: string, init: { method?: string; body?: u
       signal: controller.signal,
     });
     const data = (await response.json().catch(() => null)) as unknown;
-    if (response.ok) return { ok: true, status: response.status, data: data as T };
+    if (response.ok) return isRecord(data) ? { ok: true, status: response.status, data: data as T } : { ok: false, status: 0, error: null };
     const error = isRecord(data) && isRecord(data.error) ? (data.error as ApiError) : null;
     return { ok: false, status: response.status, error };
   } catch {
@@ -86,6 +86,7 @@ export function connect(force = false): Promise<CompetitionState> {
   if (inflight) return inflight;
   if (!force && state.status !== "checking" && Date.now() - checkedAt < STATUS_TTL_MS) return Promise.resolve(state);
   inflight = check()
+    .catch((): CompetitionState => ({ status: "offline", player: state.player }))
     .then((next) => {
       checkedAt = Date.now();
       emit(next);
