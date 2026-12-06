@@ -6,14 +6,14 @@ import { GuestBust, guestCardClass } from "@/components/art/GameCast";
 import { GameCover } from "@/components/art/Covers";
 import { GAME_LOGOS } from "@/components/art/GameLogos";
 import { GameHowToPanel } from "@/components/art/GameHowTo";
-import { ArrowLeftIcon, PlayIcon } from "@/components/art/Icons";
+import { ArrowLeftIcon } from "@/components/art/Icons";
 import { GameStats } from "@/components/catalog/GameStats";
+import { PlayButton } from "@/components/catalog/PlayButton";
 import { RecessAlbum } from "@/components/catalog/RecessAlbum";
 import { ChampionTicker } from "@/components/records/ChampionTicker";
 import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
-import { InkLink, inkStyle, PaperPanel, Tag } from "@/components/ui/Primitives";
-import { IntentLink } from "@/components/ui/IntentLink";
+import { InkLink, PaperPanel, Tag } from "@/components/ui/Primitives";
 import { ControlCards, HowToCard, MoreControls } from "@/components/ui/HowTo";
 import { SpeechBubble } from "@/components/ui/SpeechBubble";
 import { CATEGORY_LABELS, GAMES, getGame } from "@/games/registry";
@@ -152,9 +152,7 @@ export default async function GamePage({ params }: PageProps<"/[lang]/games/[slu
             </div>
             {available ? (
               <div className="mt-5 flex flex-col gap-4 max-sm:order-1 max-sm:mt-4 sm:mt-6">
-                <IntentLink href={`/play/${game.slug}`} className={inkStyle("sun", "lg", "self-stretch sm:self-start")}>
-                  <PlayIcon className="size-7 text-ink" /> {copy.play}
-                </IntentLink>
+                <PlayButton href={`/play/${game.slug}`} label={copy.play} />
                 <GameStats slug={game.slug} levels={game.levels} levelWord={game.levelWord} />
                 {isGameSlug(game.slug) ? <ChampionTicker slug={game.slug} levelWord={game.levelWord} /> : null}
               </div>
