@@ -18,7 +18,7 @@ type Pad = "crouch" | "jump";
 
 type Thumb = "crouch" | -1 | 1;
 
-type Grip = { role: "left"; over: Thumb } | { role: "jump" };
+type Grip = { role: "left"; over: Thumb; hold: boolean } | { role: "jump" };
 
 type Round = { id: Pad; x: number; y: number; r: number; color: number; gfx: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text };
 
@@ -314,7 +314,10 @@ export class PhoneDeck {
     const x = p.x - this.ox;
     const y = p.y - this.oy;
     if (this.vertical ? x >= 0 && x <= this.frame.view.w : y < this.top - SIZE.reach * this.u) return;
-    this.grips.set(p.id, x < this.split ? { role: "left", over: this.thumbAt(x, y, null) } : { role: "jump" });
+    if (x < this.split) {
+      const over = this.thumbAt(x, y, null);
+      this.grips.set(p.id, { role: "left", over, hold: over === "crouch" });
+    } else this.grips.set(p.id, { role: "jump" });
     this.sync();
   }
 
@@ -327,6 +330,7 @@ export class PhoneDeck {
     const over = this.thumbAt(x, y, grip.over);
     if (over === grip.over) return;
     grip.over = over;
+    if (over === "crouch") grip.hold = true;
     this.sync();
   }
 
@@ -337,13 +341,13 @@ export class PhoneDeck {
 
   private sync() {
     const grips = [...this.grips.values()];
-    const thumbs = grips.flatMap((g) => (g.role === "left" ? [g.over] : []));
-    const spins = thumbs.filter((t) => t !== "crouch");
+    const lefts = grips.flatMap((g) => (g.role === "left" ? [g] : []));
+    const spins = lefts.flatMap((g) => (g.over === "crouch" ? [] : [g.over]));
     const last = spins[spins.length - 1];
     const next: DeckState = {
       left: last === -1,
       right: last === 1,
-      crouch: thumbs.includes("crouch"),
+      crouch: lefts.some((g) => g.over === "crouch" || g.hold),
       jump: grips.some((g) => g.role === "jump"),
     };
     const s = this.state;

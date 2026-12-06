@@ -452,7 +452,7 @@ const TEXT = gameText({
         { input: "Espaço", action: "Pule rampas e obstáculos. Se estiver agachado, o pulo sai mais alto. Segure no ar para fazer uma pose.", on: "keys" },
         { input: "← → ou A D", action: "No ar, gire o carrinho para acertar o pouso. No chão, empine e equilibre para ganhar pontos.", on: "keys" },
         { input: "Esc ou P", action: "Pause ou retome a corrida.", on: "keys" },
-        { input: "AGACHAR", action: "Segure com o polegar esquerdo para ganhar velocidade nas descidas. Toque em PULAR sem soltar e o pulo sai mais alto.", on: "touch" },
+        { input: "AGACHAR", action: "Segure com o polegar esquerdo para ganhar velocidade nas descidas. Toque em PULAR sem soltar e o pulo sai mais alto. Deslize o mesmo dedo até as setas de girar e o carrinho continua agachado até você tirar o dedo da tela.", on: "touch" },
         { input: "PULAR", action: "Toque para pular. Segure no ar para fazer uma pose.", on: "touch" },
         { input: "Setas de girar", action: "No ar, gire o carrinho para acertar o pouso. No chão, empine e equilibre para ganhar pontos.", on: "touch" },
         {
@@ -946,7 +946,7 @@ const TEXT = gameText({
         { input: "Space", action: "Jump ramps and obstacles. Jump while crouching to go higher. Hold in the air to strike a pose.", on: "keys" },
         { input: "← → or A D", action: "In the air, spin the cart to land straight. On the ground, pop a wheelie and balance it for points.", on: "keys" },
         { input: "Esc or P", action: "Pause or resume the race.", on: "keys" },
-        { input: "CROUCH", action: "Hold with your left thumb to build speed on the way down. Tap JUMP without letting go for a higher jump.", on: "touch" },
+        { input: "CROUCH", action: "Hold with your left thumb to build speed on the way down. Tap JUMP without letting go for a higher jump. Slide the same thumb onto the spin arrows and the cart stays crouched until you lift it off the screen.", on: "touch" },
         { input: "JUMP", action: "Tap to jump. Hold in the air to strike a pose.", on: "touch" },
         { input: "Spin arrows", action: "In the air, spin the cart to land straight. On the ground, pop a wheelie and balance it for points.", on: "touch" },
         {
