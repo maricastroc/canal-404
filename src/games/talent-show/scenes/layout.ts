@@ -96,7 +96,7 @@ export function phoneStage(): StageLayout {
     riser: { x0: 96, x1: W - 96, top: 398, front: 650, tall: true },
     stage: { top: 650, front: PHONE_STAGE_H },
     jury: { xs: [540 - 268 * deskScale, 540, 540 + 268 * deskScale], deskTop: 292, deskBottom: 398, x0: 540 - (412 + PHONE_DESK_GROW) * deskScale, x1: 540 + (412 + PHONE_DESK_GROW) * deskScale, scale: 0.84 * deskScale },
-    host: { x: 118, y: 770, scale: 0.66 },
+    host: { x: 100, y: 770, scale: 0.9 },
     performer: { x: 540, y: 748, scale: 0.82, podium: 132 },
     backline: { xs: [258, 396, 684, 822], y: 680, scale: 0.6, packed: true },
     nameTag: { y: 772 },
