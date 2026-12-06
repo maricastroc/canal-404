@@ -53,12 +53,12 @@ export function makeTextures(scene: Phaser.Scene) {
     ctx.ellipse(20, 60, 14, 6, 0, 0, Math.PI * 2);
     ctx.fill();
   });
-  canvas("sea-tile", 256, 240, (ctx) => {
-    const g = ctx.createLinearGradient(0, 0, 0, 240);
+  canvas("sea-tile", 256, 512, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 480);
     g.addColorStop(0, CSS.skyDeep);
     g.addColorStop(1, "#4fb6e8");
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 240);
+    ctx.fillRect(0, 0, 256, 512);
     ctx.strokeStyle = "rgba(255,255,255,0.55)";
     ctx.lineWidth = 5;
     ctx.lineCap = "round";
@@ -68,6 +68,12 @@ export function makeTextures(scene: Phaser.Scene) {
       [80, 160],
       [200, 200],
       [10, 120],
+      [30, 280],
+      [150, 330],
+      [80, 400],
+      [200, 440],
+      [10, 360],
+      [110, 500],
     ]) {
       ctx.beginPath();
       ctx.moveTo(x, y);
@@ -223,6 +229,65 @@ export function makeTextures(scene: Phaser.Scene) {
     g.fillStyle(HEX.ink, 1);
     g.fillCircle(45, 19, 3.5);
     g.fillCircle(91, 19, 3.5);
+  });
+  const puff = (g: Phaser.GameObjects.Graphics, blobs: [number, number, number][]) => {
+    g.fillStyle(HEX.ink, 1);
+    for (const [x, y, r] of blobs) g.fillCircle(x, y, r + 4);
+    g.fillStyle(HEX.white, 1);
+    for (const [x, y, r] of blobs) g.fillCircle(x, y, r);
+    g.fillStyle(0xdbeefa, 1);
+    for (const [x, y, r] of blobs) g.fillCircle(x, y + r * 0.45, r * 0.55);
+    g.fillStyle(HEX.white, 1);
+    for (const [x, y, r] of blobs) g.fillCircle(x, y - r * 0.12, r * 0.82);
+  };
+  gfx("cloud-a", 210, 86, (g) =>
+    puff(
+      g,
+      [
+        [40, 56, 26],
+        [80, 40, 34],
+        [126, 36, 30],
+        [166, 54, 26],
+        [104, 60, 24],
+      ],
+    ),
+  );
+  gfx("cloud-b", 150, 70, (g) =>
+    puff(
+      g,
+      [
+        [34, 44, 22],
+        [70, 32, 28],
+        [110, 42, 24],
+      ],
+    ),
+  );
+  gfx("sailboat", 100, 96, (g) => {
+    g.fillStyle(HEX.ink, 1);
+    g.fillTriangle(50, 6, 50, 70, 88, 66);
+    g.fillTriangle(46, 14, 46, 70, 16, 66);
+    g.fillRect(46, 4, 6, 70);
+    g.fillRoundedRect(8, 66, 86, 24, 10);
+    g.fillStyle(HEX.white, 1);
+    g.fillTriangle(54, 14, 54, 64, 80, 62);
+    g.fillTriangle(42, 22, 42, 64, 24, 62);
+    g.fillStyle(HEX.tomato, 1);
+    g.fillRoundedRect(12, 70, 78, 16, 7);
+    g.fillStyle(HEX.sun, 1);
+    g.fillTriangle(52, 4, 52, 14, 64, 9);
+  });
+  gfx("buoy", 40, 50, (g) => {
+    g.fillStyle(HEX.ink, 1);
+    g.fillEllipse(20, 42, 40, 14);
+    g.fillTriangle(20, 2, 4, 42, 36, 42);
+    g.fillStyle(HEX.white, 1);
+    g.fillEllipse(20, 42, 32, 8);
+    g.fillTriangle(20, 9, 9, 39, 31, 39);
+    g.fillStyle(HEX.tomato, 1);
+    g.fillTriangle(20, 9, 15, 22, 25, 22);
+    g.fillRect(11, 30, 18, 9);
+    g.fillStyle(HEX.sun, 1);
+    g.fillCircle(20, 6, 4);
   });
   gfx("coaxo-a", 124, 116, (g) => frogBody(g, 2, 2, true, false));
   gfx("coaxo-b", 124, 116, (g) => frogBody(g, 2, 2, true, true));

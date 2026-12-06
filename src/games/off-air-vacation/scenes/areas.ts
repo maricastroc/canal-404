@@ -120,6 +120,8 @@ export const POOL = {
     clique: [1530, 1700] as [number, number],
     marisa: [1690, 1730] as [number, number],
     psiu: [1940, 1680] as [number, number],
+    placar: [1818, 1714] as [number, number],
+    cavuca: [866, 1716] as [number, number],
     mascot: [1180, 1752] as [number, number],
     garlands: [
       [[700, 980], [2100, 1000], 90],
@@ -175,6 +177,10 @@ export function polyDistance(pts: Pt[], x: number, y: number) {
     }
   }
   return { d: best, x: bx, y: by };
+}
+
+function floorShadow(b: Builder, x: number, y: number, w: number, h: number, alpha = 0.3) {
+  b.world.add.image(x, y + 2, "blob").setDisplaySize(w, h).setAlpha(alpha).setDepth(1.5 + y / 100000);
 }
 
 function follow(b: Builder, g: Phaser.GameObjects.Graphics, img: Phaser.GameObjects.Image) {
@@ -274,6 +280,22 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.glow(1200, 220, 420, 260, HEX.sunPale, 0.35, 4999);
     b.prop("rug-lobby", 1200, 940, { origin: [0.5, 0.5], depth: "floor" });
     b.prop("doormat", 1200, 1246, { origin: [0.5, 1], depth: "floor" });
+    for (const [x, y, w, h] of [
+      [1200, 650, 820, 50],
+      [520, 880, 390, 40],
+      [1660, 820, 210, 30],
+      [1880, 700, 240, 30],
+      [260, 1110, 230, 30],
+      [116, 690, 120, 24],
+      [2100, 690, 120, 24],
+      [880, 760, 90, 20],
+      [1530, 760, 90, 20],
+      [2070, 1040, 230, 34],
+      [1880, 1048, 120, 24],
+    ] as [number, number, number, number][])
+      floorShadow(b, x, y, w, h);
+    b.prop("armchair", 2070, 1040, { origin: [0.5, 1], rect: [-100, -44, 200, 44], react: "bounce" });
+    b.prop("side-table", 1880, 1048, { origin: [0.5, 1], circle: 32, react: "jingle" });
     b.prop("sofa", 520, 880, { origin: [0.5, 1], rect: [-176, -86, 352, 86], react: "bounce" });
     b.prop("plant-tall", 116, 690, { origin: [0.5, 1], rect: [-52, -40, 104, 40], anim: "sway", amp: 1.5, react: "rustle" });
     b.prop("plant-tall", 2100, 690, { origin: [0.5, 1], rect: [-52, -40, 104, 40], anim: "sway", amp: 1.5, flip: true, react: "rustle" });
@@ -377,7 +399,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.block(820, 432, 760, 110);
     b.frame([0, 0, 2400, 720], [0, 470, 2400, 430]);
     b.glow(1200, 1250, 520, 150, 0xfff1c0, 0.4, 0.45);
-    b.arrow(1200, 1195, 90);
+    b.arrow(1200, 1118, 90);
     b.spawn("start", 1200, 1130, "k");
     b.spawn("door", 1200, 1120, "k");
     b.spawn("door404", 470, 560, "f");
@@ -632,6 +654,37 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("net-pole", 2710, 1300, { origin: [0.69, 1], circle: 12, show: (st) => !st.items.includes("net"), react: "wobble" });
     b.prop("signpost", 560, 1150, { origin: [0.5, 1], circle: 22, shadow: 60, react: "wobble" });
     b.prop("hedge", 200, 890, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
+    for (const [x, y, flip] of [
+      [300, 430, false],
+      [2700, 770, true],
+      [190, 1880, false],
+    ] as [number, number, boolean][])
+      b.prop("flowerbed", x, y, { origin: [0.5, 1], flip, rect: [-110, -36, 220, 36], react: "rustle", reactR: 120 });
+    for (const [x, y] of [
+      [392, 1176],
+      [2470, 1456],
+    ] as [number, number][])
+      b.prop("lantern-post", x, y, { origin: [0.5, 1], circle: 14, react: "wobble", reactR: 60 });
+    if (s.flags.ended && b.vars.mode === "play") {
+      for (const [from, to, sag] of POOL.party.garlands) garland(b, from, to, sag, 4450);
+      const bits = b.g(1.61);
+      const colors = [HEX.tomato, HEX.sun, HEX.sky, HEX.mint, HEX.bubblegum];
+      let seed = 404;
+      const rnd = () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
+      for (let i = 0; i < 90; i += 1) {
+        const x = 660 + rnd() * 1440;
+        const y = 940 + rnd() * 900;
+        if (x > 880 && x < 1810 && y > 1160 && y < 1560) continue;
+        bits.fillStyle(colors[i % colors.length], 1);
+        const a = rnd() * Math.PI;
+        const dx = Math.cos(a) * 6;
+        const dy = Math.sin(a) * 6;
+        bits.fillTriangle(x - dx, y - dy, x + dx, y + dy, x + dy * 0.5, y - dx * 0.5);
+      }
+    }
     b.prop("hibiscus", 1817, 880, { origin: [0.5, 1], rect: [-40, -50, 80, 50], scale: 0.5, react: "rustle" });
     b.prop("hibiscus", 2620, 1440, { origin: [0.5, 1], rect: [-120, -60, 240, 60], react: "rustle" });
     b.prop("hedge", 2620, 1958, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
@@ -1054,8 +1107,27 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.exit(880, 1216, 240, 40, "pool", "arcade");
     b.frame([0, 0, 2000, 660], [0, 560, 2000, 360]);
     b.prop("doormat", 1000, 1252, { origin: [0.5, 1], depth: "floor", scale: 0.8 });
+    for (const [x, y, w, h] of [
+      [190, 532, 170, 22],
+      [390, 532, 170, 22],
+      [590, 532, 170, 22],
+      [1000, 550, 200, 24],
+      [1220, 532, 170, 22],
+      [1410, 532, 190, 22],
+      [500, 900, 250, 30],
+      [1000, 960, 310, 34],
+      [1640, 1010, 450, 40],
+      [300, 760, 60, 14],
+      [620, 790, 60, 14],
+      [1300, 760, 60, 14],
+      [300, 1150, 260, 30],
+      [1860, 1196, 130, 24],
+    ] as [number, number, number, number][])
+      floorShadow(b, x, y, w, h);
+    b.prop("bench", 300, 1150, { origin: [0.5, 1], rect: [-120, -30, 240, 30] });
+    b.prop("coin-machine", 1860, 1196, { origin: [0.5, 1], rect: [-52, -30, 104, 30], react: "jingle" });
     b.glow(1000, 1250, 460, 140, 0xfff1c0, 0.35, 0.45);
-    b.arrow(1000, 1200, 90);
+    b.arrow(1000, 1128, 90);
     b.spawn("door", 1000, 1140, "k");
     b.ambient(
       [
@@ -1093,6 +1165,26 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       lampBoost = 0;
     });
     const sea = b.world.add.tileSprite(0, 160, 3000, 480, "sea-tile").setOrigin(0, 0).setDepth(0.1);
+    const clouds = [
+      ["cloud-a", 300, 52],
+      ["cloud-b", 1100, 96],
+      ["cloud-a", 1900, 70],
+      ["cloud-b", 2650, 40],
+    ].map(([k, x, y]) => b.world.add.image(x as number, y as number, k as string).setDepth(0.03));
+    const boat = b.world.add.image(600, 186, "sailboat").setOrigin(0.5, 1).setDepth(0.12).setScale(0.8);
+    const buoys = [
+      [560, 330],
+      [1820, 430],
+      [2860, 300],
+    ].map(([x, y]) => b.world.add.image(x, y, "buoy").setOrigin(0.5, 1).setDepth(0.2));
+    b.onUpdate((t, dt) => {
+      if (b.reduced) return;
+      for (const c of clouds) c.setX(c.x > 3200 ? -200 : c.x + dt * 7);
+      const still = Boolean(b.vars.seaPaused || b.vars.seaFrozen);
+      if (still) return;
+      boat.setX(boat.x > 3100 ? -100 : boat.x + dt * 5).setY(186 + Math.sin(t / 900) * 2).setAngle(Math.sin(t / 1100) * 3);
+      buoys.forEach((bu, i) => bu.setY([330, 430, 300][i] + Math.sin(t / 700 + i * 2) * 3).setAngle(Math.sin(t / 800 + i) * 6));
+    });
     b.tiles("sand", 0, 600, 3000, 900, 0.15);
     const shore = b.g(0.3);
     const notch = b.g(0.32);
@@ -1128,7 +1220,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         else shore.lineTo(x, y);
       }
       shore.strokePath();
-      if (!paused) sea.setTilePosition(t / 40, Math.sin(t / 1500) * 8);
+      if (!paused) sea.setTilePosition(t / 40, 8 + Math.sin(t / 1500) * 8);
     };
     b.onUpdate((t) => drawShore(t));
     const notchEdge = spline([
@@ -1315,6 +1407,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "shells", x: 900, y: 1350, r: 90, verb: b.text.verbs.listen, script: "shells" });
     b.prop("shells", 2050, 1260, { origin: [0.5, 1], depth: "floor" });
     b.prop("sandcastle", 1100, 1280, { origin: [0.5, 1], rect: [-90, -50, 180, 50] });
+    b.prop("bucket", 1228, 1336, { origin: [0.5, 1], circle: 18, react: "wobble" });
+    b.prop("beach-towel", 1580, 1372, { origin: [0.5, 0.5], depth: "floor" });
+    b.kickable("beachball", 2080, 1390, (x, y) => y < dryFrom(x));
     b.act("crabPop", async () => {
       const c = b.world.add.image(1100, 1270, "crab-a").setOrigin(0.5, 1).setDepth(1281).setScale(0.2);
       b.fx.sfx("blipSoft", 0.7, 1.4);
@@ -1495,20 +1590,20 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       thoughtAt = t;
       b.think(b.text.lines.fall.thought, 560);
     });
-    const trees: [string, number, number, boolean][] = [
-      ["tree-a", 232, 760, false],
-      ["tree-b", 1000, 610, true],
-      ["tree-c", 1380, 560, false],
-      ["tree-a", 1820, 610, true],
-      ["tree-b", 2260, 620, false],
-      ["tree-c", 2600, 604, true],
-      ["tree-a", 300, 1340, true],
-      ["tree-b", 720, 1650, false],
-      ["tree-c", 1740, 1600, true],
-      ["tree-b", 2720, 1700, true],
+    const trees: [string, number, number, boolean, number][] = [
+      ["tree-a", 232, 760, false, 1],
+      ["tree-b", 1000, 610, true, 0.9],
+      ["tree-d", 1380, 560, false, 1.04],
+      ["tree-a", 1820, 610, true, 0.88],
+      ["tree-d", 2260, 620, false, 0.94],
+      ["tree-c", 2600, 604, true, 1.06],
+      ["tree-a", 300, 1340, true, 1.04],
+      ["tree-d", 720, 1650, false, 0.98],
+      ["tree-c", 1740, 1600, true, 0.92],
+      ["tree-b", 2720, 1700, true, 1.08],
     ];
-    for (const [k, x, y, flip] of trees) {
-      const tr = b.prop(k, x, y, { origin: [0.5, 1], flip, rect: [-44, -26, 88, 26], anim: "sway", amp: 0.8, react: "rustle", reactR: 110 });
+    for (const [k, x, y, flip, scale] of trees) {
+      const tr = b.prop(k, x, y, { origin: [0.5, 1], flip, scale, rect: [-44, -26, 88, 26], anim: "sway", amp: 0.8, react: "rustle", reactR: 110 });
       if (y <= 760) tr.setTint(0xc6d0e2);
     }
     let leafAt = 1500;
@@ -2096,7 +2191,15 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.exit(840, 1040, 240, 40, "forest", "door");
     b.frame([450, 90, 1100, 420], [440, 740, 1120, 190], true);
     b.glow(960, 1080, 460, 140, 0xbff7ff, 0.35, 0.45);
-    b.prop("doormat", 960, 1082, { origin: [0.5, 1], depth: "floor", scale: 0.8 });
+    for (const [x, y, w, h] of [
+      [1000, 770, 930, 44],
+      [330, 780, 320, 30],
+      [1660, 780, 240, 30],
+      [1000, 920, 100, 20],
+      [1560, 990, 180, 28],
+    ] as [number, number, number, number][])
+      floorShadow(b, x, y, w, h);
+    b.prop("tape-crate", 1560, 990, { origin: [0.5, 1], rect: [-78, -30, 156, 30], react: "jingle" });
     b.arrow(960, 1030, 90);
     b.spawn("door", 960, 990, "k");
     b.ambient(
@@ -2126,13 +2229,13 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     sun.fillPoints([new Phaser.Math.Vector2(335, 509), new Phaser.Math.Vector2(398, 509), new Phaser.Math.Vector2(372, 650), new Phaser.Math.Vector2(296, 650)], true);
     b.prop("lobby-window-b", 330, 470, { origin: [0.5, 1], depth: "wall" });
     b.prop("room-hooks", 110, 196, { origin: [0.5, 0], depth: "wall" });
-    b.prop("frame-sunset", 640, 236, { origin: [0.5, 0.5], depth: "wall", angle: -4 });
+    b.prop("frame-night", 640, 236, { origin: [0.5, 0.5], depth: "wall", angle: -4 });
     b.prop("frame-cat", 1160, 240, { origin: [0.5, 0.5], depth: "wall", angle: 5 });
     const onAirGlow = b.glow(900, 200, 520, 260, 0xff5a4a, 0, 2.01);
     const onAir = b.prop("on-air", 900, 196, { origin: [0.5, 0.5], depth: 2.02 });
     const onAirWord = b.world.add.text(900, 200, b.text.scenery.onAir, { fontFamily: b.fonts.display, fontSize: "52px", color: "#a4506c" }).setOrigin(0.5).setDepth(2.03);
     b.prop("room-shelf", 1680, 330, { origin: [0.5, 1], depth: "wall" });
-    b.prop("rug-lobby", 960, 960, { origin: [0.5, 0.5], depth: "floor", scale: 0.62 });
+    b.prop("rug-room", 960, 966, { origin: [0.5, 0.5], depth: "floor", scale: 0.9 });
     b.prop("slippers", 556, 906, { origin: [0.5, 0.5], depth: "floor" });
     b.prop("plant-tall", 92, 772, { origin: [0.5, 1], scale: 0.62, rect: [-50, -24, 100, 24], react: "rustle" });
     b.prop("minibar", 500, 774, { origin: [0.5, 1], rect: [-60, -24, 120, 24], react: "jingle" });
@@ -2161,10 +2264,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(1400);
       fanSpin = 1;
     });
-    b.prop("tv-lobby", 1680, 800, { origin: [0.5, 1], rect: [-110, -70, 220, 70] });
+    b.prop("tv-room", 1680, 800, { origin: [0.5, 1], rect: [-110, -70, 220, 70] });
     const tv = b.world.add.tileSprite(1680 - 120 + 50, 800 - 250 + 48, 112, 94, "static").setOrigin(0, 0).setDepth(801).setAlpha(0.9);
     b.onUpdate(() => tv.setTilePosition(Math.random() * 200, Math.random() * 200));
-    b.prop("suitcases", 230, 860, { origin: [0.5, 1], rect: [-96, -70, 192, 70], react: "jingle" });
+    b.prop("luggage-room", 230, 860, { origin: [0.5, 1], rect: [-96, -70, 192, 70], react: "jingle" });
     b.kickable("beachball", 1580, 990);
     const sleeper = b.npc("mascot", 700, 640, { scale: 0.48, depth: 841, noShadow: true, frames: { normal: "sleep", look: "sleep", talk: "sleep" } });
     let flickUntil = 0;
@@ -2211,7 +2314,16 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "fan", x: 1490, y: 860, r: 90, verb: b.text.verbs.examine, script: "fan", aside: 110 });
     b.exit(840, 1040, 240, 40, "lobby", "door404");
     b.glow(960, 1080, 460, 140, 0xfff1c0, 0.35, 0.45);
-    b.prop("doormat", 960, 1082, { origin: [0.5, 1], depth: "floor", scale: 0.8 });
+    for (const [x, y, w, h] of [
+      [900, 840, 600, 54],
+      [1340, 800, 170, 26],
+      [500, 774, 140, 24],
+      [230, 860, 240, 32],
+      [1680, 800, 240, 30],
+      [1490, 806, 110, 20],
+      [92, 772, 90, 18],
+    ] as [number, number, number, number][])
+      floorShadow(b, x, y, w, h);
     b.arrow(960, 1030, 90);
     b.spawn("door", 960, 990, "k");
     b.ambient(
