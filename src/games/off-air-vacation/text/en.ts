@@ -310,6 +310,15 @@ export const TEXT: VacationText = {
       placar: ["PLACAR", "9,999"],
       deco: ["DÉCO", "LEVEL 404"],
     },
+    goldBoard: {
+      title: "HIGH SCORES",
+      rows: [
+        ["1 DEC", "999,999"],
+        ["2 LIN", "404,404"],
+        ["3 BRU", "12"],
+      ],
+      yet: "YET",
+    },
     placarGreet: ["No running in the arcade.", "Records are serious business.", "Mind the line. There's no line, but mind it."],
     stamped: "STAMPED!",
     tiltGreetWon: ["Player number 1!", "My pixels are still shaking!"],

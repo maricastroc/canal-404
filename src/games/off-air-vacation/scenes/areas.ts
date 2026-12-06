@@ -1238,6 +1238,54 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const gold = b.glow(1842, 360, 260, 340, HEX.sunPale, 0.4, 521);
     gold.setVisible(Boolean(b.s.secrets.includes("machine")));
     b.vars.goldGlow = gold;
+    const goldBoard = b.text.scenery.goldBoard;
+    const goldScreen = b.world.add.container(1842, 333).setDepth(521.5);
+    const goldTitle = b.world.add.text(0, -27, goldBoard.title, { fontFamily: font, fontSize: "12px", fontStyle: "700", color: CSS.sunPale, padding: { x: 1, y: 2 } }).setOrigin(0.5);
+    const goldRows = goldBoard.rows.map(([name, points], i) => {
+      const style = { fontFamily: font, fontSize: "13px", fontStyle: "700", color: i === 0 ? CSS.sunPale : "#7dffb2", padding: { x: 1, y: 2 } };
+      return [b.world.add.text(-43, -9 + i * 16, name, style).setOrigin(0, 0.5), b.world.add.text(43, -9 + i * 16, points, style).setOrigin(1, 0.5)];
+    });
+    const goldYet = b.world.add.text(0, 2, goldBoard.yet, { fontFamily: b.fonts.display, fontSize: "26px", color: CSS.tomato, padding: { x: 2, y: 2 } }).setOrigin(0.5).setVisible(false);
+    goldScreen.add([b.world.add.rectangle(0, 0, 98, 80, 0x17463d, 1), goldTitle, ...goldRows.flat(), goldYet]);
+    goldScreen.setVisible(Boolean(b.s.flags.curtainOpen && b.s.secrets.includes("machine")));
+    let yetUntil = -1;
+    const showTable = (on: boolean) => {
+      goldTitle.setVisible(on);
+      for (const row of goldRows) for (const cell of row) cell.setVisible(on).setAlpha(1);
+    };
+    b.onUpdate((t) => {
+      if (!goldScreen.visible || b.reduced) return;
+      if (yetUntil >= 0) {
+        goldYet.setVisible(Math.floor(t / 240) % 2 === 0);
+        return;
+      }
+      for (const cell of goldRows[0]) cell.setAlpha(Math.floor(t / 520) % 4 === 3 ? 0.35 : 1);
+    });
+    b.act("goldBoard", async () => {
+      goldScreen.setVisible(true);
+      showTable(false);
+      await b.fx.wait(250);
+      goldTitle.setVisible(true);
+      b.fx.sfx("arcadeBeep", 0.5, 1);
+      for (let i = goldRows.length - 1; i >= 0; i -= 1) {
+        await b.fx.wait(380);
+        for (const cell of goldRows[i]) cell.setVisible(true);
+        b.fx.sfx(i === 0 ? "arcadeBeep" : "arcadeBoop", 0.6, i === 0 ? 1.5 : 1.1);
+      }
+      await b.fx.wait(300);
+    });
+    b.act("goldYet", async () => {
+      showTable(false);
+      goldYet.setVisible(true);
+      yetUntil = b.world.time.now;
+      b.fx.sfx("arcadeBoop", 0.6, 0.8);
+      await b.fx.wait(700);
+    });
+    b.act("goldBack", () => {
+      yetUntil = -1;
+      goldYet.setVisible(false);
+      showTable(true);
+    });
     const curtainArt = b.prop("curtain", 1842, 532, { origin: [0.5, 1], depth: 532, show: (st) => !st.flags.curtainOpen });
     b.prop("curtain-open", 1842, 532, { origin: [0.5, 1], depth: 532, show: (st) => Boolean(st.flags.curtainOpen) });
     b.spot({ id: "curtain", x: 1842, y: 610, r: 120, verb: b.text.verbs.examine, script: "curtain", show: (st) => !st.flags.curtainOpen, hint: "secret", hit: () => curtainArt.getBounds() });

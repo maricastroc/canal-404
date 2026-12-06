@@ -308,6 +308,15 @@ export const TEXT = {
       placar: ["PLACAR", "9.999"] as [string, string],
       deco: ["DÉCO", "FASE 404"] as [string, string],
     },
+    goldBoard: {
+      title: "RECORDES",
+      rows: [
+        ["1 DEC", "999.999"],
+        ["2 LIN", "404.404"],
+        ["3 BRU", "12"],
+      ] as [string, string][],
+      yet: "AINDA",
+    },
     placarGreet: ["Sem correr no fliperama.", "Recorde é coisa séria.", "Respeite a fila. Não tem fila, mas respeite."],
     stamped: "CARIMBADO!",
     tiltGreetWon: ["Jogador número 1!", "Meus pixels ainda tremem!"],
