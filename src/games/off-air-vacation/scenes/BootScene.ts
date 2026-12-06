@@ -43,6 +43,17 @@ const DECO_POSES = [
 
 const DECO = [...DECO_POSES, ...DECO_POSES.filter((pose) => pose.endsWith("-s")).map((pose) => `${pose}-l`)];
 
+const SHADES: [string, number][] = [
+  ...DECO.filter((pose) => !pose.endsWith("-k")).map((pose): [string, number] => [`deco-${pose}-shades`, CHAR_RES]),
+  ...["normal", "happy", "wow"].map((mood): [string, number] => [`face-deco-${mood}-shades`, 1]),
+];
+
+export function queueShades(scene: Phaser.Scene) {
+  const missing = SHADES.filter(([key]) => !scene.textures.exists(key));
+  for (const [key, scale] of missing) scene.load.svg(key, `${BASE}${key}.svg`, { scale });
+  return missing.length;
+}
+
 const FOLK_FRAMES: Record<string, string[]> = {
   bigodes: ["normal", "look", "talk", "surprised", "happy", "blink", "gaze-l", "gaze-r", "party", "party-blink"],
   marola: ["sad", "look", "talk", "normal", "talk-w", "happy", "look-w"],

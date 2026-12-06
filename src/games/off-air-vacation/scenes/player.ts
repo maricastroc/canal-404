@@ -32,6 +32,7 @@ export class Player {
   private cheering = false;
   private sitting = false;
   private boost = 0;
+  private shades = false;
   riding = false;
   onStep: ((n: number) => void) | null = null;
 
@@ -70,6 +71,11 @@ export class Player {
 
   act(time: number) {
     this.actUntil = time + 420;
+  }
+
+  wear(on: boolean) {
+    this.shades = on;
+    this.pose = "";
   }
 
   cheer(on: boolean) {
@@ -145,7 +151,8 @@ export class Player {
     if (pose.endsWith("-s") && this.facing < 0) pose = `${pose}-l`;
     if (pose !== this.pose) {
       this.pose = pose;
-      this.sprite.setTexture(`deco-${pose}`).setOrigin(0.5, this.riding ? BIKE_FOOT : SPRITE_FOOT);
+      const shaded = `deco-${pose}-shades`;
+      this.sprite.setTexture(this.shades && this.scene.textures.exists(shaded) ? shaded : `deco-${pose}`).setOrigin(0.5, this.riding ? BIKE_FOOT : SPRITE_FOOT);
     }
     const target = this.dir === "s" && speed > 40 && !this.riding ? this.facing * 4 : 0;
     this.lean += (target - this.lean) * Math.min(1, dt * 10);
