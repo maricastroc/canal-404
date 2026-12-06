@@ -33,14 +33,15 @@ export type StageLayout = {
 
 export type Layout = StageLayout & {
   kind: Kind;
-  art: { key: string; desk: string; x: number; y: number; k: number; sides: number; valance: boolean };
-  title: { x: number; y: number; size: number };
+  art: { key: string; desk: string; x: number; y: number; k: number; sides: number; valance: number };
+  title: { x: number; y: number; size: number; wrap: number | null; sub: number };
+  ceiling: number;
   live: { x: number; y: number; size: number };
   score: { x: number; y: number; size: number };
   crowd: CrowdRow[];
   lane: { housing: Box; track: Box; hitX: number; pxPerBeat: number; r: number; frame: Frame; vertical: boolean };
   readout: { x: number; y: number; max: number };
-  talk: { top: number; bottom: number; lanes: [number, number] | null };
+  talk: { top: number; right: number; bottom: number; lanes: [number, number] | null };
   hint: { x: number; y: number } | null;
   meter: Box;
   streak: { x: number; y: number };
@@ -57,6 +58,15 @@ const STAGE_FIT_TOP = 152;
 const JURY_TOP = 165;
 const CAST_BOOST = 0.5;
 const CAST_OVERLAP = 28;
+const VALANCE_DEPTH = 82;
+const VALANCE_GAP = 8;
+const HUD_GAP = 22;
+const HUD_RESERVE = 206;
+const PROGRESS_DROP = 150;
+const CROWD_CLEAR = 200;
+const TALK_CLEAR = 56;
+const HUD_ROOM = 780;
+const HUD_MIN = 0.78;
 
 export function shapeFor(width: number, height: number, coarse: boolean): Shape {
   const ratio = height / Math.max(1, width);
@@ -141,10 +151,12 @@ function phoneLayout(H: number): Layout {
   const hitY = H - Math.round(Math.max(240, Math.min(360, H * 0.155)));
   const laneMin = 3.4 * minPpb;
   const k = Math.max(0.56, Math.min(1, (hitY - laneMin - 14) / PHONE_STAGE_H));
-  const oy = Math.round(Math.max(0, STAGE_FIT_TOP - JURY_TOP * k) + 36 * Math.max(0, (k - 0.56) / 0.44));
-  const ox = (W - W * k) / 2;
+  const front = Math.round(Math.max(0, STAGE_FIT_TOP - JURY_TOP * k) + 36 * Math.max(0, (k - 0.56) / 0.44)) + PHONE_STAGE_H * k;
+  const zoom = Math.min(1, (front - VALANCE_GAP) / (PHONE_STAGE_H - JURY_TOP + VALANCE_DEPTH));
+  const oy = front - PHONE_STAGE_H * zoom;
+  const ox = (W - W * zoom) / 2;
   const base = phoneStage();
-  const stage = cast(base, placed(base, ox, oy, k), k);
+  const stage = cast(base, placed(base, ox, oy, zoom), zoom);
   const laneTop = stage.stage.front + 14;
   const laneW = Math.round(2.6 * r + 2 * 58 + 36);
   const left = Math.round((W - laneW) / 2);
@@ -155,14 +167,19 @@ function phoneLayout(H: number): Layout {
   const pxPerBeat = Math.round(Math.max(minPpb, Math.min(310, (hitY - laneTop - 30) / 3.8)));
   const flank = left;
   const right = left + laneW;
+  const hud = Math.max(HUD_MIN, Math.min(1, (hitY - laneTop) / HUD_ROOM));
+  const hudTop = laneTop + HUD_GAP;
+  const meterY = Math.round(hudTop + HUD_RESERVE * hud);
+  const progressY = Math.round(hudTop + PROGRESS_DROP * hud);
+  const progressTop = progressY - 23;
   const crowd: CrowdRow[] = [];
-  for (let y = H + 30, row = 0; y > laneTop + 230; row += 1) {
+  for (let y = H + 30, row = 0; y > Math.min(meterY, progressTop) + CROWD_CLEAR; row += 1) {
     const scale = Math.max(0.7, 1.04 - row * 0.05);
     const gap = 112 * scale;
     const inset = 18 + (row % 2) * 34;
     const xs: number[] = [];
-    for (let x = inset + 56 * scale; x < flank - 50 * scale; x += gap) xs.push(Math.round(x));
-    for (let x = W - inset - 56 * scale; x > right + 50 * scale; x -= gap) xs.push(Math.round(x));
+    if (y > meterY + CROWD_CLEAR) for (let x = inset + 56 * scale; x < flank - 50 * scale; x += gap) xs.push(Math.round(x));
+    if (y > progressTop + CROWD_CLEAR) for (let x = W - inset - 56 * scale; x > right + 50 * scale; x -= gap) xs.push(Math.round(x));
     crowd.push({ y, scale, xs });
     y -= Math.round(118 * scale);
   }
@@ -171,19 +188,20 @@ function phoneLayout(H: number): Layout {
     kind: "phone",
     W,
     H,
-    art: { key: "studio-phone", desk: "jury-desk-phone", x: ox, y: oy, k, sides: ox, valance: true },
-    title: { x: 40, y: 92, size: 46 },
-    live: { x: W - 40, y: 92, size: 32 },
-    score: { x: W - 44, y: 156, size: 44 },
+    art: { key: "studio-phone", desk: "jury-desk-phone", x: ox, y: oy, k: zoom, sides: ox, valance: zoom },
+    title: { x: 30, y: hudTop, size: Math.round(46 * hud), wrap: flank - 58, sub: Math.round(32 * hud) },
+    ceiling: VALANCE_DEPTH * zoom + VALANCE_GAP,
+    live: { x: W - 30, y: hudTop + 24 * hud, size: Math.round(30 * hud) },
+    score: { x: W - 32, y: hudTop + 92 * hud, size: Math.round(46 * hud) },
     crowd: crowd.reverse(),
     lane: { housing, track, hitX, pxPerBeat, r, frame: { x: left, y: bottom, rotation: -Math.PI / 2 }, vertical: true },
     readout: { x: right + 22, y: hitY - Math.round(r * 1.2), max: W - right - 40 },
-    talk: { top: laneTop + 110, bottom: hitY - 200, lanes: [left - 14, right + 14] },
+    talk: { top: meterY + TALK_CLEAR, right: progressTop + TALK_CLEAR, bottom: hitY - 200, lanes: [left - 14, right + 14] },
     hint: { x: W / 2, y: bottom - 56 },
-    meter: { x: 28, y: laneTop + 30, w: flank - 56, h: 46 },
+    meter: { x: 28, y: meterY, w: flank - 56, h: 46 },
     streak: { x: 32, y: hitY },
-    progress: { x: right + 30, y: laneTop + 53, w: W - right - 58, h: 12 },
-    card: { cx: W / 2, top: Math.max(120, oy + 40), w: W - 48, maxH: H - Math.max(120, oy + 40) - 60 },
+    progress: { x: right + 30, y: progressY, w: W - right - 58, h: 12 },
+    card: { cx: W / 2, top: 120, w: W - 48, maxH: H - 180 },
     text: { mark: 54, label: 34, bubble: 42, cardTitle: 74, cardBody: 40, cardSmall: 33, tag: 32, demoTag: 26 },
   };
 }
@@ -203,14 +221,15 @@ function wideLayout(W: number): Layout {
     kind: "wide",
     W,
     H,
-    art: { key: "studio-landscape", desk: "jury-desk-landscape", x: ox, y: oy, k, sides: ox, valance: true },
-    title: { x: 56, y: 82, size: 52 },
+    art: { key: "studio-landscape", desk: "jury-desk-landscape", x: ox, y: oy, k, sides: ox, valance: 1 },
+    title: { x: 56, y: 82, size: 52, wrap: null, sub: 38 },
+    ceiling: 82 + 52,
     live: { x: W - 56, y: 82, size: 34 },
     score: { x: W - 60, y: 148, size: 46 },
     crowd: [centeredRow(housing.y + 54, 0.74, crowdCount, 124, W)],
     lane: { housing, track, hitX: 330, pxPerBeat: 380, r: 66, frame: IDENTITY, vertical: false },
     readout: { x: 264, y: housing.y - 74, max: 320 },
-    talk: { top: stage.stage.top - 60, bottom: housing.y - 64, lanes: null },
+    talk: { top: stage.stage.top - 60, right: stage.stage.top - 60, bottom: housing.y - 64, lanes: null },
     hint: { x: W / 2, y: housing.y - 40 },
     meter: { x: W - 560, y: housing.y - 26, w: 500, h: 50 },
     streak: { x: 52, y: housing.y },
@@ -228,8 +247,9 @@ function landscapeLayout(): Layout {
     kind: "landscape",
     W,
     H,
-    art: { key: "studio-landscape", desk: "jury-desk-landscape", x: 0, y: 0, k: 1, sides: 0, valance: false },
-    title: { x: 56, y: 74, size: 46 },
+    art: { key: "studio-landscape", desk: "jury-desk-landscape", x: 0, y: 0, k: 1, sides: 0, valance: 0 },
+    title: { x: 56, y: 74, size: 46, wrap: null, sub: 28 },
+    ceiling: 74 + 46,
     live: { x: W - 56, y: 74, size: 30 },
     score: { x: W - 60, y: 134, size: 38 },
     valance: 44,
@@ -250,7 +270,7 @@ function landscapeLayout(): Layout {
     crowd: [centeredRow(1104, 0.88, 17, 114, W)],
     lane: { housing, track, hitX: 300, pxPerBeat: 340, r: 46, frame: IDENTITY, vertical: false },
     readout: { x: 262, y: housing.y - 68, max: 320 },
-    talk: { top: housing.y + housing.h + 10, bottom: H - 8, lanes: null },
+    talk: { top: housing.y + housing.h + 10, right: housing.y + housing.h + 10, bottom: H - 8, lanes: null },
     hint: null,
     meter: { x: W - 500, y: housing.y - 22, w: 440, h: 42 },
     streak: { x: 52, y: housing.y },
@@ -268,8 +288,9 @@ function portraitLayout(): Layout {
     kind: "portrait",
     W,
     H,
-    art: { key: "studio-portrait", desk: "jury-desk-portrait", x: 0, y: 0, k: 1, sides: 0, valance: false },
-    title: { x: 40, y: 92, size: 44 },
+    art: { key: "studio-portrait", desk: "jury-desk-portrait", x: 0, y: 0, k: 1, sides: 0, valance: 0 },
+    title: { x: 40, y: 92, size: 44, wrap: null, sub: 30 },
+    ceiling: 92 + 44,
     live: { x: W - 40, y: 92, size: 30 },
     score: { x: W - 44, y: 152, size: 38 },
     valance: 52,
@@ -290,7 +311,7 @@ function portraitLayout(): Layout {
     crowd: [centeredRow(1480, 1, 9, 122, W), centeredRow(1610, 1.12, 8, 140, W), centeredRow(1736, 1.26, 7, 160, W)],
     lane: { housing, track, hitX: 196, pxPerBeat: 272, r: 56, frame: IDENTITY, vertical: false },
     readout: { x: 186, y: housing.y - 68, max: 230 },
-    talk: { top: housing.y + housing.h + 10, bottom: H - 8, lanes: null },
+    talk: { top: housing.y + housing.h + 10, right: housing.y + housing.h + 10, bottom: H - 8, lanes: null },
     hint: null,
     meter: { x: W - 470, y: housing.y + housing.h - 18, w: 430, h: 42 },
     streak: { x: 44, y: housing.y + housing.h },

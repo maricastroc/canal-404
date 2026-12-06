@@ -32,14 +32,14 @@ const BUMPER_STILL_MS = 1700;
 const SLIDE_MS = 360;
 
 function region(L: Layout) {
-  const top = L.title.y + L.title.size * 1.4;
+  const top = L.ceiling + L.title.size * 0.4;
   const bottom = L.stage.front - 12;
   return { top, bottom, mid: (top + bottom) / 2, h: bottom - top };
 }
 
 function adRegion(L: Layout) {
   const { art } = L;
-  const valance = Math.max(art.valance ? SIDE_VALANCE + VALANCE_DROP : 0, art.y + (L.valance + VALANCE_DROP) * art.k);
+  const valance = Math.max(art.valance * (SIDE_VALANCE + VALANCE_DROP), art.y + (L.valance + VALANCE_DROP) * art.k);
   return { top: valance + AD_GAP, bottom: L.stage.front - 12 };
 }
 
