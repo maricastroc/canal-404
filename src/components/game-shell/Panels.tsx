@@ -10,6 +10,7 @@ import { ArrowLeftIcon, HouseIcon, MissionIcon, PlayIcon, QuestionIcon, RatingSt
 import { GAME_LOGOS } from "@/components/art/GameLogos";
 import { CheckIcon, ControllerIcon, LevelsIcon, LockIcon, PennantIcon, ShareIcon } from "@/components/art/Icons";
 import { NextProgram } from "@/components/catalog/NextProgram";
+import { useSchedule } from "@/components/catalog/useSchedule";
 import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import { InkButton, InkLink } from "@/components/ui/Primitives";
@@ -111,6 +112,7 @@ const COPY = localized({
     playAgain: "Jogar de novo",
     nextLevel: (word: LevelWord) => `Próxima ${word}`,
     catalog: "Ver catálogo",
+    nextGame: "Próximo jogo",
     pickLevel: (word: LevelWord) => `Escolher ${word}`,
     backToRoom: "Voltar à sala",
     share: "Compartilhar",
@@ -187,6 +189,7 @@ const COPY = localized({
     playAgain: "Play again",
     nextLevel: (word: LevelWord) => `Next ${LEVEL[word]}`,
     catalog: "See catalog",
+    nextGame: "Next game",
     pickLevel: (word: LevelWord) => PICK[word],
     backToRoom: "Back to the room",
     share: "Share",
@@ -1093,17 +1096,22 @@ export function ResultPanel({
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [play, result.won, result.stars]);
   const title = result.copy?.title ?? (result.won ? game.copy?.winTitle : game.copy?.loseTitle) ?? (result.won ? copy.win : copy.lose);
+  const schedule = useSchedule();
+  const finale = Boolean(result.won && result.level && result.level.index + 1 >= result.level.total && !mission);
+  const after = finale ? schedule.next([game.slug]) : null;
+  const ahead = Boolean((onNext && !mission) || after);
   const nextAction: BarAction = { key: "next", label: copy.nextLevel(word), icon: <PlayIcon className="size-5 text-ink" />, tone: onNext && !mission ? "sun" : "cream", onClick: onNext };
   const resultActions: BarAction[] = [
     ...(onNext && !mission ? [{ ...nextAction, buttonRef: mainRef }] : []),
+    ...(after ? [{ key: "next-game", label: copy.nextGame, icon: <PlayIcon className="size-5 text-ink" />, tone: "sun" as const, href: `/play/${after.game.slug}` }] : []),
     {
       key: "restart",
       label: mission ? copy.retryMission : narrow && game.resumable ? copy.continueShort : (result.restartLabel ?? (result.level && word === "fase" ? copy.replayLevel : copy.playAgain)),
       icon: game.resumable ? <PlayIcon className="size-5 text-ink" /> : <RestartIcon className="size-5" />,
-      tone: onNext && !mission ? "cream" : "sun",
+      tone: ahead ? "cream" : "sun",
       onClick: onRestart,
-      buttonRef: onNext && !mission ? undefined : mainRef,
-      className: onNext && !mission ? "max-[420px]:[&>svg]:hidden" : "sm:px-7",
+      buttonRef: ahead ? undefined : mainRef,
+      className: ahead ? "max-[420px]:[&>svg]:hidden" : "sm:px-7",
     },
     ...(onNext && mission ? [nextAction] : []),
     ...(onAlt && result.alt ? [{ key: "alt", label: result.alt, icon: game.resumable || result.altIcon === "restart" ? <RestartIcon className="size-5" /> : <UsersIcon className="size-5" />, tone: "cream" as const, onClick: onAlt }] : []),
@@ -1123,9 +1131,15 @@ export function ResultPanel({
               </button>,
             ]
           : []),
-        <Link key="room" href="/" className={TERTIARY}>
-          <HouseIcon className="size-4" /> {copy.backToRoom}
-        </Link>,
+        after ? (
+          <Link key="catalog" href="/games" className={TERTIARY}>
+            <ControllerIcon className="size-4" /> {copy.catalog}
+          </Link>
+        ) : (
+          <Link key="room" href="/" className={TERTIARY}>
+            <HouseIcon className="size-4" /> {copy.backToRoom}
+          </Link>
+        ),
       ]}
     />
   );
