@@ -177,6 +177,12 @@ export function polyDistance(pts: Pt[], x: number, y: number) {
   return { d: best, x: bx, y: by };
 }
 
+function follow(b: Builder, g: Phaser.GameObjects.Graphics, img: Phaser.GameObjects.Image) {
+  const sx = img.scaleX;
+  const sy = img.scaleY;
+  b.onUpdate(() => g.setPosition(img.x, img.y).setRotation(img.rotation).setScale(img.scaleX / sx, img.scaleY / sy));
+}
+
 function garland(b: Builder, from: [number, number], to: [number, number], sag: number, depth: number) {
   const g = b.g(depth);
   const pts: { x: number; y: number }[] = [];
@@ -399,6 +405,54 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.block(640, 560, 455, 220);
     b.block(1305, 560, 455, 220);
     b.prop("arcade-front", 2250, 800, { origin: [0.5, 1], depth: 790 });
+    const facade = b.g(790.3);
+    const railTowel = b.g(790.35).setPosition(940, 467);
+    railTowel.fillStyle(HEX.ink, 1).fillRoundedRect(-21, -5, 42, 60, 5);
+    railTowel.fillStyle(HEX.paper, 1).fillRoundedRect(-18, -2, 36, 54, 4);
+    railTowel.fillStyle(HEX.sky, 1).fillRect(-18, 10, 36, 9).fillRect(-18, 32, 36, 9);
+    railTowel.fillStyle(HEX.ink, 1).fillRoundedRect(-23, -6, 46, 12, 5);
+    railTowel.fillStyle(HEX.sky, 1).fillRoundedRect(-20, -3, 40, 6, 3);
+    const bulbs = [44, 102, 160, 218, 566, 624, 682, 740];
+    const bulbColors = [0xff7ad9, 0x5cf0ff, 0xffe39a];
+    const neonGlow = b.glow(2250, 224, 560, 180, 0xff7ad9, 0.2, 790.25);
+    let lampOn = false;
+    let lampAt = 3000;
+    let buzzAt = 5000;
+    b.onUpdate((t) => {
+      if (!b.reduced && t > lampAt) {
+        lampOn = !lampOn;
+        lampAt = t + (lampOn ? 5000 : 7000) + Math.random() * 4000;
+      }
+      if (t > buzzAt + 300) buzzAt = t + 4000 + Math.random() * 5000;
+      const buzz = !b.reduced && t > buzzAt && Math.floor(t / 60) % 2 === 0;
+      const sway = b.reduced ? 0.5 : 0.5 + Math.sin(t / 1300) * 0.5;
+      railTowel.setAngle(b.reduced ? 0 : Math.sin(t / 900) * 4);
+      neonGlow.setAlpha(buzz ? 0.03 : 0.18 + Math.sin(t / 500) * 0.05);
+      facade.clear();
+      if (lampOn) {
+        facade.fillStyle(0xffe39a, 0.92).fillRoundedRect(1602, 354, 96, 104, 6);
+        facade.lineStyle(6, HEX.paper, 1).lineBetween(1650, 356, 1650, 456).lineBetween(1604, 400.4, 1696, 400.4);
+      }
+      const cw = 24 + sway * 20;
+      facade.fillStyle(HEX.bubblegum, 1).lineStyle(3, HEX.ink, 1);
+      facade.beginPath();
+      facade.moveTo(702, 354);
+      facade.lineTo(702 + cw, 354);
+      for (let k = 1; k <= 8; k += 1) facade.lineTo(702 + cw * (1 - k * 0.04) + Math.sin(k * 1.3 + t / 700) * 3, 354 + k * 13);
+      facade.lineTo(702, 458);
+      facade.closePath();
+      facade.fillPath();
+      facade.strokePath();
+      facade.lineStyle(6, HEX.paper, 1).lineBetween(750, 356, 750, 456).lineBetween(704, 400.4, 796, 400.4);
+      if (b.reduced) return;
+      const step = Math.floor(t / 260) % 4;
+      bulbs.forEach((x, i) => {
+        if (i % 4 !== step) return;
+        facade.fillStyle(bulbColors[i % 3], 0.4).fillCircle(x + 1860, 762, 20);
+        facade.fillStyle(0xffffff, 0.85).fillCircle(x + 1860, 762, 6);
+      });
+      if (!buzz) facade.lineStyle(5, 0xbffaff, 0.9).lineBetween(2022, 182, 2478, 182).lineBetween(2022, 268, 2478, 268);
+    });
     b.block(1875, 560, 247, 220);
     b.block(2378, 560, 247, 220);
     b.prop("pool", POOL.center[0], POOL.center[1], { origin: [0.5, 0.5], depth: "floor" });
@@ -841,6 +895,47 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(700);
     });
     const clawArt = b.prop("claw", 1410, 530, { origin: [0.5, 1], react: "jingle", reactR: 110 });
+    const claw = { x: 0, y: -200, open: 0.6, busy: false };
+    const clawG = b.g(530.5);
+    follow(b, clawG, clawArt);
+    b.onUpdate((t) => {
+      if (!claw.busy) claw.x += ((b.reduced ? 0 : Math.sin(t / 1700) * 40) - claw.x) * 0.08;
+      const { x, y, open } = claw;
+      const o = 2 + open * 8;
+      clawG.clear();
+      clawG.lineStyle(3, HEX.ink, 1).lineBetween(x, -238, x, y);
+      clawG.fillStyle(0x9aa6b8, 1).fillRoundedRect(x - 10, -242, 20, 8, 3);
+      clawG.lineStyle(2.5, HEX.ink, 1).strokeRoundedRect(x - 10, -242, 20, 8, 3);
+      clawG.lineStyle(3.6, HEX.ink, 1);
+      clawG.lineBetween(x - 12, y, x + 12, y);
+      clawG.lineBetween(x - 12, y, x - 12 - o, y + 16);
+      clawG.lineBetween(x + 12, y, x + 12 + o, y + 16);
+      clawG.lineBetween(x - 12 - o, y + 16, x - 7 - o, y + 21);
+      clawG.lineBetween(x + 12 + o, y + 16, x + 7 + o, y + 21);
+    });
+    const clawTo = (props: object, ms: number) => new Promise<void>((r) => b.world.tweens.add({ targets: claw, ...props, duration: b.reduced ? 10 : ms, ease: "Sine.easeInOut", onComplete: () => r() }));
+    b.act("clawGrab", async () => {
+      claw.busy = true;
+      b.fx.sfx("arcadeBeep", 0.4, 0.9);
+      await clawTo({ x: -50 }, 420);
+      await clawTo({ y: -170, open: 1 }, 520);
+      b.fx.sfx("tick", 0.5, 0.8);
+      await clawTo({ open: 0 }, 160);
+      await clawTo({ y: -200 }, 520);
+      b.fx.sfx("arcadeBoop", 0.4, 0.7);
+      await clawTo({ open: 0.6 }, 200);
+      claw.busy = false;
+    });
+    b.act("freeze:claw", async () => {
+      claw.busy = true;
+      await clawTo({ x: -50 }, 300);
+      await clawTo({ y: -175, open: 0.9 }, 400);
+    });
+    b.act("thaw:claw", async () => {
+      await clawTo({ open: 1.3 }, 160);
+      await clawTo({ y: -200, open: 0.6 }, 420);
+      claw.busy = false;
+    });
     b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: (st) => (pausable(st, "claw") ? b.text.verbs.pause : b.text.verbs.play), script: "claw", hit: () => clawArt.getBounds() });
     b.block(110, 470, 1880, 70);
     b.npc("tilt", 1000, 548, { scale: 0.95, depth: 548, bob: 0.008 });
@@ -857,10 +952,97 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "curtain", x: 1842, y: 610, r: 120, verb: b.text.verbs.examine, script: "curtain", show: (st) => !st.flags.curtainOpen, hint: "secret", hit: () => curtainArt.getBounds() });
     b.spot({ id: "gold", x: 1842, y: 610, r: 120, verb: (st) => (st.tokens.length >= 3 && !st.secrets.includes("machine") ? b.text.verbs.insertTokens : b.text.verbs.examine), script: "goldMachine", show: (st) => Boolean(st.flags.curtainOpen), hit: () => goldArt.getBounds() });
     b.prop("prize-counter", 1640, 1010, { origin: [0.5, 1], rect: [-210, -130, 420, 130] });
+    b.act("prizeDuck", async () => {
+      b.fx.sfx("blipSoft", 0.8, 2.2);
+      b.fx.word(b.text.scenery.quack, 1486, 690, CSS.sunPale);
+      await b.fx.wait(500);
+    });
     b.spot({ id: "prizes", x: 1640, y: 1060, r: 170, verb: b.text.verbs.examine, script: "prizes" });
-    b.prop("pinball", 500, 900, { origin: [0.5, 1], rect: [-110, -70, 220, 70], react: "jingle" });
+    const pinArt = b.prop("pinball", 500, 900, { origin: [0.5, 1], rect: [-110, -70, 220, 70], react: "jingle" });
+    const pin = { x: 0, y: -76, lit: -1, busy: false };
+    const pinG = b.g(900.3);
+    follow(b, pinG, pinArt);
+    const bumpers: [number, number, number, number][] = [
+      [0, -110, 16, 0xff7ad9],
+      [-40, -90, 12, 0x5cf0ff],
+      [40, -90, 12, 0xffc83d],
+    ];
+    let attractAt = 4000;
+    b.onUpdate((t) => {
+      if (!pin.busy && t > attractAt + 900) attractAt = t + 3500 + Math.random() * 3000;
+      const attract = !pin.busy && !b.reduced && t > attractAt;
+      pinG.clear();
+      bumpers.forEach(([x, y, r, c], i) => {
+        if (pin.lit !== i && !(attract && Math.floor((t - attractAt) / 150) % 3 === i)) return;
+        pinG.fillStyle(c, 0.35).fillCircle(x, y, r + 9);
+        pinG.fillStyle(0xffffff, 0.6).fillCircle(x, y, r - 3);
+      });
+      if (pin.lit >= 0) pinG.fillStyle(0xffffff, 0.35).fillRoundedRect(-44, -200, 88, 44, 8);
+      pinG.fillStyle(0xc9d4e4, 1).fillCircle(pin.x, pin.y, 7);
+      pinG.lineStyle(3, HEX.ink, 1).strokeCircle(pin.x, pin.y, 7);
+      pinG.fillStyle(0xffffff, 0.9).fillCircle(pin.x - 2, pin.y - 2, 2);
+    });
+    b.act("pinballRun", async () => {
+      pin.busy = true;
+      const path: [number, number, number][] = [
+        [-26, -96, 1],
+        [0, -128, 0],
+        [28, -98, 2],
+        [-14, -112, -1],
+        [16, -86, -1],
+        [0, -76, -1],
+      ];
+      for (const [x, y, hit] of path) {
+        await new Promise<void>((r) => b.world.tweens.add({ targets: pin, x, y, duration: b.reduced ? 10 : 160, ease: "Quad.easeOut", onComplete: () => r() }));
+        if (hit < 0) continue;
+        pin.lit = hit;
+        b.fx.sfx(hit === 1 ? "arcadeBoop" : "arcadeBeep", 0.45, 1 + hit * 0.2);
+        b.world.time.delayedCall(140, () => {
+          pin.lit = -1;
+        });
+      }
+      pin.busy = false;
+    });
     b.spot({ id: "pinball", x: 500, y: 950, r: 130, verb: b.text.verbs.play, script: "pinball" });
-    b.prop("air-hockey", 1000, 960, { origin: [0.5, 1], rect: [-140, -70, 280, 70], react: "jingle" });
+    const hockeyArt = b.prop("air-hockey", 1000, 960, { origin: [0.5, 1], rect: [-140, -70, 280, 70], react: "jingle" });
+    const puck = { x: 0, y: -126, gum: 0 };
+    const puckG = b.g(960.3);
+    follow(b, puckG, hockeyArt);
+    b.onUpdate(() => {
+      puckG.clear();
+      if (puck.gum > 0.02) {
+        puckG.fillStyle(HEX.ink, 1).fillEllipse(0, -121, 40, 14);
+        puckG.fillStyle(0xff8fc4, 1).fillEllipse(0, -121, 34, 9);
+        puckG.lineStyle(5, 0xff8fc4, 1);
+        puckG.lineBetween(-6, -122, puck.x - 5, puck.y + 5);
+        puckG.lineBetween(6, -122, puck.x + 5, puck.y + 5);
+        puckG.lineBetween(0, -121, puck.x, puck.y + 6);
+      }
+      puckG.fillStyle(HEX.ink, 1).fillCircle(puck.x, puck.y, 9);
+    });
+    b.act("hockeyStuck", async () => {
+      b.fx.sfx("kick", 0.6, 1.2);
+      for (let i = 0; i < 6 && !b.reduced; i += 1) {
+        puck.x = i % 2 ? 3 : -3;
+        await b.fx.wait(60);
+      }
+      puck.x = 0;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: puck, y: -146, gum: 1, duration: b.reduced ? 10 : 320, ease: "Sine.easeOut", onComplete: () => r() }));
+      await b.fx.wait(260);
+      b.fx.sfx("tick", 0.6, 0.6);
+      await new Promise<void>((r) => b.world.tweens.add({ targets: puck, y: -126, gum: 0, duration: b.reduced ? 10 : 140, ease: "Back.easeIn", onComplete: () => r() }));
+    });
+    b.resident({
+      frames: ["girino-a", "girino-b"],
+      x: 1066,
+      y: 818,
+      scale: 0.6,
+      name: b.text.scenery.girino,
+      lines: b.text.scenery.girinoLines,
+      sound: ["croak", 0.35, 1.5],
+      r: 240,
+      block: 30,
+    });
     b.spot({ id: "hockey", x: 1000, y: 1010, r: 140, verb: b.text.verbs.play, script: "hockey" });
     b.prop("stool", 300, 760, { origin: [0.5, 1], circle: 18, react: "spin" });
     b.prop("stool", 620, 790, { origin: [0.5, 1], circle: 18, react: "spin" });
@@ -1714,8 +1896,134 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       },
     });
     b.onUpdate((t) => buttonGlow.setAlpha(buttonNear ? (b.reduced ? 0.35 : 0.22 + Math.max(0, Math.sin(t / 220)) * 0.3) : Math.max(0, buttonGlow.alpha - 0.02)));
-    b.prop("tape-deck", 330, 780, { origin: [0.5, 1], rect: [-150, -80, 300, 80], react: "jingle" });
+    const deck = b.prop("tape-deck", 330, 780, { origin: [0.5, 1], rect: [-150, -80, 300, 80], react: "jingle" });
     b.prop("chair", 1000, 920, { origin: [0.5, 1], circle: 40, react: "spin", reactR: 90 });
+    const desk = b.g(770.4);
+    const knobColors = [0xff7ad9, 0x5cf0ff, 0xffe39a, 0x7dffb2];
+    const lampColors = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky];
+    b.onUpdate((t) => {
+      desk.clear();
+      for (let i = 0; i < 16; i += 1) {
+        const x = 590 + i * 52;
+        desk.fillStyle(i % 2 ? 0x2b2150 : 0x3a3157, 1).fillRoundedRect(x, 610, 30, 50, 4);
+        desk.lineStyle(3.1, HEX.ink, 1).strokeRoundedRect(x, 610, 30, 50, 4);
+        const k = b.reduced ? 0.5 : 0.5 + 0.45 * Math.sin(t / (1100 + i * 67) + i * 1.9);
+        desk.fillStyle(knobColors[i % 4], 1).fillRoundedRect(x + 8, 614 + k * 32, 14, 10, 2);
+        desk.lineStyle(1.55, HEX.ink, 1).strokeRoundedRect(x + 8, 614 + k * 32, 14, 10, 2);
+      }
+      if (b.reduced) return;
+      const step = Math.floor(t / (b.vars.feedsLive ? 90 : 280)) % 12;
+      for (const k of [step, (step + 6) % 12]) {
+        const x = 620 + k * 70;
+        desk.fillStyle(lampColors[k % 4], 0.3).fillCircle(x, 700, 22);
+        desk.fillStyle(0xffffff, 0.5).fillCircle(x, 700, 13);
+        desk.fillStyle(0xffffff, 0.9).fillCircle(x - 4, 696, 4);
+      }
+    });
+    const reels = b.g(780.3);
+    follow(b, reels, deck);
+    let spin = 0;
+    let spinFast = 0;
+    b.onUpdate((t, dt) => {
+      if (!b.reduced) spin += dt * (t < spinFast ? 9 : 1.4);
+      reels.clear();
+      for (const [cx, r] of [
+        [-60, 24],
+        [60, 17],
+      ] as [number, number][]) {
+        reels.fillStyle(0x5a3820, 1).fillCircle(cx, -115, r);
+        reels.fillStyle(HEX.paper, 1).fillCircle(cx, -115, 11);
+        reels.lineStyle(2.5, HEX.ink, 1).strokeCircle(cx, -115, 11);
+        reels.lineStyle(3, HEX.ink, 1);
+        for (let k = 0; k < 3; k += 1) {
+          const a = spin + (k * Math.PI * 2) / 3;
+          reels.lineBetween(cx + Math.cos(a) * 4, -115 + Math.sin(a) * 4, cx + Math.cos(a) * 10, -115 + Math.sin(a) * 10);
+        }
+      }
+    });
+    b.act("tapeRoll", async () => {
+      spinFast = b.world.time.now + 1400;
+      b.fx.sfx("bars", 0.2, 0.8);
+      await b.fx.wait(700);
+    });
+    const steam = b.g(771.5);
+    let puff = 0;
+    b.onUpdate((t) => {
+      steam.clear();
+      const big = !b.reduced && t < puff;
+      const n = big ? 4 : 2;
+      for (let i = 0; i < n; i += 1) {
+        const p = b.reduced ? 0.3 : (t / (big ? 700 : 1700) + i / n) % 1;
+        const x0 = 1284 + (i % 2) * 16;
+        const y0 = 472 - p * (big ? 60 : 34);
+        steam.lineStyle(3, 0xc9d4e4, Math.min(1, p * 5) * (1 - p) * 0.9);
+        steam.beginPath();
+        for (let k = 0; k <= 6; k += 1) {
+          const q = k / 6;
+          const x = x0 + Math.sin(q * Math.PI * 1.5 + (b.reduced ? 0 : t / 400) + i) * 4;
+          if (k === 0) steam.moveTo(x, y0);
+          else steam.lineTo(x, y0 - q * 16);
+        }
+        steam.strokePath();
+      }
+    });
+    b.act("mugPuff", async () => {
+      puff = b.world.time.now + 1400;
+      b.fx.sfx("blipSoft", 0.4, 0.7);
+      await b.fx.wait(500);
+    });
+    const beacon = b.g(2.03);
+    let blinkFast = 0;
+    b.onUpdate((t) => {
+      const on = b.reduced || (t < blinkFast ? Math.floor(t / 120) % 2 === 0 : t % 1800 < 600);
+      beacon.clear();
+      if (!on) return;
+      beacon.fillStyle(HEX.tomato, 0.35).fillCircle(220, 176, 18);
+      beacon.fillStyle(HEX.tomato, 1).fillCircle(220, 176, 7);
+      beacon.fillStyle(0xffffff, 0.8).fillCircle(218, 174, 2.5);
+    });
+    b.act("antennaBlink", async () => {
+      blinkFast = b.world.time.now + 1500;
+      b.fx.sfx("blip", 0.3, 1.6);
+      await b.fx.wait(600);
+    });
+    b.act("calendarFlip", async () => {
+      b.fx.sfx("tick", 0.6, 1.3);
+      if (b.reduced) return;
+      await new Promise<void>((r) =>
+        b.world.tweens.add({
+          targets: calendarArt,
+          scaleY: 0.9,
+          angle: 3,
+          duration: 140,
+          yoyo: true,
+          repeat: 1,
+          ease: "Sine.easeInOut",
+          onComplete: () => {
+            calendarArt.setAngle(0).setScale(1);
+            r();
+          },
+        }),
+      );
+    });
+    b.act("feedsBlink", async () => {
+      b.fx.sfx("bars", 0.25, 1.5);
+      const feeds = (b.vars.feeds as Phaser.GameObjects.Container[] | undefined) ?? [];
+      feeds.forEach((f, i) => {
+        const noise = f.getData("noise") as Phaser.GameObjects.TileSprite;
+        b.world.time.delayedCall(b.reduced ? 0 : i * 90, () => {
+          noise.setAlpha(0.85);
+          b.world.tweens.add({ targets: noise, alpha: 0, duration: b.reduced ? 10 : 260 });
+        });
+      });
+      await b.fx.wait(700);
+    });
+    b.act("buttonWobble", async () => {
+      b.fx.sfx("blip", 0.5, 0.6);
+      if (b.reduced) return;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: button, scaleY: 0.9, scaleX: 1.06, duration: 110, yoyo: true, repeat: 1, ease: "Quad.easeOut", onComplete: () => r() }));
+      button.setScale(1);
+    });
     let sixthOff = false;
     const cams = [650, 1000, 1350].map((cx) => {
       const bg = b.world.add.rectangle(0, 0, 292, 168, HEX.sun, 1);

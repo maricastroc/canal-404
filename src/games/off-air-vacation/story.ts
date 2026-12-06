@@ -583,11 +583,21 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       return;
     }
     d.act();
+    await d.action("clawGrab");
     await d.say("narrator", d.text.lines.claw);
   },
-  pinball: async (d) => d.say("narrator", d.text.lines.pinball),
-  hockey: async (d) => d.say("narrator", d.text.lines.hockey),
-  prizes: async (d) => d.say("narrator", d.text.lines.prizes),
+  pinball: async (d) => {
+    await d.action("pinballRun");
+    await d.say("narrator", d.text.lines.pinball);
+  },
+  hockey: async (d) => {
+    await d.action("hockeyStuck");
+    await d.say("narrator", d.text.lines.hockey);
+  },
+  prizes: async (d) => {
+    await d.action("prizeDuck");
+    await d.say("narrator", d.text.lines.prizes);
+  },
 
   curtain: async (d) => {
     d.act();
@@ -933,22 +943,34 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
 
   monitors: async (d) => {
+    await d.action("feedsBlink");
     await d.say("narrator", d.text.lines.monitors);
     d.discover("monitors");
   },
   calendar: async (d) => {
+    await d.action("calendarFlip");
     await d.say("narrator", d.text.lines.calendar);
     d.discover("calendar");
   },
-  mug: async (d) => d.say("narrator", d.text.lines.mug),
+  mug: async (d) => {
+    await d.action("mugPuff");
+    await d.say("narrator", d.text.lines.mug);
+  },
   tape: async (d) => {
     const L = d.text.lines.tape;
+    await d.action("tapeRoll");
     await d.say("narrator", L.label);
     await d.say("deco", L.deco, "surprised");
   },
-  stationWindow: async (d) => d.say("narrator", d.text.lines.stationWindow),
+  stationWindow: async (d) => {
+    await d.action("antennaBlink");
+    await d.say("narrator", d.text.lines.stationWindow);
+  },
   button: async (d) => {
-    if (!d.has("order")) return d.say("narrator", d.text.lines.button);
+    if (!d.has("order")) {
+      await d.action("buttonWobble");
+      return d.say("narrator", d.text.lines.button);
+    }
     return SCRIPTS.console(d);
   },
   console: async (d) => {
