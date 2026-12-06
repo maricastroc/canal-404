@@ -63,6 +63,7 @@ const HINT_GAP = 3500;
 const FINAL_VIGNETTE = 0.72;
 const RESUME_GRACE_MS = 1500;
 const STATUE_MARGIN = 260;
+const STATUE_SEEN = 60;
 const VARY = new Set<RecessSfx>(["hit", "bossHit", "boing", "squash", "block", "step", "whistle", "pop", "land", "swing", "shout", "lunge", "ko"]);
 const PITCH_SPREAD = 0.14;
 const BEYOND = { w: 1600, color: HEX.ink };
@@ -479,7 +480,12 @@ export class StageScene extends Phaser.Scene {
   private statue(e: Enemy) {
     if (e.dead) return false;
     if (e.summoned && this.boss?.ordering) return true;
-    return this.watchers.some((w) => w.watching && w.sees(e.x, STATUE_MARGIN));
+    return this.watchers.some((w) => w.watching && w.sees(e.x, STATUE_MARGIN) && this.onScreen(w.x, STATUE_SEEN));
+  }
+
+  private onScreen(x: number, pad: number) {
+    const v = this.cameras.main.worldView;
+    return x > v.x + pad && x < v.right - pad;
   }
 
   private freezeRule() {
