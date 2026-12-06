@@ -141,7 +141,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     word: (text: string, x: number, y: number, color = CSS.paper) => this.word(text, x, y, color),
     icon: (key: string, x: number, y: number) => this.wordIcon(key, x, y),
   };
-  private tall: { img: Phaser.GameObjects.Image; x0: number; x1: number; y0: number; y1: number; alpha: number }[] = [];
+  private tall: { img: Phaser.GameObjects.Image; x0: number; x1: number; y0: number; y1: number; alpha: number; cover: number }[] = [];
 
   constructor() {
     super("world");
@@ -819,9 +819,26 @@ export class WorldScene extends Phaser.Scene implements Builder {
 
   private interact() {
     if (!this.nearest || this.busy || !this.player) return;
-    const sp = this.nearest;
+    void this.useSpot(this.nearest);
+  }
+
+  private async useSpot(sp: SpotDef) {
+    const p = this.player;
+    if (!p || this.busy) return;
     const [sx, sy] = sp.at ? sp.at() : [sp.x, sp.y];
-    this.player.face(sx - this.player.x, sy - 60 - this.player.y);
+    const aside = sp.aside ?? 0;
+    if (aside && p.y > sy - 70 && Math.abs(p.x - sx) < aside) {
+      const side = Math.sign(p.x - sx) || 1;
+      const x = [sx + side * aside, sx - side * aside].find((cx) => cx > 40 && cx < this.w - 40 && !this.blocked(cx, p.y));
+      if (x !== undefined) {
+        this.busy = true;
+        this.target = null;
+        this.hud.showPrompt(0, 0, null);
+        await this.autoWalk(x, p.y);
+        this.busy = false;
+      }
+    }
+    p.face(sx - p.x, sy - 60 - p.y);
     void this.runScript(sp.script, this.labelOf(sp));
   }
 
@@ -1275,15 +1292,23 @@ export class WorldScene extends Phaser.Scene implements Builder {
   }
 
   private collectTall() {
-    const canopy: Record<string, [number, number, number]> = { "tree-a": [0.9, 0.36, 0.3], "tree-b": [0.9, 0.36, 0.3], "tree-c": [0.9, 0.36, 0.3], palm: [0.98, 0.66, 0.3], "palm-b": [0.98, 0.66, 0.3], "ruin-arch": [0.98, 0.55, 0.3] };
+    const canopy: Record<string, [number, number, number, number]> = {
+      "tree-a": [0.82, 0.38, -0.34, 0.31],
+      "tree-b": [0.84, 0.36, -0.39, 0.34],
+      "tree-c": [0.88, 0.4, -0.35, 0.39],
+      palm: [0.98, 0.6, -0.37, 0.47],
+      "palm-b": [0.92, 0.55, -0.5, 0.31],
+      "ruin-arch": [0.98, 0.55, -0.3, 0.3],
+    };
     for (const pr of this.props) {
-      const c = pr.opts.occlude ?? canopy[pr.key];
+      const o = pr.opts.occlude;
+      const c = o ? [o[0], o[1], -(o[2] ?? 0.42), o[2] ?? 0.42] : canopy[pr.key];
       if (!c) continue;
       const img = pr.img;
       const h = img.displayHeight;
       const w = img.displayWidth;
-      const wf = c[2] ?? 0.42;
-      this.tall.push({ img, x0: img.x - w * wf, x1: img.x + w * wf, y0: img.y - h * c[0], y1: img.y - h * c[1], alpha: img.alpha });
+      const [l, r] = img.flipX ? [-c[3], -c[2]] : [c[2], c[3]];
+      this.tall.push({ img, x0: img.x + w * l, x1: img.x + w * r, y0: img.y - h * c[0], y1: img.y - h * c[1], alpha: img.alpha, cover: o ? 0.6 : 0.35 });
     }
   }
 
@@ -1291,7 +1316,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     const p = this.player;
     if (!p) return;
     const behind = (a: { x: number; y: number; top: number }, t: (typeof this.tall)[number]) =>
-      a.y < t.img.y - 24 && a.x > t.x0 && a.x < t.x1 && Math.min(a.y, t.y1) - Math.max(a.top, t.y0) > (a.y - a.top) * 0.6;
+      a.y < t.img.y - 24 && a.x > t.x0 && a.x < t.x1 && Math.min(a.y, t.y1) - Math.max(a.top, t.y0) > (a.y - a.top) * t.cover;
     const actors: { key: object; x: number; y: number; top: number }[] = [{ key: p, x: p.x, y: p.y, top: p.top }];
     for (const n of this.npcs.values()) if (n.sprite.visible) actors.push({ key: n, x: n.x, y: n.y, top: n.topY });
     for (const r of this.residents) if (r.visible) actors.push({ key: r, x: r.x, y: r.depth, top: r.y - r.displayHeight });
@@ -1659,11 +1684,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         const reach = sp ? (sp.r ?? INTERACT_R) : 0;
         const arrive = () => {
           this.target = null;
-          if (sp) {
-            const [sx, sy] = sp.at ? sp.at() : [sp.x, sp.y];
-            p.face(sx - p.x, sy - 60 - p.y);
-            void this.runScript(sp.script, this.labelOf(sp));
-          }
+          if (sp) void this.useSpot(sp);
         };
         if (sp && this.spotDistance(sp, p.x, p.y) < reach * 0.7) arrive();
         else {
