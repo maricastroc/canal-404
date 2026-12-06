@@ -340,7 +340,7 @@ const TEXT = gameText({
         { input: "Esc ou P", action: "Pausar", on: "keys" },
         { input: "Setas, embaixo à esquerda", action: "Andar. Deslize o dedo de uma seta para a outra para virar.", on: "touch" },
         { input: "Botão amarelo", action: "Pular. Segure para ir mais alto.", on: "touch" },
-        { input: "Botão rosa", action: "Atacar com a espada de papelão", on: "touch" },
+        { input: "Botão rosa", action: "Atacar com a espada de papelão. No ar, deslize o polegar do pulo até a espada para atacar sem perder altura.", on: "touch" },
       ],
       howTo: [
         { title: "Corra", text: "Corra pela escola e pule os obstáculos. Segure o pulo para ir mais alto." },
@@ -834,7 +834,7 @@ const TEXT = gameText({
         { input: "Esc or P", action: "Pause", on: "keys" },
         { input: "Arrows, bottom left", action: "Move. Slide your finger from one arrow to the other to turn.", on: "touch" },
         { input: "Yellow button", action: "Jump. Hold it to go higher.", on: "touch" },
-        { input: "Pink button", action: "Attack with the cardboard sword", on: "touch" },
+        { input: "Pink button", action: "Attack with the cardboard sword. In the air, slide your thumb from jump to the sword to attack without losing height.", on: "touch" },
       ],
       howTo: [
         { title: "Run", text: "Run through the school and jump over obstacles. Hold jump to go higher." },

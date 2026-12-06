@@ -9,7 +9,7 @@ import { attentionPulse, attentionRing } from "@/games/kit/coach";
 
 type Action = keyof TouchState;
 type Role = "move" | "jump" | "attack";
-type Grip = { role: Role; dir: -1 | 1 };
+type Grip = { role: Role; dir: -1 | 1; latch: boolean };
 type Button = { role: "jump" | "attack"; x: number; y: number; r: number; color: number; gfx: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text };
 
 export type DeckLabels = { move: string; jump: string; attack: string };
@@ -288,11 +288,24 @@ export class TouchDeck {
     return x < mid ? -1 : 1;
   }
 
+  private slideTo(from: "jump" | "attack", x: number, y: number) {
+    const f = this.frame;
+    if (!f) return null;
+    const u = this.u;
+    if (f.kind === "tall" && (y < f.height - f.deck - SIZE.reach * u || x < f.width / 2)) return null;
+    const here = this.buttons.find((b) => b.role === from)!;
+    const there = this.buttons.find((b) => b.role !== from)!;
+    const dThere = Phaser.Math.Distance.Between(x, y, there.x, there.y);
+    const dHere = Phaser.Math.Distance.Between(x, y, here.x, here.y);
+    if (f.kind !== "tall" && dThere > there.r + 26 * u) return null;
+    return dThere + SIZE.slack * u < dHere ? there.role : null;
+  }
+
   private down(p: Phaser.Input.Pointer) {
     if (!this.enabled) return;
     const role = this.role(p.x, p.y);
     if (!role) return;
-    const grip: Grip = { role, dir: role === "move" ? (this.dirAt(p.x, 0) as -1 | 1) : 1 };
+    const grip: Grip = { role, dir: role === "move" ? (this.dirAt(p.x, 0) as -1 | 1) : 1, latch: false };
     this.grips.set(p.id, grip);
     if (role !== "move") this.onPress(role);
     this.sync();
@@ -300,7 +313,16 @@ export class TouchDeck {
 
   private move(p: Phaser.Input.Pointer) {
     const grip = this.grips.get(p.id);
-    if (!grip || grip.role !== "move" || !p.isDown) return;
+    if (!grip || !p.isDown) return;
+    if (grip.role !== "move") {
+      const role = this.slideTo(grip.role, p.x, p.y);
+      if (!role) return;
+      if (grip.role === "jump") grip.latch = true;
+      grip.role = role;
+      this.onPress(role);
+      this.sync();
+      return;
+    }
     const dir = this.dirAt(p.x, grip.dir) as -1 | 1;
     if (dir === grip.dir) return;
     grip.dir = dir;
@@ -323,7 +345,7 @@ export class TouchDeck {
     const last = moves[moves.length - 1];
     this.touch.left = last?.dir === -1;
     this.touch.right = last?.dir === 1;
-    this.touch.jump = grips.some((g) => g.role === "jump");
+    this.touch.jump = grips.some((g) => g.role === "jump" || g.latch);
     this.touch.attack = grips.some((g) => g.role === "attack");
     this.redraw();
   }
