@@ -16,8 +16,8 @@ export type Frame = {
   safe: Insets;
 };
 
-export const TALL = { width: 1080, widthPerCss: 2, maxWidth: 1600, hud: 54, deck: { share: 0.24, min: 128, max: 196 }, view: { perCss: 1.64, min: 560, max: 900, tighten: 0.88 }, play: { min: 620, max: 760 }, floor: { min: 70, max: 150 } };
-export const BAND = { height: 1080, hud: 46, maxHeight: 520, minAspect: 1.4, view: 860, floor: { min: 150, max: 270 }, pad: { r: 34, edge: 18, clear: 10 } };
+export const TALL = { width: 1080, least: 640, widthPerCss: 2, maxWidth: 1600, hud: 54, deck: { share: 0.24, min: 128, max: 196 }, view: { perCss: 1.64, min: 560, max: 900, tighten: 0.88 }, play: { min: 620, max: 760 }, floor: { min: 70, max: 150 } };
+export const BAND = { height: 1080, least: 540, hud: 46, maxHeight: 520, minAspect: 1.4, view: 860, floor: { min: 150, max: 270 }, pad: { r: 34, edge: 18, clear: 10 } };
 
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -27,8 +27,13 @@ function scaled(insets: Insets, unit: number): Insets {
   return { top: insets.top * unit, right: insets.right * unit, bottom: insets.bottom * unit, left: insets.left * unit };
 }
 
+function pixelRatio() {
+  return typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1);
+}
+
 function tallFrame(cssW: number, cssH: number, insets: Insets): Frame {
-  const unit = Math.min(TALL.maxWidth, Math.max(TALL.width, cssW * TALL.widthPerCss)) / cssW;
+  const most = Math.min(TALL.maxWidth, Math.max(TALL.width, cssW * TALL.widthPerCss));
+  const unit = Math.min(most, Math.max(TALL.least, cssW * pixelRatio())) / cssW;
   const hud = TALL.hud + insets.top;
   const deck = Math.min(TALL.deck.max, Math.max(TALL.deck.min, cssH * TALL.deck.share)) + insets.bottom;
   const play = Math.max(1, cssH - deck - hud);
@@ -43,11 +48,12 @@ function tallFrame(cssW: number, cssH: number, insets: Insets): Frame {
 }
 
 function bandFrame(cssW: number, cssH: number, insets: Insets): Frame {
-  const unit = BAND.height / cssH;
+  const height = Math.round(Math.min(BAND.height, Math.max(BAND.least, cssH * pixelRatio())));
+  const unit = height / cssH;
   const s = cssH / BAND.view;
   const pads = (BAND.pad.edge + BAND.pad.r * 2 + BAND.pad.clear + insets.bottom) / s;
   const floor = Math.min(BAND.floor.max, Math.max(BAND.floor.min, pads));
-  return { kind: "band", width: Math.round(cssW * unit), height: BAND.height, unit, zoom: s * unit, hud: (BAND.hud + insets.top) * unit, deck: 0, floor, ceiling: 0, safe: scaled(insets, unit) };
+  return { kind: "band", width: Math.round(cssW * unit), height, unit, zoom: s * unit, hud: (BAND.hud + insets.top) * unit, deck: 0, floor, ceiling: 0, safe: scaled(insets, unit) };
 }
 
 export function frameFor(cssW: number, cssH: number, insets: Insets = NO_INSETS): Frame {

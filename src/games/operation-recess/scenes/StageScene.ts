@@ -20,6 +20,7 @@ import { TouchDeck } from "./deck";
 import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type Orderer, type StageApi, type Summon } from "./enemies";
 import { Ball, BallSpawner, Bell, Cart, Item } from "./hazards";
 import { currentFrame, watchFrame } from "./frame";
+import { GraphicsCull } from "./cull";
 import { BookTower } from "./bookTower";
 import { Locker, makeGadgetTextures, Pad, Rope, Searchlight, Watcher, WobblyShelf, type HeroState } from "./gadgets";
 import { RecessHud } from "./hud";
@@ -154,6 +155,7 @@ export class StageScene extends Phaser.Scene {
   private scenery!: Scenery;
   private frame: Frame = FULL_FRAME;
   private frameCam!: FrameCamera;
+  private cull!: GraphicsCull;
   private deck!: TouchDeck;
   private markers!: EdgeMarkers;
   private vignette!: Phaser.GameObjects.Image;
@@ -397,6 +399,9 @@ export class StageScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.route, this);
       this.uiCam = null;
     });
+
+    this.cull = new GraphicsCull(this.cameras.main);
+    this.cull.collect(this.children.list);
 
     if (!this.registry.get("readySent")) {
       this.registry.set("readySent", true);
@@ -1338,6 +1343,7 @@ export class StageScene extends Phaser.Scene {
 
   private syncVisual() {
     if (!this.hero) return;
+    this.cull.update();
     this.hero.sync(this.t, this.invulnUntil);
     for (const e of this.enemies) e.sync();
     this.boss?.sync(this.t);
