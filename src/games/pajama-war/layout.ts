@@ -20,8 +20,8 @@ export const LIP = H;
 export const HEAD_MIN = 170;
 export const WALL_EXT = 160;
 
-export const TALL = { width: 1080, scale: 0.41, viewMin: 840, hud: 66, deck: [150, 0.24, 196], deckMin: 128 };
-export const BAND = { height: 1080, minAspect: 1.85, maxHeight: 520, hud: 50 };
+export const TALL = { width: 1080, least: 640, scale: 0.41, viewMin: 840, hud: 66, deck: [150, 0.24, 196], deckMin: 128 };
+export const BAND = { height: 1080, least: 540, minAspect: 1.85, maxHeight: 520, hud: 50 };
 
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -31,8 +31,17 @@ function scaled(insets: Insets, unit: number): Insets {
   return { top: insets.top * unit, right: insets.right * unit, bottom: insets.bottom * unit, left: insets.left * unit };
 }
 
+function pixelRatio() {
+  return typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1);
+}
+
+function renderSize(css: number, most: number, least: number) {
+  return Math.round(Math.min(most, Math.max(least, css * pixelRatio())));
+}
+
 function tallFrame(cssW: number, cssH: number, insets: Insets, controls: boolean): Frame {
-  const unit = TALL.width / cssW;
+  const width = renderSize(cssW, TALL.width, TALL.least);
+  const unit = width / cssW;
   const hud = TALL.hud + insets.top;
   const gameplay = LIP - HEAD_MIN;
   const widest = cssW / W;
@@ -46,13 +55,14 @@ function tallFrame(cssW: number, cssH: number, insets: Insets, controls: boolean
   const deckLeast = cssH - (LIP + WALL_EXT) * s;
   const deck = Math.max(deckLeast, Math.min(deckWanted, deckMax));
   const top = LIP - (cssH - deck) / s;
-  return { kind: "tall", width: TALL.width, height: Math.round(cssH * unit), unit, zoom: s * unit, top, hud: hud * unit, deck: deck * unit, safe: scaled(insets, unit) };
+  return { kind: "tall", width, height: Math.round(cssH * unit), unit, zoom: s * unit, top, hud: hud * unit, deck: deck * unit, safe: scaled(insets, unit) };
 }
 
 function bandFrame(cssW: number, cssH: number, insets: Insets): Frame {
-  const unit = BAND.height / cssH;
+  const height = renderSize(cssH, BAND.height, BAND.least);
+  const unit = height / cssH;
   const s = cssW / W;
-  return { kind: "band", width: Math.round(cssW * unit), height: BAND.height, unit, zoom: s * unit, top: 0, hud: (BAND.hud + insets.top) * unit, deck: 0, safe: scaled(insets, unit) };
+  return { kind: "band", width: Math.round(cssW * unit), height, unit, zoom: s * unit, top: 0, hud: (BAND.hud + insets.top) * unit, deck: 0, safe: scaled(insets, unit) };
 }
 
 export function frameFor(cssW: number, cssH: number, insets: Insets = NO_INSETS, controls = true): Frame {

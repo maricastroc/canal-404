@@ -1,3 +1,4 @@
+import { loadArenaArt } from "./BootScene";
 import * as Phaser from "phaser";
 import type { GameHostContext, GameResult } from "@/games/types";
 import type { Locale } from "@/i18n/locales";
@@ -186,6 +187,10 @@ export class ArenaScene extends Phaser.Scene {
 
   get attract() {
     return this.mode === "attract";
+  }
+
+  preload() {
+    loadArenaArt(this, (this.registry.get("level") as number | undefined) ?? 0);
   }
 
   create() {

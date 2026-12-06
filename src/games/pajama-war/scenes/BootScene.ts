@@ -3,6 +3,7 @@ import { ArrowBigDown, Crosshair, Heart, HeartPulse, Play, Star, Timer, Trophy, 
 import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { localizeArt, reportFailedLoads } from "../../kit/load";
+import { ARENAS } from "../arenas";
 import { KIDS, POSES } from "../config";
 import { kidTexture } from "../sprites";
 import { CSS } from "@/games/kit/colors";
@@ -77,6 +78,33 @@ const PROPS: [string, number, number][] = [
   ["feather", 48, 22],
 ];
 
+const PROP_SIZE = new Map(PROPS.map(([key, w, h]) => [key, [w, h] as const]));
+const SHARED = ["pillow", "feather"];
+const PARTS: Record<string, string[]> = { tree: ["tree-trunk", "tree-crown"] };
+
+function arenaArt(level: number) {
+  const def = ARENAS[Phaser.Math.Clamp(level, 0, ARENAS.length - 1)];
+  const keys = new Set(SHARED);
+  for (const { key } of def.props) {
+    for (const part of PARTS[key] ?? [key]) keys.add(part);
+    if (key.startsWith("fort-")) for (const s of ["-sag", "-down"]) keys.add(key + s);
+  }
+  for (const c of def.cushions ?? []) keys.add(c.key);
+  if (def.cat) for (const k of ["cat-sleep", "cat-alert", "cat-run"]) keys.add(k);
+  if (def.theme === "yard") keys.add("fence");
+  return [...keys].filter((k) => PROP_SIZE.has(k));
+}
+
+export function loadArenaArt(scene: Phaser.Scene, level: number) {
+  const ctx = scene.registry.get("ctx") as GameHostContext;
+  localizeArt(scene, ctx.locale);
+  for (const key of arenaArt(level)) {
+    if (scene.textures.exists(key)) continue;
+    const [width, height] = PROP_SIZE.get(key)!;
+    scene.load.svg(key, `${BASE}${key}.svg`, { width: width * 1.25, height: height * 1.25 });
+  }
+}
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super("boot");
@@ -95,7 +123,7 @@ export class BootScene extends Phaser.Scene {
       }
       for (const face of ["normal", "happy", "ouch", "dizzy"]) this.load.svg(`face-${kid}-${face}`, `${BASE}face-${kid}-${face}.svg`, { width: 200, height: 222 });
     }
-    for (const [key, width, height] of PROPS) this.load.svg(key, `${BASE}${key}.svg`, { width: width * 1.25, height: height * 1.25 });
+    loadArenaArt(this, (this.registry.get("level") as number | undefined) ?? 0);
     loadIcons(this, [
       { key: "icon-heart-on", icon: Heart, size: 40, color: CSS.ink, fill: CSS.tomato, strokeWidth: 2.4 },
       { key: "icon-heart-off", icon: Heart, size: 40, color: "#7d6fb0", fill: CSS.inkSoft, strokeWidth: 2.4 },
