@@ -21,7 +21,7 @@ export const HEAD_MIN = 170;
 export const WALL_EXT = 160;
 
 export const TALL = { width: 1080, least: 640, scale: 0.41, viewMin: 840, hud: 66, deck: [150, 0.24, 196], deckMin: 128 };
-export const BAND = { height: 1080, least: 540, minAspect: 1.85, maxHeight: 520, hud: 50 };
+export const BAND = { height: 1080, least: 540, minAspect: 1.85, touchAspect: 1.4, maxHeight: 520, hud: 50 };
 
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -61,14 +61,14 @@ function tallFrame(cssW: number, cssH: number, insets: Insets, controls: boolean
 function bandFrame(cssW: number, cssH: number, insets: Insets): Frame {
   const height = renderSize(cssH, BAND.height, BAND.least);
   const unit = height / cssH;
-  const s = cssW / W;
+  const s = Math.max(cssW / W, cssH / H);
   return { kind: "band", width: Math.round(cssW * unit), height, unit, zoom: s * unit, top: 0, hud: (BAND.hud + insets.top) * unit, deck: 0, safe: scaled(insets, unit) };
 }
 
 export function frameFor(cssW: number, cssH: number, insets: Insets = NO_INSETS, controls = true): Frame {
   if (cssW <= 0 || cssH <= 0) return FULL_FRAME;
   if (cssH >= cssW * 1.05) return tallFrame(cssW, cssH, insets, controls);
-  if (cssH <= BAND.maxHeight && cssW / cssH >= BAND.minAspect) return bandFrame(cssW, cssH, insets);
+  if (cssH <= BAND.maxHeight && cssW / cssH >= (controls ? BAND.touchAspect : BAND.minAspect)) return bandFrame(cssW, cssH, insets);
   return FULL_FRAME;
 }
 
