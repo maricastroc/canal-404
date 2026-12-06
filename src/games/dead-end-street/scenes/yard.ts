@@ -3,6 +3,7 @@ import type { GadgetDef, PhaseDef, StaticDef } from "../phases";
 import type { StreetCopy } from "../copy";
 import { type Fonts } from "./ui";
 import { CSS, HEX } from "@/games/kit/colors";
+import type { Daylight } from "./daylight";
 
 const LOOKS: Record<Exclude<StaticDef["look"], "none">, { fill: number; light: number; dark: number }> = {
   beam: { fill: HEX.wood, light: 0xd68d5a, dark: HEX.woodDeep },
@@ -143,7 +144,7 @@ export function plankTexture(scene: Phaser.Scene, key: string, w: number, h: num
   return key;
 }
 
-type Decor = (scene: Phaser.Scene, copy: StreetCopy, fonts: Fonts) => void;
+type Decor = (scene: Phaser.Scene, copy: StreetCopy, fonts: Fonts, light: Daylight) => void;
 
 const FENCE_LINE = 3.6;
 
@@ -185,18 +186,18 @@ const DECOR: Decor[] = [
     picket(952, -11);
     picket(1004, 8);
   },
-  (scene) => {
+  (scene, _copy, _fonts, light) => {
     const g = scene.add.graphics().setDepth(3.05);
     for (const [x, y, w] of [
       [640, 978, 90],
       [330, 1010, 70],
       [1760, 994, 80],
     ]) {
-      g.fillStyle(HEX.sky, 0.75);
+      g.fillStyle(light.puddle.fill, 0.75);
       g.fillEllipse(x, y, w, w * 0.22);
       g.lineStyle(3, HEX.ink, 0.8);
       g.strokeEllipse(x, y, w, w * 0.22);
-      g.lineStyle(3, HEX.white, 0.8);
+      g.lineStyle(3, light.puddle.shine, 0.8);
       g.lineBetween(x - w * 0.25, y - 2, x - w * 0.05, y - 4);
     }
     scene.add.image(560, 928, "bucket").setAngle(172).setDepth(3.3).setScale(0.85);
@@ -225,8 +226,8 @@ const DECOR: Decor[] = [
   },
 ];
 
-export function decorate(scene: Phaser.Scene, index: number, copy: StreetCopy, fonts: Fonts) {
-  for (let i = 0; i <= index && i < DECOR.length; i += 1) DECOR[i](scene, copy, fonts);
+export function decorate(scene: Phaser.Scene, index: number, copy: StreetCopy, fonts: Fonts, light: Daylight) {
+  for (let i = 0; i <= index && i < DECOR.length; i += 1) DECOR[i](scene, copy, fonts, light);
 }
 
 const POLE = { fill: HEX.woodDeep, light: 0x9c5d36, line: HEX.woodDark };

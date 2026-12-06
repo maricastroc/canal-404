@@ -103,8 +103,11 @@ export class Arlindo {
   }
 }
 
+const TAIL_BASE = { x: CAT_SPOT.x - 65 + 96, y: CAT_SPOT.y - 70 + 56 };
+
 export class Cat {
   private sprite: Phaser.GameObjects.Image;
+  private tail: Phaser.GameObjects.Image;
   private zzz: Phaser.GameObjects.Text;
   state: "sleep" | "scared" | "gone" = "sleep";
 
@@ -116,12 +119,14 @@ export class Cat {
     private onHiss: () => void,
     private hiss: string,
   ) {
-    this.sprite = scene.add.image(CAT_SPOT.x, CAT_SPOT.y, "cat-sleep").setOrigin(0.5, 1).setDepth(4.5);
+    this.tail = scene.add.image(TAIL_BASE.x, TAIL_BASE.y, "cat-tail").setOrigin(10 / 46, 38 / 48).setDepth(4.49);
+    this.sprite = scene.add.image(CAT_SPOT.x, CAT_SPOT.y, "cat-nap").setOrigin(0.5, 1).setDepth(4.5);
     this.zzz = cartoonText(scene, CAT_SPOT.x + 30, CAT_SPOT.y - 76, "z", { size: 34, color: CSS.paper, font: fonts.display, stroke: 0.2 })
       .setOrigin(0.5)
       .setDepth(4.6);
     if (!reduced) {
       scene.tweens.add({ targets: this.sprite, scaleY: 1.04, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.wag();
       scene.tweens.add({
         targets: this.zzz,
         y: CAT_SPOT.y - 120,
@@ -132,6 +137,26 @@ export class Cat {
         onRepeat: () => this.zzz.setText(this.zzz.text === "z" ? "Z" : "z"),
       });
     }
+  }
+
+  private wag() {
+    this.scene.tweens.killTweensOf(this.tail);
+    this.tail.setAngle(-4);
+    this.scene.tweens.add({ targets: this.tail, angle: 7, duration: 2400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  }
+
+  twitch() {
+    if (this.state !== "sleep" || this.reduced) return;
+    this.scene.tweens.killTweensOf(this.tail);
+    this.scene.tweens.add({
+      targets: this.tail,
+      angle: { from: -6, to: 18 },
+      duration: 140,
+      yoyo: true,
+      repeat: 2,
+      ease: "Quad.easeOut",
+      onComplete: () => this.wag(),
+    });
   }
 
   private distance(x: number, y: number) {
@@ -152,6 +177,8 @@ export class Cat {
     this.state = "scared";
     this.zzz.setVisible(false);
     this.scene.tweens.killTweensOf(this.sprite);
+    this.scene.tweens.killTweensOf(this.tail);
+    this.tail.setVisible(false);
     this.sprite.setScale(1).setTexture("cat-scared");
     this.fx.word(this.hiss, this.sprite.x + 20, this.sprite.y - 150, CSS.screen, 50, true);
     this.onHiss();
@@ -193,12 +220,14 @@ export class Cat {
   comeBack() {
     if (this.state !== "gone") return;
     this.state = "sleep";
-    this.sprite.setTexture("cat-sleep").setPosition(CAT_SPOT.x, CAT_SPOT.y).setVisible(true).setAlpha(0);
+    this.sprite.setTexture("cat-nap").setPosition(CAT_SPOT.x, CAT_SPOT.y).setVisible(true).setAlpha(0);
+    this.tail.setVisible(true).setAlpha(0).setAngle(0);
     this.fx.burst(this.fx.puff, 4, CAT_SPOT.x, CAT_SPOT.y - 30);
-    this.scene.tweens.add({ targets: this.sprite, alpha: 1, duration: 300 });
+    this.scene.tweens.add({ targets: [this.sprite, this.tail], alpha: 1, duration: 300 });
     this.zzz.setVisible(true);
     if (!this.reduced) {
       this.scene.tweens.add({ targets: this.sprite, scaleY: 1.04, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.wag();
     }
   }
 }

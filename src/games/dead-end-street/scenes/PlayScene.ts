@@ -19,7 +19,8 @@ import { GadgetView } from "./gadgets";
 import { Arlindo, birdFlyOut, Cat, popLid } from "./neighborhood";
 import { Bubble, Hud, targetArrow, type StreetHud } from "./ui";
 import { decorate, drawHinges, drawStatics, dressPhase, plankTexture } from "./yard";
-import { DAYLIGHT } from "./daylight";
+import { DAYLIGHT, HOURS } from "./daylight";
+import { Ambience } from "./ambience";
 import { CSS, HEX } from "@/games/kit/colors";
 
 type SoundMaterial = Material | "soft" | "water" | "squeaky" | "rubber";
@@ -140,6 +141,7 @@ export class PlayScene extends Phaser.Scene {
   private gadgets!: GadgetView;
   private arlindo!: Arlindo;
   private cat!: Cat;
+  private ambience!: Ambience;
   private decoBubble!: Bubble;
   private linaBubble!: Bubble;
   private tipBubble!: Bubble;
@@ -228,7 +230,7 @@ export class PlayScene extends Phaser.Scene {
     this.setupCameras(this.frame);
 
     this.buildBackground();
-    decorate(this, this.phaseIndex, this.copy, this.ctx.fonts);
+    decorate(this, this.phaseIndex, this.copy, this.ctx.fonts, DAYLIGHT[this.phaseDef.act]);
     drawStatics(this, this.phaseDef);
     dressPhase(this, this.phaseDef);
     this.fx = new Fx(this, this.ctx.fonts, reduced);
@@ -257,6 +259,15 @@ export class PlayScene extends Phaser.Scene {
     this.buildLauncher();
     this.arlindo = new Arlindo(this, this.ctx.fonts, reduced, this.phaseDef.act === 1 ? "calm" : this.phaseDef.act === 2 ? "angry" : "furious", this.fx);
     this.cat = new Cat(this, this.ctx.fonts, this.fx, reduced, () => this.sfx("hiss", 0.9), this.copy.words.hiss);
+    this.ambience = new Ambience(
+      this,
+      this.phaseIndex,
+      this.phaseDef.act,
+      reduced,
+      () => this.sim.phase === "attract" || (this.sim.phase === "ready" && !this.aiming && !this.sim.finishing),
+      () => this.cat.state === "sleep",
+    );
+    this.ambience.setCatTwitch(() => this.cat.twitch());
     this.decoBubble = new Bubble(this, this.ctx.fonts, "left", 36, 16);
     this.linaBubble = new Bubble(this, this.ctx.fonts, "left", 36, 16);
     this.tipBubble = new Bubble(this, this.ctx.fonts, "left", 28, 16);
@@ -480,7 +491,8 @@ export class PlayScene extends Phaser.Scene {
     for (const [key, x, y] of HIGH_CLOUDS) warm(this.add.image(x, y, key).setDepth(1), light.clouds);
     warm(this.add.image(0, 0, "houses").setOrigin(0).setDepth(2), light.houses);
     warm(this.add.image(0, 0, "yard").setOrigin(0).setDepth(3), light.yard);
-    if (light.wash) this.add.rectangle(W / 2, H / 2 - 600, W * 3, H * 5, light.wash.color, light.wash.alpha).setDepth(10.5);
+    const wash = HOURS[this.phaseIndex]?.wash;
+    if (wash) this.add.rectangle(W / 2, H / 2 - 600, W * 3, H * 5, wash.color, wash.alpha).setDepth(10.5);
   }
 
   private textureFor(def: PieceDef) {
@@ -1904,6 +1916,7 @@ export class PlayScene extends Phaser.Scene {
     this.checkMiss();
     this.gadgets.update(time, delta);
     if (this.sim.phase === "flying" && this.sim.flying) this.cat.notifyFlyby(this.sim.flying.position.x, this.sim.flying.position.y);
+    this.ambience.update(time);
     this.drawBands();
     this.drawAim();
     if (this.tall) this.updateTall(delta);

@@ -26,11 +26,7 @@
     <path d="M523 600 L523 650" fill="none" stroke-width="1.8"/>
     <path d="M388 588 L403.5 588 L403.5 602 L388 602 Z" fill="#f8ce5c" stroke="none"/><path d="M403.5 588 L419 588 L419 602 L403.5 602 Z" fill="#f8f8f2" stroke="none"/><path d="M419 588 L434.5 588 L434.5 602 L419 602 Z" fill="#f8ce5c" stroke="none"/><path d="M434.5 588 L450 588 L450 602 L434.5 602 Z" fill="#f8f8f2" stroke="none"/>
     <path d="M388 588 L450 588 L450 602 L388 602 Z" fill="none"/>
-    <path d="M500 440 Q490 410 512 396 Q530 380 520 356" fill="none" stroke="#fffaf0" stroke-width="10" opacity="0.8"/>
     <path d="M364 664 Q470 680 576 662" fill="none" stroke-width="1.8"/>
-    <path d="M386 668 L380 676 L388 680 L388 696 L410 696 L410 680 L418 676 L412 668 Q399 674 386 668 Z" fill="#75daca" stroke-width="1.8"/>
-    <path d="M432 672 L456 673 L457 692 L447 692 L444 682 L441 692 L431 692 Z" fill="#70c2f2" stroke-width="1.8"/>
-    <path d="M482 673 L492 673 L492 686 L500 689 Q502 696 494 696 L482 694 Z" fill="#eb6961" stroke-width="1.8"/>
     <rect x="630" y="560" width="22" height="200" fill="#8a6049"/>
     <circle cx="642" cy="540" r="78" fill="#71ab54"/>
     <circle cx="604" cy="574" r="46" fill="#9ed468"/>
