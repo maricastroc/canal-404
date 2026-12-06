@@ -12,6 +12,7 @@ import type { Frame } from "../layout";
 import { makeLightTextures } from "./scenery";
 import { makeYardTextures } from "./yardArt";
 import { CSS, HEX } from "@/games/kit/colors";
+import { tileStrip } from "@/games/kit/strip";
 
 export type EpilogueData = { owned: StickerId[]; onDone: () => void };
 
@@ -447,11 +448,11 @@ export class EpilogueScene extends Phaser.Scene {
     this.bunting(schoolX - school.displayWidth * 0.46, schoolX + school.displayWidth * 0.46, BUILDINGS.bottom - school.displayHeight * 0.62, 46);
     this.hoopGame();
     const hedge = this.textures.get("yard-hedge").getSourceImage().height;
-    this.add.tileSprite(C - 2400, GROUND - HEDGE_SHOW, 4800, hedge, "yard-hedge").setOrigin(0, 0).setDepth(D.hedge);
+    tileStrip(this, C - 2400, GROUND - HEDGE_SHOW, 4800, hedge, "yard-hedge").setOrigin(0, 0).setDepth(D.hedge);
     this.tree = this.add.image(0, GROUND + 10, "tree-ipe-yellow").setOrigin(0.5, 1).setScale(0.82).setDepth(D.tree);
     if (!this.reduced) this.tweens.add({ targets: this.tree, angle: { from: -0.6, to: 0.6 }, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.add.tileSprite(C - 2400, GROUND, 4800, 1200, "epi-pave").setOrigin(0, 0).setDepth(D.floor);
-    this.add.tileSprite(C - 2400, GROUND - 4, 4800, 22, "epi-edge").setOrigin(0, 0).setDepth(D.floor + 0.01);
+    tileStrip(this, C - 2400, GROUND, 4800, 1200, "epi-pave").setOrigin(0, 0).setDepth(D.floor);
+    tileStrip(this, C - 2400, GROUND - 4, 4800, 22, "epi-edge").setOrigin(0, 0).setDepth(D.floor + 0.01);
     this.bag = this.add.image(0, 0, "backpack").setOrigin(0.5, 1).setScale(0.95).setAngle(-12).setDepth(D.front - 0.1);
     for (const flip of [false, true]) this.tufts.push(this.add.image(0, 0, "grass-tuft").setOrigin(0.5, 1).setScale(1.25).setFlipX(flip).setDepth(D.front));
     if (!this.reduced) this.petals();

@@ -7,6 +7,7 @@ import { OfficeSet } from "./officeArt";
 import { cx } from "./world";
 import { makeYardTextures, YARD_SECTORS, yardSector, type YardSector } from "./yardArt";
 import { CSS, HEX } from "@/games/kit/colors";
+import { tileStrip } from "@/games/kit/strip";
 
 export type ReactKind = "locker" | "bin" | "swing" | "plant" | "metal";
 export type RoomEvent = "intro" | "silence" | "stomp" | "crash" | "slam" | "whistle" | "wings" | "hit" | "angry" | "defeat";
@@ -392,9 +393,9 @@ export class Scenery {
     const theme = this.level.theme;
     const out: Phaser.GameObjects.TileSprite[] = [];
     for (const x0 of [-MARGIN, this.width]) {
-      if (theme !== "yard") out.push(this.scene.add.tileSprite(x0, 0, MARGIN, FLOOR_Y, `wall-${theme}`).setOrigin(0, 0).setDepth(0).setTilePosition(x0, 0));
+      if (theme !== "yard") out.push(tileStrip(this.scene, x0, 0, MARGIN, FLOOR_Y, `wall-${theme}`).setOrigin(0, 0).setDepth(0).setTilePosition(x0, 0));
       const floor = theme === "yard" ? YARD_FLOOR[yardSector(x0 + MARGIN / 2)] : `floor-${theme}`;
-      out.push(this.scene.add.tileSprite(x0, FLOOR_Y, MARGIN, H - FLOOR_Y + 200, floor).setOrigin(0, 0).setDepth(5).setTilePosition(x0, 0));
+      out.push(tileStrip(this.scene, x0, FLOOR_Y, MARGIN, H - FLOOR_Y + 200, floor).setOrigin(0, 0).setDepth(5).setTilePosition(x0, 0));
     }
     return out;
   }
@@ -411,7 +412,7 @@ export class Scenery {
     const depth = 1200;
     const x0 = -MARGIN;
     const span = this.width + MARGIN * 2;
-    const t = this.scene.add.tileSprite(x0, -depth, span, depth, key).setOrigin(0, 0).setDepth(0).setTilePosition(x0, 0);
+    const t = tileStrip(this.scene, x0, -depth, span, depth, key).setOrigin(0, 0).setDepth(0).setTilePosition(x0, 0);
     const g = this.scene.add.graphics().setDepth(0.01);
     g.fillStyle(c.beam, 1);
     g.fillRect(x0, -14, span, 14);
@@ -451,7 +452,7 @@ export class Scenery {
     for (const [a, b] of this.level.ground) {
       const x0 = a * TILE;
       const x1 = (b + 1) * TILE;
-      this.scene.add.tileSprite(x0, FLOOR_Y, x1 - x0, H - FLOOR_Y + 200, key).setOrigin(0, 0).setDepth(5);
+      tileStrip(this.scene, x0, FLOOR_Y, x1 - x0, H - FLOOR_Y + 200, key).setOrigin(0, 0).setDepth(5);
     }
   }
 
@@ -463,12 +464,12 @@ export class Scenery {
 
   private corridor() {
     const s = this.scene;
-    s.add.tileSprite(0, 0, this.width, FLOOR_Y, "wall-corridor").setOrigin(0, 0).setDepth(0);
+    tileStrip(s, 0, 0, this.width, FLOOR_Y, "wall-corridor").setOrigin(0, 0).setDepth(0);
     gfxTexture(s, "hall-joist", HALL.joist, 140, (g) => {
       g.fillStyle(HEX.plum800, 1);
       g.fillRect((HALL.pillar % HALL.joist) - 10, 0, 20, 140);
     });
-    s.add.tileSprite(0, 0, this.width, 140, "hall-joist").setOrigin(0, 0).setDepth(0.02);
+    tileStrip(s, 0, 0, this.width, 140, "hall-joist").setOrigin(0, 0).setDepth(0.02);
     s.add.image(0, 140, "shade-top").setOrigin(0, 0).setDisplaySize(this.width, 260).setDepth(0.35).setAlpha(0.45);
     this.floor("floor-corridor");
     for (const x of this.pillars()) this.pillar(x);
@@ -667,7 +668,7 @@ export class Scenery {
       ["yard-railing", cut[2], at(this.width + MARGIN, f), 660],
     ];
     this.layer(s.add.rectangle(-400, 836, at(this.width + MARGIN, f) + 400, 30, 0xc9a06a).setOrigin(0, 0).setScrollFactor(f, 0).setDepth(D.mid + 0.05));
-    for (const [key, a, b, y] of strips) this.layer(s.add.tileSprite(a, y, b - a, s.textures.get(key).getSourceImage().height, key).setOrigin(0, 0).setScrollFactor(f, 0).setDepth(D.mid + 0.1));
+    for (const [key, a, b, y] of strips) this.layer(tileStrip(s, a, y, b - a, s.textures.get(key).getSourceImage().height, key).setOrigin(0, 0).setScrollFactor(f, 0).setDepth(D.mid + 0.1));
     for (const x of cut) this.layer(this.img("yard-pillar", x, 866, D.mid + 0.11, [0.5, 1]).setScrollFactor(f, 0));
     for (const x of [at(700, f), at(2200, f)]) this.layer(this.img("hoop", x, 860, D.mid + 0.12).setScrollFactor(f, 0).setScale(0.8));
   }
@@ -692,7 +693,7 @@ export class Scenery {
         const l = Math.max(x0, sec.from);
         const r = Math.min(x1, sec.to);
         if (r <= l) continue;
-        this.scene.add.tileSprite(l, FLOOR_Y, r - l, H - FLOOR_Y + 200, YARD_FLOOR[sec.id]).setOrigin(0, 0).setDepth(5).setTilePosition(l, 0);
+        tileStrip(this.scene, l, FLOOR_Y, r - l, H - FLOOR_Y + 200, YARD_FLOOR[sec.id]).setOrigin(0, 0).setDepth(5).setTilePosition(l, 0);
         if (sec.from > x0 && sec.from < x1) this.img("floor-seam", sec.from, FLOOR_Y - 2, 5.05, [0.5, 0]);
       }
     }
@@ -807,7 +808,7 @@ export class Scenery {
       g.lineStyle(3, HEX.ink, 1);
       g.strokeRect(452, 228, 100, 10);
     });
-    const wall = s.add.tileSprite(x0, top, this.width + MARGIN - x0, FLOOR_Y - top, "yard-facade").setOrigin(0, 0).setDepth(D.back - 0.05);
+    const wall = tileStrip(s, x0, top, this.width + MARGIN - x0, FLOOR_Y - top, "yard-facade").setOrigin(0, 0).setDepth(D.back - 0.05);
     const edge = s.add.graphics().setDepth(D.back - 0.04);
     edge.fillStyle(HEX.ink, 0.12);
     edge.fillRect(x0 - 18, top + 50, 18, FLOOR_Y - top - 50);
@@ -837,7 +838,7 @@ export class Scenery {
 
   private library() {
     const s = this.scene;
-    s.add.tileSprite(0, 0, this.width, FLOOR_Y, "wall-library").setOrigin(0, 0).setDepth(0);
+    tileStrip(s, 0, 0, this.width, FLOOR_Y, "wall-library").setOrigin(0, 0).setDepth(0);
     s.add.image(0, 130, "shade-top").setOrigin(0, 0).setDisplaySize(this.width, 300).setDepth(0.35).setAlpha(0.55);
     this.floor("floor-library");
     for (let x = 350; x < this.width - 100; x += 700) {
@@ -928,7 +929,7 @@ export class Scenery {
     const s = this.scene;
     const arenaX = this.level.boss ? this.level.boss.arena * TILE : this.width;
     this.set = new OfficeSet(s, this.level, this.reduced);
-    s.add.tileSprite(0, 0, this.width, FLOOR_Y, "wall-office").setOrigin(0, 0).setDepth(0);
+    tileStrip(s, 0, 0, this.width, FLOOR_Y, "wall-office").setOrigin(0, 0).setDepth(0);
     s.add.image(0, 130, "shade-top").setOrigin(0, 0).setDisplaySize(this.width, 300).setDepth(0.35).setAlpha(0.6);
     this.floor("floor-office");
     for (const x of [300, 880, 2290, 3760]) this.img("column", x, FLOOR_Y, D.wall + 0.1);
