@@ -79,6 +79,11 @@ const FINALE_TALK_MS = 3600;
 const BUMPER_SKIP_MS = 350;
 const AD_DELAY_MS = 950;
 const BOW_DELAY_MS = 600;
+const HEAD_HUG = 90;
+const HEAD_GAP = 10;
+const STACK_WRAPS = [0.36, 0.4, 0.44, 0.48, 0.52];
+const SNUG_FONT = 0.88;
+const SNUG_COST = 1500;
 const BOW_ORDER: BandMember[] = ["deco", "lina", "404", "bruno", "mila"];
 const FANFARE: Record<RoundId, Tune> = {
   heats: [
@@ -219,6 +224,7 @@ export class StageScene extends Phaser.Scene {
   private progressG!: Phaser.GameObjects.Graphics;
   private spotG!: Phaser.GameObjects.Graphics;
   private liveDot!: Phaser.GameObjects.Graphics;
+  private livePill!: Phaser.GameObjects.Container;
   private lostTile!: Phaser.GameObjects.TileSprite;
   private weakTile!: Phaser.GameObjects.TileSprite;
   private lostMask!: Phaser.GameObjects.Graphics;
@@ -465,7 +471,7 @@ export class StageScene extends Phaser.Scene {
     this.liveDot = this.add.graphics();
     this.liveDot.fillStyle(HEX.cream, 1).fillCircle(-w + 24, 0, 9);
     this.liveDot.lineStyle(3, HEX.ink, 1).strokeCircle(-w + 24, 0, 9);
-    this.add.container(L.live.x, L.live.y, [pill, this.liveDot, live]).setDepth(20);
+    this.livePill = this.add.container(L.live.x, L.live.y, [pill, this.liveDot, live]).setDepth(20);
 
     const m = L.meter;
     const label = cartoonText(this, 0, 0, this.copy.crowd.toUpperCase(), { size: L.text.label, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.22, shadow: false }).setOrigin(0, 0.5);
@@ -554,7 +560,6 @@ export class StageScene extends Phaser.Scene {
 
   private say(text: string, ms = 1400) {
     const L = this.L;
-    const pad = L.text.bubble * 0.35;
     const spot = this.hostSpot;
     const s = spot.scale;
     const headTop = spot.y - (HOST_BOX.feet - HOST_BOX.y) * s;
@@ -562,15 +567,29 @@ export class StageScene extends Phaser.Scene {
     const ceiling = L.title.y + L.title.size;
     const floor = L.stage.front - 30;
     const blockers = this.bubbleBlockers();
-    const options: { lines: number; x: number; y: number; w: number; h: number; score: number }[] = [];
-    for (const lines of [1, 2]) {
-      this.bubbleText.setWordWrapWidth(null).setText(text);
-      if (lines === 2) this.bubbleText.setWordWrapWidth(Math.ceil(this.bubbleText.width * 0.6));
-      if (lines === 2 && this.bubbleText.getWrappedText(text).length < 2) continue;
-      const w = this.bubbleText.width + 44;
-      const h = Math.max(L.text.bubble * 1.7, this.bubbleText.height + pad * 2);
+    const phone = L.kind === "phone";
+    const options: { lines: number; size: number; inset: number; x: number; y: number; w: number; h: number; score: number }[] = [];
+    const snug = Math.round(L.text.bubble * SNUG_FONT);
+    const fits = phone
+      ? [
+          { lines: 1, size: L.text.bubble },
+          { lines: 2, size: L.text.bubble },
+          { lines: 2, size: snug },
+          { lines: 3, size: snug },
+        ]
+      : [
+          { lines: 1, size: L.text.bubble },
+          { lines: 2, size: L.text.bubble },
+        ];
+    for (const { lines, size } of fits) {
+      const inset = (22 * size) / L.text.bubble;
+      this.bubbleText.setFontSize(size);
+      if (!this.wrapBubble(text, lines)) continue;
+      const w = this.bubbleText.width + inset * 2;
+      const h = Math.max(size * 1.7, this.bubbleText.height + size * 0.7);
       const spots = [
-        { x: spot.x + (L.kind === "phone" ? 95 : 60) * s, y: spot.y - (L.kind === "phone" ? 230 : 300) * s },
+        ...(phone ? [{ x: spot.x + HEAD_HUG * s - w, y: headTop - HEAD_GAP - h / 2 }] : []),
+        { x: spot.x + (phone ? 95 : 60) * s, y: spot.y - (phone ? 230 : 300) * s },
         { x: spot.x - w / 2, y: headTop - 30 - h / 2 },
         { x: spot.x + 125 * s, y: spot.y - 150 * s },
         { x: spot.x - 125 * s - w, y: spot.y - 150 * s },
@@ -584,17 +603,36 @@ export class StageScene extends Phaser.Scene {
         const box = { x, y: y - h / 2, w, h };
         const covered = blockers.reduce((sum, b) => sum + overlap(box, b.box) * b.weight, 0);
         const reach = Math.hypot(mouth.x - Math.max(x, Math.min(x + w, mouth.x)), mouth.y - (y + h / 2));
-        options.push({ lines, x, y, w, h, score: covered + reach * 4 + i * 400 + (lines - 1) * 2500 });
+        options.push({ lines, size, inset, x, y, w, h, score: covered + reach * 4 + i * 400 + (lines - 1) * 2500 + (size < L.text.bubble ? SNUG_COST : 0) });
       });
     }
     const best = options.reduce((a, b) => (b.score < a.score ? b : a));
-    this.bubbleText.setWordWrapWidth(best.lines === 2 ? best.w - 44 + 2 : null).setText(text).setPosition(22, 0);
+    this.bubbleText
+      .setFontSize(best.size)
+      .setWordWrapWidth(best.lines > 1 ? best.w - best.inset * 2 + 2 : null)
+      .setText(text)
+      .setPosition(best.inset, 0);
     const { w, h } = best;
     const g = this.bubbleBg;
     g.clear();
     speechBalloon(g, 0, -h / 2, w, h, { x: mouth.x - best.x, y: mouth.y - best.y }, { k: L.text.bubble / BALLOON_FONT });
     this.bubble.setPosition(best.x, best.y).setVisible(true);
     this.bubbleUntil = performance.now() + ms;
+  }
+
+  private wrapBubble(text: string, lines: number) {
+    const full = this.bubbleText.setWordWrapWidth(null).setText(text).width;
+    if (lines === 1) return true;
+    if (lines === 2) {
+      this.bubbleText.setWordWrapWidth(Math.ceil(full * 0.6));
+      return this.bubbleText.getWrappedText(text).length >= 2;
+    }
+    for (const share of STACK_WRAPS) {
+      this.bubbleText.setWordWrapWidth(Math.ceil(full * share));
+      const count = this.bubbleText.getWrappedText(text).length;
+      if (count <= lines) return count === lines;
+    }
+    return false;
   }
 
   private bubbleBlockers() {
@@ -1016,6 +1054,7 @@ export class StageScene extends Phaser.Scene {
     if (mode !== "cut") {
       this.adAt = 0;
       this.commercial.hide();
+      this.onAir(true);
     }
     if (mode !== "results") this.endFinale();
     this.count(null);
@@ -1417,7 +1456,13 @@ export class StageScene extends Phaser.Scene {
     this.adAt = 0;
     const id = this.commercial.next();
     this.commercial.show(id, this.copy.ads[id], this.copy.adTag, this.copy.adBack);
+    this.onAir(false);
     this.studio?.tune(AD_JINGLE, 0.1);
+  }
+
+  private onAir(on: boolean) {
+    for (const item of [this.titleText, this.subtitleText, this.livePill, this.nameTag]) item.setVisible(on);
+    this.scoreText.setVisible(on && this.bridge.inlineScore);
   }
 
   private bow() {

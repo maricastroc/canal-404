@@ -23,6 +23,9 @@ const AD_STACK_RATIO = 1.4;
 const AD_MAX_SCALE = 1.4;
 const AD_SHOWN = AD_BOX.h - AD_BOX.bleed - AD_BOX.top;
 const AD_FACE_Y = 120;
+const AD_GAP = 8;
+const SIDE_VALANCE = 52;
+const VALANCE_DROP = 30;
 
 const BUMPER_MS = 2400;
 const BUMPER_STILL_MS = 1700;
@@ -32,6 +35,12 @@ function region(L: Layout) {
   const top = L.title.y + L.title.size * 1.4;
   const bottom = L.stage.front - 12;
   return { top, bottom, mid: (top + bottom) / 2, h: bottom - top };
+}
+
+function adRegion(L: Layout) {
+  const { art } = L;
+  const valance = Math.max(art.valance ? SIDE_VALANCE + VALANCE_DROP : 0, art.y + (L.valance + VALANCE_DROP) * art.k);
+  return { top: valance + AD_GAP, bottom: L.stage.front - 12 };
 }
 
 function rays(g: Phaser.GameObjects.Graphics, radius: number, count: number, color: number, alpha: number) {
@@ -202,10 +211,10 @@ export class CommercialBreak {
   show(id: AdId, text: AdText, tag: string, back: string) {
     const L = this.L;
     const colors = AD_COLORS[id];
-    const r = region(L);
+    const r = adRegion(L);
     const pad = 24;
     const x = pad;
-    const y = r.top - 10;
+    const y = r.top;
     const w = L.W - pad * 2;
     const h = r.bottom - y;
     const g = this.frame;
