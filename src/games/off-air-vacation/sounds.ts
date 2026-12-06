@@ -71,8 +71,38 @@ export const RESORT_SFX = {
       { kind: "tone", wave: "sine", from: 2800, to: 3600, duration: 0.07, delay: 0.1, gain: 0.03 },
     ],
   },
-  cricket: { layers: [{ kind: "tone", wave: "square", from: 4200, duration: 0.18, gain: 0.008, vibrato: { rate: 40, depth: 300 } }] },
-  waterfall: { layers: [{ kind: "noise", duration: 2.4, gain: 0.03, attack: 0.5, filter: { type: "bandpass", from: 1400, q: 0.5 } }] },
+  surf: {
+    layers: [
+      { kind: "noise", duration: 3.6, attack: 1.4, gain: 0.07, filter: { type: "lowpass", from: 1300, to: 420 } },
+      { kind: "noise", duration: 1.6, delay: 1.3, attack: 0.15, gain: 0.028, filter: { type: "bandpass", from: 3000, to: 1500, q: 0.7 } },
+    ],
+  },
+  cricket: {
+    layers: [
+      { kind: "tone", wave: "square", from: 4300, duration: 0.07, gain: 0.03, vibrato: { rate: 60, depth: 250 }, filter: { type: "lowpass", frequency: 7000 } },
+      { kind: "tone", wave: "square", from: 4300, duration: 0.07, delay: 0.1, gain: 0.026, vibrato: { rate: 60, depth: 250 }, filter: { type: "lowpass", frequency: 7000 } },
+      { kind: "tone", wave: "square", from: 4300, duration: 0.07, delay: 0.2, gain: 0.022, vibrato: { rate: 60, depth: 250 }, filter: { type: "lowpass", frequency: 7000 } },
+    ],
+  },
+  waterfall: {
+    layers: [
+      { kind: "noise", duration: 3, attack: 0.9, gain: 0.06, filter: { type: "bandpass", from: 1400, q: 0.5 } },
+      { kind: "noise", duration: 3, attack: 0.9, gain: 0.04, filter: { type: "lowpass", from: 600 } },
+    ],
+  },
+  brook: {
+    layers: [
+      { kind: "noise", duration: 0.1, attack: 0.01, gain: 0.088, filter: { type: "bandpass", from: 2400, to: 1700, q: 4 } },
+      { kind: "noise", duration: 0.09, delay: 0.11, attack: 0.01, gain: 0.075, filter: { type: "bandpass", from: 3100, to: 2300, q: 4 } },
+      { kind: "noise", duration: 0.12, delay: 0.24, attack: 0.01, gain: 0.075, filter: { type: "bandpass", from: 2000, to: 1500, q: 4 } },
+    ],
+  },
+  lap: {
+    layers: [
+      { kind: "noise", duration: 0.7, attack: 0.25, gain: 0.05, filter: { type: "lowpass", from: 1000, to: 380 } },
+      { kind: "tone", wave: "sine", from: 700, to: 420, duration: 0.08, delay: 0.35, gain: 0.018 },
+    ],
+  },
   arcadeBeep: { layers: [{ kind: "tone", wave: "square", from: 880, to: 1320, duration: 0.08, gain: 0.02, filter: { type: "lowpass", frequency: 3000 } }] },
   arcadeBoop: { layers: [{ kind: "tone", wave: "square", from: 330, to: 220, duration: 0.1, gain: 0.02, filter: { type: "lowpass", frequency: 2000 } }] },
   tick: { layers: [{ kind: "tone", wave: "triangle", from: 1800, duration: 0.02, gain: 0.04 }] },
@@ -130,7 +160,12 @@ export const RESORT_SFX = {
   },
   ripple: { layers: [{ kind: "noise", duration: 0.22, gain: 0.035, attack: 0.02, filter: { type: "lowpass", from: 1400, to: 500 } }] },
   plop: { layers: [{ kind: "tone", wave: "sine", from: 620, to: 180, duration: 0.12, gain: 0.06, glide: "exp" }] },
-  croak: { layers: [{ kind: "tone", wave: "square", from: 150, to: 110, duration: 0.18, gain: 0.025, vibrato: { rate: 28, depth: 30 }, filter: { type: "lowpass", frequency: 900 } }] },
+  croak: {
+    layers: [
+      { kind: "tone", wave: "sawtooth", from: 320, to: 230, duration: 0.12, gain: 0.08, vibrato: { rate: 55, depth: 45 }, filter: { type: "bandpass", frequency: 850, q: 1.3 } },
+      { kind: "tone", wave: "sawtooth", from: 290, to: 210, duration: 0.16, delay: 0.16, gain: 0.08, vibrato: { rate: 55, depth: 45 }, filter: { type: "bandpass", frequency: 800, q: 1.3 } },
+    ],
+  },
   flutter: { layers: [{ kind: "noise", duration: 0.12, gain: 0.025, filter: { type: "bandpass", from: 4200, q: 2 } }] },
   chirp: {
     layers: [

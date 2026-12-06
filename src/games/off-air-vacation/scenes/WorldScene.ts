@@ -14,7 +14,7 @@ import { Journal, pinUi, type Tab } from "../ui/journal";
 import { PhoneJournal } from "../ui/phoneJournal";
 import { cartoonText, fitText } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
-import { AREAS, POOL, type Builder, type NearOpts, type PropOpts, type React, type Show, type SpotDef, type Surface } from "./areas";
+import { AREAS, POOL, type BedDef, type Builder, type NearOpts, type PropOpts, type React, type Show, type SpotDef, type Surface } from "./areas";
 import { critter, dustAt, footprint, resident, splashAt, tread, type CritterDef, type ResidentDef } from "./life";
 import { barkBubble, Npc, type NpcOpts } from "./npc";
 import { currentFrame, watchFrame } from "./frame";
@@ -104,6 +104,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private lastObjective = "";
   private ambientAt = 0;
   private ambientSet: { sounds: [ResortSfx, number][]; min: number; max: number } | null = null;
+  private beds: { def: BedDef; next: number }[] = [];
   private cam = { x: 0, y: 0 };
   private auto: { x: number; y: number; done: () => void } | null = null;
   private speakLabel: string | undefined;
@@ -179,6 +180,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.target = null;
     this.pendingGoto = null;
     this.ambientSet = null;
+    this.beds = [];
     this.auto = null;
     this.tall = [];
     this.arrows = [];
@@ -464,6 +466,10 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.ambientAt = 800 + Math.random() * min;
   }
 
+  bed(def: BedDef) {
+    this.beds.push({ def, next: 600 + Math.random() * def.every[0] });
+  }
+
   kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean) {
     const img = this.add.image(x, y, key).setOrigin(0.5, 0.85).setDepth(y);
     this.kicks.push({ img, vx: 0, vy: 0, next: 0, home: [x, y], water, floating: 0 });
@@ -574,6 +580,19 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.load.once("complete", () => resolve());
       this.load.start();
     });
+  }
+
+  private playBeds(time: number, x: number, y: number) {
+    for (const bed of this.beds) {
+      if (time < bed.next) continue;
+      const { def } = bed;
+      bed.next = time + def.every[0] + Math.random() * (def.every[1] - def.every[0]);
+      if (def.when && !def.when()) continue;
+      const t = Phaser.Math.Clamp((def.dist(x, y) - def.near) / (def.far - def.near), 0, 1);
+      const floor = def.floor ?? 0;
+      const vol = def.vol * (floor + (1 - floor) * (1 - t * t * (3 - 2 * t)));
+      if (vol >= 0.06) this.sfx(def.sound, vol, 0.94 + Math.random() * 0.12);
+    }
   }
 
   private sfx(name: ResortSfx, volume = 1, pitch = 1) {
@@ -1707,6 +1726,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.sfx(snd, vol, 0.9 + Math.random() * 0.2);
       this.ambientAt = time + this.ambientSet.min + Math.random() * (this.ambientSet.max - this.ambientSet.min);
     }
+    if (this.mode !== "attract" && this.player) this.playBeds(time, this.player.x, this.player.y);
     if (this.mode === "attract") {
       const cam = this.cameras.main;
       const k = time / 9000;

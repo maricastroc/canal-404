@@ -122,7 +122,11 @@ export function critter(b: Builder, def: CritterDef) {
     });
   };
   const sound = (pitch = 1) => {
-    if (def.sound) b.fx.sfx(def.sound[0], def.sound[1], def.sound[2] * pitch);
+    if (!def.sound) return;
+    const h = b.hero();
+    const far = h ? Phaser.Math.Clamp((Math.hypot(h.x - x, h.y - y) - 260) / 900, 0, 1) : 0;
+    const vol = def.sound[1] * (1 - far);
+    if (vol >= 0.06) b.fx.sfx(def.sound[0], vol, def.sound[2] * pitch);
   };
   place();
   b.onUpdate((t, dt) => {
