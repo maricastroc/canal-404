@@ -47,7 +47,7 @@ export function RecessAlbumButton({ onOpen, disabled, compact = false, className
       onClick={onOpen}
       disabled={disabled}
       aria-label={copy.open(count, STICKER_IDS.length)}
-      className={`press flex h-10 shrink-0 items-center gap-1 rounded-lg border-[3px] border-ink bg-bubblegum font-display ${compact ? "w-10 justify-center px-0" : "px-2"} text-sm tabular-nums text-ink shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${className}`}
+      className={`press flex h-10 shrink-0 items-center gap-1 rounded-lg border-[3px] border-ink bg-bubblegum font-display ${compact ? "w-10 justify-center px-0" : "px-2 max-[399px]:w-10 max-[399px]:justify-center max-[399px]:px-0"} text-sm tabular-nums text-ink shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${className}`}
     >
       <motion.span key={bump} aria-hidden className="grid place-items-center" initial={bump && !reduced ? { scale: 1.7, rotate: -18 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 380, damping: 12 }}>
         <StickerIcon className="size-6" />

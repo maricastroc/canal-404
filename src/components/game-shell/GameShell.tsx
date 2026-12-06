@@ -676,7 +676,16 @@ export function GameShell({ slug }: { slug: string }) {
           <span className={rail ? "sr-only" : "max-sm:sr-only"}>{copy.back}</span>
         </Link>
         <div className={rail ? "hidden" : "relative min-w-0 flex-1 self-stretch sm:flex-initial sm:self-auto"}>
-          <p className={`line-clamp-2 flex h-full items-center font-display text-[15px] uppercase leading-[1.05] text-sun max-[359px]:text-[13px] sm:line-clamp-1 sm:block sm:h-auto sm:text-2xl sm:leading-normal sm:tracking-wide ${headerToast ? "max-lg:invisible" : ""}`}>{game.title}</p>
+          <p className={`line-clamp-2 flex h-full items-center font-display text-[15px] uppercase leading-[1.05] text-sun max-[359px]:text-[13px] sm:line-clamp-1 sm:block sm:h-auto sm:text-2xl sm:leading-normal sm:tracking-wide ${headerToast ? "max-lg:invisible" : ""}`}>
+            {game.shortTitle ? (
+              <>
+                <span className="max-[419px]:hidden">{game.title}</span>
+                <span className="hidden max-[419px]:inline max-[339px]:hidden">{game.shortTitle}</span>
+              </>
+            ) : (
+              game.title
+            )}
+          </p>
           <HeaderToast />
         </div>
         {missionRun && canControl ? (

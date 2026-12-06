@@ -13,6 +13,7 @@ export type LevelMeta = { id: string; title: string; goal: string };
 export type GameMeta = {
   slug: string;
   title: string;
+  shortTitle?: string;
   tagline: string;
   description: string;
   category: GameCategory;
@@ -45,7 +46,7 @@ export type GameMeta = {
 
 type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[] };
 
-type GameText = Pick<GameMeta, "title" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
+type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
   guests?: { name: string; role: string }[];
 };
@@ -329,6 +330,7 @@ const TEXT = gameText({
     },
     "operation-recess": {
       title: "Operação: Recreio",
+      shortTitle: "Recreio",
       tagline: "Os monitores acabaram com o recreio. Bruno não vai deixar barato!",
       description: "Os monitores proibiram as brincadeiras e transformaram a escola numa zona de silêncio. Agora, Bruno precisa atravessar os corredores, enfrentar os monitores com sua espada de papelão e chegar à diretoria para salvar o recreio. Pelo caminho, ele resgata as figurinhas das brincadeiras proibidas para completar o álbum.",
       tags: ["Ação", "Plataforma", "Aventura"],
@@ -823,6 +825,7 @@ const TEXT = gameText({
     },
     "operation-recess": {
       title: "Operation: Recess",
+      shortTitle: "Recess",
       tagline: "The hall monitors canceled recess. Bruno isn't letting that slide!",
       description: "The hall monitors banned every game and turned the school into a quiet zone. Now Bruno has to make it through the hallways, take on the monitors with his cardboard sword and reach the principal's office to save recess. Along the way, he rescues the stickers of the banned games to complete his album.",
       tags: ["Action", "Platformer", "Adventure"],
