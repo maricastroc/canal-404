@@ -6,6 +6,7 @@ import { localizeArt, reportFailedLoads } from "../../kit/load";
 import { STICKER_IDS } from "../album";
 import { HERO_TEX } from "../config";
 import { HERO_FACE_SIZE, KID_FRAME } from "../kidArt";
+import { LEVELS } from "../levels";
 import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/operation-recess/";
@@ -124,6 +125,42 @@ const BOSS_RIG: [part: string, width: number, height: number][] = [
 ];
 const KIDS = ["deco-a", "deco-b", "mila-a", "mila-b", "lina-a", "lina-b", "lina-rope-a", "lina-rope-b", "mila-rope-a", "mila-rope-b", "bruno-up", "bruno-star", "bruno-squat"];
 
+const LEVEL_ART: Record<string, { scenery: string[]; kids: string[]; boss: boolean }> = {
+  yard: {
+    scenery: ["banner-protest", "tree-big", "trees-far", "building-b", "kiosk", "picnic-table", "hoop", "fence-tile", "protest-sign", "jump-rope", "grass-tuft", "lamp-post", "flag", "poster-read"],
+    kids: ["lina-a", "lina-b", "lina-rope-a", "lina-rope-b", "mila-rope-a", "mila-rope-b"],
+    boss: false,
+  },
+  library: {
+    scenery: ["lamp-warm", "window-tall", "bookcase-tall-a", "bookcase-tall-c", "bookcase-tall-d", "bookcase-tall-e", "bookcase-tall-f", "bookcase-mid", "bookcase-low", "bookcase-low-b", "reading-table", "librarian-desk", "card-catalog", "globe", "book-pile", "ladder", "sign-library", "poster-read", "board-notices", "board-hours", "frame-reader", "returns-body", "returns-door"],
+    kids: ["mila-a", "mila-b"],
+    boss: false,
+  },
+  office: {
+    scenery: ["banner-discipline", "lamp-warm", "trees-far", "grass-tuft", "flag", "column", "window-tall", "curtain", "signpost", "principal-a", "principal-b", "principal-c", "bust", "banner-order", "banner-obey", "plant-big", "stairs-office", "door-admin-a", "door-admin-b", "big-desk", "rules-board", "file-cabinet", "trophy-shelf", "hall-light", "recess-clock"],
+    kids: ["mila-a", "mila-b", "lina-a", "lina-b", "bruno-up", "bruno-star", "bruno-squat"],
+    boss: true,
+  },
+};
+const LATER = new Set(Object.values(LEVEL_ART).flatMap((art) => [...art.scenery, ...art.kids.map((k) => `kid-${k}`)]));
+
+function svg(scene: Phaser.Scene, key: string, url: string, size?: { width: number; height: number }) {
+  if (!scene.textures.exists(key)) scene.load.svg(key, url, size);
+}
+
+export function loadLevelArt(scene: Phaser.Scene, index: number) {
+  const ctx = scene.registry.get("ctx") as GameHostContext;
+  localizeArt(scene, ctx.locale);
+  const art = LEVEL_ART[LEVELS[Phaser.Math.Clamp(index, 0, LEVELS.length - 1)].id];
+  if (!art) return;
+  for (const key of art.scenery) svg(scene, key, `${BASE}${key}.svg`);
+  for (const k of art.kids) svg(scene, `kid-${k}`, `${BASE}kid-${k}.svg`, { width: KID_FRAME.w, height: KID_FRAME.h });
+  if (!art.boss) return;
+  for (const p of BOSS) svg(scene, `boss-${p}`, `${BASE}boss-${p}.svg`, { width: 380, height: 446 });
+  for (const p of BOSS_WIDE) svg(scene, `boss-${p}`, `${BASE}boss-${p}.svg`, { width: 640, height: 446 });
+  for (const [part, width, height] of BOSS_RIG) svg(scene, `boss-rig-${part}`, `${BASE}boss-rig-${part}.svg`, { width, height });
+}
+
 const PROPS: [key: string, width: number, height: number][] = [
   ["locker-bank", 250, 242],
   ["locker-bank-b", 250, 242],
@@ -186,13 +223,11 @@ export class BootScene extends Phaser.Scene {
     for (const [art, { h, poses }] of Object.entries(CAST)) for (const p of poses) this.load.svg(`mon-${art}-${p}`, `${BASE}mon-${art}-${p}.svg`, { width: 260, height: h });
     for (const f of FACES) for (const frame of ["a", "b", "a-l", "b-l"]) this.load.svg(`mon-shield-face-${f}-${frame}`, `${BASE}mon-shield-face-${f}-${frame}.svg`, { width: 260, height: 256 });
     for (const art of ["common", "whistle", ...Object.keys(CAST)]) for (const f of FACES) this.load.svg(`mon-${art}-face-${f}`, `${BASE}mon-${art}-face-${f}.svg`, { width: 260, height: CAST[art]?.h ?? 256 });
-    for (const p of BOSS) this.load.svg(`boss-${p}`, `${BASE}boss-${p}.svg`, { width: 380, height: 446 });
-    for (const p of BOSS_WIDE) this.load.svg(`boss-${p}`, `${BASE}boss-${p}.svg`, { width: 640, height: 446 });
-    for (const [part, width, height] of BOSS_RIG) this.load.svg(`boss-rig-${part}`, `${BASE}boss-rig-${part}.svg`, { width, height });
     this.load.svg("hero-face", `${BASE}hero-face.svg`, { width: HERO_FACE_SIZE, height: HERO_FACE_SIZE });
-    for (const k of KIDS) this.load.svg(`kid-${k}`, `${BASE}kid-${k}.svg`, { width: KID_FRAME.w, height: KID_FRAME.h });
+    for (const k of KIDS) if (!LATER.has(`kid-${k}`)) this.load.svg(`kid-${k}`, `${BASE}kid-${k}.svg`, { width: KID_FRAME.w, height: KID_FRAME.h });
     for (const [key, width, height] of PROPS) this.load.svg(key, `${BASE}${key}.svg`, { width, height });
-    for (const key of SCENERY) this.load.svg(key, `${BASE}${key}.svg`);
+    for (const key of SCENERY) if (!LATER.has(key)) this.load.svg(key, `${BASE}${key}.svg`);
+    loadLevelArt(this, (this.registry.get("level") as number | undefined) ?? 0);
     for (const id of STICKER_IDS) this.load.svg(`sticker-${id}`, `${BASE}stickers/${id}.svg`, { width: 96, height: 96 });
     this.load.svg("toy-kite", `${BASE}toys/kite.svg`, { width: 120, height: 120 });
     loadIcons(this, [

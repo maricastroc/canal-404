@@ -12,8 +12,10 @@ import { RECESS_SFX, type RecessSfx } from "../sounds";
 import { TraceRecorder } from "../trace";
 import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
+import { reportFailedLoads } from "../../kit/load";
 import { coarsePointer, isTouchPointer } from "../../kit/touch";
 import { Inspector } from "./boss";
+import { loadLevelArt } from "./BootScene";
 import type { EpilogueData } from "./EpilogueScene";
 import { FrameCamera, type Focus, type High } from "./camera";
 import { TouchDeck } from "./deck";
@@ -222,6 +224,11 @@ export class StageScene extends Phaser.Scene {
     this.speech = [];
     this.lastSay = -1e9;
     this.controlsOn = false;
+  }
+
+  preload() {
+    loadLevelArt(this, (this.registry.get("level") as number | undefined) ?? 0);
+    reportFailedLoads(this, (this.registry.get("ctx") as GameHostContext).onError);
   }
 
   create() {
