@@ -4,6 +4,7 @@ import { CHAR_RES, FOOT, H, HINT_R, INTERACT_R, resortResult, RIDE_AREAS, SCORE,
 import { sameFrame, type Frame } from "../layout";
 import { ALL_POSTERS, ALL_TOKENS, freshState, saveState, type FolkKey, type Item, type State } from "../save";
 import { RESORT_SFX, type ResortSfx } from "../sounds";
+import { MUSIC_LEVEL, PARTY_END, PARTY_TUNE, RADIO_JINGLE, WorldMusic } from "../music";
 import { ITEM_ICON, POSTER_SCRIPT, SCRIPTS, SPEAKERS, foundText, hasMain, mainObjective, score, spotLabel, type Director, type Mood, type Speaker } from "../story";
 import type { VacationText } from "../text/pt-BR";
 import { ArcadeGame } from "../ui/arcade";
@@ -123,6 +124,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private reactive: Reactive[] = [];
   private surfaces: ((x: number, y: number) => Surface | null)[] = [];
   private stepSide = 1;
+  private music = new WorldMusic();
   fx = {
     vhs: (mode: VhsMode, ms: number) => {
       this.hud.vhsOn(true, mode);
@@ -195,6 +197,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.stopWatch = null;
     this.talkFocus = null;
     this.speakLabel = undefined;
+    this.music = new WorldMusic();
   }
 
   preload() {
@@ -282,6 +285,18 @@ export class WorldScene extends Phaser.Scene implements Builder {
     const release = () => this.hud.releaseStick();
     this.events.on(Phaser.Scenes.Events.PAUSE, release);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PAUSE, release));
+    const music = this.music;
+    const hush = () => music.halt(true);
+    const unhush = () => music.halt(false);
+    const silence = () => {
+      music.destroy();
+      this.events.off(Phaser.Scenes.Events.PAUSE, hush);
+      this.events.off(Phaser.Scenes.Events.RESUME, unhush);
+    };
+    this.events.on(Phaser.Scenes.Events.PAUSE, hush);
+    this.events.on(Phaser.Scenes.Events.RESUME, unhush);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, silence);
+    this.events.once(Phaser.Scenes.Events.DESTROY, silence);
     this.stopWatch = watchFrame(
       this,
       (frame) => this.relayout(frame),
@@ -459,6 +474,15 @@ export class WorldScene extends Phaser.Scene implements Builder {
 
   onUpdate(fn: (t: number, dt: number) => void) {
     this.updaters.push(fn);
+  }
+
+  radio(x: number, y: number) {
+    if (this.mode === "play") this.music.play(RADIO_JINGLE, MUSIC_LEVEL.radio, { x, y });
+    return {
+      freeze: () => this.music.freeze(),
+      thaw: () => this.music.thaw(),
+      tune: (ms: number) => this.music.drop(this.time.now, ms),
+    };
   }
 
   ambient(sounds: [ResortSfx, number][], min: number, max: number) {
@@ -1590,6 +1614,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.vars.fireworks = this.time.addEvent({ delay: 900, loop: true, callback: () => this.firework() });
     this.sfx("win", 1);
     await this.wait(900);
+    this.music.play(PARTY_TUNE, MUSIC_LEVEL.party);
     const off = this.s.ending === "off";
     const T = this.text.world;
     await this.say("narrator", off ? T.partyOff : T.partyOn);
@@ -1601,6 +1626,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.dialog.close();
     this.partyPan(P.player[0], true);
     await this.wait(400);
+    this.music.finale(PARTY_END, MUSIC_LEVEL.end);
     this.endCard(off);
     this.ctx.onEvent({ type: "achievement", id: "offair-mystery" });
     await this.wait(this.reduced ? 1600 : 2800);
@@ -1727,6 +1753,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.ambientAt = time + this.ambientSet.min + Math.random() * (this.ambientSet.max - this.ambientSet.min);
     }
     if (this.mode !== "attract" && this.player) this.playBeds(time, this.player.x, this.player.y);
+    this.music.update(time, delta, this.player, this.dialog.open || this.journal.open);
     if (this.mode === "attract") {
       const cam = this.cameras.main;
       const k = time / 9000;

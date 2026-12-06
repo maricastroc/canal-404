@@ -295,14 +295,14 @@ class AudioEngine {
     this.emit();
   }
 
-  stopMusic() {
+  stopMusic(fade = 0.25) {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     if (this.ctx && this.musicBus) {
       const g = this.musicBus.gain;
       g.cancelScheduledValues(this.ctx.currentTime);
       g.setValueAtTime(g.value, this.ctx.currentTime);
-      g.linearRampToValueAtTime(0, this.ctx.currentTime + 0.25);
+      g.linearRampToValueAtTime(0, this.ctx.currentTime + fade);
     }
     this.current = null;
     this.emit();

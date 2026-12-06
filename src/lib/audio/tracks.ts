@@ -2,7 +2,7 @@ import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import type { Wave } from "./types";
 
-export type TrackId = "theme" | "recess" | "street" | "sign-off" | "karaoke" | "live" | "downhill" | "lunch" | "inspector" | "street-finale" | "bedtime-finale" | "pajama";
+export type TrackId = "theme" | "recess" | "street" | "sign-off" | "karaoke" | "live" | "downhill" | "lunch" | "inspector" | "street-finale" | "bedtime-finale" | "pajama" | "vacation-radio" | "vacation-party";
 
 export type TrackUnlock =
   | { type: "default" }
@@ -77,6 +77,16 @@ export const TRACK_TEXT = localized<Record<TrackId, TrackText>>({
       mood: "A trilha da guerra de travesseiros. Esquenta junto com a briga e termina em festa (ou em bico).",
       unlock: "",
     },
+    "vacation-radio": {
+      title: "Férias Fora do Ar (Radinho do Quiosque)",
+      mood: "A vinheta que o radinho do quiosque toca desde 2004. Sempre no ar, nunca no fim.",
+      unlock: "",
+    },
+    "vacation-party": {
+      title: "Férias Fora do Ar (Festa na Piscina)",
+      mood: "A vinheta do radinho, enfim inteira, no volume máximo da festa da piscina.",
+      unlock: "",
+    },
   },
   en: {
     theme: {
@@ -137,6 +147,16 @@ export const TRACK_TEXT = localized<Record<TrackId, TrackText>>({
     pajama: {
       title: "Pajama War (Pillow Fight)",
       mood: "The pillow war's soundtrack. It heats up with the fight and ends in a party (or a pout).",
+      unlock: "",
+    },
+    "vacation-radio": {
+      title: "Off-Air Vacation (Kiosk Radio)",
+      mood: "The jingle the kiosk radio has been playing since 2004. Always on the air, never at the end.",
+      unlock: "",
+    },
+    "vacation-party": {
+      title: "Off-Air Vacation (Pool Party)",
+      mood: "The radio jingle, finally in one piece, at full blast at the pool party.",
       unlock: "",
     },
   },
