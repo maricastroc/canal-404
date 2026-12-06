@@ -36,13 +36,14 @@ export type GameMeta = {
   resumable?: string;
   orientation: "upright" | "any";
   leanPhoneHeader?: boolean;
+  sidewaysRail?: boolean;
   headerScore?: boolean;
   album?: boolean;
   soundFirst?: boolean;
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[] };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[] };
 
 type GameText = Pick<GameMeta, "title" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -52,7 +53,7 @@ type GameText = Pick<GameMeta, "title" | "tagline" | "description" | "tags" | "p
 const BASE = {
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
   "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena"], levelWord: "pista", orientation: "any" },
-  "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any" },
+  "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any", sidewaysRail: true },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", album: true },
   "talent-show": {
     category: "music",
