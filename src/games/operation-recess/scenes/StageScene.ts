@@ -1394,9 +1394,9 @@ export class StageScene extends Phaser.Scene {
     this.markers.update(marks, f, f.hud, f.height - f.deck, this.lastDt);
     const zones = f.kind === "band" ? this.deck.zones() : null;
     if (zones) {
-      const near = (z: Phaser.Geom.Rectangle) => (x: number, y: number) => x > z.x - 90 && x < z.right + 90 && y > z.y - 160 && y < z.bottom + 60;
+      const near = (z: Phaser.Geom.Rectangle) => (x: number, y: number) => x > z.x - 40 && x < z.right + 40 && y > z.y - 30 && y < z.bottom + 60;
       const [l, r] = zones.map(near);
-      this.deck.fade(l(hx, hy) || others.some(([x, y]) => l(x, y)) ? 0.4 : 1, r(hx, hy) || others.some(([x, y]) => r(x, y)) ? 0.4 : 1);
+      this.deck.fade(l(hx, hy) || others.some(([x, y]) => l(x, y)) ? 0.6 : 1, r(hx, hy) || others.some(([x, y]) => r(x, y)) ? 0.6 : 1);
     }
   }
 

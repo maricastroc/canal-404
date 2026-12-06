@@ -30,7 +30,7 @@ export function readAlbum() {
   }
 }
 
-export function RecessAlbumButton({ onOpen, disabled, className = "" }: { onOpen: () => void; disabled: boolean; className?: string }) {
+export function RecessAlbumButton({ onOpen, disabled, compact = false, className = "" }: { onOpen: () => void; disabled: boolean; compact?: boolean; className?: string }) {
   const copy = useCopy(COPY);
   const reduced = useReducedMotion();
   const raw = useSyncExternalStore(subscribeAlbum, readAlbum, () => null);
@@ -47,12 +47,12 @@ export function RecessAlbumButton({ onOpen, disabled, className = "" }: { onOpen
       onClick={onOpen}
       disabled={disabled}
       aria-label={copy.open(count, STICKER_IDS.length)}
-      className={`press flex h-10 shrink-0 items-center gap-1 rounded-lg border-[3px] border-ink bg-bubblegum px-2 font-display text-sm tabular-nums text-ink shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${className}`}
+      className={`press flex h-10 shrink-0 items-center gap-1 rounded-lg border-[3px] border-ink bg-bubblegum font-display ${compact ? "w-10 justify-center px-0" : "px-2"} text-sm tabular-nums text-ink shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${className}`}
     >
       <motion.span key={bump} aria-hidden className="grid place-items-center" initial={bump && !reduced ? { scale: 1.7, rotate: -18 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 380, damping: 12 }}>
         <StickerIcon className="size-6" />
       </motion.span>
-      <span aria-hidden className="max-[399px]:hidden">
+      <span aria-hidden className={compact ? "hidden" : "max-[399px]:hidden"}>
         {count}/{STICKER_IDS.length}
       </span>
     </button>

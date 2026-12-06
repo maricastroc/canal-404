@@ -694,6 +694,7 @@ export function GameShell({ slug }: { slug: string }) {
         {game.album ? (
           <RecessAlbumButton
             disabled={!canControl}
+            compact={rail}
             className="ml-auto"
             onOpen={() => {
               if (stage === "playing") pause();
