@@ -429,22 +429,29 @@ function Body({ pose, free }: { pose: MascotPose; free: FreeArm }) {
       </text>
       {pose === "controller" ? (
         <g>
-          <path d="M64 192 Q50 220 76 232" fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
-          <path d="M64 192 Q50 220 76 232" fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
-          <path d="M136 192 Q150 220 124 232" fill="none" stroke={P.ink} strokeWidth="13" strokeLinecap="round" />
-          <path d="M136 192 Q150 220 124 232" fill="none" stroke={P.plum500} strokeWidth="6" strokeLinecap="round" />
+          <Arm d="M62 186 Q36 210 46 238" />
+          <Arm d="M138 186 Q164 210 154 238" />
           <path
-            d="M58 222 Q56 210 72 210 L128 210 Q144 210 142 222 L146 244 Q148 258 134 256 Q126 254 122 244 L78 244 Q74 254 66 256 Q52 258 54 244 Z"
+            d="M62 212 L138 212 Q156 212 158 228 L162 252 Q164 266 150 266 Q140 266 136 254 L132 244 L68 244 L64 254 Q60 266 50 266 Q36 266 38 252 L42 228 Q44 212 62 212 Z"
             fill={P.steel}
             stroke={P.ink}
             strokeWidth="4.5"
             strokeLinejoin="round"
           />
-          <path d="M72 222 L72 234 M66 228 L78 228" stroke={P.ink} strokeWidth="4" strokeLinecap="round" />
-          <circle cx="122" cy="224" r="4.5" fill={P.tomato} stroke={P.ink} strokeWidth="2.5" />
-          <circle cx="132" cy="232" r="4.5" fill={P.sun} stroke={P.ink} strokeWidth="2.5" />
-          <Glove x={70} y={236} rotate={-20} />
-          <Glove x={130} y={236} flip rotate={20} />
+          <path d="M60 218 L140 218" stroke={P.white} strokeWidth="3" strokeLinecap="round" opacity="0.5" />
+          <path
+            d="M76 218 L84 218 L84 224 L90 224 L90 232 L84 232 L84 238 L76 238 L76 232 L70 232 L70 224 L76 224 Z"
+            fill={P.inkSoft}
+            stroke={P.ink}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path d="M93 230 L96 230 M100 230 L103 230" stroke={P.ink} strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="112" cy="231" r="5" fill={P.mint} stroke={P.ink} strokeWidth="2.5" />
+          <circle cx="121" cy="222" r="5" fill={P.tomato} stroke={P.ink} strokeWidth="2.5" />
+          <circle cx="129" cy="231" r="5" fill={P.sun} stroke={P.ink} strokeWidth="2.5" />
+          <Glove x={48} y={250} rotate={-12} />
+          <Glove x={152} y={250} flip rotate={12} />
         </g>
       ) : (
         <MicArms free={free} />
