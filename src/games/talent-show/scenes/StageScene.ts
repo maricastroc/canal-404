@@ -713,7 +713,7 @@ export class StageScene extends Phaser.Scene {
 
   private buildTalk() {
     this.talkBg = this.add.graphics();
-    this.talkText = this.add.text(0, 0, "", { ...this.font("body", this.L.text.label, CSS.ink), align: "center" }).setOrigin(0.5);
+    this.talkText = this.add.text(0, 0, "", { ...this.font("display", this.L.text.label, CSS.ink), align: "center" }).setOrigin(0.5);
     this.talk = this.add.container(0, 0, [this.talkBg, this.talkText]).setDepth(9.8).setVisible(false);
   }
 

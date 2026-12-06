@@ -1,6 +1,6 @@
 import { P } from "../../src/lib/palette";
 import { AMP, CROWD_SIGN } from "../../src/games/talent-show/scenes/figure";
-import { DESK_LIP, layoutFor, phoneStage, type Orientation, type StageLayout } from "../../src/games/talent-show/scenes/layout";
+import { DESK_LIP, PHONE_DESK_GROW, layoutFor, phoneStage, type Orientation, type StageLayout } from "../../src/games/talent-show/scenes/layout";
 import type { Sheet } from "../past-bedtime-art/kit";
 
 const ink = (w = 5) => `stroke="${P.ink}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -205,9 +205,12 @@ function studio(L: StageLayout, curtainW: number) {
 
 const SIDE_VALANCE_W = 2640;
 
-function juryDesk(o: Orientation) {
+function juryDesk(o: Orientation, phone = false) {
   const L = layoutFor(o);
-  const { x0, x1, xs, deskTop, deskBottom } = L.jury;
+  const { xs, deskTop, deskBottom } = L.jury;
+  const grow = phone ? PHONE_DESK_GROW : 0;
+  const x0 = L.jury.x0 - grow;
+  const x1 = L.jury.x1 + grow;
   const w = x1 - x0;
   const h = deskBottom - deskTop + DESK_LIP;
   const top = DESK_LIP;
@@ -225,11 +228,11 @@ function juryDesk(o: Orientation) {
   });
   let bulbs = "";
   for (let x = 26; x < w - 14; x += 40) bulbs += bulb(x, h - 16, 6);
-  const plates = xs.map((cx) => `<rect x="${cx - x0 - 80}" y="${frontTop + 26}" width="160" height="46" rx="12" fill="${P.cream}" ${ink(4)}/>`).join("");
+  const plates = phone ? "" : xs.map((cx) => `<rect x="${cx - x0 - 80}" y="${frontTop + 26}" width="160" height="46" rx="12" fill="${P.cream}" ${ink(4)}/>`).join("");
   return svg(
     w,
     h,
-    `<rect x="10" y="${frontTop + 10}" width="${w - 6}" height="${h - frontTop - 10}" rx="14" fill="${P.ink}" opacity="0.35"/><rect x="3" y="${frontTop}" width="${w - 6}" height="${h - frontTop - 3}" rx="14" fill="${P.plum600}" ${ink(5)}/><path d="M18 ${frontTop + 14} L${w - 18} ${frontTop + 14}" stroke="${P.sun}" stroke-width="6" stroke-linecap="round"/>${xs
+    `<rect x="10" y="${frontTop + 10}" width="${w - 6}" height="${h - frontTop - 10}" rx="14" fill="${P.ink}" opacity="0.35"/><rect x="3" y="${frontTop}" width="${w - 6}" height="${h - frontTop - 3}" rx="14" fill="${P.plum600}" ${ink(5)}/><path d="M18 ${frontTop + 14} L${w - 18} ${frontTop + 14}" stroke="${P.sun}" stroke-width="6" stroke-linecap="round"/>${(phone ? [] : xs)
       .slice(1)
       .map((cx, i) => {
         const mid = (cx + xs[i]) / 2 - x0;
@@ -303,6 +306,7 @@ export function studioSheet(): Sheet {
     "curtain-side": { svg: svg(240, 800, curtain(0, 0, 240, 800, false)), res: 1 },
     "jury-desk-landscape": { svg: juryDesk("landscape") },
     "jury-desk-portrait": { svg: juryDesk("portrait") },
+    "jury-desk-phone": { svg: juryDesk("portrait", true) },
     plate: { svg: plate() },
     "crowd-0": { svg: crowd(0) },
     "crowd-1": { svg: crowd(1) },

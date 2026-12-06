@@ -44,6 +44,7 @@ const ART: Record<JuryId, Partial<Record<JuryFace, string>>> = {
 };
 const BADGE_ART: Record<Badge, string> = { heart: "icon-heart", up: "icon-thumbs-up", down: "icon-thumbs-down" };
 const BADGE_SIZE = 58;
+const PHONE_NAME = 38;
 const INK = 5.5;
 const PLATE_STAGGER: Record<JuryId, number> = { inspector: 0, arlindo: 220, lunch: 110 };
 
@@ -76,9 +77,10 @@ export class Jury {
     const desk = scene.add.image(J.x0, 0, L.art.desk).setOrigin(0, 0);
     const s = (J.x1 - J.x0) / (desk.width / 2);
     desk.setScale(s / 2).setY(J.deskTop - DESK_LIP * s).setDepth(6);
-    const plateY = J.deskTop + (97 - DESK_LIP) * s;
     const landscape = L.kind === "landscape" || L.kind === "wide";
-    const nameSize = Math.round((landscape ? 24 : 26) * s);
+    const phone = L.kind === "phone";
+    const plateY = J.deskTop + ((phone ? 90 : 97) - DESK_LIP) * s;
+    const nameSize = Math.round((phone ? PHONE_NAME : landscape ? 24 : 26) * s);
     const labels: Phaser.GameObjects.Text[] = [];
     ORDER.forEach((id, i) => {
       const art = JURY_ART[id];
@@ -99,13 +101,41 @@ export class Jury {
       labels.push(scene.add.text(J.xs[i], plateY, names[id], styles.name(nameSize)).setOrigin(0.5).setDepth(6.5));
       this.judges.set(id, { id, root, baseY, img, plate, plateText, arm, badge, badgeY, face: "neutral", faceUntil: 0, badgeFrom: 0, badgeUntil: 0, plateUntil: 0, motion: null, motionFrom: 0, motionMs: 0, busyUntil: 0, queue: [] });
     });
-    const fit = Math.min(1, (128 * s) / Math.max(...labels.map((label) => label.width)));
-    labels.forEach((label) => label.setScale(fit));
+    if (phone) this.namePlates(labels, s, plateY);
+    else {
+      const fit = Math.min(1, (128 * s) / Math.max(...labels.map((label) => label.width)));
+      labels.forEach((label) => label.setScale(fit));
+    }
     const inspector = JURY_ART.inspector;
     this.shh = cartoonText(scene, J.xs[0] - 50 * J.scale, J.deskTop + 16 - inspector.crop * inspector.scale * J.scale + 10, shh, styles.shh)
       .setOrigin(1, 0.5)
       .setDepth(16)
       .setVisible(false);
+  }
+
+  private namePlates(labels: Phaser.GameObjects.Text[], s: number, y: number) {
+    const J = this.L.jury;
+    const pad = 16 * s;
+    const gap = 20 * s;
+    const h = 54 * s;
+    const mid = J.xs[1];
+    const room = (J.x1 - J.x0) / 2 - 22 * s;
+    const t = labels.map((label) => label.width);
+    const limits = [
+      [mid - J.xs[0] + pad, t[0] / 2],
+      [3 * pad + gap, t[1] / 2 + t[0]],
+      [J.xs[2] - mid + pad, t[2] / 2],
+      [3 * pad + gap, t[1] / 2 + t[2]],
+    ];
+    const fit = Math.min(1, ...limits.map(([c, k]) => (room - c) / k));
+    const w = t.map((tw) => tw * fit + 2 * pad);
+    const xs = [Math.min(J.xs[0], mid - (w[1] + w[0]) / 2 - gap), mid, Math.max(J.xs[2], mid + (w[1] + w[2]) / 2 + gap)];
+    const g = this.scene.add.graphics().setDepth(6.25);
+    g.fillStyle(HEX.cream).lineStyle(3 * s, HEX.ink);
+    labels.forEach((label, i) => {
+      g.fillRoundedRect(xs[i] - w[i] / 2, y - h / 2, w[i], h, 12 * s).strokeRoundedRect(xs[i] - w[i] / 2, y - h / 2, w[i], h, 12 * s);
+      label.setScale(fit).setX(xs[i]);
+    });
   }
 
   reset() {

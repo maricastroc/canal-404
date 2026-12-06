@@ -424,6 +424,7 @@ export const LINE_RULES: Record<string, Record<string, LineRule>> = {
   "talent-show": {
     "amp-cone.svg": { inner: 0.6 },
     "jury-desk-landscape.svg": { inner: 0.6 },
+    "jury-desk-phone.svg": { inner: 0.6 },
     "jury-desk-portrait.svg": { inner: 0.6 },
     "stage-amp.svg": { inner: 0.6 },
     "studio-landscape.svg": { inner: 0.6 },
