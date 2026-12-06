@@ -487,7 +487,7 @@ function CoverStreet() {
 
 function House({ name, x, w, h }: { name: string; x: number; w: number; h: number }) {
   const k = HOUSE_K * depth(x);
-  return <Kit name={`sample/${name}`} cx={x} ground={laneY(x, WALK) + 2} k={r1(k * 1000) / 1000} w={w} h={h} />;
+  return <Kit name={`cover/${name}`} cx={x} ground={laneY(x, WALK) + 2} k={r1(k * 1000) / 1000} w={w} h={h} />;
 }
 
 const DUST: [number, number, number, number][] = [
@@ -516,6 +516,9 @@ function place({ x, lane, lift = 0, k = RACE_K * depth(x) }: Spot) {
   return { x, y: laneY(x, lane) - lift * s, s, a: laneAngle(x, lane) };
 }
 
+const COVER_INK_FLOOR = 0.36;
+const coverInk = (s: number) => Math.max(1, COVER_INK_FLOOR / s);
+
 export function DownhillDerbyCoverArt() {
   const deco = place({ x: 220, lane: 0.22, lift: 46, k: 0.72 });
   const lina = place({ x: 92, lane: 0.38, k: 0.4 });
@@ -538,16 +541,16 @@ export function DownhillDerbyCoverArt() {
       <CoverStreet />
       <Shadow x={bruno.x} y={bruno.y} w={150 * bruno.s} angle={bruno.a} opacity={0.28} />
       <DustTrail x={bruno.x} y={bruno.y} angle={bruno.a} s={bruno.s} from={-58} />
-      <Racer who="bruno" x={bruno.x} y={bruno.y} s={bruno.s} angle={bruno.a - 4} face="panic" arm="grip" lite />
+      <Racer who="bruno" x={bruno.x} y={bruno.y} s={bruno.s} angle={bruno.a - 4} face="panic" arm="grip" lite ink={coverInk(bruno.s)} />
       <Shadow x={mila.x} y={mila.y} w={190 * mila.s} angle={mila.a} />
       <DustTrail x={mila.x} y={mila.y} angle={mila.a} s={mila.s} from={-64} />
-      <Racer who="mila" x={mila.x} y={mila.y} s={mila.s} angle={mila.a} face="happy" reach={18} />
+      <Racer who="mila" x={mila.x} y={mila.y} s={mila.s} angle={mila.a} face="happy" reach={18} ink={coverInk(mila.s)} />
       <Shadow x={lina.x} y={lina.y} w={200 * lina.s} angle={lina.a} />
       <DustTrail x={lina.x} y={lina.y} angle={lina.a} s={lina.s} from={-67} />
-      <Racer who="lina" x={lina.x} y={lina.y} s={lina.s} angle={lina.a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} />
+      <Racer who="lina" x={lina.x} y={lina.y} s={lina.s} angle={lina.a} face="strain" arm="steer" reach={44} spin={20} lite rail={-116} ink={coverInk(lina.s)} />
       <Shadow x={deco.x} y={laneY(deco.x, 0.22)} w={170 * deco.s} angle={deco.a} opacity={0.3} />
       <DustTrail x={deco.x} y={laneY(deco.x, 0.22)} angle={deco.a} s={deco.s} from={-58} n={2} />
-      <Racer who="deco" x={deco.x} y={deco.y} s={deco.s} angle={jump} face="happy" reach={-4} knot />
+      <Racer who="deco" x={deco.x} y={deco.y} s={deco.s} angle={jump} face="happy" reach={-4} knot ink={coverInk(deco.s)} />
     </>
   );
 }
