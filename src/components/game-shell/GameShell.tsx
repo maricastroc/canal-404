@@ -26,7 +26,7 @@ import { missionText } from "@/lib/missions/text";
 import type { MissionView } from "@/lib/missions/types";
 import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
-import { getGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement } from "@/lib/progress/store";
+import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement } from "@/lib/progress/store";
 import { isStaleChunkError, reportLoadError, track } from "@/lib/telemetry";
 import { computeLevelProgress } from "./levelProgress";
 import { LoadingScreen, pickTip } from "./LoadingScreen";
@@ -377,6 +377,15 @@ export function GameShell({ slug }: { slug: string }) {
               case "achievement":
                 if (ACHIEVEMENTS.some((a) => a.id === event.id)) unlockAchievement(event.id as AchievementId);
                 break;
+              case "record": {
+                const r = event.result;
+                const saved = raiseGameRecord(slug, r);
+                setHighScore(saved.record.highScore);
+                instanceRef.current?.setHighScore(saved.record.highScore);
+                const unlocked = (r.achievements ?? []).filter((id) => ACHIEVEMENTS.some((a) => a.id === id) && unlockAchievement(id as AchievementId));
+                if (saved.raised || unlocked.length) scheduleCloudCopy();
+                break;
+              }
               case "finished": {
                 const r = event.result;
                 const run = runRef.current;

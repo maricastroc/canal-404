@@ -37,6 +37,7 @@ export type AchievementId =
   | "offair-mystery"
   | "offair-posters"
   | "offair-room"
+  | "offair-complete"
   | "downhill-win"
   | "downhill-gnome"
   | "downhill-sweep"
@@ -100,6 +101,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "offair-mystery", color: "mint" },
   { id: "offair-posters", color: "tangerine" },
   { id: "offair-room", color: "sky" },
+  { id: "offair-complete", color: "bubblegum" },
   { id: "downhill-win", color: "tangerine" },
   { id: "downhill-gnome", color: "sun" },
   { id: "downhill-sweep", color: "plum" },
@@ -326,6 +328,11 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
       description: "Você abriu o quarto 404 e conheceu quem dorme lá.",
       hint: "Um hóspede bem lento guarda uma chave.",
     },
+    "offair-complete": {
+      title: "Férias Completas",
+      description: "Você achou todos os pôsteres, fichas e segredos do resort.",
+      hint: "Depois do fim, o resort ainda esconde pôsteres, fichas e segredos.",
+    },
     "downhill-win": {
       title: "Bandeirada",
       description: "Você cruzou a linha de chegada em 1º lugar na Ladeira Abaixo.",
@@ -502,6 +509,11 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
       title: "Guest of 404",
       description: "You opened Room 404 and met whoever sleeps there.",
       hint: "A very slow guest is keeping a key.",
+    },
+    "offair-complete": {
+      title: "Complete Vacation",
+      description: "You found every poster, token and secret in the resort.",
+      hint: "After the ending, the resort still hides posters, tokens and secrets.",
     },
     "downhill-win": {
       title: "Checkered Flag",

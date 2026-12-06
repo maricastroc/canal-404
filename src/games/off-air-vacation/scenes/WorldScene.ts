@@ -5,7 +5,7 @@ import { sameFrame, type Frame } from "../layout";
 import { ALL_POSTERS, ALL_TOKENS, freshState, saveState, type FolkKey, type Item, type State } from "../save";
 import { RESORT_SFX, type ResortSfx } from "../sounds";
 import { MUSIC_LEVEL, PARTY_END, PARTY_TUNE, RADIO_JINGLE, WorldMusic } from "../music";
-import { ITEM_ICON, POSTER_SCRIPT, SCRIPTS, SPEAKERS, foundText, hasMain, mainObjective, score, spotLabel, type Director, type Mood, type Speaker } from "../story";
+import { EXTRAS_TOTAL, ITEM_ICON, POSTER_SCRIPT, SCRIPTS, SPEAKERS, extrasDone, extrasFound, foundText, hasMain, mainObjective, score, spotLabel, type Director, type Mood, type Speaker } from "../story";
 import type { VacationText } from "../text/pt-BR";
 import { ArcadeGame } from "../ui/arcade";
 import { DeckHud } from "../ui/deck";
@@ -38,6 +38,7 @@ type Near = NearOpts & { x: number; y: number; r: number; inside: boolean; next:
 type Reactive = { img: Phaser.GameObjects.Image; kind: React; r: number; band: [number, number]; inside: boolean; next: number; sx: number; sy: number; angle: number };
 
 const TOUCH_UI = coarsePointer();
+const OPEN_AIR: AreaId[] = ["pool", "beach", "forest"];
 const SPEAKER_COLOR: Record<Speaker, number> = {
   deco: HEX.sun,
   bigodes: HEX.tomato,
@@ -125,6 +126,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private surfaces: ((x: number, y: number) => Surface | null)[] = [];
   private stepSide = 1;
   private music = new WorldMusic();
+  private completing = false;
   fx = {
     vhs: (mode: VhsMode, ms: number) => {
       this.hud.vhsOn(true, mode);
@@ -198,6 +200,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.talkFocus = null;
     this.speakLabel = undefined;
     this.music = new WorldMusic();
+    this.completing = false;
   }
 
   preload() {
@@ -279,6 +282,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.s.flags.roomIntro = true;
         this.time.delayedCall(450, () => void this.say("narrator", this.text.world.roomIntro).then(() => this.dialog.close()));
       }
+      if (this.s.flags.ended) this.afterEnd();
     }
     if (this.mode === "party") this.time.delayedCall(400, () => void this.party());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.save());
@@ -956,6 +960,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.hud.toast(this.text.hud.posterSaved, `${this.text.posters[id].title} (${this.s.posters.length}/${ALL_POSTERS.length})`, "item-poster", HEX.tangerine);
         if (this.s.posters.length === ALL_POSTERS.length) this.ctx.onEvent({ type: "achievement", id: "offair-posters" });
         this.save();
+        this.foundExtra();
         await this.wait(300);
       },
       token: async (id) => {
@@ -966,6 +971,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.hud.toast(this.text.hud.token, this.text.hud.tokenCount(this.s.tokens.length), "item-token", HEX.sunPale);
         this.s.flags.tokensHint = true;
         this.save();
+        this.foundExtra();
         await this.wait(300);
       },
       secret: async (id) => {
@@ -976,6 +982,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         this.hud.toast(this.text.hud.secretFound, this.text.secrets[id], "ui-star", HEX.bubblegum);
         if (id === "room404") this.ctx.onEvent({ type: "achievement", id: "offair-room" });
         this.save();
+        this.foundExtra();
         await this.wait(300);
       },
       meet: (id) => {
@@ -1011,6 +1018,41 @@ export class WorldScene extends Phaser.Scene implements Builder {
     const total = resortResult(sc, Boolean(this.s.flags.ended)).score;
     if (this.hud instanceof DeckHud) this.hud.setCounts([sc.posters, ALL_POSTERS.length], [sc.tokens, ALL_TOKENS.length]);
     this.ctx.onEvent({ type: "score", score: total });
+  }
+
+  private afterEnd() {
+    if (this.completeDue()) {
+      this.time.delayedCall(700, () => void this.complete());
+      return;
+    }
+    this.record();
+    if (this.s.flags.afterEnd || extrasDone(this.s)) return;
+    this.s.flags.afterEnd = true;
+    this.save();
+    this.time.delayedCall(900, () => {
+      if (!this.sys.isActive() || this.busy) return;
+      const T = this.text.hud;
+      const left = EXTRAS_TOTAL - extrasFound(this.s);
+      this.sfx("quest", 0.8);
+      this.hud.toast(T.afterTitle, T.afterText(left), this.upright ? "ui-target-l" : "ui-target", HEX.sun);
+      this.syncDeck(true);
+      this.ctx.onEvent({ type: "announce", message: `${T.afterTitle}. ${T.afterText(left)}` });
+    });
+  }
+
+  private foundExtra() {
+    if (this.mode !== "play" || !this.s.flags.ended) return;
+    this.syncDeck(true);
+    if (!extrasDone(this.s)) this.record();
+  }
+
+  private completeDue() {
+    return this.mode === "play" && Boolean(this.s.flags.ended) && !this.s.flags.complete && !this.completing && extrasDone(this.s);
+  }
+
+  private record() {
+    if (this.mode !== "play" || !this.s.flags.ended) return;
+    this.ctx.onEvent({ type: "record", result: this.resortRecord() });
   }
 
   private wait(ms: number) {
@@ -1095,6 +1137,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       const go = this.pendingGoto;
       this.pendingGoto = null;
       if (go) this.transition(go[0], go[1]);
+      else if (this.completeDue()) void this.complete();
     }
   }
 
@@ -1627,10 +1670,42 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.partyPan(P.player[0], true);
     await this.wait(400);
     this.music.finale(PARTY_END, MUSIC_LEVEL.end);
-    this.endCard(off);
+    this.endCard(this.text.world.cardTitle, off ? this.text.world.cardOff : this.text.world.cardOn);
     this.ctx.onEvent({ type: "achievement", id: "offair-mystery" });
     await this.wait(this.reduced ? 1600 : 2800);
     this.finish();
+  }
+
+  private async complete() {
+    if (!this.completeDue()) return;
+    this.completing = true;
+    this.busy = true;
+    this.target = null;
+    this.auto = null;
+    this.player?.stop();
+    this.player?.cheer(true);
+    this.hud.showPrompt(0, 0, null);
+    this.hud.releaseStick();
+    this.hud.hide(true);
+    const T = this.text.world;
+    this.sfx("win", 1);
+    this.music.play(PARTY_TUNE, MUSIC_LEVEL.party);
+    const sky = OPEN_AIR.includes(this.area);
+    this.firework(sky);
+    this.vars.fireworks = this.time.addEvent({ delay: 900, loop: true, callback: () => this.firework(sky) });
+    await this.wait(700);
+    this.sfx("pick", 0.7);
+    this.fx.flash(0.85);
+    await this.wait(500);
+    await this.say("narrator", T.completeSpeaker);
+    await this.say("bigodes", T.completeBigodes, "happy");
+    this.dialog.close();
+    await this.wait(300);
+    this.music.finale(PARTY_END, MUSIC_LEVEL.end);
+    this.endCard(T.completeTitle, T.completeCard(EXTRAS_TOTAL));
+    this.ctx.onEvent({ type: "achievement", id: "offair-complete" });
+    await this.wait(this.reduced ? 1600 : 2800);
+    this.finish(true);
   }
 
   private partyPhoto() {
@@ -1653,28 +1728,31 @@ export class WorldScene extends Phaser.Scene implements Builder {
     cam.pan(x, settle ? Math.min(y, this.h - vh / 2) : y, this.reduced ? 0 : 800, "Sine.easeInOut", true);
   }
 
-  private firework() {
+  private firework(sky = true) {
     if (this.reduced) return;
-    const x = 700 + Math.random() * 1400;
-    const y = 120 + Math.random() * 260;
-    const colors = [0xffd36b, 0xff8fc4, 0x8ff0d8, 0x9fd4ff, 0xffffff];
-    const c = colors[Math.floor(Math.random() * colors.length)];
-    this.sfx("firework", 0.3);
-    for (let i = 0; i < 14; i += 1) {
-      const a = (i / 14) * Math.PI * 2;
-      const sp = this.add.image(x, y, "spark").setTint(c).setDepth(4500).setScale(0.8);
-      this.tweens.add({ targets: sp, x: x + Math.cos(a) * 140, y: y + Math.sin(a) * 140 + 40, alpha: 0, duration: 1100, ease: "Quad.easeOut", onComplete: () => sp.destroy() });
-    }
-    const gl = this.glow(x, y, 300, 300, c, 0.5, 4499);
-    this.tweens.add({ targets: gl, alpha: 0, duration: 800, onComplete: () => gl.destroy() });
     const view = this.cameras.main.worldView;
+    const colors = [0xffd36b, 0xff8fc4, 0x8ff0d8, 0x9fd4ff, 0xffffff];
+    if (sky) {
+      const party = this.mode === "party";
+      const x = party ? 700 + Math.random() * 1400 : view.x + view.width * (0.15 + Math.random() * 0.7);
+      const y = party ? 120 + Math.random() * 260 : view.y + view.height * (0.1 + Math.random() * 0.22);
+      const c = colors[Math.floor(Math.random() * colors.length)];
+      this.sfx("firework", 0.3);
+      for (let i = 0; i < 14; i += 1) {
+        const a = (i / 14) * Math.PI * 2;
+        const sp = this.add.image(x, y, "spark").setTint(c).setDepth(4500).setScale(0.8);
+        this.tweens.add({ targets: sp, x: x + Math.cos(a) * 140, y: y + Math.sin(a) * 140 + 40, alpha: 0, duration: 1100, ease: "Quad.easeOut", onComplete: () => sp.destroy() });
+      }
+      const gl = this.glow(x, y, 300, 300, c, 0.5, 4499);
+      this.tweens.add({ targets: gl, alpha: 0, duration: 800, onComplete: () => gl.destroy() });
+    }
     for (let i = 0; i < 6; i += 1) {
       const cf = this.add.image(view.x + Math.random() * view.width, view.y - 20, "confetti").setTint(colors[i % 5]).setDepth(4600).setAngle(Math.random() * 180);
       this.tweens.add({ targets: cf, y: cf.y + view.height + 40, angle: cf.angle + 400, x: cf.x + (Math.random() - 0.5) * 200, duration: 2600 + Math.random() * 1200, onComplete: () => cf.destroy() });
     }
   }
 
-  private endCard(off: boolean) {
+  private endCard(title: string, line: string) {
     const g = this.add.graphics();
     g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(-480 + 10, -150 + 12, 960, 300, 36);
@@ -1682,8 +1760,8 @@ export class WorldScene extends Phaser.Scene implements Builder {
     g.fillRoundedRect(-480, -150, 960, 300, 36);
     g.lineStyle(8, HEX.ink, 1);
     g.strokeRoundedRect(-480, -150, 960, 300, 36);
-    const t1 = cartoonText(this, 0, -40, this.text.world.cardTitle, { size: 72, color: CSS.bubblegum, font: this.ctx.fonts.display, stroke: 0.18 }).setOrigin(0.5);
-    const t2 = cartoonText(this, 0, 60, off ? this.text.world.cardOff : this.text.world.cardOn, { size: 46, color: CSS.ink, font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    const t1 = cartoonText(this, 0, -40, title, { size: 72, color: CSS.bubblegum, font: this.ctx.fonts.display, stroke: 0.18 }).setOrigin(0.5);
+    const t2 = cartoonText(this, 0, 60, line, { size: 46, color: CSS.ink, font: this.ctx.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const card = this.add.container(W / 2, H / 2 - 80, [g, t1, t2]).setDepth(9700);
     if (this.upright) {
       const f = this.screen;
@@ -1696,7 +1774,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     }
   }
 
-  private finish() {
+  private resortRecord(): GameResult {
     const sc = score(this.s);
     const T = this.text.result;
     const rows = [
@@ -1706,12 +1784,13 @@ export class WorldScene extends Phaser.Scene implements Builder {
       { label: T.secrets(sc.secrets), value: sc.secrets * SCORE.secret },
     ];
     const { score: total, stars } = resortResult(sc);
-    this.s.ending = this.s.ending ?? "on";
     const off = this.s.ending === "off";
+    const done = Boolean(this.s.flags.complete);
     const achievements = ["offair-mystery"];
-    if (sc.posters === 5) achievements.push("offair-posters");
+    if (sc.posters === ALL_POSTERS.length) achievements.push("offair-posters");
     if (this.s.secrets.includes("room404")) achievements.push("offair-room");
-    const result: GameResult = {
+    if (done) achievements.push("offair-complete");
+    return {
       won: true,
       score: total,
       stars,
@@ -1726,18 +1805,28 @@ export class WorldScene extends Phaser.Scene implements Builder {
         timeMs: Math.round(this.s.time),
       },
       achievements,
-      copy: { ...(off ? T.off : T.on) },
+      copy: { ...(done ? T.complete : off ? T.off : T.on) },
       summary: T.summary(fmt(this.s.time), sc.posters, sc.secrets),
       alt: T.alt,
       restartLabel: T.restart,
       featured: this.s.ending ?? "on",
     };
-    this.s.x = POOL.party.player[0];
-    this.s.y = POOL.party.player[1];
-    this.s.area = "pool";
+  }
+
+  private finish(complete = false) {
+    this.s.ending = this.s.ending ?? "on";
     this.s.flags.resultPending = false;
-    saveState(this.s);
-    this.ctx.onEvent({ type: "score", score: total });
+    if (complete) {
+      this.s.flags.complete = true;
+      this.save();
+    } else {
+      this.s.x = POOL.party.player[0];
+      this.s.y = POOL.party.player[1];
+      this.s.area = "pool";
+      saveState(this.s);
+    }
+    const result = this.resortRecord();
+    this.ctx.onEvent({ type: "score", score: result.score });
     this.ctx.onEvent({ type: "finished", result });
   }
 

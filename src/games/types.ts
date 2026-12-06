@@ -61,6 +61,7 @@ export type GameEvent =
   | { type: "pause-request" }
   | { type: "achievement"; id: string }
   | { type: "launch" }
+  | { type: "record"; result: GameResult }
   | { type: "finished"; result: GameResult };
 
 export type LoadStage = "code" | "art" | "scene";

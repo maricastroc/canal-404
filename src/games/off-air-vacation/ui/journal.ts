@@ -236,7 +236,7 @@ export class Journal {
       g.strokeRoundedRect(L, top, 1340, h, 18);
       this.content.add(g);
       this.content.add(this.scene.add.image(L + 46, top + h / 2, "ui-star").setScale(1));
-      this.txt(L + 92, top + 6, T.mainGoal, 20, CSS.plum500);
+      this.txt(L + 92, top + 6, main.goal ?? T.mainGoal, 20, CSS.plum500);
       this.txt(L + 92, top + 34, main.text, 30);
       this.check(L + 1282, top + (h - 38) / 2, main.done);
       this.head(L, 3, T.sideHead);
