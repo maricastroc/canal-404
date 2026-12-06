@@ -186,3 +186,11 @@ model MetricExclusion {
   @@index([expiresAt])
   @@map("metric_exclusions")
 }
+
+model MetricReceipt {
+  key        String   @id @db.VarChar(48)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([receivedAt])
+  @@map("metric_receipts")
+}

@@ -2,6 +2,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { databaseAllowed, REMOTE_DATABASE_REFUSED } from "./config";
 
 export type Db = PrismaClient;
 
@@ -12,6 +13,7 @@ type Cached = { url: string; client: PrismaClient; pool: Pool };
 const holder = globalThis as unknown as { canal404Db?: Cached };
 
 export function getDb(url: string): Db {
+  if (!databaseAllowed(url)) throw new Error(REMOTE_DATABASE_REFUSED);
   const cached = holder.canal404Db;
   if (cached && cached.url === url) return cached.client;
   const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 5_000 });

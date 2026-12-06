@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
+import { isLocalDatabase } from "./src/server/config";
 
 export default async function setup() {
   const url = process.env.TEST_DATABASE_URL;
@@ -7,6 +8,7 @@ export default async function setup() {
     if (process.env.REQUIRE_DB_TESTS) throw new Error("TEST_DATABASE_URL is required when REQUIRE_DB_TESTS is set.");
     return;
   }
+  if (!isLocalDatabase(url)) throw new Error("TEST_DATABASE_URL must point to a local database.");
   const target = new URL(url);
   const name = decodeURIComponent(target.pathname.slice(1));
   if (!/^[a-z0-9_]+$/i.test(name) || !/test/i.test(name)) throw new Error("TEST_DATABASE_URL must point to a database whose name contains 'test'.");

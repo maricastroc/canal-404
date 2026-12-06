@@ -1,4 +1,5 @@
 import type { Db } from "./db";
+import { RECEIPT_DAYS } from "./metrics";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -16,5 +17,6 @@ export async function cleanup(db: Db, now = new Date()) {
   const oldRuns = await db.run.deleteMany({ where: { createdAt: { lt: before(RETENTION.runsDays) }, bests: { none: {} } } });
   const players = await db.player.deleteMany({ where: { lastSeenAt: { lt: before(RETENTION.inactivePlayersDays) } } });
   const exclusions = await db.metricExclusion.deleteMany({ where: { expiresAt: { lt: now } } });
-  return { rateLimits: rateLimits.count, rejectedRuns: rejectedRuns.count, oldRuns: oldRuns.count, players: players.count, exclusions: exclusions.count };
+  const receipts = await db.metricReceipt.deleteMany({ where: { receivedAt: { lt: before(RECEIPT_DAYS) } } });
+  return { rateLimits: rateLimits.count, rejectedRuns: rejectedRuns.count, oldRuns: oldRuns.count, players: players.count, exclusions: exclusions.count, receipts: receipts.count };
 }

@@ -20,7 +20,6 @@ export const LIMITS = {
   cloudCopyRead: { name: "cloud-copy-read", max: 120, windowMs: 60 * 60 * 1000 },
   metrics: { name: "metrics", max: 900, windowMs: 60 * 60 * 1000 },
   metricsFirsts: { name: "metrics-first", max: 60, windowMs: 24 * 60 * 60 * 1000 },
-  metricsBatch: { name: "metrics-batch", max: 1, windowMs: 24 * 60 * 60 * 1000 },
   metricsOwner: { name: "metrics-owner", max: 10, windowMs: 60 * 60 * 1000 },
 } satisfies Record<string, Limit>;
 

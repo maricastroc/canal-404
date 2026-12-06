@@ -7,7 +7,7 @@ import { closeDb, type Db } from "@/server/db";
 import { LIMITS } from "@/server/rate-limit";
 import { missionDay } from "@/lib/missions/calendar";
 import type { MissionHistoryResponse, MissionTodayResponse } from "@/lib/missions/types";
-import { apiRequest, cookieFrom, hasTestDb, labClaim, resetDb, scheduleMission, testDb } from "@/server/testing";
+import { apiRequest, cookieFrom, hasTestDb, labClaim, resetDb, scheduleMission, testDb, ticketFor } from "@/server/testing";
 import { GET as cleanupGet } from "./cron/cleanup/route";
 import { GET as boardGet } from "./leaderboards/route";
 import { GET as missionHistoryGet } from "./missions/history/route";
@@ -18,7 +18,7 @@ import { DELETE as meDelete, GET as meGet, PATCH as mePatch } from "./players/me
 import { POST as recoverPost } from "./players/recover/route";
 import { POST as join } from "./players/route";
 import { POST as metricsPost } from "./metrics/route";
-import { POST as ownerPost } from "./metrics/owner/route";
+import { DELETE as ownerDelete, GET as ownerGet, POST as ownerPost } from "./metrics/owner/route";
 import { POST as submit } from "./runs/route";
 import { POST as ticket } from "./runs/tickets/route";
 import { GET as status } from "./status/route";
@@ -365,6 +365,8 @@ describe.skipIf(!hasTestDb)("competition API", () => {
 describe.skipIf(!hasTestDb)("usage metrics", () => {
   const OWNER = "owner-key-for-canal-404-metrics";
   const BROWSER = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+  const HOME = "203.0.113.10";
+  const ELSEWHERE = "198.51.100.7";
   let db: Db;
 
   beforeEach(async () => {
@@ -378,62 +380,130 @@ describe.skipIf(!hasTestDb)("usage metrics", () => {
     vi.unstubAllEnvs();
   });
 
-  const send = (events: unknown[], options: { address?: string; agent?: string; batch?: string } = {}) =>
+  type Options = { address?: string; agent?: string; batch?: string; cookie?: string; headers?: Record<string, string> };
+
+  const send = (events: unknown[], options: Options = {}) =>
     metricsPost(
       apiRequest("/api/metrics", {
         method: "POST",
         body: { batch: options.batch ?? crypto.randomUUID(), events },
-        headers: { "x-forwarded-for": options.address ?? "203.0.113.10", "user-agent": options.agent ?? BROWSER },
+        cookie: options.cookie,
+        headers: { "x-forwarded-for": options.address ?? HOME, "user-agent": options.agent ?? BROWSER, ...options.headers },
       }),
     );
+
+  const owner = (method: "GET" | "POST" | "DELETE", body?: unknown, options: Options = {}) => {
+    const request = apiRequest("/api/metrics/owner", { method, body, cookie: options.cookie, headers: { "x-forwarded-for": options.address ?? HOME } });
+    return method === "GET" ? ownerGet(request) : method === "POST" ? ownerPost(request) : ownerDelete(request);
+  };
+
+  const token = (game: "food-fight" | "off-air-vacation", issuedAt = Date.now()) => ticketFor(game, null, null, issuedAt).token;
+  const visit = (daily: boolean, first: boolean) => ({ type: "visit", daily, first });
+  const start = (ticket: string, flags: { first?: boolean; firstInGame?: boolean; daily?: boolean } = {}) => ({ type: "start", ticket, first: false, firstInGame: false, daily: false, ...flags });
 
   const totals = async () => {
     const rows = await db.metricDay.findMany();
     return Object.fromEntries(rows.map((row) => [`${row.metric}${row.game ? `:${row.game}` : ""}`, row.count]));
   };
 
-  it("adds each batch to the day's totals", async () => {
-    expect((await send([{ type: "visit", first: true }, { type: "start", game: "food-fight", first: true, firstInGame: true, firstToday: true }])).status).toBe(202);
-    await send([{ type: "finish", game: "food-fight" }, { type: "start", game: "food-fight", first: false, firstInGame: false, firstToday: false }]);
-    await send([{ type: "visit", first: false }], { address: "198.51.100.7" });
+  it("keeps daily visitors, new visitors, daily players, new players and matches apart", async () => {
+    const lunch = token("food-fight");
+    expect((await send([visit(true, true), start(lunch, { first: true, firstInGame: true, daily: true })])).status).toBe(202);
+    await send([{ type: "finish", ticket: lunch }, start(token("food-fight"))]);
+    await send([visit(true, false), start(token("off-air-vacation"), { firstInGame: true, daily: true })], { address: ELSEWHERE });
     expect(await totals()).toEqual({
-      visitors: 2,
+      daily_visitors: 2,
       new_visitors: 1,
-      players: 1,
+      daily_players: 2,
       new_players: 1,
       "new_game_players:food-fight": 1,
+      "new_game_players:off-air-vacation": 1,
       "starts:food-fight": 2,
+      "starts:off-air-vacation": 1,
       "finishes:food-fight": 1,
     });
   });
 
-  it("counts a repeated batch once and refuses unknown games", async () => {
-    const batch = crypto.randomUUID();
-    await send([{ type: "visit", first: true }], { batch });
-    await send([{ type: "visit", first: true }], { batch });
-    expect((await send([{ type: "start", game: "tetris", first: true, firstInGame: true, firstToday: true }])).status).toBe(400);
-    expect(await totals()).toEqual({ visitors: 1, new_visitors: 1 });
+  it("counts a match only once, with a valid ticket, for the game the ticket names", async () => {
+    const real = token("off-air-vacation");
+    const tampered = `${real.slice(0, -2)}${real.endsWith("AA") ? "BB" : "AA"}`;
+    await send([start(real, { first: true }), start(tampered, { first: true }), start(token("food-fight", Date.now() - 13 * 3_600_000), { first: true })]);
+    await send([start(real, { first: true }), { type: "finish", ticket: real }, { type: "finish", ticket: real }]);
+    expect((await send([{ type: "start", game: "food-fight", first: true, firstInGame: true, daily: true }])).status).toBe(400);
+    expect(await totals()).toEqual({ "starts:off-air-vacation": 1, new_players: 1, "finishes:off-air-vacation": 1 });
   });
 
-  it("leaves out robots and preview deployments", async () => {
-    await send([{ type: "visit", first: true }], { agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36" });
+  it("counts a resent batch once, even when both copies arrive together", async () => {
+    const batch = crypto.randomUUID();
+    const events = [visit(true, true), start(token("food-fight"))];
+    await Promise.all([send(events, { batch }), send(events, { batch })]);
+    await send(events, { batch });
+    expect(await totals()).toEqual({ daily_visitors: 1, new_visitors: 1, "starts:food-fight": 1 });
+  });
+
+  it("lets a batch be sent again when the database fails while counting it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const batch = crypto.randomUUID();
+    const events = [visit(true, true), start(token("food-fight"), { first: true })];
+    await db.$executeRawUnsafe(`ALTER TABLE metric_days ADD CONSTRAINT metrics_test_block CHECK (metric <> 'new_visitors') NOT VALID`);
+    try {
+      expect((await send(events, { batch })).status).toBe(503);
+    } finally {
+      await db.$executeRawUnsafe("ALTER TABLE metric_days DROP CONSTRAINT metrics_test_block");
+    }
+    expect(await db.metricReceipt.count()).toBe(0);
+    expect(await totals()).toEqual({});
+    expect((await send(events, { batch })).status).toBe(202);
+    expect(await totals()).toEqual({ daily_visitors: 1, new_visitors: 1, new_players: 1, "starts:food-fight": 1 });
+  });
+
+  it("leaves out robots, preview deployments and requests from other sites", async () => {
+    await send([visit(true, true)], { agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36" });
+    await send([visit(true, true)], { agent: "" });
+    expect((await send([visit(true, true)], { headers: { origin: "https://elsewhere.example", "sec-fetch-site": "cross-site" } })).status).toBe(403);
     vi.stubEnv("VERCEL_ENV", "preview");
-    await send([{ type: "visit", first: true }]);
+    await send([visit(true, true)]);
     expect(await totals()).toEqual({});
   });
 
-  it("leaves out the owner's network once the owner key is shown", async () => {
-    const owner = (key: string) => ownerPost(apiRequest("/api/metrics/owner", { method: "POST", body: { key }, headers: { "x-forwarded-for": "203.0.113.10" } }));
-    expect((await owner("not-the-owner-key-at-all-000")).status).toBe(401);
-    expect((await owner(OWNER)).status).toBe(200);
-    await send([{ type: "visit", first: true }]);
-    await send([{ type: "visit", first: true }], { address: "198.51.100.7" });
-    expect(await totals()).toEqual({ visitors: 1, new_visitors: 1 });
+  it("caps first-time flags from one address per day", async () => {
+    for (let n = 0; n < LIMITS.metricsFirsts.max; n += 1) await send([visit(false, true)]);
+    await send([visit(false, true)]);
+    await send([visit(false, true)], { address: ELSEWHERE });
+    expect(await totals()).toEqual({ new_visitors: LIMITS.metricsFirsts.max + 1 });
   });
 
-  it("stops counting first visits from one address after the daily cap", async () => {
-    for (let n = 0; n < LIMITS.metricsFirsts.max; n += 1) await send([{ type: "visit", first: true }]);
-    await send([{ type: "visit", first: true }]);
-    expect(await totals()).toEqual({ visitors: LIMITS.metricsFirsts.max, new_visitors: LIMITS.metricsFirsts.max });
+  it("leaves out the owner's browser with an httpOnly cookie, and the network only when asked", async () => {
+    expect((await owner("POST", { key: "not-the-owner-key-at-all-000", network: false })).status).toBe(401);
+    const claimed = await owner("POST", { key: OWNER, network: false });
+    expect(claimed.status).toBe(200);
+    expect(claimed.headers.get("set-cookie")).toMatch(/^c404_owner=\d{13}\.[\w-]{43}; Path=\/api\/metrics; Max-Age=\d+; HttpOnly; SameSite=Strict/);
+    const cookie = cookieFrom(claimed)!;
+    expect(await body(await owner("GET", undefined, { cookie }))).toEqual({ owner: true, network: null });
+    expect(await body(await owner("GET"))).toEqual({ owner: false, network: null });
+
+    await send([visit(true, true)], { cookie });
+    await send([visit(true, false)]);
+    expect(await totals()).toEqual({ daily_visitors: 1 });
+
+    const network = await body<{ network: string }>(await owner("POST", { network: true }, { cookie }));
+    expect(Date.parse(network.network) - Date.now()).toBeGreaterThan(29 * 86_400_000);
+    await send([visit(true, false)]);
+    await send([visit(true, false)], { address: ELSEWHERE });
+    expect(await totals()).toEqual({ daily_visitors: 2 });
+
+    expect((await owner("DELETE", {}, { cookie })).headers.get("set-cookie")).toMatch(/^c404_owner=; Path=\/api\/metrics; Max-Age=0/);
+    await send([visit(true, false)]);
+    expect(await totals()).toEqual({ daily_visitors: 3 });
+  });
+
+  it("stops honouring owner cookies when the owner key changes, and limits key guesses", async () => {
+    const cookie = cookieFrom(await owner("POST", { key: OWNER, network: false }))!;
+    vi.stubEnv("METRICS_OWNER_KEY", "a-brand-new-owner-key-for-canal-404");
+    await send([visit(true, false)], { cookie });
+    expect(await totals()).toEqual({ daily_visitors: 1 });
+    for (let n = 1; n < LIMITS.metricsOwner.max; n += 1) await owner("POST", { key: `wrong-guess-number-${n}-for-the-key`, network: false }, { address: ELSEWHERE });
+    expect((await owner("POST", { key: "another-wrong-guess-for-the-key", network: false }, { address: ELSEWHERE })).status).toBe(401);
+    expect((await owner("POST", { key: "a-brand-new-owner-key-for-canal-404", network: false }, { address: ELSEWHERE })).status).toBe(429);
   });
 });
