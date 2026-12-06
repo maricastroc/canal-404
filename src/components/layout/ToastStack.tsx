@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useLocalPathname } from "@/i18n/client";
-import { useWideScreen } from "@/lib/device";
+import { useFlatScreen, useNarrowScreen, useWideScreen } from "@/lib/device";
 import { useToasts } from "@/lib/progress/hooks";
 
 const ToastList = dynamic(() => import("./ToastList").then((m) => m.ToastList), { ssr: false });
@@ -14,7 +14,10 @@ export function ToastStack() {
   const inGame = pathname.startsWith("/play");
   const inRoom = pathname === "/";
   const wide = useWideScreen();
+  const narrow = useNarrowScreen();
+  const flat = useFlatScreen();
   const compact = inGame || (inRoom && !wide);
+  const room = compact || narrow || flat ? 1 : 3;
   const [shown, setShown] = useState(false);
   if (toasts.length > 0 && !shown) setShown(true);
   return (
@@ -29,7 +32,7 @@ export function ToastStack() {
             : "inset-x-3 top-20 sm:inset-x-auto sm:right-5 sm:w-96 [@media(max-height:520px)]:top-16 [@media(max-height:520px)]:w-72"
       }`}
     >
-      <ul className={`flex flex-col gap-3 ${compact ? "items-center" : "items-end"}`}>{shown && <ToastList toasts={toasts.slice(compact ? -1 : -3)} compact={compact} />}</ul>
+      <ul className={`flex flex-col gap-3 ${compact ? "items-center" : "items-end"}`}>{shown && <ToastList toasts={toasts.slice(0, room)} waiting={room === 1 && toasts.length > 1} compact={compact} />}</ul>
     </div>
   );
 }

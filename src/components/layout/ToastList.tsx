@@ -31,9 +31,10 @@ const COPY = localized({
   },
 });
 
-function ToastCard({ toast, compact }: { toast: Toast; compact: boolean }) {
+function ToastCard({ toast, compact, waiting }: { toast: Toast; compact: boolean; waiting: boolean }) {
   const { play } = useSound();
   const played = useRef(false);
+  const shownAt = useRef<number | null>(null);
   const locale = useLocale();
   const copy = COPY[locale];
   const text = (value: ToastText) => (typeof value === "string" ? value : value[locale]);
@@ -48,10 +49,15 @@ function ToastCard({ toast, compact }: { toast: Toast; compact: boolean }) {
   }, [toast, play]);
 
   useEffect(() => {
-    if (held) return;
-    const timer = window.setTimeout(() => dismissToast(toast.id), 5200);
+    if (held) {
+      shownAt.current = null;
+      return;
+    }
+    shownAt.current ??= performance.now();
+    const left = (waiting ? 3000 : 5200) - (performance.now() - shownAt.current);
+    const timer = window.setTimeout(() => dismissToast(toast.id), Math.max(0, left));
     return () => window.clearTimeout(timer);
-  }, [toast.id, held]);
+  }, [toast.id, held, waiting]);
 
   const isSecret = toast.kind === "secret";
 
@@ -120,11 +126,11 @@ function ToastCard({ toast, compact }: { toast: Toast; compact: boolean }) {
   );
 }
 
-export function ToastList({ toasts, compact }: { toasts: Toast[]; compact: boolean }) {
+export function ToastList({ toasts, compact, waiting }: { toasts: Toast[]; compact: boolean; waiting: boolean }) {
   return (
     <AnimatePresence>
       {toasts.map((toast) => (
-        <ToastCard key={toast.id} toast={toast} compact={compact} />
+        <ToastCard key={toast.id} toast={toast} compact={compact} waiting={waiting} />
       ))}
     </AnimatePresence>
   );
