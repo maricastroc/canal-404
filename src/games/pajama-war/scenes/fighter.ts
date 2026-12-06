@@ -132,6 +132,19 @@ export class Fighter {
     this.windupUntil = 0;
   }
 
+  steer(angle: number) {
+    if (!this.windupUntil) return;
+    this.aim = angle;
+    const cx = Math.cos(angle);
+    const sy = Math.sin(angle);
+    const dir: Dir = Math.abs(cx) >= Math.abs(sy) * 0.85 ? "s" : sy > 0 ? "f" : "k";
+    if (Math.abs(cx) > 0.15) this.facing = cx > 0 ? 1 : -1;
+    if (dir !== this.throwDir) {
+      this.throwDir = dir;
+      this.setPose(`windup-${dir}`);
+    }
+  }
+
   shove(t: number, dirX: number, dirY: number) {
     if (!this.alive) return;
     const len = Math.hypot(dirX, dirY) || 1;

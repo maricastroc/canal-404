@@ -626,7 +626,7 @@ export class ArenaScene extends Phaser.Scene {
       if (hud.hasTouch && this.compact) {
         hud.setTutorial("basics");
         this.tutorial = { moved: false, threw: false, step: "basics" };
-        if (this.frame.kind === "tall") this.floorHint = cartoonText(this, p.x, Math.min(p.y + 62, H - 26), COPY[this.locale].hud.walkHelp, { size: 40, color: CSS.sun, font: this.ctx.fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(1450);
+        if (this.frame.kind === "tall") this.floorHint = cartoonText(this, p.x, Math.min(p.y + 62, H - 26), COPY[this.locale].hud.walkHelp, { size: 48, color: CSS.sun, font: this.ctx.fonts.display, stroke: 0.22 }).setOrigin(0.5).setDepth(1450);
       } else {
         this.time.delayedCall(700, () => hud.hint({ body: hud.hasTouch ? this.text.controlsTouch : this.text.controlsKeys }, 4200));
         this.mechanicDelay = 4000;
@@ -1092,7 +1092,8 @@ export class ArenaScene extends Phaser.Scene {
               my = walking.y;
             }
             if (this.tutorial && touch) this.learn((touch.active && Math.hypot(touch.x, touch.y) > 0.3) || walking !== null, false);
-            const shotWindow = touch?.shot != null ? 320 : 180;
+            if (touch && touch.aim !== null && this.hud?.aiming) f.steer(this.manualAim(f, touch.aim).angle);
+            const shotWindow = touch?.shot != null ? 1100 : 180;
             const tapped = this.time.now - (touch?.tapAt ?? -99999) < shotWindow;
             const queued = this.time.now - this.throwQueued < 180 || tapped;
             const wants = k.space.isDown || this.mouseDown || Boolean(touch?.throwing) || queued;
