@@ -612,7 +612,7 @@ export class StageScene extends Phaser.Scene {
       const w = this.bubbleText.width + inset * 2;
       const h = Math.max(size * 1.7, this.bubbleText.height + size * 0.7);
       const spots = [
-        ...(phone ? [{ x: spot.x + HEAD_HUG * s - w, y: headTop - HEAD_GAP - h / 2 }] : []),
+        { x: spot.x + HEAD_HUG * s - w, y: headTop - HEAD_GAP - h / 2 },
         { x: spot.x + (phone ? 95 : 60) * s, y: spot.y - (phone ? 230 : 300) * s },
         { x: spot.x - w / 2, y: headTop - 30 - h / 2 },
         { x: spot.x + 125 * s, y: spot.y - 150 * s },
