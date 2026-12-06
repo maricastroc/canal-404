@@ -37,7 +37,7 @@ function longestWord(text: string) {
 }
 
 const TERTIARY =
-  "inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 font-display text-base uppercase tracking-wide text-ink-soft underline decoration-2 underline-offset-4 hover:text-ink";
+  "relative inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 font-display text-base uppercase tracking-wide text-ink-soft underline decoration-2 underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:text-ink";
 
 export type IntroMission = { view: MissionView; state: MissionState | null };
 
