@@ -207,9 +207,9 @@ export class Hud implements RaceHud {
     this.deltaText = this.add(scene.add.text(SPX, 198, "", { fontFamily: fonts.display, fontSize: "32px", color: CSS.mint, stroke: CSS.ink, strokeThickness: 8 }));
     this.deltaText.setOrigin(0.5, 0.5).setAlpha(0);
     this.hintBg = this.add(scene.add.graphics());
-    this.hintText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", body(23, CSS.ink))));
+    this.hintText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", display(22, CSS.ink))));
     this.hintText.setOrigin(0.5, 0.5);
-    this.tipText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", body(23, CSS.ink))));
+    this.tipText = keyArrows(this.add(scene.add.text(W / 2, 1030, "", display(22, CSS.ink))));
     this.tipText.setOrigin(0.5, 0.5).setAlpha(0);
     this.countText = this.add(scene.add.text(W / 2, 420, "", { fontFamily: fonts.display, fontSize: "170px", color: CSS.sun, stroke: CSS.ink, strokeThickness: 20 }));
     this.countText.setOrigin(0.5);
@@ -258,7 +258,7 @@ export class Hud implements RaceHud {
 
   setTouch(touch: boolean) {
     this.touchOn = touch;
-    this.hintText.setText(touch ? this.copy.hintTouch : this.copy.hint);
+    this.hintText.setText((touch ? this.copy.hintTouch : this.copy.hint).toLocaleUpperCase(this.locale));
     this.hintAlpha = 1;
     this.buildTouch();
   }
@@ -465,7 +465,7 @@ export class Hud implements RaceHud {
     const boxAlpha = Math.max(tipAlpha, hintAlpha);
     if (boxAlpha > 0.01) {
       const w = box.width + 50;
-      plate(this.hintBg, W / 2 - w / 2, 1004, w, 54, { tier: "chip", radius: 27, fade: boxAlpha });
+      plate(this.hintBg, W / 2 - w / 2, 1004, w, 54, { tier: "chip", radius: 27, fill: HEX.sun, fade: boxAlpha });
     }
     this.anchor = { x: Math.max(180, Math.min(W - 180, data.anchor.x)), y: Math.max(410, Math.min(H - 150, data.anchor.y)) };
     this.drawStreaks(dt, data.speed, data.reduced);
@@ -654,7 +654,7 @@ export class Hud implements RaceHud {
   }
 
   tip(text: string, life = 2.8) {
-    this.tipText.setText(text);
+    this.tipText.setText(text.toLocaleUpperCase(this.locale));
     this.tipLife = life;
   }
 

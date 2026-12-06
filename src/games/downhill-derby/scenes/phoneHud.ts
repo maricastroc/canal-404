@@ -19,7 +19,7 @@ type Badge = { letter: Phaser.GameObjects.Text; gap: Phaser.GameObjects.Text };
 
 const F = 64;
 const ROW = { top: 8, h: 42, gap: 6, sub: 21, margin: 8, place: 84, time: 100 };
-const DOCK = { margin: 8, pad: 8, text: 13.5, gap: 8 };
+const DOCK = { margin: 8, pad: 8, text: 15, gap: 8 };
 const LEAVE = 0.08;
 const HINT_STEP = 3.6;
 const SPLIT_MIN = 7;
@@ -138,9 +138,10 @@ export class PhoneHud implements RaceHud {
     this.showTrick = this.add(scene.add.text(0, 0, "", display(CSS.paper)).setOrigin(0.5, 0.5).setAlpha(0));
     for (let i = 0; i < 2; i += 1) this.pins.push({ g: this.add(scene.add.graphics()), icon: this.add(scene.add.image(0, 0, "dd-ico-jump").setVisible(false)), y: 0, alpha: 0 });
     this.dockBg = this.add(scene.add.graphics());
-    this.hintText = keyArrows(this.add(scene.add.text(0, 0, "", { ...body(), align: "center", lineSpacing: 6 }).setOrigin(0.5, 0.5)));
-    this.tipText = keyArrows(this.add(scene.add.text(0, 0, "", { ...body(), align: "center", lineSpacing: 6 }).setOrigin(0.5, 0.5).setAlpha(0)));
-    this.measure = this.add(scene.add.text(0, 0, "Ág\nÁg", { ...body(), align: "center", lineSpacing: 6 }).setVisible(false));
+    const dock = { ...display(CSS.ink), align: "center", lineSpacing: 4 };
+    this.hintText = keyArrows(this.add(scene.add.text(0, 0, "", dock).setOrigin(0.5, 0.5)));
+    this.tipText = keyArrows(this.add(scene.add.text(0, 0, "", dock).setOrigin(0.5, 0.5).setAlpha(0)));
+    this.measure = this.add(scene.add.text(0, 0, "Ág\nÁg", dock).setVisible(false));
     this.countText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "170px", color: CSS.sun, stroke: CSS.ink, strokeThickness: 20 }).setOrigin(0.5));
     this.countText.setVisible(false);
     this.layout(frame);
@@ -246,11 +247,11 @@ export class PhoneHud implements RaceHud {
 
   private fitDockText(text: Phaser.GameObjects.Text, content: string) {
     const inner = this.frame.view.w - (DOCK.margin * 2 + DOCK.pad * 2 + 8) * this.u;
-    text.setText(content);
+    text.setText(content.toLocaleUpperCase(this.locale));
     for (const f of [1, 0.93, 0.86]) {
       const scale = this.s(DOCK.text) * f;
       text.setScale(scale).setWordWrapWidth(inner / scale);
-      if (text.getWrappedText(content).length <= 2) break;
+      if (text.getWrappedText(text.text).length <= 2) break;
     }
   }
 
@@ -557,7 +558,7 @@ export class PhoneHud implements RaceHud {
     const x = DOCK.margin * u;
     const y = f.view.h - DOCK.margin * u - h;
     box.setPosition(f.view.w / 2, y + h / 2 + 1 * u);
-    plate(bg, x, y, w, h, { tier: "chip", k: plateScale(u), radius: Math.min(h / 2, 14 * u), fade: alpha });
+    plate(bg, x, y, w, h, { tier: "chip", k: plateScale(u), radius: Math.min(h / 2, 14 * u), fill: HEX.sun, fade: alpha });
   }
 
   showMeter(dt: number, m: ShowMeter) {
