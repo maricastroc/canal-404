@@ -351,9 +351,19 @@ const CAST_POSES: Record<CastMood, { deco: string; mila: string; splat: boolean 
 
 const CAST_BOX = { x: 148, y: 440, w: 620, h: 540 };
 
+const CAST_FOODS: { food: Food; x: number; s: number; rotate: number; pad: number; shadow: number }[] = [
+  { food: "sandwich", x: 226, s: 0.85, rotate: -4, pad: 9, shadow: 0.42 },
+  { food: "apple", x: 300, s: 0.85, rotate: 0, pad: 2, shadow: 0.36 },
+  { food: "grapes", x: 478, s: 0.8, rotate: 0, pad: 5, shadow: 0.34 },
+  { food: "banana", x: 690, s: 0.85, rotate: 8, pad: 6, shadow: 0.36 },
+];
+
 export function FoodFightCast({ mood, className }: { mood: CastMood; className?: string }) {
   const pose = CAST_POSES[mood];
   const table = { x: 455, w: 560 };
+  const tableH = SIZES.ourTable.h * (table.w / SIZES.ourTable.w);
+  const tableY = OUR_TABLE.y + (SIZES.ourTable.h - tableH) / 2;
+  const foodBase = tableY + 10;
   const floor = OUR_TABLE.y + SIZES.ourTable.h - 22;
   return (
     <svg viewBox={`${CAST_BOX.x} ${CAST_BOX.y} ${CAST_BOX.w} ${CAST_BOX.h}`} className={className} aria-hidden overflow="visible">
@@ -363,12 +373,14 @@ export function FoodFightCast({ mood, className }: { mood: CastMood; className?:
       <ellipse cx={table.x} cy={floor + 2} rx={table.w * 0.5} ry={12} fill={P.ink} opacity={0.22} />
       <Kid who="deco" pose={pose.deco} />
       <Kid who="mila" pose={pose.mila} />
-      <Sprite name="our-table" x={table.x} y={OUR_TABLE.y} w={table.w} h={SIZES.ourTable.h} ay={0} />
-      <FoodSprite food="sandwich" x={226} y={AMMO_Y} s={0.85} rotate={-4} />
-      <FoodSprite food="apple" x={300} y={AMMO_Y} s={0.85} />
-      <FoodSprite food="grapes" x={478} y={AMMO_Y} s={0.8} />
-      <FoodSprite food="banana" x={690} y={AMMO_Y} s={0.85} rotate={8} />
-      {pose.splat ? <Sprite name="splat-pudding" x={380} y={AMMO_Y + 4} w={SIZES.splatPudding.w * 0.6} h={SIZES.splatPudding.h * 0.45} /> : null}
+      <Sprite name="our-table" x={table.x} y={tableY} w={table.w} h={tableH} ay={0} />
+      {CAST_FOODS.map((f) => (
+        <g key={f.food}>
+          <ellipse cx={f.x} cy={foodBase + 1} rx={SIZES[f.food].w * f.s * f.shadow} ry={4.5} fill={P.ink} opacity={0.28} />
+          <FoodSprite food={f.food} x={f.x} y={foodBase + f.pad * f.s} s={f.s} rotate={f.rotate} />
+        </g>
+      ))}
+      {pose.splat ? <Sprite name="splat-pudding" x={380} y={foodBase + 8} w={SIZES.splatPudding.w * 0.6} h={SIZES.splatPudding.h * 0.45} /> : null}
     </svg>
   );
 }
