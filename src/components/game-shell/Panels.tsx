@@ -232,7 +232,7 @@ export function OverlayFrame({
         animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
         exit={{ opacity: 0, scale: 0.94 }}
         transition={{ type: "spring", stiffness: 420, damping: 30 }}
-        className={`paper relative m-auto w-full border-[3px] border-ink shadow-[var(--shadow-ink-lg)] wobbly ${className}`}
+        className={`paper group/panel relative m-auto w-full border-[3px] border-ink shadow-[var(--shadow-ink-lg)] wobbly ${className}`}
       >
         {children}
       </motion.div>
@@ -490,7 +490,10 @@ type BarAction = {
 const LINK_ROW =
   "flex basis-full flex-wrap items-center gap-x-3 gap-y-1 max-sm:col-span-2 max-sm:justify-center max-sm:gap-x-2 max-sm:[&>*]:px-1 max-sm:[&>*]:text-[15px] max-sm:[&>*]:tracking-normal max-sm:[&_svg]:size-4";
 
-function ActionBar({ actions, links = [], note, className }: { actions: BarAction[]; links?: ReactNode[]; note?: ReactNode; className: string }) {
+const LOOSE_ROW =
+  "mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 max-sm:mt-3 max-sm:gap-x-2 max-sm:[&>*]:px-1 max-sm:[&>*]:text-[15px] max-sm:[&>*]:tracking-normal max-sm:[&_svg]:size-4";
+
+function ActionBar({ actions, links = [], note, className, loose = false }: { actions: BarAction[]; links?: ReactNode[]; note?: ReactNode; className: string; loose?: boolean }) {
   const narrow = useNarrowScreen();
   const main = narrow ? actions.slice(0, 2) : actions;
   const extra = narrow ? actions.slice(2) : [];
@@ -508,9 +511,12 @@ function ActionBar({ actions, links = [], note, className }: { actions: BarActio
     ),
     ...links,
   ];
+  const row = tail.length ? <div className={loose ? LOOSE_ROW : LINK_ROW}>{tail}</div> : null;
   return (
-    <div className={className}>
-      {main.map((a, i) => {
+    <>
+      {loose ? row : null}
+      <div data-dock className={`${className} group-has-[input:focus]/panel:static`}>
+        {main.map((a, i) => {
         const phone = narrow ? ["max-sm:tracking-normal", i > 0 || a.label.length > 12 ? "max-sm:[&>svg]:hidden" : "", main.length === 1 ? "max-sm:col-span-2" : ""] : [];
         const cls = [a.className, ...phone].filter(Boolean).join(" ");
         const body = (
@@ -529,10 +535,11 @@ function ActionBar({ actions, links = [], note, className }: { actions: BarActio
             {body}
           </InkButton>
         );
-      })}
-      {note}
-      {tail.length ? <div className={LINK_ROW}>{tail}</div> : null}
-    </div>
+        })}
+        {note}
+        {loose ? null : row}
+      </div>
+    </>
   );
 }
 
@@ -1106,6 +1113,7 @@ export function ResultPanel({
     <ActionBar
       className="mt-5 flex flex-wrap gap-3 max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[15px] max-[380px]:[&>button>svg]:hidden max-[380px]:[&>a>svg]:hidden max-[380px]:[&>*]:gap-1 max-[380px]:[&>*]:leading-tight max-[380px]:[&>*]:[text-wrap:balance] max-[380px]:[&>*]:text-sm max-[380px]:[&>*]:tracking-normal max-[380px]:[&_svg]:size-4 wideshort:mt-3 flat:sticky flat:-bottom-6 flat:z-10 flat:-mx-7 flat:-mb-7 flat:mt-3 flat:items-center flat:rounded-b-[inherit] flat:border-t-[3px] flat:border-ink flat:px-7 flat:py-2.5 flat:paper wideshort:flat:-mx-5 wideshort:flat:-mb-5 wideshort:flat:px-5"
       actions={resultActions}
+      loose={docked}
       links={[
         <ShareResult key="share" game={game} result={result} />,
         ...(onLevels

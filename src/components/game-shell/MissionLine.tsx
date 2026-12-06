@@ -14,7 +14,8 @@ import { describeShortfall, missionNotes } from "@/lib/missions/goals";
 import { dayName, formatMissionBest, formatPlace } from "@/lib/missions/format";
 import { missionText } from "@/lib/missions/text";
 import type { MissionState, MissionView } from "@/lib/missions/types";
-import type { BoardState } from "./BoardLine";
+import { useRevealWhen } from "@/lib/reveal";
+import { boardImproved, type BoardState } from "./BoardLine";
 
 type Line = { tone: "done" | "miss" | "wait" | "off"; headline: string; text: string; stamp?: boolean };
 
@@ -147,9 +148,12 @@ export function MissionLine({ view, board }: { view: MissionView; board: BoardSt
   const locale = useLocale();
   const line = describeMission(view, board, locale);
   const still = useReducedMotion();
-  const unlocked = board?.phase === "done" && board.outcome.kind === "accepted" ? (board.outcome.response.mission?.achievements ?? []) : [];
+  const accepted = board?.phase === "done" && board.outcome.kind === "accepted" ? board.outcome.response : null;
+  const unlocked = accepted?.mission?.achievements ?? [];
+  const sectionRef = useRevealWhen<HTMLElement>(Boolean(accepted?.mission?.firstTime) && !boardImproved(board));
   return (
     <motion.section
+      ref={sectionRef}
       aria-label={copy.label}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
