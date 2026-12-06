@@ -16,8 +16,13 @@ import { BOARD_META, isFinishersBoard, isGameSlug, type GameSlug } from "@/lib/c
 import { serverMessage } from "@/lib/competition/errors";
 import { recordsHref } from "@/lib/competition/links";
 import { boardNickname } from "@/lib/competition/nickname";
+import { useRevealWhen } from "@/lib/reveal";
 
 export type BoardState = { phase: "sending" } | { phase: "join"; waiting: number } | { phase: "done"; outcome: SubmitOutcome; joined?: boolean };
+
+export function boardImproved(state: BoardState | null) {
+  return state?.phase === "done" && state.outcome.kind === "accepted" && Boolean(state.outcome.response.board?.improved);
+}
 
 type Mark = { best: string; place?: string };
 
@@ -274,6 +279,7 @@ export function BoardLine({ game, state, onJoin }: { game: GameMeta; state: Boar
   const locale = useLocale();
   const label = boardLabel(game, locale);
   const finishers = finishersOf(game);
+  const sectionRef = useRevealWhen<HTMLElement>(boardImproved(state));
   const line =
     state.phase === "sending"
       ? ({ text: copy.sending, live: true } satisfies Line)
@@ -283,6 +289,7 @@ export function BoardLine({ game, state, onJoin }: { game: GameMeta; state: Boar
   if (state.phase === "done" && !line) return null;
   return (
     <motion.section
+      ref={sectionRef}
       aria-label={label}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}

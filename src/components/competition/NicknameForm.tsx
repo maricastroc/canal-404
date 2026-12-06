@@ -9,6 +9,7 @@ import type { JoinOutcome } from "@/lib/competition/client";
 import { serverMessage } from "@/lib/competition/errors";
 import { checkNickname, isNicknameProblem, NICKNAME_MAX, NICKNAME_PROBLEM_TEXT, suggestNickname } from "@/lib/competition/nickname";
 import { useSound } from "@/lib/audio/hooks";
+import { useFollowKeyboard } from "@/lib/reveal";
 
 const COPY = localized({
   "pt-BR": {
@@ -58,6 +59,8 @@ export function NicknameForm({
   };
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const formRef = useFollowKeyboard<HTMLFormElement>(typing);
   const { play } = useSound();
   const copy = useCopy(COPY);
   const locale = useLocale();
@@ -94,7 +97,7 @@ export function NicknameForm({
   const soft = dark ? "text-cream/80" : "text-ink-soft";
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2">
+    <form ref={formRef} onSubmit={submit} noValidate className="mt-2">
       <label htmlFor={`${id}-nickname`} className={`font-display text-sm uppercase tracking-wider ${label}`}>
         {copy.label}
       </label>
@@ -105,6 +108,8 @@ export function NicknameForm({
           change(e.target.value);
           if (error) setError("");
         }}
+        onFocus={() => setTyping(true)}
+        onBlur={() => setTyping(false)}
         maxLength={NICKNAME_MAX}
         autoComplete="off"
         autoCapitalize="words"
