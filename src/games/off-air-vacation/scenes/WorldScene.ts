@@ -1475,13 +1475,13 @@ export class WorldScene extends Phaser.Scene implements Builder {
 
   private async party() {
     this.hud.hide(true);
-    const night = this.add.rectangle(0, 0, this.w, this.h, 0x1a1450, 0.45).setOrigin(0, 0).setDepth(4400);
-    void night;
+    this.add.rectangle(0, 0, this.w, this.h, 0x6a70c4, 1).setOrigin(0, 0).setDepth(4400).setBlendMode(Phaser.BlendModes.MULTIPLY);
     const P = POOL.party;
-    this.glow(P.glow[0], P.glow[1], 900, 520, 0x5cd0f5, 0.35, 4401);
+    this.glow(P.glow[0], P.glow[1], 900, 520, 0x5cd0f5, 0.4, 4401);
+    this.glow(1360, 1700, 1700, 360, 0xffd9a0, 0.3, 4401);
     for (const [from, to, sag] of P.garlands) {
       garland(this, from, to, sag);
-      for (let k = 1; k < 6; k += 1) this.glow(from[0] + ((to[0] - from[0]) * k) / 6, from[1] + ((to[1] - from[1]) * k) / 6 + sag * Math.sin((k / 6) * Math.PI) + 60, 260, 110, 0xffd36b, 0.16, 4401);
+      for (let k = 1; k < 6; k += 1) this.glow(from[0] + ((to[0] - from[0]) * k) / 6, from[1] + ((to[1] - from[1]) * k) / 6 + sag * Math.sin((k / 6) * Math.PI) + 60, 260, 110, 0xffd36b, 0.22, 4401);
     }
     for (const [x, y] of [
       [750, 406],
