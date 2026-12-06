@@ -9,7 +9,9 @@ import { kidTexture } from "../sprites";
 import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/pajama-war/";
-export const KID_RES = 1.5;
+const touchDevice = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
+const density = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+export const KID_RES = touchDevice ? Phaser.Math.Clamp((1.5 * density) / 2.75, 1.05, 1.5) : 1.5;
 
 const PROPS: [string, number, number][] = [
   ["bed-pink", 340, 400],
