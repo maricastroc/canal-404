@@ -12,7 +12,7 @@ const WHISTLE = { x: 52, y: 225 };
 const TOUCHY = new Set<BossState>(["guard", "call", "puff", "blow", "stomp", "raise", "skid", "order-up", "order"]);
 const OPEN = new Set<BossState>(["tired", "dizzy", "stuck", "go"]);
 const CAP = { base: 2, big: 3, close: 240 };
-const BRAKE = { near: 330, stop: 250, skid: 300, raise: 560 };
+const BRAKE = { near: 130, stop: 250, skid: 300, raise: 560 };
 const FINAL_HP = 4;
 const GRACE_MS = 700;
 const ORDER = { raise: 620, hold: 1100, go: 1500, bust: 320, still: 45, slack: 130 };
@@ -57,7 +57,6 @@ export class Inspector {
   private fall: InspectorFall | null = null;
   private windowHits = 0;
   private windowCap = CAP.base;
-  private braking = false;
   private final = false;
   private moved = 0;
   private wasGrounded = true;
@@ -304,12 +303,11 @@ export class Inspector {
         if (!this.crouched && t >= this.until - DIVE.crouch) this.crouch();
         if (t < this.until) return;
         this.state = "charge";
-        this.braking = this.facing < 0 ? h.x < this.left + BRAKE.near : h.x > this.right - BRAKE.near;
         this.dive(t);
         return;
       case "charge": {
         if (this.diveUntil && t >= this.diveUntil) this.land();
-        if (this.braking && Math.abs(h.x - this.x) < BRAKE.stop && (h.x - this.x) * this.facing > 0) {
+        if (this.cornered(h)) {
           this.skid(t);
           return;
         }
@@ -497,8 +495,12 @@ export class Inspector {
     scene.cameras.main.shake(120, 0.004);
   }
 
+  private cornered(h: HeroView) {
+    const wall = this.facing < 0 ? h.x - this.left : this.right - h.x;
+    return h.grounded && wall < BRAKE.near && Math.abs(h.x - this.x) < BRAKE.stop && (h.x - this.x) * this.facing > 0;
+  }
+
   private skid(t: number) {
-    this.braking = false;
     this.comboing = false;
     this.state = "skid";
     this.until = t + BRAKE.skid;
@@ -594,7 +596,6 @@ export class Inspector {
     this.sprite.setScale(SCALE).setAngle(0);
     this.shock.setVisible(false);
     this.comboing = false;
-    this.braking = false;
     this.secondWaveAt = 0;
     this.hidePlate();
     this.state = "dizzy";
