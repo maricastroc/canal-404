@@ -223,7 +223,9 @@ export class RaceScene extends Phaser.Scene {
   private alignLessons = 0;
   private spinKey!: Phaser.GameObjects.Container;
   private spinKeyIcon!: Phaser.GameObjects.Image;
-  private chargeIcon!: Phaser.GameObjects.Image;
+  private chargeKey!: Phaser.GameObjects.Container;
+  private chargeCap!: Phaser.GameObjects.Container;
+  private chargeButton!: Phaser.GameObjects.Container;
   private ghostLabel!: Phaser.GameObjects.Text;
   private flightTip = false;
   private chargedFor = 0;
@@ -328,8 +330,21 @@ export class RaceScene extends Phaser.Scene {
     this.overlay = this.add.graphics();
     this.overlay.setDepth(9);
     this.worldLayer.add(this.overlay);
-    this.chargeIcon = this.add.image(0, 0, "dd-ico-charged").setDisplaySize(26, 26).setAlpha(0.9).setDepth(9.05).setVisible(false);
-    this.worldLayer.add(this.chargeIcon);
+    const capText = this.add.text(0, 2, this.copy.coach.space, { fontFamily: this.bridge.fonts.display, fontSize: "22px", color: CSS.ink }).setOrigin(0.5);
+    const capW = Math.ceil(capText.width) + 30;
+    const capH = 42;
+    const capG = this.add.graphics();
+    capG.fillStyle(HEX.ink, 1).fillRoundedRect(-capW / 2 + 3, -capH / 2 + 5, capW, capH, 11);
+    capG.fillStyle(HEX.paper, 1).fillRoundedRect(-capW / 2, -capH / 2, capW, capH, 11);
+    capG.fillStyle(0xffffff, 0.5).fillRoundedRect(-capW / 2 + 7, -capH / 2 + 5, capW - 14, 4, 2);
+    capG.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-capW / 2, -capH / 2, capW, capH, 11);
+    this.chargeCap = this.add.container(30 + 12 + capW / 2, 0, [capG, capText]);
+    const buttonG = this.add.graphics();
+    buttonG.fillStyle(HEX.sun, 1).fillCircle(0, 0, 16);
+    buttonG.lineStyle(3, HEX.ink, 1).strokeCircle(0, 0, 16);
+    this.chargeButton = this.add.container(0, 0, [buttonG, this.add.image(0, 0, "dd-ico-jump").setDisplaySize(22, 22)]);
+    this.chargeKey = this.add.container(0, 0, [this.chargeCap, this.chargeButton]).setDepth(9.05).setVisible(false);
+    this.worldLayer.add(this.chargeKey);
     this.spinKeyIcon = this.add.image(0, 0, "dd-ico-key-right").setDisplaySize(42, 42);
     this.spinKey = this.add.container(0, 0, [this.add.rectangle(0, 0, 70, 48, HEX.paper), this.spinKeyIcon]);
     this.spinKey.setDepth(9.1).setVisible(false);
@@ -1697,7 +1712,7 @@ export class RaceScene extends Phaser.Scene {
     const g = this.overlay;
     g.clear();
     this.spinKey.setVisible(false);
-    this.chargeIcon.setVisible(false);
+    this.chargeKey.setVisible(false);
     const sim = this.sim;
     const p = this.bridge.params;
     if (sim.mode === "ground" && sim.crouch && sim.chargeRatio >= 1) this.chargedFor += this.game.loop.delta / 1000;
@@ -1714,7 +1729,11 @@ export class RaceScene extends Phaser.Scene {
       g.beginPath();
       g.arc(cx, cy, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, r), false);
       g.strokePath();
-      if (r >= 1) this.chargeIcon.setPosition(cx, cy).setVisible(true);
+      if (r >= 1) {
+        this.chargeCap.setVisible(!this.touchActive);
+        this.chargeButton.setVisible(this.touchActive);
+        this.chargeKey.setPosition(cx, cy).setVisible(true);
+      }
     }
     if (sim.rules.jumpLine && sim.mode === "ground" && sim.crouch && !sim.finished && this.phase === "race") {
       if (!this.jumpLineTip) {

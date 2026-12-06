@@ -49,7 +49,6 @@ export class BootScene extends Phaser.Scene {
       { key: "dd-ico-trend-down", icon: ChevronDown, size: 64, color: "#ff7a4a", strokeWidth: 3.4 },
       { key: "dd-ico-edge-left", icon: ChevronLeft, size: 64, strokeWidth: 3.4 },
       { key: "dd-ico-edge-right", icon: ChevronRight, size: 64, strokeWidth: 3.4 },
-      { key: "dd-ico-charged", icon: ArrowBigUp, size: 64, color: "#ff7a1a", fill: "#ff7a1a", strokeWidth: 2 },
       { key: "dd-ico-key-left", icon: ArrowLeft, size: 96, strokeWidth: 3 },
       { key: "dd-ico-key-right", icon: ArrowRight, size: 96, strokeWidth: 3 },
       { key: "dd-ico-key-down", icon: ArrowDown, size: 96, strokeWidth: 3 },
