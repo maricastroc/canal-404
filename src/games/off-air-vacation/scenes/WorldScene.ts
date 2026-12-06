@@ -20,6 +20,7 @@ import { barkBubble, Npc, type NpcOpts } from "./npc";
 import { currentFrame, watchFrame } from "./frame";
 import { findPath } from "./path";
 import { Player } from "./player";
+import { queueShades } from "./BootScene";
 import { makeTextures } from "./textures";
 import { CSS, HEX } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
@@ -194,6 +195,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.speakLabel = undefined;
   }
 
+  preload() {
+    const s = this.registry.get("state") as State | null;
+    if (this.mode !== "attract" && s?.flags.shades) queueShades(this);
+  }
+
   create() {
     this.ctx = this.registry.get("ctx") as GameHostContext;
     this.text = this.registry.get("text") as VacationText;
@@ -238,6 +244,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.player.dir = sp ? sp[2] : this.s.dir;
       this.player.facing = sp ? sp[3] : this.s.facing;
       this.player.onStep = () => this.onStep();
+      this.player.wear(Boolean(this.s.flags.shades));
       this.player.ride(this.canRide());
       this.player.sync(0);
       this.unstick();
@@ -554,6 +561,19 @@ export class WorldScene extends Phaser.Scene implements Builder {
 
   npcOf(who: FolkKey) {
     return this.npcs.get(who) ?? null;
+  }
+
+  decoKey(key: string) {
+    const shaded = `${key}-shades`;
+    return this.s.flags.shades && this.textures.exists(shaded) ? shaded : key;
+  }
+
+  private loadShades() {
+    return new Promise<void>((resolve) => {
+      if (!queueShades(this)) return resolve();
+      this.load.once("complete", () => resolve());
+      this.load.start();
+    });
   }
 
   private sfx(name: ResortSfx, volume = 1, pitch = 1) {
@@ -987,7 +1007,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.talkFocus = npc;
     }
     let face: string | null = null;
-    if (who === "deco") face = `face-deco-${mood === "happy" ? "happy" : mood === "surprised" ? "wow" : "normal"}`;
+    if (who === "deco") face = this.decoKey(`face-deco-${mood === "happy" ? "happy" : mood === "surprised" ? "wow" : "normal"}`);
     else if (who === "mascot") face = `face-mascot-${mood === "surprised" ? "surprised" : "normal"}`;
     else if (who !== "narrator") face = `face-${who}-${FACE_MOOD[mood]}`;
     this.ctx.onEvent({ type: "announce", message: name ? `${name}: ${text}` : text });
@@ -1060,6 +1080,21 @@ export class WorldScene extends Phaser.Scene implements Builder {
     }
     const flamingo = this.vars.flamingo as Phaser.GameObjects.Image | undefined;
     switch (name) {
+      case "wearShades": {
+        await this.loadShades();
+        const p = this.player;
+        this.s.flags.shades = true;
+        this.refresh();
+        this.save();
+        if (!p) return;
+        p.face(0, 1);
+        p.wear(true);
+        p.cheer(true);
+        this.sfx("win", 0.7);
+        await this.wait(900);
+        p.cheer(false);
+        return;
+      }
       case "fishFlamingo": {
         if (!flamingo || !this.player) return;
         this.vars.flamingoBusy = true;
@@ -1272,11 +1307,12 @@ export class WorldScene extends Phaser.Scene implements Builder {
           return;
         }
         if (name.startsWith("play:")) {
-          await this.areaActions.get(`thaw:${name.slice(5)}`)?.();
           this.sfx("play", 0.9);
           this.hud.vhsOn(true, "play");
+          const thaw = this.areaActions.get(`thaw:${name.slice(5)}`)?.();
           await this.wait(700);
           this.hud.vhsOn(false);
+          await thaw;
           return;
         }
         if (name.startsWith("feed:")) {
@@ -1384,7 +1420,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       const x = 450 + 54 + c * 350 + 146;
       const y = 45 + 54 + r * 220 + 84;
       const bg = this.add.rectangle(0, 0, 292, 168, color, 0.9);
-      const key = id === "deco" ? "deco-idle-f" : `${id}-normal`;
+      const key = id === "deco" ? this.decoKey("deco-idle-f") : `${id}-normal`;
       const src = this.textures.get(key).getSourceImage() as HTMLImageElement;
       const padB = id === "deco" ? 11 : 8 * CHAR_RES;
       const padT = id === "deco" ? 10 : 8 * CHAR_RES;

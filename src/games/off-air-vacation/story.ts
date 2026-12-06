@@ -589,8 +589,12 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
   claw: async (d) => {
     const P = d.text.lines.pause;
-    if (canPause(d, "claw")) {
+    if (d.has("remote") && !d.flag("shades")) {
       await pauseGag(d, "claw", [["narrator", P.claw]], [["narrator", P.clawPlay]]);
+      await d.action("clawPrize");
+      await d.action("wearShades");
+      await d.say("deco", d.text.lines.shades.deco, "happy");
+      await d.say("tilt", d.text.lines.shades.tilt, "surprised");
       return;
     }
     d.act();

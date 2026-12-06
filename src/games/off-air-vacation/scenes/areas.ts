@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { AreaId, Dir } from "../config";
+import { DECO_SCALE, type AreaId, type Dir } from "../config";
 import type { FolkKey, State } from "../save";
 import type { ResortSfx } from "../sounds";
 import type { Mood } from "../story";
@@ -93,6 +93,7 @@ export type Builder = {
   greet(who: FolkKey, lines: string[] | (() => string[]), r?: number): void;
   hero(): { x: number; y: number; speed: number; busy: boolean } | null;
   npcOf(who: FolkKey): Npc | null;
+  decoKey(key: string): string;
   fx: {
     vhs(mode: VhsMode, ms: number): Promise<void>;
     flash(alpha?: number): void;
@@ -183,6 +184,17 @@ function floorShadow(b: Builder, x: number, y: number, w: number, h: number, alp
   b.world.add.image(x, y + 2, "blob").setDisplaySize(w, h).setAlpha(alpha).setDepth(1.5 + y / 100000);
 }
 
+function drawShades(g: Phaser.GameObjects.Graphics) {
+  const lens = (pts: [number, number][]) => g.fillPoints(pts.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true).strokePoints(pts.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true, true);
+  g.lineStyle(2.6, HEX.ink, 1);
+  g.lineBetween(-15, -4, -20, -1).lineBetween(15, -4, 20, -1).lineBetween(-3, -3, 3, -3);
+  g.fillStyle(HEX.plum800, 1);
+  lens([[-16, -6], [-3, -6], [-4, 2], [-8, 5], [-13, 4], [-16, 0]]);
+  lens([[3, -6], [16, -6], [16, 0], [13, 4], [8, 5], [4, 2]]);
+  g.lineStyle(2, 0xffffff, 0.95);
+  g.lineBetween(-13, -2, -9, -4).lineBetween(6, -2, 10, -4);
+}
+
 function follow(b: Builder, g: Phaser.GameObjects.Graphics, img: Phaser.GameObjects.Image) {
   const sx = img.scaleX;
   const sy = img.scaleY;
@@ -262,7 +274,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const posterClub = b.prop("poster-club", 2262, 200, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1200, 660, 1100, 520, 0xffd36b, 0.2, 0.4);
     b.npc("bigodes", 1200, 522, { scale: 0.95, depth: 520, follow: true });
-    b.greet("bigodes", b.text.scenery.bigodesGreet, 360);
+    b.greet("bigodes", () => (b.s.flags.shades ? [b.text.scenery.bigodesShades, ...b.text.scenery.bigodesGreet] : b.text.scenery.bigodesGreet), 360);
     b.prop("counter", 1200, 650, { origin: [0.5, 1], depth: 650, rect: [-380, -112, 760, 112] });
     const bell = b.prop("desk-bell", 1360, 470, { origin: [0.5, 1], depth: 651 });
     const guestBook = b.prop("guest-book", 1060, 472, { origin: [0.5, 1], depth: 651, scale: 0.9 });
@@ -827,7 +839,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(500);
     });
     b.act("marolaBark", () => b.bark("marola", b.s.flags.whistleReturned ? b.text.scenery.marolaSign : b.text.scenery.marolaFrown));
-    b.greet("marola", b.text.scenery.marolaGreet, 280);
+    b.greet("marola", () => (b.s.flags.shades ? [b.text.scenery.marolaShades, ...b.text.scenery.marolaGreet] : b.text.scenery.marolaGreet), 280);
     b.greet("lento", b.text.scenery.lentoPoolGreet, 260);
     const onRim = (x: number, y: number) => x > 880 && x < 1600 && y > 1150 && y < 1570 && !(x > 935 && x < 1548 && y > 1205 && y < 1517);
     b.near(0, 0, 0, {
@@ -1058,12 +1070,21 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     const clawArt = b.prop("claw", 1410, 530, { origin: [0.5, 1], react: "jingle", reactR: 110 });
     const claw = { x: 0, y: -200, open: 0.6, busy: false };
+    const prize = { x: -30, y: -160, angle: -10, alpha: 1, held: false };
+    const shadesG = b.g(530.4).setVisible(!b.s.flags.shades).setScale(1.2);
+    drawShades(shadesG);
     const clawG = b.g(530.5);
     follow(b, clawG, clawArt);
     b.onUpdate((t) => {
       if (!claw.busy) claw.x += ((b.reduced ? 0 : Math.sin(t / 1700) * 40) - claw.x) * 0.08;
       const { x, y, open } = claw;
       const o = 2 + open * 8;
+      if (prize.held) {
+        prize.x = x + 9 + o;
+        prize.y = y + 25;
+        prize.angle = b.reduced ? 30 : 30 + Math.sin(t / 120) * 8;
+      }
+      shadesG.setPosition(clawArt.x + prize.x, clawArt.y + prize.y).setAngle(prize.angle).setAlpha(prize.alpha);
       clawG.clear();
       clawG.lineStyle(3, HEX.ink, 1).lineBetween(x, -238, x, y);
       clawG.fillStyle(0x9aa6b8, 1).fillRoundedRect(x - 10, -242, 20, 8, 3);
@@ -1094,11 +1115,38 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await clawTo({ y: -175, open: 0.9 }, 400);
     });
     b.act("thaw:claw", async () => {
+      b.fx.sfx("tick", 0.5, 0.8);
+      await clawTo({ y: -168, open: 0.15 }, 220);
+      prize.held = true;
+      b.fx.sfx("arcadeBeep", 0.4, 1.3);
+      await clawTo({ y: -212 }, 480);
+      await clawTo({ x: 30 }, 520);
+      prize.held = false;
+      prize.angle = 70;
       await clawTo({ open: 1.3 }, 160);
-      await clawTo({ y: -200, open: 0.6 }, 420);
+      await new Promise<void>((r) => b.world.tweens.add({ targets: prize, y: -124, angle: 160, alpha: 0, duration: b.reduced ? 10 : 260, ease: "Quad.easeIn", onComplete: () => r() }));
+      shadesG.setVisible(false);
+      b.fx.sfx("arcadeBoop", 0.5, 0.7);
+      await clawTo({ x: 0, y: -200, open: 0.6 }, 420);
       claw.busy = false;
     });
-    b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: (st) => (pausable(st, "claw") ? b.text.verbs.pause : b.text.verbs.play), script: "claw", hit: () => clawArt.getBounds() });
+    b.act("clawPrize", async () => {
+      const hero = b.hero();
+      const fly = b.g(5900);
+      drawShades(fly);
+      fly.setPosition(clawArt.x, clawArt.y - 43).setScale(1.3);
+      b.fx.sfx("pick", 0.8, 1.1);
+      if (!hero || b.reduced) {
+        await b.fx.wait(300);
+        fly.destroy();
+        return;
+      }
+      const to = { x: hero.x, y: hero.y - 186 * DECO_SCALE };
+      await new Promise<void>((r) => b.world.tweens.add({ targets: fly, y: fly.y - 90, angle: -20, duration: 280, ease: "Quad.easeOut", onComplete: () => r() }));
+      await new Promise<void>((r) => b.world.tweens.add({ targets: fly, x: to.x, y: to.y, angle: 0, scale: 1, duration: 420, ease: "Quad.easeIn", onComplete: () => r() }));
+      fly.destroy();
+    });
+    b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: (st) => (st.items.includes("remote") && !st.flags.shades ? b.text.verbs.pause : b.text.verbs.play), script: "claw", hit: () => clawArt.getBounds() });
     b.block(110, 470, 1880, 70);
     b.npc("tilt", 1000, 548, { scale: 0.95, depth: 548, bob: 0.008 });
     b.greet("tilt", b.s.flags.tiltWon ? b.text.scenery.tiltGreetWon : b.text.scenery.tiltGreet, 280);
@@ -2291,9 +2339,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     let sixthOff = false;
     const cams = [650, 1000, 1350].map((cx) => {
       const bg = b.world.add.rectangle(0, 0, 292, 168, HEX.sun, 1);
-      const src = b.world.textures.get("deco-idle-f").getSourceImage() as HTMLImageElement;
+      const deco = b.decoKey("deco-idle-f");
+      const src = b.world.textures.get(deco).getSourceImage() as HTMLImageElement;
       const k = Math.min(138 / (src.height - 21), 250 / src.width);
-      const face = b.world.add.image(0, 84, "deco-idle-f").setOrigin(0.5, 1 - 11 / src.height).setScale(k);
+      const face = b.world.add.image(0, 84, deco).setOrigin(0.5, 1 - 11 / src.height).setScale(k);
       const tag = b.world.add.text(-136, -78, b.text.world.here, { fontFamily: b.fonts.display, fontSize: "20px", color: CSS.ink });
       const offAir = Boolean(b.s.flags.ended) && b.s.ending === "off";
       const [dot, live] = liveTag(b.world, b.fonts.display, offAir ? b.text.world.offAir : b.text.world.live, 136, -78);
