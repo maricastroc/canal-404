@@ -69,13 +69,25 @@ export type Director = {
   goto(area: AreaId, spawn: string): void;
 };
 
-export type MainStep = { text: string; area: AreaId | null; done: boolean };
+export type MainStep = { text: string; area: AreaId | null; done: boolean; goal?: string };
+
+export const EXTRAS_TOTAL = ALL_POSTERS.length + ALL_TOKENS.length + ALL_SECRETS.length;
+
+export function extrasFound(s: State) {
+  const sc = score(s);
+  return sc.posters + sc.tokens + sc.secrets;
+}
+
+export const extrasDone = (s: State) => extrasFound(s) >= EXTRAS_TOTAL;
 
 export function mainObjective(s: State, t: VacationText): MainStep {
   const f = s.flags;
   const o = t.objectives;
   const has = (i: Item) => s.items.includes(i);
-  if (f.ended) return { text: o.ended, area: null, done: true };
+  if (f.ended) {
+    const done = extrasDone(s);
+    return { text: done ? o.complete : o.extras(extrasFound(s), EXTRAS_TOTAL), area: null, done, goal: t.journal.afterGoal };
+  }
   if (!f.talkedBigodes && !f.metMarola && !f.whistleReturned) return { text: o.reception, area: "lobby", done: false };
   if (!f.whistleReturned) {
     if (has("whistle")) return { text: o.returnWhistle, area: "pool", done: false };
@@ -93,7 +105,7 @@ export function mainObjective(s: State, t: VacationText): MainStep {
 export function sideQuests(s: State, t: VacationText) {
   const out: { text: string; done: boolean }[] = [];
   out.push({ text: t.side.posters(s.posters.length, ALL_POSTERS.length), done: s.posters.length === ALL_POSTERS.length });
-  if (s.tokens.length || s.flags.tokensHint) out.push({ text: t.side.tokens(s.tokens.length, ALL_TOKENS.length), done: s.secrets.includes("machine") });
+  if (s.tokens.length || s.flags.tokensHint || s.flags.ended) out.push({ text: t.side.tokens(s.tokens.length, ALL_TOKENS.length), done: s.secrets.includes("machine") });
   if (s.flags.gotKey) out.push({ text: t.side.room, done: s.secrets.includes("room404") });
   if (s.items.includes("cartridge") || s.flags.cabOn) out.push({ text: t.side.cartridge, done: Boolean(s.flags.cabOn) });
   if (s.flags.ended && !s.secrets.includes("lento")) out.push({ text: t.side.lento, done: false });

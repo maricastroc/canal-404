@@ -363,7 +363,7 @@ export class PhoneJournal {
     if (this.tab === "missions") {
       const main = mainObjective(s, this.text);
       y = this.head(y, T.mainHead);
-      const label = this.txt(v.x + 48 * u, 0, T.mainGoal, 11.5, CSS.plum500, { wordWrap: { width: v.w - 92 * u } });
+      const label = this.txt(v.x + 48 * u, 0, main.goal ?? T.mainGoal, 11.5, CSS.plum500, { wordWrap: { width: v.w - 92 * u } });
       const body = this.txt(v.x + 48 * u, 0, main.text, 16, CSS.ink, { wordWrap: { width: v.w - 92 * u } });
       const h = Math.max(70 * u, label.height + body.height + 24 * u);
       const box = { x: v.x, y, w: v.w, h };

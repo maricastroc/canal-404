@@ -368,6 +368,15 @@ export function recordGameResult(
   return { isRecord: isRecord && result.score > 0, previousBest: current.highScore, record: next };
 }
 
+export function raiseGameRecord(slug: string, result: { score: number; stars: number }) {
+  fresh();
+  const current = state.games[slug] ?? EMPTY_RECORD;
+  if (result.score <= current.highScore && result.stars <= current.bestStars) return { record: current, raised: false };
+  const next: GameRecord = { ...current, highScore: Math.max(current.highScore, result.score), bestStars: Math.max(current.bestStars, result.stars) };
+  commit({ ...state, games: { ...state.games, [slug]: next } });
+  return { record: next, raised: true };
+}
+
 export function recordLevelResult(
   slug: string,
   levelId: string,
