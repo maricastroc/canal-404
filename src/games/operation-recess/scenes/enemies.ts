@@ -1503,7 +1503,7 @@ export class ShieldMonitor extends Enemy {
   }
 }
 
-let waveIds = 0;
+let waveIds = 1;
 
 export class Wave {
   readonly img: Phaser.GameObjects.Image;
