@@ -50,6 +50,7 @@ export type Layout = StageLayout & {
 };
 
 export const DESK_LIP = 34;
+export const PHONE_DESK_GROW = 56;
 
 const PHONE_STAGE_H = 790;
 const STAGE_FIT_TOP = 152;
@@ -84,7 +85,7 @@ export function phoneStage(): StageLayout {
     sign: null,
     riser: { x0: 96, x1: W - 96, top: 398, front: 650, tall: true },
     stage: { top: 650, front: PHONE_STAGE_H },
-    jury: { xs: [540 - 268 * deskScale, 540, 540 + 268 * deskScale], deskTop: 292, deskBottom: 398, x0: 540 - 412 * deskScale, x1: 540 + 412 * deskScale, scale: 0.84 * deskScale },
+    jury: { xs: [540 - 268 * deskScale, 540, 540 + 268 * deskScale], deskTop: 292, deskBottom: 398, x0: 540 - (412 + PHONE_DESK_GROW) * deskScale, x1: 540 + (412 + PHONE_DESK_GROW) * deskScale, scale: 0.84 * deskScale },
     host: { x: 118, y: 770, scale: 0.66 },
     performer: { x: 540, y: 748, scale: 0.82, podium: 132 },
     backline: { xs: [258, 396, 684, 822], y: 680, scale: 0.6, packed: true },
@@ -170,7 +171,7 @@ function phoneLayout(H: number): Layout {
     kind: "phone",
     W,
     H,
-    art: { key: "studio-phone", desk: "jury-desk-portrait", x: ox, y: oy, k, sides: ox, valance: true },
+    art: { key: "studio-phone", desk: "jury-desk-phone", x: ox, y: oy, k, sides: ox, valance: true },
     title: { x: 40, y: 92, size: 46 },
     live: { x: W - 40, y: 92, size: 32 },
     score: { x: W - 44, y: 156, size: 44 },
