@@ -56,7 +56,29 @@ function mount(ctx: GameHostContext): GameInstance {
 
   const stage = () => game.scene.getScene("stage") as StageScene | null;
 
+  let frozen = false;
+  const thaw = () => {
+    if (!frozen) return;
+    game.resume();
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      if (frozen) game.pause();
+    }));
+  };
+  const freeze = () => {
+    if (frozen) return;
+    frozen = true;
+    game.pause();
+    window.addEventListener("resize", thaw);
+  };
+  const unfreeze = () => {
+    if (!frozen) return;
+    frozen = false;
+    window.removeEventListener("resize", thaw);
+    game.resume();
+  };
+
   const restartScene = (resume: boolean) => {
+    unfreeze();
     game.registry.set("autostart", true);
     game.registry.set("resume", resume);
     if (game.scene.isPaused("stage")) game.scene.resume("stage");
@@ -65,6 +87,7 @@ function mount(ctx: GameHostContext): GameInstance {
 
   return {
     start(options?: StartOptions) {
+      unfreeze();
       const level = Phaser.Math.Clamp(options?.level ?? 0, 0, LEVELS.length - 1);
       const scene = stage();
       game.registry.set("resume", false);
@@ -81,8 +104,10 @@ function mount(ctx: GameHostContext): GameInstance {
     },
     pause() {
       for (const key of ["stage", "epilogue"]) if (game.scene.isActive(key)) game.scene.pause(key);
+      freeze();
     },
     resume() {
+      unfreeze();
       for (const key of ["stage", "epilogue"]) if (game.scene.isPaused(key)) game.scene.resume(key);
     },
     restart() {
@@ -105,6 +130,7 @@ function mount(ctx: GameHostContext): GameInstance {
     },
     setHighScore() {},
     destroy() {
+      window.removeEventListener("resize", thaw);
       destroyGame(game);
     },
   };

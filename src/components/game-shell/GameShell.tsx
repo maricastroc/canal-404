@@ -502,17 +502,16 @@ export function GameShell({ slug }: { slug: string }) {
   }, [setStage]);
 
   useEffect(() => {
-    if (!upright) return;
-    const media = window.matchMedia(PHONE_SIDEWAYS);
+    const media = window.matchMedia("(orientation: portrait)");
     const onChange = () => {
-      if (media.matches && stageStateRef.current === "playing") {
+      if (window.matchMedia("(pointer: coarse)").matches && stageStateRef.current === "playing") {
         instanceRef.current?.pause();
         setStage("paused");
       }
     };
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, [upright, setStage]);
+  }, [setStage]);
 
   useEffect(() => {
     if (stage !== "paused") return;
@@ -666,15 +665,15 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   return (
-    <div onFocus={afterFocus} {...pressSound} className={`on-dark flex h-dvh bg-plum-900 ${rail ? "flex-row" : "flex-col"}`} style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
-      <header className={rail ? "flex w-auto shrink-0 flex-col items-center gap-2 overflow-y-auto border-r-[3px] border-ink bg-plum-800 py-2 pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] [&>*]:!ml-0" : "flex h-14 shrink-0 items-center gap-1.5 border-b-[3px] border-ink bg-plum-800 safe-inline [--pad-inline:0.5rem] max-[359px]:gap-1 max-[359px]:[--pad-inline:0.375rem] sm:gap-3 sm:[--pad-inline:1rem]"}>
+    <div data-game-shell onFocus={afterFocus} {...pressSound} className={`on-dark flex h-dvh bg-plum-900 ${rail ? "flex-row" : "flex-col"}`} style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
+      <header className={`${rail ? "flex w-auto shrink-0 flex-col items-center gap-2 overflow-y-auto border-r-[3px] border-ink bg-plum-800 py-2 pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] [&>*]:!ml-0" : "flex h-14 shrink-0 items-center gap-1.5 border-b-[3px] border-ink bg-plum-800 safe-inline [--pad-inline:0.5rem] max-[359px]:gap-1 max-[359px]:[--pad-inline:0.375rem] sm:gap-3 sm:[--pad-inline:1rem]"} [&_.press]:relative [&_.press]:after:absolute [&_.press]:after:-inset-[5px] [&_.press]:after:content-['']`}>
         <Link
           href={`/games/${slug}`}
           onClick={() => play("back")}
           className={`press flex min-h-10 items-center gap-1.5 rounded-lg border-[3px] border-ink bg-cream font-display text-sm uppercase tracking-wide text-ink shadow-[var(--shadow-ink-sm)] ${rail ? "size-10 shrink-0 justify-center px-0" : "px-2.5"}`}
         >
           <ArrowLeftIcon className="size-4" />
-          <span className={rail ? "sr-only" : "hidden sm:inline"}>{copy.back}</span>
+          <span className={rail ? "sr-only" : "max-sm:sr-only"}>{copy.back}</span>
         </Link>
         <div className={rail ? "hidden" : "relative min-w-0 flex-1 self-stretch sm:flex-initial sm:self-auto"}>
           <p className={`line-clamp-2 flex h-full items-center font-display text-[15px] uppercase leading-[1.05] text-sun max-[359px]:text-[13px] sm:line-clamp-1 sm:block sm:h-auto sm:text-2xl sm:leading-normal sm:tracking-wide ${headerToast ? "max-lg:invisible" : ""}`}>{game.title}</p>

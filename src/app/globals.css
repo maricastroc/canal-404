@@ -67,6 +67,10 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+html:has([data-game-shell]) {
+  overscroll-behavior-y: none;
+}
+
 body {
   background-color: var(--color-plum-900);
   background-image: var(--dots-dark);
