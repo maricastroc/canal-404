@@ -54,6 +54,7 @@ export type SpotDef = {
   at?: () => [number, number];
   mark?: () => [number, number];
   hit?: () => { x: number; y: number; width: number; height: number };
+  aside?: number;
 };
 export type Builder = {
   world: Phaser.Scene;
@@ -243,8 +244,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
       frameTv.clearTint();
     });
-    b.prop("key-rack", 1200, 176, { origin: [0.5, 0.5], depth: "wall" });
-    const clockArt = b.prop("clock", 1520, 166, { origin: [0.5, 0.5], depth: "wall" });
+    b.prop("key-rack", 1420, 220, { origin: [0.5, 0.5], depth: "wall" });
+    const clockArt = b.prop("clock", 1640, 166, { origin: [0.5, 0.5], depth: "wall" });
     const elevatorArt = b.prop("elevator", 1960, 432, { origin: [0.5, 1], depth: "wall" });
     const posterClub = b.prop("poster-club", 2262, 200, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1200, 660, 1100, 520, 0xffd36b, 0.2, 0.4);
@@ -268,7 +269,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("rug-lobby", 1200, 940, { origin: [0.5, 0.5], depth: "floor" });
     b.prop("doormat", 1200, 1246, { origin: [0.5, 1], depth: "floor" });
     b.prop("sofa", 520, 880, { origin: [0.5, 1], rect: [-176, -86, 352, 86], react: "bounce" });
-    b.prop("plant-tall", 330, 670, { origin: [0.5, 1], rect: [-52, -40, 104, 40], anim: "sway", amp: 1.5, react: "rustle" });
+    b.prop("plant-tall", 116, 690, { origin: [0.5, 1], rect: [-52, -40, 104, 40], anim: "sway", amp: 1.5, react: "rustle" });
     b.prop("plant-tall", 2100, 690, { origin: [0.5, 1], rect: [-52, -40, 104, 40], anim: "sway", amp: 1.5, flip: true, react: "rustle" });
     b.prop("plant-small", 880, 760, { origin: [0.5, 1], rect: [-40, -28, 80, 28], react: "rustle" });
     b.prop("plant-small", 1530, 760, { origin: [0.5, 1], rect: [-40, -28, 80, 28], flip: true, react: "rustle" });
@@ -596,7 +597,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "capi", x: 380, y: 1800, r: 170, verb: b.text.verbs.talk, script: "capi" });
     b.spot({ id: "juiceMenu", x: 170, y: 1800, r: 90, verb: b.text.verbs.read, script: "juiceMenu" });
     b.spot({ id: "poolSign", x: 1240, y: 1610, r: 110, verb: b.text.verbs.read, script: "poolSign" });
-    b.spot({ id: "towel", x: 960, y: 1850, r: 100, verb: b.text.verbs.examine, script: "towel" });
+    b.spot({ id: "towel", x: 960, y: 1850, r: 100, verb: b.text.verbs.examine, script: "towel", aside: 150 });
     b.spot({ id: "enterHotel", x: 1200, y: 830, r: 120, verb: b.text.verbs.enter, script: "enterHotel" });
     b.spot({ id: "enterArcade", x: 2250, y: 830, r: 120, verb: b.text.verbs.enter, script: "enterArcade" });
     b.act("flamingoLook", async () => {
@@ -829,13 +830,13 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       });
     });
     const posterPijama = b.prop("poster-pijama", 776, 330, { origin: [0.5, 0.5], depth: "wall", scale: 0.68 });
-    const placar = b.npc("placar", 800, 690, { scale: 0.78 });
-    b.circleBlock(800, 684, 34);
+    const placar = b.npc("placar", 1330, 1000, { scale: 0.78 });
+    b.circleBlock(1330, 994, 34);
     b.greet("placar", b.text.scenery.placarGreet, 300);
     b.act("stamp", async () => {
       b.fx.sfx("kick", 0.8, 0.7);
       b.fx.shake(120, 0.003);
-      b.fx.word(b.text.scenery.stamped, 800, 420, CSS.tomato);
+      b.fx.word(b.text.scenery.stamped, 1330, 730, CSS.tomato);
       placar?.setMood("happy", 1500, b.world.time.now);
       await b.fx.wait(700);
     });
@@ -867,7 +868,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "poster", x: 1615, y: 620, r: 110, verb: b.text.verbs.examine, script: "poster:tilt", hint: "item", hit: () => posterTilt.getBounds() });
     b.spot({ id: "records", x: 300, y: 600, r: 90, verb: b.text.verbs.read, script: "records", hit: () => records.getBounds() });
     b.spot({ id: "posterPijama", x: 776, y: 594, r: 80, verb: b.text.verbs.examine, script: "posterPijama", hit: () => posterPijama.getBounds() });
-    b.spot({ id: "placar", x: 800, y: 750, r: 160, verb: b.text.verbs.talk, script: "placar" });
+    b.spot({ id: "placar", x: 1330, y: 1060, r: 160, verb: b.text.verbs.talk, script: "placar" });
     b.exit(880, 1216, 240, 40, "pool", "arcade");
     b.frame([0, 0, 2000, 660], [0, 560, 2000, 360]);
     b.prop("doormat", 1000, 1252, { origin: [0.5, 1], depth: "floor", scale: 0.8 });
@@ -1147,7 +1148,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     for (const [x, y, k, flip] of [
       [260, 1000, "palm", false],
       [2770, 1140, "palm-b", true],
-      [236, 1440, "palm-b", false],
+      [384, 1462, "palm-b", true],
       [2600, 1490, "palm", true],
     ] as [number, number, string, boolean][]) {
       b.prop(k, x, y, { origin: [0.5, 1], flip, anim: "sway", amp: 2, circle: 30, shadow: 120, react: "rustle", reactR: 80 });
@@ -1198,7 +1199,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "kiosk", x: 1980, y: 990, r: 170, verb: b.text.verbs.examine, script: "kiosk" });
     b.spot({ id: "poster", x: 1752, y: 990, r: 110, verb: b.text.verbs.examine, script: "poster:surf", hint: "item" });
     b.spot({ id: "waveSign", x: 1050, y: 760, r: 110, verb: b.text.verbs.read, script: "waveSign" });
-    b.spot({ id: "sandcastle", x: 1100, y: 1320, r: 130, verb: b.text.verbs.examine, script: "sandcastle" });
+    b.spot({ id: "sandcastle", x: 1100, y: 1320, r: 130, verb: b.text.verbs.examine, script: "sandcastle", aside: 145 });
     b.spot({ id: "pierEnd", x: 2400, y: 260, r: 160, verb: b.text.verbs.look, script: "pierEnd", hit: () => island.getBounds() });
     b.spot({ id: "surf", x: 2670, y: 1000, r: 130, verb: b.text.verbs.examine, script: "surf" });
     b.spot({ id: "clique", x: 880, y: 890, r: 160, verb: b.text.verbs.talk, script: "clique" });
@@ -1322,8 +1323,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       ["tree-a", 300, 1340, true],
       ["tree-b", 720, 1650, false],
       ["tree-c", 1740, 1600, true],
-      ["tree-a", 2160, 1690, false],
-      ["tree-b", 2560, 1700, true],
+      ["tree-b", 2720, 1700, true],
     ];
     for (const [k, x, y, flip] of trees) {
       const tr = b.prop(k, x, y, { origin: [0.5, 1], flip, rect: [-44, -26, 88, 26], anim: "sway", amp: 0.8, react: "rustle", reactR: 110 });
@@ -1397,7 +1397,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.world.tweens.add({ targets: tk, alpha: 0, y: 1140, duration: b.reduced ? 10 : 300, onComplete: () => tk.destroy() });
     });
     const posterGhost = b.prop("poster-ghost", 2270, 1184, { origin: [0.5, 0.5], scale: 0.5, depth: 1381 });
-    b.prop("log", 2200, 1490, { origin: [0.5, 1], rect: [-110, -50, 220, 50] });
+    b.prop("log", 2390, 1580, { origin: [0.5, 1], rect: [-110, -50, 220, 50] });
     b.prop("stump", 720, 1010, { origin: [0.5, 1], rect: [-66, -40, 132, 40] });
     b.npc("psiu", 720, 952, { scale: 0.8, depth: 1011, noShadow: true });
     b.greet("psiu", b.text.scenery.psiuGreet, 240);
@@ -1588,6 +1588,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       [600, 1420],
       [1900, 1240],
       [2560, 1640],
+      [2130, 1660],
       [1540, 760],
       [180, 1100],
       [1390, 1180],
@@ -1596,7 +1597,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     ] as [number, number][])
       b.prop("fern", x, y, { origin: [0.5, 1], anim: "sway", amp: 1.5, react: "rustle", reactR: 80 });
     for (const [x, y] of [
-      [2600, 1270],
+      [2470, 1290],
       [2010, 1230],
       [1560, 960],
       [960, 960],
@@ -1641,7 +1642,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       });
     }
     b.spot({ id: "psiu", x: 720, y: 1060, r: 170, verb: b.text.verbs.talk, script: "psiu" });
-    b.spot({ id: "mushrooms", x: 430, y: 1240, r: 100, verb: b.text.verbs.examine, script: "mushrooms" });
+    b.spot({ id: "mushrooms", x: 430, y: 1240, r: 100, verb: b.text.verbs.examine, script: "mushrooms", aside: 115 });
     b.spot({ id: "bridge", x: 1090, y: 1030, r: 100, verb: (st) => (pausable(st, "stream") ? b.text.verbs.pause : b.text.verbs.lookWater), script: "bridge" });
     b.spot({ id: "fall", x: 560, y: 650, r: 200, verb: (st) => (st.items.includes("remote") ? b.text.verbs.pauseFall : b.text.verbs.examine), script: "fall", show: (st) => !st.flags.fallPaused, hint: "item", hit: () => fall.getBounds() });
     b.spot({ id: "door", x: 560, y: 630, r: 160, verb: b.text.verbs.enter, script: "stationDoor", show: (st) => Boolean(st.flags.fallPaused), hit: () => fall.getBounds() });
@@ -1666,7 +1667,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "dish", x: 1250, y: 820, r: 130, verb: b.text.verbs.read, script: "placardDish", hit: () => dish.getBounds() });
     b.spot({ id: "treehouse", x: 2480, y: 1010, r: 140, verb: b.text.verbs.examine, script: "treehouse", hit: () => treehouse.getBounds() });
     b.spot({ id: "poster", x: 2270, y: 1430, r: 120, verb: b.text.verbs.examine, script: "poster:ghost", hint: "item", hit: () => posterGhost.getBounds() });
-    b.spot({ id: "log", x: 2200, y: 1530, r: 130, verb: b.text.verbs.examine, script: "logToken", hint: "secret" });
+    b.spot({ id: "log", x: 2390, y: 1620, r: 130, verb: b.text.verbs.examine, script: "logToken", hint: "secret" });
     b.exit(2756, 1000, 44, 300, "pool", "west");
     b.frame([270, 0, 580, 760], [180, 600, 900, 420]);
     b.frame([0, 0, 2800, 640], [900, 600, 1900, 300]);
@@ -1715,8 +1716,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.onUpdate((t) => buttonGlow.setAlpha(buttonNear ? (b.reduced ? 0.35 : 0.22 + Math.max(0, Math.sin(t / 220)) * 0.3) : Math.max(0, buttonGlow.alpha - 0.02)));
     b.prop("tape-deck", 330, 780, { origin: [0.5, 1], rect: [-150, -80, 300, 80], react: "jingle" });
     b.prop("chair", 1000, 920, { origin: [0.5, 1], circle: 40, react: "spin", reactR: 90 });
+    let sixthOff = false;
     const cams = [650, 1000, 1350].map((cx) => {
-      const bg = b.world.add.rectangle(0, 0, 292, 168, HEX.sun, 0.92);
+      const bg = b.world.add.rectangle(0, 0, 292, 168, HEX.sun, 1);
       const src = b.world.textures.get("deco-idle-f").getSourceImage() as HTMLImageElement;
       const k = Math.min(138 / (src.height - 21), 250 / src.width);
       const face = b.world.add.image(0, 84, "deco-idle-f").setOrigin(0.5, 1 - 11 / src.height).setScale(k);
@@ -1745,8 +1747,36 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         c.noise.setAlpha(t < c.until ? 0.85 : 0).setTilePosition(Math.random() * 200, Math.random() * 200);
         if (h && c.on) c.face.setFlipX(h.x < c.cx);
       }
+      const sixth = (b.vars.feeds as Phaser.GameObjects.Container[] | undefined)?.find((f) => f.getData("id") === "deco");
+      if (!sixth || busy) {
+        sixthOff = false;
+        return;
+      }
+      const off = cams.some((c) => c.on && c.cx !== 1350);
+      const noise = sixth.getData("noise") as Phaser.GameObjects.TileSprite;
+      if (off) noise.setAlpha(0.95).setTilePosition(Math.random() * 200, Math.random() * 200);
+      else if (sixthOff) noise.setAlpha(0);
+      sixthOff = off;
     });
-    b.prop("cables", 440, 1000, { origin: [0.5, 0.5], depth: "floor" });
+    const wires = b.g(0.3);
+    const wire = (points: [number, number][], color: number) => {
+      const pts = spline(points, 14);
+      for (const [w, c] of [
+        [13, HEX.ink],
+        [8, color],
+      ] as [number, number][]) {
+        wires.lineStyle(w, c, 1);
+        wires.beginPath();
+        wires.moveTo(pts[0].x, pts[0].y);
+        for (const p of pts) wires.lineTo(p.x, p.y);
+        wires.strokePath();
+      }
+    };
+    wire([[436, 772], [470, 846], [528, 884], [586, 846], [600, 766]], HEX.tomato);
+    wire([[452, 772], [494, 860], [552, 902], [610, 860], [622, 766]], HEX.sun);
+    wire([[466, 772], [520, 874], [580, 918], [636, 870], [644, 766]], HEX.sky);
+    wire([[1404, 766], [1440, 850], [1500, 884], [1556, 846], [1582, 776]], HEX.mint);
+    wire([[1422, 766], [1466, 866], [1530, 902], [1590, 860], [1604, 776]], HEX.tomato);
     b.glow(1000, 300, 1200, 600, 0x5cf0ff, 0.12, 0.6);
     b.spot({ id: "console", x: 1000, y: 830, r: 220, verb: (st) => (st.items.includes("order") ? b.text.verbs.deliverOrder : b.text.verbs.examine), script: "console" });
     b.spot({ id: "button", x: 1660, y: 840, r: 140, verb: (st) => (st.items.includes("order") ? b.text.verbs.press : b.text.verbs.examine), script: "button", hit: () => button.getBounds() });
@@ -1870,7 +1900,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "cartridge", x: 1340, y: 860, r: 120, verb: b.text.verbs.take, script: "cartridge", show: (st) => !st.items.includes("cartridge"), hint: "secret" });
     b.spot({ id: "tv", x: 1680, y: 860, r: 120, verb: b.text.verbs.examine, script: "tv404" });
     b.spot({ id: "minibar", x: 500, y: 830, r: 110, verb: b.text.verbs.examine, script: "minibar" });
-    b.spot({ id: "fan", x: 1490, y: 860, r: 90, verb: b.text.verbs.examine, script: "fan" });
+    b.spot({ id: "fan", x: 1490, y: 860, r: 90, verb: b.text.verbs.examine, script: "fan", aside: 110 });
     b.exit(840, 1040, 240, 40, "lobby", "door404");
     b.glow(960, 1080, 460, 140, 0xfff1c0, 0.35, 0.45);
     b.prop("doormat", 960, 1082, { origin: [0.5, 1], depth: "floor", scale: 0.8 });
