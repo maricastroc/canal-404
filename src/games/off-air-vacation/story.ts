@@ -519,6 +519,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.give("remote");
     await d.say("deco", L.pauses, "surprised");
     await d.say("tilt", L.sea, "talk");
+    await d.say("tilt", L.claw, "look");
     d.discover("pause");
     d.set("tokensHint");
     await d.say("tilt", L.tokens, "look");
@@ -618,7 +619,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     }
     d.act();
     await d.action("clawGrab");
-    await d.say("narrator", d.text.lines.claw);
+    await d.say("narrator", d.flag("shades") ? d.text.lines.claw : d.text.lines.clawShades);
   },
   pinball: async (d) => {
     await d.action("pinballRun");

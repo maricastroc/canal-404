@@ -1225,7 +1225,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await new Promise<void>((r) => b.world.tweens.add({ targets: fly, x: to.x, y: to.y, angle: 0, scale: 1, duration: 420, ease: "Quad.easeIn", onComplete: () => r() }));
       fly.destroy();
     });
-    b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: (st) => (st.items.includes("remote") && !st.flags.shades ? b.text.verbs.pause : b.text.verbs.play), script: "claw", hit: () => clawArt.getBounds() });
+    const prizeWaiting = (st: State) => st.items.includes("remote") && !st.flags.shades;
+    b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: b.text.verbs.play, script: "claw", show: (st) => !prizeWaiting(st), hit: () => clawArt.getBounds() });
+    b.spot({ id: "clawPrize", x: 1410, y: 610, r: 100, verb: b.text.verbs.pause, script: "claw", show: prizeWaiting, hint: "secret", mark: () => [1410, 196], hit: () => clawArt.getBounds() });
     b.block(110, 470, 1880, 70);
     b.npc("tilt", 1000, 548, { scale: 0.95, depth: 548, bob: 0.008 });
     b.greet("tilt", b.s.flags.tiltWon ? b.text.scenery.tiltGreetWon : b.text.scenery.tiltGreet, 280);
