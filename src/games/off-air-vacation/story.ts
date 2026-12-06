@@ -239,6 +239,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
 
   elevator: async (d) => {
     const L = d.text.lines.elevator;
+    await d.action("elevatorShake");
     if (d.s.flags.ended) return d.say("narrator", L.ended);
     await d.say("narrator", L.broken);
   },
@@ -261,6 +262,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const rows = [L.marola, L.marisa];
     rows.push(s.flags.gotKey ? L.lentoKey : L.lentoWay);
     rows.push(s.secrets.includes("room404") ? L.room404 : L.room404Blur);
+    await d.action("bookFlip");
     await d.say("narrator", L.intro);
     for (const r of rows) await d.say("narrator", r);
     if (s.flags.ended) await d.say("narrator", L.deco);
@@ -283,6 +285,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
 
   sofa: async (d) => {
+    await d.action("sofaSink");
     await d.say("narrator", d.text.lines.sofa);
   },
 
@@ -449,7 +452,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     }
     await d.say("capi", L.here);
   },
-  juiceMenu: async (d) => d.say("narrator", d.text.lines.juiceMenu),
+  juiceMenu: async (d) => {
+    await d.action("capiWink");
+    await d.say("narrator", d.text.lines.juiceMenu);
+  },
   poolSign: async (d) => {
     await d.say("narrator", d.text.lines.poolSign);
     await d.action("marolaBark");
@@ -468,6 +474,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
 
   signpost: async (d) => {
+    await d.action("signSpin");
     await d.say("narrator", d.text.lines.signpost);
   },
 
@@ -548,10 +555,14 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const rows = d.s.secrets.includes("machine") ? [L.dec, L.tilt] : [L.tilt];
     rows.push(L.placar);
     if (d.s.flags.tiltWon) rows.push(L.deco);
+    await d.action("recordsChase");
     await d.say("narrator", L.board(rows.join(" ")));
     if (!d.s.flags.ended) await d.say("placar", L.warn, "look");
   },
-  posterPijama: async (d) => d.say("narrator", d.text.lines.posterPijama),
+  posterPijama: async (d) => {
+    await d.action("posterTilt");
+    await d.say("narrator", d.text.lines.posterPijama);
+  },
   placar: async (d) => {
     const f = d.s.flags;
     const L = d.text.lines.placar;
@@ -726,7 +737,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.say("narrator", repeatLine(d.s, "shells", d.text.lines.shells));
     await bump(d, "shells");
   },
-  waveSign: async (d) => d.say("narrator", d.text.lines.waveSign),
+  waveSign: async (d) => {
+    await d.action("waveSplash");
+    await d.say("narrator", d.text.lines.waveSign);
+  },
   sandcastle: async (d) => {
     await d.action("crabPop");
     await d.say("narrator", repeatLine(d.s, "castle", d.text.lines.sandcastle));
@@ -868,8 +882,14 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     d.goto("station", "door");
   },
 
-  placardArch: async (d) => d.say("narrator", d.text.lines.placardArch),
-  placardStatue: async (d) => d.say("narrator", d.text.lines.placardStatue),
+  placardArch: async (d) => {
+    await d.action("ghostPeek");
+    await d.say("narrator", d.text.lines.placardArch);
+  },
+  placardStatue: async (d) => {
+    await d.action("flowerShine");
+    await d.say("narrator", d.text.lines.placardStatue);
+  },
   placardDish: async (d) => {
     const L = d.text.lines.placardDish;
     await d.action("dishWobble");
@@ -884,7 +904,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.say("narrator", repeatLine(d.s, "ticket", d.text.lines.booth));
     await bump(d, "ticket");
   },
-  horse: async (d) => d.say("narrator", d.text.lines.horse),
+  horse: async (d) => {
+    await d.action("horseRide");
+    await d.say("narrator", d.text.lines.horse);
+  },
   cavuca: async (d) => {
     const f = d.s.flags;
     const L = d.text.lines.cavuca;
@@ -933,7 +956,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.say("narrator", d.text.lines.bridge);
     d.discover("bridge");
   },
-  treehouse: async (d) => d.say("narrator", d.text.lines.treehouse),
+  treehouse: async (d) => {
+    await d.action("treeTv");
+    await d.say("narrator", d.text.lines.treehouse);
+  },
   logToken: async (d) => {
     const L = d.text.lines.logToken;
     if (d.s.tokens.includes("log")) return d.say("narrator", L.empty);
@@ -1045,10 +1071,14 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.secret("room404");
   },
 
-  tv404: async (d) => d.say("narrator", d.text.lines.tv404),
+  tv404: async (d) => {
+    await d.action("tvBars");
+    await d.say("narrator", d.text.lines.tv404);
+  },
 
   minibar: async (d) => {
     d.sfx("open", 0.6);
+    await d.action("minibarHum");
     await d.say("narrator", d.text.lines.minibar);
   },
 

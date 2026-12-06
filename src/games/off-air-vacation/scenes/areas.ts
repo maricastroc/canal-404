@@ -265,7 +265,22 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.greet("bigodes", b.text.scenery.bigodesGreet, 360);
     b.prop("counter", 1200, 650, { origin: [0.5, 1], depth: 650, rect: [-380, -112, 760, 112] });
     const bell = b.prop("desk-bell", 1360, 470, { origin: [0.5, 1], depth: 651 });
-    b.prop("guest-book", 1060, 472, { origin: [0.5, 1], depth: 651, scale: 0.9 });
+    const guestBook = b.prop("guest-book", 1060, 472, { origin: [0.5, 1], depth: 651, scale: 0.9 });
+    b.act("bookFlip", async () => {
+      b.fx.sfx("tick", 0.5, 1.4);
+      if (b.reduced) return;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: guestBook, scaleX: 0.25, duration: 120, yoyo: true, repeat: 1, ease: "Sine.easeInOut", onComplete: () => r() }));
+      guestBook.setScale(0.9);
+    });
+    b.act("elevatorShake", async () => {
+      b.fx.sfx(b.s.flags.ended ? "bell" : "kick", 0.5, b.s.flags.ended ? 1.2 : 0.6);
+      if (b.reduced) return;
+      for (let i = 0; i < 6; i += 1) {
+        elevatorArt.setX(1960 + (i % 2 ? 3 : -3));
+        await b.fx.wait(50);
+      }
+      elevatorArt.setX(1960);
+    });
     b.act("bellRing", async () => {
       b.fx.word(b.text.scenery.ding, 1360, 400, CSS.sunPale);
       if (!b.reduced) {
@@ -296,7 +311,13 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       floorShadow(b, x, y, w, h);
     b.prop("armchair", 2070, 1040, { origin: [0.5, 1], rect: [-100, -44, 200, 44], react: "bounce" });
     b.prop("side-table", 1880, 1048, { origin: [0.5, 1], circle: 32, react: "jingle" });
-    b.prop("sofa", 520, 880, { origin: [0.5, 1], rect: [-176, -86, 352, 86], react: "bounce" });
+    const sofa = b.prop("sofa", 520, 880, { origin: [0.5, 1], rect: [-176, -86, 352, 86], react: "bounce" });
+    b.act("sofaSink", async () => {
+      b.fx.sfx("blipSoft", 0.5, 0.6);
+      if (b.reduced) return;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: sofa, scaleY: 0.92, scaleX: 1.03, duration: 160, yoyo: true, ease: "Quad.easeOut", onComplete: () => r() }));
+      sofa.setScale(1);
+    });
     b.prop("plant-tall", 116, 690, { origin: [0.5, 1], rect: [-52, -40, 104, 40], anim: "sway", amp: 1.5, react: "rustle" });
     b.prop("plant-tall", 2100, 690, { origin: [0.5, 1], rect: [-52, -40, 104, 40], anim: "sway", amp: 1.5, flip: true, react: "rustle" });
     b.prop("plant-small", 880, 760, { origin: [0.5, 1], rect: [-40, -28, 80, 28], react: "rustle" });
@@ -652,7 +673,18 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("shed", 2480, 1300, { origin: [0.5, 1], rect: [-160, -110, 320, 110], occlude: [0.96, 0.3, 0.46] });
     const posterSummer = b.prop("poster-summer", 2346, 1140, { origin: [0.5, 0.5], scale: 0.4, depth: 1301 });
     b.prop("net-pole", 2710, 1300, { origin: [0.69, 1], circle: 12, show: (st) => !st.items.includes("net"), react: "wobble" });
-    b.prop("signpost", 560, 1150, { origin: [0.5, 1], circle: 22, shadow: 60, react: "wobble" });
+    const signpost = b.prop("signpost", 560, 1150, { origin: [0.5, 1], circle: 22, shadow: 60, react: "wobble" });
+    b.act("signSpin", async () => {
+      b.fx.sfx("tick", 0.5, 0.9);
+      if (b.reduced) return;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: signpost, angle: 7, duration: 110, yoyo: true, repeat: 2, ease: "Sine.easeInOut", onComplete: () => r() }));
+      signpost.setAngle(0);
+    });
+    b.act("capiWink", async () => {
+      b.fx.sfx("pick", 0.5, 1.3);
+      b.npcOf("capi")?.setMood("happy", 1600, b.world.time.now);
+      await b.fx.wait(300);
+    });
     b.prop("hedge", 200, 890, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
     for (const [x, y, flip] of [
       [300, 430, false],
@@ -902,10 +934,17 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         chase.clear();
       },
     });
+    let chaseFast = 0;
+    b.act("recordsChase", async () => {
+      chaseFast = b.world.time.now + 1500;
+      close = true;
+      b.fx.sfx("arcadeBeep", 0.4, 1.6);
+      await b.fx.wait(400);
+    });
     b.onUpdate((t) => {
       if (!close) return;
       chase.clear();
-      const step = Math.floor(t / 120);
+      const step = Math.floor(t / (t < chaseFast ? 40 : 120));
       const pts: [number, number][] = [];
       for (let i = 0; i < 14; i += 1) pts.push([164 + i * 21, 12]);
       for (let i = 0; i < 9; i += 1) pts.push([443, 12 + i * 22]);
@@ -937,6 +976,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       });
     });
     const posterPijama = b.prop("poster-pijama", 776, 330, { origin: [0.5, 0.5], depth: "wall", scale: 0.68 });
+    b.act("posterTilt", async () => {
+      b.fx.sfx("tick", 0.5, 1.1);
+      if (b.reduced) return;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: posterPijama, angle: -6, duration: 140, yoyo: true, repeat: 1, ease: "Sine.easeInOut", onComplete: () => r() }));
+      posterPijama.setAngle(0);
+    });
     const placar = b.npc("placar", 1330, 1000, { scale: 0.78 });
     b.circleBlock(1330, 994, 34);
     b.greet("placar", b.text.scenery.placarGreet, 300);
@@ -1290,7 +1335,13 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.prop("pier", 2400, 770, { origin: [0.5, 1], depth: 0.35 });
     b.prop("bottle", 1250, 540, { origin: [0.5, 1], depth: 541, show: (st) => Boolean(st.flags.seaPaused && !st.flags.gotOrder) });
-    b.prop("wave-sign", 1050, 720, { origin: [0.5, 1], circle: 18, react: "wobble" });
+    const waveSign = b.prop("wave-sign", 1050, 720, { origin: [0.5, 1], circle: 18, react: "wobble" });
+    b.act("waveSplash", async () => {
+      b.fx.sfx("wave", 0.5, 1.2);
+      if (!b.vars.seaPaused) splashAt(b, 1050, 650, 1.1);
+      if (!b.reduced) b.world.tweens.add({ targets: waveSign, angle: 5, duration: 120, yoyo: true, repeat: 1, onComplete: () => waveSign.setAngle(0) });
+      await b.fx.wait(500);
+    });
     b.prop("kiosk", 1960, 930, { origin: [0.5, 1], rect: [-262, -170, 524, 170], shadow: 560, occlude: [0.96, 0.32, 0.46] });
     const radio = b.prop("radio", 2100, 742, { origin: [0.5, 1], depth: 931, scale: 0.9 });
     b.act("radioTune", async () => {
@@ -1615,21 +1666,60 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.world.tweens.add({ targets: leaf, y: leaf.y + 260, x: leaf.x + (Math.random() - 0.5) * 140, angle: leaf.angle + 220, alpha: { from: 1, to: 0 }, duration: 3200, ease: "Sine.easeIn", onComplete: () => leaf.destroy() });
     });
     const treehouse = b.prop("treehouse", 2480, 980, { origin: [0.5, 1], occlude: [0.98, 0.12, 0.4] });
+    const treeTv = b.world.add.rectangle(2480, 767, 44, 44, 0x9df0dc, 0).setDepth(980.5);
+    b.act("treeTv", async () => {
+      b.fx.sfx("bars", 0.2, 1.3);
+      for (let i = 0; i < 8; i += 1) {
+        treeTv.setFillStyle(i % 2 ? 0xffffff : 0x9df0dc, b.reduced ? 0.6 : 0.85);
+        await b.fx.wait(90);
+      }
+      treeTv.setFillStyle(0x9df0dc, 0);
+    });
     b.block(2390, 950, 50, 30);
     b.block(2530, 950, 50, 30);
     b.prop("ruin-arch", 1650, 1062, { origin: [0.5, 1] });
     const ghost = b.world.add.image(1720, 760, "ghost").setDepth(1061).setAlpha(0);
     let ghostAt = 7000;
+    const peek = (x: number) => {
+      b.world.tweens.killTweensOf(ghost);
+      ghost.setPosition(x, 800).setAlpha(0.9);
+      b.world.tweens.add({ targets: ghost, y: 700, duration: 700, yoyo: true, hold: 900, ease: "Sine.easeOut", onComplete: () => ghost.setAlpha(0) });
+    };
     b.onUpdate((t) => {
       if (b.reduced || t < ghostAt) return;
       ghostAt = t + 11000 + Math.random() * 8000;
-      ghost.setPosition(1560 + Math.random() * 200, 800).setAlpha(0.9);
-      b.world.tweens.add({ targets: ghost, y: 700, duration: 700, yoyo: true, hold: 900, ease: "Sine.easeOut", onComplete: () => ghost.setAlpha(0) });
+      peek(1560 + Math.random() * 200);
+    });
+    b.act("ghostPeek", async () => {
+      b.fx.sfx("bars", 0.2, 0.6);
+      if (!b.reduced) peek(1560);
+      ghostAt = b.world.time.now + 9000;
+      await b.fx.wait(700);
     });
     b.block(1474, 1036, 34, 26);
     b.block(1794, 1036, 34, 26);
     b.prop("placard", 1500, 1160, { origin: [0.5, 1], circle: 16 });
     b.prop("statue-404", 2050, 840, { origin: [0.5, 1], rect: [-100, -44, 200, 44], occlude: [0.96, 0.3, 0.42] });
+    const flower = b.g(846);
+    flower.lineStyle(5, HEX.ink, 1).lineBetween(1996, 846, 2024, 832);
+    flower.lineStyle(2.5, 0x2f7d4a, 1).lineBetween(1996, 846, 2024, 832);
+    flower.fillStyle(0x55a865, 1).fillEllipse(2008, 836, 12, 6);
+    for (let k = 0; k < 5; k += 1) {
+      const a = (k / 5) * Math.PI * 2;
+      flower.fillStyle(HEX.ink, 1).fillCircle(2028 + Math.cos(a) * 6, 830 + Math.sin(a) * 6, 6.5);
+    }
+    for (let k = 0; k < 5; k += 1) {
+      const a = (k / 5) * Math.PI * 2;
+      flower.fillStyle(HEX.bubblegum, 1).fillCircle(2028 + Math.cos(a) * 6, 830 + Math.sin(a) * 6, 4.5);
+    }
+    flower.fillStyle(HEX.sun, 1).fillCircle(2028, 830, 3.5);
+    b.act("flowerShine", async () => {
+      b.fx.sfx("blipSoft", 0.5, 1.6);
+      if (b.reduced) return;
+      const sp = b.world.add.image(2030, 826, "twinkle").setDepth(5800).setScale(0.3);
+      b.world.tweens.add({ targets: sp, scale: 1, angle: 90, alpha: { from: 1, to: 0 }, duration: 700, onComplete: () => sp.destroy() });
+      await b.fx.wait(400);
+    });
     b.prop("placard", 2190, 920, { origin: [0.5, 1], circle: 16 });
     const dish = b.prop("dish", 1250, 780, { origin: [0.5, 1], rect: [-70, -30, 140, 30] });
     const tip = b.glow(1250, 486, 46, 46, HEX.tomato, 0.5, 781);
@@ -1659,7 +1749,14 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
       await b.fx.wait(700);
     });
-    b.prop("carousel-horse", 1460, 1420, { origin: [0.5, 1], rect: [-50, -24, 100, 24] });
+    const horse = b.prop("carousel-horse", 1460, 1420, { origin: [0.5, 1], rect: [-50, -24, 100, 24] });
+    b.act("horseRide", async () => {
+      b.fx.sfx("bell", 0.35, 1.8);
+      b.fx.icon("ui-music", 1500, 1160);
+      if (b.reduced) return;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: horse, y: 1406, duration: 260, yoyo: true, repeat: 2, ease: "Sine.easeInOut", onComplete: () => r() }));
+      horse.setY(1420);
+    });
     b.spot({ id: "horse", x: 1460, y: 1460, r: 110, verb: b.text.verbs.examine, script: "horse" });
     const booth = b.prop("ticket-booth", 2270, 1380, { origin: [0.5, 1], rect: [-140, -84, 280, 84], shadow: 300, occlude: [0.96, 0.3, 0.44] });
     const boothLight = b.glow(2270, 1018, 240, 90, HEX.sunPale, 0.3, 1382);
@@ -2238,7 +2335,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("rug-room", 960, 966, { origin: [0.5, 0.5], depth: "floor", scale: 0.9 });
     b.prop("slippers", 556, 906, { origin: [0.5, 0.5], depth: "floor" });
     b.prop("plant-tall", 92, 772, { origin: [0.5, 1], scale: 0.62, rect: [-50, -24, 100, 24], react: "rustle" });
-    b.prop("minibar", 500, 774, { origin: [0.5, 1], rect: [-60, -24, 120, 24], react: "jingle" });
+    const minibar = b.prop("minibar", 500, 774, { origin: [0.5, 1], rect: [-60, -24, 120, 24], react: "jingle" });
+    b.act("minibarHum", async () => {
+      if (b.reduced) return;
+      await new Promise<void>((r) => b.world.tweens.add({ targets: minibar, scaleX: 1.04, scaleY: 0.97, duration: 90, yoyo: true, repeat: 2, onComplete: () => r() }));
+      minibar.setScale(1);
+    });
     b.prop("bed", 900, 840, { origin: [0.5, 1], rect: [-280, -330, 560, 330] });
     const stand = b.prop("nightstand", 1340, 800, { origin: [0.5, 1], rect: [-74, -50, 148, 50], react: "wobble" });
     const lamp = b.prop("lamp-bedside", 1298, 713, { origin: [0.5, 1], depth: 801 });
@@ -2267,6 +2369,14 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("tv-room", 1680, 800, { origin: [0.5, 1], rect: [-110, -70, 220, 70] });
     const tv = b.world.add.tileSprite(1680 - 120 + 50, 800 - 250 + 48, 112, 94, "static").setOrigin(0, 0).setDepth(801).setAlpha(0.9);
     b.onUpdate(() => tv.setTilePosition(Math.random() * 200, Math.random() * 200));
+    const tvBars = b.g(801.5).setVisible(false);
+    [HEX.paper, HEX.sun, HEX.mint, HEX.lime, HEX.bubblegum, HEX.tomato, HEX.sky].forEach((c, i) => tvBars.fillStyle(c, 1).fillRect(1610 + i * 16, 598, 16, 94));
+    b.act("tvBars", async () => {
+      b.fx.sfx("bars", 0.35, 1);
+      tvBars.setVisible(true);
+      await b.fx.wait(b.reduced ? 400 : 700);
+      tvBars.setVisible(false);
+    });
     b.prop("luggage-room", 230, 860, { origin: [0.5, 1], rect: [-96, -70, 192, 70], react: "jingle" });
     b.kickable("beachball", 1580, 990);
     const sleeper = b.npc("mascot", 700, 640, { scale: 0.48, depth: 841, noShadow: true, frames: { normal: "sleep", look: "sleep", talk: "sleep" } });
