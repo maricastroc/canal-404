@@ -7,7 +7,7 @@ import { useToasts } from "@/lib/progress/hooks";
 
 export function useHeaderToast() {
   const toasts = useToasts();
-  return toasts.at(-1) ?? null;
+  return toasts[0] ?? null;
 }
 
 export function HeaderToast() {
