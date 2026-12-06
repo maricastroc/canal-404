@@ -288,7 +288,9 @@ function returnVisit(previous: ProgressState, now: number): ReturnVisit | null {
   };
 }
 
-export function registerVisit(): ReturnVisit | null {
+const WELCOME_KEY = "canal404:welcome";
+
+export function registerVisit(quiet = false): ReturnVisit | null {
   fresh();
   let isNewSession = true;
   try {
@@ -308,16 +310,35 @@ export function registerVisit(): ReturnVisit | null {
     firstVisitAt: state.firstVisitAt ?? now,
     lastVisitAt: now,
   });
-  if (first) unlockAchievement("first-visit");
+  if (first) unlockAchievement("first-visit", quiet);
+  if (first && quiet) {
+    try {
+      window.sessionStorage.setItem(WELCOME_KEY, "1");
+    } catch {}
+  }
   return back;
 }
 
-export function unlockAchievement(id: AchievementId) {
+export function welcomeLater() {
+  try {
+    if (!window.sessionStorage.getItem(WELCOME_KEY)) return;
+    window.sessionStorage.removeItem(WELCOME_KEY);
+  } catch {
+    return;
+  }
+  announceAchievement("first-visit");
+}
+
+export function unlockAchievement(id: AchievementId, quiet = false) {
   fresh();
   if (state.achievements[id]) return false;
   commit({ ...state, achievements: { ...state.achievements, [id]: Date.now() } });
-  if (ACHIEVEMENT_SET.has(id)) pushToast({ kind: "achievement", ...toastText((locale) => achievementText(id, locale)) });
+  if (!quiet) announceAchievement(id);
   return true;
+}
+
+function announceAchievement(id: AchievementId) {
+  if (ACHIEVEMENT_SET.has(id)) pushToast({ kind: "achievement", ...toastText((locale) => achievementText(id, locale)) });
 }
 
 export function unlockSecret(id: SecretId) {
