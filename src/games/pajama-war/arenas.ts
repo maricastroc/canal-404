@@ -111,8 +111,8 @@ export const ARENAS: ArenaDef[] = [
     lights: [],
     props: [
       { key: "window-city", x: 600, y: 336, layer: "wall", scale: 0.84, glow: { dx: 0, dy: -120, r: 250, color: 0x8fa8ff, alpha: 0.16 } },
-      { key: "frame-family", x: 320, y: 290, layer: "wall", scale: 0.74, react: "flap" },
-      { key: "frame-boat", x: 1250, y: 270, layer: "wall", scale: 0.7, react: "flap" },
+      { key: "frame-boat", x: 320, y: 230, layer: "wall", scale: 0.74, react: "flap" },
+      { key: "frame-404", x: 1250, y: 280, layer: "wall", scale: 0.7, react: "flap" },
       { key: "rug-living", x: 960, y: 790, layer: "floor", scale: 1.25, origin: [0.5, 0.5] },
       { key: "slippers", x: 720, y: 1012, layer: "floor", scale: 0.8 },
       { key: "bookshelf", x: 1650, y: 470, layer: "sort", scale: 0.9, block: { w: 230, h: 36 } },
