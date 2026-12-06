@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { Frame } from "../layout";
+import { BAND, type Frame } from "../layout";
 import { cartoonText, type Fonts } from "../../kit/ui";
 import type { TouchState } from "./hud";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -103,7 +103,7 @@ export class TouchDeck {
     const bottom = frame.height - frame.safe.bottom;
     const room = width - frame.safe.left - frame.safe.right;
     const k = Phaser.Math.Clamp(room / u / 390, 0.82, 1.12);
-    const r = SIZE.r * k * u;
+    const r = (tall ? SIZE.r * k : BAND.pad.r) * u;
     const size = r * 2;
     const gap = SIZE.gap * k * u;
     const margin = SIZE.margin * u;
@@ -114,7 +114,7 @@ export class TouchDeck {
     const group = size + (labels ? labelGap + labelH : 0);
     const deckTop = frame.height - frame.deck + SIZE.lip * u;
     const deckRoom = frame.height - frame.safe.bottom - deckTop;
-    const cy = tall ? deckTop + Math.max(0, (deckRoom - group) / 2) + r : bottom - margin - r - 4 * u;
+    const cy = tall ? deckTop + Math.max(0, (deckRoom - group) / 2) + r : bottom - BAND.pad.edge * u - r;
     const left = frame.safe.left + margin;
     const right = width - frame.safe.right - margin;
     const arrowW = size;

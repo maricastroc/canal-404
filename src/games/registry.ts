@@ -54,7 +54,7 @@ const BASE = {
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
   "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena"], levelWord: "pista", orientation: "any" },
   "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any", sidewaysRail: true },
-  "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", album: true },
+  "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", sidewaysRail: true, album: true },
   "talent-show": {
     category: "music",
     status: "available",

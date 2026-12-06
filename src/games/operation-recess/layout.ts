@@ -17,7 +17,7 @@ export type Frame = {
 };
 
 export const TALL = { width: 1080, widthPerCss: 2, maxWidth: 1600, hud: 54, deck: { share: 0.24, min: 128, max: 196 }, view: { perCss: 1.64, min: 560, max: 900, tighten: 0.88 }, play: { min: 620, max: 760 }, floor: { min: 70, max: 150 } };
-export const BAND = { height: 1080, hud: 46, maxHeight: 520, minAspect: 1.6, view: 780, floor: 150 };
+export const BAND = { height: 1080, hud: 46, maxHeight: 520, minAspect: 1.4, view: 860, floor: { min: 150, max: 270 }, pad: { r: 34, edge: 18, clear: 10 } };
 
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -45,7 +45,9 @@ function tallFrame(cssW: number, cssH: number, insets: Insets): Frame {
 function bandFrame(cssW: number, cssH: number, insets: Insets): Frame {
   const unit = BAND.height / cssH;
   const s = cssH / BAND.view;
-  return { kind: "band", width: Math.round(cssW * unit), height: BAND.height, unit, zoom: s * unit, hud: (BAND.hud + insets.top) * unit, deck: 0, floor: BAND.floor, ceiling: 0, safe: scaled(insets, unit) };
+  const pads = (BAND.pad.edge + BAND.pad.r * 2 + BAND.pad.clear + insets.bottom) / s;
+  const floor = Math.min(BAND.floor.max, Math.max(BAND.floor.min, pads));
+  return { kind: "band", width: Math.round(cssW * unit), height: BAND.height, unit, zoom: s * unit, hud: (BAND.hud + insets.top) * unit, deck: 0, floor, ceiling: 0, safe: scaled(insets, unit) };
 }
 
 export function frameFor(cssW: number, cssH: number, insets: Insets = NO_INSETS): Frame {
