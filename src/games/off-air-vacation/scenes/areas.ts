@@ -56,6 +56,17 @@ export type SpotDef = {
   hit?: () => { x: number; y: number; width: number; height: number };
   aside?: number;
 };
+export type BedDef = {
+  sound: ResortSfx;
+  vol: number;
+  every: [number, number];
+  near: number;
+  far: number;
+  floor?: number;
+  dist: (x: number, y: number) => number;
+  when?: () => boolean;
+};
+
 export type Builder = {
   world: Phaser.Scene;
   s: State;
@@ -76,6 +87,7 @@ export type Builder = {
   glow(x: number, y: number, w: number, h: number, color: number, alpha: number, depth?: number): Phaser.GameObjects.Image;
   onUpdate(fn: (t: number, dt: number) => void): void;
   ambient(sounds: [ResortSfx, number][], min: number, max: number): void;
+  bed(def: BedDef): void;
   kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean): void;
   near(x: number, y: number, r: number, opts: NearOpts): void;
   critter(def: CritterDef): Phaser.GameObjects.Image;
@@ -429,7 +441,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       tvBusy = false;
     });
     b.prop("luggage-cart", 260, 1110, { origin: [0.5, 1], rect: [-100, -50, 200, 50], react: "wobble" });
-    b.critter({ frames: ["kitten-a", "kitten-b"], rest: "kitten-sit", x: 900, y: 1060, bounds: [700, 900, 1700, 1160], mode: "walk", react: "follow", r: 240, scale: 0.78, speed: 70, sound: ["meow", 0.35, 1.5], faceLeft: false });
+    b.critter({ frames: ["kitten-a", "kitten-b"], rest: "kitten-sit", x: 900, y: 1060, bounds: [700, 900, 1700, 1160], mode: "walk", react: "follow", r: 240, scale: 0.78, speed: 70, sound: ["meow", 0.9, 1.5], faceLeft: false });
     const bellGlow = b.glow(1360, 430, 130, 110, HEX.sunPale, 0, 652);
     b.near(1360, 720, 170, {
       cooldown: 9000,
@@ -670,7 +682,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       scale: 0.62,
       name: b.text.scenery.coaxo,
       lines: b.text.scenery.coaxoLines,
-      sound: ["croak", 0.5, 1],
+      sound: ["croak", 0.8, 1],
       r: 280,
     });
     b.surface((x, y) => {
@@ -878,6 +890,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       2600,
       5200,
     );
+    b.bed({ sound: "lap", vol: 1, every: [500, 1200], near: 60, far: 650, dist: (x, y) => Math.hypot(Math.max(880 - x, 0, x - 1600), Math.max(1150 - y, 0, y - 1570)) });
   },
 
   arcade(b) {
@@ -1249,7 +1262,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       scale: 0.6,
       name: b.text.scenery.girino,
       lines: b.text.scenery.girinoLines,
-      sound: ["croak", 0.35, 1.5],
+      sound: ["croak", 0.7, 1.5],
       r: 240,
       block: 30,
     });
@@ -1658,14 +1671,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.frame([1674, 475, 572, 455], [1500, 900, 900, 380]);
     b.arrow(70, 1220, 180);
     b.spawn("west", 140, 1220, "s", 1);
-    b.ambient(
-      [
-        ["wave", 0.8],
-        ["gull", 0.5],
-      ],
-      2200,
-      4600,
-    );
+    b.ambient([["gull", 0.5]], 3800, 7600);
+    b.bed({ sound: "surf", vol: 1, every: [1000, 1600], near: 120, far: 900, floor: 0.35, dist: (_x, y) => Math.max(0, y - 640), when: () => !(b.vars.seaPaused || b.vars.seaFrozen) });
   },
 
   forest(b) {
@@ -1706,7 +1713,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       [1330, 1300],
       [1150, 1600],
     ] as [number, number][])
-      b.critter({ frames: ["frog-a", "frog-b"], x: fx, y: fy, bounds: [fx - 130, fy - 80, fx + 130, fy + 80], mode: "hop", react: "hop", r: 210, scale: 0.42, sound: ["croak", 0.4, 1], water: wet, away: [5000, 9000] });
+      b.critter({ frames: ["frog-a", "frog-b"], x: fx, y: fy, bounds: [fx - 130, fy - 80, fx + 130, fy + 80], mode: "hop", react: "hop", r: 210, scale: 0.42, sound: ["croak", 0.8, 1], water: wet, away: [5000, 9000] });
     b.critter({ frames: ["butterfly-a", "butterfly-b"], x: 2300, y: 1250, bounds: [1900, 1150, 2650, 1500], mode: "flutter", react: "fly", r: 170, scale: 0.5, depth: 4800, speed: 60, sound: ["flutter", 0.4, 1.1], away: [5000, 9000] });
     b.prop("boardwalk", 1090, 1090, { origin: [0.5, 1], depth: 0.4 });
     b.prop("cliff", 560, 620, { origin: [0.5, 1], depth: 300 });
@@ -2168,15 +2175,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.arrow(2730, 1150, 0);
     b.spawn("east", 2660, 1150, "s", -1);
     b.spawn("door", 560, 730, "f");
-    b.ambient(
-      [
-        ["bird", 0.6],
-        ["cricket", 0.6],
-        ["waterfall", 0.5],
-      ],
-      1800,
-      4200,
-    );
+    b.ambient([["bird", 0.6]], 2600, 5200);
+    b.bed({ sound: "waterfall", vol: 0.9, every: [900, 1300], near: 220, far: 1500, dist: (x, y) => Math.hypot(x - 560, y - 660), when: () => !b.s.flags.fallPaused });
+    b.bed({ sound: "brook", vol: 1, every: [300, 600], near: 60, far: 160, dist: (x, y) => polyDistance(stream, x, y).d, when: () => !b.vars.streamPaused });
+    b.bed({ sound: "cricket", vol: 0.55, every: [350, 900], near: 0, far: 1, dist: () => 0 });
   },
 
   station(b) {
