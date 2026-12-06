@@ -56,6 +56,25 @@ export function fitText(text: Phaser.GameObjects.Text, maxWidth: number, baseSiz
   }
 }
 
+export function evenLines(text: Phaser.GameObjects.Text, full: string, maxWidth: number) {
+  text.setText(full);
+  const words = full.split(" ");
+  if (text.width <= maxWidth || words.length < 2) return full;
+  let best = full;
+  let widest = Infinity;
+  for (let i = 1; i < words.length; i += 1) {
+    const a = words.slice(0, i).join(" ");
+    const b = words.slice(i).join(" ");
+    const w = Math.max(text.setText(a).width, text.setText(b).width);
+    if (w < widest) {
+      widest = w;
+      best = `${a}\n${b}`;
+    }
+  }
+  text.setText(full);
+  return best;
+}
+
 export function fitLine(text: Phaser.GameObjects.Text, full: string, maxWidth: number, baseSize: number, minSize: number) {
   text.setText(full).setFontSize(baseSize);
   let size = baseSize;

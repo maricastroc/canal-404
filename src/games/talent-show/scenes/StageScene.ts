@@ -5,7 +5,7 @@ import { loadIcons } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
 import { pressed } from "@/games/kit/press";
 import { fillRound } from "@/games/kit/shapes";
-import { BALLOON_FONT, cartoonText, plate, speechBalloon, thoughtBalloon } from "@/games/kit/ui";
+import { BALLOON_FONT, cartoonText, evenLines, fitText, plate, speechBalloon, thoughtBalloon } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
@@ -84,6 +84,8 @@ const HEAD_GAP = 10;
 const STACK_WRAPS = [0.36, 0.4, 0.44, 0.48, 0.52];
 const SNUG_FONT = 0.88;
 const SNUG_COST = 1500;
+const TITLE_LEADING = 0.2;
+const SUB_TUCK = 0.12;
 const BOW_ORDER: BandMember[] = ["deco", "lina", "404", "bruno", "mila"];
 const FANFARE: Record<RoundId, Tune> = {
   heats: [
@@ -440,7 +442,7 @@ export class StageScene extends Phaser.Scene {
       this.add.image(0, 0, "curtain-side").setOrigin(0, 0).setDisplaySize(w, h).setDepth(0.5);
       this.add.image(L.W, 0, "curtain-side").setOrigin(1, 0).setFlipX(true).setDisplaySize(w, h).setDepth(0.5);
     }
-    if (art.valance) this.add.image(0, 0, "valance-wide").setOrigin(0, 0).setDepth(0.6);
+    if (art.valance > 0) this.add.image(0, 0, "valance-wide").setOrigin(0, 0).setScale(art.valance).setDepth(0.6);
     this.spotG = this.add.graphics().setDepth(1);
     const p = L.performer;
     for (const s of L.spots) {
@@ -460,8 +462,13 @@ export class StageScene extends Phaser.Scene {
 
   private buildHud() {
     const L = this.L;
-    this.titleText = cartoonText(this, L.title.x, L.title.y, "", { size: L.title.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.17 }).setOrigin(0, 0.5).setDepth(20);
-    this.subtitleText = cartoonText(this, L.title.x, L.title.y + L.title.size * 0.92, "", { size: L.text.label + 2, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.17 }).setOrigin(0, 0.5).setDepth(20);
+    const stacked = L.title.wrap !== null;
+    this.titleText = cartoonText(this, L.title.x, L.title.y, "", { size: L.title.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.17 }).setOrigin(0, stacked ? 0 : 0.5).setDepth(20);
+    this.subtitleText = cartoonText(this, L.title.x, L.title.y + L.title.size * 0.92, "", { size: L.title.sub, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.17 }).setOrigin(0, stacked ? 0 : 0.5).setDepth(20);
+    if (stacked) {
+      this.titleText.setLineSpacing(-L.title.size * TITLE_LEADING);
+      this.subtitleText.setLineSpacing(-L.title.sub * TITLE_LEADING);
+    }
     const live = cartoonText(this, 0, 0, this.copy.live, { size: L.live.size, color: CSS.cream, font: this.bridge.fonts.display, stroke: 0.2, shadow: false }).setOrigin(1, 0.5);
     const w = live.width + 58;
     const h = L.live.size * 1.55;
@@ -538,6 +545,23 @@ export class StageScene extends Phaser.Scene {
     this.bridge.onScore(score);
   }
 
+  private setTitle(title: string, round: string, idea: string) {
+    const T = this.L.title;
+    const sub = `${round} · ${idea}`;
+    if (T.wrap === null) {
+      this.titleText.setText(title);
+      this.subtitleText.setText(sub);
+      return;
+    }
+    const width = T.wrap;
+    this.titleText.setFontSize(T.size).setText(evenLines(this.titleText, title, width));
+    fitText(this.titleText, width, T.size, Math.round(T.size * 0.8));
+    this.subtitleText.setFontSize(T.sub).setText(sub);
+    if (this.subtitleText.width > width) this.subtitleText.setText(`${round}\n${idea}`);
+    fitText(this.subtitleText, width, T.sub, Math.round(T.sub * 0.8));
+    this.subtitleText.setY(T.y + this.titleText.height - T.size * SUB_TUCK);
+  }
+
   private setNameTag(text: string) {
     this.nameTagText.setText(text.toUpperCase());
     const w = this.nameTagText.width + 48;
@@ -564,7 +588,7 @@ export class StageScene extends Phaser.Scene {
     const s = spot.scale;
     const headTop = spot.y - (HOST_BOX.feet - HOST_BOX.y) * s;
     const mouth = { x: spot.x + 30 * s, y: headTop + 150 * s };
-    const ceiling = L.title.y + L.title.size;
+    const ceiling = L.ceiling;
     const floor = L.stage.front - 30;
     const blockers = this.bubbleBlockers();
     const phone = L.kind === "phone";
@@ -772,8 +796,8 @@ export class StageScene extends Phaser.Scene {
     const W = this.L.W;
     const sided = this.L.talk.lanes !== null;
     const head = (f: Fan) => f.y - f.img.displayHeight * 0.66;
-    const top = this.L.talk.top + (sided ? this.L.text.label * 4 : 0);
-    const fans = this.crowd.fans.filter((f) => f.img.visible && f !== this.talkFan && (sided || (f.img.x > W * 0.12 && f.img.x < W * 0.88)) && head(f) > top && head(f) < this.L.talk.bottom);
+    const room = sided ? this.L.text.label * 4 : 0;
+    const fans = this.crowd.fans.filter((f) => f.img.visible && f !== this.talkFan && (sided || (f.img.x > W * 0.12 && f.img.x < W * 0.88)) && head(f) > this.talkTop(f.img.x) + room && head(f) < this.L.talk.bottom);
     if (fans.length === 0) {
       this.talkNext = now + 2000;
       return;
@@ -785,6 +809,11 @@ export class StageScene extends Phaser.Scene {
     this.drawTalk(fan, line);
     this.talkUntil = now + TALK_MS;
     this.talkNext = this.talkUntil + 3000 + Math.random() * 4000;
+  }
+
+  private talkTop(x: number) {
+    const T = this.L.talk;
+    return T.lanes && x > this.L.W / 2 ? T.right : T.top;
   }
 
   private drawTalk(fan: Fan, line: CrowdLine) {
@@ -801,7 +830,8 @@ export class StageScene extends Phaser.Scene {
     const headY = fan.y - fan.img.displayHeight * 0.66;
     const headR = fan.img.displayWidth * 0.26;
     const above = lanes !== null;
-    const y = above ? Math.max(L.talk.top + h / 2, headY - headR - 28 - h / 2) : Math.max(L.talk.top + h / 2, Math.min(L.H - 8 - h / 2, headY - h * 0.35));
+    const top = this.talkTop(headX);
+    const y = above ? Math.max(top + h / 2, headY - headR - 28 - h / 2) : Math.max(top + h / 2, Math.min(L.H - 8 - h / 2, headY - h * 0.35));
     const x = Math.max(minX, Math.min(maxX - w, above ? headX - w / 2 : toRight ? headX + headR + 24 : headX - headR - 24 - w));
     const tx = headX + (above ? 0 : toRight ? headR * 0.4 : -headR * 0.4) - x;
     const ty = above ? headY - headR * 0.8 - y : headY - y;
@@ -966,8 +996,7 @@ export class StageScene extends Phaser.Scene {
     this.noteGap = this.compiled.notes.map(() => Infinity);
     drawn.forEach((n, i) => (this.noteGap[n.index] = gaps[i]));
     const text = this.copy.songs[id];
-    this.titleText.setText(text.title);
-    this.subtitleText.setText(`${this.copy.rounds[roundOf(id)]} · ${text.idea}`);
+    this.setTitle(text.title, this.copy.rounds[roundOf(id)], text.idea);
     this.crowd.setRound(roundOf(id));
     this.verdict = null;
     this.setScore(0);
