@@ -643,7 +643,7 @@ export class PajamaHud {
     const s = this.stickScale;
     this.stickBase.setScale(s);
     this.stickKnob.setScale(s);
-    const labelScale = f.kind === "full" ? s : (12 * f.unit) / 30;
+    const labelScale = f.kind === "full" ? s : (15 * f.unit) / 30;
     this.stickLabel.setScale(labelScale);
     this.throwLabel.setScale(labelScale);
     if (this.stickId === null) this.restStick();
@@ -717,8 +717,8 @@ export class PajamaHud {
     const r = STICK.base * this.stickScale;
     const R = (BUTTON_R + 16) * this.buttonScale;
     return [
-      { x0: 0, x1: this.stickRest.x + r + pad, top: this.stickRest.y - 8 * f.unit },
-      { x0: this.throwBtn.x - R - pad, x1: f.width, top: this.throwBtn.y - 8 * f.unit },
+      { x0: 0, x1: this.stickRest.x + r + pad, top: this.stickRest.y - r - pad },
+      { x0: this.throwBtn.x - R - pad, x1: f.width, top: this.throwBtn.y - R - pad },
     ];
   }
 
@@ -741,10 +741,9 @@ export class PajamaHud {
     }
     if (p.x > f.width * 0.5) {
       const now = this.scene.time.now;
-      if (this.fire) {
-        this.touch.tapAt = now;
-        this.touch.shot = null;
-      } else this.fire = { id: p.id, x: p.x, y: p.y, at: now, mode: "pending" };
+      this.touch.tapAt = now;
+      this.touch.shot = null;
+      if (!this.fire) this.fire = { id: p.id, x: p.x, y: p.y, at: now, mode: "pending" };
       this.throwPress.setVisible(true);
       if (!this.reduced) {
         this.scene.tweens.killTweensOf(this.throwBtn);
@@ -775,8 +774,6 @@ export class PajamaHud {
     if (!fire || fire.mode !== "pending" || now - fire.at < FIRE.decide) return;
     fire.mode = "auto";
     this.touch.throwing = true;
-    this.touch.tapAt = now;
-    this.touch.shot = null;
   }
 
   private aimMove(p: Phaser.Input.Pointer, fire: Fire) {
@@ -845,10 +842,7 @@ export class PajamaHud {
     const fire = this.fire;
     if (fire && fire.id === p.id) {
       const now = this.scene.time.now;
-      if (fire.mode === "pending") {
-        this.touch.tapAt = now;
-        this.touch.shot = null;
-      } else if (fire.mode === "aim" && this.touch.aim !== null) {
+      if (fire.mode === "aim" && this.touch.aim !== null) {
         this.touch.tapAt = now;
         this.touch.shot = this.touch.aim;
       }
