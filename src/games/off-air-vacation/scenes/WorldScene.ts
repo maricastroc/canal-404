@@ -209,6 +209,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.routeObject, this));
     }
     this.cameras.main.setBackgroundColor(CSS.ink);
+    this.vars.mode = this.mode;
     AREAS[this.area](this);
     if (this.area === "station") this.buildFeeds(true);
     this.focus = this.add.graphics().setDepth(1.35).setVisible(false);
@@ -1296,6 +1297,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       "tree-a": [0.82, 0.38, -0.34, 0.31],
       "tree-b": [0.84, 0.36, -0.39, 0.34],
       "tree-c": [0.88, 0.4, -0.35, 0.39],
+      "tree-d": [0.9, 0.3, -0.29, 0.28],
       palm: [0.98, 0.6, -0.37, 0.47],
       "palm-b": [0.92, 0.55, -0.5, 0.31],
       "ruin-arch": [0.98, 0.55, -0.3, 0.3],
@@ -1477,7 +1479,22 @@ export class WorldScene extends Phaser.Scene implements Builder {
     void night;
     const P = POOL.party;
     this.glow(P.glow[0], P.glow[1], 900, 520, 0x5cd0f5, 0.35, 4401);
-    for (const [from, to, sag] of P.garlands) garland(this, from, to, sag);
+    for (const [from, to, sag] of P.garlands) {
+      garland(this, from, to, sag);
+      for (let k = 1; k < 6; k += 1) this.glow(from[0] + ((to[0] - from[0]) * k) / 6, from[1] + ((to[1] - from[1]) * k) / 6 + sag * Math.sin((k / 6) * Math.PI) + 60, 260, 110, 0xffd36b, 0.16, 4401);
+    }
+    for (const [x, y] of [
+      [750, 406],
+      [930, 406],
+      [1470, 406],
+      [1650, 406],
+      [750, 624],
+      [930, 624],
+      [1470, 624],
+      [1650, 624],
+      [1200, 338],
+    ] as [number, number][])
+      this.glow(x, y, 150, 150, 0xffd36b, 0.5, 4401);
     for (const pr of this.props) {
       if (!pr.key.startsWith("umbrella")) continue;
       pr.img.setVisible(false);
@@ -1488,6 +1505,8 @@ export class WorldScene extends Phaser.Scene implements Builder {
       ["clique", P.clique[0], P.clique[1], { scale: 0.82 }],
       ["marisa", P.marisa[0], P.marisa[1], { scale: 0.85 }],
       ["psiu", P.psiu[0], P.psiu[1], { scale: 0.8 }],
+      ["placar", P.placar[0], P.placar[1], { scale: 0.74 }],
+      ["cavuca", P.cavuca[0], P.cavuca[1], { scale: 0.74 }],
     ];
     const party = { normal: "party", talk: "party", look: "party", happy: "party", surprised: "party", sad: "party" };
     const bigodes = this.npc("bigodes", P.bigodes[0], P.bigodes[1], { scale: 0.8, depth: P.bigodes[1], frames: party, blink: "party-blink" });
