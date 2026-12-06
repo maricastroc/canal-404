@@ -308,7 +308,7 @@ export const LINE_RULES: Record<string, Record<string, LineRule>> = {
     "feather.svg": { inner: 0.6 },
     "floor-lamp.svg": { inner: 0.6 },
     "frame-boat.svg": { inner: 0.6 },
-    "frame-family.svg": { inner: 0.6 },
+    "frame-404.svg": { inner: 0.6 },
     "gnome.svg": { outline: 4.99, inner: 0.6 },
     "grill.svg": { inner: 0.6 },
     "lamp.svg": { inner: 0.6 },

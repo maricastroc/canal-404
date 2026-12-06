@@ -42,7 +42,7 @@ const PROPS: [string, number, number][] = [
   ["bookshelf", 280, 360],
   ["rug-living", 660, 310],
   ["window-city", 330, 290],
-  ["frame-family", 210, 170],
+  ["frame-404", 170, 210],
   ["frame-boat", 170, 150],
   ["cat-sleep", 180, 112],
   ["cat-alert", 180, 112],
