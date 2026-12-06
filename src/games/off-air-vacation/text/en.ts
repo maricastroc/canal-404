@@ -70,6 +70,7 @@ export const TEXT: VacationText = {
     cabB: "Bad Ideas Lab",
     cabC: "Food Fight",
     cabD: "Broken machine",
+    cabLive: "??? machine",
     claw: "Claw machine",
     curtain: "Curtain",
     gold: "Golden machine",
@@ -164,6 +165,7 @@ export const TEXT: VacationText = {
     posters: (n: number, total: number) => `Lost Canal 404 posters (${n}/${total})`,
     tokens: (n: number, total: number) => `Gold tokens (${n}/${total})`,
     room: "Open room 404",
+    cartridge: "Find where the cartridge goes",
     lento: "Has Mr. Lento made it yet?",
   },
   verbs: {
@@ -178,6 +180,7 @@ export const TEXT: VacationText = {
     play: "Play",
     screen: "Look at the screen",
     insertTokens: "Insert tokens",
+    insertCartridge: "Insert the cartridge",
     listen: "Listen",
     pauseSea: "Pause the sea",
     look: "Look",
@@ -486,6 +489,12 @@ export const TEXT: VacationText = {
       wink: "OUT OF ORDER. But... did it just wink at you?",
       tap: "An OUT OF ORDER machine. You give it a gentle tap on the side...",
       deco: "Where the water hisses... where's that?",
+    },
+    cabLive: {
+      insert: "You slot in the golden cartridge. The OUT OF ORDER machine starts on the first try.",
+      screen: "On the screen: an arcade, a machine, and a boy seen from behind, looking at the screen.",
+      deco: "Huh. It's me.",
+      more: ["On the screen, a boy looks at a machine. In the machine, a boy looks at a machine.", "You wave. The boy on the screen waves back, a little late.", "Still you. The machine doesn't show anything else."],
     },
     records: {
       tilt: "TILT: 404,404 points.",

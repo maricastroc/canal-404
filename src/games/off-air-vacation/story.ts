@@ -95,6 +95,7 @@ export function sideQuests(s: State, t: VacationText) {
   out.push({ text: t.side.posters(s.posters.length, ALL_POSTERS.length), done: s.posters.length === ALL_POSTERS.length });
   if (s.tokens.length || s.flags.tokensHint) out.push({ text: t.side.tokens(s.tokens.length, ALL_TOKENS.length), done: s.secrets.includes("machine") });
   if (s.flags.gotKey) out.push({ text: t.side.room, done: s.secrets.includes("room404") });
+  if (s.items.includes("cartridge") || s.flags.cabOn) out.push({ text: t.side.cartridge, done: Boolean(s.flags.cabOn) });
   if (s.flags.ended && !s.secrets.includes("lento")) out.push({ text: t.side.lento, done: false });
   return out;
 }
@@ -538,6 +539,18 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
   cabD: async (d) => {
     const L = d.text.lines.cabD;
+    if (d.s.flags.sawBroken && d.has("cartridge")) {
+      const C = d.text.lines.cabLive;
+      d.act();
+      d.sfx("pick", 0.7);
+      d.take("cartridge");
+      d.set("cabOn");
+      await d.action("cabOn");
+      await d.say("narrator", C.insert);
+      await d.say("narrator", C.screen);
+      await d.say("deco", C.deco, "surprised");
+      return;
+    }
     if (d.s.flags.sawBroken) {
       await d.action("burst:cabD");
       await d.say("narrator", L.wink);
@@ -549,6 +562,12 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.action("brokenScreen");
     await d.say("deco", L.deco, "surprised");
     d.discover("broken");
+  },
+  cabLive: async (d) => {
+    d.act();
+    d.sfx("arcadeBeep", 0.4);
+    await d.say("narrator", repeatLine(d.s, "cabLive", d.text.lines.cabLive.more));
+    await bump(d, "cabLive");
   },
   records: async (d) => {
     const L = d.text.lines.records;

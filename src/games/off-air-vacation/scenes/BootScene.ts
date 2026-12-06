@@ -78,7 +78,7 @@ const FACES = [
   "face-mascot-surprised",
 ];
 
-const PROPS = `air-hockey arcade-carpet arcade-front arcade-wall beachball bed big-button bike-parked boardwalk bottle cab-a cab-b cab-c cab-d cab-gold calendar
+const PROPS = `air-hockey arcade-carpet arcade-front arcade-wall beachball bed big-button bike-parked boardwalk bottle cab-a cab-b cab-c cab-d cab-d-on cab-gold calendar
 carousel-horse cartridge chair chandelier claw cliff clock column console counter crab-a crab-b curtain-open curtain deckchair desk-bell dish door-404-open
 door-404 doormat duck elevator fall-pool fern flamingo-empty flamingo forest-floor frame-cat frame-sunset frame-tv glint grass gull-a gull-b hedge hibiscus
 hotel island item-cartridge item-key item-net item-order item-poster item-remote item-token item-whistle juice-bar key-rack kiosk lantern-post lifeguard-chair

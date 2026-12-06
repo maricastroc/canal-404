@@ -213,6 +213,55 @@ function follow(b: Builder, g: Phaser.GameObjects.Graphics, img: Phaser.GameObje
   b.onUpdate(() => g.setPosition(img.x, img.y).setRotation(img.rotation).setScale(img.scaleX / sx, img.scaleY / sy));
 }
 
+type Framed = Phaser.GameObjects.GameObject & { scrollFactorX?: number; getBounds?: () => Phaser.Geom.Rectangle };
+
+function liveScreen(b: Builder, x: number, y: number, w: number, h: number, [cx, cy, vw]: [number, number, number], depth: number) {
+  const scene = b.world;
+  const res = 2;
+  const vh = (vw * h) / w;
+  const view = new Phaser.Geom.Rectangle(cx - vw / 2, cy - vh / 2, vw, vh);
+  const area = new Phaser.Geom.Rectangle(x, y, w, h);
+  const bufs = [0, 1].map(() => {
+    const rt = scene.add.renderTexture(x + w / 2, y + h / 2, w * res, h * res).setDepth(depth).setVisible(false);
+    rt.camera.setZoom((w * res) / vw).centerOn(cx, cy);
+    return rt;
+  });
+  const scan = scene.add.tileSprite(x + w / 2, y + h / 2, w, h, "scanlines").setDepth(depth + 0.01).setAlpha(0.3).setVisible(false);
+  const flash = scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 1).setDepth(depth + 0.02).setVisible(false);
+  const feed = { on: false, open: 1, front: 0, due: 0 };
+  const seen = (o: Framed, cam: Phaser.Cameras.Scene2D.Camera) => {
+    if (!o.willRender(cam) || (o.scrollFactorX ?? 1) !== 1) return false;
+    if (!o.getBounds) return true;
+    return Phaser.Geom.Rectangle.Overlaps(o.getBounds(), view);
+  };
+  b.onUpdate((t) => {
+    bufs.forEach((rt) => rt.setScale(1 / res, feed.open / res));
+    if (!feed.on || t < feed.due) return;
+    feed.due = t + 66;
+    const cam = scene.cameras.main;
+    if (!Phaser.Geom.Rectangle.Overlaps(cam.worldView, area)) return;
+    const back = bufs[1 - feed.front];
+    const list = (scene.children.list as Framed[]).filter((o) => o !== back && seen(o, cam));
+    back.clear().fill(HEX.ink).draw(list).setVisible(true);
+    bufs[feed.front].setVisible(false);
+    feed.front = 1 - feed.front;
+  });
+  return {
+    async start(anim: boolean) {
+      feed.on = true;
+      feed.due = 0;
+      scan.setVisible(true);
+      if (!anim) return;
+      feed.open = 0.04;
+      flash.setVisible(true).setAlpha(1).setScale(1, 0.04);
+      scene.tweens.add({ targets: flash, scaleY: 1, duration: 260, ease: "Quad.easeOut" });
+      await new Promise<void>((r) => scene.tweens.add({ targets: feed, open: 1, duration: 260, ease: "Quad.easeOut", onComplete: () => r() }));
+      await new Promise<void>((r) => scene.tweens.add({ targets: flash, alpha: 0, duration: 300, ease: "Quad.easeIn", onComplete: () => r() }));
+      flash.setVisible(false);
+    },
+  };
+}
+
 function garland(b: Builder, from: [number, number], to: [number, number], sag: number, depth: number) {
   const g = b.g(depth);
   const pts: { x: number; y: number }[] = [];
@@ -916,7 +965,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const screens = new Map<string, Phaser.GameObjects.Graphics>();
     const bursts = new Map<string, number>();
     cabs.forEach(([key, x, script], idx) => {
-      const cab = b.prop(key, x, 530, { origin: [0.5, 1] });
+      const cab = b.prop(key, x, 530, { origin: [0.5, 1], key2: idx === 3 ? (st) => (st.flags.cabOn ? "cab-d-on" : key) : undefined });
       const halo = b.glow(x, 254, 230, 110, colors[idx], 0.22, 0.6);
       b.onUpdate((t) => halo.setAlpha(b.reduced ? 0.22 : 0.16 + Math.max(0, Math.sin(t / 700 + idx * 1.7)) * 0.16));
       const g = b.world.add.graphics().setDepth(531);
@@ -951,7 +1000,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
           const f = left ? v : v - 1;
           g.fillStyle(left ? 0xffbf8a : HEX.tomato, 1);
           g.fillCircle(left ? sx + 12 + f * 74 : sx + 86 - f * 74, sy + 50 - Math.sin(f * Math.PI) * 30, 6);
-        } else {
+        } else if (!b.s.flags.cabOn) {
           for (let i = 0; i < 14; i += 1) {
             g.fillStyle(i % 2 ? 0xc9d4e4 : HEX.steelDeep, b.reduced ? 0.3 : Math.random() * 0.8);
             g.fillRect(sx + Math.random() * 88, sy + Math.random() * 74, 10, 3);
@@ -966,7 +1015,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
           b.fx.sfx(idx === 3 ? "arcadeBoop" : "arcadeBeep", 0.3, 1.2 + idx * 0.1);
         },
       });
-      b.spot({ id: script, x, y: 610, r: 100, verb: idx === 3 ? b.text.verbs.examine : b.text.verbs.screen, script, hit: () => cab.getBounds() });
+      if (idx === 3) {
+        b.spot({ id: script, x, y: 610, r: 100, verb: (st) => (st.items.includes("cartridge") && st.flags.sawBroken ? b.text.verbs.insertCartridge : b.text.verbs.examine), script, show: (st) => !st.flags.cabOn, hit: () => cab.getBounds() });
+        b.spot({ id: "cabLive", x, y: 610, r: 100, verb: b.text.verbs.screen, script: "cabLive", show: (st) => Boolean(st.flags.cabOn), hit: () => cab.getBounds() });
+      } else b.spot({ id: script, x, y: 610, r: 100, verb: b.text.verbs.screen, script, hit: () => cab.getBounds() });
       b.act(`burst:${script}`, async () => {
         bursts.set(script, b.world.time.now + 500);
         for (let i = 0; i < 3; i += 1) {
@@ -978,7 +1030,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     let errAt = 6000;
     let errBusy = false;
     b.onUpdate((t) => {
-      if (b.reduced || errBusy || t < errAt) return;
+      if (b.reduced || errBusy || t < errAt || b.s.flags.cabOn) return;
       errAt = t + 9000 + Math.random() * 6000;
       errBusy = true;
       const scr = screens.get("cabD");
@@ -1009,6 +1061,19 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       bg.destroy();
       screens.get("cabD")?.setVisible(true);
       errBusy = false;
+    });
+    const live = liveScreen(b, 1171, 298, 98, 80, [1220, 445, 560], 531.7);
+    if (b.s.flags.cabOn) void live.start(false);
+    b.act("cabOn", async () => {
+      msgBox.setText("");
+      b.fx.sfx("tick", 0.6, 0.9);
+      await b.fx.wait(260);
+      b.fx.sfx("bars", 0.4, 1.4);
+      await live.start(!b.reduced);
+      for (let i = 0; i < 3; i += 1) {
+        b.fx.sfx("arcadeBeep", 0.5, 1 + i * 0.25);
+        await b.fx.wait(130);
+      }
     });
     const records = b.prop("records", 300, 112, { origin: [0.5, 0.5], depth: "wall", scale: 0.9 });
     const chase = b.g(2.9);

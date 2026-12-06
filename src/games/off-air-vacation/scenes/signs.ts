@@ -52,6 +52,12 @@ export const SIGNS: Record<string, { view: number; lines: SignLine[] }> = {
       { text: "FORA DE SERVIÇO", size: 13, w: 132.7, fill: CSS.ink, m: [0.98, -0.21, 0.21, 0.98, 94.25, 150.87] },
     ],
   },
+  "cab-d-on": {
+    view: 186,
+    lines: [
+      { text: "???", size: 24, w: 44, fill: CSS.ink, m: [1, 0, 0, 1, 93, 56.12] },
+    ],
+  },
   "cab-gold": {
     view: 170,
     lines: [
@@ -315,6 +321,7 @@ const SIGNS_EN: Record<string, string[]> = {
   "cab-b": ["BAD IDEAS LAB"],
   "cab-c": ["FOOD", "FIGHT"],
   "cab-d": ["???", "OUT OF ORDER"],
+  "cab-d-on": ["???"],
   calendar: ["DEC 2004"],
   chips: ["CHIPS"],
   cliff: ["BROADCAST"],
