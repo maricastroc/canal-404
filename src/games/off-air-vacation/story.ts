@@ -658,9 +658,12 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     d.act();
     await d.say("narrator", L.coins);
     await d.action("goldMachine");
+    await d.action("goldBoard");
     await d.say("narrator", L.scores);
     await d.say("deco", L.me, "surprised");
+    await d.action("goldYet");
     await d.say("narrator", L.yet);
+    await d.action("goldBack");
     await d.secret("machine");
   },
 
