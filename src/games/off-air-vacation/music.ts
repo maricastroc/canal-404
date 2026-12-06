@@ -1,5 +1,5 @@
 import { getAudio } from "@/lib/audio/engine";
-import { parseNotes, type Track } from "@/lib/audio/tracks";
+import { parseNotes, type ParsedNote, type Track } from "@/lib/audio/tracks";
 
 const STATION = "FM 404.0";
 const SILENT = "................";
@@ -108,19 +108,30 @@ export const PARTY_END: Track = {
   unlock: { type: "default" },
 };
 
-export const MUSIC_LEVEL = { radio: 0.07, party: 0.075, end: 0.12 };
+export const MUSIC_LEVEL = { radio: 0.1, party: 0.1, end: 0.12 };
 
 const OURS = new Set<string>([RADIO_JINGLE.id, PARTY_TUNE.id]);
-const TALK_DUCK = 0.5;
+const TALK_DUCK = 0.35;
 const NEAR = 240;
 const FAR = 1150;
 
 type Point = { x: number; y: number };
-type Loop = { track: Track; level: number; at: Point | null; length: number };
+type Loop = { track: Track; level: number; at: Point | null; lead: ParsedNote[]; stepMs: number; length: number };
 
-const loopMs = (track: Track) => {
-  const steps = Math.max(parseNotes(track.lead.notes).length, parseNotes(track.bass.notes).length, track.pad ? parseNotes(track.pad.notes).length : 0);
-  return (steps * 60000) / track.bpm / 4;
+const looped = (track: Track, level: number, at: Point | null): Loop => {
+  const lead = parseNotes(track.lead.notes);
+  const steps = Math.max(lead.length, parseNotes(track.bass.notes).length, track.pad ? parseNotes(track.pad.notes).length : 0);
+  const stepMs = 60000 / track.bpm / 4;
+  return { track, level, at, lead, stepMs, length: steps * stepMs };
+};
+
+const onset = (loop: Loop, clock: number) => {
+  const step = Math.floor(clock / loop.stepMs);
+  for (let k = step; k >= 0; k -= 1) {
+    const note = loop.lead[k];
+    if (note) return k + note.steps > step ? k : step;
+  }
+  return step;
 };
 
 const reach = (at: Point, hero: Point | null) => {
@@ -137,10 +148,12 @@ export class WorldMusic {
   private quietUntil = 0;
   private retryAt = 0;
   private sent = -1;
+  private cue: number | null = null;
 
   play(track: Track, level: number, at: Point | null = null) {
-    this.loop = { track, level, at, length: loopMs(track) };
+    this.loop = looped(track, level, at);
     this.clock = 0;
+    this.cue = null;
     this.sent = -1;
   }
 
@@ -160,6 +173,7 @@ export class WorldMusic {
   thaw() {
     this.frozen = false;
     this.retryAt = 0;
+    if (this.loop) this.cue = onset(this.loop, this.clock);
   }
 
   drop(now: number, ms: number) {
@@ -190,7 +204,10 @@ export class WorldMusic {
     if (!playing) {
       if (now < this.retryAt) return;
       this.retryAt = now + 1000;
-      audio.startMusic(loop.track, { at: this.clock });
+      const cue = this.cue;
+      this.cue = null;
+      audio.startMusic(loop.track, { at: cue === null ? this.clock : cue * loop.stepMs - 30 });
+      if (cue !== null) this.clock = cue * loop.stepMs;
       this.sent = -1;
     }
     if (Math.abs(level - this.sent) > Math.max(0.002, this.sent * 0.04)) {
