@@ -226,6 +226,24 @@ export function makeTextures(scene: Phaser.Scene) {
   });
   gfx("coaxo-a", 124, 116, (g) => frogBody(g, 2, 2, true, false));
   gfx("coaxo-b", 124, 116, (g) => frogBody(g, 2, 2, true, true));
+  const headband = (g: Phaser.GameObjects.Graphics) => {
+    g.fillStyle(HEX.ink, 1);
+    g.fillRoundedRect(14, 47, 96, 14, 6);
+    g.fillTriangle(100, 50, 122, 42, 116, 60);
+    g.fillTriangle(100, 54, 120, 66, 108, 70);
+    g.fillStyle(HEX.tomato, 1);
+    g.fillRoundedRect(17, 50, 90, 8, 4);
+    g.fillTriangle(104, 52, 118, 46, 114, 57);
+    g.fillTriangle(104, 55, 116, 64, 108, 66);
+  };
+  gfx("girino-a", 124, 116, (g) => {
+    frogBody(g, 2, 2, false, false);
+    headband(g);
+  });
+  gfx("girino-b", 124, 116, (g) => {
+    frogBody(g, 2, 2, false, true);
+    headband(g);
+  });
   const fish = (g: Phaser.GameObjects.Graphics, flip: number) => {
     g.fillStyle(HEX.ink, 1);
     g.fillEllipse(62, 32, 92, 40);

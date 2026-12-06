@@ -281,6 +281,8 @@ export const TEXT = {
     flamingoToot: "prii!",
     coaxo: "Seu Coaxo",
     coaxoLines: ["Sol de 2004. Bronzeia igual.", "Mergulho? Só depois da digestão. Tô fazendo a digestão desde 2004.", "Não conta pro salva-vidas que eu tô sem touca.", "Coaxo. Quer dizer: boa tarde."],
+    girino: "Girino",
+    girinoLines: ["Joga uma? O disco não anda, mas a gente finge.", "Tô treinando pro campeonato de 2005.", "Shh. Concentração de profissional."],
     capiGreet: ["Suquinho?", "Psst. Tenho uma fofoca.", "Hoje o suco é de manga. Ontem também."],
     marolaSign: "Leu? Leia de novo!",
     marolaFrown: "...sem apito, só me resta a cara feia.",

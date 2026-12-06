@@ -283,6 +283,8 @@ export const TEXT: VacationText = {
     flamingoToot: "tweet!",
     coaxo: "Mr. Coaxo",
     coaxoLines: ["2004 sunshine. Tans just the same.", "A swim? Not until I've digested. I've been digesting since 2004.", "Don't tell the lifeguard I'm not wearing a swim cap.", "Croak. I mean: good afternoon."],
+    girino: "Tadpole",
+    girinoLines: ["Wanna play? The puck doesn't move, but we pretend.", "I'm training for the 2005 championship.", "Shh. Pro-level focus."],
     capiGreet: ["Juice?", "Psst. I've got some gossip.", "Today's juice is mango. So was yesterday's."],
     marolaSign: "Read it? Read it again!",
     marolaFrown: "...without a whistle, all I've got left is a frown.",
