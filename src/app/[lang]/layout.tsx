@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { AppProviders } from "@/components/layout/AppProviders";
+import { PLAYABLE } from "@/games/registry";
 import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, isLocale, LOCALES } from "@/i18n/locales";
 import { SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from "@/lib/site";
@@ -30,7 +31,7 @@ const COPY = localized({
     skip: "Pular para o conteúdo",
   },
   en: {
-    description: "The channel went off the air, but its game portal is still running. Explore the broadcast room, find the secrets and play the channel's games.",
+    description: `The TV channel went off the air, but its games live on. Explore the broadcast room, discover secrets and play ${PLAYABLE.length} free browser games.`,
     skip: "Skip to content",
   },
 });
