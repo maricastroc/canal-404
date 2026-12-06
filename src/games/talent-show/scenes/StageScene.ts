@@ -22,7 +22,7 @@ import { AMP, FEET, HOST_BOX, KID_UNIT } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury, plateBase } from "./jury";
 import { medleyLook, SONG_LOOKS, StageLights, type LightMode } from "./lights";
-import { GRAY, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, denseRadius, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
+import { GRAY, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, hasRoom, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
 import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -2019,7 +2019,6 @@ export class StageScene extends Phaser.Scene {
       const x = xOf(note.at);
       const xEnd = note.kind === "hold" ? xOf(note.end) : x;
       if (xEnd < left - r * 2 || x > right + r) continue;
-      const nr = denseRadius(r, this.noteGap[note.index], LN.pxPerBeat);
       const grade = verdict?.grades[note.index] ?? null;
       const tail = verdict?.tails[note.index] ?? null;
       const signal = compiled.signal[note.bar];
@@ -2040,29 +2039,29 @@ export class StageScene extends Phaser.Scene {
       if (note.kind === "hold") {
         const held = grade !== null && grade !== "miss" && tail === null;
         if (grade === null) {
-          drawTail(layer, x, xEnd, laneY, nr, color, 0.6 * signalAlpha, left, right);
-          heads.push(() => drawNote(layer, icons, x, laneY, nr, color, signalAlpha, false));
+          drawTail(layer, x, xEnd, laneY, r, color, 0.6 * signalAlpha, left, right);
+          heads.push(() => drawNote(layer, icons, x, laneY, r, color, signalAlpha, false));
         } else if (grade === "miss") {
-          drawTail(g, x, xEnd, laneY, nr, GRAY, 0.55 * fade(xEnd), left, right);
-          heads.push(() => this.drawMissed(g, x, laneY, nr, fall, fade(x)));
+          drawTail(g, x, xEnd, laneY, r, GRAY, 0.55 * fade(xEnd), left, right);
+          heads.push(() => this.drawMissed(g, x, laneY, r, fall, fade(x)));
         } else if (held) {
           holding = true;
           progress = Math.max(progress, (shown - note.at) / (note.end - note.at));
-          if (xEnd > hitX) drawTail(g, hitX, xEnd, laneY, nr, color, 0.95, left, right);
-          heads.push(() => drawNote(g, this.noteIcons, hitX, laneY, nr, color, 1, false));
+          if (xEnd > hitX) drawTail(g, hitX, xEnd, laneY, r, color, 0.95, left, right);
+          heads.push(() => drawNote(g, this.noteIcons, hitX, laneY, r, color, 1, false));
         } else if (tail === "dropped") {
           const release = verdict?.releases[note.index];
           const from = release !== null && release !== undefined ? xOf(release) : x;
-          drawTail(g, from, xEnd, laneY, nr, GRAY, 0.6 * fade(xEnd), left, right);
+          drawTail(g, from, xEnd, laneY, r, GRAY, 0.6 * fade(xEnd), left, right);
         }
         continue;
       }
       if (grade === "miss") {
-        heads.push(() => this.drawMissed(g, x, laneY, nr, fall, fade(x)));
+        heads.push(() => this.drawMissed(g, x, laneY, r, fall, fade(x)));
         continue;
       }
       if (grade !== null) continue;
-      heads.push(() => drawNote(layer, icons, x, laneY, nr, color, signalAlpha, nr === r));
+      heads.push(() => drawNote(layer, icons, x, laneY, r, color, signalAlpha, hasRoom(r, this.noteGap[note.index], LN.pxPerBeat)));
     }
     for (const head of heads) head();
     this.noteIcons.end();
