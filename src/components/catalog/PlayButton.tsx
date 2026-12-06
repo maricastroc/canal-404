@@ -12,7 +12,7 @@ export function PlayButton({ href, label }: { href: string; label: string }) {
   useEffect(() => {
     const node = anchor.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setDocked(!entry.isIntersecting), { threshold: 0.6 });
+    const observer = new IntersectionObserver(([entry]) => setDocked(entry.intersectionRatio < 0.95), { threshold: [0, 0.95] });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);

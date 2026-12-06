@@ -1,23 +1,31 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { LocaleProvider } from "@/i18n/client";
 import type { Locale } from "@/i18n/locales";
 import { getAudio } from "@/lib/audio/engine";
 import { useProgress } from "@/lib/progress/hooks";
-import { registerVisit } from "@/lib/progress/store";
+import { registerVisit, welcomeLater } from "@/lib/progress/store";
 import { reportError, track } from "@/lib/telemetry";
 import { ToastStack } from "./ToastStack";
 
+const GAME_PAGE = /^\/(?:en\/|pt-BR\/)?(?:games|play)\/[^/]+/;
+
 export function AppProviders({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   const progress = useProgress();
+  const pathname = usePathname();
 
   useEffect(() => {
-    const back = registerVisit();
+    const back = registerVisit(GAME_PAGE.test(window.location.pathname));
     if (back) track({ name: "return_visit", ...back });
     void import("@/lib/progress/backfill").then(({ backfillAchievements }) => backfillAchievements()).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!GAME_PAGE.test(pathname)) welcomeLater();
+  }, [pathname]);
 
   useEffect(() => {
     const onError = (event: ErrorEvent) => reportError("window", event.error ?? event.message);
