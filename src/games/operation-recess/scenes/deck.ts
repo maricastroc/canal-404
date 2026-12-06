@@ -15,7 +15,7 @@ type Button = { role: "jump" | "attack"; x: number; y: number; r: number; color:
 export type DeckLabels = { move: string; jump: string; attack: string };
 
 const LIP: Record<string, number> = { corridor: HEX.plum500, yard: HEX.lime, library: 0x3e8f6a, office: HEX.tomatoDeep };
-const SIZE = { r: 39, gap: 14, margin: 14, lip: 9, label: 12.5, labelGap: 8, slack: 7, reach: 22 };
+const SIZE = { r: 39, gap: 14, margin: 14, lip: 9, label: 14.5, labelGap: 8, slack: 7, reach: 22 };
 export class TouchDeck {
   private bg: Phaser.GameObjects.Graphics;
   private dots: Phaser.GameObjects.TileSprite;
@@ -55,7 +55,7 @@ export class TouchDeck {
     this.dots = scene.add.tileSprite(0, 0, 8, 8, deckDots(scene)).setOrigin(0, 0).setDepth(80.5).setScrollFactor(0);
     this.rocker = scene.add.graphics().setDepth(81).setScrollFactor(0);
     this.arrows = [scene.add.image(0, 0, "deck-left").setDepth(82).setScrollFactor(0), scene.add.image(0, 0, "deck-right").setDepth(82).setScrollFactor(0)];
-    const label = (text: string) => deckLabel(scene, text, fonts.display).setDepth(82).setScrollFactor(0);
+    const label = (text: string) => deckLabel(scene, text, fonts.display).setDepth(82).setScrollFactor(0).setAlpha(0.9);
     this.moveLabel = label(labels.move);
     const button = (role: "jump" | "attack", icon: string, color: number, text: string): Button => ({
       role,

@@ -174,7 +174,7 @@ export class RecessHud {
     const flag = scene.add.image(0, 0, "icon-flag");
     const you = this.heroHead();
     const bells = this.bellIcons(bellCount);
-    const bossLabel = cartoonText(scene, 0, 0, this.copy.boss, { size: 11 * D, color: CSS.bubblegum, font: fonts.display, stroke: 0.18 }).setOrigin(0.5, 0.5).setVisible(false);
+    const bossLabel = cartoonText(scene, 0, 0, this.copy.bossShort, { size: 14.5 * D, color: CSS.bubblegum, font: fonts.display, stroke: 0.18 }).setOrigin(0.5, 0.5).setVisible(false);
     const bossBar = scene.add.graphics().setVisible(false);
     const root = scene.add.container(0, 0, [card, ...hearts, score, countBg, countIcon, count, trackBg, track, flag, ...bells, you, bossLabel, bossBar]).setDepth(60).setScrollFactor(0, 0, true).setVisible(false);
     return { root, card, hearts, score, countBg, countIcon, count, trackBg, track, bells, you, flag, bossLabel, bossBar, trackX: 0, trackW: 0, countX: 0, bounds: new Phaser.Geom.Rectangle() };
@@ -216,8 +216,8 @@ export class RecessHud {
     c.trackBg.clear();
     readout(c.trackBg, c.trackX, 0, trackW, h, HEX.plum800);
     c.flag.setPosition(c.trackX + trackW - 17 * D, h / 2).setScale((17 * D) / 40);
-    c.bossLabel.setPosition(c.trackX + trackW / 2, 12 * D);
-    fitText(c.bossLabel, trackW - 16 * D, 11 * D, 7 * D);
+    c.bossLabel.setPosition(c.trackX + trackW / 2, 11.5 * D);
+    fitText(c.bossLabel, trackW - 16 * D, 14.5 * D, 11 * D);
     this.drawTrack();
     this.drawCompactBoss();
     this.applyTopVisibility();
@@ -265,7 +265,7 @@ export class RecessHud {
     if (this.frame.kind === "full") return;
     const w = c.trackW - 22 * D;
     const x0 = c.trackX + 11 * D;
-    const y = 22 * D;
+    const y = 23 * D;
     const [hp, max] = this.bossHp;
     const k = Phaser.Math.Clamp(hp / max, 0, 1);
     g.fillStyle(HEX.plum950, 1);

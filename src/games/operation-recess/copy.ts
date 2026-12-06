@@ -50,6 +50,7 @@ export const COPY = localized({
       monitors: "MONITORES VENCIDOS",
       allMonitors: "TODOS VENCIDOS!",
       boss: "INSPETOR DO SILÊNCIO",
+      bossShort: "INSPETOR",
     },
     hints: {
       locker: "ARMÁRIO TREMENDO? ESPERE OU FECHE COM A ESPADA!",
@@ -279,6 +280,7 @@ export const COPY = localized({
       monitors: "MONITORS BEATEN",
       allMonitors: "ALL BEATEN!",
       boss: "THE SILENCE INSPECTOR",
+      bossShort: "INSPECTOR",
     },
     hints: {
       locker: "SHAKING LOCKER? WAIT OR SLAM IT WITH YOUR SWORD!",

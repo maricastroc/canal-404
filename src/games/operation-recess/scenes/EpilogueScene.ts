@@ -357,10 +357,11 @@ export class EpilogueScene extends Phaser.Scene {
 
   private placeUi(frame: Frame) {
     const k = frame.kind === "full" ? 1 : frame.unit * (frame.kind === "tall" ? 0.46 : 0.32);
+    const ks = frame.kind === "full" ? 1 : frame.unit * (frame.kind === "tall" ? 0.46 : 0.42);
     const pad = frame.kind === "full" ? 44 : Math.max(frame.safe.top, 0) + 26 * frame.unit;
     this.title.setScale(k).setPosition(frame.width / 2, pad);
-    this.sub.setScale(k).setPosition(frame.width / 2, pad + this.title.height * k - 8 * k);
-    this.textBottom = this.sub.y + this.sub.height * k;
+    this.sub.setScale(ks).setPosition(frame.width / 2, pad + this.title.height * k - 8 * k);
+    this.textBottom = this.sub.y + this.sub.height * ks;
   }
 
   private place() {
