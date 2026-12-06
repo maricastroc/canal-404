@@ -6,6 +6,7 @@ import type { BandMember, SongId } from "../song/notation";
 import { IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawBurst, drawCall, drawEcho, drawNote, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, ribbon, type Spark } from "./lane";
 import { CSS, HEX } from "@/games/kit/colors";
 import { portraitDisc } from "@/games/kit/dialog";
+import { ART_FILES } from "./artManifest";
 
 export type CardButtonId = "primary";
 export type CardMode = "row" | "stacked" | "phone";
@@ -29,6 +30,7 @@ const PHONE_DEMO = { w: 330, minH: 580 };
 const AVATAR_GAP = 14;
 const AVATAR_FRAME: Record<string, { fill: number; drop: number }> = { "host-happy": { fill: 1.55, drop: 0.72 } };
 const AVATAR_FIT = { fill: 0.98, drop: 0.14 };
+const NECK_Y = -111;
 
 export const DEMO_OF: Record<SongId, DemoKind> = { theme: "tap", signoff: "hold", recess: "echo", street: "offbeat", static: "static", medley: "medley" };
 
@@ -531,7 +533,10 @@ export class ShowCard {
     portraitDisc(this.avatarBg, this.avatarMask, cx, cy, r, HEX.sunPale);
     this.face.setTexture(key).setVisible(true);
     const frame = AVATAR_FRAME[key] ?? AVATAR_FIT;
-    this.face.setScale((r * 2 * frame.fill) / Math.max(this.face.width, this.face.height)).setPosition(cx, cy + r * frame.drop);
+    this.face.setScale((r * 2 * frame.fill) / Math.max(this.face.width, this.face.height));
+    const art = ART_FILES[key];
+    const neck = !AVATAR_FRAME[key] && key.startsWith("head-") && art ? cy + r - ((NECK_Y - art[1]) / art[3] - 0.5) * this.face.displayHeight : null;
+    this.face.setPosition(cx, neck ?? cy + r * frame.drop);
   }
 
   private layoutButtons(c: CardContent, y: number, inner: number) {
