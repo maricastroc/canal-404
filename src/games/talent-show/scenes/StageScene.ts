@@ -673,7 +673,7 @@ export class StageScene extends Phaser.Scene {
     const J = this.L.jury;
     const juryTop = J.deskTop - 250 * J.scale;
     out.push({ box: { x: J.x0, y: juryTop, w: J.x1 - J.x0, h: J.deskTop + 20 - juryTop }, weight: 3 });
-    out.push({ box: { x: J.x0, y: J.deskTop + 20, w: J.x1 - J.x0, h: J.deskBottom - J.deskTop - 20 }, weight: 1 });
+    out.push({ box: { x: J.x0, y: J.deskTop + 20, w: J.x1 - J.x0, h: J.deskBottom - J.deskTop - 20 }, weight: this.L.kind === "phone" ? 3 : 1 });
     const sign = this.L.sign;
     if (sign) out.push({ box: { x: sign.cx - sign.w / 2, y: sign.cy - sign.h / 2, w: sign.w, h: sign.h }, weight: 0.4 });
     if (this.card.visible) out.push({ box: this.card.bounds(), weight: 8 });
