@@ -88,6 +88,7 @@ export type Builder = {
   onUpdate(fn: (t: number, dt: number) => void): void;
   ambient(sounds: [ResortSfx, number][], min: number, max: number): void;
   bed(def: BedDef): void;
+  radio(x: number, y: number): { freeze(): void; thaw(): void; tune(ms: number): void };
   kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean): void;
   near(x: number, y: number, r: number, opts: NearOpts): void;
   critter(def: CritterDef): Phaser.GameObjects.Image;
@@ -1542,7 +1543,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.prop("kiosk", 1960, 930, { origin: [0.5, 1], rect: [-262, -170, 524, 170], shadow: 560, occlude: [0.96, 0.32, 0.46] });
     const radio = b.prop("radio", 2100, 742, { origin: [0.5, 1], depth: 931, scale: 0.9 });
+    const station = b.radio(2100, 900);
     b.act("radioTune", async () => {
+      station.tune(900);
       b.fx.sfx("bars", 0.35, 1.4);
       for (let i = 0; i < 6; i += 1) {
         if (!b.reduced) radio.setAngle(i % 2 ? 4 : -4);
@@ -1553,9 +1556,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.act("freeze:radio", () => {
       radio.setAngle(-6);
+      station.freeze();
     });
     b.act("thaw:radio", () => {
       radio.setAngle(0);
+      station.thaw();
     });
     b.act("kioskBell", async () => {
       b.fx.sfx("bell", 0.6, 1.4);
