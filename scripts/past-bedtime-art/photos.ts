@@ -173,6 +173,43 @@ function team() {
     <rect width="50" height="64" fill="#c48a4e" opacity="0.14"/>`;
 }
 
+function baby() {
+  let stars = "";
+  for (const [x, y] of [[8, 8], [52, 10], [10, 40], [50, 42], [30, 6]]) stars += `<path d="M${x} ${y - 3} L${x + 1} ${y - 1} L${x + 3} ${y} L${x + 1} ${y + 1} L${x} ${y + 3} L${x - 1} ${y + 1} L${x - 3} ${y} L${x - 1} ${y - 1} Z" fill="#fff6d0" opacity="0.9"/>`;
+  return `<rect width="60" height="50" fill="#a9dcf7"/>${stars}
+    <path d="M-2 50 Q10 34 30 36 Q50 34 62 50 Z" fill="#fbf5e6" ${ink(1.2)}/><path d="M6 46 Q30 40 54 46" fill="none" stroke="#5cb9f0" stroke-width="1.4" stroke-dasharray="3 2"/>
+    ${torso(30, 33, 20, 14, "#63d6c1", `<circle cx="30" cy="40" r="1.4" fill="#fbf5e6"/><circle cx="30" cy="44" r="1.4" fill="#fbf5e6"/>`)}
+    <circle cx="30" cy="22" r="11" fill="${SKIN.light}" ${ink(1.5)}/>
+    <path d="M27 12 Q29 7 33 9 Q30 10 31 13" fill="none" stroke="${HAIR.bruno}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M24.5 21 Q26 19.5 27.5 21 M32.5 21 Q34 19.5 35.5 21" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
+    <ellipse cx="23.5" cy="25.5" rx="2.4" ry="1.4" fill="${P.bubblegum}" opacity="0.55"/><ellipse cx="36.5" cy="25.5" rx="2.4" ry="1.4" fill="${P.bubblegum}" opacity="0.55"/>
+    <ellipse cx="30" cy="28" rx="3.6" ry="2.4" fill="#f06ba8" ${ink(0.9)}/><circle cx="30" cy="28" r="1.2" fill="#fbf5e6"/>
+    <path d="M46 30 L50 22" stroke="#c08a5e" stroke-width="2" stroke-linecap="round"/><circle cx="51" cy="20" r="3.6" fill="#ffc83d" ${ink(1)}/><circle cx="50" cy="19" r="1" fill="#fff"/>`;
+}
+
+function pets() {
+  return `<rect width="60" height="50" fill="#f6e2bd"/><rect x="0" y="0" width="60" height="26" fill="#f2d2a0"/>
+    <ellipse cx="30" cy="40" rx="28" ry="10" fill="#ef4f43" ${ink(1.4)}/><ellipse cx="30" cy="38" rx="24" ry="7" fill="#f06b5c"/>
+    <path d="M10 40 Q12 28 26 28 Q40 26 44 34 Q46 42 36 44 L16 44 Q8 44 10 40 Z" fill="#d89a4e" ${ink(1.4)}/>
+    <path d="M14 34 Q20 31 26 34" fill="none" stroke="#b87a34" stroke-width="1.2"/>
+    ${dogHead(18, 34, 6)}
+    <path d="M42 30 Q52 30 52 38 Q52 42 46 42" fill="none" stroke="#2a2342" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse cx="38" cy="30" rx="8" ry="5" fill="#2a2342" ${ink(1.2)}/>
+    <path d="M31 24 L32 18 L35 22 Z M37 22 L40 17 L41 23 Z" fill="#2a2342" ${ink(1)}/><ellipse cx="36" cy="24" rx="5.6" ry="4.6" fill="#2a2342" ${ink(1.2)}/>
+    <path d="M33 24 Q34 25.4 35 24 M37 24 Q38 25.4 39 24" fill="none" stroke="#c8f07a" stroke-width="1" stroke-linecap="round"/>
+    <path d="M47 44 L53 44" stroke="#fbf5e6" stroke-width="3" stroke-linecap="round"/><circle cx="46.5" cy="43" r="1.6" fill="#fbf5e6"/><circle cx="46.5" cy="45" r="1.6" fill="#fbf5e6"/><circle cx="53.5" cy="43" r="1.6" fill="#fbf5e6"/><circle cx="53.5" cy="45" r="1.6" fill="#fbf5e6"/>`;
+}
+
+function testCard() {
+  const bars = ["#f4f4f4", "#ffd23d", "#40e0e8", "#4cd45a", "#e85ad8", "#ef4f43", "#3a5ae8"];
+  let out = `<rect width="70" height="52" fill="#2b2150"/>`;
+  bars.forEach((c, i) => (out += `<rect x="${i * 10}" y="0" width="10" height="38" fill="${c}"/>`));
+  ["#1d1830", "#3a3157", "#6a6488", "#a9a4c0", "#f4f4f4"].forEach((c, i) => (out += `<rect x="${i * 14}" y="38" width="14" height="14" fill="${c}"/>`));
+  out += `<circle cx="35" cy="24" r="15" fill="#2b2150" ${ink(1.6)}/><path d="M20 24 L50 24 M35 9 L35 39" stroke="#fbf5e6" stroke-width="0.8" opacity="0.6"/>`;
+  out += `<g transform="translate(35 26) scale(0.13)">${mascotHead()}</g>`;
+  return out;
+}
+
 const PHOTOS: Record<string, { bg: string; dw: number; dh: number; body: () => string; wood?: boolean }> = {
   familyPhoto: { bg: "#a9dcf7", dw: 120, dh: 80, body: family },
   mascotPhoto: { bg: "#5a4790", dw: 50, dh: 64, body: mascot, wood: true },
@@ -180,6 +217,9 @@ const PHOTOS: Record<string, { bg: string; dw: number; dh: number; body: () => s
   pillowPhoto: { bg: "#2b2150", dw: 56, dh: 70, body: pillow, wood: true },
   vacationPhoto: { bg: "#7fd3f7", dw: 60, dh: 70, body: vacation },
   teamPhoto: { bg: "#e9dcc0", dw: 50, dh: 64, body: team, wood: true },
+  babyPhoto: { bg: "#a9dcf7", dw: 60, dh: 50, body: baby },
+  petsPhoto: { bg: "#f6e2bd", dw: 60, dh: 50, body: pets, wood: true },
+  testCard: { bg: "#2b2150", dw: 70, dh: 52, body: testCard, wood: true },
 };
 
 export const PHOTO_KINDS = Object.keys(PHOTOS);
