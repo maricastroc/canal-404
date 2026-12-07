@@ -4,6 +4,7 @@ import type { ArlindoSet, Course, Zone, ZoneKey } from "../sim/course";
 import { heightAt, type Obstacle, type Surface } from "../sim/track";
 import { fillOval, fillStrip } from "./tris";
 import { drawAntena, dressAntena } from "./antena";
+import { arraiaObstacle, drawArraia, dressArraia } from "./arraia";
 import { drawFeira, dressFeira, feiraObstacle } from "./feira";
 import { dressNeighborhood, SAMPLE_RES, sampleStreet, type SampleSpots } from "./sample";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -191,7 +192,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     return low;
   };
   const b: Builder = { scene, chunkFor, add, backY, floorY, bleachers: [], crowds: [], taken: [], fonts, sample, sampleSpots: null };
-  const walled = !!track.set;
+  const walled = !!track.set && track.set.kind !== "arraia";
   const zones = zonesOf(track);
   const deckSurface = track.surfaces[1];
   const finalZone = zones.find((z) => z.key === "final") ?? { x0: 0, x1: 0 };
@@ -324,6 +325,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
   if (track.set?.kind === "arlindo") drawArlindo(b, track);
   else if (track.set?.kind === "feira") drawFeira(b, track, copy);
   else if (track.set?.kind === "antena") drawAntena(b, track);
+  else if (track.set?.kind === "arraia") drawArraia(b, track);
   drawChalk(b, track, copy);
   drawPuddles(b, track);
 
@@ -450,7 +452,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       const y = heightAt(track.surfaces[o.surface], o.x) + LANE_OFFSETS[lane];
       const view = add(c, scene.add.container(o.x, y));
       view.setDepth(o.kind === "line" ? 9.5 : pothole ? 0.7 : o.surface !== 0 ? 7.6 : LANE_DEPTHS[lane]);
-      view.add(pothole ? potholeView(scene, track.surfaces[o.surface], o.x) : (feiraObstacle(scene, o) ?? drawObstacle(scene, o)));
+      view.add(pothole ? potholeView(scene, track.surfaces[o.surface], o.x) : ((track.set?.kind === "arraia" ? arraiaObstacle(scene, o) : null) ?? feiraObstacle(scene, o) ?? drawObstacle(scene, o)));
       if (lane > 0) view.setScale(0.96);
       if (lane === 0 && o.kind !== "line" && o.kind !== "pothole" && o.surface === 0 && !o.roll) {
         const pad = add(c, scene.add.graphics());
@@ -857,6 +859,10 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
   }
   if (zone.key === "antena") {
     b.sampleSpots = dressAntena(b, track, copy);
+    return;
+  }
+  if (zone.key === "arraia") {
+    dressArraia(b, track, copy);
     return;
   }
   const plate = chunkFor(zone.x0 + 300);

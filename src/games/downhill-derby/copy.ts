@@ -1,6 +1,7 @@
 import { localized } from "@/i18n/copy";
 import { CART_NAMES } from "./cartNames";
 import type { SignKey } from "./sim/track";
+import type { CourseId } from "./sim/course";
 import type { FeatId } from "./save";
 import type { CartId } from "./sim/carts";
 import type { CrashReason, TrickKind } from "./sim/sim";
@@ -59,8 +60,8 @@ export type RaceCopy = {
   loopDone: string;
   loopSign: string;
   fieldSign: string;
-  finishSigns: { arlindo: string; feira: string; antena: string };
-  finishCalls: Record<"arlindo" | "feira" | "antena", { win: string; lose: string }>;
+  finishSigns: Record<CourseId, string>;
+  finishCalls: Record<CourseId, { win: string; lose: string }>;
   manhole: string;
   jet: string;
   dusty: string;
@@ -73,9 +74,10 @@ export type RaceCopy = {
   chalk: { hold: string; jump: string };
   coach: { hold: string; ready: string; jump: string; spin: string; space: string };
   beep: string;
-  courses: { arlindo: string; feira: string; antena: string };
-  sections: Record<"arlindo" | "feira" | "antena", Record<string, string>>;
-  sectionsShort: Record<"arlindo" | "feira" | "antena", Record<string, string>>;
+  courses: Record<CourseId, string>;
+  sections: Record<CourseId, Record<string, string>>;
+  sectionsShort: Record<CourseId, Record<string, string>>;
+  arraia: { hits: { crate: string; bin: string; line: string; hose: string }; bale: string; duck: string; gate: string; school: string; stalls: Record<"pescaria" | "pipoca" | "milho" | "maca" | "correio" | "argola", string> };
   split: string;
   cobbles: string;
   paddle: string;
@@ -193,11 +195,12 @@ export const RACE_COPY = localized<RaceCopy>({
     loopDone: "LOOPING!",
     loopSign: "VELOCIDADE MÍNIMA: VOANDO BAIXO",
     fieldSign: "CAMPINHO DO MORRO",
-    finishSigns: { arlindo: "VAI, MOLECADA!", feira: "CHEGA MAIS, FREGUÊS!", antena: "TORCIDA DO MORRO" },
+    finishSigns: { arlindo: "VAI, MOLECADA!", feira: "CHEGA MAIS, FREGUÊS!", antena: "TORCIDA DO MORRO", arraia: "ARRAIÁ DO 404" },
     finishCalls: {
       arlindo: { win: "O PÃO É POR CONTA DA CASA!", lose: "FICA PRA PRÓXIMA FORNADA!" },
       feira: { win: "LEVOU A FEIRA INTEIRA!", lose: "FICOU PRA XEPA!" },
       antena: { win: "GOLAÇO!", lose: "NA TRAVE!" },
+      arraia: { win: "ANARRIÊ!", lose: "OLHA A CHUVA!" },
     },
     manhole: "Bueiro!",
     jet: "CANO ESTOURADO!",
@@ -216,16 +219,26 @@ export const RACE_COPY = localized<RaceCopy>({
     chalk: { hold: "SEGURA ↓", jump: "PULA!" },
     coach: { hold: "SEGURE", ready: "PREPARE…", jump: "PULE!", spin: "GIRE", space: "ESPAÇO" },
     beep: "BIP! BIP!",
-    courses: { arlindo: "Ladeira do Seu Arlindo", feira: "Dia de Feira", antena: "Morro da Antena" },
+    courses: { arlindo: "Ladeira do Seu Arlindo", feira: "Dia de Feira", antena: "Morro da Antena", arraia: "Noite de Arraiá" },
     sections: {
       arlindo: { start: "Largada", descent: "Descida", crests: "Lombadas", obstacles: "Obstáculos", arlindo: "Casa do Seu Arlindo", truck: "Caminhão do lixo", clothes: "Varal", final: "Descida final" },
       feira: { start: "Largada", descent: "Descida", fruit: "Frutas rolando", market: "Feira", descent2: "Segunda descida", stairs: "Escadaria", plaza: "Praça" },
       antena: { start: "Largada", descent: "Descida", works: "Obra", loop: "Looping", manhole: "Bueiro", final: "Escadarias", plaza: "Campinho" },
+      arraia: { start: "Largada", gate: "Portão", stands: "Arquibancada", stalls: "Barracas", bonfire: "Fogueira", final: "Quadra" },
     },
     sectionsShort: {
       arlindo: { arlindo: "Seu Arlindo", truck: "Caminhão" },
       feira: { fruit: "Frutas", descent2: "2ª descida" },
       antena: {},
+      arraia: {},
+    },
+    arraia: {
+      hits: { crate: "Fardo de feno!", bin: "Barril!", line: "Pegou nas bandeirinhas!", hose: "Trombou na quadrilha!" },
+      bale: "Fardo desmanchado",
+      duck: "Bandeirinhas: agache para passar por baixo",
+      gate: "ARRAIÁ DO 404",
+      school: "ESCOLA 404",
+      stalls: { pescaria: "PESCARIA", pipoca: "PIPOCA", milho: "MILHO VERDE", maca: "MAÇÃ DO AMOR", correio: "CORREIO ELEGANTE", argola: "ARGOLA" },
     },
     split: "Parcial",
     cobbles: "Paralelepípedo: agache para chacoalhar menos",
@@ -273,6 +286,10 @@ export const RACE_COPY = localized<RaceCopy>({
       seesaw: "GANGORRA: PULE NA PONTA",
       works: "OBRA: CUIDADO",
       manhole: "ATALHO ↓ AGACHE NO BUEIRO",
+      flags: "BANDEIRINHAS: AGACHE",
+      roofs: "TELHADOS ↑ CARREGUE O PULO NA RAMPA",
+      quadrilha: "QUADRILHA: ESPERE OU PULE",
+      bonfire: "FOGUEIRA: SALTOS GRANDES",
     },
     start: "LARGADA",
     finish: "CHEGADA",
@@ -290,7 +307,7 @@ export const RACE_COPY = localized<RaceCopy>({
       headline: { win: "Ninguém segurou você!", close: "Quase!", second: "Dá pra buscar!", third: "Terceiro, mas inteiro!", fourth: "Quarto. Próxima é sua!" },
       record: (time) => `Recorde: ${time}`,
       facts: { perfect: "Pousos perfeitos", crashes: "Capotadas", combo: "Melhor combo", hits: "Trombadas" },
-      goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", jetFlip: "Dar um mortal no cano estourado" },
+      goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", jetFlip: "Dar um mortal no cano estourado", stands: "Pousar reto em toda a arquibancada" },
       allCarts: "Vencer com os 4 carrinhos",
       master: { text: "Agora você é Mestre das Ladeiras!", hint: "A flâmula dourada vai com você em todas as corridas." },
       newRecord: "Novo recorde da pista!",
@@ -324,7 +341,7 @@ export const RACE_COPY = localized<RaceCopy>({
     touch: { crouch: "AGACHAR", jump: "PULAR", spin: "GIRAR" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
     carts: { deco: "Relâmpago de Madeira", lina: "Turbina da Vovó", bruno: "Plano B", mila: "Banheira" },
-    mastery: { title: "Mestre das Ladeiras", count: (won, total) => `${won} de ${total}`, todo: "Vença cada pista com os 4 carrinhos para ganhar a flâmula dourada.", done: "Você completou todos os desafios e desbloqueou a flâmula dourada! Agora ela acompanha seu carrinho em todas as corridas." },
+    mastery: { title: "Mestre das Ladeiras", count: (won, total) => `${won} de ${total}`, todo: "Vença as 3 primeiras pistas com os 4 carrinhos para ganhar a flâmula dourada.", done: "Você venceu as 3 primeiras pistas com os 4 carrinhos e desbloqueou a flâmula dourada! Agora ela acompanha seu carrinho em todas as corridas." },
     youAre: (name) => `${name} (você)`,
     puddle: { slow: "Poça! Perdeu embalo", boost: "Splash! A banheira deslizou" },
     potholeBounce: "Boing! Quicou no buraco",
@@ -389,11 +406,12 @@ export const RACE_COPY = localized<RaceCopy>({
     loopDone: "LOOP!",
     loopSign: "MINIMUM SPEED: FLYING LOW",
     fieldSign: "HILLTOP PITCH",
-    finishSigns: { arlindo: "GO, KIDS!", feira: "COME ON DOWN!", antena: "HILLTOP FANS" },
+    finishSigns: { arlindo: "GO, KIDS!", feira: "COME ON DOWN!", antena: "HILLTOP FANS", arraia: "404 JUNE FESTIVAL" },
     finishCalls: {
       arlindo: { win: "BREAD'S ON THE HOUSE!", lose: "NEXT BATCH IS YOURS!" },
       feira: { win: "YOU TOOK THE WHOLE MARKET!", lose: "JUST IN TIME FOR LAST CALL!" },
       antena: { win: "WHAT A GOAL!", lose: "OFF THE POST!" },
+      arraia: { win: "SWING YOUR PARTNER!", lose: "HERE COMES THE RAIN!" },
     },
     manhole: "Manhole!",
     jet: "BURST PIPE!",
@@ -412,16 +430,26 @@ export const RACE_COPY = localized<RaceCopy>({
     chalk: { hold: "HOLD ↓", jump: "JUMP!" },
     coach: { hold: "HOLD", ready: "GET READY…", jump: "JUMP!", spin: "SPIN", space: "SPACE" },
     beep: "BEEP! BEEP!",
-    courses: { arlindo: "Mr. Arlindo's Hill", feira: "Market Day", antena: "Antenna Hill" },
+    courses: { arlindo: "Mr. Arlindo's Hill", feira: "Market Day", antena: "Antenna Hill", arraia: "June Festival Night" },
     sections: {
       arlindo: { start: "Start", descent: "Descent", crests: "Bumps", obstacles: "Obstacles", arlindo: "Mr. Arlindo's house", truck: "Garbage truck", clothes: "Clothesline", final: "Final descent" },
       feira: { start: "Start", descent: "Descent", fruit: "Rolling fruit", market: "Market", descent2: "Second descent", stairs: "Stairway", plaza: "Square" },
       antena: { start: "Start", descent: "Descent", works: "Roadworks", loop: "Loop", manhole: "Manhole", final: "Stairways", plaza: "Pitch" },
+      arraia: { start: "Start", gate: "Gate", stands: "Bleachers", stalls: "Stalls", bonfire: "Bonfire", final: "Court" },
     },
     sectionsShort: {
       arlindo: { arlindo: "Arlindo's", truck: "Truck" },
       feira: { descent2: "Descent 2" },
       antena: {},
+      arraia: {},
+    },
+    arraia: {
+      hits: { crate: "Hay bale!", bin: "Barrel!", line: "Caught the bunting!", hose: "Bumped the square dance!" },
+      bale: "Busted hay bale",
+      duck: "Bunting: crouch to go under",
+      gate: "404 JUNE FESTIVAL",
+      school: "SCHOOL 404",
+      stalls: { pescaria: "FISHING GAME", pipoca: "POPCORN", milho: "CORN ON THE COB", maca: "CANDY APPLES", correio: "LOVE NOTES", argola: "RING TOSS" },
     },
     split: "Split",
     cobbles: "Cobblestones: crouch to rattle less",
@@ -469,6 +497,10 @@ export const RACE_COPY = localized<RaceCopy>({
       seesaw: "SEESAW: JUMP AT THE TIP",
       works: "WORK ZONE: CAREFUL",
       manhole: "SHORTCUT ↓ CROUCH INTO THE MANHOLE",
+      flags: "BUNTING: CROUCH",
+      roofs: "ROOFS ↑ CHARGE THE JUMP ON THE RAMP",
+      quadrilha: "SQUARE DANCE: WAIT OR JUMP",
+      bonfire: "BONFIRE: BIG JUMPS",
     },
     start: "START",
     finish: "FINISH",
@@ -487,7 +519,7 @@ export const RACE_COPY = localized<RaceCopy>({
       record: (time) => `Best: ${time}`,
       newRecord: "New track record!",
       facts: { perfect: "Perfect landings", crashes: "Crashes", combo: "Best combo", hits: "Bumps" },
-      goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", jetFlip: "Flip out of the burst pipe" },
+      goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", jetFlip: "Flip out of the burst pipe", stands: "Land straight down the whole bleachers" },
       allCarts: "Win with all 4 carts",
       master: { text: "You're a Hill Master now!", hint: "The golden pennant rides with you in every race." },
       again: "Race again",
@@ -520,7 +552,7 @@ export const RACE_COPY = localized<RaceCopy>({
     touch: { crouch: "CROUCH", jump: "JUMP", spin: "SPIN" },
     rivalNames: { deco: "Déco", lina: "Lina", bruno: "Bruno", mila: "Mila" },
     carts: { deco: "Wooden Lightning", lina: "Grandma's Turbo", bruno: "Plan B", mila: "The Tub" },
-    mastery: { title: "Hill Master", count: (won, total) => `${won} of ${total}`, todo: "Win every track with all 4 carts to earn the golden pennant.", done: "You completed every challenge and unlocked the golden pennant! Now it rides with your cart in every race." },
+    mastery: { title: "Hill Master", count: (won, total) => `${won} of ${total}`, todo: "Win the first 3 tracks with all 4 carts to earn the golden pennant.", done: "You won the first 3 tracks with all 4 carts and unlocked the golden pennant! Now it rides with your cart in every race." },
     youAre: (name) => `${name} (you)`,
     puddle: { slow: "Puddle! Lost speed", boost: "Splash! The tub slid" },
     potholeBounce: "Boing! Bounced off the pothole",

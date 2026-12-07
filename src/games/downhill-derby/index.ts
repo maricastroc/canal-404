@@ -10,10 +10,10 @@ import { CourseArtScene } from "./scenes/CourseArtScene";
 import { measureFrame } from "./scenes/frame";
 import { GarageScene, type GarageData, type GarageHost } from "./scenes/GarageScene";
 import { RaceScene, type RaceFinish, type RaceForm, type SceneBridge } from "./scenes/RaceScene";
-import { CART_IDS, UNLOCKS, type CartId } from "./sim/carts";
+import { CART_IDS, isCart, UNLOCKS, type CartId } from "./sim/carts";
 import type { CourseId } from "./sim/course";
 import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
-import { RACE_COURSES } from "./sim/score";
+import { MASTER_COURSES, RACE_COURSES } from "./sim/score";
 import { loadRivals, type RivalDef } from "./sim/tapes";
 import { destroyGame } from "../kit/game";
 
@@ -33,6 +33,7 @@ function mount(ctx: GameHostContext): GameInstance {
   let cart: CartId = initial.cart;
   let ghost = initial.ghost;
   let chosen = false;
+  let forced = false;
   let unlockedNow: CartId | null = null;
   let token = 0;
   let destroyed = false;
@@ -97,7 +98,8 @@ function mount(ctx: GameHostContext): GameInstance {
       const goals = settleGoals(save, finish.course, finish.cart, finish.stats, finish.place);
       writeSave(save);
       const master = isMaster(save);
-      const crown = { sweep: RACE_COURSES.every((id) => Object.keys(save.wins[id] ?? {}).length > 0), master, fresh: master && firstWin(save, finish.course, finish.cart, finish.place) };
+      const won = (ids: readonly CourseId[]) => ids.every((id) => Object.keys(save.wins[id] ?? {}).length > 0);
+      const crown = { sweep: won(MASTER_COURSES), every: won(RACE_COURSES), master, fresh: master && MASTER_COURSES.includes(finish.course) && firstWin(save, finish.course, finish.cart, finish.place) };
       const result = raceResult(finish, ctx.locale, unlockedNow, crown, goals);
       unlockedNow = null;
       ctx.onEvent({ type: "score", score: result.score });
@@ -247,6 +249,19 @@ function mount(ctx: GameHostContext): GameInstance {
       level = Phaser.Math.Clamp(options?.level ?? 0, 0, RACE_COURSES.length - 1);
       void rivalsFor(course());
       void courseArt(course());
+      const rider = options?.setup?.character;
+      if (isCart(rider)) {
+        cart = rider;
+        chosen = true;
+        forced = true;
+        void race();
+        return;
+      }
+      if (forced) {
+        forced = false;
+        chosen = false;
+        cart = loadSave().cart;
+      }
       if (options?.next && chosen && !loadSave().reveal) void race();
       else garage();
     },

@@ -53,7 +53,7 @@ type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description
 
 const BASE = {
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
-  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena"], levelWord: "pista", orientation: "any" },
+  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia"], levelWord: "pista", orientation: "any" },
   "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any", sidewaysRail: true },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", sidewaysRail: true, album: true },
   "talent-show": {
@@ -443,12 +443,13 @@ const TEXT = gameText({
       tagline: "Quatro amigos, quatro carrinhos improvisados e uma disputa pelas ladeiras do bairro.",
       description: "Déco, Lina, Bruno e Mila construíram seus próprios carrinhos e resolveram descobrir quem manda nas ladeiras do bairro. Ganhe velocidade nas descidas, salte pelas rampas e capriche nas manobras. Chegue na frente para subir ao pódio e faça bonito pelo caminho para somar pontos!",
       tags: ["Ação", "Corrida", "Manobras"],
-      objective: "Três ladeiras, três desafios e uma disputa para ver quem chega primeiro! Fique entre os três primeiros para liberar a próxima pista. E deixe a turma comendo poeira!",
-      howToIntro: "Corra pelas três ladeiras do bairro, cada uma mais desafiadora que a anterior. Chegue entre os três primeiros para avançar e tente deixar seus amigos para trás!",
+      objective: "Quatro ladeiras, quatro desafios e uma disputa para ver quem chega primeiro! Fique entre os três primeiros para liberar a próxima pista. E deixe a turma comendo poeira!",
+      howToIntro: "Corra pelas quatro ladeiras do bairro, cada uma mais desafiadora que a anterior. Chegue entre os três primeiros para avançar e tente deixar seus amigos para trás!",
       levels: [
         { title: "Ladeira do Seu Arlindo", goal: "Pule as lixeiras, encare as rampas e cuidado com o caminhão de lixo!" },
         { title: "Dia de Feira", goal: "Pule de toldo em toldo ou encare o corredor da feira." },
         { title: "Morro da Antena", goal: "Atravesse a obra, encare o looping e descubra o atalho do bueiro." },
+        { title: "Noite de Arraiá", goal: "Pouse reto na arquibancada, escolha entre a quadrilha e os telhados e voe sobre a fogueira." },
       ],
       controls: [
         { input: "↓ ou S", action: "Agache para ganhar velocidade nas descidas.", on: "keys" },
@@ -482,7 +483,7 @@ const TEXT = gameText({
         "A Mila conhece os atalhos. Fique de olho para onde ela vai.",
         "Chegue na frente da Lina no Dia de Feira para correr com a Turbina da Vovó.",
         "Chegue na frente da Mila no Morro da Antena para correr com a Banheira.",
-        "Vença cada pista com os 4 carrinhos para virar Mestre das Ladeiras e ganhar a flâmula dourada.",
+        "Vença as 3 primeiras pistas com os 4 carrinhos para virar Mestre das Ladeiras e ganhar a flâmula dourada.",
       ],
       keyTips: ["Com o Plano B, segure ↓ e a linha pontilhada mostra onde o pulo vai cair.", "No chão, ← → empinam o carrinho. Equilibre para ganhar pontos."],
       touchTips: ["Com o Plano B, segure AGACHAR e a linha pontilhada mostra onde o pulo vai cair.", "No chão, as setas de girar empinam o carrinho. Equilibre para ganhar pontos."],
@@ -938,12 +939,13 @@ const TEXT = gameText({
       tagline: "Four friends, four homemade carts and a race for the neighborhood hills.",
       description: "Déco, Lina, Bruno and Mila built their own carts and set out to find out who rules the neighborhood hills. Build speed on the way down, fly off the ramps and pull off some tricks. Finish ahead to make the podium, and look good along the way to rack up points!",
       tags: ["Action", "Racing", "Tricks"],
-      objective: "Three hills, three challenges and a race to see who gets there first! Finish in the top three to unlock the next track. And leave the gang in the dust!",
-      howToIntro: "Race down the three neighborhood hills, each tougher than the last. Finish in the top three to move on, and try to leave your friends behind!",
+      objective: "Four hills, four challenges and a race to see who gets there first! Finish in the top three to unlock the next track. And leave the gang in the dust!",
+      howToIntro: "Race down the four neighborhood hills, each tougher than the last. Finish in the top three to move on, and try to leave your friends behind!",
       levels: [
         { title: "Mr. Arlindo's Hill", goal: "Jump the trash cans, take on the ramps and watch out for the garbage truck!" },
         { title: "Market Day", goal: "Bounce from awning to awning or brave the market aisle." },
         { title: "Antenna Hill", goal: "Get through the roadworks, take on the loop and find the manhole shortcut." },
+        { title: "June Festival Night", goal: "Land straight on the bleachers, pick the square dance or the roofs and fly over the bonfire." },
       ],
       controls: [
         { input: "↓ or S", action: "Crouch to build speed on the way down.", on: "keys" },
@@ -977,7 +979,7 @@ const TEXT = gameText({
         "Mila knows the shortcuts. Keep an eye on where she goes.",
         "Beat Lina on Market Day to race with Grandma's Turbo.",
         "Beat Mila on Antenna Hill to race with The Tub.",
-        "Win every track with all 4 carts to become a Hill Master and earn the golden pennant.",
+        "Win the first 3 tracks with all 4 carts to become a Hill Master and earn the golden pennant.",
       ],
       keyTips: ["With Plan B, hold ↓ and a dotted line shows where the jump will land.", "On the ground, ← → pop a wheelie. Keep it balanced for points."],
       touchTips: ["With Plan B, hold CROUCH and a dotted line shows where the jump will land.", "On the ground, the spin arrows pop a wheelie. Keep it balanced for points."],

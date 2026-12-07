@@ -22,7 +22,7 @@ type Grip = { role: "left"; over: Thumb; hold: boolean } | { role: "jump" };
 
 type Round = { id: Pad; x: number; y: number; r: number; color: number; gfx: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text };
 
-export const DECK_THEME: Record<CourseId, number> = { arlindo: 0xff9a3d, feira: HEX.lime, antena: 0xa98bef };
+export const DECK_THEME: Record<CourseId, number> = { arlindo: 0xff9a3d, feira: HEX.lime, antena: 0xa98bef, arraia: HEX.tangerine };
 
 const SIDE = { pad: 10, height: 300, width: 92 };
 const SIZE = { square: 58, gap: 9, crouch: 34, jump: 36, padGap: 12, margin: 12, lip: 8, label: 12, labelGap: 6, reach: 32, slack: 10, gauge: 29, tierGap: 11, tierPad: 6, tierMin: 7.2 };

@@ -24,6 +24,14 @@ const EN: Record<string, MissionText> = {
     title: "Hilltop show",
     objective: "Score at least 12,000 show points on Antenna Hill. In the air, hold jump to strike a pose and let go before you land.",
   },
+  "derby-arraia-fast": {
+    title: "Festival express",
+    objective: "Get down June Festival Night in 40 seconds or less. Land straight on the bleacher steps to keep your speed.",
+  },
+  "derby-arraia-landings": {
+    title: "Picture-perfect landings",
+    objective: "In Déco's cart, get down June Festival Night with one crooked landing at most and no crashes. Spin in the air until the outline turns green.",
+  },
   "lab-finale-every-part": {
     title: "The full machine",
     objective: "In “The worst idea of all”, use all 5 parts in the box. The ball has to go through every one of them before it rings the bell.",

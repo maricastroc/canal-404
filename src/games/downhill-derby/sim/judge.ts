@@ -6,6 +6,7 @@ import { picksAllowed } from "./pick";
 import { bitsInput, type InputLog } from "./replay";
 import { RIVALS as ANTENA } from "./rivals-antena";
 import { RIVALS as ARLINDO } from "./rivals-arlindo";
+import { RIVALS as ARRAIA } from "./rivals-arraia";
 import { RIVALS as FEIRA } from "./rivals-feira";
 import { placeOf, placeStars, raceMs, raceScore, RACE_COURSES, RACE_SLOTS, slotDef } from "./score";
 import { DownhillSim, STEP_HZ, type SimStats } from "./sim";
@@ -23,7 +24,7 @@ const JUMP = 2;
 const SPIN_LEFT = 4;
 const SPIN_RIGHT = 8;
 
-const RIVALS: Record<CourseId, readonly RivalDef[]> = { arlindo: ARLINDO, feira: FEIRA, antena: ANTENA };
+const RIVALS: Record<CourseId, readonly RivalDef[]> = { arlindo: ARLINDO, feira: FEIRA, antena: ANTENA, arraia: ARRAIA };
 
 export type DownhillTally = {
   time: number;

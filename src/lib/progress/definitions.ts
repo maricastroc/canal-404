@@ -41,6 +41,7 @@ export type AchievementId =
   | "downhill-win"
   | "downhill-gnome"
   | "downhill-sweep"
+  | "downhill-every"
   | "downhill-master"
   | "bedtime-first"
   | "bedtime-par"
@@ -105,6 +106,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "downhill-win", color: "tangerine" },
   { id: "downhill-gnome", color: "sun" },
   { id: "downhill-sweep", color: "plum" },
+  { id: "downhill-every", color: "bubblegum" },
   { id: "downhill-master", color: "mint" },
   { id: "bedtime-first", color: "sky" },
   { id: "bedtime-par", color: "mint" },
@@ -345,13 +347,18 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "downhill-sweep": {
       title: "Tríplice Coroa",
-      description: "Você venceu as 3 pistas da Ladeira Abaixo.",
-      hint: "Chegue em 1º lugar nas 3 pistas da Ladeira Abaixo.",
+      description: "Você venceu as 3 primeiras pistas da Ladeira Abaixo.",
+      hint: "Chegue em 1º lugar nas 3 primeiras pistas da Ladeira Abaixo.",
+    },
+    "downhill-every": {
+      title: "Da Padaria ao Arraiá",
+      description: "Você venceu as 4 pistas da Ladeira Abaixo, da manhã à noite de festa.",
+      hint: "Chegue em 1º lugar nas 4 pistas da Ladeira Abaixo.",
     },
     "downhill-master": {
       title: "Mestre das Ladeiras",
-      description: "Você venceu as 3 pistas da Ladeira Abaixo com os 4 carrinhos e ganhou a flâmula dourada.",
-      hint: "Chegue em 1º lugar nas 3 pistas da Ladeira Abaixo com cada um dos 4 carrinhos.",
+      description: "Você venceu as 3 primeiras pistas da Ladeira Abaixo com os 4 carrinhos e ganhou a flâmula dourada.",
+      hint: "Chegue em 1º lugar nas 3 primeiras pistas da Ladeira Abaixo com cada um dos 4 carrinhos.",
     },
     "bedtime-first": {
       title: "Pé Ante Pé",
@@ -527,13 +534,18 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "downhill-sweep": {
       title: "Triple Crown",
-      description: "You won all 3 Downhill Derby tracks.",
-      hint: "Finish 1st on all 3 Downhill Derby tracks.",
+      description: "You won the first 3 Downhill Derby tracks.",
+      hint: "Finish 1st on the first 3 Downhill Derby tracks.",
+    },
+    "downhill-every": {
+      title: "Bakery to Bonfire",
+      description: "You won all 4 Downhill Derby tracks, from morning to festival night.",
+      hint: "Finish 1st on all 4 Downhill Derby tracks.",
     },
     "downhill-master": {
       title: "Hill Master",
-      description: "You won all 3 Downhill Derby tracks with all 4 carts and earned the golden pennant.",
-      hint: "Finish 1st on all 3 Downhill Derby tracks with each of the 4 carts.",
+      description: "You won the first 3 Downhill Derby tracks with all 4 carts and earned the golden pennant.",
+      hint: "Finish 1st on the first 3 Downhill Derby tracks with each of the 4 carts.",
     },
     "bedtime-first": {
       title: "Tiptoe",

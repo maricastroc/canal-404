@@ -9,6 +9,7 @@ export function featDone(id: FeatId, stats: SimStats) {
   if (id === "clean") return stats.hits === 0 && stats.crashes === 0;
   if (id === "awnings") return stats.combo >= AWNING.count;
   if (id === "pigeons") return stats.flock;
+  if (id === "stands") return stats.standsSlips === 0;
   return stats.jetFlip;
 }
 

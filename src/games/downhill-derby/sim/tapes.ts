@@ -50,5 +50,6 @@ export function decodeTape(tape: string): InputLog {
 export async function loadRivals(course: CourseId): Promise<readonly RivalDef[]> {
   if (course === "feira") return (await import("./rivals-feira")).RIVALS;
   if (course === "antena") return (await import("./rivals-antena")).RIVALS;
+  if (course === "arraia") return (await import("./rivals-arraia")).RIVALS;
   return (await import("./rivals-arlindo")).RIVALS;
 }

@@ -2,7 +2,9 @@ import type { CartId } from "./carts";
 import type { CourseId } from "./course";
 import type { RivalDef, RivalSlot } from "./tapes";
 
-export const RACE_COURSES: readonly CourseId[] = ["arlindo", "feira", "antena"];
+export const RACE_COURSES: readonly CourseId[] = ["arlindo", "feira", "antena", "arraia"];
+
+export const MASTER_COURSES: readonly CourseId[] = ["arlindo", "feira", "antena"];
 
 export const RACE_SLOTS: readonly RivalSlot[] = ["lina", "bruno", "mila"];
 
