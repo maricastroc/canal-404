@@ -329,7 +329,9 @@ function sofa(w: number, h: number) {
 function armchair() {
   let lace = "";
   for (let a = 0; a < 8; a += 1) lace += `<circle cx="${50 + Math.cos(a) * 8}" cy="${12 + Math.sin(a) * 5}" r="2.5" fill="none" stroke="#c9bfae" stroke-width="1.4"/>`;
-  return svg("-2 -4 106 104", `${block(8, 6, 84, 86, "#5d7cb0", "#45619a", 16, 14)}<rect x="8" y="2" width="84" height="26" rx="12" fill="#6f8fc4" ${ink(3)}/><rect x="2" y="26" width="18" height="56" rx="7" fill="#6f8fc4" ${ink(2.8)}/><rect x="80" y="26" width="18" height="56" rx="7" fill="#6f8fc4" ${ink(2.8)}/><rect x="22" y="34" width="56" height="36" rx="10" fill="#7d9bd0" ${ink(2.4)}/><ellipse cx="50" cy="12" rx="14" ry="9" fill="#f6f1e4" opacity="0.95"/>${lace}`);
+  const legs = `<path d="M16 88 L14 98 M84 88 L86 98" ${ink(5.6)}/><path d="M16 88 L14 98 M84 88 L86 98" stroke="#7a4a32" stroke-width="2.8" stroke-linecap="round"/>`;
+  const tufts = [22, 36, 64, 78].map((x) => `<circle cx="${x}" cy="15" r="1.9" fill="#45619a"/><path d="M${x - 3} 12 L${x} 15 L${x + 3} 12" fill="none" stroke="#5d7cb0" stroke-width="1"/>`).join("");
+  return svg("-2 -4 106 104", `${legs}${block(8, 6, 84, 86, "#5d7cb0", "#45619a", 16, 14)}<rect x="8" y="2" width="84" height="26" rx="12" fill="#6f8fc4" ${ink(3)}/>${tufts}<path d="M12 8 Q50 3 88 8" fill="none" stroke="#9ab3e0" stroke-width="1.6" stroke-linecap="round"/><rect x="2" y="26" width="18" height="56" rx="7" fill="#6f8fc4" ${ink(2.8)}/><rect x="80" y="26" width="18" height="56" rx="7" fill="#6f8fc4" ${ink(2.8)}/><rect x="22" y="34" width="56" height="36" rx="10" fill="#7d9bd0" ${ink(2.4)}/><path d="M28 44 Q50 40 72 44" fill="none" stroke="#9ab3e0" stroke-width="1.8" stroke-linecap="round"/><path d="M5 30 Q11 26 17 30 M83 30 Q89 26 95 30" fill="none" stroke="#9ab3e0" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="50" cy="12" rx="14" ry="9" fill="#f6f1e4" opacity="0.95"/>${lace}`);
 }
 
 function armchairBack() {

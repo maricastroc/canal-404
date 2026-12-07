@@ -5,6 +5,7 @@ import { grandmaDecor, grandmaHides } from "./grandma";
 import { ovalArt, petDecor, plantHides } from "./pets";
 import { photoArt } from "./photos";
 import { kitchenDecor } from "./kitchen";
+import { livingDecor } from "./living";
 import { ink, P, rnd, svg, type Sheet } from "./kit";
 
 const INK = P.ink;
@@ -458,7 +459,7 @@ export function house(levels: readonly LevelDef[]): Sheet {
       else if (item.kind === "railing") art = railing(w, h);
       else if (item.kind === "kidDrawing") art = kidDrawing(w, h);
       else if (item.kind === "oval") art = ovalArt(w, h, Number(v));
-      else art = photoArt(item.kind, w, h) ?? kitchenDecor(item.kind) ?? grandmaDecor(item.kind, w, h) ?? petDecor(item.kind, w, h) ?? "";
+      else art = photoArt(item.kind, w, h) ?? livingDecor(item.kind, w, h) ?? kitchenDecor(item.kind) ?? grandmaDecor(item.kind, w, h) ?? petDecor(item.kind, w, h) ?? "";
       if (art) put(name, art);
     }
   }
