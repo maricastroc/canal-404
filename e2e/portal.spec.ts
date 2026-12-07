@@ -52,8 +52,8 @@ test("shows the channel ratings from the public numbers and survives them being 
   await expect(page.getByRole("heading", { level: 1, name: "Audiência do canal" })).toBeVisible();
   const room = page.getByRole("region", { name: "Sala de controle com os números da audiência" });
   await expect(room).toContainText("347");
-  await expect(room).toContainText("23%");
-  await expect(page.getByRole("radio", { checked: true })).toHaveAccessibleName(/120 visitantes, 14 jogadores/);
+  await expect(room).toContainText("69%");
+  await expect(page.getByRole("radio", { checked: true })).toHaveAccessibleName(/14 jogadores, 40 partidas, 120 visitantes/);
   up = false;
   await page.reload();
   await expect(room).toContainText("Problemas técnicos");

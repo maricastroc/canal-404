@@ -43,7 +43,7 @@ export function VuMeterArt({ value, label }: { value: number; label: string }) {
     <svg viewBox="0 0 300 186" className="block h-auto w-full" overflow="visible" aria-hidden>
       <rect x="6" y="6" width="288" height="174" rx="18" fill={P.inkSoft} {...ink} strokeWidth="5" />
       <rect x="20" y="20" width="260" height="124" rx="12" fill={P.sunPale} {...ink} strokeWidth="3.5" />
-      {clamped > 0 && <path d={`M${sx} ${sy} A${VU.r} ${VU.r} 0 0 1 ${ex} ${ey}`} fill="none" stroke={P.tomato} strokeWidth="9" strokeLinecap="round" opacity="0.9" />}
+      {clamped > 0 && <path d={`M${sx} ${sy} A${VU.r} ${VU.r} 0 0 1 ${ex} ${ey}`} fill="none" stroke={P.mint} strokeWidth="9" strokeLinecap="round" opacity="0.9" />}
       {Array.from({ length: 11 }, (_, i) => {
         const major = i % 5 === 0;
         const [x1, y1] = onArc(i / 10, major ? VU.r - 16 : VU.r - 10);

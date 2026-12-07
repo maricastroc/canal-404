@@ -10,20 +10,20 @@ const COPY = localized({
   "pt-BR": {
     meta: {
       title: "Audiência do canal",
-      description: "Quantas pessoas visitam e jogam no Canal 404, contadas pelo próprio canal: visitantes, jogadores, partidas, o dia a dia e os jogos mais jogados.",
+      description: "Quantas pessoas jogam no Canal 404, contadas pelo próprio canal: jogadores, partidas, visitantes, o dia a dia e os jogos mais jogados.",
     },
     kicker: "Sala de controle",
     title: "Audiência do canal",
-    lede: "Quantas pessoas acharam o canal, quantas apertaram jogar e quais programas seguram a audiência. Contado pelo próprio canal.",
+    lede: "Quantas pessoas apertaram jogar, quantas partidas chegaram ao fim e quais programas seguram a audiência. Contado pelo próprio canal.",
   },
   en: {
     meta: {
       title: "Channel ratings",
-      description: "How many people visit and play Canal 404, counted by the channel itself: visitors, players, matches, day by day and the most played games.",
+      description: "How many people play Canal 404, counted by the channel itself: players, matches, visitors, day by day and the most played games.",
     },
     kicker: "Control room",
     title: "Channel ratings",
-    lede: "How many people found the channel, how many pressed play and which shows hold the audience. Counted by the channel itself.",
+    lede: "How many people pressed play, how many matches reached the end and which shows hold the audience. Counted by the channel itself.",
   },
 });
 

@@ -104,7 +104,7 @@ function SwitchOn() {
 function BigTv({ load, channel, flash, onKnob, onRetry, knob }: { load: Load; channel: "total" | "today"; flash: number; knob: number; onKnob: () => void; onRetry: () => void }) {
   const copy = useCopy(AUDIENCE_COPY);
   const audience = load.state === "ready" ? load.audience : null;
-  const today = audience ? audience.days[audience.days.length - 1]?.visitors ?? 0 : null;
+  const today = audience ? audience.days[audience.days.length - 1]?.players ?? 0 : null;
   return (
     <div className="relative mx-auto aspect-[480/400] w-full">
       <TvSet glow={load.state === "ready"} />
@@ -112,7 +112,7 @@ function BigTv({ load, channel, flash, onKnob, onRetry, knob }: { load: Load; ch
         type="button"
         onClick={onKnob}
         disabled={load.state !== "ready"}
-        aria-label={copy.knob[channel === "total" ? "visitors" : "today"]}
+        aria-label={copy.knob[channel === "total" ? "players" : "today"]}
         className="absolute left-[78.3%] top-[18%] w-[15%] cursor-pointer rounded-full disabled:cursor-default"
       >
         <TvKnob angle={knob} />
@@ -138,11 +138,11 @@ function BigTv({ load, channel, flash, onKnob, onRetry, knob }: { load: Load; ch
         )}
         {audience && (
           <div className="flex h-full flex-col items-center justify-center px-3 text-center text-ink">
-            <p className="font-display text-[clamp(0.72rem,1.7vw,1rem)] uppercase tracking-[0.18em]">{channel === "total" ? copy.visitors : copy.today}</p>
+            <p className="font-display text-[clamp(0.72rem,1.7vw,1rem)] uppercase tracking-[0.18em]">{channel === "total" ? copy.players : copy.today}</p>
             <p className="font-display text-[clamp(3.4rem,10.5vw,7rem)] leading-[0.9] [text-shadow:3px_4px_0_rgb(29_24_48/0.18)]">
-              <Count value={channel === "total" ? audience.totals.visitors : today} />
+              <Count value={channel === "total" ? audience.totals.players : today} />
             </p>
-            <p className="mt-1 text-balance text-[clamp(0.75rem,1.6vw,0.95rem)] font-semibold leading-tight">{channel === "total" ? copy.visitorsNote : copy.todayNote}</p>
+            <p className="mt-1 text-balance text-[clamp(0.75rem,1.6vw,0.95rem)] font-semibold leading-tight">{channel === "total" ? copy.playersNote : copy.todayNote}</p>
             <span className="mt-2 rounded-md border-2 border-ink bg-paper px-2 py-0.5 font-display text-[10px] uppercase tracking-wider">{copy.estimate}</span>
           </div>
         )}
@@ -186,23 +186,24 @@ function Desk({ load }: { load: Load }) {
   const copy = useCopy(AUDIENCE_COPY);
   const locale = useLocale();
   const audience = load.state === "ready" ? load.audience : null;
-  const conversion = audience?.totals.conversion ?? null;
-  const percent = useCountUp(conversion === null ? null : Math.round(conversion * 100));
+  const starts = audience?.totals.starts ?? 0;
+  const finished = audience && starts > 0 ? audience.totals.finishes / starts : null;
+  const percent = useCountUp(finished === null ? null : Math.round(finished * 100));
   const clock = audience ? clockLabel(audience.updatedAt, locale) : null;
   return (
     <div className="relative z-10 -mt-2 rounded-t-[20px] border-[4px] border-ink bg-wood px-3 pb-4 pt-3 shadow-[inset_0_6px_0_#c98352,inset_0_-10px_0_#7c4527] sm:px-6">
       <div className="grid items-center gap-3 md:grid-cols-[1.3fr_1fr] md:gap-6">
         <div className="flex items-center gap-3">
           <div className="w-[48%] max-w-[15rem] shrink-0">
-            <VuMeterArt value={conversion ?? 0} label={copy.conversion.toUpperCase()} />
+            <VuMeterArt value={finished ?? 0} label={copy.finishRate.toUpperCase()} />
           </div>
           <div className="min-w-0 text-cream">
             <p className="font-display text-[clamp(2rem,5vw,3.2rem)] leading-none [text-shadow:3px_3px_0_var(--color-ink)]">
               {percent === null ? "—" : <span aria-hidden>{`${percent}%`}</span>}
-              {conversion !== null && <span className="sr-only">{`${Math.round(conversion * 100)}%`}</span>}
+              {finished !== null && <span className="sr-only">{`${Math.round(finished * 100)}%`}</span>}
             </p>
-            <p className="mt-1 text-sm font-semibold leading-snug sm:text-base">{copy.conversionNote}</p>
-            {audience && <p className="mt-0.5 text-xs font-semibold text-cream-2">{copy.conversionOf(formatNumber(audience.totals.players, locale), formatNumber(audience.totals.visitors, locale))}</p>}
+            <p className="mt-1 text-sm font-semibold leading-snug sm:text-base">{copy.finishRateNote}</p>
+            {audience && <p className="mt-0.5 text-xs font-semibold text-cream-2">{copy.finishRateOf(formatNumber(audience.totals.finishes, locale), formatNumber(starts, locale))}</p>}
           </div>
         </div>
         <div className="flex items-stretch gap-3">
@@ -409,29 +410,29 @@ function ControlRoom({ load, onRetry, names }: { load: Load; onRetry: () => void
                 {!awake && <Sleeping />}
               </button>
               <Monitor label="PVW 1" load={load} blink={0}>
-                <p className="font-display text-[clamp(0.62rem,1.1vw,0.8rem)] uppercase tracking-[0.16em] text-sky">{copy.players}</p>
-                <p className="font-display text-[1.9rem] leading-[0.95] text-cream min-[380px]:text-[2.2rem] sm:text-[clamp(2.2rem,4.6vw,3.4rem)]">
-                  <Count value={audience?.totals.players ?? null} />
-                </p>
-                <p className="text-[clamp(0.62rem,1vw,0.78rem)] font-semibold leading-tight text-cream-2">{copy.playersNote}</p>
+                <p className="font-display text-[clamp(0.62rem,1.1vw,0.8rem)] uppercase tracking-[0.16em] text-sky">{copy.matches}</p>
+                <div className="flex items-end gap-1.5 min-[380px]:gap-3">
+                  <p className="text-center">
+                    <span className="block font-display text-[1.4rem] leading-none text-cream min-[380px]:text-[1.6rem] sm:text-[clamp(1.6rem,3.2vw,2.4rem)]">
+                      <Count value={audience?.totals.starts ?? null} />
+                    </span>
+                    <span className="whitespace-nowrap text-[0.55rem] font-semibold text-cream-2 min-[380px]:text-[clamp(0.58rem,0.9vw,0.72rem)]">{copy.started}</span>
+                  </p>
+                  <p className="text-center">
+                    <span className="block font-display text-[1.4rem] leading-none text-mint min-[380px]:text-[1.6rem] sm:text-[clamp(1.6rem,3.2vw,2.4rem)]">
+                      <Count value={audience?.totals.finishes ?? null} />
+                    </span>
+                    <span className="whitespace-nowrap text-[0.55rem] font-semibold text-cream-2 min-[380px]:text-[clamp(0.58rem,0.9vw,0.72rem)]">{copy.finished}</span>
+                  </p>
+                </div>
               </Monitor>
             </div>
             <Monitor label="PVW 2" load={load} blink={1.7}>
-              <p className="font-display text-[clamp(0.62rem,1.1vw,0.8rem)] uppercase tracking-[0.16em] text-sun">{copy.matches}</p>
-              <div className="flex items-end gap-1.5 min-[380px]:gap-3">
-                <p className="text-center">
-                  <span className="block font-display text-[1.4rem] leading-none text-cream min-[380px]:text-[1.6rem] sm:text-[clamp(1.6rem,3.2vw,2.4rem)]">
-                    <Count value={audience?.totals.starts ?? null} />
-                  </span>
-                  <span className="whitespace-nowrap text-[0.55rem] font-semibold text-cream-2 min-[380px]:text-[clamp(0.58rem,0.9vw,0.72rem)]">{copy.started}</span>
-                </p>
-                <p className="text-center">
-                  <span className="block font-display text-[1.4rem] leading-none text-mint min-[380px]:text-[1.6rem] sm:text-[clamp(1.6rem,3.2vw,2.4rem)]">
-                    <Count value={audience?.totals.finishes ?? null} />
-                  </span>
-                  <span className="whitespace-nowrap text-[0.55rem] font-semibold text-cream-2 min-[380px]:text-[clamp(0.58rem,0.9vw,0.72rem)]">{copy.finished}</span>
-                </p>
-              </div>
+              <p className="font-display text-[clamp(0.62rem,1.1vw,0.8rem)] uppercase tracking-[0.16em] text-cream-3">{copy.visitors}</p>
+              <p className="font-display text-[1.9rem] leading-[0.95] text-cream min-[380px]:text-[2.2rem] sm:text-[clamp(2.2rem,4.6vw,3.4rem)]">
+                <Count value={audience?.totals.visitors ?? null} />
+              </p>
+              <p className="text-[clamp(0.62rem,1vw,0.78rem)] font-semibold leading-tight text-cream-2">{copy.visitorsNote}</p>
             </Monitor>
           </div>
           <div className="hidden flex-col justify-between gap-4 self-stretch lg:flex">
