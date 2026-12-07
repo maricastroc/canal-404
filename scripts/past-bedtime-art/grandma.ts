@@ -15,15 +15,15 @@ export function hydraulicBody(w: number, h: number) {
       const py = y * 50;
       const tint = rnd(x * 7 + y * 3) > 0.5 ? "#f2e7cf" : "#ebdec2";
       out += `<rect x="${px}" y="${py}" width="50" height="50" fill="${tint}"/>`;
-      out += `<path d="M${px} ${py + 14} Q${px + 14} ${py + 14} ${px + 14} ${py} L${px} ${py} Z M${px + 50} ${py + 14} Q${px + 36} ${py + 14} ${px + 36} ${py} L${px + 50} ${py} Z M${px} ${py + 36} Q${px + 14} ${py + 36} ${px + 14} ${py + 50} L${px} ${py + 50} Z M${px + 50} ${py + 36} Q${px + 36} ${py + 36} ${px + 36} ${py + 50} L${px + 50} ${py + 50} Z" fill="${TERRA}" opacity="0.62"/>`;
-      out += `<path d="M${px + 25} ${py + 13} Q${px + 31} ${py + 19} ${px + 37} ${py + 25} Q${px + 31} ${py + 31} ${px + 25} ${py + 37} Q${px + 19} ${py + 31} ${px + 13} ${py + 25} Q${px + 19} ${py + 19} ${px + 25} ${py + 13} Z" fill="${SAGE}" opacity="0.6"/>`;
-      out += `<circle cx="${px + 25}" cy="${py + 25}" r="3.4" fill="${TERRA}" opacity="0.75"/>`;
-      out += `<path d="M${px + 25} ${py + 4} L${px + 25} ${py + 9} M${px + 25} ${py + 41} L${px + 25} ${py + 46} M${px + 4} ${py + 25} L${px + 9} ${py + 25} M${px + 41} ${py + 25} L${px + 46} ${py + 25}" stroke="${SAGE}" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>`;
+      out += `<path d="M${px} ${py + 14} Q${px + 14} ${py + 14} ${px + 14} ${py} L${px} ${py} Z M${px + 50} ${py + 14} Q${px + 36} ${py + 14} ${px + 36} ${py} L${px + 50} ${py} Z M${px} ${py + 36} Q${px + 14} ${py + 36} ${px + 14} ${py + 50} L${px} ${py + 50} Z M${px + 50} ${py + 36} Q${px + 36} ${py + 36} ${px + 36} ${py + 50} L${px + 50} ${py + 50} Z" fill="${TERRA}" opacity="0.3"/>`;
+      out += `<path d="M${px + 25} ${py + 13} Q${px + 31} ${py + 19} ${px + 37} ${py + 25} Q${px + 31} ${py + 31} ${px + 25} ${py + 37} Q${px + 19} ${py + 31} ${px + 13} ${py + 25} Q${px + 19} ${py + 19} ${px + 25} ${py + 13} Z" fill="${SAGE}" opacity="0.3"/>`;
+      out += `<circle cx="${px + 25}" cy="${py + 25}" r="3.4" fill="${TERRA}" opacity="0.45"/>`;
+      out += `<path d="M${px + 25} ${py + 4} L${px + 25} ${py + 9} M${px + 25} ${py + 41} L${px + 25} ${py + 46} M${px + 4} ${py + 25} L${px + 9} ${py + 25} M${px + 41} ${py + 25} L${px + 46} ${py + 25}" stroke="${SAGE}" stroke-width="2.2" stroke-linecap="round" opacity="0.42"/>`;
       if (rnd(x * 13 + y * 29) > 0.8) out += `<path d="M${px + 8 + rnd(x) * 20} ${py + 30} q8 -3 14 1" stroke="#c9b89a" stroke-width="1.4" fill="none" opacity="0.8"/>`;
     }
   }
-  for (let y = 0; y <= h * 2; y += 1) out += `<path d="M0 ${y * 50} L${w * 100} ${y * 50}" stroke="#b8a586" stroke-width="1.6" opacity="0.8"/>`;
-  for (let x = 0; x <= w * 2; x += 1) out += `<path d="M${x * 50} 0 L${x * 50} ${h * 100}" stroke="#b8a586" stroke-width="1.6" opacity="0.8"/>`;
+  for (let y = 0; y <= h * 2; y += 1) out += `<path d="M0 ${y * 50} L${w * 100} ${y * 50}" stroke="#b8a586" stroke-width="1.6" opacity="0.6"/>`;
+  for (let x = 0; x <= w * 2; x += 1) out += `<path d="M${x * 50} 0 L${x * 50} ${h * 100}" stroke="#b8a586" stroke-width="1.6" opacity="0.6"/>`;
   return out;
 }
 
@@ -228,7 +228,7 @@ function fernStand() {
 
 function tableRug(w: number, h: number) {
   let border = "";
-  for (let x = 14; x < w - 14; x += 18) border += `<path d="M${x} 8 L${x + 9} 14 L${x + 18} 8" fill="none" stroke="${TERRA}" stroke-width="3"/><path d="M${x} ${h - 8} L${x + 9} ${h - 14} L${x + 18} ${h - 8}" fill="none" stroke="${TERRA}" stroke-width="3"/>`;
+  for (let x = 14; x < w - 14; x += 18) border += `<path d="M${x} 8 L${x + 9} 14 L${x + 18} 8" fill="none" stroke="${TERRA}" stroke-width="2.4" opacity="0.5"/><path d="M${x} ${h - 8} L${x + 9} ${h - 14} L${x + 18} ${h - 8}" fill="none" stroke="${TERRA}" stroke-width="2.4" opacity="0.5"/>`;
   let fringe = "";
   for (let y = 6; y < h - 4; y += 7) fringe += `<path d="M0 ${y} L-6 ${y} M${w} ${y} L${w + 6} ${y}" stroke="#f6e7c4" stroke-width="2.2" stroke-linecap="round"/>`;
   return svg(`-10 -4 ${w + 20} ${h + 8}`, `${fringe}<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#e9d9b8" ${ink(2.6)}/><rect x="18" y="20" width="${w - 36}" height="${h - 40}" rx="6" fill="${SAGE}" opacity="0.55"/><rect x="28" y="30" width="${w - 56}" height="${h - 60}" rx="5" fill="none" stroke="#fffaf0" stroke-width="3" stroke-dasharray="10 6" opacity="0.7"/>${border}`);

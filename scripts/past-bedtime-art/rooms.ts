@@ -130,7 +130,7 @@ export function roomWall(theme: Exclude<WallTheme, "hall">, kind: string) {
         const px = x * 25;
         const py = y * 25;
         body += `<rect x="${px + 1}" y="${py + 1}" width="23" height="23" fill="${(x + y) % 2 ? c.alt : c.paper}"/>`;
-        if ((x + y) % 2 === 0) body += `<path d="M${px + 12.5} ${py + 5} Q${px + 16} ${py + 9} ${px + 20} ${py + 12.5} Q${px + 16} ${py + 16} ${px + 12.5} ${py + 20} Q${px + 9} ${py + 16} ${px + 5} ${py + 12.5} Q${px + 9} ${py + 9} ${px + 12.5} ${py + 5} Z" fill="none" stroke="${c.motif}" stroke-width="1.8"/><circle cx="${px + 12.5}" cy="${py + 12.5}" r="2" fill="${c.motif}"/>`;
+        if ((x + y) % 2 === 0) body += `<path d="M${px + 12.5} ${py + 5} Q${px + 16} ${py + 9} ${px + 20} ${py + 12.5} Q${px + 16} ${py + 16} ${px + 12.5} ${py + 20} Q${px + 9} ${py + 16} ${px + 5} ${py + 12.5} Q${px + 9} ${py + 9} ${px + 12.5} ${py + 5} Z" fill="none" stroke="${c.motif}" stroke-width="1.8" opacity="0.55"/><circle cx="${px + 12.5}" cy="${py + 12.5}" r="2" fill="${c.motif}" opacity="0.55"/>`;
       }
     }
     for (let i = 0; i <= 4; i += 1) body += `<path d="M0 ${i * 25} L100 ${i * 25} M${i * 25} 0 L${i * 25} 100" stroke="#aebfc7" stroke-width="1.6"/>`;
@@ -171,8 +171,8 @@ function table(w: number, h: number) {
   const cw = W - 36;
   const ch = H - 42;
   let cloth = `<rect x="${cx0}" y="${cy0}" width="${cw}" height="${ch}" fill="#f4efe4"/>`;
-  for (let i = 0; i < 12; i += 2) cloth += `<rect x="${cx0 + (i * cw) / 12}" y="${cy0}" width="${cw / 12}" height="${ch}" fill="#d9534f" opacity="0.42"/>`;
-  for (let j = 0; j < 6; j += 2) cloth += `<rect x="${cx0}" y="${cy0 + (j * ch) / 6}" width="${cw}" height="${ch / 6}" fill="#d9534f" opacity="0.3"/>`;
+  for (let i = 0; i < 12; i += 2) cloth += `<rect x="${cx0 + (i * cw) / 12}" y="${cy0}" width="${cw / 12}" height="${ch}" fill="#d9534f" opacity="0.2"/>`;
+  for (let j = 0; j < 6; j += 2) cloth += `<rect x="${cx0}" y="${cy0 + (j * ch) / 6}" width="${cw}" height="${ch / 6}" fill="#d9534f" opacity="0.14"/>`;
   let scallop = "";
   for (let x = cx0; x < cx0 + cw - 4; x += 16) scallop += `<path d="M${x} ${cy0 + ch} q8 9 16 0" fill="#f4efe4" ${ink(2)}/>`;
   const runnerY = cy0 + ch * 0.32;
@@ -196,12 +196,17 @@ function table(w: number, h: number) {
   const vx = cx0 + cw * 0.9;
   const vy = cy0 + ch * 0.2;
   const vase = `<path d="M${vx - 5} ${vy + 8} Q${vx - 8} ${vy} ${vx - 3} ${vy - 6} L${vx + 3} ${vy - 6} Q${vx + 8} ${vy} ${vx + 5} ${vy + 8} Z" fill="#5f9fc0" ${ink(1.8)}/>${[[-6, -16, "#e58fa6"], [0, -20, "#ffc83d"], [6, -15, "#fbf5e6"]].map(([fx, fy, c]) => `<path d="M${vx} ${vy - 6} L${vx + (fx as number)} ${vy + (fy as number) + 4}" stroke="#4c9a43" stroke-width="1.6"/><circle cx="${vx + (fx as number)}" cy="${vy + (fy as number)}" r="4" fill="${c}" ${ink(1.2)}/>`).join("")}`;
+  const seats = w >= 4 ? [0.2, 0.5, 0.8] : [0.28, 0.72];
+  const far = seats.map((t) => chairBack(W * t, -14)).join("");
+  const near = seats.map((t, i) => chairBack(W * t, H - 30, i % 2 === 1)).join("");
   return svg(`-6 -24 ${W + 14} ${H + 34}`, `
+    ${far}
     ${block(6, 6, W - 12, H - 12, "#9a6440", "#6d4a3a", 12, 12)}
     ${cloth}<rect x="${cx0}" y="${cy0}" width="${cw}" height="${ch}" fill="none" ${ink(2.5)}/>${scallop}
     ${runner}
     ${cup(cx0 + cw * 0.12, cy0 + ch * 0.25)}${cup(cx0 + cw * 0.55, cy0 + ch * 0.8)}
-    ${teapot}${cake}${vase}`);
+    ${teapot}${cake}${vase}
+    ${near}`);
 }
 
 function fridge() {
@@ -322,6 +327,69 @@ function armchair() {
   let lace = "";
   for (let a = 0; a < 8; a += 1) lace += `<circle cx="${50 + Math.cos(a) * 8}" cy="${12 + Math.sin(a) * 5}" r="2.5" fill="none" stroke="#c9bfae" stroke-width="1.4"/>`;
   return svg("-2 -4 106 104", `${block(8, 6, 84, 86, "#5d7cb0", "#45619a", 16, 14)}<rect x="8" y="2" width="84" height="26" rx="12" fill="#6f8fc4" ${ink(3)}/><rect x="2" y="26" width="18" height="56" rx="7" fill="#6f8fc4" ${ink(2.8)}/><rect x="80" y="26" width="18" height="56" rx="7" fill="#6f8fc4" ${ink(2.8)}/><rect x="22" y="34" width="56" height="36" rx="10" fill="#7d9bd0" ${ink(2.4)}/><ellipse cx="50" cy="12" rx="14" ry="9" fill="#f6f1e4" opacity="0.95"/>${lace}`);
+}
+
+function armchairBack() {
+  let squares = "";
+  const colors = ["#ef4f43", "#ffc83d", "#63d6c1", "#f06ba8", "#5cb9f0"];
+  for (let i = 0; i < 5; i += 1) {
+    const x = 26 + i * 10;
+    squares += `<rect x="${x}" y="${16 + (i % 2) * 2}" width="9" height="9" rx="1.5" fill="${colors[i]}" stroke="${INK}" stroke-width="1.2"/><rect x="${x + 2.5}" y="${18.5 + (i % 2) * 2}" width="4" height="4" fill="#fbf5e6"/>`;
+  }
+  return svg("-2 -6 106 106", `${shadow(8, 10, 84, 82, 16)}
+    <rect x="2" y="38" width="18" height="46" rx="7" fill="#6f8fc4" ${ink(2.8)}/><rect x="80" y="38" width="18" height="46" rx="7" fill="#6f8fc4" ${ink(2.8)}/>
+    <rect x="10" y="2" width="80" height="88" rx="18" fill="#45619a" ${ink(3)}/>
+    <rect x="10" y="2" width="80" height="30" rx="15" fill="#6f8fc4" ${ink(3)}/>
+    <path d="M22 44 Q50 50 78 44 M22 66 Q50 72 78 66" fill="none" stroke="#37508a" stroke-width="2" stroke-linecap="round"/>
+    <path d="M20 10 Q50 4 80 10 L84 32 Q50 40 16 32 Z" fill="#fbf5e6" ${ink(2)}/>
+    ${squares}
+    <path d="M18 32 L16 40 M30 34 L29 42 M42 35 L42 43 M58 35 L58 43 M70 34 L71 42 M82 32 L84 40" stroke="#fbf5e6" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M20 90 L20 96 M80 90 L80 96" ${ink(4)}/>`);
+}
+
+function footstool() {
+  return svg("8 22 92 76", `
+    <path d="M24 74 L22 92 M76 74 L78 92" ${ink(5.5)}/><path d="M24 74 L22 92 M76 74 L78 92" stroke="#7a4a32" stroke-width="2.6" stroke-linecap="round"/>
+    ${block(14, 34, 72, 46, "#6f8fc4", "#45619a", 18, 16)}
+    <circle cx="34" cy="48" r="2.4" fill="#45619a"/><circle cx="50" cy="46" r="2.4" fill="#45619a"/><circle cx="66" cy="48" r="2.4" fill="#45619a"/>
+    <g transform="rotate(-9 46 44)"><rect x="30" y="36" width="34" height="20" rx="1.5" fill="#fbf5e6" ${ink(1.8)}/><path d="M47 36 L47 56" stroke="#c9bfae" stroke-width="1.4"/><path d="M33 41 L44 41 M33 45 L44 45 M33 49 L42 49 M50 41 L61 41 M50 45 L59 45" stroke="#9aa6b8" stroke-width="1.4"/><rect x="50" y="48" width="10" height="5" fill="#ef4f43"/></g>`);
+}
+
+function pouf() {
+  let ribs = "";
+  for (let i = 0; i < 9; i += 1) {
+    const x = 18 + i * 8;
+    const sag = Math.sin((i / 8) * Math.PI) * 10;
+    ribs += `<path d="M${x} ${50 + sag * 0.6} L${x} ${76 + sag}" stroke="#b0721f" stroke-width="1.8" stroke-linecap="round"/>`;
+  }
+  return svg("6 22 92 76", `<ellipse cx="54" cy="84" rx="40" ry="10" fill="#000" opacity="0.3"/>
+    <path d="M14 48 L14 76 Q50 96 86 76 L86 48 Z" fill="#d39a3a" ${ink(3)}/>${ribs}
+    <path d="M16 62 Q50 78 84 62" fill="none" stroke="#fbf5e6" stroke-width="2" stroke-dasharray="4 4" opacity="0.7"/>
+    <ellipse cx="50" cy="48" rx="36" ry="15" fill="#e8b85c" ${ink(3)}/>
+    <ellipse cx="50" cy="48" rx="25" ry="10" fill="none" stroke="#b0721f" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <ellipse cx="50" cy="48" rx="13" ry="5" fill="none" stroke="#b0721f" stroke-width="1.8" stroke-dasharray="3 3"/>
+    <circle cx="50" cy="48" r="2.6" fill="#b0721f"/>`);
+}
+
+function dryingRack() {
+  const leg = (x0: number, x1: number, top: number, bottom: number) => `<path d="M${x0} ${top} L${x1} ${bottom}" ${ink(5)}/><path d="M${x0} ${top} L${x1} ${bottom}" stroke="#d9dce4" stroke-width="2.4" stroke-linecap="round"/>`;
+  const rail = (y: number) => `<path d="M16 ${y} L184 ${y}" ${ink(4.6)}/><path d="M16 ${y} L184 ${y}" stroke="#eef1f7" stroke-width="2" stroke-linecap="round"/>`;
+  const towel = `<path d="M28 34 L92 34 L90 124 L30 126 Z" fill="#5cb9f0" ${ink(2.4)}/>${[48, 64, 80, 96, 110].map((y) => `<path d="M30 ${y} L91 ${y - 1}" stroke="#fbf5e6" stroke-width="4"/>`).join("")}<path d="M30 118 L90 117" stroke="#2f86c9" stroke-width="2"/>`;
+  const shirt = `<path d="M104 36 L118 32 Q128 40 138 32 L152 36 L160 52 L150 58 L148 92 L108 92 L106 58 L96 52 Z" fill="#63d6c1" ${ink(2.4)}/><path d="M128 40 L128 90" stroke="#2fa996" stroke-width="1.6"/><circle cx="128" cy="52" r="2" fill="#fbf5e6"/><circle cx="128" cy="64" r="2" fill="#fbf5e6"/><circle cx="128" cy="76" r="2" fill="#fbf5e6"/><path d="M118 32 Q128 38 138 32" fill="none" ${ink(2)}/>`;
+  const socks = `<path d="M166 68 L174 68 L174 94 Q182 94 182 102 Q182 108 174 108 L166 108 Z" fill="#fbf5e6" ${ink(2)}/><rect x="166" y="70" width="8" height="4" fill="#ef4f43"/><path d="M156 68 L163 68 L163 90 Q170 90 170 97 Q170 102 163 102 L156 102 Z" fill="#ffc83d" ${ink(2)}/>`;
+  const tee = `<path d="M40 104 L54 100 Q62 106 70 100 L84 104 L90 118 L82 122 L80 150 L44 150 L42 122 L34 118 Z" fill="#2b2150" ${ink(2.4)}/><text x="62" y="134" font-family="Arial Black, sans-serif" font-size="13" font-weight="900" fill="#ffc83d" text-anchor="middle">404</text>`;
+  const pillowcase = `<path d="M100 104 L150 104 L148 138 L102 140 Z" fill="#f06ba8" ${ink(2.4)}/>${[112, 124, 136].map((x) => `<circle cx="${x}" cy="118" r="3" fill="#fbf5e6"/><circle cx="${x + 6}" cy="128" r="3" fill="#fbf5e6"/>`).join("")}`;
+  let weave = "";
+  for (let i = 0; i < 6; i += 1) weave += `<path d="M${134 + i * 9} 168 L${136 + i * 9} 196" stroke="#b07a44" stroke-width="2"/>`;
+  const basket = `<path d="M128 166 L190 166 L184 198 L134 198 Z" fill="#d9a066" ${ink(2.6)}/>${weave}<path d="M130 176 L188 176 M132 186 L186 186" stroke="#b07a44" stroke-width="2"/><path d="M134 166 Q140 150 154 156 Q162 146 172 156 Q184 150 186 166 Z" fill="#fbf5e6" ${ink(2)}/><path d="M150 164 Q158 152 168 164" fill="#a9dcf7" ${ink(1.6)}/>`;
+  return svg("0 14 200 190", `<ellipse cx="96" cy="188" rx="92" ry="12" fill="#000" opacity="0.3"/>
+    ${leg(22, 10, 26, 190)}${leg(22, 34, 26, 190)}${leg(178, 166, 26, 190)}${leg(178, 190, 26, 190)}
+    ${rail(30)}${towel}${shirt}${rail(66)}${socks}${rail(100)}${tee}${pillowcase}${rail(150)}
+    ${basket}`);
+}
+
+function chairBack(x: number, y: number, flip = false) {
+  return `<g transform="translate(${x} ${y})${flip ? " scale(-1 1)" : ""}"><rect x="-17" y="-4" width="34" height="30" rx="5" fill="#8a5a3c" ${ink(2.4)}/><rect x="-13" y="0" width="26" height="8" rx="3" fill="#b07a4f"/><path d="M-8 8 L-8 24 M0 8 L0 24 M8 8 L8 24" stroke="#6a3f2a" stroke-width="2.2"/></g>`;
 }
 
 function tv() {
@@ -457,6 +525,14 @@ function propArt(p: PropDef): string | null {
       return sofa(w, h);
     case "armchair":
       return armchair();
+    case "armchairBack":
+      return armchairBack();
+    case "footstool":
+      return footstool();
+    case "pouf":
+      return pouf();
+    case "dryingRack":
+      return dryingRack();
     case "tv":
       return tv();
     case "vcr":

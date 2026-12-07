@@ -76,15 +76,23 @@ export function sewingMachine() {
 }
 
 export function aquarium() {
-  let fish = "";
   const f = (x: number, y: number, c: string, flip: number) => `<g transform="translate(${x} ${y}) scale(${flip} 1)"><ellipse cx="0" cy="0" rx="6" ry="3.6" fill="${c}" ${ink(1)}/><path d="M-5 0 L-10 -4 L-10 4 Z" fill="${c}" ${ink(1)}/><circle cx="3" cy="-1" r="0.9" fill="${INK}"/></g>`;
-  fish += f(40, 2, "#ffb35c", 1) + f(64, 14, "#ef4f43", -1) + f(30, 20, "#ffc83d", 1);
   let bubbles = "";
-  for (let i = 0; i < 5; i += 1) bubbles += `<circle cx="${74 + (i % 2) * 3}" cy="${22 - i * 7}" r="${1.4 + (i % 3) * 0.6}" fill="none" stroke="#e9fbff" stroke-width="1.2"/>`;
-  return svg("4 -30 92 126", `<rect x="14" y="38" width="76" height="52" rx="3" fill="#000" opacity="0.3"/><rect x="12" y="34" width="76" height="52" rx="3" fill="#6d4a3a" ${ink(2.4)}/><rect x="16" y="40" width="32" height="40" rx="2" fill="none" stroke="#8a5a3c" stroke-width="2"/><rect x="52" y="40" width="32" height="40" rx="2" fill="none" stroke="#8a5a3c" stroke-width="2"/>
-    <rect x="10" y="-22" width="80" height="58" rx="4" fill="#4fd1c5" fill-opacity="0.55" ${ink(2.6)}/><rect x="10" y="-22" width="80" height="10" rx="3" fill="#2b2150" ${ink(2)}/><rect x="14" y="26" width="72" height="8" fill="#e0b15a"/>
-    <path d="M24 26 Q20 10 26 0 M28 26 Q32 12 26 4 M76 26 Q72 14 78 6" fill="none" stroke="#3f9a43" stroke-width="3" stroke-linecap="round"/><rect x="54" y="18" width="12" height="9" rx="2" fill="#c0703f" ${ink(1.2)}/><path d="M56 18 L56 14 L64 14 L64 18" fill="#c0703f" ${ink(1.2)}/>
-    ${fish}${bubbles}<path d="M16 -8 L28 -8" stroke="#fff" stroke-width="2.4" opacity="0.6" stroke-linecap="round"/>`);
+  for (let i = 0; i < 3; i += 1) bubbles += `<circle cx="${30 + (i % 2) * 3}" cy="${-2 - i * 6}" r="${1.4 + (i % 2) * 0.6}" fill="none" stroke="#e9fbff" stroke-width="1.2"/>`;
+  return svg("4 -40 92 136", `<ellipse cx="52" cy="90" rx="30" ry="8" fill="#000" opacity="0.3"/>
+    <path d="M44 42 L56 42 L59 84 L41 84 Z" fill="#8a5a3c" ${ink(2.4)}/><path d="M47 46 L47 80" stroke="#a8774f" stroke-width="2"/>
+    <ellipse cx="50" cy="86" rx="20" ry="6" fill="#6d4a3a" ${ink(2.4)}/>
+    <ellipse cx="50" cy="38" rx="44" ry="15" fill="#7c4f32" ${ink(2.6)}/>
+    <ellipse cx="50" cy="33" rx="44" ry="15" fill="#a8774f" ${ink(2.6)}/>
+    <ellipse cx="50" cy="33" rx="32" ry="10" fill="#fbf5e6" ${ink(1.4)}/><ellipse cx="50" cy="33" rx="26" ry="7.5" fill="none" stroke="#d9cbb0" stroke-width="1.4" stroke-dasharray="3 3"/>
+    <ellipse cx="28" cy="28" rx="16" ry="4" fill="#000" opacity="0.2"/>
+    <circle cx="28" cy="8" r="20" fill="#cfeaf5" fill-opacity="0.35" ${ink(2.4)}/>
+    <path d="M10.5 0 Q28 5 45.5 0 Q45 22 28 28 Q11 22 10.5 0 Z" fill="#4fd1c5" fill-opacity="0.6"/>
+    <path d="M14 22 Q28 30 42 22" fill="none" stroke="#e0b15a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M20 22 Q18 12 22 6 M34 22 Q37 14 33 8" fill="none" stroke="#3f9a43" stroke-width="2.4" stroke-linecap="round"/>
+    ${f(26, 10, "#ffb35c", 1)}${f(36, 16, "#ef4f43", -1)}${bubbles}
+    <ellipse cx="28" cy="-11" rx="12" ry="3.4" fill="none" ${ink(2)}/>
+    <path d="M14 -2 Q14 -8 18 -10" fill="none" stroke="#fff" stroke-width="2.4" opacity="0.7" stroke-linecap="round"/>`);
 }
 
 function catTree() {
@@ -211,7 +219,7 @@ function ovalRug(w: number, h: number, color: string, light: string) {
     const a = (i / 10) * Math.PI * 2;
     const x = w / 2 + Math.cos(a) * w * 0.3;
     const y = h / 2 + Math.sin(a) * h * 0.3;
-    motif += `<path d="M${x} ${y - 7} L${x + 7} ${y} L${x} ${y + 7} L${x - 7} ${y} Z" fill="${light}" opacity="0.7"/>`;
+    motif += `<path d="M${x} ${y - 7} L${x + 7} ${y} L${x} ${y + 7} L${x - 7} ${y} Z" fill="${light}" opacity="0.42"/>`;
   }
   return svg(`-12 -12 ${w + 24} ${h + 24}`, `${tassels}<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="${color}" ${ink(2.6)}/><ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - 12}" ry="${h / 2 - 12}" fill="none" stroke="${light}" stroke-width="4" opacity="0.8"/><ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - 22}" ry="${h / 2 - 22}" fill="none" stroke="${light}" stroke-width="2" stroke-dasharray="8 6" opacity="0.6"/>${motif}<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w * 0.14}" ry="${h * 0.14}" fill="${light}" opacity="0.45"/>`);
 }
@@ -283,14 +291,40 @@ export function plantHides() {
   };
 }
 
+function tanque() {
+  let ribs = "";
+  for (let i = 0; i < 6; i += 1) ribs += `<path d="M${12 + i * 5.5} 30 L${9 + i * 5.5} 42" stroke="#8d97a6" stroke-width="1.6" stroke-linecap="round"/>`;
+  return svg("-2 -4 100 92", `<ellipse cx="50" cy="86" rx="36" ry="5" fill="#000" opacity="0.32"/>
+    <path d="M58 0 L58 12" ${ink(6)}/><path d="M58 0 L58 12" stroke="#9aa6b8" stroke-width="3" stroke-linecap="round"/><path d="M50 4 L66 4" ${ink(5)}/><path d="M50 4 L66 4" stroke="#c9cfdc" stroke-width="2.4" stroke-linecap="round"/><circle cx="58" cy="15" r="2" fill="#a9dcf7"/>
+    <rect x="34" y="44" width="30" height="40" rx="3" fill="#b3bcc6" ${ink(2.6)}/><path d="M38 50 L38 80" stroke="#d2d8df" stroke-width="2"/>
+    <path d="M2 22 L96 22 L92 46 L6 46 Z" fill="#c9cfd6" ${ink(2.8)}/>
+    <path d="M6 26 L44 26 L42 44 L8 44 Z" fill="#b9c2cc"/>${ribs}
+    <path d="M50 26 L90 26 L87 42 L53 42 Z" fill="#7f8a9a" ${ink(2)}/><path d="M54 30 L84 30" stroke="#a9dcf7" stroke-width="2" opacity="0.7"/>
+    <rect x="16" y="18" width="16" height="8" rx="3" fill="#5cb9f0" ${ink(1.6)}/><path d="M68 18 L82 18 L82 23 L68 23 Z" fill="#ef4f43" ${ink(1.4)}/><path d="M70 18 L70 14 M74 18 L74 14 M78 18 L78 14" stroke="#ffc83d" stroke-width="1.6"/>`);
+}
+
+function washer() {
+  return svg("-2 -4 92 88", `<ellipse cx="44" cy="80" rx="40" ry="5" fill="#000" opacity="0.32"/>
+    <rect x="4" y="0" width="78" height="18" rx="4" fill="#dce2ec" ${ink(2.4)}/><circle cx="18" cy="9" r="4.5" fill="#9aa6b8" ${ink(1.6)}/><circle cx="32" cy="9" r="4.5" fill="#9aa6b8" ${ink(1.6)}/><rect x="46" y="5" width="22" height="8" rx="2" fill="#2b2150"/><circle cx="74" cy="9" r="2.4" fill="#63d6c1"/>
+    <rect x="2" y="16" width="82" height="62" rx="6" fill="#c9cfdc" ${ink(2.8)}/>
+    <rect x="4" y="18" width="78" height="22" rx="5" fill="#eef1f7"/><path d="M4 40 L82 40" ${ink(2)}/>
+    <ellipse cx="43" cy="28" rx="26" ry="6" fill="#d9dee8" ${ink(1.6)}/><path d="M30 28 Q43 24 56 28" fill="none" stroke="#fff" stroke-width="2" opacity="0.8"/>
+    <rect x="12" y="48" width="62" height="6" rx="2" fill="#5cb9f0" opacity="0.8"/><path d="M8 72 L78 72" stroke="#aab3c4" stroke-width="2"/>
+    <path d="M8 78 L8 82 M78 78 L78 82" ${ink(3)}/>`);
+}
+
 export function ovalArt(w: number, h: number, v: number) {
   return v === 0x9a6a72 ? ovalRug(w, h, "#9a6a72", "#f9b6d4") : ovalRug(w, h, "#3f7a8c", "#a9dcf7");
 }
 
-export const PET_KINDS = new Set(["clothesline", "laundryShelf", "namePlate", "dogBowls", "leash", "ironingBoard", "boneToy", "tennisBall", "catTree", "ovalMirror", "crookedFrame", "pennant", "turntable", "popcorn", "popcornBowl", "remote", "scarf", "poster404", "vhsStack", "bucketMop", "pawPrints", "catBowl", "toyMouse", "hangingFern", "spill", "yarnBall"]);
+export const PET_KINDS = new Set(["clothesline", "laundryShelf", "namePlate", "dogBowls", "leash", "ironingBoard", "boneToy", "tennisBall", "catTree", "ovalMirror", "crookedFrame", "pennant", "turntable", "popcorn", "popcornBowl", "remote", "scarf", "poster404", "vhsStack", "bucketMop", "pawPrints", "catBowl", "toyMouse", "hangingFern", "spill", "yarnBall", "tanque", "washer"]);
 
 export function petDecor(kind: string, w: number, h: number): string | null {
   switch (kind) {
+    case "tanque":
+      return tanque();
+    case "washer":
+      return washer();
     case "clothesline":
       return clothesline(w, h);
     case "laundryShelf":

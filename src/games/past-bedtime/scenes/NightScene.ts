@@ -369,7 +369,7 @@ export class NightScene extends Phaser.Scene {
       } else if (def.kind === "cat") {
         const view = new CatView(this, s, charArt);
         const perch = level.props.find((p) => p.x <= def.x && def.x < p.x + (p.w ?? 1) && p.y <= def.y && def.y < p.y + (p.h ?? 1));
-        const lift = s * (perch?.kind === "cabinet" ? 0.98 : perch?.kind === "aquarium" ? 0.7 : 0.32);
+        const lift = s * (perch?.kind === "cabinet" ? 0.98 : perch?.kind === "aquarium" ? 0.2 : 0.32);
         view.container.setPosition(c.x, c.y - lift).setScale(CHAR_SCALE);
         this.agents.push({ kind: "cat", view, lift, status: new StatusIcon(this, view.container, this.bridge.fonts.round ?? this.bridge.fonts.body, iconSize * 0.9, -s * 0.62) });
       } else {
@@ -1590,19 +1590,19 @@ export class NightScene extends Phaser.Scene {
       const noseNow = this.noseTiles(st.agents);
       const nose = new Set([...this.noseTiles(nextAgents)].filter((t) => !noseNow.has(t)));
       this.ahead = { result: predicted, striped, nose };
-      const stripe = Math.max(4, s * 0.026);
+      const stripe = Math.max(3, s * 0.02);
       const paintStripes = (tiles: Set<number>, color: number, edge: number) => {
         for (const idx of tiles) {
           const r = this.tileRect(g, idx, 3);
-          g.fillStyle(color, 0.1);
+          g.fillStyle(color, 0.08);
           g.fillRect(r.x, r.y, r.s, r.s);
           for (const [width, c, alpha] of [
-            [stripe + 3, NIGHT.ink, 0.28],
-            [stripe, color, 0.62],
+            [stripe + 2, NIGHT.ink, 0.16],
+            [stripe, color, 0.5],
           ] as const) {
             g.lineStyle(width, c, alpha);
-            for (let k = -2; k <= 2; k += 1) {
-              const off = (k * r.s) / 2.6;
+            for (let k = -1; k <= 1; k += 1) {
+              const off = (k * r.s) / 2;
               const x0 = Math.max(r.x, r.x + off);
               const y0 = Math.min(r.y + r.s, r.y + r.s + off);
               const x1 = Math.min(r.x + r.s, r.x + r.s + off);
@@ -2590,7 +2590,7 @@ export class NightScene extends Phaser.Scene {
         const p = view.view.headPoint();
         floatZ(this, fonts, p.x + s * 0.2, p.y, Math.round(s * 0.26));
         if (Math.random() < 0.35) this.sfx(NIGHT_SFX.snore, 0.5);
-        if (this.time.now - this.lastBubble > 9000 && Math.random() < 0.12) {
+        if (!this.story?.open && this.time.now - this.lastBubble > 9000 && Math.random() < 0.12) {
           this.lastBubble = this.time.now;
           this.talk(p.x, p.y - s * 0.3, this.pick(this.copy.lines.dadSleep), "whisper", 1800, "dad");
         }
@@ -2609,7 +2609,7 @@ export class NightScene extends Phaser.Scene {
       const p = agentPos(this.sim.grid, i, a);
       if (a.kind === "dog" && a.mode === "sleep" && view.kind === "dog" && Math.abs(p.x - st.x) + Math.abs(p.y - st.y) <= 3 && Math.random() < 0.4) view.view.twitch();
     });
-    if (st.status === "playing" && this.time.now - this.lastInput > 7000 && Math.random() < 0.3) {
+    if (st.status === "playing" && !this.story?.open && this.time.now - this.lastInput > 7000 && Math.random() < 0.3) {
       const b = this.bruno.container;
       this.talk(b.x, b.y - s * 0.5, this.pick(this.copy.lines.brunoThink), "thought", 1600, "bruno");
       this.lastInput = this.time.now;

@@ -108,7 +108,7 @@ export function faceMap(grid: Grid): FaceKind[] {
       for (let k = 1; k <= 2; k += 1) {
         const ty = y - k;
         if (ty < 0 || !isWall(grid, x, ty)) break;
-        if (floorish(x - 1, ty) || floorish(x + 1, ty)) break;
+        if (floorish(x - 1, ty) && floorish(x + 1, ty)) break;
         if (ty > 0 && floorish(x, ty - 1)) break;
         out[ty * grid.w + x] = "tall";
       }

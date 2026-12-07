@@ -40,6 +40,7 @@ const SIDE_PAD = 0.2;
 const PHONE_SIDE_PAD = 0.08;
 const TOP_PAD = 1;
 const BOTTOM_PAD = 0.3;
+const MIN_ROWS = 5.3;
 const MAX_TILE = 200;
 const MIN_TILE = 164;
 
@@ -107,11 +108,12 @@ export function boardView(grid: Grid, side = SIDE_PAD): View {
       maxY = Math.max(maxY, y);
     }
   }
+  const y1 = Math.min(grid.h, maxY + 1 + BOTTOM_PAD);
   return {
     x0: Math.max(0, minX - side),
-    y0: Math.max(0, minY - TOP_PAD),
+    y0: Math.max(0, Math.min(minY - TOP_PAD, y1 - MIN_ROWS)),
     x1: Math.min(grid.w, maxX + 1 + side),
-    y1: Math.min(grid.h, maxY + 1 + BOTTOM_PAD),
+    y1,
   };
 }
 
@@ -136,11 +138,8 @@ function fullLayout(grid: Grid): Layout {
   const map: Rect = { x: 12, y: 12, w: 1404, h: 1056 };
   const notebook: Rect = { x: 1428, y: 12, w: 480, h: 1056 };
   const view = boardView(grid);
-  const vw = view.x1 - view.x0;
   const vh = view.y1 - view.y0;
-  const fit = Math.min(map.w / vw, map.h / vh);
-  const base = Math.floor(Math.min(MAX_TILE, Math.max(fit, MIN_TILE)));
-  const tile = vh * base < map.h ? Math.max(base, Math.floor(Math.min(map.h / vh, map.w / PHONE.tile.cols))) : base;
+  const tile = Math.floor(Math.min(MAX_TILE, Math.max(MIN_TILE, map.h / vh)));
   return { kind: "full", W, H, map, view, tile, notebook, unit: 1, ui: 1, text: 0, small: 0, hud: null, ...placeBoard(map, view, tile) };
 }
 
