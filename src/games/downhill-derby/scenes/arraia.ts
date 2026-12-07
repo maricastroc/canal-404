@@ -5,7 +5,7 @@ import { heightAt, type Obstacle, type Surface } from "../sim/track";
 import { HEX } from "@/games/kit/colors";
 import type { Extra } from "./cast";
 import { finishSign, PAD, placed, SAMPLE_RES, type SignSpec } from "./sample";
-import { STREET, type Builder } from "./terrain";
+import { LANE_DEPTHS, LANE_OFFSETS, STREET, type Builder } from "./terrain";
 
 const SIGN_INK = "#c4352c";
 const STALL_KINDS = ["pescaria", "pipoca", "milho", "maca", "correio", "argola"] as const;
@@ -45,16 +45,18 @@ export const FIRE_ART = { w: 240, h: 150, top: 62, flameH: 260, scale: 0.6, lift
 const STAGE_ART = { w: 820, h: 430, deck: 340, band: [230, 330, 600], host: 455, scale: 0.72 } as const;
 const STAGE_SIGN: SignSpec = { key: "j-palco", scale: STAGE_ART.scale, w: STAGE_ART.w, h: STAGE_ART.h, text: { x: 410, y: 48, w: 290, h: 34, rot: 0, color: SIGN_INK, wrap: 600 }, depth: -6.5 };
 
-const FAN_HEIGHT = 165;
+const FAN_HEIGHT = 150;
+export const CROWD_TINT = 0xcfcbe6;
+const DECOR_TINT = 0xdedaf0;
 
 export const FESTA_FANS: readonly Extra[] = FESTA_KIDS.map((k) => ({ id: `festa-${k}`, kind: "bust", idle: `j-torcida-${k}-idle`, cheer: `j-torcida-${k}-cheer`, height: FAN_HEIGHT }));
 
 const SEATED = { box: 256, hip: 146, bottom: 196 } as const;
 const STANDS = { rows: 3, rise: 74, tread: 18, base: 34, back: 80, step: 30, smooth: 700, lift: 40, seat: 70, joint: 150 } as const;
-const RISER = 0xa59fc2;
-const CONCRETE = 0xd2cce3;
-const CONCRETE_DARK = 0x8a84a6;
-const NOSE = 0xf2c14e;
+const RISER = 0x8f89b0;
+const CONCRETE = 0xb6b0cd;
+const CONCRETE_DARK = 0x77719a;
+const NOSE = 0xc9a654;
 const GATE = { w: 760, h: 480, sign: { x: 380, y: 64, w: 460 }, plaque: { x: 88, y: 300, w: 84 }, scale: 0.72 } as const;
 const WALL = { w: 600, scale: 0.72 } as const;
 
@@ -180,10 +182,10 @@ function stands(b: Builder, course: Course) {
       back.fillStyle(HEX.steel, 1);
       back.fillRect(x - 2, top(x) - 44, 4, 44);
     }
-    stroke(back, (x) => top(x) - 46, 7);
-    back.lineStyle(3, HEX.steel, 1);
+    stroke(back, (x) => top(x) - 46, 5);
+    back.lineStyle(2.5, 0x8a96aa, 1);
     back.strokePoints(xs.map((x) => v(x, top(x) - 46)), false);
-    stroke(back, top, 4);
+    stroke(back, top, 3);
     for (let row = R - 1; row >= 0; row -= 1) {
       const g = b.add(ch, b.scene.add.graphics());
       g.setDepth(standsDepth(row, false));
@@ -202,9 +204,9 @@ function stands(b: Builder, course: Course) {
       band(g, seat, face, CONCRETE);
       band(g, (x) => face(x) - 5, face, NOSE);
       band(g, (x) => seat(x) + 2, (x) => seat(x) + 5, 0xffffff, 0.4);
-      stroke(g, seat, 4);
-      stroke(g, face, 2.5);
-      g.lineStyle(2.5, 0x6f6990, 1);
+      stroke(g, seat, 3);
+      stroke(g, face, 2);
+      g.lineStyle(2, 0x68628a, 1);
       for (let x = Math.ceil(a / STANDS.joint) * STANDS.joint; x <= c; x += STANDS.joint) {
         g.lineBetween(x, seat(x) + 2, x, face(x) - 5);
         g.lineBetween(x, face(x) + 2, x, foot(x) - 3);
@@ -214,21 +216,21 @@ function stands(b: Builder, course: Course) {
         const ys = seat(ax);
         const yf = foot(ax);
         g.fillStyle(HEX.ink, 1);
-        g.fillRect(ax - 38, ys - 3, 76, yf - ys + 3);
-        g.fillStyle(CONCRETE, 1);
+        g.fillRect(ax - 37, ys - 2, 74, yf - ys + 2);
+        g.fillStyle(RISER, 1);
         g.fillRect(ax - 35, ys, 70, yf - ys - 2);
         for (let k = 1; k < 3; k += 1) {
           const y = ys + ((yf - ys) * k) / 3;
-          g.fillStyle(NOSE, 1);
-          g.fillRect(ax - 35, y - 3, 70, 5);
-          g.lineStyle(2, HEX.ink, 1);
-          g.lineBetween(ax - 35, y + 2, ax + 35, y + 2);
+          g.fillStyle(NOSE, 0.6);
+          g.fillRect(ax - 35, y - 3, 70, 4);
+          g.lineStyle(1.5, HEX.ink, 1);
+          g.lineBetween(ax - 35, y + 1, ax + 35, y + 1);
         }
-        g.fillStyle(NOSE, 1);
-        g.fillRect(ax - 35, ys, 70, 5);
-        g.lineStyle(5, HEX.ink, 1);
+        g.fillStyle(NOSE, 0.6);
+        g.fillRect(ax - 35, ys, 70, 4);
+        g.lineStyle(4, HEX.ink, 1);
         g.lineBetween(ax, ys - 44, ax, yf);
-        g.lineStyle(2, HEX.steel, 1);
+        g.lineStyle(1.5, 0x8a96aa, 1);
         g.lineBetween(ax, ys - 42, ax, yf);
       }
     }
@@ -258,7 +260,8 @@ function standsCaps(b: Builder, course: Course) {
 function gate(b: Builder, x: number, copy: RaceCopy) {
   if (!b.scene.textures.exists("j-portao-escola")) return null;
   const k = GATE.scale;
-  const { w, y } = placed(b, "j-portao-escola", x, k, -6.5, "left", 6);
+  const { img, w, y } = placed(b, "j-portao-escola", x, k, -6.5, "left", 6);
+  img.setTint(DECOR_TINT);
   const ch = b.chunkFor(x + w / 2);
   const sign = b.add(ch, b.scene.add.text(x + GATE.sign.x * k, y - (GATE.h - GATE.sign.y) * k, copy.arraia.gate, { fontFamily: b.fonts.display, fontSize: "30px", color: SIGN_INK }));
   sign.setOrigin(0.5, 0.45).setDepth(-6.45);
@@ -282,7 +285,8 @@ function walls(b: Builder, x0: number, x1: number, skip: { x0: number; x1: numbe
     }
     const key = i % 2 === 0 ? "j-muro-escola-a" : "j-muro-escola-b";
     if (!b.scene.textures.exists(key)) return;
-    const { w } = placed(b, key, x, k, -6.55, "left", 10);
+    const { img, w } = placed(b, key, x, k, -6.55, "left", 10);
+    img.setTint(DECOR_TINT);
     x += w - 2;
     i += 1;
   }
@@ -303,7 +307,8 @@ function stallRow(b: Builder, copy: RaceCopy, x0: number, x1: number, first: num
     const kind = STALL_KINDS[i % STALL_KINDS.length];
     const key = `j-barraca-${kind}`;
     if (!b.scene.textures.exists(key)) return i;
-    const { w, y } = placed(b, key, x, k, -6.6, "left", 4);
+    const { img, w, y } = placed(b, key, x, k, -6.6, "left", 4);
+    img.setTint(DECOR_TINT);
     stallSign(b, x + (STALL.w / 2) * k, y - (STALL.h - STALL.sign.y) * k, copy.arraia.stalls[kind]);
     x += w + 110 + ((i * 7) % 3) * 70;
     i += 1;
@@ -436,9 +441,27 @@ function tent(b: Builder, surface: Surface, road: Surface, index: number) {
   });
 }
 
+const SHADOW_W: Partial<Record<Obstacle["kind"], number>> = { crate: 118, bin: 92 };
+
+function obstacleShadows(b: Builder, course: Course) {
+  const road = course.surfaces[0];
+  for (const o of course.obstacles) {
+    const w = SHADOW_W[o.kind];
+    if (!w || o.surface !== 0) continue;
+    LANE_OFFSETS.forEach((lane, i) => {
+      const k = i > 0 ? 0.96 : 1;
+      const g = b.add(b.chunkFor(o.x), b.scene.add.graphics());
+      g.setDepth(LANE_DEPTHS[i] - 0.02);
+      g.fillStyle(HEX.ink, 0.3);
+      g.fillEllipse(o.x, heightAt(road, o.x) + lane + 5, w * k, 15 * k);
+    });
+  }
+}
+
 export function drawArraia(b: Builder, course: Course) {
   const road = course.surfaces[0];
   course.surfaces.slice(1).forEach((surface, i) => tent(b, surface, road, i));
+  obstacleShadows(b, course);
 }
 
 function obstacleImage(scene: Phaser.Scene, key: string, height: number) {
