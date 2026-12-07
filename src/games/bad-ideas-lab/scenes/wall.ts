@@ -31,7 +31,7 @@ const HILLS = [
 ];
 
 const CHART = { x: 214, y: 554, w: 236, h: 168, angle: -3, worn: -5, fold: { a: [78, 84], c: [118, 50], b: [84.4, 44.5] } };
-const SIGN = { nail: { x: 1574, y: 190 }, w: 152, h: 120, inset: 14, band: 46, tilt: 4, hang: 17 };
+const SIGN = { nail: { x: 1565, y: 185 }, w: 160, h: 134, inset: 9, band: 60, text: 23, tilt: 4, hang: 17 };
 const CRACK = { x: 1030, y: 40 };
 const OUTLET = { x: 1684, y: 718, socket: { x: 1698, y: 743 } };
 const GARLAND = { y: 46, hooks: [1360, 1150, 1030, 830, 630], sag: 0.17, spacing: 52, from: { x: 1406, y: 150 } };
@@ -41,7 +41,7 @@ const LINE = { sign: 3.2, chart: 3.5, fine: 2, tape: 2, garland: 2.5 };
 const DEPTH = { glow: 0.1, sky: 0.15, mark: 0.4, wall: 0.5, dim: 2.25, garland: 2.3 };
 
 export const WALL_DECOR: Rect[] = [
-  { x: 1556, y: 172, w: 160, h: 172 },
+  { x: 1552, y: 172, w: 172, h: 190 },
   { x: 88, y: 448, w: 254, h: 204 },
 ];
 
@@ -322,7 +322,7 @@ export class WallStory {
     const g = s.add.graphics();
     g.fillStyle(HEX.paper, 1);
     g.fillRoundedRect(left, top, w, h, 10);
-    g.fillStyle(HEX.plum500, 1);
+    g.fillStyle(HEX.plum700, 1);
     g.fillRoundedRect(left, top, w, band, { tl: 10, tr: 10, bl: 0, br: 0 });
     g.lineStyle(2.2, HEX.ink, 1);
     g.lineBetween(left, top + band, left + w, top + band);
@@ -337,14 +337,14 @@ export class WallStory {
     const title = s.add
       .text(left + w / 2, top + band / 2 + 1, this.text.accidents, {
         fontFamily: this.fonts.display,
-        fontSize: "18px",
+        fontSize: `${SIGN.text}px`,
         color: CSS.paper,
         align: "center",
-        lineSpacing: -7,
+        lineSpacing: -1,
         padding: { x: 2, y: 2 },
       })
       .setOrigin(0.5);
-    const room = w - 34;
+    const room = w - 18;
     if (title.width > room) title.setScale(room / title.width);
     const mid = { x: left + w / 2, y: top + band + (h - band) / 2 + 1 };
     const digit = s.add.text(mid.x, mid.y + 2, "7", { fontFamily: this.fonts.display, fontSize: "44px", color: CSS.plum700, padding: { x: 2, y: 2 } }).setOrigin(0.5);
