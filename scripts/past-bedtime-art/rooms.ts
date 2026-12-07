@@ -406,6 +406,9 @@ function tv() {
     <circle cx="30" cy="-42" r="4" fill="#d9dce4" ${ink(1.5)}/>
     ${[[-4, -3], [3, -5], [5, 2], [-3, 4], [0, 0], [6, -1], [-6, 1]].map(([dx, dy]) => `<circle cx="${72 + dx}" cy="${-46 + dy}" r="5" fill="#c9cfdc" ${ink(1.4)}/>`).join("")}${[[-3, -3], [3, 1], [-1, 3]].map(([dx, dy]) => `<path d="M${72 + dx - 3} ${-46 + dy} q3 -3 6 0" stroke="#fff" stroke-width="1.2" fill="none"/>`).join("")}
     ${block(6, -6, 88, 76, "#7a5a3a", "#5a3d26", 10, 10)}
+    <path d="M10 -2 Q30 -9 50 -6 Q70 -9 90 -2" fill="none" stroke="#a0784f" stroke-width="1.4" opacity="0.7"/>
+    <ellipse cx="34" cy="-4" rx="20" ry="4.6" fill="#fbf5e6" ${ink(1.4)}/><path d="M16 -3 Q34 3 52 -3" fill="none" stroke="#d9cbb0" stroke-width="1.2" stroke-dasharray="2.4 2"/>
+    <path d="M24 -6 Q22 -14 26 -18 Q24 -22 28 -24 Q33 -22 31 -16 Q36 -14 36 -8 Q34 -4 24 -6 Z" fill="#fbf5e6" ${ink(1.4)}/><path d="M28 -24 L25 -25" ${ink(1.4)}/><circle cx="29.5" cy="-21" r="0.9" fill="${INK}"/><path d="M27 -11 Q31 -12 34 -9" fill="none" stroke="#5f9fc0" stroke-width="1.2"/>
     <rect x="14" y="2" width="56" height="50" rx="10" fill="#9df0dc" ${ink(3)}/>${lines}
     <ellipse cx="30" cy="14" rx="7" ry="4" fill="#fff" opacity="0.5"/>
     <circle cx="82" cy="10" r="4.5" fill="#2b2150" ${ink(1.5)}/><circle cx="82" cy="26" r="4.5" fill="#2b2150" ${ink(1.5)}/><path d="M77 38 L87 38 M77 44 L87 44" stroke="#3a2a1a" stroke-width="2"/>`);
@@ -438,27 +441,42 @@ function coffeeTable(w: number) {
 }
 
 function plant() {
-  let leaves = "";
-  for (let i = 0; i < 6; i += 1) {
-    const a = -Math.PI / 2 + (i - 2.5) * 0.45;
-    const lx = 50 + Math.cos(a) * 26;
-    const ly = 42 + Math.sin(a) * 30;
-    leaves += `<ellipse cx="${lx}" cy="${ly}" rx="9" ry="15" transform="rotate(${(a * 180) / Math.PI + 90} ${lx} ${ly})" fill="${i % 2 ? "#4c9a43" : "#5fb354"}" ${ink(2.5)}/><path d="M${lx} ${ly - 10} L${lx} ${ly + 10}" transform="rotate(${(a * 180) / Math.PI + 90} ${lx} ${ly})" stroke="#2f6e2a" stroke-width="1.5"/>`;
-  }
-  return svg("10 -12 84 108", `<ellipse cx="52" cy="86" rx="30" ry="8" fill="#000" opacity="0.3"/>${leaves}<path d="M28 48 L72 48 L66 88 L34 88 Z" fill="#c0703f" ${ink(3)}/><rect x="26" y="44" width="48" height="10" rx="3" fill="#d98a52" ${ink(2.5)}/>`);
+  const leaf = (x: number, y: number, a: number, k: number, c: string) => {
+    const t = `translate(${x} ${y}) rotate(${a}) scale(${k})`;
+    return `<g transform="${t}"><path d="M0 0 Q-15 -6 -14 -22 Q-12 -34 0 -38 Q12 -34 14 -22 Q15 -6 0 0 Z" fill="${c}" ${ink(2.4 / k)}/><path d="M0 -2 L0 -34" stroke="#2f6a3a" stroke-width="${1.6 / k}"/><path d="M-13 -16 L-6 -17 M13 -16 L6 -17 M-12 -27 L-5 -26 M12 -27 L5 -26" stroke="#2f6a3a" stroke-width="${1.2 / k}"/></g>`;
+  };
+  const stems = `<path d="M50 48 Q40 34 30 26 M50 48 Q50 30 50 18 M50 48 Q62 36 72 28 M50 48 Q36 42 24 42 M50 48 Q64 44 76 44" fill="none" stroke="#3f7a36" stroke-width="2.4" stroke-linecap="round"/>`;
+  const leaves = leaf(30, 30, -40, 0.8, "#4c9a43") + leaf(72, 30, 40, 0.8, "#4c9a43") + leaf(24, 44, -70, 0.7, "#5fb354") + leaf(76, 44, 70, 0.7, "#5fb354") + leaf(50, 22, 0, 0.85, "#5fb354");
+  return svg("10 -22 84 118", `<ellipse cx="52" cy="86" rx="30" ry="8" fill="#000" opacity="0.3"/>${stems}${leaves}
+    <path d="M30 48 L70 48 L65 88 L35 88 Z" fill="#c0703f" ${ink(3)}/><path d="M33 64 L67 64" stroke="#e0a56a" stroke-width="3"/><path d="M34 70 L66 70" stroke="#a85a2e" stroke-width="1.6"/>
+    <rect x="27" y="43" width="46" height="10" rx="3" fill="#d98a52" ${ink(2.5)}/><path d="M31 46 L46 46" stroke="#f0b07a" stroke-width="1.6" stroke-linecap="round"/>`);
 }
 
 function bookshelf(w: number) {
   const W = w * 100;
-  const spines = ["#2b2150", "#ef4f43", "#1d1830", "#5cb9f0", "#2b2150", "#ffc83d", "#1d1830", "#63d6c1", "#2b2150", "#f06ba8", "#1d1830", "#ef4f43"];
+  const spines = ["#2b2150", "#ef4f43", "#5cb9f0", "#ffc83d", "#1d1830", "#63d6c1", "#f06ba8", "#7b62c4", "#c0703f"];
   let books = "";
-  const n = Math.floor((W - 20) / 13);
-  for (let i = 0; i < n; i += 1) {
-    const bx = 12 + i * 13;
-    const tall = i % 5 === 3 ? 30 : 40;
-    books += `<rect x="${bx}" y="${86 - tall}" width="11" height="${tall}" fill="${spines[i % spines.length]}" ${ink(1.5)}/><rect x="${bx + 2}" y="60" width="7" height="8" fill="#fbf5e6" opacity="0.9"/>`;
+  let x = 12;
+  let i = 0;
+  while (x < W - 34) {
+    const bw = 9 + (i % 3) * 2;
+    const tall = [40, 34, 38, 30, 42, 36][i % 6];
+    const c = spines[i % spines.length];
+    books += `<rect x="${x}" y="${88 - tall}" width="${bw}" height="${tall}" rx="1" fill="${c}" ${ink(1.4)}/><path d="M${x + 1.5} ${92 - tall} L${x + bw - 1.5} ${92 - tall} M${x + 1.5} ${84} L${x + bw - 1.5} ${84}" stroke="#e8c86a" stroke-width="1.2"/><rect x="${x + 2}" y="${96 - tall}" width="${bw - 4}" height="${Math.max(4, tall * 0.2)}" rx="0.6" fill="#fbf5e6" opacity="0.85"/>`;
+    x += bw + 0.6;
+    i += 1;
   }
-  return svg(`0 4 ${W} 94`, `${block(4, 10, W - 8, 84, "#8a5a3c", "#6a3f2a", 62, 6)}${books}${shelfTop(W)}`);
+  const lean = `<g transform="rotate(16 ${W - 28} 88)"><rect x="${W - 30}" y="50" width="10" height="38" rx="1" fill="#c0703f" ${ink(1.4)}/><path d="M${W - 28.5} 54 L${W - 21.5} 54" stroke="#e8c86a" stroke-width="1.2"/></g>`;
+  const lying = `<rect x="${W - 24}" y="80" width="18" height="6" rx="1" fill="#5cb9f0" ${ink(1.2)}/><rect x="${W - 22}" y="74" width="15" height="6" rx="1" fill="#ffc83d" ${ink(1.2)}/>`;
+  return svg(`0 -8 ${W} 106`, `${block(4, 10, W - 8, 84, "#8a5a3c", "#6a3f2a", 62, 6)}${books}${lean}${lying}${bookshelfTop(W)}`);
+}
+
+function bookshelfTop(W: number) {
+  const globe = `<path d="M${W * 0.28 - 7} 30 L${W * 0.28 + 7} 30" ${ink(2.4)}/><path d="M${W * 0.28} 30 L${W * 0.28} 24" ${ink(2)}/><circle cx="${W * 0.28}" cy="14" r="10" fill="#5cb9f0" ${ink(1.8)}/><path d="M${W * 0.28 - 6} 10 Q${W * 0.28 - 2} 6 ${W * 0.28 + 2} 11 Q${W * 0.28 - 1} 15 ${W * 0.28 - 5} 15 Z M${W * 0.28 + 3} 16 Q${W * 0.28 + 8} 15 ${W * 0.28 + 7} 20 Q${W * 0.28 + 3} 21 ${W * 0.28 + 3} 16 Z" fill="#5fb354"/><path d="M${W * 0.28 - 11} 14 Q${W * 0.28} 30 ${W * 0.28 + 11} 14" fill="none" stroke="#c9a24a" stroke-width="1.6"/>`;
+  const vase = `<path d="M${W * 0.7 - 6} 30 Q${W * 0.7 - 9} 20 ${W * 0.7 - 4} 14 L${W * 0.7 + 4} 14 Q${W * 0.7 + 9} 20 ${W * 0.7 + 6} 30 Z" fill="#f6f1e4" ${ink(1.6)}/><path d="M${W * 0.7 - 7} 22 L${W * 0.7 + 7} 22" stroke="#5f9fc0" stroke-width="1.6"/>
+    <path d="M${W * 0.7} 14 L${W * 0.7 - 6} 0 M${W * 0.7} 14 L${W * 0.7 + 1} -4 M${W * 0.7} 14 L${W * 0.7 + 7} 1" stroke="#3f7a36" stroke-width="1.6"/>
+    <circle cx="${W * 0.7 - 6}" cy="0" r="4" fill="#f06ba8" ${ink(1)}/><circle cx="${W * 0.7 + 1}" cy="-4" r="4" fill="#ffc83d" ${ink(1)}/><circle cx="${W * 0.7 + 7}" cy="1" r="3.6" fill="#fbf5e6" ${ink(1)}/>`;
+  return globe + vase;
 }
 
 function shelfTop(W: number) {

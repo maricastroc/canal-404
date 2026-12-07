@@ -83,6 +83,10 @@ export function decorArtName(kind: string, w: number | undefined, h: number | un
     case "teamPhoto":
     case "wallShelf":
     case "seascape":
+    case "countryside":
+    case "babyPhoto":
+    case "petsPhoto":
+    case "testCard":
       return `${kind}-${dims}`;
     case "plates":
     case "herbs":

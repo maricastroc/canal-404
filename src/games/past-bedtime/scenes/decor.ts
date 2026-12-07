@@ -147,14 +147,14 @@ const DECOR: Record<string, Decor> = {
     wall: [
       { kind: "window", x: 0.95, y: 0.24, w: 1.3, h: 0.56, v: "curtain" },
       { kind: "floorLamp", x: 2.5, y: 0.1 },
-      { kind: "frame", x: 2.95, y: 0.26, w: 1.5, h: 0.6, v: 4 },
+      { kind: "countryside", x: 2.95, y: 0.2, w: 1.52, h: 0.64 },
       { kind: "trophy", x: 4.6, y: 0.3 },
-      { kind: "frame", x: 5.25, y: 0.3, w: 0.6, h: 0.5, v: 2 },
-      { kind: "frame", x: 7.2, y: 3.14, w: 0.6, h: 0.5, v: 3 },
+      { kind: "babyPhoto", x: 5.2, y: 0.26, w: 0.64, h: 0.54 },
+      { kind: "petsPhoto", x: 7.16, y: 3.1, w: 0.68, h: 0.56 },
       { kind: "lintel", x: 7.0, y: 3.0 },
       { kind: "poster404", x: 8.1, y: 0.1 },
       { kind: "wallShelf", x: 9.35, y: 0.3, w: 1.5, h: 0.42, v: "vhs" },
-      { kind: "frame", x: 11.1, y: 0.3, w: 0.66, h: 0.52, v: 1 },
+      { kind: "testCard", x: 11.04, y: 0.24, w: 0.76, h: 0.58 },
     ],
     floor: [
       { kind: "runner", x: 1.1, y: 4.16, w: 5.8, h: 0.68, v: 0x9a6a72 },

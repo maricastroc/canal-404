@@ -85,7 +85,48 @@ function seascape(w: number, h: number) {
     ${corners}`);
 }
 
-const LIVING: Record<string, (w: number, h: number) => string> = { trophy, floorLamp, wallShelf, seascape };
+function countryside(w: number, h: number) {
+  const m = 8;
+  const iw = w - m * 2;
+  const ih = h - m * 2;
+  const X = (t: number) => m + iw * t;
+  const Y = (t: number) => m + ih * t;
+  let corners = "";
+  for (const [cx, cy] of [[3, 3], [w - 3, 3], [3, h - 3], [w - 3, h - 3]]) corners += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="#e8c86a" ${ink(1.4)}/><circle cx="${cx}" cy="${cy}" r="1.6" fill="#c9a24a"/>`;
+  let flowers = "";
+  for (let i = 0; i < 9; i += 1) {
+    const fx = X(0.04 + i * 0.05);
+    const fy = Y(0.84 + (i % 2) * 0.06);
+    flowers += `<path d="M${fx} ${fy + 6} L${fx} ${fy}" stroke="#3f7a36" stroke-width="1.2"/><circle cx="${fx}" cy="${fy}" r="2.6" fill="#ffc83d" ${ink(0.7)}/><circle cx="${fx}" cy="${fy}" r="1" fill="#7c4527"/>`;
+  }
+  const tree = (x: number, y: number, r: number, c: string) => `<path d="M${x} ${y + r * 1.6} L${x} ${y}" stroke="#5a3a26" stroke-width="${r * 0.4}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${ink(0.9)}/><circle cx="${x - r * 0.35}" cy="${y - r * 0.3}" r="${r * 0.35}" fill="#8fd17a" opacity="0.6"/>`;
+  const cow = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="3.6" ry="2.2" fill="#fbf5e6" ${ink(0.7)}/><circle cx="${x - 1}" cy="${y - 0.5}" r="1" fill="${INK}"/><circle cx="${x + 3.6}" cy="${y - 1.2}" r="1.4" fill="#fbf5e6" ${ink(0.6)}/><path d="M${x - 2} ${y + 2} L${x - 2} ${y + 3.6} M${x + 2} ${y + 2} L${x + 2} ${y + 3.6}" stroke="${INK}" stroke-width="0.8"/>`;
+  return svg(`-6 -6 ${w + 14} ${h + 14}`, `<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb6e8"/><stop offset="1" stop-color="#ffd9a8"/></linearGradient>
+    <clipPath id="canvas"><rect x="${m}" y="${m}" width="${iw}" height="${ih}"/></clipPath></defs>
+    <rect x="4" y="5" width="${w}" height="${h}" rx="3" fill="#000" opacity="0.3"/>
+    <rect x="0" y="0" width="${w}" height="${h}" rx="3" fill="#c9a24a" ${ink(2.6)}/>
+    <rect x="3.5" y="3.5" width="${w - 7}" height="${h - 7}" rx="2" fill="none" stroke="#e8c86a" stroke-width="2" stroke-dasharray="3 2.4"/>
+    <g clip-path="url(#canvas)">
+      <rect x="${m}" y="${m}" width="${iw}" height="${ih}" fill="url(#dusk)"/>
+      <circle cx="${X(0.82)}" cy="${Y(0.3)}" r="${ih * 0.14}" fill="#fff2b0"/>
+      <path d="M${X(0.55)} ${Y(0.18)} q2 -2 4 0 q2 -2 4 0 M${X(0.62)} ${Y(0.1)} q1.6 -1.6 3.2 0 q1.6 -1.6 3.2 0" fill="none" stroke="${INK}" stroke-width="0.9" stroke-linecap="round"/>
+      <path d="M${m} ${Y(0.58)} Q${X(0.25)} ${Y(0.34)} ${X(0.5)} ${Y(0.52)} Q${X(0.75)} ${Y(0.36)} ${w - m} ${Y(0.5)} L${w - m} ${h} L${m} ${h} Z" fill="#7fae6a"/>
+      <path d="M${m} ${Y(0.74)} Q${X(0.3)} ${Y(0.56)} ${X(0.62)} ${Y(0.7)} Q${X(0.84)} ${Y(0.6)} ${w - m} ${Y(0.66)} L${w - m} ${h} L${m} ${h} Z" fill="#5fb354"/>
+      <path d="M${X(0.66)} ${h} Q${X(0.6)} ${Y(0.82)} ${X(0.7)} ${Y(0.7)} Q${X(0.78)} ${Y(0.6)} ${X(0.74)} ${Y(0.52)}" fill="none" stroke="#7fd3f7" stroke-width="4" stroke-linecap="round"/>
+      ${tree(X(0.14), Y(0.46), 4, "#3f8a4a")}${tree(X(0.9), Y(0.44), 3.4, "#4c9a43")}${tree(X(0.56), Y(0.5), 3, "#3f8a4a")}
+      <path d="M${X(0.3)} ${Y(0.6)} L${X(0.3)} ${Y(0.46)} L${X(0.36)} ${Y(0.38)} L${X(0.42)} ${Y(0.46)} L${X(0.42)} ${Y(0.6)} Z" fill="#fbf5e6" ${ink(1)}/>
+      <path d="M${X(0.28)} ${Y(0.47)} L${X(0.36)} ${Y(0.36)} L${X(0.44)} ${Y(0.47)} Z" fill="#d94f5c" ${ink(1)}/>
+      <rect x="${X(0.345)}" y="${Y(0.5)}" width="${iw * 0.03}" height="${ih * 0.1}" fill="#7c4527"/><rect x="${X(0.315)}" y="${Y(0.49)}" width="${iw * 0.025}" height="${ih * 0.06}" fill="#ffd66b" ${ink(0.6)}/>
+      <rect x="${X(0.39)}" y="${Y(0.32)}" width="${iw * 0.014}" height="${ih * 0.08}" fill="#8a5a3c"/><path d="M${X(0.397)} ${Y(0.3)} q-3 -4 0 -7 q3 -3 0 -6" fill="none" stroke="#fbf5e6" stroke-width="1" opacity="0.7"/>
+      <path d="M${X(0.2)} ${Y(0.66)} L${X(0.48)} ${Y(0.64)} M${X(0.22)} ${Y(0.62)} L${X(0.22)} ${Y(0.7)} M${X(0.3)} ${Y(0.61)} L${X(0.3)} ${Y(0.69)} M${X(0.38)} ${Y(0.6)} L${X(0.38)} ${Y(0.68)} M${X(0.46)} ${Y(0.6)} L${X(0.46)} ${Y(0.67)}" stroke="#8a5a3c" stroke-width="1.2"/>
+      ${cow(X(0.8), Y(0.66))}${cow(X(0.9), Y(0.72))}
+      ${flowers}
+    </g>
+    <rect x="${m}" y="${m}" width="${iw}" height="${ih}" fill="none" ${ink(1.6)}/>
+    ${corners}`);
+}
+
+const LIVING: Record<string, (w: number, h: number) => string> = { trophy, floorLamp, wallShelf, seascape, countryside };
 
 export function livingDecor(kind: string, w: number, h: number): string | null {
   return LIVING[kind]?.(w, h) ?? null;
