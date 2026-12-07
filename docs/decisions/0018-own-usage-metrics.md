@@ -6,7 +6,7 @@ Umami ([0002](0002-privacy-first-telemetry.md)) answers behaviour questions, but
 
 - its sessions reset every month and whenever the address changes, so one person can become several;
 - the free plan has no API and keeps data for six months;
-- it can't delete single sessions, so the owner's own tests (nearly 90% of all match starts by early December 2026) stay mixed with real players.
+- it can't delete single sessions, so the owner's own tests (84% of all match starts up to 2026-12-06) stay mixed with real players.
 
 The channel needs its own numbers that leave out the owner and automated traffic and that anyone can read as aggregates. They are estimates: the goal is to **avoid overcounting**, not to promise exact numbers. When a choice has to be made, the counter loses an event rather than counting one twice.
 

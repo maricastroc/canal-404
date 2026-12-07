@@ -30,14 +30,43 @@ No day takes numbers from both sources.
 
 [`scripts/umami-baseline.js`](../scripts/umami-baseline.js) runs in the Umami dashboard and produces the baseline file. It applies three rules.
 
-- **The owner's test devices are removed.** They are recognised by operating system, screen size and browser language:
-  - a Mac at 1440×932 in `en-US`;
-  - a Mac at 1440×900 in `en-GB`;
-  - an iPhone at 393×852 in `en-GB`.
-
-  That removed nearly 90% of all match starts.
+- **The owner's test devices are removed.** They are recognised by operating system, browser, screen size and browser language:
+  - Chrome on a Mac at 1440×932 in `en-US`;
+  - Chrome on a Mac at 1440×900 in `en-GB`;
+  - an iPhone at 393×852 in `en-GB`, in any browser.
 - **Sessions are joined into people.** Umami starts a new session every month and whenever the address changes. Sessions with the same city, device type, system, browser, screen and language count as one person. This was done once, over aggregated Umami data, to clean up history; the live counter does nothing like it.
 - **Bots** were already filtered by Umami.
+
+#### Effect of each step
+
+The script records these numbers in the baseline file (`funnel`):
+
+| Step | Visitors | Players | Matches started |
+|---|---|---|---|
+| Umami sessions | 663 | 175 | 1786 |
+| Without the owner's devices | 547 | 91 | 278 |
+| Sessions joined into people (published) | **369** | **84** | 278 |
+
+**The owner's devices.** The three rules removed 116 sessions and 1508 match starts, 84% of all starts. Every session they removed was checked:
+
+- every match the rules removed came from the two places where the owner's devices appear;
+- every session they removed used a browser she uses;
+- one Safari session on a Mac, arriving from LinkedIn from another city, matched an earlier version of the second rule. It wasn't the owner, so that rule now requires Chrome, and that visitor is counted;
+- the only matches left that the owner can't confirm are four iPhone sessions opened inside the Instagram and LinkedIn apps, none of which started a match. If they weren't hers, the published visitors are at most 4 low and the players are exact.
+
+**Joining sessions.** 178 sessions were joined into others:
+
+- **112 overlapped in time** with another session of the same profile. In almost all of them one side has a single event, with the same landing page and source: one phone switching addresses in the middle of a visit. These are duplicates, not different people.
+- **66 came at another time.** They may be the same person returning, or a different person with the same phone, city and language. Only 7 of them involve a second session that played.
+
+Counting every one of those 66 as a different person gives an upper bound:
+
+| | Published | Possible range |
+|---|---|---|
+| Unique visitors | 369 | 369 to about 435 |
+| Unique players | 84 | 84 to 91 |
+
+The published numbers are the low end, in line with the goal of not overestimating.
 
 ### From 2026-12-07: the channel's own counter
 
@@ -80,4 +109,4 @@ A device that visited before 2026-12-07 is never "new" again, so it isn't counte
 
 - The live endpoint is `GET /api/metrics`. It is cached for up to 10 minutes and readable from any site.
 - The baseline file, the script that made it and the counting code are all in this repository.
-- Anyone with access to the channel's Umami can run `scripts/umami-baseline.js` in the dashboard console and compare.
+- Anyone with access to the channel's Umami can run `scripts/umami-baseline.js` in the dashboard console and compare. The current baseline was generated on 2026-12-07 at 02:30, Fortaleza time.
