@@ -14,20 +14,25 @@ export type InstallBrowser = "safari" | "chrome" | "samsung" | "other";
 
 export type InstallContext = { platform: InstallPlatform; browser: InstallBrowser; inApp: boolean };
 
-export type InstallState = { installed: boolean; canPrompt: boolean; invite: boolean; guide: InstallSource | null };
+export type InstallState = { installed: boolean; canPrompt: boolean; invite: boolean; restore: boolean; guide: InstallSource | null };
 
 export const INVITE_KEY = "canal404:install-invite:v1";
+
+export const RESTORE_KEY = "canal404:restore-offer:v1";
 
 const STANDALONE = "(display-mode: standalone)";
 const HANDOFF = "install";
 const IN_APP = /LinkedInApp|Instagram|FBAN|FBAV|FB_IAB/i;
-const SERVER_STATE: InstallState = { installed: false, canPrompt: false, invite: false, guide: null };
+const SERVER_STATE: InstallState = { installed: false, canPrompt: false, invite: false, restore: false, guide: null };
 
 let deferred: InstallPromptEvent | null = null;
 let installedHere = false;
 let returning = false;
 let inviteSeen = false;
 let guide: InstallSource | null = null;
+let restoreDone = true;
+let restoreParked = false;
+let recoverRequested = false;
 let snapshot = SERVER_STATE;
 const listeners = new Set<() => void>();
 
@@ -36,9 +41,16 @@ function standalone() {
 }
 
 function refresh() {
-  const installed = installedHere || standalone();
-  const next: InstallState = { installed, canPrompt: deferred !== null && !installed, invite: returning && !inviteSeen && !installed, guide };
-  if (next.installed === snapshot.installed && next.canPrompt === snapshot.canPrompt && next.invite === snapshot.invite && next.guide === snapshot.guide) return;
+  const app = standalone();
+  const installed = installedHere || app;
+  const next: InstallState = {
+    installed,
+    canPrompt: deferred !== null && !installed,
+    invite: returning && !inviteSeen && !installed,
+    restore: app && !restoreDone && !restoreParked,
+    guide,
+  };
+  if ((Object.keys(next) as (keyof InstallState)[]).every((key) => next[key] === snapshot[key])) return;
   snapshot = next;
   listeners.forEach((listener) => listener());
 }
@@ -61,7 +73,7 @@ function browserOf(agent: string, platform: InstallPlatform): InstallBrowser {
   return /Chrome\//.test(agent) ? "chrome" : "other";
 }
 
-function report(step: "invite" | "guide" | "accepted" | "dismissed" | "installed", from?: InstallSource) {
+function report(step: "invite" | "guide" | "accepted" | "dismissed" | "installed" | "restore" | "fresh", from?: InstallSource) {
   const { platform, inApp } = installContext();
   track({ name: "app_install", step, platform, in_app: inApp, ...(from ? { from } : {}) });
 }
@@ -76,8 +88,10 @@ export function watchInstall() {
   watching = true;
   try {
     inviteSeen = window.localStorage.getItem(INVITE_KEY) !== null;
+    restoreDone = window.localStorage.getItem(RESTORE_KEY) !== null;
   } catch {
     inviteSeen = true;
+    restoreDone = true;
   }
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
@@ -146,6 +160,30 @@ export async function startInstall(from: InstallSource) {
     refresh();
     report("guide", from);
   }
+}
+
+export function startFresh() {
+  restoreDone = true;
+  try {
+    window.localStorage.setItem(RESTORE_KEY, String(Date.now()));
+  } catch {}
+  refresh();
+  report("fresh");
+}
+
+export function requestRecover() {
+  restoreParked = true;
+  recoverRequested = true;
+  refresh();
+  report("restore");
+}
+
+export function recoverRequestPending() {
+  return recoverRequested;
+}
+
+export function clearRecoverRequest() {
+  recoverRequested = false;
 }
 
 export function closeGuide() {

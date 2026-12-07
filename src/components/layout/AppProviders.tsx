@@ -11,7 +11,7 @@ import { countVisit } from "@/lib/metrics/client";
 import { hasVisited, registerVisit, welcomeLater } from "@/lib/progress/store";
 import { markReturning, watchInstall } from "@/lib/install";
 import { reportError, track } from "@/lib/telemetry";
-import { InstallGuide, InstallInvite } from "./InstallApp";
+import { InstallGuide, InstallInvite, RestoreOffer } from "./InstallApp";
 import { ToastStack } from "./ToastStack";
 
 const GAME_PAGE = /^\/(?:en\/|pt-BR\/)?(?:games|play)\/[^/]+/;
@@ -73,6 +73,7 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
         {children}
         <ToastStack />
         <InstallInvite hidden={GAME_PAGE.test(pathname)} />
+        <RestoreOffer hidden={GAME_PAGE.test(pathname)} />
         <InstallGuide />
       </MotionConfig>
     </LocaleProvider>

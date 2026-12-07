@@ -34,6 +34,7 @@ import {
   Pause,
   PencilLine,
   Play,
+  Plus,
   Radio,
   RadioTower,
   Rewind,
@@ -118,6 +119,7 @@ export const EllipsisIcon = make(Ellipsis);
 export const MenuDotsIcon = make(EllipsisVertical);
 export const ShareSheetIcon = make(Share);
 export const AddToHomeIcon = make(SquarePlus);
+export const PlusIcon = make(Plus);
 export const PageMenuIcon = make(TextAlignStart);
 export const HamburgerIcon = make(Menu);
 export const MusicIcon = make(Music);

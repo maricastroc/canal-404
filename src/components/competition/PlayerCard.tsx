@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CardIcon, KeyIcon, OfflineIcon, PencilIcon, TrashIcon, TrophyIcon } from "@/components/art/Icons";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import { InkButton, InkLink } from "@/components/ui/Primitives";
@@ -12,6 +12,7 @@ import { useSound } from "@/lib/audio/hooks";
 import { join, leave, rename } from "@/lib/competition/client";
 import { scheduleCloudCopy } from "@/lib/competition/cloud-copy";
 import { useCloudCopyOnLeave, useCompetition } from "@/lib/competition/hooks";
+import { clearRecoverRequest, recoverRequestPending } from "@/lib/install";
 import { CloudCopyOffer } from "./CloudCopyOffer";
 import { NicknameForm } from "./NicknameForm";
 import { RecoverForm } from "./RecoverForm";
@@ -98,12 +99,13 @@ function memberSince(iso: string, locale: Locale) {
 
 export function PlayerCard() {
   const { status, player } = useCompetition();
-  const [mode, setMode] = useState<"view" | "rename" | "leave" | "code" | "recover">("view");
+  const [mode, setMode] = useState<"view" | "rename" | "leave" | "code" | "recover">(() => (recoverRequestPending() ? "recover" : "view"));
   const [leaveError, setLeaveError] = useState("");
   const { play } = useSound();
   const copy = useCopy(COPY);
   const locale = useLocale();
   useCloudCopyOnLeave();
+  useEffect(() => clearRecoverRequest(), []);
 
   const joinCard = async (nickname: string) => {
     const outcome = await join(nickname);

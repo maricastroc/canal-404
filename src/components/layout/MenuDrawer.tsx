@@ -102,8 +102,8 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
                 );
               })}
             </ul>
-            <LanguageSwitch variant="drawer" className="mt-3 rotate-1" />
             <InstallMenuItem onPick={onClose} className="mt-3 -rotate-1" />
+            <LanguageSwitch variant="drawer" className="mt-3 rotate-1" />
             <div className="mt-5 flex justify-center">
               <VisitorCounter />
             </div>
