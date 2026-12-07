@@ -59,7 +59,6 @@ export const ENGLISH_ART_TEXT: Record<string, string[]> = {
   "past-bedtime/laundryShelf-92x50": ["SOAP"],
   "past-bedtime/pennant": ["CHAMPION"],
   "past-bedtime/poster404": ["404", "STATIC", "MATINEE"],
-  "past-bedtime/prop-sewing-1x1": ["Nana"],
   "past-bedtime/vhsStack": ["SAVE!", "SOAPS", "CUP '94"],
 };
 

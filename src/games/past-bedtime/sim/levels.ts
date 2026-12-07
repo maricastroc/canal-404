@@ -242,9 +242,9 @@ export const SOFA: LevelDef = {
     { kind: "footstool", x: 2, y: 2 },
     { kind: "pouf", x: 4, y: 3 },
     { kind: "coffeeTable", x: 8, y: 3, w: 2, h: 1 },
-    { kind: "shelf", x: 1, y: 5 },
+    { kind: "shelfBack", x: 1, y: 5 },
     { kind: "sideboard", x: 5, y: 5, w: 3 },
-    { kind: "shelf", x: 10, y: 5 },
+    { kind: "shelfBack", x: 10, y: 5 },
   ],
   par: 19,
 };

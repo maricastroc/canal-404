@@ -67,12 +67,11 @@ function tennisBall() {
 
 export function sewingMachine() {
   return svg("4 -40 92 136", `<rect x="12" y="30" width="80" height="60" rx="4" fill="#000" opacity="0.3"/>
-    <rect x="8" y="22" width="80" height="64" rx="4" fill="#6d4a3a" ${ink(2.6)}/><rect x="10" y="24" width="76" height="16" rx="3" fill="#a8774f"/><path d="M10 40 L86 40" ${ink(2)}/>
-    <rect x="14" y="46" width="30" height="16" rx="2" fill="#8a5a3c" ${ink(1.8)}/><rect x="14" y="66" width="30" height="16" rx="2" fill="#8a5a3c" ${ink(1.8)}/><circle cx="29" cy="54" r="2.6" fill="#c9a24a" ${ink(1)}/><circle cx="29" cy="74" r="2.6" fill="#c9a24a" ${ink(1)}/>
-    <rect x="50" y="46" width="32" height="36" rx="2" fill="#8a5a3c" ${ink(1.8)}/><path d="M54 50 L78 50 M54 78 L78 78" stroke="#a8774f" stroke-width="1.6"/><circle cx="66" cy="64" r="7" fill="none" stroke="#2b2150" stroke-width="2.4"/><path d="M60 64 L72 64 M66 58 L66 70" stroke="#2b2150" stroke-width="1.6"/>
-    <path d="M24 22 L24 -10 Q24 -22 38 -22 L66 -22 Q74 -22 74 -14 L74 0 L62 0 L62 -8 L38 -8 L38 22 Z" fill="#1d1830" ${ink(2)}/><path d="M30 -16 L58 -16" stroke="#c9a24a" stroke-width="2"/><text x="47" y="-11" font-family="Georgia, serif" font-size="7" fill="#c9a24a" text-anchor="middle">Vovó</text>
-    <path d="M68 0 L68 12" stroke="#9aa6b8" stroke-width="2.4"/><circle cx="74" cy="-12" r="5" fill="#9aa6b8" ${ink(1.4)}/>
-    <rect x="42" y="10" width="20" height="10" rx="2" fill="${P.bubblegum}" ${ink(1.4)}/><path d="M42 14 L62 14" stroke="#f9b6d4" stroke-width="1.4"/><circle cx="16" cy="14" r="6" fill="#ffc83d" ${ink(1.6)}/><path d="M16 8 L16 20" stroke="#ef4f43" stroke-width="1.4"/>`);
+    <rect x="8" y="22" width="80" height="64" rx="4" fill="#5e3e30" ${ink(2.6)}/><rect x="10" y="24" width="76" height="16" rx="3" fill="#a8774f"/><path d="M10 40 L86 40" ${ink(2)}/>
+    <path d="M48 44 L48 82" stroke="#4e3226" stroke-width="1.8"/><circle cx="16" cy="78" r="1.7" fill="#4e3226"/><circle cx="80" cy="78" r="1.7" fill="#4e3226"/><circle cx="16" cy="48" r="1.7" fill="#4e3226"/><circle cx="80" cy="48" r="1.7" fill="#4e3226"/>
+    <g transform="translate(98 0) scale(-1 1)"><path d="M24 22 L24 -10 Q24 -22 38 -22 L66 -22 Q74 -22 74 -14 L74 0 L62 0 L62 -8 L38 -8 L38 22 Z" fill="#1d1830" ${ink(2)}/><path d="M30 -16 L58 -16" stroke="#c9a24a" stroke-width="2"/>
+    <path d="M68 0 L68 12" stroke="#9aa6b8" stroke-width="2.4"/><circle cx="74" cy="-12" r="5" fill="#9aa6b8" ${ink(1.4)}/></g>
+    <rect x="36" y="10" width="20" height="10" rx="2" fill="${P.bubblegum}" ${ink(1.4)}/><path d="M36 14 L56 14" stroke="#f9b6d4" stroke-width="1.4"/><circle cx="80" cy="14" r="6" fill="#ffc83d" ${ink(1.6)}/><path d="M80 8 L80 20" stroke="#ef4f43" stroke-width="1.4"/>`);
 }
 
 export function aquarium() {
