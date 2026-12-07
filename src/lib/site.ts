@@ -6,6 +6,14 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://canal-404.
 
 export const SITE_NAME = "CANAL 404";
 
+export const APP_NAME = "Canal 404";
+
+export const THEME_COLOR = "#1f1839";
+
+export function manifestPath(locale: Locale) {
+  return locale === DEFAULT_LOCALE ? "/manifest.webmanifest" : `/${locale}/manifest.webmanifest`;
+}
+
 export const SITE_TITLE = localized({
   "pt-BR": "CANAL 404 — Desenhos. Jogos. Bagunça.",
   en: "CANAL 404 — Cartoons. Games. Chaos.",

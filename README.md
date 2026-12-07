@@ -89,6 +89,8 @@ Optional settings live in `.env.local` (see `.env.example`):
 
 Public audience numbers (visitors, players, matches) come from the channel's own counter, without identifiers, and are served as aggregates at `/api/metrics`. How they are counted and what they can get wrong is in [`docs/metrics.md`](docs/metrics.md) ([decision 0018](docs/decisions/0018-own-usage-metrics.md)).
 
+The site can be installed on a phone's home screen as a web app, with no store involved: a manifest per language, a service worker that only shows a "Sem sinal" screen when a page can't load, and an install guide reachable from the phone menu ([decision 0019](docs/decisions/0019-installable-app.md)). The service worker registers in production builds only, so test it with `npm run build` and `npm run start`.
+
 Share images live in `public/og/`. After changing a cover, logo or the room, regenerate them with the dev server running:
 
 ```bash
