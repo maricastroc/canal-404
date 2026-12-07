@@ -134,15 +134,43 @@ function vacation() {
     <path d="M40 40 L46 34" stroke="${SKIN.light}" stroke-width="3.4" stroke-linecap="round"/><circle cx="47" cy="33" r="2.6" fill="${SKIN.light}" ${ink(0.8)}/>`;
 }
 
+function limbTube(d: string, fill: string, w = 4.6) {
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w - 2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
 function team() {
+  const gold = "#ffc83d";
+  const skin = SKIN.tan;
+  let crowd = "";
+  const colors = ["#ef4f43", "#fbf5e6", "#ffc83d", "#5cb9f0", "#f06ba8"];
+  for (let r = 0; r < 3; r += 1) for (let i = 0; i < 9; i += 1) crowd += `<circle cx="${3 + i * 5.6 + (r % 2) * 2.8}" cy="${17 + r * 4.4}" r="1.7" fill="${colors[(i + r * 2) % colors.length]}"/>`;
+  let confetti = "";
+  for (const [x, y, a, c] of [[6, 9, 20, "#ef4f43"], [12, 5, -30, "#ffc83d"], [40, 6, 40, "#63d6c1"], [45, 12, -10, "#f06ba8"], [36, 3, 70, "#5cb9f0"], [9, 30, 10, "#ffc83d"], [43, 30, -40, "#ef4f43"]] as const) confetti += `<rect x="${x - 1.4}" y="${y - 0.8}" width="2.8" height="1.6" transform="rotate(${a} ${x} ${y})" fill="${c}"/>`;
   let stripes = "";
-  for (let i = 0; i < 5; i += 1) stripes += `<rect x="${12 + i * 6}" y="34" width="3" height="30" fill="#fbf5e6"/>`;
-  return `<rect width="50" height="64" fill="#e9dcc0"/><rect width="50" height="64" fill="#c48a4e" opacity="0.22"/>
-    <path d="M0 48 L50 48 L50 64 L0 64 Z" fill="#8fae6b" opacity="0.7"/>
-    ${torso(25, 34, 28, 30, "#d94f5c", stripes)}
-    ${face(25, 22, 10, { skin: SKIN.tan, hair: HAIR.dad, mustache: true, spiky: true })}
-    <path d="M36 32 L42 18" stroke="${SKIN.tan}" stroke-width="3.4" stroke-linecap="round"/>
-    <path d="M36 8 L48 8 Q48 18 42 20 Q36 18 36 8 Z" fill="#ffc83d" ${ink(1.1)}/><rect x="40" y="20" width="4" height="4" fill="#ffc83d" ${ink(0.8)}/><rect x="37" y="24" width="10" height="3" fill="#7c4527" ${ink(0.8)}/>`;
+  for (let i = 0; i < 5; i += 1) stripes += `<rect x="${12.5 + i * 5.6}" y="28" width="2.8" height="40" fill="#fbf5e6"/>`;
+  const jersey = "M15 33 Q25 30 35 33 L42 37 L40 44 L36.5 42.5 L36.5 66 L13.5 66 L13.5 42.5 L10 44 L8 37 Z";
+  return `<defs><clipPath id="jersey"><path d="${jersey}"/></clipPath></defs>
+    <rect width="50" height="64" fill="#bfe3f5"/>
+    <rect x="0" y="13" width="50" height="16" fill="#6a4a7a"/>${crowd}
+    <rect x="0" y="28" width="50" height="36" fill="#7cc46a"/><path d="M0 40 L50 36" stroke="#fbf5e6" stroke-width="1.2" opacity="0.8"/><path d="M0 52 L50 48" stroke="#6ab45a" stroke-width="5" opacity="0.5"/>
+    ${confetti}
+    <path d="M18.5 33 L21 36 L25 33 L29 36 L31.5 33 L30 30 L20 30 Z" fill="${skin}" ${ink(1)}/>
+    <path d="${jersey}" fill="#d94f5c"/><g clip-path="url(#jersey)">${stripes}</g><path d="${jersey}" fill="none" ${ink(1.5)}/>
+    <path d="M20.5 31.5 L25 36.5 L29.5 31.5" fill="none" stroke="#fbf5e6" stroke-width="2.2" stroke-linejoin="round"/><path d="M20.5 31.5 L25 36.5 L29.5 31.5" fill="none" ${ink(0.7)}/>
+    ${limbTube("M10.5 42 Q12 50 19 49", skin, 4.8)}${limbTube("M39.5 42 Q38 50 31 49", skin, 4.8)}
+    <path d="M18 35 L32 35 Q32.5 45.5 25 48 Q17.5 45.5 18 35 Z" fill="${gold}" ${ink(1.3)}/>
+    ${limbTube("M18.2 37.5 Q13.5 37.5 14.5 42 Q15.5 45 19.5 44.5", gold, 3)}${limbTube("M31.8 37.5 Q36.5 37.5 35.5 42 Q34.5 45 30.5 44.5", gold, 3)}
+    <ellipse cx="25" cy="35" rx="7" ry="1.6" fill="#e0a52a" ${ink(0.9)}/>
+    <path d="M20.5 37.5 Q20.8 43 23.5 45.5" fill="none" stroke="#fff6d0" stroke-width="1.4" stroke-linecap="round"/>
+    <rect x="23.2" y="47.5" width="3.6" height="3.6" fill="${gold}" ${ink(0.9)}/><rect x="20" y="51" width="10" height="3.6" rx="0.8" fill="#7c4527" ${ink(0.9)}/>
+    <circle cx="19.5" cy="49" r="2.4" fill="${skin}" ${ink(1)}/><circle cx="30.5" cy="49" r="2.4" fill="${skin}" ${ink(1)}/>
+    <circle cx="16.4" cy="20" r="2" fill="${skin}" ${ink(1)}/><circle cx="33.6" cy="20" r="2" fill="${skin}" ${ink(1)}/>
+    ${face(25, 19, 8.6, { skin, hair: HAIR.dad, mustache: true, mouth: "open" })}
+    <path d="M21.5 10.5 L22.6 7.4 L24.4 10 L26 6.8 L27.4 10 L29.2 8 L29.4 11.4 Z" fill="${HAIR.dad}" ${ink(1)}/>
+    <circle cx="21.9" cy="19.6" r="1.35" fill="${INK}"/><circle cx="28.1" cy="19.6" r="1.35" fill="${INK}"/><circle cx="22.3" cy="19.1" r="0.45" fill="#fff"/><circle cx="28.5" cy="19.1" r="0.45" fill="#fff"/>
+    <path d="M20.2 17.2 Q21.9 16.2 23.5 17 M26.5 17 Q28.1 16.2 29.8 17.2" fill="none" stroke="${INK}" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="8" cy="58" r="4" fill="#fbf5e6" ${ink(1.1)}/><path d="M8 55.8 L10 57.2 L9.3 59.6 L6.7 59.6 L6 57.2 Z" fill="${INK}"/>
+    <rect width="50" height="64" fill="#c48a4e" opacity="0.14"/>`;
 }
 
 const PHOTOS: Record<string, { bg: string; dw: number; dh: number; body: () => string; wood?: boolean }> = {
