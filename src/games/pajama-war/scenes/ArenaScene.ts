@@ -263,12 +263,17 @@ export class ArenaScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.PAUSE, this.onPause, this);
     if (!this.attract) this.music = new PajamaMusic();
 
+    const silence = () => {
+      this.music?.destroy();
+      this.music = null;
+    };
+    this.events.once(Phaser.Scenes.Events.DESTROY, silence);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.route, this);
       this.events.off(Phaser.Scenes.Events.RESUME, this.onResume, this);
       this.events.off(Phaser.Scenes.Events.PAUSE, this.onPause, this);
-      this.music?.destroy();
-      this.music = null;
+      this.events.off(Phaser.Scenes.Events.DESTROY, silence);
+      silence();
       this.uiCam = null;
     });
 

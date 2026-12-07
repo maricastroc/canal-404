@@ -166,8 +166,11 @@ export class EpilogueScene extends Phaser.Scene {
       this.frame = frame;
       this.fit(frame);
     });
+    const silence = () => this.music.destroy();
+    this.events.once(Phaser.Scenes.Events.DESTROY, silence);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.music.destroy();
+      silence();
+      this.events.off(Phaser.Scenes.Events.DESTROY, silence);
       this.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.route, this);
       this.uiCam = null;
     });
