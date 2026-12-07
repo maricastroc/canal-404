@@ -1,0 +1,162 @@
+import { ink, P, svg } from "./kit";
+
+const INK = P.ink;
+
+type Face = { skin: string; hair: string; glasses?: boolean; mustache?: boolean; bun?: boolean; spiky?: boolean; cheeks?: boolean; mouth?: "smile" | "open"; shades?: boolean };
+
+const SKIN = { light: "#ffd2a8", tan: "#e7a874", granny: "#f6d6bd", fair: "#f6dcc4" };
+const HAIR = { bruno: "#4a2c1c", dad: "#2a1d1a", deco: "#e0631f", gran: "#f3f0ea", mila: "#2a1f3d" };
+const DOG = { fur: "#d89a4e", belly: "#f6e2bd", ear: "#8a5a2a" };
+
+function face(cx: number, cy: number, r: number, f: Face) {
+  let out = "";
+  if (f.bun) out += `<circle cx="${cx}" cy="${cy - r * 1.02}" r="${r * 0.42}" fill="${f.hair}" ${ink(1.4)}/>`;
+  out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f.skin}" ${ink(1.6)}/>`;
+  out += `<path d="M${cx - r} ${cy - r * 0.05} Q${cx - r * 1.05} ${cy - r * 1.15} ${cx} ${cy - r * 1.08} Q${cx + r * 1.05} ${cy - r * 1.15} ${cx + r} ${cy - r * 0.05} Q${cx + r * 0.6} ${cy - r * 0.55} ${cx} ${cy - r * 0.48} Q${cx - r * 0.6} ${cy - r * 0.55} ${cx - r} ${cy - r * 0.05} Z" fill="${f.hair}" ${ink(1.4)}/>`;
+  if (f.spiky) out += `<path d="M${cx - r * 0.7} ${cy - r * 0.8} L${cx - r * 0.45} ${cy - r * 1.45} L${cx - r * 0.15} ${cy - r * 0.98} L${cx + r * 0.12} ${cy - r * 1.5} L${cx + r * 0.32} ${cy - r * 1.0} L${cx + r * 0.62} ${cy - r * 1.38} L${cx + r * 0.72} ${cy - r * 0.8} Z" fill="${f.hair}" ${ink(1.4)}/>`;
+  if (f.shades) {
+    out += `<rect x="${cx - r * 0.72}" y="${cy - r * 0.12}" width="${r * 0.62}" height="${r * 0.4}" rx="${r * 0.12}" fill="${INK}"/><rect x="${cx + r * 0.1}" y="${cy - r * 0.12}" width="${r * 0.62}" height="${r * 0.4}" rx="${r * 0.12}" fill="${INK}"/><path d="M${cx - r * 0.1} ${cy} L${cx + r * 0.1} ${cy}" ${ink(1.2)}/><path d="M${cx - r * 0.6} ${cy - r * 0.04} L${cx - r * 0.42} ${cy - r * 0.04}" stroke="#fff" stroke-width="1" opacity="0.8"/>`;
+  } else {
+    out += `<circle cx="${cx - r * 0.36}" cy="${cy + r * 0.08}" r="${r * 0.12}" fill="${INK}"/><circle cx="${cx + r * 0.36}" cy="${cy + r * 0.08}" r="${r * 0.12}" fill="${INK}"/>`;
+    if (f.glasses) out += `<circle cx="${cx - r * 0.36}" cy="${cy + r * 0.08}" r="${r * 0.3}" fill="#fff" fill-opacity="0.3" stroke="${f.bun ? "#c9a24a" : INK}" stroke-width="1.1"/><circle cx="${cx + r * 0.36}" cy="${cy + r * 0.08}" r="${r * 0.3}" fill="#fff" fill-opacity="0.3" stroke="${f.bun ? "#c9a24a" : INK}" stroke-width="1.1"/><path d="M${cx - r * 0.06} ${cy + r * 0.06} L${cx + r * 0.06} ${cy + r * 0.06}" stroke="${f.bun ? "#c9a24a" : INK}" stroke-width="1.1"/>`;
+  }
+  if (f.cheeks) out += `<ellipse cx="${cx - r * 0.6}" cy="${cy + r * 0.42}" rx="${r * 0.18}" ry="${r * 0.11}" fill="${P.bubblegum}" opacity="0.5"/><ellipse cx="${cx + r * 0.6}" cy="${cy + r * 0.42}" rx="${r * 0.18}" ry="${r * 0.11}" fill="${P.bubblegum}" opacity="0.5"/>`;
+  if (f.mustache) out += `<path d="M${cx - r * 0.42} ${cy + r * 0.46} Q${cx} ${cy + r * 0.24} ${cx + r * 0.42} ${cy + r * 0.46} Q${cx} ${cy + r * 0.38} ${cx - r * 0.42} ${cy + r * 0.46} Z" fill="${f.hair}" ${ink(1)}/>`;
+  if (f.mouth === "open") out += `<path d="M${cx - r * 0.22} ${cy + r * 0.5} Q${cx} ${cy + r * 0.86} ${cx + r * 0.22} ${cy + r * 0.5} Z" fill="${INK}"/>`;
+  else out += `<path d="M${cx - r * 0.24} ${cy + r * (f.mustache ? 0.6 : 0.5)} Q${cx} ${cy + r * (f.mustache ? 0.76 : 0.72)} ${cx + r * 0.24} ${cy + r * (f.mustache ? 0.6 : 0.5)}" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>`;
+  return out;
+}
+
+function torso(cx: number, top: number, w: number, h: number, color: string, extra = "") {
+  return `<path d="M${cx - w / 2} ${top + h} L${cx - w / 2} ${top + h * 0.38} Q${cx - w / 2} ${top} ${cx - w * 0.18} ${top} L${cx + w * 0.18} ${top} Q${cx + w / 2} ${top} ${cx + w / 2} ${top + h * 0.38} L${cx + w / 2} ${top + h} Z" fill="${color}" ${ink(1.5)}/>${extra}`;
+}
+
+function dogHead(cx: number, cy: number, r: number) {
+  return `<path d="M${cx - r * 0.7} ${cy - r * 0.6} Q${cx - r * 1.5} ${cy - r * 0.2} ${cx - r * 1.05} ${cy + r * 0.7} Q${cx - r * 0.55} ${cy + r * 0.6} ${cx - r * 0.5} ${cy - r * 0.1} Z" fill="${DOG.ear}" ${ink(1.2)}/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.9}" fill="${DOG.fur}" ${ink(1.5)}/>
+    <ellipse cx="${cx + r * 0.35}" cy="${cy + r * 0.35}" rx="${r * 0.55}" ry="${r * 0.4}" fill="${DOG.belly}" ${ink(1.2)}/>
+    <ellipse cx="${cx + r * 0.7}" cy="${cy + r * 0.22}" rx="${r * 0.2}" ry="${r * 0.16}" fill="${INK}"/>
+    <circle cx="${cx - r * 0.05}" cy="${cy - r * 0.2}" r="${r * 0.13}" fill="${INK}"/>
+    <path d="M${cx + r * 0.3} ${cy + r * 0.62} Q${cx + r * 0.38} ${cy + r * 1.0} ${cx + r * 0.58} ${cy + r * 0.66}" fill="${P.bubblegum}" ${ink(1)}/>`;
+}
+
+function catHead(cx: number, cy: number, r: number) {
+  return `<path d="M${cx - r * 0.9} ${cy - r * 0.3} L${cx - r * 0.75} ${cy - r * 1.25} L${cx - r * 0.2} ${cy - r * 0.8} Z M${cx + r * 0.9} ${cy - r * 0.3} L${cx + r * 0.75} ${cy - r * 1.25} L${cx + r * 0.2} ${cy - r * 0.8} Z" fill="#2a2342" ${ink(1.2)}/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.86}" fill="#2a2342" ${ink(1.5)}/>
+    <ellipse cx="${cx - r * 0.38}" cy="${cy - r * 0.05}" rx="${r * 0.22}" ry="${r * 0.26}" fill="#c8f07a"/><ellipse cx="${cx + r * 0.38}" cy="${cy - r * 0.05}" rx="${r * 0.22}" ry="${r * 0.26}" fill="#c8f07a"/>
+    <ellipse cx="${cx - r * 0.38}" cy="${cy - r * 0.05}" rx="${r * 0.07}" ry="${r * 0.2}" fill="${INK}"/><ellipse cx="${cx + r * 0.38}" cy="${cy - r * 0.05}" rx="${r * 0.07}" ry="${r * 0.2}" fill="${INK}"/>
+    <path d="M${cx - r * 0.1} ${cy + r * 0.32} L${cx + r * 0.1} ${cy + r * 0.32} L${cx} ${cy + r * 0.44} Z" fill="${P.bubblegum}"/>
+    <path d="M${cx - r * 0.25} ${cy + r * 0.45} L${cx - r * 1.05} ${cy + r * 0.35} M${cx + r * 0.25} ${cy + r * 0.45} L${cx + r * 1.05} ${cy + r * 0.35}" stroke="#fbf5e6" stroke-width="0.8" opacity="0.8"/>`;
+}
+
+function framed(w: number, h: number, bg: string, dw: number, dh: number, body: string, wood = false) {
+  const m = Math.max(5, Math.min(w, h) * 0.1);
+  const iw = w - m * 2;
+  const ih = h - m * 2;
+  const k = Math.max(iw / dw, ih / dh);
+  const ox = m + (iw - dw * k) / 2;
+  const oy = m + (ih - dh * k) / 2;
+  const rim = wood ? "#8a5a3c" : "#c9a24a";
+  const hi = wood ? "#a8774f" : "#e8c86a";
+  return svg(`-3 -3 ${w + 8} ${h + 8}`, `<defs><clipPath id="pic"><rect x="${m}" y="${m}" width="${iw}" height="${ih}"/></clipPath></defs>
+    <rect x="3" y="4" width="${w}" height="${h}" rx="3" fill="#000" opacity="0.3"/>
+    <rect x="0" y="0" width="${w}" height="${h}" rx="3" fill="${rim}" ${ink(2.5)}/>
+    <rect x="2" y="2" width="${w - 4}" height="${m * 0.42}" fill="${hi}"/>
+    <rect x="${m}" y="${m}" width="${iw}" height="${ih}" fill="${bg}"/>
+    <g clip-path="url(#pic)"><g transform="translate(${ox} ${oy}) scale(${k})">${body}</g></g>
+    <rect x="${m}" y="${m}" width="${iw}" height="${ih}" fill="none" ${ink(1.6)}/>
+    <path d="M${m + 3} ${m + 3} L${m + iw * 0.3} ${m + 3}" stroke="#fff" stroke-width="1.6" opacity="0.7" stroke-linecap="round"/>`);
+}
+
+function family() {
+  return `<rect width="120" height="80" fill="#a9dcf7"/><path d="M0 58 Q60 50 120 58 L120 80 L0 80 Z" fill="#8fd17a"/>
+    <circle cx="104" cy="14" r="7" fill="#ffc83d" opacity="0.9"/>
+    ${torso(26, 48, 26, 34, "#f06ba8", `<circle cx="20" cy="60" r="1.6" fill="#fbf5e6"/><circle cx="30" cy="66" r="1.6" fill="#fbf5e6"/><circle cx="24" cy="72" r="1.6" fill="#fbf5e6"/>`)}${face(26, 34, 12, { skin: SKIN.granny, hair: HAIR.gran, bun: true, glasses: true, cheeks: true })}
+    ${torso(64, 44, 32, 38, "#5cb9f0", `<path d="M64 44 L64 82" stroke="#2f86c9" stroke-width="1.4"/>`)}${face(64, 28, 13, { skin: SKIN.tan, hair: HAIR.dad, mustache: true, spiky: true })}
+    ${torso(94, 58, 22, 26, "#63d6c1")}${face(94, 46, 11, { skin: SKIN.light, hair: HAIR.bruno, glasses: true, mouth: "open" })}
+    ${dogHead(40, 70, 8)}${catHead(108, 72, 7)}`;
+}
+
+function mascotHead() {
+  return `<g transform="translate(-100 -92)">
+    <path d="M100 36 L72 6 M102 36 L136 8" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="71" cy="6" r="7.5" fill="${P.tomato}" ${ink(4)}/><circle cx="137" cy="7" r="7.5" fill="${P.sun}" ${ink(4)}/>
+    <ellipse cx="22" cy="100" rx="15" ry="26" fill="#7b62c4" ${ink(5)}/><ellipse cx="178" cy="100" rx="15" ry="26" fill="#7b62c4" ${ink(5)}/>
+    <path d="M52 36 Q58 31 100 31 Q146 31 151 36 Q174 40 174 66 L174 128 Q174 158 146 160 L56 161 Q27 160 26 130 L26 66 Q26 40 52 36 Z" fill="#f7ecd4" ${ink(5)}/>
+    <rect x="40" y="48" width="104" height="92" rx="20" fill="#9df0dc" ${ink(4.5)}/>
+    <path d="M63 93 Q74 78 85 93 M101 93 Q112 78 123 93" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="62" cy="108" rx="8" ry="5" fill="${P.bubblegum}" opacity="0.55"/><ellipse cx="124" cy="108" rx="8" ry="5" fill="${P.bubblegum}" opacity="0.55"/>
+    <path d="M78 112 Q93 134 108 112 Z" fill="${INK}" ${ink(4)}/><path d="M86 122 Q93 128 100 122 Q94 118 86 122 Z" fill="${P.bubblegum}"/>
+    <circle cx="160" cy="62" r="5.5" fill="#ff8a3d" ${ink(3)}/><circle cx="160" cy="82" r="5.5" fill="#63d6c1" ${ink(3)}/>
+    <path d="M50 58 Q52 52 62 52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.75"/></g>`;
+}
+
+function mascot() {
+  let stars = "";
+  for (const [x, y, r] of [[8, 10, 2.4], [44, 8, 2], [6, 46, 1.6], [46, 40, 2.2]]) stars += `<path d="M${x} ${y - r * 2} L${x + r * 0.6} ${y - r * 0.6} L${x + r * 2} ${y} L${x + r * 0.6} ${y + r * 0.6} L${x} ${y + r * 2} L${x - r * 0.6} ${y + r * 0.6} L${x - r * 2} ${y} L${x - r * 0.6} ${y - r * 0.6} Z" fill="#ffc83d"/>`;
+  return `<rect width="50" height="64" fill="#5a4790"/><circle cx="25" cy="28" r="24" fill="#7b62c4" opacity="0.6"/>${stars}
+    <g transform="translate(25 30) scale(0.2)">${mascotHead()}</g>
+    <path d="M6 54 Q10 46 14 52 Q17 58 21 50 Q24 44 26 52 Q28 58 33 50 M30 56 Q38 54 45 47" fill="none" stroke="#fbf5e6" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M40 56 L42 60 L46 60 L43 63 L44 67 L40 65 L36 67 L37 63 L34 60 L38 60 Z" fill="${P.tomato}" ${ink(0.8)}/>`;
+}
+
+function cart() {
+  let lines = "";
+  for (const y of [22, 30, 38]) lines += `<path d="M4 ${y} L18 ${y + 2}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>`;
+  return `<rect width="80" height="56" fill="#a9dcf7"/><path d="M0 18 L18 14 L22 20 L38 12 L44 18 L60 8 L80 10 L80 22 L0 30 Z" fill="#c9b6e8"/>
+    <path d="M0 30 L80 18 L80 56 L0 56 Z" fill="#9aa6b8"/><path d="M0 40 L80 28" stroke="#fbf5e6" stroke-width="1.6" stroke-dasharray="5 4"/>
+    ${lines}
+    <path d="M26 41 L60 36 L62 40 L28 45 Z" fill="#c08a5e" ${ink(1.4)}/>
+    <circle cx="30" cy="47" r="3.4" fill="#4a4268" ${ink(1.2)}/><circle cx="58" cy="43" r="3.4" fill="#4a4268" ${ink(1.2)}/>
+    <path d="M62 34 L62 22" ${ink(1.4)}/><path d="M62 22 L70 24 L62 27 Z" fill="${P.tomato}" ${ink(0.8)}/>
+    ${torso(44, 28, 14, 12, "#ffc83d", `<path d="M37 33 L51 31" stroke="${P.tomato}" stroke-width="1.8"/>`)}
+    ${face(44, 21, 8, { skin: SKIN.tan, hair: HAIR.deco, mouth: "open", spiky: true })}
+    <path d="M37 30 L30 24 M51 29 L58 23" stroke="${SKIN.tan}" stroke-width="3" stroke-linecap="round"/><path d="M37 30 L30 24 M51 29 L58 23" fill="none" ${ink(0.6)}/>`;
+}
+
+function pillow() {
+  let feathers = "";
+  for (const [x, y, a] of [[10, 12, 20], [28, 8, -30], [46, 14, 50], [20, 30, -10], [40, 32, 30], [8, 44, 60]]) feathers += `<ellipse cx="${x}" cy="${y}" rx="4" ry="1.6" transform="rotate(${a} ${x} ${y})" fill="#fbf5e6" ${ink(0.7)}/>`;
+  return `<rect width="56" height="70" fill="#2b2150"/><rect x="0" y="52" width="56" height="18" fill="#c4687c"/>${feathers}
+    ${torso(16, 44, 16, 26, "#5cb9f0", `<path d="M10 50 L22 50 M10 56 L22 56" stroke="#a9dcf7" stroke-width="1.2"/>`)}${face(16, 35, 9, { skin: SKIN.light, hair: HAIR.bruno, glasses: true, mouth: "open" })}
+    <g transform="rotate(-24 12 22)"><rect x="2" y="14" width="22" height="13" rx="5" fill="#fbf5e6" ${ink(1.4)}/></g>
+    ${torso(40, 46, 16, 24, "#f06ba8", `<circle cx="36" cy="54" r="1.4" fill="#fbf5e6"/><circle cx="43" cy="60" r="1.4" fill="#fbf5e6"/>`)}${face(40, 37, 9, { skin: SKIN.fair, hair: HAIR.mila, mouth: "smile", cheeks: true })}
+    <path d="M32 33 Q30 46 34 50 M48 33 Q50 46 46 50" fill="none" stroke="${HAIR.mila}" stroke-width="3" stroke-linecap="round"/>
+    <g transform="rotate(20 46 20)"><rect x="34" y="12" width="22" height="13" rx="5" fill="#ffc83d" ${ink(1.4)}/></g>`;
+}
+
+function vacation() {
+  return `<rect width="60" height="70" fill="#7fd3f7"/><circle cx="50" cy="10" r="7" fill="#ffc83d" ${ink(1)}/>
+    <path d="M0 30 L60 30 L60 70 L0 70 Z" fill="#3fb7e0"/><path d="M0 36 Q8 33 16 36 T32 36 T48 36 T64 36 M0 50 Q8 47 16 50 T32 50 T48 50 T64 50" fill="none" stroke="#c9f1ff" stroke-width="1.6"/>
+    <path d="M6 30 Q4 14 12 6 M12 6 Q2 6 -2 12 M12 6 Q20 2 26 6 M12 6 Q16 -2 22 -2" fill="none" stroke="#3f9a43" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="30" cy="50" rx="17" ry="7" fill="${P.tomato}" ${ink(1.4)}/><ellipse cx="30" cy="50" rx="8" ry="3" fill="#3fb7e0"/><path d="M15 48 L19 52 M41 48 L45 52 M30 43 L30 46" stroke="#fbf5e6" stroke-width="2.6"/>
+    ${face(30, 37, 10, { skin: SKIN.light, hair: HAIR.bruno, shades: true, mouth: "open" })}
+    <path d="M40 40 L46 34" stroke="${SKIN.light}" stroke-width="3.4" stroke-linecap="round"/><circle cx="47" cy="33" r="2.6" fill="${SKIN.light}" ${ink(0.8)}/>`;
+}
+
+function team() {
+  let stripes = "";
+  for (let i = 0; i < 5; i += 1) stripes += `<rect x="${12 + i * 6}" y="34" width="3" height="30" fill="#fbf5e6"/>`;
+  return `<rect width="50" height="64" fill="#e9dcc0"/><rect width="50" height="64" fill="#c48a4e" opacity="0.22"/>
+    <path d="M0 48 L50 48 L50 64 L0 64 Z" fill="#8fae6b" opacity="0.7"/>
+    ${torso(25, 34, 28, 30, "#d94f5c", stripes)}
+    ${face(25, 22, 10, { skin: SKIN.tan, hair: HAIR.dad, mustache: true, spiky: true })}
+    <path d="M36 32 L42 18" stroke="${SKIN.tan}" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M36 8 L48 8 Q48 18 42 20 Q36 18 36 8 Z" fill="#ffc83d" ${ink(1.1)}/><rect x="40" y="20" width="4" height="4" fill="#ffc83d" ${ink(0.8)}/><rect x="37" y="24" width="10" height="3" fill="#7c4527" ${ink(0.8)}/>`;
+}
+
+const PHOTOS: Record<string, { bg: string; dw: number; dh: number; body: () => string; wood?: boolean }> = {
+  familyPhoto: { bg: "#a9dcf7", dw: 120, dh: 80, body: family },
+  mascotPhoto: { bg: "#5a4790", dw: 50, dh: 64, body: mascot, wood: true },
+  cartPhoto: { bg: "#a9dcf7", dw: 80, dh: 56, body: cart },
+  pillowPhoto: { bg: "#2b2150", dw: 56, dh: 70, body: pillow, wood: true },
+  vacationPhoto: { bg: "#7fd3f7", dw: 60, dh: 70, body: vacation },
+  teamPhoto: { bg: "#e9dcc0", dw: 50, dh: 64, body: team, wood: true },
+};
+
+export const PHOTO_KINDS = Object.keys(PHOTOS);
+
+export function photoArt(kind: string, w: number, h: number): string | null {
+  const p = PHOTOS[kind];
+  return p ? framed(w, h, p.bg, p.dw, p.dh, p.body(), p.wood) : null;
+}
