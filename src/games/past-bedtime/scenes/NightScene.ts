@@ -153,6 +153,7 @@ export class NightScene extends Phaser.Scene {
   private pinned: Danger | null = null;
   private fleeting: string | null = null;
   private stripesTold = false;
+  private thoughtPending = false;
   private marksTold = new Set<MarkKind>();
   private repeats = new Map<string, number>();
   private noteTag: NoteTag | undefined;
@@ -316,6 +317,7 @@ export class NightScene extends Phaser.Scene {
     this.marksTold = new Set();
     this.repeats = new Map();
     this.lessonAt = 1;
+    this.thoughtPending = false;
     this.lessonShownAt = this.time.now;
     this.rings = [];
     this.untell = null;
@@ -416,6 +418,8 @@ export class NightScene extends Phaser.Scene {
     this.story = new StoryBox(this.ui, L, this.bridge.fonts, charArt, this.copy.speaker, this.bridge.reducedMotion, (line) => this.bridge.announce(line), () => {
       this.focusBruno();
       if (this.history.length === 0) this.showLesson(this.lessonAt - 1);
+      this.thoughtPending = !!this.copy.levels[level.id]?.thought;
+      this.time.delayedCall(this.bridge.reducedMotion ? 200 : 900, () => this.levelThought());
     });
     this.setupCamera();
     if (story) this.time.delayedCall(350, () => this.history.length === 0 && this.state.status === "playing" && this.showStory(text.story));
@@ -924,6 +928,21 @@ export class NightScene extends Phaser.Scene {
     this.story?.show(line, avoid, this.toScreen(L.board));
   }
 
+  private levelThought() {
+    const grid = this.sim.grid;
+    const text = this.copy.levels[grid.level.id]?.thought;
+    const hide = grid.tiles.indexOf("h");
+    if (!this.thoughtPending || this.state.status !== "playing") return;
+    if (!text || hide < 0 || this.state.y * grid.w + this.state.x === hide) {
+      this.thoughtPending = false;
+      return;
+    }
+    const c = tileCenter(this.layout, hide % grid.w, Math.floor(hide / grid.w));
+    if (!this.cameras.main.worldView.contains(c.x, c.y)) return;
+    const b = this.bruno.container;
+    if (this.talk(b.x, b.y - this.layout.tile * 0.5, text, "thought", 3600, "bruno")) this.thoughtPending = false;
+  }
+
   private hush() {
     for (const b of this.bubbles) if (b.active) b.destroy();
     this.bubbles = [];
@@ -960,6 +979,7 @@ export class NightScene extends Phaser.Scene {
       this.bruno.setMood("relief");
       this.time.delayedCall(800, () => this.state.status === "playing" && this.bruno.setMood(this.moodFor(this.state)));
     }
+    if (this.thoughtPending) this.time.delayedCall(450, () => this.levelThought());
     const next = this.queued.shift();
     if (next) this.command(next, "touch");
   }

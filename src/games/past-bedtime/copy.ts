@@ -2,7 +2,7 @@ import { localized } from "@/i18n/copy";
 
 export type MarkKind = "wake" | "creak";
 
-export type LevelText = { title: string; goal: string; target: string; intro: string[]; story: string; marks?: Partial<Record<MarkKind, string>> };
+export type LevelText = { title: string; goal: string; target: string; intro: string[]; story: string; thought?: string; marks?: Partial<Record<MarkKind, string>> };
 
 export type Sleeper = "dad" | "dog";
 
@@ -211,6 +211,7 @@ export const NIGHT_COPY = localized<NightCopy>({
           "A planta esconde você, e os móveis fazem sombra.",
         ],
         story: "O pai cochilou no sofá vendo o jogo. E o Pixel está em cima do rack.",
+        thought: "Aquela planta é bem grandona…\ndá pra me esconder nela!",
       },
       living: {
         title: "A sala da TV",
@@ -491,6 +492,7 @@ export const NIGHT_COPY = localized<NightCopy>({
           "The plant hides you, and the furniture casts shadows.",
         ],
         story: "Dad dozed off on the sofa watching the game. And Pixel is up on the TV stand.",
+        thought: "That plant is huge…\nI could hide in it!",
       },
       living: {
         title: "The TV room",
