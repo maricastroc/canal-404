@@ -137,9 +137,8 @@ export function decorArtName(kind: string, w: number | undefined, h: number | un
     case "clayFilter":
     case "cookieJar":
     case "eggBasket":
-    case "dishTowel":
-    case "wateringCan":
-    case "marketBag":
+    case "radioBack":
+    case "breadboxBack":
       return kind;
     case "oval":
       return `oval-${Number(v ?? 0).toString(16)}-${dims}`;

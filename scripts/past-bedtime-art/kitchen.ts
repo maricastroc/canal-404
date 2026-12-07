@@ -69,27 +69,22 @@ function eggBasket() {
     <path d="M-12 -6 L12 -6 L9 0 L-9 0 Z" fill="#d9a066" ${ink(1.6)}/><path d="M-10 -3 L10 -3" stroke="#b07a44" stroke-width="1.4"/>`);
 }
 
-function dishTowel() {
-  let checks = "";
-  for (let j = 0; j < 4; j += 1) for (let i = 0; i < 3; i += 1) if ((i + j) % 2 === 0) checks += `<rect x="${2 + i * 6}" y="${4 + j * 6}" width="6" height="6" fill="${P.tomato}" opacity="0.75"/>`;
-  return svg("-2 -4 24 34", `<path d="M0 0 L20 0 L19 28 L1 28 Z" fill="#fbf5e6" ${ink(1.6)}/>${checks}<path d="M0 0 L20 0" ${ink(2.4)}/>`);
+
+
+
+function radioBack() {
+  let vents = "";
+  for (let i = 0; i < 5; i += 1) vents += `<rect x="${8 + i * 6}" y="8" width="3" height="11" rx="1.5" fill="#7a3f22"/>`;
+  return svg("-4 -16 52 46", `<path d="M10 0 L2 -14" ${ink(2)}/><circle cx="2" cy="-14" r="2" fill="#9aa6b8" ${ink(1)}/>
+    <rect x="0" y="0" width="42" height="26" rx="6" fill="#a85d34" ${ink(2.2)}/>${vents}
+    <rect x="13" y="21" width="16" height="3" rx="1.5" fill="#7a3f22"/><path d="M36 20 Q42 24 40 30" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`);
 }
 
-function wateringCan() {
-  return svg("-16 -18 34 20", `<ellipse cx="0" cy="0" rx="11" ry="2" fill="#000" opacity="0.28"/>
-    ${tube("M7 -8 L15 -15", "#5cb9f0", 4.4)}
-    <path d="M-9 -12 L7 -12 L7 0 L-9 0 Z" fill="#5cb9f0" ${ink(1.6)}/><path d="M-9 -8 Q-15 -8 -13 -2" fill="none" ${ink(1.8)}/>
-    <path d="M-6 -10 L-6 -2" stroke="#a9dcf7" stroke-width="1.6"/>`);
+function breadboxBack() {
+  return svg("-4 -8 58 40", `<rect x="0" y="0" width="50" height="28" rx="10" fill="#e9dfcb" ${ink(2.2)}/><path d="M4 10 Q25 -6 46 10" fill="#f6efe0" ${ink(1.6)}/><path d="M8 18 L42 18" stroke="#d2c6ae" stroke-width="2" stroke-linecap="round"/><rect x="10" y="3" width="5" height="3" rx="1" fill="#9aa6b8"/><rect x="35" y="3" width="5" height="3" rx="1" fill="#9aa6b8"/>`);
 }
 
-function marketBag() {
-  return svg("-34 -24 66 30", `<g transform="scale(1.5)"><ellipse cx="0" cy="1" rx="18" ry="2.4" fill="#000" opacity="0.28"/>
-    <circle cx="-8" cy="-5" r="4.2" fill="#ff8a3d" ${ink(1.2)}/><circle cx="-1" cy="-7" r="4.2" fill="#ffa64d" ${ink(1.2)}/><circle cx="6" cy="-5" r="4.2" fill="#ff8a3d" ${ink(1.2)}/>
-    <path d="M10 -3 L20 -12" stroke="#5fb354" stroke-width="3.4" stroke-linecap="round"/><path d="M10 -3 L13 -6" stroke="#f6efe0" stroke-width="3.4" stroke-linecap="round"/>
-    <path d="M-15 -4 Q0 4 14 -4 L12 1 Q0 6 -13 1 Z" fill="#63d6c1" fill-opacity="0.85" ${ink(1.4)}/><path d="M-10 -1 L-6 3 M-4 0 L0 3 M3 0 L6 3" stroke="#2fa996" stroke-width="1"/></g>`);
-}
-
-const KITCHEN: Record<string, () => string> = { gasTank, veggieCrate, pedalBin, marketCart, stool, clayFilter, cookieJar, eggBasket, dishTowel, wateringCan, marketBag };
+const KITCHEN: Record<string, () => string> = { gasTank, veggieCrate, pedalBin, marketCart, stool, clayFilter, cookieJar, eggBasket, radioBack, breadboxBack };
 
 export const KITCHEN_KINDS = Object.keys(KITCHEN);
 

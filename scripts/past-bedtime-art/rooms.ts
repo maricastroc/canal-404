@@ -257,9 +257,9 @@ function counter(w: number) {
 
 function counterLow(w: number) {
   const W = w * 100;
-  let doors = "";
-  for (let i = 0; i < w; i += 1) doors += `<path d="M${i * 100 + 50} 74 L${i * 100 + 50} 92" stroke="#7a4a32" stroke-width="2"/>${knob(i * 100 + 44, 82)}${knob(i * 100 + 56, 82)}`;
-  return svg(`0 0 ${W} 100`, `${block(2, 6, W - 4, 88, "#d6d0c4", "#9a6a48", 20, 6)}${doors}`);
+  let back = "";
+  for (let i = 0; i < w; i += 1) back += `<circle cx="${i * 100 + 12}" cy="84" r="1.6" fill="#5a3a26"/><circle cx="${i * 100 + 88}" cy="84" r="1.6" fill="#5a3a26"/>`;
+  return svg(`0 0 ${W} 100`, `${block(2, 6, W - 4, 88, "#d6d0c4", "#7c5238", 20, 6)}<path d="M6 79 L${W - 6} 79" stroke="#6a4430" stroke-width="1.6" opacity="0.8"/>${back}`);
 }
 
 function pantryShelf() {
@@ -290,14 +290,18 @@ function washer(h: number) {
     <path d="M24 124 L56 124 L52 158 L28 158 Z" fill="#d9a066" ${ink(2.5)}/><path d="M28 132 L52 132 M29 142 L51 142" stroke="#b07a44" stroke-width="2"/><path d="M26 124 Q34 112 42 120 Q50 110 56 124 Z" fill="#f06ba8" ${ink(2)}/>`);
 }
 
+function backPanel(x: number, y: number, w: number, h: number, step: number) {
+  let out = "";
+  for (let px = x + step; px < x + w - step / 2; px += step) out += `<path d="M${px} ${y + 4} L${px} ${y + h - 4}" stroke="#4e3226" stroke-width="1.8"/>`;
+  out += `<circle cx="${x + 8}" cy="${y + h - 8}" r="1.7" fill="#4e3226"/><circle cx="${x + w - 8}" cy="${y + h - 8}" r="1.7" fill="#4e3226"/><circle cx="${x + 8}" cy="${y + 8}" r="1.7" fill="#4e3226"/><circle cx="${x + w - 8}" cy="${y + 8}" r="1.7" fill="#4e3226"/>`;
+  return out;
+}
+
 function glassCabinet() {
-  let dishes = "";
-  for (let i = 0; i < 3; i += 1) dishes += `<circle cx="${28 + i * 22}" cy="2" r="7" fill="#f6f1e4" ${ink(1.6)}/><circle cx="${28 + i * 22}" cy="2" r="4" fill="none" stroke="#5f9fc0" stroke-width="1.4"/><ellipse cx="${28 + i * 22}" cy="24" rx="7" ry="5" fill="#f6f1e4" ${ink(1.6)}/>`;
-  return svg("0 -58 100 154", `${block(6, -50, 88, 138, "#8a5a3c", "#6a3f2a", 100, 6)}
-    <rect x="14" y="-12" width="72" height="50" rx="4" fill="#a9dcf7" ${ink(2.5)}/><rect x="14" y="-12" width="72" height="50" rx="4" fill="#fff" opacity="0.18"/>
-    <path d="M14 13 L86 13" stroke="#6a3f2a" stroke-width="3"/>${dishes}
-    <path d="M20 -6 L34 -6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/><path d="M50 -12 L50 38" ${ink(2)}/>
-    ${door(16, 48, 32, 34, "#9a6440", 44)}${door(52, 48, 32, 34, "#9a6440", 56)}`);
+  return svg("0 -58 100 154", `${block(6, -50, 88, 138, "#8a5a3c", "#5e3e30", 100, 6)}
+    ${backPanel(8, -12, 84, 98, 21)}
+    <path d="M34 -24 Q32 -40 50 -42 Q68 -40 66 -24 Z" fill="#f6f1e4" ${ink(1.6)}/><ellipse cx="50" cy="-25" rx="20" ry="4" fill="#e9dfcb" ${ink(1.4)}/>
+    <path d="M42 -40 Q44 -52 50 -50 Q56 -52 58 -40" fill="#ef4f43" ${ink(1.4)}/><circle cx="50" cy="-48" r="3" fill="#ffc83d" ${ink(1)}/>`);
 }
 
 function chair() {
@@ -306,12 +310,11 @@ function chair() {
 
 function sideboard(w: number) {
   const W = w * 100;
-  let doors = "";
-  for (let i = 0; i < w; i += 1) doors += door(i * 100 + 16, 62, 68, 26, "#8a5a3c", i * 100 + 50);
-  return svg(`0 -4 ${W} 100`, `${block(4, 12, W - 8, 82, "#9a6440", "#6d4a3a", 40, 6)}${doors}
+  return svg(`0 -4 ${W} 100`, `${block(4, 12, W - 8, 82, "#9a6440", "#5e3e30", 40, 6)}${backPanel(6, 54, W - 12, 38, 50)}
     <ellipse cx="${W * 0.25}" cy="30" rx="18" ry="8" fill="#f6f1e4" ${ink(2)}/><path d="M${W * 0.25 - 12} 28 q12 -6 24 0" fill="none" stroke="#e0b97a" stroke-width="1.6"/>
     <rect x="${W * 0.72}" y="16" width="16" height="26" rx="6" fill="#63d6c1" ${ink(2.5)}/><circle cx="${W * 0.72 + 4}" cy="12" r="6" fill="#f06ba8" ${ink(1.6)}/><circle cx="${W * 0.72 + 12}" cy="10" r="5" fill="#ffc83d" ${ink(1.6)}/>
-    <rect x="${W * 0.48}" y="22" width="26" height="18" rx="2" fill="#c9a24a" ${ink(2)}/><rect x="${W * 0.48 + 4}" y="26" width="18" height="10" fill="#a9dcf7"/>`);
+    <path d="M${W * 0.48 + 6} 40 L${W * 0.48 + 13} 30 L${W * 0.48 + 20} 40" fill="none" stroke="#7c4f32" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="${W * 0.48}" y="20" width="26" height="18" rx="2" fill="#c9a24a" ${ink(2)}/><rect x="${W * 0.48 + 3}" y="23" width="20" height="12" fill="#b07a44"/>`);
 }
 
 function sofa(w: number, h: number) {
@@ -453,7 +456,16 @@ function bookshelf(w: number) {
     const tall = i % 5 === 3 ? 30 : 40;
     books += `<rect x="${bx}" y="${86 - tall}" width="11" height="${tall}" fill="${spines[i % spines.length]}" ${ink(1.5)}/><rect x="${bx + 2}" y="60" width="7" height="8" fill="#fbf5e6" opacity="0.9"/>`;
   }
-  return svg(`0 4 ${W} 94`, `${block(4, 10, W - 8, 84, "#8a5a3c", "#6a3f2a", 62, 6)}${books}<ellipse cx="${W * 0.3}" cy="26" rx="9" ry="7" fill="#f6f1e4" ${ink(2)}/><circle cx="${W * 0.72}" cy="24" r="12" fill="#4c9a43" ${ink(2)}/><circle cx="${W * 0.72 - 4}" cy="20" r="4" fill="#5fb354"/>`);
+  return svg(`0 4 ${W} 94`, `${block(4, 10, W - 8, 84, "#8a5a3c", "#6a3f2a", 62, 6)}${books}${shelfTop(W)}`);
+}
+
+function shelfTop(W: number) {
+  return `<ellipse cx="${W * 0.3}" cy="26" rx="9" ry="7" fill="#f6f1e4" ${ink(2)}/><circle cx="${W * 0.72}" cy="24" r="12" fill="#4c9a43" ${ink(2)}/><circle cx="${W * 0.72 - 4}" cy="20" r="4" fill="#5fb354"/>`;
+}
+
+function bookshelfBack(w: number) {
+  const W = w * 100;
+  return svg(`0 4 ${W} 94`, `${block(4, 10, W - 8, 84, "#8a5a3c", "#5e3e30", 62, 6)}${backPanel(6, 32, W - 12, 60, 23)}${shelfTop(W)}`);
 }
 
 function stairsUp(w: number) {
@@ -543,6 +555,8 @@ function propArt(p: PropDef): string | null {
       return plant();
     case "shelf":
       return bookshelf(w);
+    case "shelfBack":
+      return bookshelfBack(w);
     case "stairs":
       return p.f === 0 ? stairsUp(w) : null;
     default:
