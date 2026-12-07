@@ -67,6 +67,13 @@ describe("progress store", () => {
       }
     });
 
+    it("tells whether a start is the device's first match ever and its first in that game", async () => {
+      const store = await loadStore();
+      expect(store.recordGameStart("food-fight")).toEqual({ first: true, firstInGame: true });
+      expect(store.recordGameStart("food-fight")).toEqual({ first: false, firstInGame: false });
+      expect(store.recordGameStart("pajama-war")).toEqual({ first: false, firstInGame: true });
+    });
+
     it("backs up a corrupted save before it gets overwritten", async () => {
       const store = await loadStore("{not json");
       store.registerVisit();

@@ -26,7 +26,8 @@ import { missionText } from "@/lib/missions/text";
 import type { MissionView } from "@/lib/missions/types";
 import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
-import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement } from "@/lib/progress/store";
+import { countFinish, countStart } from "@/lib/metrics/client";
+import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement, type StartFacts } from "@/lib/progress/store";
 import { isStaleChunkError, reportLoadError, track } from "@/lib/telemetry";
 import { computeLevelProgress } from "./levelProgress";
 import { LoadingScreen, pickTip } from "./LoadingScreen";
@@ -392,6 +393,7 @@ export function GameShell({ slug }: { slug: string }) {
                 const r = event.result;
                 const run = runRef.current;
                 runRef.current = null;
+                countFinish(run?.ticket ?? null);
                 track({
                   name: "game_finish",
                   game: slug,
@@ -573,7 +575,7 @@ export function GameShell({ slug }: { slug: string }) {
     };
   }, [holdPending]);
 
-  const beginRun = (level: string, fresh: boolean) => {
+  const beginRun = (level: string, fresh: boolean, facts: StartFacts) => {
     abandonRun();
     holdPending();
     lastLevelRef.current = level;
@@ -582,6 +584,7 @@ export function GameShell({ slug }: { slug: string }) {
     const mission = activeMission && (activeMission.level ?? "-") === level ? activeMission : null;
     const ticket = getCompetition().status === "unconfigured" ? null : requestTicket(slug, game.levels ? level : null, mission?.day ?? null);
     runRef.current = { level, attempt: n, startedAt: performance.now(), ticket, mission };
+    countStart(facts, ticket);
     setMissionRun(mission);
     boardSeqRef.current += 1;
     setBoard(null);
@@ -591,8 +594,7 @@ export function GameShell({ slug }: { slug: string }) {
 
   const start = (level?: number, next = false, fresh = false) => {
     play("confirm");
-    recordGameStart(slug);
-    const mission = beginRun(game.levels ? (game.levels[level ?? 0]?.id ?? String(level ?? 0)) : "-", fresh);
+    const mission = beginRun(game.levels ? (game.levels[level ?? 0]?.id ?? String(level ?? 0)) : "-", fresh, recordGameStart(slug));
     setScore(0);
     setResult(null);
     const options: StartOptions = fresh
@@ -628,8 +630,7 @@ export function GameShell({ slug }: { slug: string }) {
 
   const restart = () => {
     play("confirm");
-    recordGameStart(slug);
-    beginRun(lastLevelRef.current, false);
+    beginRun(lastLevelRef.current, false, recordGameStart(slug));
     setResult(null);
     setScore(0);
     instanceRef.current?.restart();
@@ -639,8 +640,7 @@ export function GameShell({ slug }: { slug: string }) {
 
   const alt = () => {
     play("confirm");
-    recordGameStart(slug);
-    beginRun(lastLevelRef.current, false);
+    beginRun(lastLevelRef.current, false, recordGameStart(slug));
     setResult(null);
     setScore(0);
     instanceRef.current?.alt?.();

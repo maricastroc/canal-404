@@ -10,6 +10,8 @@ The games work without any of this. Until the variables below exist, the portal 
 | `DATABASE_URL_UNPOOLED` | `prisma migrate` only | your machine or the CI job that migrates | Neon **direct** connection string. The Neon integration for Vercel creates it with this name. Falls back to `DATABASE_URL` when missing. |
 | `COMPETITION_SECRET` | signs run tickets and hashes addresses | Vercel (different values for Production and Preview), `.env.local` | at least 32 characters, e.g. `openssl rand -base64 48`. Changing it invalidates tickets of matches in progress, nothing else. |
 | `CRON_SECRET` | protects `/api/cron/cleanup` | Vercel (Production) | at least 16 characters, e.g. `openssl rand -hex 32`. Vercel sends it to the cron job automatically. |
+| `METRICS_OWNER_KEY` | leaves the owner's browsers (and, when asked, the home network) out of the usage numbers ([0018](decisions/0018-own-usage-metrics.md)) | Vercel (Production) | at least 24 characters, e.g. `openssl rand -base64 32`. Type it on `/dono` in each of your browsers; keep it in a password manager. Changing it signs every browser out of the opt-out. |
+| `ALLOW_REMOTE_DATABASE` | lets code running outside Vercel reach a database that is not on this machine | your machine, only while you mean it | `1`. Without it, `DATABASE_URL` must point to `localhost`: the board answers `unconfigured` and scripts such as `seed:boards` stop. Tests refuse a remote database even with it. |
 
 Never prefix these with `NEXT_PUBLIC_`; none of them may reach the browser.
 

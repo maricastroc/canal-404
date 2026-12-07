@@ -18,16 +18,19 @@ export const LIMITS = {
   recoverDaily: { name: "recover-day", max: 60, windowMs: 24 * 60 * 60 * 1000 },
   cloudCopy: { name: "cloud-copy", max: 120, windowMs: 60 * 60 * 1000 },
   cloudCopyRead: { name: "cloud-copy-read", max: 120, windowMs: 60 * 60 * 1000 },
+  metrics: { name: "metrics", max: 900, windowMs: 60 * 60 * 1000 },
+  metricsFirsts: { name: "metrics-first", max: 60, windowMs: 24 * 60 * 60 * 1000 },
+  metricsOwner: { name: "metrics-owner", max: 10, windowMs: 60 * 60 * 1000 },
 } satisfies Record<string, Limit>;
 
-export async function consume(db: Db, limit: Limit, subject: string, now = new Date()) {
+export async function consume(db: Db, limit: Limit, subject: string, now = new Date(), amount = 1) {
   const start = new Date(Math.floor(now.getTime() / limit.windowMs) * limit.windowMs);
   const key = `${limit.name}:${subject}`.slice(0, 96);
   const rows = await db.$queryRaw<{ count: number }[]>`
-    INSERT INTO rate_limits (key, window_start, count) VALUES (${key}, ${start}, 1)
-    ON CONFLICT (key, window_start) DO UPDATE SET count = rate_limits.count + 1
+    INSERT INTO rate_limits (key, window_start, count) VALUES (${key}, ${start}, ${amount})
+    ON CONFLICT (key, window_start) DO UPDATE SET count = rate_limits.count + ${amount}
     RETURNING count`;
-  const count = rows[0]?.count ?? 1;
+  const count = rows[0]?.count ?? amount;
   const retryAfter = Math.max(1, Math.ceil((start.getTime() + limit.windowMs - now.getTime()) / 1000));
   return { ok: count <= limit.max, count, retryAfter };
 }

@@ -362,13 +362,22 @@ export function getGameRecord(slug: string): GameRecord {
   return state.games[slug] ?? EMPTY_RECORD;
 }
 
-export function recordGameStart(slug: string) {
+export type StartFacts = { first: boolean; firstInGame: boolean };
+
+export function recordGameStart(slug: string): StartFacts {
   fresh();
   const current = state.games[slug] ?? EMPTY_RECORD;
+  const facts = { first: !Object.values(state.games).some((record) => record.plays > 0), firstInGame: current.plays === 0 };
   commit({
     ...state,
     games: { ...state.games, [slug]: { ...current, plays: current.plays + 1, lastPlayedAt: Date.now() } },
   });
+  return facts;
+}
+
+export function hasVisited() {
+  fresh();
+  return state.firstVisitAt !== null;
 }
 
 export function recordGameResult(

@@ -18,7 +18,7 @@ export function testDb(): Db {
 
 export async function resetDb(db: Db) {
   await db.$executeRawUnsafe(
-    'TRUNCATE TABLE "challenge_entries", "personal_bests", "runs", "player_achievements", "daily_challenges", "rate_limits", "players" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "challenge_entries", "personal_bests", "runs", "player_achievements", "daily_challenges", "rate_limits", "players", "metric_days", "metric_exclusions", "metric_receipts" RESTART IDENTITY CASCADE',
   );
 }
 
