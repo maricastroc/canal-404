@@ -456,6 +456,32 @@ export const CATALOG: readonly MissionDef[] = [
     goal: [{ stat: "show", op: "min", value: 12_000 }],
     ranked: true,
   },
+  {
+    key: "derby-arraia-fast",
+    version: 1,
+    game: "downhill-derby",
+    level: "arraia",
+    title: "Arraiá expresso",
+    objective: "Desça a Noite de Arraiá em até 40 segundos. Pouse reto nos degraus da arquibancada para não perder embalo.",
+    goal: [{ stat: "raceMs", op: "max", value: 40_000 }],
+    ranked: true,
+  },
+  {
+    key: "derby-arraia-landings",
+    version: 1,
+    game: "downhill-derby",
+    level: "arraia",
+    title: "Pouso no capricho",
+    objective: "Com o carrinho do Déco, desça a Noite de Arraiá pousando torto no máximo uma vez e sem capotar. No ar, gire até a silhueta ficar verde.",
+    goal: [
+      { stat: "crooked", op: "max", value: 1 },
+      { stat: "crashes", op: "max", value: 0 },
+      { stat: "cart", op: "min", value: 0 },
+      { stat: "cart", op: "max", value: 0 },
+    ],
+    ranked: true,
+    setup: { character: "deco" },
+  },
 ];
 
 export function missionByKey(key: string) {

@@ -34,6 +34,7 @@ const LOOP_BONUS = 160;
 const MANHOLE_DROP = 46;
 const JET_VX = 1250;
 const JET_APEX = 280;
+const STANDS_LAND_REACH = 300;
 const FAN_ACCEL = 400;
 const FAN_SLOPE = 0.035;
 const BUMP_EVERY = 230;
@@ -121,6 +122,7 @@ export type SimStats = {
   show: number;
   bestSeq: number;
   tricks: number;
+  standsSlips: number;
 };
 
 export type Landing = { surface: number; x: number; y: number; slope: number; steps: number };
@@ -214,7 +216,7 @@ export class DownhillSim {
   loopTheta = 0;
   private loopC = 1;
   private loopS = 0;
-  readonly stats: SimStats = { perfect: 0, ok: 0, crashes: 0, hits: 0, flips: 0, pops: 0, lipPops: 0, maxSpeed: 0, airTime: 0, shortcut: false, secret: false, bounces: 0, combo: 0, flock: false, loops: 0, jetFlip: false, show: 0, bestSeq: 0, tricks: 0 };
+  readonly stats: SimStats = { perfect: 0, ok: 0, crashes: 0, hits: 0, flips: 0, pops: 0, lipPops: 0, maxSpeed: 0, airTime: 0, shortcut: false, secret: false, bounces: 0, combo: 0, flock: false, loops: 0, jetFlip: false, show: 0, bestSeq: 0, tricks: 0, standsSlips: 0 };
   readonly events: SimEvent[] = [];
   readonly removed = new Set<number>();
   private readonly dynamic: number[];
@@ -651,6 +653,7 @@ export class DownhillSim {
       this.v = vt * (1 - p.okLoss);
       this.mode = "ground";
       this.stats.ok += 1;
+      this.slip(x);
       this.stats.flips += flips;
       if (fromJet && flips > 0) this.stats.jetFlip = true;
       this.events.push({ type: "land", quality: "ok", delta, flips, before, after: this.v, air: airTime, rise: this.rise, surface: surfaceIndex });
@@ -880,7 +883,13 @@ export class DownhillSim {
     }
   }
 
+  private slip(x: number) {
+    const zone = this.track.standsZone;
+    if (zone && x >= zone.x0 && x <= zone.x1 + STANDS_LAND_REACH) this.stats.standsSlips += 1;
+  }
+
   private crash(reason: CrashReason, speed: number, delta = 0) {
+    this.slip(this.x);
     this.mode = "crash";
     this.crashTotal = Math.max(1, Math.round(this.params.crashTime * this.rules.crashTime * STEP_HZ));
     this.crashLeft = this.crashTotal;
@@ -972,6 +981,7 @@ export class DownhillSim {
         this.crashTotal = Math.max(1, Math.round(this.params.crashTime * this.rules.crashTime * STEP_HZ));
         this.crashLeft = this.crashTotal;
         this.stats.crashes += 1;
+        this.slip(this.x);
         this.events.push({ type: "crash", reason, delta: 0, speed: this.speed });
         if (this.posing) this.endPose(false);
         this.dropSeq();

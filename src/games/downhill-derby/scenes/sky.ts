@@ -39,6 +39,14 @@ export const SKIES: Record<CourseId, Sky> = {
     grass: 0xffd6b0,
     wash: { color: 0xff7a3d, alpha: 0.08 },
   },
+  arraia: {
+    stops: [0x141a3d, 0x2b2a63, 0x5a3f7a],
+    sun: { x: 1260, y: 150, r: 62, color: 0xfff4d6, halo: { r: 120, color: 0xb9b6ff, alpha: 0.22 } },
+    clouds: 0x4a4a86,
+    layers: 0x4f4a8c,
+    grass: 0x5a6a9a,
+    wash: { color: 0x1b1f4f, alpha: 0.18 },
+  },
 };
 
 export function paintSky(scene: Phaser.Scene, sky: Sky) {

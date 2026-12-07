@@ -34,6 +34,7 @@ import { PhoneHud } from "./phoneHud";
 import { portraitClamp, portraitSnap, portraitTarget, type PortraitHost } from "./portrait";
 import { Ambient } from "./ambient";
 import { ANTENA_FILES } from "./antena";
+import { ARRAIA_FILES, NIGHT } from "./arraia";
 import { BACKDROP } from "./campinho";
 import { paintSky, paintSun, SKIES } from "./sky";
 import { FEIRA_FILES } from "./feira";
@@ -82,6 +83,7 @@ export const COURSE_FILES: Record<CourseId, [string, string][]> = {
   arlindo: ARLINDO_FILES.map(([key, file]): [string, string] => [key, `arlindo/${file}`]),
   feira: FEIRA_FILES.map(([key, file]): [string, string] => [key, `feira/${file}`]),
   antena: ANTENA_FILES.map(([key, file]): [string, string] => [key, `antena/${file}`]),
+  arraia: ARRAIA_FILES.map(([key, file]): [string, string] => [key, `arraia/${file}`]),
 };
 
 type Slot = RivalSlot;
@@ -101,11 +103,11 @@ const ZOOM_MIN_AIR = 0.55;
 const BIG_AIR = 1;
 const PERFECT_HOLD = 0.5;
 const EDGE_GAP = 64;
-const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 41, bruno: 48, mila: 44.5 }, feira: { lina: 43.5, bruno: 51, mila: 47 }, antena: { lina: 47.5, bruno: 55, mila: 51 } };
+const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 41, bruno: 48, mila: 44.5 }, feira: { lina: 43.5, bruno: 51, mila: 47 }, antena: { lina: 47.5, bruno: 55, mila: 51 }, arraia: { lina: 38.5, bruno: 46, mila: 42 } };
 const PACE: Record<Slot, number> = { lina: -1.2, bruno: 0.8, mila: -0.3 };
 const RECORD_PACE = 1;
 const FINISH_PULL = 0.92;
-const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4 };
+const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4, arraia: 2.2 };
 
 function tierOf(speed: number) {
   let t = 0;
@@ -449,6 +451,7 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private pickRivals() {
+    const id = this.track.id;
     const form = this.bridge.form;
     const record = form.recent.length > 0 ? null : this.bridge.records.load(this.track.id);
     const pace = form.recent.length > 0 ? formPace(form.recent) : record ? record.time + RECORD_PACE : null;
@@ -456,8 +459,8 @@ export class RaceScene extends Phaser.Scene {
     const bruno = this.rivals.find((r) => r.slot === "bruno");
     const mila = this.rivals.find((r) => r.slot === "mila");
     if (!lina || !bruno || !mila) return;
-    const target = (slot: Slot) => (pace === null ? FIRST_RACE[this.track.id][slot] : pace + PACE[slot]);
-    const picks = pickFitas(this.track.id, this.player, { lina: lina.def.fitas, bruno: bruno.def.fitas, mila: mila.def.fitas }, { lina: target("lina"), bruno: target("bruno"), mila: target("mila") });
+    const target = (slot: Slot) => (pace === null ? FIRST_RACE[id][slot] : pace + PACE[slot]);
+    const picks = pickFitas(id, this.player, { lina: lina.def.fitas, bruno: bruno.def.fitas, mila: mila.def.fitas }, { lina: target("lina"), bruno: target("bruno"), mila: target("mila") });
     for (const r of this.rivals) {
       const index = picks[r.slot];
       if (index !== r.fita) {
@@ -540,21 +543,25 @@ export class RaceScene extends Phaser.Scene {
     const hill = this.track.id === "antena";
     const town = this.track.id === "feira";
     const home = this.track.id === "arlindo";
+    const night = this.track.id === "arraia";
+    const lit = (key: string, factor: number, y: number, h: number, drift: number): [string, number, number, number, number, number][] => [[key, factor, y, h, drift, 3]];
     const layers: [string, number, number, number, number, number][] = [
       ["dd-clouds", 0.015, 40, 260, 0.15, 0],
       ["dd-far", 0.05, 250, 420, 0.4, sample ? -1 : 0],
-      [hill ? BACKDROP.city : home ? "r-bg-bairro" : "s-bg-morro", 0.06, 200, 420, 0.42, 1],
+      [hill ? BACKDROP.city : home ? "r-bg-bairro" : night ? NIGHT.far : "s-bg-morro", 0.06, 200, 420, 0.42, 1],
       ...(hill ? [[BACKDROP.cityLights, 0.06, 200, 420, 0.42, 2] as [string, number, number, number, number, number]] : []),
+      ...(night ? lit(NIGHT.farLights, 0.06, 200, 420, 0.42) : []),
       ["dd-mid", 0.14, 330, 380, 0.6, sample ? -1 : 0],
-      [hill ? BACKDROP.hill : town ? "f-bg-centro" : home ? "r-bg-quintais" : "s-bg-telhados", 0.22, 400, 360, 0.7, 1],
+      [hill ? BACKDROP.hill : town ? "f-bg-centro" : home ? "r-bg-quintais" : night ? NIGHT.mid : "s-bg-telhados", 0.22, 400, 360, 0.7, 1],
       ...(hill ? [[BACKDROP.hillLights, 0.22, 400, 360, 0.7, 2] as [string, number, number, number, number, number]] : []),
+      ...(night ? lit(NIGHT.midLights, 0.22, 400, 360, 0.7) : []),
       ["dd-near", 0.32, 420, 300, 0.8, sample ? -1 : 0],
     ];
     for (const [key, factor, y, h, drift, fade] of layers) {
       if (fade >= 1 && !sample) continue;
       const sprite = this.add.tileSprite(0, y, W, h, key).setOrigin(0, 0);
-      if (/^[safr]-/.test(key)) sprite.setTileScale(1 / SAMPLE_RES);
-      const tint = fade === 2 ? undefined : key === "dd-clouds" ? sky.clouds : sky.layers;
+      if (/^[safrj]-/.test(key)) sprite.setTileScale(1 / SAMPLE_RES);
+      const tint = fade >= 2 ? undefined : key === "dd-clouds" ? sky.clouds : sky.layers;
       if (tint !== undefined) sprite.setTint(tint);
       this.bgLayer.add(sprite);
       this.parallax.push({ sprite, factor, y, drift, fade });
@@ -641,6 +648,8 @@ export class RaceScene extends Phaser.Scene {
         ? [["dd-lm-tower", this.track.start + 14000, 1.05]]
         : this.track.id === "arlindo"
         ? [["dd-lm-tower", this.track.finish - 4000, 0.62]]
+        : this.track.set?.kind === "arraia"
+        ? [["dd-lm-tower", this.track.start + 30000, 0.52]]
         : [
             ["dd-lm-church", (at("street") ?? 0) + 1500, 0.95],
             ["dd-lm-crane", at("works") ?? 0, 1],
@@ -1166,7 +1175,8 @@ export class RaceScene extends Phaser.Scene {
         }
         const kind = e.kind;
         this.sfx(kind === "cone" ? DOWNHILL_SFX.cone : kind === "line" || kind === "hose" ? DOWNHILL_SFX.line : DOWNHILL_SFX.crate);
-        if (kind === "hose") {
+        const arraia = this.track.set?.kind === "arraia";
+        if (kind === "hose" && !arraia) {
           this.fx.impact(s.x, s.y - 40, 0.8, 0x8fd4f7);
           if (e.penalized) this.wet = 3;
         }
@@ -1183,8 +1193,9 @@ export class RaceScene extends Phaser.Scene {
             this.perfectAt = -Infinity;
           }
           const text = { cone: c.hitCone, line: c.hitLine, crate: c.hitCrate, pothole: c.hitPothole, bin: c.hitBin, gnome: c.hitGnome, hose: c.hitHose, melon: c.hitMelon, orange: c.hitOrange, stand: c.hitStand, bag: c.hitBag }[kind as "cone"] ?? c.hitCrate;
-          this.hud.tag("hit", text, "#ff9f80");
-          if (kind === "line") this.hud.tip(c.tips.duck);
+          const arraiaHit = arraia ? c.arraia.hits[kind as keyof typeof c.arraia.hits] : undefined;
+          this.hud.tag("hit", arraiaHit ?? text, "#ff9f80");
+          if (kind === "line") this.hud.tip(arraia ? c.arraia.duck : c.tips.duck);
           else if (this.hitTips < 2) {
             this.hitTips += 1;
             this.hud.tip(c.tips.hit);
@@ -1279,7 +1290,7 @@ export class RaceScene extends Phaser.Scene {
         break;
       case "trick": {
         const flips = e.points === 300 ? 1 : e.points === 800 ? 2 : 3 + Math.round((e.points - 1500) / 800);
-        const label = e.kind === "flip" ? c.flip(flips) : e.kind === "pose" ? c.show.poses[2] : c.show.tricks[e.kind];
+        const label = e.kind === "flip" ? c.flip(flips) : e.kind === "pose" ? c.show.poses[2] : e.kind === "crate" && this.track.set?.kind === "arraia" ? c.arraia.bale : c.show.tricks[e.kind];
         if (e.kind !== "rail" || e.points > 0) this.hud.showTrickText(`${e.kind === "pose" ? c.show.label : label} +${formatNumber(e.points, this.bridge.locale)}${e.mult > 1 ? `  ×${e.mult}` : ""}`, e.mult >= 4 ? CSS.sun : CSS.paper);
         if (e.kind === "nearMiss" && !this.hud.hasTag("hit")) this.hud.tag("near", c.show.tricks.nearMiss, CSS.mint);
         if (e.mult === 5 && e.kind !== "rail") this.celebrate();
@@ -2055,7 +2066,7 @@ export class RaceScene extends Phaser.Scene {
       l.sprite.tilePositionX = (this.cam.x * l.factor) / (l.fade >= 1 ? 1 / SAMPLE_RES : 1);
       l.sprite.y = l.y + delta * l.drift;
       if (l.fade === 2) l.sprite.setAlpha(dusk);
-      else if (l.fade !== 0) l.sprite.setAlpha(l.fade === 1 ? f : 1 - f);
+      else if (l.fade !== 0) l.sprite.setAlpha(l.fade >= 1 ? f : 1 - f);
     }
     for (const l of this.landmarks) {
       const x = l.base - this.cam.x * l.factor;

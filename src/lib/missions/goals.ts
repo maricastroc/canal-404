@@ -1,6 +1,7 @@
 import { countOf, formatNumber } from "@/i18n/format";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
+import { CART_IDS, isCart, type CartId } from "@/games/downhill-derby/sim/carts";
 import { KID_INFO, KIDS, kidOf, type KidId } from "@/games/pajama-war/config";
 import { LEVELS, starsFor } from "@/games/bad-ideas-lab/levels";
 import type { GameSlug } from "@/lib/competition/boards";
@@ -31,6 +32,8 @@ export type GoalStat =
   | "raceMs"
   | "crashes"
   | "knocks"
+  | "crooked"
+  | "cart"
   | "gnome"
   | "pigeons"
   | "loops"
@@ -67,6 +70,8 @@ export const GOAL_STATS: readonly GoalStat[] = [
   "raceMs",
   "crashes",
   "knocks",
+  "crooked",
+  "cart",
   "gnome",
   "pigeons",
   "loops",
@@ -112,6 +117,32 @@ const KID_TEXT = localized<{ name: (kid: KidId) => string; other: string }>({
 function kidName(index: number, locale: Locale) {
   const kid = KIDS[index];
   return kid ? KID_TEXT[locale].name(kid) : KID_TEXT[locale].other;
+}
+
+const CART_TEXT = localized<{ carts: Record<CartId, { name: string; rider: string }>; other: string }>({
+  "pt-BR": {
+    carts: {
+      deco: { name: "o Relâmpago de Madeira", rider: "o Relâmpago de Madeira, do Déco" },
+      bruno: { name: "o Plano B", rider: "o Plano B, do Bruno" },
+      lina: { name: "a Turbina da Vovó", rider: "a Turbina da Vovó, da Lina" },
+      mila: { name: "a Banheira", rider: "a Banheira, da Mila" },
+    },
+    other: "outro carrinho",
+  },
+  en: {
+    carts: {
+      deco: { name: "the Wooden Lightning", rider: "Déco's Wooden Lightning" },
+      bruno: { name: "Plan B", rider: "Bruno's Plan B" },
+      lina: { name: "Grandma's Turbo", rider: "Lina's Grandma's Turbo" },
+      mila: { name: "The Tub", rider: "Mila's Tub" },
+    },
+    other: "another cart",
+  },
+});
+
+function cartName(index: number, locale: Locale) {
+  const cart = CART_IDS[index];
+  return cart ? CART_TEXT[locale].carts[cart].name : CART_TEXT[locale].other;
 }
 
 const LOST = localized<{ games: Partial<Record<GameSlug, string>>; other: string }>({
@@ -199,6 +230,10 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return `você capotou ${pt(actual, "vez", "vezes")}`;
       case "knocks":
         return `você trombou em ${pt(actual, "coisa", "coisas")}`;
+      case "crooked":
+        return `você pousou torto ${pt(actual, "vez", "vezes")}`;
+      case "cart":
+        return `você correu com ${cartName(actual, "pt-BR")}`;
       case "gnome":
         return "o anão dourado ficou para trás";
       case "pigeons":
@@ -259,6 +294,10 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return `you crashed ${en(actual, "time", "times")}`;
       case "knocks":
         return `you bumped into ${en(actual, "thing", "things")}`;
+      case "crooked":
+        return `you landed crooked ${en(actual, "time", "times")}`;
+      case "cart":
+        return `you raced with ${cartName(actual, "en")}`;
       case "gnome":
         return "the golden gnome was left behind";
       case "pigeons":
@@ -314,6 +353,10 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return op === "max" && value === 0 ? "na missão não pode capotar nenhuma vez" : `a missão aceita ${bound(op, value, "capotada", "capotadas", "nenhuma")}`;
       case "knocks":
         return op === "max" && value === 0 ? "na missão não pode trombar em nada" : `a missão aceita ${bound(op, value, "trombada", "trombadas", "nenhuma")}`;
+      case "crooked":
+        return op === "max" && value === 0 ? "na missão não pode pousar torto nenhuma vez" : `a missão aceita ${bound(op, value, "pouso torto", "pousos tortos")}`;
+      case "cart":
+        return `a missão pede ${cartName(value, "pt-BR")}`;
       case "show":
         return op === "min" ? `a missão pede ${pt(value, "ponto", "pontos")}` : null;
       default:
@@ -362,6 +405,10 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return op === "max" && value === 0 ? "the mission doesn't allow a single crash" : `the mission allows ${boundEn(op, value, "crash", "crashes")}`;
       case "knocks":
         return op === "max" && value === 0 ? "the mission doesn't allow bumping into anything" : `the mission allows ${boundEn(op, value, "bump", "bumps")}`;
+      case "crooked":
+        return `the mission allows ${boundEn(op, value, "crooked landing", "crooked landings")}`;
+      case "cart":
+        return `the mission asks for ${cartName(value, "en")}`;
       case "show":
         return op === "min" ? `the mission asks for ${en(value, "point", "points")}` : null;
       default:
@@ -406,6 +453,7 @@ const NOTES = localized({
       `Esta missão pede ${pt(parts, "peça", "peças")}, então a fase rende no máximo ${pt(stars, "estrela", "estrelas")}. Tudo bem: para a missão, o que conta é concluir o desafio.`,
     recess: "Na missão, toda tentativa começa do início da fase. Os sinos tocam, mas não salvam o progresso.",
     derby: "Na missão, a posição na corrida não conta: vale só a meta. Use o carrinho que quiser.",
+    derbyCart: (name: string) => `Na missão, a posição na corrida não conta: vale só a meta. Você corre com ${name}. Seu carrinho favorito continua o mesmo fora dela.`,
     kid: (name: string) => `Nesta missão, você joga com ${name}. Sua criança favorita continua a mesma fora dela.`,
   },
   en: {
@@ -413,6 +461,7 @@ const NOTES = localized({
       `This mission asks for ${en(parts, "part", "parts")}, so the level gives ${en(stars, "star", "stars")} at most. That's fine: for the mission, what counts is beating the challenge.`,
     recess: "In the mission, every attempt starts from the beginning of the level. The bells ring, but they don't save your progress.",
     derby: "In the mission, your place in the race doesn't count: only the goal does. Pick any cart you like.",
+    derbyCart: (name: string) => `In the mission, your place in the race doesn't count: only the goal does. You race with ${name}. Your favorite cart stays the same outside of it.`,
     kid: (name: string) => `In this mission, you play as ${name}. Your favorite kid stays the same outside of it.`,
   },
 });
@@ -427,8 +476,8 @@ export function missionNotes(mission: { game: GameSlug; level?: string | null; g
     if (stars < 3) notes.push(text.parts(parts.value, stars));
   }
   if (mission.game === "operation-recess") notes.push(text.recess);
-  if (mission.game === "downhill-derby") notes.push(text.derby);
   const kid = mission.setup?.character;
+  if (mission.game === "downhill-derby") notes.push(isCart(kid) ? text.derbyCart(CART_TEXT[locale].carts[kid].rider) : text.derby);
   if (mission.game === "pajama-war" && kid) {
     const forced = kidOf(kid);
     const index = forced ? KIDS.indexOf(forced) : -1;

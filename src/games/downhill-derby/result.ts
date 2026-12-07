@@ -13,7 +13,7 @@ export const REPLAY_KIND = "downhill-run";
 
 const RACER_COLORS: Record<CartId, string> = { deco: CSS.sun, lina: "#f27aa8", bruno: "#56c7a0", mila: "#a98bef" };
 
-export type Crown = { sweep: boolean; master: boolean; fresh: boolean };
+export type Crown = { sweep: boolean; every: boolean; master: boolean; fresh: boolean };
 
 function markOf(mark: CartMark, copy: RaceCopy): ResultMark {
   return { label: copy.carts[mark.cart], avatar: `/assets/downhill-derby/${mark.cart}-head-${mark.won ? "happy" : "normal"}.svg`, color: RACER_COLORS[mark.cart], done: mark.won, fresh: mark.fresh, locked: mark.locked && !mark.won };
@@ -44,6 +44,7 @@ export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | nul
   if (f.place === 1) achievements.push("downhill-win");
   if (f.stats.secret) achievements.push("downhill-gnome");
   if (crown.sweep) achievements.push("downhill-sweep");
+  if (crown.every) achievements.push("downhill-every");
   if (crown.master) achievements.push("downhill-master");
   const hint = crown.fresh ? r.master.hint : unlocked ? r.unlocked(copy.carts[unlocked]) : ahead ? r.behind[ahead.who](seconds) : behind ? r.wonBy[behind.who](seconds) : undefined;
   return {

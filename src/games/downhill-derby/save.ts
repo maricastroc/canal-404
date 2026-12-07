@@ -1,7 +1,7 @@
 import { finite, isRecord, readVersioned, type Json, type MigrationSpec } from "@/lib/progress/migrate";
 import { CART_IDS, UNLOCKS, type CartId } from "./sim/carts";
 import type { CourseId } from "./sim/course";
-import { RACE_COURSES } from "./sim/score";
+import { MASTER_COURSES, RACE_COURSES } from "./sim/score";
 
 export const SAVE_KEY = "canal404:downhill-derby:v1";
 
@@ -9,12 +9,13 @@ export type TrackRecord = { time: number; show: number; splits: number[] };
 
 export type TrackWins = Partial<Record<CartId, number>>;
 
-export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "jetFlip";
+export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "jetFlip" | "stands";
 
 export const FEATS: Readonly<Record<CourseId, readonly FeatId[]>> = {
   arlindo: ["gnome", "clean"],
   feira: ["awnings", "pigeons"],
   antena: ["jetFlip", "clean"],
+  arraia: ["stands", "clean"],
 };
 
 export type GoalBook = { feats: Partial<Record<CourseId, FeatId[]>>; champions: Partial<Record<CourseId, CartId[]>> };
@@ -99,14 +100,14 @@ export function writeSave(save: DerbySave, storage?: Storage | null) {
   }
 }
 
-export const MASTER_TOTAL = RACE_COURSES.length * CART_IDS.length;
+export const MASTER_TOTAL = MASTER_COURSES.length * CART_IDS.length;
 
 export function wonWith(save: DerbySave, course: CourseId, cart: CartId) {
   return (save.wins[course]?.[cart] ?? 0) > 0;
 }
 
 export function masterCount(save: DerbySave) {
-  return RACE_COURSES.reduce((sum, course) => sum + CART_IDS.filter((cart) => wonWith(save, course, cart)).length, 0);
+  return MASTER_COURSES.reduce((sum, course) => sum + CART_IDS.filter((cart) => wonWith(save, course, cart)).length, 0);
 }
 
 export function isMaster(save: DerbySave) {

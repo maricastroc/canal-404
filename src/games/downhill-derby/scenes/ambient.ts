@@ -2,11 +2,12 @@ import * as Phaser from "phaser";
 import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import type { RaceCopy } from "../copy";
 import { BAG_SHIFTS, BAG_SWING, bagPhase } from "../sim/antena";
-import type { AntenaSet, ArlindoSet, Course, FeiraSet } from "../sim/course";
+import type { AntenaSet, ArlindoSet, ArraiaSet, Course, FeiraSet } from "../sim/course";
 import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
+import { BAND_KEYS, bonfireSpots, DANCER_KEYS, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
@@ -31,6 +32,7 @@ const CALL_TONES: Record<string, { win: number; lose: number }> = {
   arlindo: { win: 0xf2a93b, lose: 0xfbe6c4 },
   feira: { win: HEX.tomato, lose: 0xffdcd4 },
   antena: { win: 0x43b864, lose: 0xd8f2df },
+  arraia: { win: HEX.tangerine, lose: HEX.sunPale },
   default: { win: HEX.sun, lose: HEX.paper },
 };
 
@@ -102,6 +104,7 @@ export class Ambient {
   private lights: Phaser.GameObjects.Graphics | null = null;
   private lit = 0;
   private finishMascot: Phaser.GameObjects.Image | null = null;
+  private finishBase = 0;
   private call: { root: Phaser.GameObjects.Container; w: number; h: number; win: boolean; scale: number; life: number } | null = null;
   private readonly trackId: string;
   private finishJump = 0;
@@ -124,6 +127,18 @@ export class Ambient {
       if (b.sampleSpots) this.neighbors(b.sampleSpots);
       this.finish(track);
       this.campinho(track, b.sampleSpots);
+      this.start(track);
+      return;
+    }
+    if (track.set?.kind === "arraia") {
+      for (const seat of standsSeats(this.b, track)) this.fan(seat.x, seat.y, seat.who, seat.depth);
+      this.quadrilha(track, track.set);
+      this.bonfires(track);
+      this.festaStage(track);
+      FINISH_FANS.forEach((who, i) => {
+        const x = track.finish - 1040 + i * 150;
+        this.fan(x, this.b.backY(x) + 8, who, -4);
+      });
       this.start(track);
       return;
     }
@@ -705,6 +720,110 @@ export class Ambient {
     });
   }
 
+  private quadrilha(track: Course, set: ArraiaSet) {
+    const s = this.b.scene;
+    const o = track.obstacles.find((q) => q.kind === "hose") as Obstacle;
+    const w = o.window!;
+    const road = track.surfaces[0];
+    const root = this.add(s.add.container(0, 0));
+    const lead = 50;
+    const spots = [-150, -90, -30, 30, 90, 150];
+    const scale = (KID_UNIT / SAMPLE_RES) * 0.92;
+    const dancers = DANCER_KEYS.map(([a]) => s.add.image(0, 0, a).setOrigin(0.5, 1));
+    root.add(dancers);
+    const draw = (t: number) => {
+      const ph = (((this.step + w.phase) % w.period) + w.period) % w.period;
+      let k = 0;
+      if (ph < w.on) k = 1;
+      else if (ph >= w.period - lead) k = (ph - (w.period - lead)) / lead;
+      else if (ph < w.on + lead) k = 1 - (ph - w.on) / lead;
+      const ease = k * k * (3 - 2 * k);
+      root.setDepth(ease > 0.5 ? 7.7 : -3.2);
+      spots.forEach((dx, i) => {
+        const x = set.quad + dx;
+        const back = this.b.backY(x) + 8;
+        const front = heightAt(road, x) + 4;
+        const y = back + (front - back) * ease;
+        const hop = Math.abs(Math.sin(t * 7 + i * 1.3)) * (4 + 8 * ease);
+        const img = dancers[i];
+        img.setTexture(DANCER_KEYS[i][Math.floor(t * 3.5 + i * 0.5) % 2]);
+        img.setPosition(x, y - hop).setScale(scale * (0.8 + 0.2 * ease));
+      });
+    };
+    this.actors.push({ x: set.quad, root, reset: () => draw(0), update: (_dt, t) => draw(t) });
+    draw(0);
+  }
+
+  private bonfires(track: Course) {
+    const s = this.b.scene;
+    const k = FIRE_ART.scale / SAMPLE_RES;
+    for (const [i, x] of bonfireSpots(track).entries()) {
+      const ground = this.b.floorY(x - 120, x + 120) + 6;
+      const base = ground - FIRE_ART.lift;
+      const root = this.add(s.add.container(0, 0));
+      root.setDepth(-6.42);
+      const mound = s.add.graphics();
+      const half = 150;
+      mound.fillStyle(HEX.ink, 1);
+      mound.fillRect(x - half - 4, base - 4, half * 2 + 8, ground - base + 40);
+      mound.fillStyle(0x7f7d96, 1);
+      mound.fillRect(x - half, base, half * 2, ground - base + 36);
+      for (let row = 0; base + 14 + row * 26 < ground + 30; row += 1) {
+        const y = base + 14 + row * 26;
+        for (let sx = x - half + (row % 2) * 22; sx < x + half - 10; sx += 44) {
+          mound.fillStyle(HEX.ink, 1);
+          mound.fillRoundedRect(sx + 2, y - 10, 40, 22, 8);
+          mound.fillStyle(row % 2 ? 0xa7a5bc : 0x9896b0, 1);
+          mound.fillRoundedRect(sx + 5, y - 7, 34, 16, 6);
+        }
+      }
+      mound.fillStyle(HEX.ink, 1);
+      mound.fillRect(x - half - 8, base - 10, half * 2 + 16, 16);
+      mound.fillStyle(0x6b4a3a, 1);
+      mound.fillRect(x - half - 4, base - 6, half * 2 + 8, 8);
+      const glow = s.add.graphics();
+      glow.setBlendMode(Phaser.BlendModes.ADD);
+      const logs = s.add.image(x, base, "j-fogueira");
+      const src = logs.texture.getSourceImage();
+      logs.setOrigin(0.5, 1 - (8 * SAMPLE_RES) / (src.height || 100)).setScale(k);
+      const flame = s.add.image(x, base - (FIRE_ART.h - FIRE_ART.top) * FIRE_ART.scale, "j-fogo-a");
+      const fsrc = flame.texture.getSourceImage();
+      flame.setOrigin(0.5, 1 - (8 * SAMPLE_RES) / (fsrc.height || 100)).setScale(k);
+      root.add([mound, glow, flame, logs]);
+      const paint = (t: number) => {
+        const pulse = 0.85 + 0.15 * Math.sin(t * 2.2 + i);
+        glow.clear();
+        for (let r = 250; r >= 50; r -= 25) {
+          glow.fillStyle(0xffb347, 0.028 * pulse);
+          glow.fillCircle(x, base - 110, r);
+        }
+        flame.setTexture(Math.floor(t * 5 + i) % 2 === 0 ? "j-fogo-a" : "j-fogo-b");
+        flame.setScale(k, k * (0.96 + 0.04 * Math.sin(t * 6 + i * 2)));
+      };
+      this.actors.push({ x, root, reset: () => paint(0), update: (_dt, t) => paint(t) });
+      paint(0);
+    }
+  }
+
+  private festaStage(track: Course) {
+    const s = this.b.scene;
+    const spot = stageSpot(this.b, track);
+    const root = this.add(s.add.container(0, 0));
+    root.setDepth(-6.45);
+    const scale = (KID_UNIT / SAMPLE_RES) * 0.86;
+    const players = BAND_KEYS.map(([a], i) => s.add.image(spot.band[i], spot.deck + 4, a).setOrigin(0.5, 1).setScale(scale));
+    root.add(players);
+    this.actors.push({
+      x: spot.host,
+      root,
+      reset: () => undefined,
+      update: (_dt, t) => players.forEach((p, i) => p.setTexture(BAND_KEYS[i][Math.floor(t * 4 + i * 0.7) % 2])),
+    });
+    this.finishBase = spot.deck + 2;
+    this.finishMascot = this.add(s.add.image(spot.host, this.finishBase, "mascot-cheer").setOrigin(0.5, 1).setScale(0.46));
+    this.finishMascot.setDepth(-6.44);
+  }
+
   private truck(track: Course, set: ArlindoSet) {
     const s = this.b.scene;
     const o = track.obstacles.find((q) => q.kind === "truck") as Obstacle;
@@ -1155,7 +1274,8 @@ export class Ambient {
     const x = track.finish + 260;
     const y = this.b.backY(x);
     this.add(s.add.ellipse(x, y + 20, 96, 16, HEX.ink, 0.28)).setDepth(-3.01);
-    this.finishMascot = this.add(s.add.image(x, y + 20, "mascot-cheer").setOrigin(0.5, 1).setScale(0.5));
+    this.finishBase = y + 20;
+    this.finishMascot = this.add(s.add.image(x, this.finishBase, "mascot-cheer").setOrigin(0.5, 1).setScale(0.5));
     this.finishMascot.setDepth(-3);
     if (!track.set) this.crowd(track.finish - 520, 3);
   }
@@ -1305,7 +1425,7 @@ export class Ambient {
     if (this.finishMascot) {
       this.finishJump = Math.max(0, this.finishJump - dt);
       const jump = this.finishJump > 0 ? Math.abs(Math.sin(t * 10)) * 40 : 0;
-      this.finishMascot.setY(this.b.backY(this.finishMascot.x) + 20 - jump);
+      this.finishMascot.setY(this.finishBase - jump);
     }
   }
 }

@@ -2,6 +2,7 @@ import { GRID, PARTS, STEP_MS, type PartType } from "@/games/bad-ideas-lab/confi
 import { placementConflict, type PlacedPart } from "@/games/bad-ideas-lab/geometry";
 import { labScore, LEVELS as LAB_LEVELS, starsFor } from "@/games/bad-ideas-lab/levels";
 import { MAX_STEPS as LAB_MAX_STEPS, traceLab } from "@/games/bad-ideas-lab/sim";
+import { CART_IDS } from "@/games/downhill-derby/sim/carts";
 import { isCart, isRaceCourse, replayDownhill } from "@/games/downhill-derby/sim/judge";
 import { RACE_COURSES } from "@/games/downhill-derby/sim/score";
 import { isNightLevel, replayNight } from "@/games/past-bedtime/sim/judge";
@@ -491,7 +492,7 @@ const downhillDerby: GameRule = {
       { won: t.won, score: t.score, stars: t.stars, rank: [-t.timeMs, -t.stats.crashes, t.stats.show], minElapsedMs: t.timeMs },
       undefined,
       { verification: "replayed", flags },
-      { raceMs: t.timeMs, crashes: t.stats.crashes, knocks: t.stats.hits, gnome: t.stats.secret ? 1 : 0, pigeons: t.stats.flock ? 1 : 0, loops: t.stats.loops, show: t.stats.show },
+      { raceMs: t.timeMs, crashes: t.stats.crashes, knocks: t.stats.hits, crooked: t.stats.ok, cart: CART_IDS.indexOf(run.cart), gnome: t.stats.secret ? 1 : 0, pigeons: t.stats.flock ? 1 : 0, loops: t.stats.loops, show: t.stats.show },
     );
   },
 };

@@ -8,11 +8,13 @@ import { traceFor } from "@/games/operation-recess/testing";
 import { KIDS } from "@/games/pajama-war/config";
 import { simulateLab } from "@/games/bad-ideas-lab/sim";
 import { replayStreet, type Launch } from "@/games/dead-end-street/sim";
+import { CART_IDS } from "@/games/downhill-derby/sim/carts";
 import { replayDownhill } from "@/games/downhill-derby/sim/judge";
 import { MISSION_TAPES } from "@/games/downhill-derby/sim/mission-tapes";
 import { pickFitas } from "@/games/downhill-derby/sim/pick";
 import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
 import { RIVALS as ARLINDO_RIVALS } from "@/games/downhill-derby/sim/rivals-arlindo";
+import { RIVALS as ARRAIA_RIVALS } from "@/games/downhill-derby/sim/rivals-arraia";
 import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
 import { RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
@@ -77,7 +79,7 @@ const STREET_PROOFS: Record<string, Launch[]> = {
   "street-giant-two": STREET["grand-mess"],
 };
 
-const RIVALS = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS };
+const RIVALS = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS };
 
 function derbyClaim(key: string): RunClaim {
   const proof = MISSION_TAPES[key];
@@ -180,15 +182,22 @@ describe("mission catalog", () => {
     }
   });
 
-  it("only forces a kid that exists, and checks on the server that the run used it", () => {
+  it("only forces a kid or a cart that exists, and checks on the server that the run used it", () => {
+    const forcing: Partial<Record<string, { stat: "kid" | "cart"; ids: readonly string[] }>> = {
+      "pajama-war": { stat: "kid", ids: KIDS },
+      "downhill-derby": { stat: "cart", ids: CART_IDS },
+    };
     for (const mission of CATALOG.filter((m) => m.setup?.character)) {
-      expect(mission.game, mission.key).toBe("pajama-war");
-      const index = KIDS.indexOf(mission.setup!.character as (typeof KIDS)[number]);
+      const forced = forcing[mission.game];
+      expect(forced, mission.key).toBeDefined();
+      const { stat, ids } = forced!;
+      const index = ids.indexOf(mission.setup!.character!);
       expect(index, mission.key).toBeGreaterThanOrEqual(0);
-      expect(mission.goal, mission.key).toEqual(expect.arrayContaining([{ stat: "kid", op: "min", value: index }, { stat: "kid", op: "max", value: index }]));
-      const other = { ...proofOf(mission), stats: { ...proofOf(mission).stats, kid: (index + 1) % KIDS.length } };
-      expect(checkGoal(mission.goal, evidenceOf(mission, other)), mission.key).toMatchObject({ passed: false, condition: { stat: "kid" } });
+      expect(mission.goal, mission.key).toEqual(expect.arrayContaining([{ stat, op: "min", value: index }, { stat, op: "max", value: index }]));
+      const evidence = evidenceOf(mission, proofOf(mission));
+      expect(evidence[stat], mission.key).toBe(index);
+      expect(checkGoal(mission.goal, { ...evidence, [stat]: (index + 1) % ids.length }), mission.key).toMatchObject({ passed: false, condition: { stat } });
     }
-    for (const mission of CATALOG.filter((m) => m.goal.some((c) => c.stat === "kid"))) expect(mission.setup?.character, mission.key).toBeDefined();
+    for (const mission of CATALOG.filter((m) => m.goal.some((c) => c.stat === "kid" || c.stat === "cart"))) expect(mission.setup?.character, mission.key).toBeDefined();
   });
 });

@@ -2,13 +2,16 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { arlindoSheet } from "./arlindo";
+import { arraiaSheet } from "./arraia";
 import { backdropSheet } from "./backdrop";
 import { calcadaSheet } from "./calcada";
 import { campinhoSheet } from "./campinho";
 import { feiraSheet } from "./feira";
 import { feirantesSheet } from "./feirantes";
+import { juninaSheet } from "./junina";
 import { kidsSheet } from "./kids";
 import { morroSheet } from "./morro";
+import { noiteSheet } from "./noite";
 import { peopleSheet } from "./people";
 import { torcidaSheet } from "./torcida";
 import { writeArt } from "../sign-art/outline";
@@ -20,9 +23,13 @@ const folders = {
   antena: { ...campinhoSheet(), ...kidsSheet(), ...backdropSheet(), ...morroSheet(), ...peopleSheet(), ...torcidaSheet() },
   feira: { ...feiraSheet(), ...feirantesSheet() },
   arlindo: { ...arlindoSheet(), ...calcadaSheet() },
+  arraia: { ...arraiaSheet(), ...juninaSheet(), ...noiteSheet() },
 };
 
+const only = process.argv[2];
+
 for (const [folder, sheet] of Object.entries(folders)) {
+  if (only && folder !== only) continue;
   const out = join(assets, folder);
   mkdirSync(out, { recursive: true });
   for (const [name, svg] of Object.entries(sheet)) writeArt(join(out, `${name}.svg`), svg);
