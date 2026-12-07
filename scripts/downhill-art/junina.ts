@@ -626,7 +626,7 @@ function duplaConversa(frame: "a" | "b") {
   const b = SEATED_REF.tiara;
   const armsA = limb("M64 98 Q50 112 62 128", a.shirt, 18) + hand(62, 130, a.skin) + (frame === "a" ? limb("M106 98 Q134 112 132 84", a.shirt, 18) + hand(132, 80, a.skin) : limb("M106 98 Q126 120 112 128", a.shirt, 18) + hand(112, 130, a.skin));
   const armsB = frame === "a" ? limb("M64 98 Q58 124 80 120", b.shirt, 18) + limb("M106 98 Q112 124 90 120", b.shirt, 18) + hand(80, 120, b.skin) + hand(90, 118, b.skin) : limb("M64 98 Q50 112 62 128", b.shirt, 18) + hand(62, 130, b.skin) + limb("M106 98 Q124 70 118 60", b.shirt, 18) + hand(116, 58, b.skin);
-  const kidG = (k: Festa, arms: string, tx: number, pose: Pose, id: string) => `<g transform="translate(${tx} 0) scale(0.92)">${legs({ ...k, legs: "relaxed" })}${lower(k)}${seatedTorso(k, id)}${arms}${head(k, pose)}</g>`;
+  const kidG = (k: Festa, arms: string, tx: number, pose: Pose, id: string) => `<g transform="translate(${tx} 69) scale(0.92)">${legs({ ...k, legs: "relaxed" })}${lower(k)}${seatedTorso(k, id)}${arms}${head(k, pose)}</g>`;
   return adultIn(kidG(a, armsA, -40, "idle", `dca-${frame}`) + kidG(b, armsB, 104, frame === "a" ? "cheer" : "idle", `dcb-${frame}`));
 }
 
