@@ -21,6 +21,8 @@ export class LunchHud {
   private livesBox: Phaser.GameObjects.Container;
   private napkins: Phaser.GameObjects.Image[] = [];
   private timerBox: Phaser.GameObjects.Container;
+  private brawlTag: Phaser.GameObjects.Container;
+  private brawlText: Phaser.GameObjects.Text;
   private timerText: Phaser.GameObjects.Text;
   private timerBar: Phaser.GameObjects.Graphics;
   private scoreBox: Phaser.GameObjects.Container;
@@ -65,7 +67,11 @@ export class LunchHud {
     plate(tg, -140, 0, 280, 100, { fill: HEX.plum800, alpha: 0.94 });
     this.timerText = cartoonText(scene, 0, 44, "1:15", { size: 54, color: CSS.sun, font: fonts.display }).setOrigin(0.5);
     this.timerBar = scene.add.graphics();
-    this.timerBox = scene.add.container(W / 2, 22, [tg, this.timerText, this.timerBar]).setDepth(20);
+    const bg = scene.add.graphics();
+    plate(bg, -118, 110, 236, 50, { fill: HEX.tomato, alpha: 0.96 });
+    this.brawlText = cartoonText(scene, 0, 136, this.copy.brawl, { size: 30, color: CSS.cream, font: fonts.display, stroke: 0.2 }).setOrigin(0.5);
+    this.brawlTag = scene.add.container(0, 0, [bg, this.brawlText]).setVisible(false);
+    this.timerBox = scene.add.container(W / 2, 22, [tg, this.timerText, this.timerBar, this.brawlTag]).setDepth(20);
 
     const sg = scene.add.graphics();
     plate(sg, -300, 0, 300, 134, { fill: HEX.plum800, alpha: 0.94 });
@@ -227,6 +233,21 @@ export class LunchHud {
 
   setRecord(value: number) {
     this.recordText.setText(value > 0 ? this.copy.record(value) : "");
+  }
+
+  setBrawl(on: boolean) {
+    this.scene.tweens.killTweensOf(this.brawlText);
+    this.brawlText.setScale(1);
+    this.brawlTag.setVisible(on);
+    if (!on || this.reduced) return;
+    this.brawlText.setScale(1.4);
+    this.scene.tweens.chain({
+      targets: this.brawlText,
+      tweens: [
+        { scale: 1, duration: 220, ease: "Back.easeOut" },
+        { scale: 1.08, duration: 360, yoyo: true, repeat: -1, ease: "Sine.easeInOut" },
+      ],
+    });
   }
 
   setStreak(n: number) {

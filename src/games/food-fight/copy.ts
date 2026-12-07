@@ -17,6 +17,7 @@ export const COPY = localized({
       practice: "TREINO",
       record: (n: number) => `RECORDE ${formatNumber(n, "pt-BR")}`,
       streak: (n: number) => `SEQUÊNCIA x${n}`,
+      brawl: "PONTOS x2",
     },
     taunts: {
       cap: ["Pega!", "Lá vai!", "Ha!"],
@@ -224,6 +225,7 @@ export const COPY = localized({
       practice: "PRACTICE",
       record: (n: number) => `RECORD ${formatNumber(n, "en")}`,
       streak: (n: number) => `STREAK x${n}`,
+      brawl: "POINTS x2",
     },
     taunts: {
       cap: ["Catch!", "Here goes!", "Ha!"],

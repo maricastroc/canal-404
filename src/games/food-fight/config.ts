@@ -9,8 +9,8 @@ export const THROW_GAP_MS = 230;
 export const INVULNERABLE_MS = 1200;
 
 export const KID_UNIT = 124 / 76;
-export const DECO = { x: 330, standY: 800, feet: 35, phewY: 430, duckDrop: 250, face: { x: 342, y: 560 }, hand: { x: 440, y: 594 } };
-export const MILA = { x: 590, y: 710, feet: 125, duckDrop: 250 };
+export const DECO = { x: 330, standY: 800, feet: 35, phewY: 430, duckDrop: 140, face: { x: 342, y: 560 }, hand: { x: 440, y: 594 } };
+export const MILA = { x: 590, y: 710, feet: 125, duckDrop: 140 };
 export const OUR_TABLE = { x: 400, y: 756 };
 export const DUCK_ZONE = { width: 760, below: 34 };
 export const AMMO_SPOTS = [104, 140, 176, 212, 248, 284].map((x) => ({ x, y: 772 }));
@@ -106,6 +106,8 @@ export const FOODS = ["sandwich", "apple", "grapes", "banana"] as const;
 export type Food = (typeof FOODS)[number];
 
 export const FOOD_BAG: readonly Food[] = ["sandwich", "sandwich", "apple", "grapes", "banana"];
+
+export const FOOD_STAINS: Record<Food | "pudding", string> = { sandwich: "splat-food", apple: "splat-apple", grapes: "splat-grapes", banana: "splat-banana", pudding: "splat-pudding" };
 
 export type MenuId = "classic" | "banana" | "apple" | "grapes";
 
