@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { AddToHomeIcon, CloseIcon, EllipsisIcon, MenuDotsIcon, PhoneIcon, ShareSheetIcon } from "@/components/art/Icons";
+import { AddToHomeIcon, CloseIcon, EllipsisIcon, MenuDotsIcon, PageMenuIcon, PhoneIcon, ShareSheetIcon } from "@/components/art/Icons";
 import { InkButton } from "@/components/ui/Primitives";
 import { useLocalPathname, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
@@ -22,17 +22,18 @@ const COPY = localized({
     title: "Instalar o Canal 404",
     ready: "Toque em Instalar e confirme. O ícone aparece na tela inicial.",
     done: "Entendi",
+    iosLead: "Quem instala é o próprio Safari, pelos botões da barra dele. Feche esta janela e:",
     ios: [
-      "Toque em {share} Compartilhar. No iPhone mais novo, ele fica dentro do botão {dots}.",
-      "Escolha {add} Adicionar à Tela de Início.",
-      "Toque em Adicionar.",
+      "Na barra do Safari, toque em {page} (à esquerda do endereço) ou em {dots}, e depois em {share} Compartilhar. Se {share} já aparece na barra, toque direto nele.",
+      "Role a lista e toque em {add} Adicionar à Tela de Início.",
+      "Toque em Adicionar. O Canal 404 aparece na tela inicial.",
     ],
     iosNote: "No iPhone, o app guarda o progresso separado do Safari. Se você tem carteirinha do placar, use o código de recuperação para levar tudo junto.",
     iosNoteLink: "Ver carteirinha",
     android: ["Toque no menu {menu} do navegador.", "Escolha Instalar app ou Adicionar à tela inicial."],
     other: ["Procure Instalar ou Adicionar à tela inicial no menu do navegador."],
     inAppLead: "Você está no navegador de outro app. Para instalar, abra o Canal 404 no navegador do celular.",
-    inAppIos: ["Toque em {dots} e escolha abrir no Safari.", "No Safari, toque em {share} Compartilhar e em {add} Adicionar à Tela de Início."],
+    inAppIos: ["Toque em {dots} e escolha abrir no Safari.", "No Safari, toque em {page} ou {dots}, depois em {share} Compartilhar e em {add} Adicionar à Tela de Início."],
     openChrome: "Abrir no Chrome",
     inAppAndroid: "Se não abrir, toque em {menu} e escolha abrir no navegador.",
   },
@@ -46,19 +47,24 @@ const COPY = localized({
     title: "Install Canal 404",
     ready: "Tap Install and confirm. The icon shows up on your home screen.",
     done: "Got it",
-    ios: ["Tap {share} Share. On newer iPhones it sits inside the {dots} button.", "Choose {add} Add to Home Screen.", "Tap Add."],
+    iosLead: "Safari does the installing, from its own bar. Close this window and:",
+    ios: [
+      "In Safari's bar, tap {page} (left of the address) or {dots}, then {share} Share. If {share} is already in the bar, tap it directly.",
+      "Scroll the list and tap {add} Add to Home Screen.",
+      "Tap Add. Canal 404 shows up on your home screen.",
+    ],
     iosNote: "On iPhone, the app keeps its progress apart from Safari. If you have a scoreboard card, use its recovery code to bring everything along.",
     iosNoteLink: "See my card",
     android: ["Tap the browser menu {menu}.", "Choose Install app or Add to Home screen."],
     other: ["Look for Install or Add to Home screen in your browser menu."],
     inAppLead: "You're in another app's browser. To install, open Canal 404 in your phone's browser.",
-    inAppIos: ["Tap {dots} and choose to open in Safari.", "In Safari, tap {share} Share and then {add} Add to Home Screen."],
+    inAppIos: ["Tap {dots} and choose to open in Safari.", "In Safari, tap {page} or {dots}, then {share} Share and {add} Add to Home Screen."],
     openChrome: "Open in Chrome",
     inAppAndroid: "If it doesn't open, tap {menu} and choose to open in the browser.",
   },
 });
 
-const STEP_ICONS = { share: ShareSheetIcon, dots: EllipsisIcon, menu: MenuDotsIcon, add: AddToHomeIcon } as const;
+const STEP_ICONS = { share: ShareSheetIcon, dots: EllipsisIcon, menu: MenuDotsIcon, add: AddToHomeIcon, page: PageMenuIcon } as const;
 
 function withIcons(text: string): ReactNode[] {
   return text.split(/(\{[a-z]+\})/).map((part, i) => {
@@ -109,6 +115,7 @@ function GuideBody({ context, onDone }: { context: InstallContext; onDone: () =>
   if (context.platform === "ios") {
     return (
       <>
+        <p className="copy mt-3 text-ink-soft">{copy.iosLead}</p>
         <Steps steps={copy.ios} />
         <p className="copy-sm mt-4 rounded-lg border-2 border-dashed border-ink/30 px-3 py-2 text-ink-soft">
           {copy.iosNote}{" "}
