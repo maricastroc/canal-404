@@ -3,9 +3,12 @@ import type { Track, TrackId } from "@/lib/audio/tracks";
 
 const SILENT = "................";
 
-export type StingNotes = { bpm: number; lead: string[]; bass: string[]; pad?: string[]; vibrato?: number };
+export type StingDrums = { kick: string[]; snare: string[]; hat: string[] };
+
+export type StingNotes = { bpm: number; lead: string[]; bass: string[]; pad?: string[]; vibrato?: number; drums?: StingDrums };
 
 export function stingTrack(id: TrackId, station: string, notes: StingNotes): Track {
+  const drums = notes.drums;
   return {
     id,
     station,
@@ -13,7 +16,7 @@ export function stingTrack(id: TrackId, station: string, notes: StingNotes): Tra
     lead: { wave: "pulse", gain: 0.09, notes: notes.lead.join(" "), vibrato: notes.vibrato },
     bass: { wave: "triangle", gain: 0.2, notes: notes.bass.join(" ") },
     pad: notes.pad ? { wave: "sine", gain: 0.05, notes: notes.pad.join(" ") } : undefined,
-    drums: { gain: 0.4, kick: "x.......x.......", snare: SILENT, hat: SILENT },
+    drums: drums ? { gain: 0.4, kick: drums.kick.join(""), snare: drums.snare.join(""), hat: drums.hat.join("") } : { gain: 0.4, kick: "x.......x.......", snare: SILENT, hat: SILENT },
     unlock: { type: "default" },
   };
 }

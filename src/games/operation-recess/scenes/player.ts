@@ -165,11 +165,11 @@ export class Hero {
     this.jumping = false;
   }
 
-  cheer() {
+  cheer(hops = 4) {
     this.locked = "cheer";
     this.setPose("cheer");
     if (this.reduced) return;
-    this.scene.tweens.add({ targets: this, hop: 30, duration: 190, delay: 120, yoyo: true, repeat: 3, ease: "Quad.easeOut" });
+    this.scene.tweens.add({ targets: this, hop: 30, duration: 190, delay: 120, yoyo: true, repeat: hops - 1, ease: "Quad.easeOut" });
   }
 
   update(t: number, dt: number, input: HeroInput, slippery: boolean, carry: number) {
