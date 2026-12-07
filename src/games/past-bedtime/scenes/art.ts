@@ -121,6 +121,8 @@ export function decorArtName(kind: string, w: number | undefined, h: number | un
     case "hangingFern":
     case "spill":
     case "yarnBall":
+    case "tanque":
+    case "washer":
       return kind;
     case "oval":
       return `oval-${Number(v ?? 0).toString(16)}-${dims}`;

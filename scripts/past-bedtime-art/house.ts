@@ -229,7 +229,7 @@ function clockPendulum() {
 function rug(w: number, h: number, color: string, light: string) {
   let dots = "";
   const step = 30;
-  for (let y = step; y < h - step / 2; y += step) for (let x = step; x < w - step / 2; x += step) dots += `<path d="M${x} ${y - 6} L${x + 6} ${y} L${x} ${y + 6} L${x - 6} ${y} Z" fill="${light}" opacity="0.55"/>`;
+  for (let y = step; y < h - step / 2; y += step) for (let x = step; x < w - step / 2; x += step) dots += `<path d="M${x} ${y - 6} L${x + 6} ${y} L${x} ${y + 6} L${x - 6} ${y} Z" fill="${light}" opacity="0.32"/>`;
   let fringe = "";
   for (let x = 6; x < w - 4; x += 8) fringe += `<path d="M${x} 0 L${x} -5 M${x} ${h} L${x} ${h + 5}" stroke="#f6e7c4" stroke-width="2" stroke-linecap="round"/>`;
   return svg(`-4 -8 ${w + 8} ${h + 16}`, `${fringe}<rect x="0" y="0" width="${w}" height="${h}" rx="6" fill="${color}" ${ink(2.5)}/><rect x="7" y="7" width="${w - 14}" height="${h - 14}" rx="4" fill="none" stroke="${light}" stroke-width="3" opacity="0.8"/><rect x="13" y="13" width="${w - 26}" height="${h - 26}" rx="3" fill="none" stroke="${light}" stroke-width="1.5" opacity="0.6"/>${dots}`);
