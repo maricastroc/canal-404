@@ -137,10 +137,6 @@ const rope = (id: string, side: "near" | "far", flick: number): Pose => {
   });
 };
 
-const BRUNO_UP = front("bruno-up", { pelvis: STAND, near: { arm: arm(132, 154, "open"), leg: leg(3, 0, 14) }, far: { arm: arm(132, 154, "open"), leg: leg(3, 0, 14) } });
-const BRUNO_STAR = front("bruno-star", { pelvis: STAND, near: { arm: arm(114, 136, "open"), leg: leg(26, 28, 12) }, far: { arm: arm(114, 136, "open"), leg: leg(26, 28, 12) } });
-const BRUNO_SQUAT = front("bruno-squat", { pelvis: STAND, near: { arm: arm(52, 128, "open"), leg: leg(44, -14) }, far: { arm: arm(52, 128, "open"), leg: leg(44, -14) } });
-
 export const KID_SPRITES: RecessSprite[] = [
   { key: "deco-a", kid: "deco", expression: "celebrating", pose: cheer("deco") },
   { key: "deco-b", kid: "deco", expression: "happy", pose: pump("deco", KID_HAND_POINTS.raised) },
@@ -152,9 +148,6 @@ export const KID_SPRITES: RecessSprite[] = [
   { key: "lina-rope-b", kid: "lina", expression: "celebrating", pose: rope("lina-rope-b", "near", 1) },
   { key: "mila-rope-a", kid: "mila", expression: "neutral", pose: rope("mila-rope-a", "far", 0) },
   { key: "mila-rope-b", kid: "mila", expression: "happy", pose: rope("mila-rope-b", "far", 1) },
-  { key: "bruno-up", kid: "bruno", expression: "happy", pose: BRUNO_UP },
-  { key: "bruno-star", kid: "bruno", expression: "celebrating", pose: BRUNO_STAR },
-  { key: "bruno-squat", kid: "bruno", expression: "happy", pose: BRUNO_SQUAT },
 ];
 
 export type RecessScene = { kid: RecessKid; pose: Pose; expression: Expression };

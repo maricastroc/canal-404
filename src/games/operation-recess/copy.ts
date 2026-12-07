@@ -160,11 +160,14 @@ export const COPY = localized({
       enough: "CHEGA!",
       lastWarning: "ÚLTIMO AVISO!",
     },
-    epilogue: {
-      title: "O RECREIO VOLTOU!",
-      count: (n: number, total: number) => `${n} de ${total} brincadeiras de volta ao pátio`,
-      hip: "HIP, HIP…",
-      hooray: "URRA!",
+    victory: {
+      flawless: "ZERO CORAÇÕES PERDIDOS. ANOTA NA PRANCHETA!",
+      retake: "PASSEI NA SEGUNDA CHAMADA!",
+      lastHeart: "PASSEI RASPANDO. IGUAL EM MATEMÁTICA!",
+      returned: "APITO DEVOLVIDO AO REMETENTE!",
+      album: "ÁLBUM COMPLETO! AGORA É TROCAR AS REPETIDAS.",
+      monitors: "NENHUM MONITOR DE PÉ. FILA DO LANCHE LIBERADA!",
+      bell: "PSIU? O SINAL JÁ BATEU, INSPETOR!",
     },
     banner: {
       backAtBell: "DE VOLTA AO SINO!",
@@ -390,11 +393,14 @@ export const COPY = localized({
       enough: "ENOUGH!",
       lastWarning: "FINAL WARNING!",
     },
-    epilogue: {
-      title: "RECESS IS BACK!",
-      count: (n: number, total: number) => `${n} of ${total} games back in the yard`,
-      hip: "HIP, HIP…",
-      hooray: "HOORAY!",
+    victory: {
+      flawless: "ZERO HEARTS LOST. PUT THAT ON YOUR CLIPBOARD!",
+      retake: "PASSED ON THE RETAKE!",
+      lastHeart: "SCRAPED BY. JUST LIKE IN MATH!",
+      returned: "WHISTLE RETURNED TO SENDER!",
+      album: "ALBUM COMPLETE! NOW TO TRADE THE DOUBLES.",
+      monitors: "NO MONITORS STANDING. SNACK LINE'S OPEN!",
+      bell: "SHH? THE BELL ALREADY RANG, INSPECTOR!",
     },
     banner: {
       backAtBell: "BACK AT THE BELL!",

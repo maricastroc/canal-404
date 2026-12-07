@@ -16,7 +16,6 @@ import { reportFailedLoads } from "../../kit/load";
 import { coarsePointer, isTouchPointer } from "../../kit/touch";
 import { Inspector } from "./boss";
 import { loadLevelArt } from "./BootScene";
-import type { EpilogueData } from "./EpilogueScene";
 import { FrameCamera, type Focus, type High } from "./camera";
 import { TouchDeck } from "./deck";
 import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type Orderer, type StageApi, type Summon } from "./enemies";
@@ -34,6 +33,8 @@ import { CSS, HEX } from "@/games/kit/colors";
 import { PopWords } from "@/games/kit/fx";
 
 type Mode = "attract" | "play" | "ko" | "won";
+type Finisher = "sword" | "wave";
+type CamPose = { x: number; y: number; zoom: number };
 type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return" | "brace";
 type Anchor = () => { x: number; y: number } | null;
 type Chip = { box: Phaser.GameObjects.Container; w: number; h: number; half: number; lift: number; dx: number; leaving: boolean; anchor?: Anchor; at?: { x: number; y: number } };
@@ -73,11 +74,9 @@ const SAY_HOLD = 1400;
 const WINGS_REVEAL = 300;
 const SAFE_MARGIN = 200;
 const TITLE_HOLD_MS = 1300;
-const EPILOGUE_AT_MS = 3000;
-const KID_CLEAR = 90;
 const BANNER_AFTER_FALL_MS = 740;
-const KID_GAP = 150;
-const EPILOGUE_FADE_MS = 360;
+const VICTORY = { banner: 2800, closeUp: 1900, line: 2900, lineHold: 2500, result: 5600, confetti: 30 };
+const CLOSE_UP = { ms: 1000, zoom: { full: 1.6, band: 1.3, tall: 1.15 }, above: 250, below: 80, side: 200, pad: 40 };
 const INPUT_EVENTS = ["keydown", "pointerdown", "keyup", "pointerup", "pointercancel"] as const;
 const DOWN_EVENTS = new Set<string>(["keydown", "pointerdown"]);
 const STOMP = { half: 62, above: 50, below: 45, fall: 150, bounce: 900 };
@@ -168,6 +167,10 @@ export class StageScene extends Phaser.Scene {
   private controlsOn = false;
   private touchUi = coarsePointer();
   private lastDt = 0;
+  private finisher: Finisher = "sword";
+  private closeTween: Phaser.Tweens.Tween | null = null;
+  private closedUp = false;
+  private closeK = 0;
 
   constructor() {
     super("stage");
@@ -225,6 +228,10 @@ export class StageScene extends Phaser.Scene {
     this.speech = [];
     this.lastSay = -1e9;
     this.controlsOn = false;
+    this.finisher = "sword";
+    this.closeTween = null;
+    this.closedUp = false;
+    this.closeK = 0;
   }
 
   preload() {
@@ -233,7 +240,6 @@ export class StageScene extends Phaser.Scene {
   }
 
   create() {
-    if (this.scene.isActive("epilogue") || this.scene.isSleeping("epilogue") || this.scene.isPaused("epilogue")) this.scene.stop("epilogue");
     this.ctx = this.registry.get("ctx") as GameHostContext;
     this.levelIndex = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, LEVELS.length - 1);
     this.level = LEVELS[this.levelIndex];
@@ -555,10 +561,11 @@ export class StageScene extends Phaser.Scene {
       main.removeBounds();
       if (prev.kind === "full" || prev !== frame) this.frameCam.reset();
       this.updateCamera(0);
-      return;
+    } else {
+      this.markers.hide();
+      if (prev.kind !== "full") this.desktopCamera();
     }
-    this.markers.hide();
-    if (prev.kind !== "full") this.desktopCamera();
+    if (this.closedUp) this.snapCloseUp();
   }
 
   private desktopCamera() {
@@ -649,7 +656,7 @@ export class StageScene extends Phaser.Scene {
     return t;
   }
 
-  private say(text: string, anchor: Anchor, force = false, hold = SAY_HOLD) {
+  private say(text: string, anchor: Anchor, force = false, hold = SAY_HOLD, scale?: number) {
     const at = anchor();
     const view = this.cameras.main.worldView;
     if (!at || (!force && this.t - this.lastSay < SAY_GAP) || at.x < view.x + 40 || at.x > view.right - 40) return false;
@@ -659,7 +666,7 @@ export class StageScene extends Phaser.Scene {
     const h = label.height + 16;
     const bg = this.add.graphics();
     sayBalloon(bg, w, h, 0);
-    const k = this.chipScale();
+    const k = scale ?? this.chipScale();
     const box = this.add.container(at.x, at.y, [bg, label]).setDepth(42).setScale(k);
     const speech: Speech = { box, bg, tail: 0, anchor, at, w, h, half: (h / 2 + 22) * k, lift: 0 };
     this.speech.push(speech);
@@ -683,7 +690,7 @@ export class StageScene extends Phaser.Scene {
   private placeSpeech() {
     if (!this.speech.length) return;
     const view = this.cameras.main.worldView;
-    const field = this.compact ? this.frameCam.playTop(this.frame) : view.y;
+    const field = !this.compact ? view.y : this.closedUp ? view.y + this.frame.hud / this.cameras.main.zoom : this.frameCam.playTop(this.frame);
     const hb = this.hero.body;
     for (const sp of this.speech) {
       const at = sp.anchor() ?? sp.at;
@@ -1087,7 +1094,7 @@ export class StageScene extends Phaser.Scene {
     };
     if (last) {
       this.celebrate();
-      this.time.delayedCall(EPILOGUE_AT_MS, () => this.epilogue(result));
+      this.time.delayedCall(VICTORY.result, () => this.ctx.onEvent({ type: "finished", result }));
       return;
     }
     this.sfx("door", 1);
@@ -1096,25 +1103,6 @@ export class StageScene extends Phaser.Scene {
     this.kidAtDoor();
     this.announce(this.copy.say.passed(this.text.title));
     this.time.delayedCall(1600, () => this.ctx.onEvent({ type: "finished", result }));
-  }
-
-  private epilogue(result: GameResult) {
-    let sent = false;
-    const onDone = () => {
-      if (sent) return;
-      sent = true;
-      this.ctx.onEvent({ type: "finished", result });
-    };
-    const go = () => {
-      this.scene.launch("epilogue", { owned: loadSave().stickers, onDone } satisfies EpilogueData);
-      this.scene.sleep();
-    };
-    if (this.ctx.reducedMotion) {
-      go();
-      return;
-    }
-    this.cameras.main.fadeOut(EPILOGUE_FADE_MS, 29, 24, 48);
-    this.time.delayedCall(EPILOGUE_FADE_MS, go);
   }
 
   private kidAtDoor() {
@@ -1140,79 +1128,104 @@ export class StageScene extends Phaser.Scene {
     this.sfx("bell", 1);
     this.time.delayedCall(300, () => this.sfx("cheer", 1));
     this.time.delayedCall(700, () => this.music.finale("recess"));
-    if (this.boss && !reduced) this.time.delayedCall(BANNER_AFTER_FALL_MS, () => this.hud.flash(this.copy.banner.recess, CSS.lime, 2800 - BANNER_AFTER_FALL_MS, this.copy.banner.recessSub, true, "headline"));
-    else this.hud.flash(this.copy.banner.recess, CSS.lime, 2800, this.copy.banner.recessSub, false, "headline");
+    if (this.boss && !reduced) this.time.delayedCall(BANNER_AFTER_FALL_MS, () => this.hud.flash(this.copy.banner.recess, CSS.lime, VICTORY.banner - BANNER_AFTER_FALL_MS, this.copy.banner.recessSub, true, "headline"));
+    else this.hud.flash(this.copy.banner.recess, CSS.lime, VICTORY.banner, this.copy.banner.recessSub, false, "headline");
     this.announce(this.copy.say.recess);
-    const left = this.arena.left;
-    const view = this.cameras.main.worldView;
-    const spread = this.compact ? this.cheerSpots(view) : null;
-    const boss = this.boss?.restSpan;
-    const spots = spread ?? this.besideBoss([left + 360, left + 1560, left + 1760]);
-    const kids: [string, number][] = [
-      ["deco", spots[0]],
-      ["mila", spots[1]],
-      ["lina", spots[2]],
-    ];
-    kids.forEach(([name, x], i) => {
-      const fromLeft = spread ? x < view.centerX : boss ? x < (boss.left + boss.right) / 2 : x < left + W / 2;
-      const fromX = spread ? (fromLeft ? view.x - 140 : view.right + 140) : fromLeft ? left - 120 : left + W + 120;
-      const img = this.add.image(fromX, FLOOR_Y, `kid-${name}-a`).setOrigin(0.5, 1).setDepth(14).setScale(KID_SCALE * ARENA_GROW);
-      if (reduced) img.setX(x);
-      else this.tweens.add({ targets: img, x, duration: 900, delay: i * 180, ease: "Quad.easeOut" });
-      this.time.addEvent({ delay: 220, repeat: 14, callback: () => img.setTexture(img.texture.key.endsWith("-a") ? `kid-${name}-b` : `kid-${name}-a`) });
-      if (!reduced) this.tweens.add({ targets: img, y: FLOOR_Y - 30, duration: 220, delay: 900 + i * 120, yoyo: true, repeat: 5 });
-    });
+    this.time.delayedCall(VICTORY.closeUp, () => this.closeIn());
+    this.time.delayedCall(VICTORY.line, () => this.victoryLine());
     if (reduced) return;
+    const view = this.cameras.main.worldView;
+    const top = this.compact ? this.frameCam.playTop(this.frame) - 20 : view.y - 20;
     const colors = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky, HEX.bubblegum, HEX.lime];
-    const span = spread ? { x: view.x, w: view.width, y: this.frameCam.playTop(this.frame) - 20 } : { x: left, w: W, y: -20 };
-    for (let i = 0; i < 46; i += 1) {
-      const c = this.add.image(span.x + Phaser.Math.Between(80, Math.max(81, span.w - 80)), span.y, "confetti").setTint(colors[i % colors.length]).setDepth(36).setAngle(Phaser.Math.Between(0, 180));
+    for (let i = 0; i < VICTORY.confetti; i += 1) {
+      const c = this.add.image(view.x + Phaser.Math.Between(80, Math.max(81, view.width - 80)), top, "confetti").setTint(colors[i % colors.length]).setDepth(36).setAngle(Phaser.Math.Between(0, 180));
       this.tweens.add({ targets: c, y: FLOOR_Y - Phaser.Math.Between(0, 40), angle: c.angle + Phaser.Math.Between(180, 540), x: c.x + Phaser.Math.Between(-80, 80), duration: Phaser.Math.Between(1600, 2600), delay: Phaser.Math.Between(0, 900), ease: "Sine.easeIn" });
     }
   }
 
-  private besideBoss(xs: number[]) {
-    const s = this.boss?.restSpan;
-    const lo = this.arena.left + KID_CLEAR;
-    const hi = this.arena.left + W - KID_CLEAR;
-    const blocks = [{ left: this.hero.x - KID_GAP * 0.75, right: this.hero.x + KID_GAP * 0.75 }, ...(s ? [{ left: s.left - KID_CLEAR, right: s.right + KID_CLEAR }] : [])];
-    const placed: number[] = [];
-    const free = (x: number) => x >= lo && x <= hi && blocks.every((b) => x < b.left || x > b.right) && placed.every((p) => Math.abs(p - x) >= KID_GAP);
-    return xs.map((x) => {
-      let spot = x;
-      for (let d = 0; d <= W; d += 10) {
-        if (free(x - d)) {
-          spot = x - d;
-          break;
-        }
-        if (free(x + d)) {
-          spot = x + d;
-          break;
-        }
-      }
-      placed.push(spot);
-      return spot;
+  private closeUpPose(): CamPose {
+    const cam = this.cameras.main;
+    const f = this.frame;
+    const h = this.hero;
+    const hud = this.compact ? f.hud : 0;
+    const top = h.top - CLOSE_UP.above;
+    const bottom = FLOOR_Y + CLOSE_UP.below;
+    const fit = (cam.height - hud) / (bottom - top);
+    const zoom = Math.max(cam.zoom, Math.min(CLOSE_UP.zoom[f.kind] * f.zoom, fit));
+    const vw = cam.width / zoom;
+    const vh = cam.height / zoom;
+    let x = h.x;
+    const rest = this.boss?.restSpan;
+    if (rest) {
+      const lo = Math.min(h.x - CLOSE_UP.side, rest.left - CLOSE_UP.pad);
+      const hi = Math.max(h.x + CLOSE_UP.side, rest.right + CLOSE_UP.pad);
+      if (hi - lo <= vw) x = (lo + hi) / 2;
+    }
+    const room = this.arena.right - this.arena.left;
+    x = vw >= room ? (this.arena.left + this.arena.right) / 2 : Phaser.Math.Clamp(x, this.arena.left + vw / 2, this.arena.right - vw / 2);
+    return { x, y: bottom - vh / 2, zoom };
+  }
+
+  private frameCloseUp(p: CamPose, k = 1) {
+    this.closeK = k;
+    const cam = this.cameras.main;
+    cam.setZoom(p.zoom);
+    cam.centerOn(p.x, p.y);
+    this.scenery.frameSky(cam);
+  }
+
+  private snapCloseUp() {
+    this.closeTween?.stop();
+    this.closeTween = null;
+    this.cameras.main.stopFollow();
+    this.frameCloseUp(this.closeUpPose());
+  }
+
+  private closeIn() {
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    this.closedUp = true;
+    const to = this.closeUpPose();
+    if (this.ctx.reducedMotion) {
+      this.frameCloseUp(to);
+      return;
+    }
+    const from = { x: cam.midPoint.x, y: cam.midPoint.y, zoom: cam.zoom };
+    this.closeTween = this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: CLOSE_UP.ms,
+      ease: "Sine.easeInOut",
+      onUpdate: (tw) => {
+        const k = tw.getValue() ?? 1;
+        this.frameCloseUp({ x: Phaser.Math.Linear(from.x, to.x, k), y: Phaser.Math.Linear(from.y, to.y, k), zoom: Phaser.Math.Linear(from.zoom, to.zoom, k) }, k);
+      },
+      onComplete: () => {
+        this.closeTween = null;
+      },
     });
   }
 
-  private cheerSpots(view: Phaser.Geom.Rectangle) {
-    const left = Math.max(view.x, this.arena.left) + 90;
-    const right = Math.min(view.right, this.arena.right) - 90;
-    const busy = [{ x: this.hero.x, r: 0 }, ...(this.boss ? [{ x: this.boss.centerX, r: 90 }] : [])];
-    const spots: number[] = [];
-    for (let i = 0; i < 3; i += 1) {
-      let best = left;
-      let bestGap = -Infinity;
-      for (let x = left; x <= right; x += 30) {
-        const gap = Math.min(...busy.map((b) => Math.abs(x - b.x) - b.r), ...spots.map((sx) => Math.abs(x - sx)));
-        if (gap > bestGap) {
-          best = x;
-          bestGap = gap;
-        }
-      }
-      spots.push(best);
-    }
-    return spots.sort((a, b) => a - b);
+  private victoryLine() {
+    const lines = this.copy.victory;
+    const complete = this.album.stickers.length >= STICKER_IDS.length;
+    const line =
+      !this.resumed && this.hits === 0
+        ? lines.flawless
+        : this.resumed
+          ? lines.retake
+          : this.hearts === 1
+            ? lines.lastHeart
+            : this.finisher === "wave"
+              ? lines.returned
+              : complete
+                ? lines.album
+                : this.kills >= this.level.enemies.length
+                  ? lines.monitors
+                  : lines.bell;
+    this.hero.cheer(1);
+    this.say(line, () => ({ x: this.hero.x, y: this.hero.top - 6 }), true, VICTORY.lineHold, this.compact ? undefined : Math.sqrt(ARENA_ZOOM / this.cameras.main.zoom));
+    this.announce(line);
   }
 
   private enterArena() {
@@ -1412,7 +1425,8 @@ export class StageScene extends Phaser.Scene {
     const f = this.frame;
     this.markers.update(marks, f, f.hud, f.height - f.deck, this.lastDt);
     const zones = f.kind === "band" ? this.deck.zones() : null;
-    if (zones) {
+    if (zones && this.closedUp) this.deck.fade(1 - this.closeK, 1 - this.closeK);
+    else if (zones) {
       const near = (z: Phaser.Geom.Rectangle) => (x: number, y: number) => x > z.x - 40 && x < z.right + 40 && y > z.y - 30 && y < z.bottom + 60;
       const [l, r] = zones.map(near);
       this.deck.fade(l(hx, hy) || others.some(([x, y]) => l(x, y)) ? 0.6 : 1, r(hx, hy) || others.some(([x, y]) => r(x, y)) ? 0.6 : 1);
@@ -1723,7 +1737,7 @@ export class StageScene extends Phaser.Scene {
         else if (res) {
           this.onEnemyHit(this.boss.x, b.top, b.bottom, res === "kill", true);
           this.hud.setBoss(this.boss.hp, this.boss.maxHp);
-          if (res === "kill") this.bossDown();
+          if (res === "kill") this.bossDown("sword");
         }
       }
     }
@@ -1791,7 +1805,7 @@ export class StageScene extends Phaser.Scene {
     if (!res || res === "block") return;
     this.onEnemyHit(boss.x, b.top, b.bottom, res === "kill", true);
     this.hud.setBoss(boss.hp, boss.maxHp);
-    if (res === "kill") this.bossDown();
+    if (res === "kill") this.bossDown("wave");
   }
 
   private summon({ from, to, style, reply }: Summon) {
@@ -1878,7 +1892,8 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
-  private bossDown() {
+  private bossDown(by: Finisher) {
+    this.finisher = by;
     this.music.quiet();
     this.sfx("crash", 1);
     if (!this.ctx.reducedMotion) this.cameras.main.shake(400, 0.012);

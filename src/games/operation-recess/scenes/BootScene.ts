@@ -123,7 +123,7 @@ const BOSS_RIG: [part: string, width: number, height: number][] = [
   ["shoe", 66, 29],
   ["clip", 96, 132],
 ];
-const KIDS = ["deco-a", "deco-b", "mila-a", "mila-b", "lina-a", "lina-b", "lina-rope-a", "lina-rope-b", "mila-rope-a", "mila-rope-b", "bruno-up", "bruno-star", "bruno-squat"];
+const KIDS = ["deco-a", "deco-b", "mila-a", "mila-b", "lina-a", "lina-b", "lina-rope-a", "lina-rope-b", "mila-rope-a", "mila-rope-b"];
 
 const LEVEL_ART: Record<string, { scenery: string[]; kids: string[]; boss: boolean }> = {
   yard: {
@@ -138,7 +138,7 @@ const LEVEL_ART: Record<string, { scenery: string[]; kids: string[]; boss: boole
   },
   office: {
     scenery: ["banner-discipline", "lamp-warm", "trees-far", "grass-tuft", "flag", "column", "window-tall", "curtain", "signpost", "principal-a", "principal-b", "principal-c", "bust", "banner-order", "banner-obey", "plant-big", "stairs-office", "door-admin-a", "door-admin-b", "big-desk", "rules-board", "file-cabinet", "trophy-shelf", "hall-light", "recess-clock"],
-    kids: ["mila-a", "mila-b", "lina-a", "lina-b", "bruno-up", "bruno-star", "bruno-squat"],
+    kids: [],
     boss: true,
   },
 };
@@ -229,7 +229,6 @@ export class BootScene extends Phaser.Scene {
     for (const key of SCENERY) if (!LATER.has(key)) this.load.svg(key, `${BASE}${key}.svg`);
     loadLevelArt(this, (this.registry.get("level") as number | undefined) ?? 0);
     for (const id of STICKER_IDS) this.load.svg(`sticker-${id}`, `${BASE}stickers/${id}.svg`, { width: 96, height: 96 });
-    this.load.svg("toy-kite", `${BASE}toys/kite.svg`, { width: 120, height: 120 });
     loadIcons(this, [
       { key: "icon-left", icon: ChevronLeft, size: 80, strokeWidth: 3 },
       { key: "icon-right", icon: ChevronRight, size: 80, strokeWidth: 3 },
