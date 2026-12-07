@@ -3,8 +3,15 @@ import type { CourseId } from "../sim/course";
 import { COURSE_FILES } from "./RaceScene";
 import { SAMPLE_RES } from "./sample";
 
+export function releaseCourseArt(textures: Phaser.Textures.TextureManager, keep: CourseId) {
+  for (const [id, files] of Object.entries(COURSE_FILES)) {
+    if (id === keep) continue;
+    for (const [key] of files) if (textures.exists(key)) textures.remove(key);
+  }
+}
+
 export class CourseArtScene extends Phaser.Scene {
-  private ready = new Map<CourseId, Promise<void>>();
+  private pending = new Map<CourseId, Promise<void>>();
   private queue: Promise<void> = Promise.resolve();
 
   constructor() {
@@ -12,11 +19,11 @@ export class CourseArtScene extends Phaser.Scene {
   }
 
   prepare(id: CourseId) {
-    let pending = this.ready.get(id);
+    let pending = this.pending.get(id);
     if (!pending) {
-      pending = this.queue.then(() => this.fetch(id));
+      pending = this.queue.then(() => this.fetch(id)).finally(() => this.pending.delete(id));
       this.queue = pending;
-      this.ready.set(id, pending);
+      this.pending.set(id, pending);
     }
     return pending;
   }
