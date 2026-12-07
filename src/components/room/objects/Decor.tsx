@@ -314,17 +314,19 @@ export function WindowArt({ period }: { period: SkyPeriod }) {
 
 export type CatMood = "sleep" | "awake" | "purr";
 
-export function CatArt({ mood }: { mood: CatMood }) {
+export function CatArt({ mood, bed = true }: { mood: CatMood; bed?: boolean }) {
   const cat = "#2a2342";
   const catLight = "#453a66";
   return (
-    <svg viewBox="0 0 282 208" className="h-full w-full" overflow="visible" aria-hidden>
-      <g>
-        <path d="M18 190 Q-4 150 28 112 Q52 70 120 64 Q206 58 250 108 Q286 150 262 192 Q246 210 140 206 Q34 210 18 190 Z" fill={P.plum500} {...ink} />
-        <path d="M232 112 Q270 150 252 188 Q236 202 170 202 Q240 176 232 112 Z" fill={P.plum600} />
-        <path d="M44 120 Q70 88 120 82" stroke={P.plum300} strokeWidth="8" fill="none" strokeLinecap="round" opacity="0.8" />
-        <path d="M60 196 Q100 150 96 110 M200 198 Q176 160 196 110" stroke={P.plum600} strokeWidth="4" fill="none" strokeLinecap="round" />
-      </g>
+    <svg viewBox={bed ? "0 0 282 208" : "50 22 190 100"} className="h-full w-full" overflow="visible" aria-hidden>
+      {bed && (
+        <g>
+          <path d="M18 190 Q-4 150 28 112 Q52 70 120 64 Q206 58 250 108 Q286 150 262 192 Q246 210 140 206 Q34 210 18 190 Z" fill={P.plum500} {...ink} />
+          <path d="M232 112 Q270 150 252 188 Q236 202 170 202 Q240 176 232 112 Z" fill={P.plum600} />
+          <path d="M44 120 Q70 88 120 82" stroke={P.plum300} strokeWidth="8" fill="none" strokeLinecap="round" opacity="0.8" />
+          <path d="M60 196 Q100 150 96 110 M200 198 Q176 160 196 110" stroke={P.plum600} strokeWidth="4" fill="none" strokeLinecap="round" />
+        </g>
+      )}
       <g style={{ transformBox: "fill-box", transformOrigin: "50% 100%", animation: mood === "sleep" ? "breathe 3.2s ease-in-out infinite" : undefined }}>
         <path d="M74 104 Q66 70 104 58 Q150 46 184 60 Q214 74 206 102 Q196 118 140 118 Q84 120 74 104 Z" fill={cat} {...ink} />
         <path d="M184 100 Q220 112 228 88 Q232 74 218 70" fill="none" stroke={P.ink} strokeWidth="15" strokeLinecap="round" />

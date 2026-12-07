@@ -78,8 +78,10 @@ const COPY = localized({
     realTitle: "Sobre este portal (a parte real)",
     realMade: "O Canal 404 é um projeto autoral e fictício. O canal, os personagens, os jogos e toda a arte foram criados para este portal. Os jogos rodam direto no navegador, sem instalar nada, e as músicas e os efeitos sonoros também são tocados pelo próprio navegador, nota por nota. O som só começa depois que você clica ou aperta uma tecla, e o botão de som desliga os efeitos.",
     realData: "Fases liberadas, estrelas, conquistas, segredos, trilhas e pôsteres ficam salvos neste navegador. Para entrar nos recordes e na Missão 404 do Dia, basta tirar uma carteirinha com um apelido, sem e-mail e sem senha. A partir daí, seus resultados vão para o placar do canal, num servidor que confere cada pontuação antes de colocá-la no ranking. O placar também anota o tipo de navegador (só a família, a versão e se é celular ou computador) para conferir se as partidas dão o mesmo resultado em qualquer navegador. As conquistas das missões também ficam guardadas lá, junto com uma cópia do progresso, que um código de recuperação leva para outro celular ou computador. Dá para sair do placar quando quiser, nos Extras, e isso apaga tudo o que está no servidor.",
+    realAudience: "O canal também conta quantas pessoas visitam e jogam, sem identificar ninguém: guarda só os totais de cada dia, e eles ficam abertos na Audiência do canal.",
     room: "Voltar para a sala",
     games: "Ver os jogos",
+    audience: "Ver a audiência",
   },
   en: {
     kicker: "Channel archive",
@@ -137,8 +139,10 @@ const COPY = localized({
     realTitle: "About this portal (the real part)",
     realMade: "Canal 404 is an original, fictional project. The channel, the characters, the games and all the art were made for this portal. The games run right in your browser with nothing to install, and the music and sound effects are played by the browser itself too, note by note. Sound only starts after you click or press a key, and the sound button turns the effects off.",
     realData: "Unlocked levels, stars, achievements, secrets, soundtracks and posters are saved in this browser. To get on the records and play Mission 404 of the Day, all you need is a membership card with a nickname, no email and no password. From then on, your results go to the channel's scoreboard, on a server that checks every score before it goes into the rankings. The scoreboard also notes the type of browser (only its family, its version and whether it's a phone or a computer) to check that matches come out the same in every browser. Mission achievements are kept there too, along with a copy of your progress that a recovery code can take to another phone or computer. You can leave the scoreboard whenever you want, in Extras, and that deletes everything on the server.",
+    realAudience: "The channel also counts how many people visit and play, without identifying anyone: it keeps only daily totals, and they are open to everyone in the channel ratings.",
     room: "Back to the room",
     games: "See the games",
+    audience: "See the ratings",
   },
 });
 
@@ -229,12 +233,16 @@ export default async function AboutPage() {
         </h2>
         <p className="copy mt-2 text-ink-soft">{copy.realMade}</p>
         <p className="copy mt-3 text-ink-soft">{copy.realData}</p>
+        <p className="copy mt-3 text-ink-soft">{copy.realAudience}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <InkLink href="/" tone="sun">
             {copy.room}
           </InkLink>
           <InkLink href="/games" tone="mint">
             {copy.games}
+          </InkLink>
+          <InkLink href="/audience" tone="tangerine">
+            {copy.audience}
           </InkLink>
         </div>
       </PaperPanel>

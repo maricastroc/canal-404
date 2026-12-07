@@ -3,7 +3,7 @@ import { GAMES } from "@/games/registry";
 import { LOCALES, localePath } from "@/i18n/locales";
 import { SITE_URL } from "@/lib/site";
 
-const SECTIONS = ["/", "/games", "/mission", "/records", "/characters", "/extras", "/about"];
+const SECTIONS = ["/", "/games", "/mission", "/records", "/characters", "/extras", "/about", "/audience"];
 
 function alternates(path: string) {
   return { languages: Object.fromEntries(LOCALES.map((locale) => [locale, url(locale, path)])) };

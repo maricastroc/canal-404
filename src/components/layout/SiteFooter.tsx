@@ -11,6 +11,7 @@ const COPY = localized({
     games: "Jogos",
     extras: "Extras",
     about: "Sobre o canal",
+    audience: "Audiência",
     sign: "© 2004–SEMPRE · TRANSMITINDO DO PORÃO",
   },
   en: {
@@ -19,6 +20,7 @@ const COPY = localized({
     games: "Games",
     extras: "Extras",
     about: "About the channel",
+    audience: "Ratings",
     sign: "© 2004–FOREVER · BROADCASTING FROM THE BASEMENT",
   },
 });
@@ -51,6 +53,11 @@ export async function SiteFooter() {
             <li>
               <IntentLink className="underline decoration-sky decoration-2 underline-offset-4 hover:text-sky" href="/about">
                 {copy.about}
+              </IntentLink>
+            </li>
+            <li>
+              <IntentLink className="underline decoration-tangerine decoration-2 underline-offset-4 hover:text-tangerine" href="/audience">
+                {copy.audience}
               </IntentLink>
             </li>
           </ul>
