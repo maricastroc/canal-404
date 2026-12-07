@@ -13,6 +13,19 @@ const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37
 const freckles = `<g fill="${FRECKLE}" opacity="0.75"><circle cx="63" cy="59" r="1.8"/><circle cx="68" cy="63" r="1.8"/><circle cx="62" cy="66" r="1.8"/><circle cx="107" cy="59" r="1.8"/><circle cx="102" cy="63" r="1.8"/><circle cx="108" cy="66" r="1.8"/></g>`;
 const mustache = `<path d="M73 63.5 Q78 58 85 62.5 Q92 58 97 63.5 Q91 66.5 85 64.2 Q79 66.5 73 63.5 Z" fill="${P.ink}"/>`;
 
+const INK_STROKE = new RegExp(`stroke="${P.ink}" stroke-width="([0-9.]+)"`, "g");
+
+function thin(svg: string, k: number) {
+  return svg.replace(INK_STROKE, (_, raw: string) => {
+    const w = Number(raw);
+    const next = w >= 12 ? w - 9 + 9 * k : w * k;
+    return `stroke="${P.ink}" stroke-width="${Math.round(next * 10) / 10}"`;
+  });
+}
+
+export const CROWD_LINE = 0.68;
+export const FINISH_LINE = 0.8;
+
 const svgIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SEATED_BOX.x} ${SEATED_BOX.y} ${SEATED_BOX.w} ${SEATED_BOX.h}" width="${SEATED_BOX.w}" height="${SEATED_BOX.h}">${body}</svg>`;
 const hand = (x: number, y: number, skin: string, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}" ${ink(4)}/>`;
 
@@ -266,8 +279,8 @@ export const BAND = { sanfona: "caipira", zabumba: "lenco", triangulo: "trancas"
 
 export function juninaSheet(): Sheet {
   const out: Sheet = {};
-  for (const [name, k] of Object.entries(SEATED)) for (const pose of ["idle", "cheer"] as const) out[`torcida-${name}-${pose}`] = seated(name, k, pose);
-  for (const name of STANDING_KIDS) for (const pose of ["idle", "cheer"] as const) out[`festa-${name}-${pose}`] = festaKid(name, SEATED[name], pose);
+  for (const [name, k] of Object.entries(SEATED)) for (const pose of ["idle", "cheer"] as const) out[`torcida-${name}-${pose}`] = thin(seated(name, k, pose), CROWD_LINE);
+  for (const name of STANDING_KIDS) for (const pose of ["idle", "cheer"] as const) out[`festa-${name}-${pose}`] = thin(festaKid(name, SEATED[name], pose), FINISH_LINE);
   for (const name of DANCERS) for (const frame of ["a", "b"] as const) out[`danca-${name}-${frame}`] = dancer(name, SEATED[name], frame);
   for (const [name, kid] of Object.entries(BAND)) for (const frame of ["a", "b"] as const) out[`banda-${name}-${frame}`] = band(name, SEATED[kid], frame);
   return out;

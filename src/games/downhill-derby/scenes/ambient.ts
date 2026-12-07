@@ -7,7 +7,7 @@ import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
-import { BAND_KEYS, bonfireSpots, DANCER_KEYS, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
+import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
@@ -131,13 +131,13 @@ export class Ambient {
       return;
     }
     if (track.set?.kind === "arraia") {
-      for (const seat of standsSeats(this.b, track)) this.fan(seat.x, seat.y, seat.who, seat.depth);
+      for (const seat of standsSeats(this.b, track)) this.fan(seat.x, seat.y, seat.who, seat.depth, CROWD_TINT);
       this.quadrilha(track, track.set);
       this.bonfires(track);
       this.festaStage(track);
       FINISH_FANS.forEach((who, i) => {
         const x = track.finish - 1040 + i * 150;
-        this.fan(x, this.b.backY(x) + 8, who, -4);
+        this.fan(x, this.b.backY(x) + 8, who, -4, CROWD_TINT);
       });
       this.start(track);
       return;
@@ -1227,11 +1227,12 @@ export class Ambient {
     });
   }
 
-  private fan(x: number, y: number, e: Extra, depth: number) {
+  private fan(x: number, y: number, e: Extra, depth: number, tint?: number) {
     const s = this.b.scene;
     const img = this.add(s.add.image(x, y, e.idle).setOrigin(0.5, 1));
     img.setScale(e.height / heightOf(s, e.idle));
     img.setDepth(depth);
+    if (tint !== undefined) img.setTint(tint);
     this.fans.push({ img, keys: [e.idle, e.cheer], cheer: 0, x, base: y, phase: x * 0.013 });
   }
 
