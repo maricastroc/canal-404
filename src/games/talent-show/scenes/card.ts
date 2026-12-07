@@ -16,8 +16,7 @@ export type CardContent = {
   kicker: string;
   title: string;
   lead: string;
-  face: string | null;
-  credit: boolean;
+  faces: readonly string[];
   demo: DemoKind | null;
   how: string;
   primary: { label: string; icon: string } | null;
@@ -26,6 +25,9 @@ export type CardContent = {
 };
 
 const AVATAR_R: Record<CardMode, number> = { row: 46, stacked: 52, phone: 96 };
+const BAND_R: Record<CardMode, number> = { row: 36, stacked: 40, phone: 62 };
+const BAND_GAP = 14;
+const MAX_FACES = 4;
 const PHONE_DEMO = { w: 330, minH: 580 };
 const AVATAR_GAP = 14;
 const AVATAR_FRAME: Record<string, { fill: number; drop: number }> = { "host-happy": { fill: 1.55, drop: 0.72 } };
@@ -367,6 +369,8 @@ class DemoLane {
   }
 }
 
+type Avatar = { bg: Phaser.GameObjects.Graphics; face: Phaser.GameObjects.Image; mask: Phaser.GameObjects.Graphics };
+
 type Button = { id: CardButtonId; root: Phaser.GameObjects.Container; box: Phaser.Geom.Rectangle; face: (down: boolean) => void };
 
 export class ShowCard {
@@ -376,9 +380,7 @@ export class ShowCard {
   private kicker: Phaser.GameObjects.Text;
   private title: Phaser.GameObjects.Text;
   private lead: Phaser.GameObjects.Text;
-  private face: Phaser.GameObjects.Image;
-  private avatarBg: Phaser.GameObjects.Graphics;
-  private avatarMask: Phaser.GameObjects.Graphics;
+  private avatars: Avatar[];
   private how: Phaser.GameObjects.Text;
   private footer: Phaser.GameObjects.Text;
   private footerIcon: Phaser.GameObjects.Image;
@@ -410,18 +412,21 @@ export class ShowCard {
     this.kicker = cartoonText(scene, 0, 0, "", { size: sizes.small, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     this.title = cartoonText(scene, 0, 0, "", { size: sizes.title, color: CSS.sun, font: fonts.display, stroke: 0.18 }).setOrigin(0.5);
     this.lead = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${sizes.body}px`, color: CSS.ink, align: "center", lineSpacing: 4 }).setOrigin(0, 0);
-    this.face = scene.add.image(0, 0, "head-deco-happy").setOrigin(0.5).setVisible(false);
-    this.avatarBg = scene.add.graphics();
-    this.avatarMask = scene.make.graphics({}, false);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.avatarMask.destroy());
-    this.face.setMask(this.avatarMask.createGeometryMask());
+    this.avatars = Array.from({ length: MAX_FACES }, () => {
+      const bg = scene.add.graphics();
+      const face = scene.add.image(0, 0, "head-deco-happy").setOrigin(0.5).setVisible(false);
+      const mask = scene.make.graphics({}, false);
+      face.setMask(mask.createGeometryMask());
+      return { bg, face, mask };
+    });
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.avatars.forEach((a) => a.mask.destroy()));
     this.demo = new DemoLane(scene, copy, fonts, reduced, mode === "phone", sizes.tag);
     this.how = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${sizes.body + 2}px`, color: CSS.ink, align: "center", lineSpacing: 2 }).setOrigin(0.5, 0);
     this.buttonLayer = scene.add.container(0, 0);
     this.footerIcon = scene.add.image(0, 0, "icon-sound").setOrigin(0, 0.5);
     this.footer = scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: `${sizes.small - 2}px`, color: CSS.ink, align: "left", lineSpacing: 2 }).setOrigin(0, 0.5);
     this.root = scene.add
-      .container(this.x0, this.top, [this.bg, this.kickerBg, this.kicker, this.title, this.avatarBg, this.face, this.lead, this.demo.root, this.how, this.buttonLayer, this.footerIcon, this.footer])
+      .container(this.x0, this.top, [this.bg, this.kickerBg, this.kicker, this.title, ...this.avatars.flatMap((a) => [a.bg, a.face]), this.lead, this.demo.root, this.how, this.buttonLayer, this.footerIcon, this.footer])
       .setDepth(30)
       .setVisible(false);
   }
@@ -447,16 +452,20 @@ export class ShowCard {
     const column = this.mode === "phone" && c.demo !== null;
     const demoW = column ? PHONE_DEMO.w : 264;
     const textW = inner - demoW - 34;
-    this.lead.setFontFamily(c.credit ? this.fonts.display : this.fonts.body).setFontStyle(c.credit ? "" : "700").setFontSize(column ? this.sizes.body + 4 : this.sizes.body);
+    const faces = c.faces.slice(0, MAX_FACES);
+    const credit = faces.length > 0;
+    this.lead.setFontFamily(credit ? this.fonts.display : this.fonts.body).setFontStyle(credit ? "" : "700").setFontSize(column ? this.sizes.body + 4 : this.sizes.body);
     this.how.setFontSize(column ? this.sizes.body + 8 : this.sizes.body + 2);
     this.lead.setText(wrapLines(this.lead, c.lead, column ? textW : inner));
     let textBottom = y;
-    this.face.setVisible(false);
-    this.avatarBg.clear();
-    if (!column && c.face) {
-      const r = AVATAR_R[this.mode];
+    for (const a of this.avatars) {
+      a.bg.clear();
+      a.face.setVisible(false);
+    }
+    const r = faces.length > 1 ? BAND_R[this.mode] : AVATAR_R[this.mode];
+    if (!column && credit) {
       const cy = y + 8 + r;
-      this.placeAvatar(c.face, mid, cy, r);
+      this.placeAvatars(faces, mid, cy, r);
       this.lead.setPosition(mid - this.lead.width / 2, cy + r + AVATAR_GAP);
       textBottom = this.lead.y + this.lead.height;
       y = textBottom + 10;
@@ -470,15 +479,14 @@ export class ShowCard {
       y += 8;
       const textX = pad + demoW + 34 + textW / 2;
       this.how.setText(wrapLines(this.how, c.how, textW));
-      const r = AVATAR_R.phone;
-      const leadH = c.face ? r * 2 + AVATAR_GAP + this.lead.height : this.lead.height;
+      const leadH = credit ? r * 2 + AVATAR_GAP + this.lead.height : this.lead.height;
       const textH = leadH + 26 + (c.how ? this.how.height : 0);
       const demoH = Math.round(Math.max(textH + 64, PHONE_DEMO.minH));
       this.demo.place(pad, y, demoW, demoH);
       this.demo.setup(c.demo, demoH, demoW);
       let ty = y + (demoH - textH) / 2;
-      if (c.face) {
-        this.placeAvatar(c.face, textX, ty + r, r);
+      if (credit) {
+        this.placeAvatars(faces, textX, ty + r, r);
         this.lead.setPosition(textX - this.lead.width / 2, ty + r * 2 + AVATAR_GAP);
       } else {
         this.lead.setPosition(textX - this.lead.width / 2, ty);
@@ -525,18 +533,23 @@ export class ShowCard {
     const top = Math.max(16, this.box.top + (this.box.maxH - h) / 2);
     this.top = top;
     this.root.setPosition(this.x0, top).setVisible(true);
-    this.avatarMask.setPosition(this.x0, top);
+    for (const a of this.avatars) a.mask.setPosition(this.x0, top);
     for (const b of this.buttons) b.box.setPosition(this.x0 + (b.root.x - b.box.width / 2), top + (b.root.y - b.box.height / 2));
   }
 
-  private placeAvatar(key: string, cx: number, cy: number, r: number) {
-    portraitDisc(this.avatarBg, this.avatarMask, cx, cy, r, HEX.sunPale);
-    this.face.setTexture(key).setVisible(true);
-    const frame = AVATAR_FRAME[key] ?? AVATAR_FIT;
-    this.face.setScale((r * 2 * frame.fill) / Math.max(this.face.width, this.face.height));
-    const art = ART_FILES[key];
-    const neck = !AVATAR_FRAME[key] && key.startsWith("head-") && art ? cy + r - ((NECK_Y - art[1]) / art[3] - 0.5) * this.face.displayHeight : null;
-    this.face.setPosition(cx, neck ?? cy + r * frame.drop);
+  private placeAvatars(keys: readonly string[], cx: number, cy: number, r: number) {
+    const step = r * 2 + BAND_GAP;
+    keys.forEach((key, i) => {
+      const { bg, face, mask } = this.avatars[i];
+      const x = cx + (i - (keys.length - 1) / 2) * step;
+      portraitDisc(bg, mask, x, cy, r, HEX.sunPale);
+      face.setTexture(key).setVisible(true);
+      const frame = AVATAR_FRAME[key] ?? AVATAR_FIT;
+      face.setScale((r * 2 * frame.fill) / Math.max(face.width, face.height));
+      const art = ART_FILES[key];
+      const neck = !AVATAR_FRAME[key] && key.startsWith("head-") && art ? cy + r - ((NECK_Y - art[1]) / art[3] - 0.5) * face.displayHeight : null;
+      face.setPosition(x, neck ?? cy + r * frame.drop);
+    });
   }
 
   private layoutButtons(c: CardContent, y: number, inner: number) {
