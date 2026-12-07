@@ -7,7 +7,7 @@ import { competitionRoute } from "@/server/route";
 export const dynamic = "force-dynamic";
 
 const PUBLIC = {
-  "Cache-Control": "public, max-age=60, s-maxage=600, stale-while-revalidate=3600",
+  "Cache-Control": "public, max-age=60, s-maxage=540, stale-while-revalidate=60",
   "Access-Control-Allow-Origin": "*",
 };
 

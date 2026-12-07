@@ -107,6 +107,7 @@ A device that visited before 2026-12-07 is never "new" again, so it isn't counte
 
 ## Checking the numbers
 
-- The live endpoint is `GET /api/metrics`. It is cached for up to 10 minutes and readable from any site.
+- The live endpoint is `GET /api/metrics`, readable from any site. The CDN keeps each answer for 9 minutes and may serve it for 1 more while it fetches a new one, so the numbers are at most 10 minutes old; `updatedAt` says when they were computed. Events reach the counter within seconds of happening.
+- The audience page (`/audience`) asks again every 10 minutes while it stays open, and when you come back to its tab.
 - The baseline file, the script that made it and the counting code are all in this repository.
 - Anyone with access to the channel's Umami can run `scripts/umami-baseline.js` in the dashboard console and compare. The current baseline was generated on 2026-12-07 at 02:30, Fortaleza time.

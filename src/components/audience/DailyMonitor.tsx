@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/art/Icons";
 import { useCopy, useLocale } from "@/i18n/client";
 import { useSound } from "@/lib/audio/hooks";
@@ -50,6 +50,14 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
     const next = Math.min(all.length, Math.max(Math.min(size, all.length), stop + direction * size));
     setEnd(next);
     setPicked(all[next - 1]?.day ?? null);
+  };
+
+  const scrub = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse") return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const index = Math.max(0, Math.min(shown.length - 1, Math.floor(((event.clientX - box.left) / box.width) * shown.length)));
+    const day = shown[index]?.day;
+    if (day && day !== selected?.day) setPicked(day);
   };
 
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -138,7 +146,15 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                       <div key={t} className="absolute inset-x-0 h-px bg-cream/10" style={{ bottom: `${(t / top) * 100}%` }} aria-hidden />
                     ))}
                     <div className="absolute inset-x-0 bottom-0 h-[2px] bg-cream/30" aria-hidden />
-                    <div role="radiogroup" aria-label={copy.chartLabel(dayLabel(shown[0].day, locale), dayLabel(shown[shown.length - 1].day, locale))} className="absolute inset-0 flex items-end gap-[3px] sm:gap-[5px]">
+                    <div
+                      role="radiogroup"
+                      aria-label={copy.chartLabel(dayLabel(shown[0].day, locale), dayLabel(shown[shown.length - 1].day, locale))}
+                      onPointerDown={scrub}
+                      onPointerMove={(event) => {
+                        if (event.buttons > 0) scrub(event);
+                      }}
+                      className="absolute inset-0 flex touch-pan-y select-none items-end gap-[3px] sm:gap-[5px]"
+                    >
                       {shown.map((d, i) => {
                         const active = d.day === selected.day;
                         return (
@@ -168,13 +184,13 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                                 )}
                               </span>
                             )}
-                            {peak?.day === d.day && (
+                            {(active || peak?.day === d.day) && (
                               <span
-                                className="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] whitespace-nowrap rounded border-2 border-ink bg-sun px-1 font-display text-[10px] uppercase leading-tight text-ink"
+                                className={`pointer-events-none absolute -translate-y-[calc(100%+4px)] whitespace-nowrap rounded border-2 border-ink px-1 font-display text-[10px] uppercase leading-tight text-ink ${active ? "z-10 bg-cream" : "bg-sun"} ${i < 2 ? "left-0" : i > shown.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
                                 style={{ top: `${100 - (d.visitors / top) * 100}%` }}
                                 aria-hidden
                               >
-                                {copy.peak}
+                                {active ? (peak?.day === d.day ? `${copy.peak} · ${fmt(d.visitors)}` : fmt(d.visitors)) : copy.peak}
                               </span>
                             )}
                           </button>
@@ -195,6 +211,9 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                     </span>
                   ))}
                 </div>
+                <p className="mt-2 hidden text-center text-xs font-semibold text-cream-3 pointer-coarse:block" aria-hidden>
+                  {copy.chartHint}
+                </p>
                 {peak && <p className="sr-only">{copy.peakSummary(dayLabel(peak.day, locale), fmt(peak.visitors))}</p>}
               </>
             )}

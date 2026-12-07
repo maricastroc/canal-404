@@ -682,14 +682,14 @@ export function TrophyArt({ shine, record = false }: { shine: boolean; record?: 
   );
 }
 
-export function OnAirSign({ lit, mission = null }: { lit: boolean; mission?: "live" | "done" | null }) {
+export function OnAirSign({ lit, mission = null, pulse = false }: { lit: boolean; mission?: "live" | "done" | null; pulse?: boolean }) {
   const copy = useCopy(COPY);
   return (
     <svg viewBox="0 0 150 70" className="h-full w-full" overflow="visible" aria-hidden>
       <g>
         <path d="M40 0 L52 14 M110 0 L98 14" stroke={P.ink} strokeWidth="4" />
         {lit && (
-          <g style={mission === "live" ? { animation: "glow-pulse 1.8s ease-in-out infinite" } : undefined}>
+          <g style={mission === "live" || pulse ? { animation: "glow-pulse 1.8s ease-in-out infinite" } : undefined}>
             <rect x="-6" y="6" width="162" height="64" rx="18" fill="#ff5a4a" opacity="0.35" style={{ filter: "blur(10px)" }} />
           </g>
         )}

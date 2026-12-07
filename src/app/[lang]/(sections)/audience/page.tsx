@@ -38,14 +38,14 @@ export default async function AudiencePage() {
   const names: GameNames = Object.fromEntries(gamesIn(locale).map((game) => [game.slug, game.title]));
   return (
     <div>
-      <div className="mb-8 text-center">
-        <p className="inline-block -rotate-2 rounded-md border-[3px] border-ink bg-sun px-3 py-0.5 font-display text-sm uppercase tracking-wider text-ink shadow-[var(--shadow-ink-sm)]">
+      <div className="mb-4 text-center sm:mb-5 [@media(max-height:500px)]:mb-3">
+        <p className="inline-block -rotate-2 rounded-md border-[3px] border-ink bg-sun px-2.5 py-0.5 font-display text-xs uppercase tracking-wider text-ink shadow-[var(--shadow-ink-sm)] sm:text-sm">
           {copy.kicker}
         </p>
-        <h1 className="mt-2 font-display text-[clamp(2.4rem,7vw,4.6rem)] uppercase leading-[0.95] tracking-wide text-cream [text-shadow:4px_5px_0_var(--color-ink)]">
+        <h1 className="mt-1.5 text-balance font-display text-[clamp(1.75rem,7.4vw,3.6rem)] uppercase leading-[0.95] tracking-wide text-cream [text-shadow:3px_4px_0_var(--color-ink)]">
           {copy.title}
         </h1>
-        <p className="mx-auto copy-lede mt-3 max-w-2xl text-cream-2">{copy.lede}</p>
+        <p className="mx-auto mt-2 max-w-2xl text-[15px] lg:max-w-5xl font-medium leading-snug text-cream-2 sm:text-base [@media(max-height:500px)]:hidden">{copy.lede}</p>
       </div>
       <AudienceRoom names={names} />
     </div>

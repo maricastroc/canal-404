@@ -470,7 +470,7 @@ describe.skipIf(!hasTestDb)("usage metrics", () => {
     await send([visit(true, true), start(token("food-fight"), { first: true, firstInGame: true, daily: true })]);
     const response = await metricsGet(apiRequest("/api/metrics", { headers: { "x-forwarded-for": HOME } }));
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=600, stale-while-revalidate=3600");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=540, stale-while-revalidate=60");
     expect(response.headers.get("access-control-allow-origin")).toBe("*");
     const summary = await body<{ cutover: string; daily: { day: string; source: string }[]; totals: Record<string, number> }>(response);
     expect(Object.keys(summary).sort()).toEqual(["cutover", "daily", "from", "games", "methodology", "totals", "updatedAt"]);
