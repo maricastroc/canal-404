@@ -257,9 +257,9 @@ function counter(w: number) {
 
 function counterLow(w: number) {
   const W = w * 100;
-  let doors = "";
-  for (let i = 0; i < w; i += 1) doors += `<path d="M${i * 100 + 50} 74 L${i * 100 + 50} 92" stroke="#7a4a32" stroke-width="2"/>${knob(i * 100 + 44, 82)}${knob(i * 100 + 56, 82)}`;
-  return svg(`0 0 ${W} 100`, `${block(2, 6, W - 4, 88, "#d6d0c4", "#9a6a48", 20, 6)}${doors}`);
+  let back = "";
+  for (let i = 0; i < w; i += 1) back += `<circle cx="${i * 100 + 12}" cy="84" r="1.6" fill="#5a3a26"/><circle cx="${i * 100 + 88}" cy="84" r="1.6" fill="#5a3a26"/>`;
+  return svg(`0 0 ${W} 100`, `${block(2, 6, W - 4, 88, "#d6d0c4", "#7c5238", 20, 6)}<path d="M6 79 L${W - 6} 79" stroke="#6a4430" stroke-width="1.6" opacity="0.8"/>${back}`);
 }
 
 function pantryShelf() {

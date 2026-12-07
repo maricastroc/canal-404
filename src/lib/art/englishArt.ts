@@ -56,7 +56,6 @@ export const ENGLISH_ART_TEXT: Record<string, string[]> = {
   "operation-recess/sign-library": ["LIBRARY"],
   "operation-recess/signpost": ["LIBRARY", "LAB", "PRINCIPAL"],
   "pajama-war/cat-alert": ["MEOW!"],
-  "past-bedtime/breadbox": ["BREAD"],
   "past-bedtime/laundryShelf-92x50": ["SOAP"],
   "past-bedtime/pennant": ["CHAMPION"],
   "past-bedtime/poster404": ["404", "STATIC", "MATINEE"],
