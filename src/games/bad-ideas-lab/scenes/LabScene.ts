@@ -74,6 +74,7 @@ const OFF_TOP = -30;
 
 const CLOSE_UP = { pad: 70, bubble: 330, above: 330, below: 60, ms: 700 };
 const BUBBLE = { emptyBuild: 0.3, busyBuild: 2, block: 2, line: 2500, lines: 3 };
+const LINA_TALK: Rect = { x: 90, y: 520, w: 450, h: 190 };
 
 function greedyLines(text: string, max: number) {
   const lines: string[] = [];
@@ -310,7 +311,7 @@ export class LabScene extends Phaser.Scene {
       const box = polyBox(blockPoly(b));
       return { x: box.left, y: box.top, w: box.right - box.left, h: box.bottom - box.top };
     });
-    this.buildArea = drawBuildArea(this, level.build, fonts, this.copy.world.buildHere, [pipeZone(level), this.zone, ...blockBoxes, ...BUSY_DECOR]);
+    this.buildArea = drawBuildArea(this, level.build, fonts, this.copy.world.buildHere, [pipeZone(level), this.zone, ...blockBoxes, ...BUSY_DECOR, ...(level.guide ? [] : [LINA_TALK])]);
     this.trailGfx = this.add.graphics().setDepth(6);
     this.drawGuide();
 

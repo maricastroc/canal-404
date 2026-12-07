@@ -12,6 +12,7 @@ const WOOD_DARK = 0xd9a066;
 const METAL = 0xb8c2d1;
 const METAL_DARK = 0x8d98ab;
 export const WALL_SHADE = { x: 9, y: 13, alpha: 0.13, lift: { x: 18, y: 26, alpha: 0.1 } };
+export const BLOCK_LINE = { outline: 4.5, bracket: 4, inner: 2.6, drop: { x: 3, y: 4 } };
 
 export function shadeImage(scene: Phaser.Scene, src: Phaser.GameObjects.Image, depth: number) {
   return scene.add
@@ -39,10 +40,10 @@ function blockShade(scene: Phaser.Scene, b: Block, r: number) {
 
 function drawBox(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, radius: number) {
   g.fillStyle(HEX.ink, 1);
-  g.fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, radius);
+  g.fillRoundedRect(-w / 2 + BLOCK_LINE.drop.x, -h / 2 + BLOCK_LINE.drop.y, w, h, radius);
   g.fillStyle(fill, 1);
   g.fillRoundedRect(-w / 2, -h / 2, w, h, radius);
-  g.lineStyle(5, HEX.ink, 1);
+  g.lineStyle(BLOCK_LINE.outline, HEX.ink, 1);
   g.strokeRoundedRect(-w / 2, -h / 2, w, h, radius);
 }
 
@@ -52,7 +53,7 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
   const r = Math.min(8, h / 2 - 1, w / 2 - 1);
   switch (b.kind) {
     case "shelf": {
-      g.lineStyle(5, HEX.ink, 1);
+      g.lineStyle(BLOCK_LINE.bracket, HEX.ink, 1);
       g.fillStyle(0x8d98ab, 1);
       for (const sx of [-w / 2 + 44, w / 2 - 44]) {
         g.fillTriangle(sx - 6, h / 2, sx + 18, h / 2, sx - 6, h / 2 + 30);
@@ -67,7 +68,7 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
       break;
     }
     case "counter": {
-      g.lineStyle(5, HEX.ink, 1);
+      g.lineStyle(BLOCK_LINE.bracket, HEX.ink, 1);
       g.fillStyle(0x8d98ab, 1);
       for (const sx of [-w / 2 + 50, w / 2 - 50]) {
         g.fillTriangle(sx - 8, h / 2, sx + 22, h / 2, sx - 8, h / 2 + 36);
@@ -76,13 +77,13 @@ export function drawBlock(scene: Phaser.Scene, b: Block) {
       drawBox(g, w, h, HEX.mint, r);
       g.fillStyle(HEX.paper, 1);
       g.fillRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, 10, 4);
-      g.lineStyle(4, HEX.ink, 1);
+      g.lineStyle(BLOCK_LINE.inner, HEX.ink, 1);
       g.lineBetween(-w / 2 + 2, -h / 2 + 13, w / 2 - 2, -h / 2 + 13);
       break;
     }
     case "cabinet": {
       drawBox(g, w, h, HEX.plum500, 8);
-      g.lineStyle(4, HEX.ink, 1);
+      g.lineStyle(BLOCK_LINE.inner, HEX.ink, 1);
       g.strokeRoundedRect(-w / 2 + 10, -h / 2 + 14, w - 20, h - 28, 6);
       g.fillStyle(HEX.sun, 1);
       g.fillCircle(w / 2 - 20, 0, 6);
