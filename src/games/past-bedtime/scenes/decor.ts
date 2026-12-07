@@ -68,7 +68,6 @@ const DECOR: Record<string, Decor> = {
       { kind: "vacationPhoto", x: 9.14, y: 1.36, w: 0.72, h: 0.84 },
       { kind: "door", x: 10.06, y: 2.16, w: 0.88, h: 1.7, v: "plain" },
       { kind: "window", x: 11.1, y: 1.3, w: 1.6, h: 1.0 },
-      { kind: "railing", x: 12.0, y: 2.9, w: 1.0, h: 0.96 },
       { kind: "toyShelf", x: 2.12, y: 2.74 },
       { kind: "growthChart", x: 2.08, y: 2.32 },
       { kind: "kidDrawing", x: 3.12, y: 2.92, w: 0.56, h: 0.48 },
