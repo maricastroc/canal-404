@@ -59,11 +59,12 @@ const SEATED = { box: 256, hip: 146, bottom: 196 } as const;
 const ADULT_UNIT = 0.83;
 const ADULT_BOX_H = 316;
 const PROP_SCALE = 0.72;
-const BENCH_FAN = 160;
+const BENCH_FAN = 128;
+const FESTA_SCALE = 0.78;
 
 type PersonName = (typeof PEOPLE)[number];
 
-const person = (name: PersonName, height: number): Extra => ({ id: `gente-${name}`, kind: "full", idle: `j-gente-${name}-a`, cheer: `j-gente-${name}-b`, height });
+const person = (name: PersonName, height: number): Extra => ({ id: `gente-${name}`, kind: "full", idle: `j-gente-${name}-a`, cheer: `j-gente-${name}-b`, height: height * FESTA_SCALE });
 
 export const PEOPLE_EXTRAS: Readonly<Record<PersonName, Extra>> = {
   vendedora: person("vendedora", ADULT_BOX_H * ADULT_UNIT),
@@ -91,7 +92,7 @@ const WALL = { w: 600, scale: 0.72 } as const;
 
 export const ARRAIA_FILES: [string, string][] = NAMES.map((n) => [`j-${n}`, n]);
 
-const STALL = { w: 320, h: 330, sign: { y: 38, w: 196 }, scale: 0.72 } as const;
+const STALL = { w: 320, h: 330, sign: { y: 38, w: 196 }, scale: 0.82 } as const;
 
 const PIECE = 900;
 const FLAG_COLORS = [0xef4f43, 0xffc83d, 0x3fc6a8, 0x6fb6ff, 0xf27aa8, 0xfffaf0];
@@ -428,6 +429,8 @@ function festaProps(b: Builder, course: Course) {
   }
 }
 
+const HELPERS: readonly Extra[] = FINISH_FANS.map((e) => ({ ...e, height: e.height * FESTA_SCALE }));
+
 export function festaPeople(b: Builder, course: Course): FestaPerson[] {
   const out: FestaPerson[] = [];
   const seatOn = (x: number, top: number, name: (typeof FESTA_KIDS)[number], depth: number) => out.push({ kind: "fan", who: seatedFan(name), x, y: top + (SEATED.bottom - SEATED.hip) * (BENCH_FAN / SEATED.box), depth });
@@ -450,7 +453,7 @@ export function festaPeople(b: Builder, course: Course): FestaPerson[] {
     } else if (g.vignette === "mae") out.push({ kind: "stroll", who: PEOPLE_EXTRAS["mae-filho"], x: c, range: Math.max(0, span / 2 - 90), rate: 3.2, speed: 60, depth: -4.3 });
     else if (g.vignette === "cadeia") {
       out.push({ kind: "stroll", who: { id: "cadeia", kind: "full", idle: "j-cadeia-a", cheer: "j-cadeia-b", height: 290 * PROP_SCALE }, x: c - 40, range: 0, rate: 1.4, speed: 0, depth: -6.3 });
-      out.push({ kind: "fan", who: FINISH_FANS[0], x: c + 80, y: null, depth: -4.3 });
+      out.push({ kind: "fan", who: HELPERS[0], x: c + 80, y: null, depth: -4.3 });
     } else if (g.vignette === "carta") out.push({ kind: "stroll", who: PEOPLE_EXTRAS.carta, x: c + 20, range: Math.max(0, span / 2 - 80), rate: 6, speed: 150, depth: -4.3 });
     else if (g.vignette === "vovo") out.push({ kind: "stroll", who: PEOPLE_EXTRAS["vovo-danca"], x: c - 20, range: 0, rate: 2.2, speed: 0, depth: -4.3 });
     else if (g.vignette === "conversa") out.push({ kind: "fan", who: PEOPLE_EXTRAS.conversa, x: c, y: null, depth: -4.3 });
@@ -467,19 +470,19 @@ export function festaPeople(b: Builder, course: Course): FestaPerson[] {
     let vendor = 0;
     for (let x = Math.ceil(roof.x0 / 120) * 120 + 60; x < set.roofs[0].x1 - 60; x += 240) {
       const room = open(x);
-      if (room >= 205) out.push({ kind: "fan", who: vendor % 2 === 0 ? PEOPLE_EXTRAS.vendedora : PEOPLE_EXTRAS.vendedor, x, y: null, depth: -5.58 });
-      else if (room >= 160) out.push({ kind: "fan", who: FINISH_FANS[vendor % FINISH_FANS.length], x, y: null, depth: -5.58 });
+      if (room >= 165) out.push({ kind: "fan", who: vendor % 2 === 0 ? PEOPLE_EXTRAS.vendedora : PEOPLE_EXTRAS.vendedor, x, y: null, depth: -5.58 });
+      else if (room >= 135) out.push({ kind: "fan", who: HELPERS[vendor % HELPERS.length], x, y: null, depth: -5.58 });
       else continue;
       vendor += 1;
     }
     const visitors: [number, Extra | "stroll", number][] = [
-      [roof.x0 + 200, PEOPLE_EXTRAS.algodao, 175],
-      [roof.x0 + 520, "stroll", 220],
-      [roof.x0 + 900, PEOPLE_EXTRAS["moca-prato"], 215],
-      [roof.x0 + 1180, PEOPLE_EXTRAS.conversa, 225],
-      [roof.x0 + 1420, FINISH_FANS[2], 170],
-      [roof.x0 + 1640, PEOPLE_EXTRAS.carta, 165],
-      [roof.x0 + 1880, FINISH_FANS[3], 160],
+      [roof.x0 + 200, PEOPLE_EXTRAS.algodao, 140],
+      [roof.x0 + 520, "stroll", 170],
+      [roof.x0 + 900, PEOPLE_EXTRAS["moca-prato"], 170],
+      [roof.x0 + 1180, PEOPLE_EXTRAS.conversa, 175],
+      [roof.x0 + 1420, HELPERS[2], 140],
+      [roof.x0 + 1640, PEOPLE_EXTRAS.carta, 135],
+      [roof.x0 + 1880, HELPERS[3], 130],
     ];
     for (const [x, who, need] of visitors) {
       if (open(x) < need) continue;

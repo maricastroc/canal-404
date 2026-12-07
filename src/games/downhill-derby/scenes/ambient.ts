@@ -100,7 +100,7 @@ export class Ambient {
   private readonly layer: Phaser.GameObjects.Layer;
   private readonly copy: RaceCopy;
   private readonly actors: Actor[] = [];
-  private readonly fans: { img: Phaser.GameObjects.Image; keys: [string, string]; cheer: number; x: number; base: number; phase: number }[] = [];
+  private readonly fans: { img: Phaser.GameObjects.Image; keys: [string, string]; cheer: number; x: number; base: number; phase: number; jump: number }[] = [];
   private lights: Phaser.GameObjects.Graphics | null = null;
   private lit = 0;
   private finishMascot: Phaser.GameObjects.Image | null = null;
@@ -131,9 +131,9 @@ export class Ambient {
       return;
     }
     if (track.set?.kind === "arraia") {
-      for (const seat of standsSeats(this.b, track)) this.fan(seat.x, seat.y, seat.who, seat.depth, CROWD_TINT);
+      for (const seat of standsSeats(this.b, track)) this.fan(seat.x, seat.y, seat.who, seat.depth, CROWD_TINT, 9);
       for (const p of festaPeople(this.b, track)) {
-        if (p.kind === "fan") this.fan(p.x, p.y ?? this.b.backY(p.x) + 8, p.who, p.depth, DECOR_TINT);
+        if (p.kind === "fan") this.fan(p.x, p.y ?? this.b.backY(p.x) + 8, p.who, p.depth, DECOR_TINT, 7);
         else this.stroll(p.x, p.range, p.who, p.rate, p.speed, p.depth, DECOR_TINT);
       }
       this.quadrilha(track, track.set);
@@ -141,7 +141,7 @@ export class Ambient {
       this.festaStage(track);
       FINISH_FANS.forEach((who, i) => {
         const x = track.finish - 1040 + i * 150;
-        this.fan(x, this.b.backY(x) + 8, who, -4, CROWD_TINT);
+        this.fan(x, this.b.backY(x) + 8, who, -4, CROWD_TINT, 14);
       });
       this.start(track);
       return;
@@ -1254,13 +1254,13 @@ export class Ambient {
     place(0);
   }
 
-  private fan(x: number, y: number, e: Extra, depth: number, tint?: number) {
+  private fan(x: number, y: number, e: Extra, depth: number, tint?: number, jump = 24) {
     const s = this.b.scene;
     const img = this.add(s.add.image(x, y, e.idle).setOrigin(0.5, 1));
     img.setScale(e.height / heightOf(s, e.idle));
     img.setDepth(depth);
     if (tint !== undefined) img.setTint(tint);
-    this.fans.push({ img, keys: [e.idle, e.cheer], cheer: 0, x, base: y, phase: x * 0.013 });
+    this.fans.push({ img, keys: [e.idle, e.cheer], cheer: 0, x, base: y, phase: x * 0.013, jump });
   }
 
   private bleacher(x0: number) {
@@ -1448,7 +1448,7 @@ export class Ambient {
       f.cheer = Math.max(0, f.cheer - dt);
       const cheering = f.cheer > 0;
       f.img.setTexture(cheering && Math.floor(t * 6 + f.phase) % 2 === 0 ? f.keys[1] : f.keys[0]);
-      f.img.setY(f.base - (cheering ? Math.abs(Math.sin(t * 9 + f.phase)) * 24 : Math.abs(Math.sin(t * 2 + f.phase)) * 3));
+      f.img.setY(f.base - (cheering ? Math.abs(Math.sin(t * 9 + f.phase)) * f.jump : Math.abs(Math.sin(t * 2 + f.phase)) * 3));
     }
     if (this.finishMascot) {
       this.finishJump = Math.max(0, this.finishJump - dt);
