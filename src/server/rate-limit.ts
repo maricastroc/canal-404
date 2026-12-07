@@ -21,6 +21,7 @@ export const LIMITS = {
   metrics: { name: "metrics", max: 900, windowMs: 60 * 60 * 1000 },
   metricsFirsts: { name: "metrics-first", max: 60, windowMs: 24 * 60 * 60 * 1000 },
   metricsOwner: { name: "metrics-owner", max: 10, windowMs: 60 * 60 * 1000 },
+  metricsRead: { name: "metrics-read", max: 120, windowMs: 60 * 60 * 1000 },
 } satisfies Record<string, Limit>;
 
 export async function consume(db: Db, limit: Limit, subject: string, now = new Date(), amount = 1) {

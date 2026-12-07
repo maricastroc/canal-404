@@ -87,6 +87,8 @@ Optional settings live in `.env.local` (see `.env.example`):
 - `NEXT_PUBLIC_UMAMI_WEBSITE_ID`: turns on cookieless gameplay analytics with Umami ([decision 0002](docs/decisions/0002-privacy-first-telemetry.md)). Without it, no event leaves the browser.
 - `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `COMPETITION_SECRET`, `CRON_SECRET`: turn on the scoreboard (see [`docs/backend-setup.md`](docs/backend-setup.md)).
 
+Public audience numbers (visitors, players, matches) come from the channel's own counter, without identifiers, and are served as aggregates at `/api/metrics`. How they are counted and what they can get wrong is in [`docs/metrics.md`](docs/metrics.md) ([decision 0018](docs/decisions/0018-own-usage-metrics.md)).
+
 Share images live in `public/og/`. After changing a cover, logo or the room, regenerate them with the dev server running:
 
 ```bash
