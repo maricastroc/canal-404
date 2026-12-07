@@ -6,7 +6,7 @@ import { useCopy, useLocale } from "@/i18n/client";
 import { useSound } from "@/lib/audio/hooks";
 import { countOf, formatNumber } from "@/i18n/format";
 import { useNarrowScreen } from "@/lib/device";
-import { peakDay, type AudienceDay } from "@/lib/metrics/audience";
+import type { AudienceDay } from "@/lib/metrics/audience";
 import { AUDIENCE_COPY } from "./copy";
 import { Static } from "./art";
 import { dayLabel } from "./hooks";
@@ -39,8 +39,9 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
   const start = Math.max(0, stop - size);
   const shown = all.slice(start, stop);
   const selected = shown.find((d) => d.day === picked) ?? shown[shown.length - 1];
-  const peak = peakDay(shown);
-  const { top, step } = niceMax(Math.max(0, ...shown.map((d) => d.visitors)));
+  const peak = shown.reduce<AudienceDay | null>((best, d) => (d.players > 0 && (!best || d.players > best.players) ? d : best), null);
+  const { top, step } = niceMax(Math.max(0, ...shown.map((d) => Math.max(d.visitors, d.starts, d.players))));
+  const height = (n: number) => `${Math.max(1.5, (n / top) * 100)}%`;
   const ticks = [0, 1, 2, 3, 4].map((i) => i * step);
   const zeroRun = shown.findIndex((d, i) => d.visitors === 0 && shown[i + 1]?.visitors === 0 && (i === 0 || shown[i - 1].visitors > 0));
   const fmt = (n: number) => formatNumber(n, locale);
@@ -92,17 +93,21 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
               <p id={readout} aria-live="polite" className="font-display text-[13px] uppercase tracking-wider text-cream sm:text-base">
-                <span className="text-cream-3">{dayLabel(selected.day, locale, true)}</span> <span className="text-sun">{countOf(selected.visitors, copy.dayVisitors, locale)}</span> ·{" "}
-                <span className="text-sky">{countOf(selected.players, copy.dayPlayers, locale)}</span> · {countOf(selected.starts, copy.dayMatches, locale)}
+                <span className="text-cream-3">{dayLabel(selected.day, locale, true)}</span> <span className="text-sun">{countOf(selected.players, copy.dayPlayers, locale)}</span> ·{" "}
+                <span className="text-sky">{countOf(selected.starts, copy.dayMatches, locale)}</span> · <span className="text-cream-3">{countOf(selected.visitors, copy.dayVisitors, locale)}</span>
               </p>
               <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-[11px] uppercase tracking-wider text-cream-2 ${table ? "invisible" : ""}`} aria-hidden>
                 <span className="flex items-center gap-1.5">
                   <span className="size-3 rounded-[3px] border-2 border-ink bg-sun" />
-                  {copy.legendVisitors}
+                  {copy.legendPlayers}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="size-3 rounded-[3px] border-2 border-ink bg-sky" />
-                  {copy.legendPlayers}
+                  {copy.legendMatches}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="size-3 rounded-[3px] border-2 border-dashed border-cream/50 bg-cream/[0.06]" />
+                  {copy.legendVisitors}
                 </span>
               </p>
             </div>
@@ -112,20 +117,20 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                   <thead className="sticky top-0 bg-plum-900 font-display text-[11px] uppercase tracking-wider text-cream-2">
                     <tr>
                       <th scope="col" className="px-3 py-2">{copy.table.day}</th>
-                      <th scope="col" className="px-3 py-2 text-right">{copy.table.visitors}</th>
                       <th scope="col" className="px-3 py-2 text-right">{copy.table.players}</th>
                       <th scope="col" className="px-3 py-2 text-right">{copy.table.matches}</th>
                       <th scope="col" className="px-3 py-2 text-right">{copy.table.finished}</th>
+                      <th scope="col" className="px-3 py-2 text-right">{copy.table.visitors}</th>
                     </tr>
                   </thead>
                   <tbody className="font-semibold tabular-nums">
                     {[...shown].reverse().map((d) => (
                       <tr key={d.day} className="border-t border-cream/10">
                         <th scope="row" className="px-3 py-1.5 font-semibold text-cream-2">{dayLabel(d.day, locale, true)}</th>
-                        <td className="px-3 py-1.5 text-right">{fmt(d.visitors)}</td>
                         <td className="px-3 py-1.5 text-right">{fmt(d.players)}</td>
                         <td className="px-3 py-1.5 text-right">{fmt(d.starts)}</td>
                         <td className="px-3 py-1.5 text-right">{fmt(d.finishes)}</td>
+                        <td className="px-3 py-1.5 text-right text-cream-2">{fmt(d.visitors)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -153,7 +158,7 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                       onPointerMove={(event) => {
                         if (event.buttons > 0) scrub(event);
                       }}
-                      className="absolute inset-0 flex touch-pan-y select-none items-end gap-[3px] sm:gap-[5px]"
+                      className="absolute inset-0 flex touch-pan-y select-none items-end gap-[2px] sm:gap-[5px]"
                     >
                       {shown.map((d, i) => {
                         const active = d.day === selected.day;
@@ -167,7 +172,7 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                             tabIndex={active ? 0 : -1}
                             role="radio"
                             aria-checked={active}
-                            aria-label={`${dayLabel(d.day, locale, true)}: ${countOf(d.visitors, copy.dayVisitors, locale)}, ${countOf(d.players, copy.dayPlayers, locale)}`}
+                            aria-label={`${dayLabel(d.day, locale, true)}: ${countOf(d.players, copy.dayPlayers, locale)}, ${countOf(d.starts, copy.dayMatches, locale)}, ${countOf(d.visitors, copy.dayVisitors, locale)}`}
                             onClick={() => {
                               play("click");
                               setPicked(d.day);
@@ -175,22 +180,28 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                             onKeyDown={(event) => move(event, i)}
                             className={`relative flex h-full min-w-0 flex-1 cursor-pointer items-end justify-center rounded-t-md transition-colors hover:bg-cream/5 ${active ? "bg-cream/10 outline outline-2 -outline-offset-2 outline-cream/50" : ""}`}
                           >
-                            {d.visitors === 0 ? (
-                              <span className="mb-[1px] h-[3px] w-[60%] rounded-full bg-sun/60" aria-hidden />
+                            {d.visitors === 0 && d.starts === 0 ? (
+                              <span className="mb-[1px] h-[3px] w-[60%] rounded-full bg-cream/30" aria-hidden />
                             ) : (
-                              <span className="relative w-[80%] rounded-t-[5px] border-2 border-b-0 border-ink bg-sun" style={{ height: `${Math.max(1.5, (d.visitors / top) * 100)}%` }} aria-hidden>
-                                {d.players > 0 && (
-                                  <span className="absolute bottom-0 left-1/2 w-[58%] -translate-x-1/2 rounded-t-[4px] border-2 border-b-0 border-ink bg-sky" style={{ height: `${(d.players / d.visitors) * 100}%`, minHeight: 6 }} />
-                                )}
+                              <span className="relative flex h-full w-[96%] items-end justify-center sm:w-[88%]" aria-hidden>
+                                {d.visitors > 0 && <span className="absolute inset-x-0 bottom-0 rounded-t-[4px] border-[1.5px] border-b-0 border-dashed border-cream/35 bg-cream/[0.05] sm:rounded-t-[5px] sm:border-2 sm:border-b-0" style={{ height: height(d.visitors) }} />}
+                                <span className="relative flex h-full w-[92%] items-end justify-center gap-px sm:w-[84%] sm:gap-[2px]">
+                                  {[
+                                    { value: d.players, tone: "bg-sun" },
+                                    { value: d.starts, tone: "bg-sky" },
+                                  ].map(({ value, tone }) => (
+                                    <span key={tone} className={`w-1/2 ${value > 0 ? `rounded-t-[3px] border-[1.5px] border-b-0 border-ink sm:rounded-t-[4px] sm:border-2 sm:border-b-0 ${tone}` : ""}`} style={{ height: value > 0 ? height(value) : 0 }} />
+                                  ))}
+                                </span>
                               </span>
                             )}
                             {(active || peak?.day === d.day) && (
                               <span
                                 className={`pointer-events-none absolute -translate-y-[calc(100%+4px)] whitespace-nowrap rounded border-2 border-ink px-1 font-display text-[10px] uppercase leading-tight text-ink ${active ? "z-10 bg-cream" : "bg-sun"} ${i < 2 ? "left-0" : i > shown.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
-                                style={{ top: `${100 - (d.visitors / top) * 100}%` }}
+                                style={{ top: `${100 - (Math.max(d.visitors, d.starts, d.players) / top) * 100}%` }}
                                 aria-hidden
                               >
-                                {active ? (peak?.day === d.day ? `${copy.peak} · ${fmt(d.visitors)}` : fmt(d.visitors)) : copy.peak}
+                                {active ? (peak?.day === d.day ? `${copy.peak} · ${fmt(d.players)}` : fmt(d.players)) : copy.peak}
                               </span>
                             )}
                           </button>
@@ -214,7 +225,7 @@ export function DailyMonitor({ days, state }: { days: AudienceDay[] | null; stat
                 <p className="mt-2 hidden text-center text-xs font-semibold text-cream-3 pointer-coarse:block" aria-hidden>
                   {copy.chartHint}
                 </p>
-                {peak && <p className="sr-only">{copy.peakSummary(dayLabel(peak.day, locale), fmt(peak.visitors))}</p>}
+                {peak && <p className="sr-only">{copy.peakSummary(dayLabel(peak.day, locale), fmt(peak.players))}</p>}
               </>
             )}
           </>
