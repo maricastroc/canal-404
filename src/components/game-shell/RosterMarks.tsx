@@ -22,9 +22,9 @@ const COPY = localized({
 export function RosterMarks({ marks, label, size = "sm", delay = 0 }: { marks: ResultMark[]; label?: string; size?: "sm" | "md"; delay?: number }) {
   const copy = useCopy(COPY);
   const reduced = useReducedMotion();
-  const dot = size === "md" ? "size-6 border-2" : "size-[1.15rem] border-2 sm:size-6";
+  const dot = size === "md" ? "size-6 border-2" : "size-[1.15rem] border-2 max-[370px]:size-4 sm:size-6";
   return (
-    <span role="list" aria-label={label ?? copy.list} className={`flex ${size === "md" ? "gap-1" : "gap-0.5 sm:gap-1"}`}>
+    <span role="list" aria-label={label ?? copy.list} className={`flex ${size === "md" ? "gap-1" : "flex-wrap gap-0.5 sm:gap-1"}`}>
       {marks.map((mark, i) => (
         <motion.span
           key={mark.label}

@@ -1291,14 +1291,14 @@ function Goals({ goals, label, done, fresh }: { goals: ResultGoal[]; label: stri
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7 + i * 0.08 }}
-            className={`relative flex min-w-0 gap-1.5 rounded-lg border-2 px-2 py-1.5 ${goal.marks ? "flex-col justify-center gap-1 max-sm:px-1.5" : "items-center"} ${goal.fresh ? "border-ink bg-sun" : goal.done ? "border-ink bg-mint" : "border-dashed border-ink/25"}`}
+            className={`relative flex min-w-0 gap-1.5 rounded-lg border-2 px-2 py-1.5 ${goal.marks ? "flex-col justify-center gap-1 max-sm:px-1.5" : "items-center max-sm:flex-col max-sm:items-start max-sm:justify-center max-sm:gap-1 max-sm:px-1.5"} ${goal.fresh ? "border-ink bg-sun" : goal.done ? "border-ink bg-mint" : "border-dashed border-ink/25"}`}
           >
             {goal.marks ? null : (
               <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-cream text-ink" : "border-ink/30"}`}>
                 {goal.done ? <CheckIcon className="size-3" /> : null}
               </span>
             )}
-            <span className={`min-w-0 text-[11px] font-bold leading-tight sm:text-xs ${goal.done ? "text-ink" : "text-ink-soft"}`}>
+            <span className={`min-w-0 hyphens-auto break-words text-[11px] font-bold leading-tight sm:text-xs ${goal.done ? "text-ink" : "text-ink-soft"}`}>
               {goal.label}
               {goal.done ? <span className="sr-only">{` · ${done}`}</span> : null}
             </span>
