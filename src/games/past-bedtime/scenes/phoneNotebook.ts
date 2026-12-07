@@ -27,11 +27,15 @@ export type PhoneHandlers = {
   preview: (dir: Dir | null) => void;
 };
 
-type ActionId = "wait" | "undo" | "hint";
+type ActionId = "wait" | "undo" | "hint" | "undoCaught" | "restart";
+
+const CAUGHT_DECK = new Set<ActionId>(["undoCaught", "restart"]);
+const CAUGHT_ARM_MS = 400;
 
 type Button = {
   id: ActionId;
   root: Phaser.GameObjects.Container;
+  zone: Phaser.GameObjects.Zone;
   bg: Phaser.GameObjects.Graphics;
   icon: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
@@ -68,7 +72,7 @@ export class PhoneNotebook implements NotebookView {
   private padDir: Dir | null = null;
   private open: boolean[] = [true, true, true, true];
   private buttons = new Map<ActionId, Button>();
-  private undoPulse?: Phaser.Tweens.Tween;
+  private caughtAt = 0;
   private focusRing: Phaser.GameObjects.Container | null = null;
   private tip: { text: string; kind: NoteKind; tag?: NoteTag } | null = null;
   private cardTag!: Phaser.GameObjects.Container;
@@ -507,6 +511,7 @@ export class PhoneNotebook implements NotebookView {
   }
 
   private fire(id: ActionId) {
+    if (CAUGHT_DECK.has(id) && this.scene.time.now - this.caughtAt < CAUGHT_ARM_MS) return;
     this.handlers.button(id);
   }
 
@@ -519,6 +524,18 @@ export class PhoneNotebook implements NotebookView {
     this.makeButton("undo", r.x, r.y + bigH + gap, r.w, bigH, 0xf9e0b0, "undo", this.copy.buttons.undo, false);
     const sy = r.y + r.h - smallH;
     this.makeButton("hint", r.x, sy, r.w, smallH, 0xe4dbff, "hint", this.copy.buttons.hint, false);
+    this.makeButton("undoCaught", r.x, r.y, r.w, bigH * 2 + gap, HEX.sunPale, "undo", this.copy.buttons.undoCaught, false);
+    this.makeButton("restart", r.x, sy, r.w, smallH, 0xffffff, "restart", this.copy.buttons.restart, false);
+    this.showDeck(false);
+  }
+
+  private showDeck(caught: boolean) {
+    for (const b of this.buttons.values()) {
+      const on = CAUGHT_DECK.has(b.id) === caught;
+      if (!on && b.down !== null) this.release(b);
+      b.root.setVisible(on);
+      if (b.zone.input) b.zone.input.enabled = on;
+    }
   }
 
   private makeButton(id: ActionId, x: number, y: number, w: number, h: number, fill: number, icon: NightIcon, label: string, small: boolean) {
@@ -537,15 +554,23 @@ export class PhoneNotebook implements NotebookView {
     } else {
       const gap = this.px(8);
       const maxW = w - img.displayWidth - gap - this.px(20);
-      for (let size = this.band ? 15 : 16.5; t.width > maxW && size > 11; size -= 0.5) t.setFontSize(Math.round(this.px(size)));
-      const total = img.displayWidth + gap + t.width;
-      img.setPosition((w - total) / 2 + img.displayWidth / 2, h / 2);
-      t.setPosition(img.x + img.displayWidth / 2 + gap + t.width / 2, h / 2 + this.px(0.5));
+      const base = this.band ? 15 : 16.5;
+      let size = base;
+      for (; t.width > maxW && size > 11; size -= 0.5) t.setFontSize(Math.round(this.px(size)));
+      if (h >= this.px(60) && size < base * 0.85) {
+        this.wrapLabel(t, w, h, base);
+        img.setVisible(false);
+        t.setPosition(w / 2, h / 2 + this.px(0.5));
+      } else {
+        const total = img.displayWidth + gap + t.width;
+        img.setPosition((w - total) / 2 + img.displayWidth / 2, h / 2);
+        t.setPosition(img.x + img.displayWidth / 2 + gap + t.width / 2, h / 2 + this.px(0.5));
+      }
     }
     const root = this.keep(this.scene.add.container(x, y, [bg, img, t]).setAngle((wobble(x * 0.01 + y * 0.003) - 0.5) * 1.6));
     const zone = this.scene.add.zone(0, 0, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
     root.add(zone);
-    const button: Button = { id, root, bg, icon: img, label: t, w, h, fill, dim: false, down: null, iconY: img.y, labelY: t.y, x };
+    const button: Button = { id, root, zone, bg, icon: img, label: t, w, h, fill, dim: false, down: null, iconY: img.y, labelY: t.y, x };
     zone.on("pointerdown", (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
       ev.stopPropagation();
       if (button.down !== null) return;
@@ -555,6 +580,16 @@ export class PhoneNotebook implements NotebookView {
     this.buttons.set(id, button);
     this.paintButton(button);
     return button;
+  }
+
+  private wrapLabel(t: Phaser.GameObjects.Text, w: number, h: number, base: number) {
+    const room = w - this.px(24);
+    t.setAlign("center").setLineSpacing(-this.px(2)).setWordWrapWidth(room).setFontSize(Math.round(this.px(base)));
+    for (let size = base; t.height > h - this.px(14) && size > 11; size -= 0.5) t.setFontSize(Math.round(this.px(size)));
+    const lines = t.getWrappedText().length;
+    let wrap = room;
+    while (lines > 1 && wrap > room / 2 && t.setWordWrapWidth(wrap - this.px(4)).getWrappedText().length === lines) wrap -= this.px(4);
+    t.setWordWrapWidth(wrap);
   }
 
   private release(b: Button) {
@@ -592,17 +627,6 @@ export class PhoneNotebook implements NotebookView {
     if (opts.dim !== undefined) b.dim = opts.dim;
     if (opts.label !== undefined) b.label.setText(opts.label);
     this.paintButton(b);
-  }
-
-  private setUndoAlarm(on: boolean) {
-    const b = this.buttons.get("undo");
-    if (!b) return;
-    this.undoPulse?.remove();
-    this.undoPulse = undefined;
-    b.root.setScale(1);
-    this.setButton("undo", { fill: on ? HEX.sunPale : 0xf9e0b0 });
-    if (on) this.undoPulse = this.scene.tweens.add({ targets: b.icon, angle: { from: -12, to: 12 }, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    else b.icon.setAngle(0);
   }
 
   setDirs(open: readonly boolean[]) {
@@ -701,8 +725,8 @@ export class PhoneNotebook implements NotebookView {
     this.card.add(this.stamp);
     this.scene.tweens.add({ targets: this.stamp, alpha: 1, scale: 1, duration: 220, ease: "Back.easeOut" });
     this.renderCard(false, sub);
-    this.setUndoAlarm(true);
-    this.setButton("wait", { dim: true });
+    this.caughtAt = this.scene.time.now;
+    this.showDeck(true);
     this.drawPad();
   }
 
@@ -759,7 +783,7 @@ export class PhoneNotebook implements NotebookView {
   }
 
   private restoreDeck() {
-    this.setUndoAlarm(false);
+    this.showDeck(false);
     this.setButton("wait", { dim: false });
     this.setButton("undo", { dim: false });
     this.drawPad();
@@ -769,8 +793,12 @@ export class PhoneNotebook implements NotebookView {
     return this.mode;
   }
 
+  private undoButton() {
+    return this.buttons.get(this.mode === "caught" ? "undoCaught" : "undo");
+  }
+
   nudgeUndo() {
-    const b = this.buttons.get("undo");
+    const b = this.undoButton();
     if (!b) return;
     this.scene.tweens.killTweensOf(b.root);
     b.root.setX(b.x);
@@ -779,7 +807,7 @@ export class PhoneNotebook implements NotebookView {
   }
 
   focusButton(id: FocusButton) {
-    const b = this.buttons.get(id);
+    const b = id === "undo" ? this.undoButton() : this.buttons.get(id);
     if (!b) return;
     this.clearFocus();
     const pad = this.px(4);
