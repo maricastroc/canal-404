@@ -9,7 +9,9 @@ import { LANE_DEPTHS, LANE_OFFSETS, STREET, type Builder } from "./terrain";
 
 const SIGN_INK = "#c4352c";
 const STALL_KINDS = ["pescaria", "pipoca", "milho", "maca", "correio", "argola"] as const;
-const FESTA_KIDS = ["caipira", "trancas", "florida", "lenco", "pipoqueira", "milheiro"] as const;
+const FESTA_KIDS = ["caipira", "trancas", "florida", "lenco", "pipoqueira", "milheiro", "vovo", "vovozinho", "tiara", "couro", "algodao", "oculos"] as const;
+const PEOPLE = ["vendedora", "vendedor", "mae-filho", "vovo-danca", "moca-prato", "algodao", "carta", "conversa"] as const;
+const PROPS = ["banco", "mesa", "placa-fogueira", "placa-milho", "placa-coracao", "cadeia-a", "cadeia-b"] as const;
 const STANDING = ["caipira", "trancas", "florida", "lenco"] as const;
 const DANCERS = ["caipira", "trancas", "lenco", "florida", "milheiro", "pipoqueira"] as const;
 const BAND = ["sanfona", "zabumba", "triangulo"] as const;
@@ -32,6 +34,8 @@ const NAMES = [
   "bg-morro-luzes",
   "bg-escola",
   "bg-escola-luzes",
+  ...PEOPLE.flatMap((k) => [`gente-${k}-a`, `gente-${k}-b`]),
+  ...PROPS,
 ];
 
 export const NIGHT = { far: "j-bg-morro-noite", farLights: "j-bg-morro-luzes", mid: "j-bg-escola", midLights: "j-bg-escola-luzes" } as const;
@@ -47,11 +51,36 @@ const STAGE_SIGN: SignSpec = { key: "j-palco", scale: STAGE_ART.scale, w: STAGE_
 
 const FAN_HEIGHT = 150;
 export const CROWD_TINT = 0xcfcbe6;
-const DECOR_TINT = 0xdedaf0;
+export const DECOR_TINT = 0xdedaf0;
 
 export const FESTA_FANS: readonly Extra[] = FESTA_KIDS.map((k) => ({ id: `festa-${k}`, kind: "bust", idle: `j-torcida-${k}-idle`, cheer: `j-torcida-${k}-cheer`, height: FAN_HEIGHT }));
 
 const SEATED = { box: 256, hip: 146, bottom: 196 } as const;
+const ADULT_UNIT = 0.83;
+const ADULT_BOX_H = 316;
+const PROP_SCALE = 0.72;
+const BENCH_FAN = 160;
+
+type PersonName = (typeof PEOPLE)[number];
+
+const person = (name: PersonName, height: number): Extra => ({ id: `gente-${name}`, kind: "full", idle: `j-gente-${name}-a`, cheer: `j-gente-${name}-b`, height });
+
+export const PEOPLE_EXTRAS: Readonly<Record<PersonName, Extra>> = {
+  vendedora: person("vendedora", ADULT_BOX_H * ADULT_UNIT),
+  vendedor: person("vendedor", ADULT_BOX_H * ADULT_UNIT),
+  "mae-filho": person("mae-filho", ADULT_BOX_H * ADULT_UNIT),
+  "vovo-danca": person("vovo-danca", ADULT_BOX_H * ADULT_UNIT),
+  "moca-prato": person("moca-prato", ADULT_BOX_H * ADULT_UNIT),
+  algodao: person("algodao", KID_BOX_H * KID_UNIT),
+  carta: person("carta", KID_BOX_H * KID_UNIT),
+  conversa: person("conversa", ADULT_BOX_H * 0.94),
+};
+
+export type FestaPerson =
+  | { kind: "fan"; who: Extra; x: number; y: number | null; depth: number }
+  | { kind: "stroll"; who: Extra; x: number; range: number; rate: number; speed: number; depth: number };
+
+const seatedFan = (name: (typeof FESTA_KIDS)[number]): Extra => ({ ...FESTA_FANS[FESTA_KIDS.indexOf(name)], height: BENCH_FAN });
 const STANDS = { rows: 3, rise: 74, tread: 18, base: 34, back: 80, step: 30, smooth: 700, lift: 40, seat: 70, joint: 150 } as const;
 const RISER = 0x8f89b0;
 const CONCRETE = 0xb6b0cd;
@@ -143,12 +172,16 @@ export function standsSeats(b: Builder, course: Course) {
   const geo = standsGeometry(b, course);
   const seats: { x: number; y: number; depth: number; who: Extra }[] = [];
   const k = FAN_HEIGHT / SEATED.box;
+  const order = [0, 6, 2, 9, 4, 11, 1, 7, 3, 10, 5, 8];
   for (let row = 0; row < STANDS.rows; row += 1) {
+    let n = row * 4;
     for (let x = geo.x0 + 70 + row * 29; x < geo.x1 - 60; x += STANDS.seat) {
       if (geo.aisles.some((a) => Math.abs(a - x) < 60)) continue;
       const h = (Math.imul(Math.floor(x), 2654435761) >>> 0) ^ (row * 97);
-      if (h % 20 < 9) continue;
-      seats.push({ x, y: geo.seatY(x, row) + STANDS.tread / 2 + (SEATED.bottom - SEATED.hip) * k, depth: standsDepth(row, true), who: FESTA_FANS[(h >>> 4) % FESTA_FANS.length] });
+      if (h % 20 < 7) continue;
+      const who = FESTA_FANS[order[(n + (h % 3 === 0 ? 1 : 0)) % order.length]];
+      n += h % 3 === 0 ? 2 : 1;
+      seats.push({ x, y: geo.seatY(x, row) + STANDS.tread / 2 + (SEATED.bottom - SEATED.hip) * k, depth: standsDepth(row, true), who });
     }
   }
   return seats;
@@ -299,21 +332,162 @@ function stallSign(b: Builder, x: number, y: number, text: string) {
   if (label.width > room) label.setScale(room / label.width);
 }
 
-function stallRow(b: Builder, copy: RaceCopy, x0: number, x1: number, first: number) {
+const GAPS = [170, 340, 240, 430, 190, 380, 260];
+
+type StallSlot = { x: number; w: number; kind: (typeof STALL_KINDS)[number]; range: number };
+
+export function stallLayout(course: Course) {
+  const set = course.set as ArraiaSet;
+  const w = STALL.w * STALL.scale;
+  const fire = course.sections.find((s) => s.key === "bonfire")?.x ?? set.bonfire[0].x0;
+  const ranges: [number, number][] = [
+    [set.standsEnd + 420, set.roofRamp.x0 - 80],
+    [set.roofs[set.roofs.length - 1].x1 + 260, fire - 500],
+  ];
+  const out: StallSlot[] = [];
+  let i = 0;
+  ranges.forEach(([x0, x1], range) => {
+    let x = x0;
+    while (x + w < x1) {
+      out.push({ x, w, kind: STALL_KINDS[i % STALL_KINDS.length], range });
+      x += w + GAPS[i % GAPS.length];
+      i += 1;
+    }
+  });
+  return out;
+}
+
+function stallRow(b: Builder, copy: RaceCopy, course: Course) {
   const k = STALL.scale;
-  let x = x0;
-  let i = first;
-  while (x + STALL.w * k < x1) {
-    const kind = STALL_KINDS[i % STALL_KINDS.length];
-    const key = `j-barraca-${kind}`;
-    if (!b.scene.textures.exists(key)) return i;
-    const { img, w, y } = placed(b, key, x, k, -6.6, "left", 4);
+  for (const slot of stallLayout(course)) {
+    const key = `j-barraca-${slot.kind}`;
+    if (!b.scene.textures.exists(key)) return;
+    const { img, y } = placed(b, key, slot.x, k, -6.6, "left", 4);
     img.setTint(DECOR_TINT);
-    stallSign(b, x + (STALL.w / 2) * k, y - (STALL.h - STALL.sign.y) * k, copy.arraia.stalls[kind]);
-    x += w + 110 + ((i * 7) % 3) * 70;
-    i += 1;
+    stallSign(b, slot.x + (STALL.w / 2) * k, y - (STALL.h - STALL.sign.y) * k, copy.arraia.stalls[slot.kind]);
   }
-  return i;
+}
+
+type Vignette = "banco" | "mesa" | "mae" | "cadeia" | "carta" | "vovo" | "conversa" | "moca" | "vendedora" | "rest";
+
+const BY_SIZE: readonly [number, readonly Vignette[]][] = [
+  [380, ["cadeia", "mesa", "banco", "moca", "mae"]],
+  [240, ["carta", "conversa", "mae", "carta", "banco", "conversa", "moca"]],
+  [0, ["rest", "vovo", "vendedora", "rest", "vendedora", "vovo"]],
+];
+const NEEDS: Record<Vignette, number> = { banco: 220, mesa: 300, mae: 220, cadeia: 300, carta: 220, vovo: 160, conversa: 200, moca: 240, vendedora: 150, rest: 0 };
+
+type Gap = { x0: number; x1: number; after: StallSlot; vignette: Vignette };
+
+function gapsOf(course: Course): Gap[] {
+  const slots = stallLayout(course);
+  const out: Gap[] = [];
+  const turn = BY_SIZE.map(() => 0);
+  for (let i = 0; i < slots.length - 1; i += 1) {
+    const a = slots[i];
+    const c = slots[i + 1];
+    if (a.range !== c.range) continue;
+    const x0 = a.x + a.w;
+    const x1 = c.x;
+    const size = BY_SIZE.findIndex(([min]) => x1 - x0 >= min);
+    const list = BY_SIZE[size][1];
+    const vignette = list[turn[size] % list.length];
+    turn[size] += 1;
+    out.push({ x0, x1, after: a, vignette: x1 - x0 >= NEEDS[vignette] ? vignette : "rest" });
+  }
+  return out;
+}
+
+function prop(b: Builder, key: string, x: number, depth: number, sink = 6) {
+  if (!b.scene.textures.exists(key)) return null;
+  const r = placed(b, key, x, PROP_SCALE, depth, "center", sink);
+  r.img.setTint(DECOR_TINT);
+  return r;
+}
+
+const BENCH = { w: 220, h: 70, seat: 14 } as const;
+const TABLE = { w: 200, h: 110, top: 30 } as const;
+
+function festaProps(b: Builder, course: Course) {
+  for (const g of gapsOf(course)) {
+    const c = (g.x0 + g.x1) / 2;
+    if (g.vignette === "banco") prop(b, "j-banco", c, -6.3);
+    else if (g.vignette === "mesa") {
+      prop(b, "j-mesa", c - 20, -6.28);
+      const dx = c - 20 + (TABLE.w * PROP_SCALE) / 2 + 34;
+      const dog = b.add(b.chunkFor(dx), b.scene.add.image(dx, b.backY(dx) + 10, "dog-sit"));
+      dog.setOrigin(0.5, 1).setScale(0.6).setDepth(-4.2);
+    }
+    else if (g.vignette === "carta") prop(b, "j-placa-coracao", g.x0 + 50, -6.35);
+    else if (g.vignette === "vovo") prop(b, "j-placa-fogueira", g.x1 - 50, -6.35);
+    else if (g.vignette === "moca") prop(b, "j-placa-milho", g.x0 + 46, -6.35);
+    if (g.after.kind === "milho" && g.vignette !== "mesa") {
+      const dog = b.add(b.chunkFor(g.x0 + 40), b.scene.add.image(g.x0 + 40, b.backY(g.x0 + 40) + 10, "dog-sit"));
+      dog.setOrigin(0.5, 1).setScale(0.6).setDepth(-4.2).setFlipX(true);
+    }
+  }
+}
+
+export function festaPeople(b: Builder, course: Course): FestaPerson[] {
+  const out: FestaPerson[] = [];
+  const seatOn = (x: number, top: number, name: (typeof FESTA_KIDS)[number], depth: number) => out.push({ kind: "fan", who: seatedFan(name), x, y: top + (SEATED.bottom - SEATED.hip) * (BENCH_FAN / SEATED.box), depth });
+  for (const g of gapsOf(course)) {
+    const c = (g.x0 + g.x1) / 2;
+    const span = g.x1 - g.x0;
+    if (g.vignette === "banco") {
+      const w = BENCH.w * PROP_SCALE;
+      const floor = b.floorY(c - w / 2, c + w / 2) + 6;
+      const top = floor - (BENCH.h - BENCH.seat) * PROP_SCALE;
+      seatOn(c - 38, top, "milheiro", -6.25);
+      seatOn(c + 40, top, "vovo", -6.25);
+    } else if (g.vignette === "mesa") {
+      const w = TABLE.w * PROP_SCALE;
+      const cx = c - 20;
+      const floor = b.floorY(cx - w / 2, cx + w / 2) + 6;
+      const top = floor - (TABLE.h - TABLE.top) * PROP_SCALE + 18;
+      seatOn(cx - 34, top, "pipoqueira", -6.3);
+      seatOn(cx + 30, top, "couro", -6.3);
+    } else if (g.vignette === "mae") out.push({ kind: "stroll", who: PEOPLE_EXTRAS["mae-filho"], x: c, range: Math.max(0, span / 2 - 90), rate: 3.2, speed: 60, depth: -4.3 });
+    else if (g.vignette === "cadeia") {
+      out.push({ kind: "stroll", who: { id: "cadeia", kind: "full", idle: "j-cadeia-a", cheer: "j-cadeia-b", height: 290 * PROP_SCALE }, x: c - 40, range: 0, rate: 1.4, speed: 0, depth: -6.3 });
+      out.push({ kind: "fan", who: FINISH_FANS[0], x: c + 80, y: null, depth: -4.3 });
+    } else if (g.vignette === "carta") out.push({ kind: "stroll", who: PEOPLE_EXTRAS.carta, x: c + 20, range: Math.max(0, span / 2 - 80), rate: 6, speed: 150, depth: -4.3 });
+    else if (g.vignette === "vovo") out.push({ kind: "stroll", who: PEOPLE_EXTRAS["vovo-danca"], x: c - 20, range: 0, rate: 2.2, speed: 0, depth: -4.3 });
+    else if (g.vignette === "conversa") out.push({ kind: "fan", who: PEOPLE_EXTRAS.conversa, x: c, y: null, depth: -4.3 });
+    else if (g.vignette === "moca") {
+      out.push({ kind: "stroll", who: PEOPLE_EXTRAS["moca-prato"], x: c + 30, range: Math.max(0, span / 2 - 110), rate: 3, speed: 50, depth: -4.3 });
+      out.push({ kind: "fan", who: PEOPLE_EXTRAS.algodao, x: g.x1 - 50, y: null, depth: -4.35 });
+    } else if (g.vignette === "vendedora") out.push({ kind: "fan", who: g.after.kind === "milho" ? PEOPLE_EXTRAS.vendedor : PEOPLE_EXTRAS.vendedora, x: g.x0 + 60, y: null, depth: -4.3 });
+  }
+  const set = course.set as ArraiaSet;
+  const roof = course.surfaces[1];
+  if (roof) {
+    const road = course.surfaces[0];
+    const open = (x: number) => Math.min(b.backY(x), heightAt(road, x) - STREET) + 6 - (heightAt(roof, x) + 42);
+    let vendor = 0;
+    for (let x = Math.ceil(roof.x0 / 120) * 120 + 60; x < set.roofs[0].x1 - 60; x += 240) {
+      const room = open(x);
+      if (room >= 205) out.push({ kind: "fan", who: vendor % 2 === 0 ? PEOPLE_EXTRAS.vendedora : PEOPLE_EXTRAS.vendedor, x, y: null, depth: -5.58 });
+      else if (room >= 160) out.push({ kind: "fan", who: FINISH_FANS[vendor % FINISH_FANS.length], x, y: null, depth: -5.58 });
+      else continue;
+      vendor += 1;
+    }
+    const visitors: [number, Extra | "stroll", number][] = [
+      [roof.x0 + 200, PEOPLE_EXTRAS.algodao, 175],
+      [roof.x0 + 520, "stroll", 220],
+      [roof.x0 + 900, PEOPLE_EXTRAS["moca-prato"], 215],
+      [roof.x0 + 1180, PEOPLE_EXTRAS.conversa, 225],
+      [roof.x0 + 1420, FINISH_FANS[2], 170],
+      [roof.x0 + 1640, PEOPLE_EXTRAS.carta, 165],
+      [roof.x0 + 1880, FINISH_FANS[3], 160],
+    ];
+    for (const [x, who, need] of visitors) {
+      if (open(x) < need) continue;
+      if (who === "stroll") out.push({ kind: "stroll", who: PEOPLE_EXTRAS["mae-filho"], x, range: 110, rate: 3.2, speed: 60, depth: -4.3 });
+      else out.push({ kind: "fan", who, x, y: null, depth: -4.3 });
+    }
+  }
+  return out;
 }
 
 
@@ -341,10 +515,8 @@ export function dressArraia(b: Builder, course: Course, copy: RaceCopy) {
   walls(b, course.start - 900, set.stands[0] - 640, portal);
   stands(b, course);
   standsCaps(b, course);
-  const next = stallRow(b, copy, set.standsEnd + 420, set.roofRamp.x0 - 80, 0);
-  const sections = course.sections;
-  const fire = sections.find((s) => s.key === "bonfire")?.x ?? set.bonfire[0].x0;
-  stallRow(b, copy, set.roofs[set.roofs.length - 1].x1 + 260, fire - 500, next);
+  stallRow(b, copy, course);
+  festaProps(b, course);
   finishSign(b, STAGE_SIGN, stageX(course), copy.finishSigns.arraia);
   bunting(b, course.start - 600, course.finish + 1200, 300, -6.8);
 }
@@ -364,10 +536,12 @@ function tent(b: Builder, surface: Surface, road: Surface, index: number) {
     const floor = (x: number) => Math.min(b.backY(x), heightAt(road, x) - STREET) + 6;
     const under = (x: number) => top(x) + BAND + FLAP;
     const open = (x: number) => floor(x) - under(x);
-    g.fillStyle(0x241f45, 0.92);
-    g.fillPoints([...xs.map((x) => v(x, under(x) - 4)), ...xs.slice().reverse().map((x) => v(x, Math.max(under(x) - 4, floor(x))))], true);
-    g.fillStyle(0xffd98a, 0.12);
-    g.fillPoints([...xs.map((x) => v(x, Math.max(under(x), floor(x) - 70))), ...xs.slice().reverse().map((x) => v(x, Math.max(under(x), floor(x))))], true);
+    const back = b.add(ch, b.scene.add.graphics());
+    back.setDepth(-5.6);
+    back.fillStyle(0x241f45, 0.92);
+    back.fillPoints([...xs.map((x) => v(x, under(x) - 4)), ...xs.slice().reverse().map((x) => v(x, Math.max(under(x) - 4, floor(x))))], true);
+    back.fillStyle(0xffd98a, 0.12);
+    back.fillPoints([...xs.map((x) => v(x, Math.max(under(x), floor(x) - 70))), ...xs.slice().reverse().map((x) => v(x, Math.max(under(x), floor(x))))], true);
     for (let x = Math.ceil(a / 120) * 120; x < c; x += 120) {
       if (open(x) < 70) continue;
       const fy = floor(x);

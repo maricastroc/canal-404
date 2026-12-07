@@ -7,7 +7,7 @@ import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
-import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
+import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
@@ -132,6 +132,10 @@ export class Ambient {
     }
     if (track.set?.kind === "arraia") {
       for (const seat of standsSeats(this.b, track)) this.fan(seat.x, seat.y, seat.who, seat.depth, CROWD_TINT);
+      for (const p of festaPeople(this.b, track)) {
+        if (p.kind === "fan") this.fan(p.x, p.y ?? this.b.backY(p.x) + 8, p.who, p.depth, DECOR_TINT);
+        else this.stroll(p.x, p.range, p.who, p.rate, p.speed, p.depth, DECOR_TINT);
+      }
       this.quadrilha(track, track.set);
       this.bonfires(track);
       this.festaStage(track);
@@ -1225,6 +1229,29 @@ export class Ambient {
         }
       },
     });
+  }
+
+  private stroll(x0: number, range: number, e: Extra, rate: number, speed: number, depth: number, tint: number) {
+    const s = this.b.scene;
+    const img = s.add.image(0, 0, e.idle).setOrigin(0.5, 1);
+    img.setScale(e.height / heightOf(s, e.idle)).setTint(tint);
+    const root = this.add(s.add.container(0, 0, [img]));
+    root.setDepth(depth);
+    const period = range > 0 && speed > 0 ? (4 * range) / speed : 0;
+    const offset = (x0 * 0.0007) % 1;
+    const place = (t: number) => {
+      let x = x0;
+      let dir = 1;
+      if (period > 0) {
+        const u = (t / period + offset) % 1;
+        x = x0 + (u < 0.5 ? u * 4 - 1 : 3 - u * 4) * range;
+        dir = u < 0.5 ? 1 : -1;
+      }
+      img.setPosition(x, this.b.backY(x) + 8).setFlipX(dir < 0);
+      img.setTexture(Math.floor(t * rate + offset * 7) % 2 === 0 ? e.idle : e.cheer);
+    };
+    this.actors.push({ x: x0, root, reset: () => place(0), update: (_dt, t) => place(t) });
+    place(0);
   }
 
   private fan(x: number, y: number, e: Extra, depth: number, tint?: number) {
