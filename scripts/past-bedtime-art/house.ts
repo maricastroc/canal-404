@@ -3,6 +3,8 @@ import { decorFor } from "../../src/games/past-bedtime/scenes/decor";
 import type { LevelDef } from "../../src/games/past-bedtime/sim/types";
 import { grandmaDecor, grandmaHides } from "./grandma";
 import { ovalArt, petDecor, plantHides } from "./pets";
+import { photoArt } from "./photos";
+import { kitchenDecor } from "./kitchen";
 import { ink, P, rnd, svg, type Sheet } from "./kit";
 
 const INK = P.ink;
@@ -160,14 +162,30 @@ function windowArt(w: number, h: number, v?: string) {
 }
 
 function hooks(w: number, h: number) {
-  return svg(`-4 -4 ${w + 8} ${h + 8}`, `
-    <rect x="0" y="0" width="${w}" height="8" rx="2" fill="#7c4527" ${ink(2)}/>
-    <circle cx="${w * 0.2}" cy="10" r="2.5" fill="#c9a24a"/><circle cx="${w * 0.66}" cy="10" r="2.5" fill="#c9a24a"/>
-    <path d="M${w * 0.06} 8 Q${w * 0.02} ${h * 0.4} ${w * 0.08} ${h * 0.62} L${w * 0.5} ${h * 0.62} Q${w * 0.54} ${h * 0.4} ${w * 0.44} 8 Z" fill="#5d7cb0" ${ink(2.5)}/>
-    <path d="M${w * 0.27} 8 L${w * 0.27} ${h * 0.6}" stroke="#45619a" stroke-width="2"/>
-    <circle cx="${w * 0.27}" cy="${h * 0.25}" r="2" fill="#ffc83d"/><circle cx="${w * 0.27}" cy="${h * 0.4}" r="2" fill="#ffc83d"/>
-    <rect x="${w * 0.6}" y="10" width="${w * 0.13}" height="${h * 0.78}" rx="4" fill="#ef4f43" ${ink(2.5)}/>
-    <path d="M${w * 0.665} ${h * 0.88} Q${w * 0.665} ${h * 0.98} ${w * 0.76} ${h * 0.97}" fill="none" ${ink(3)}/>`);
+  const peg = (x: number) => `<rect x="${x - 3}" y="8" width="6" height="9" rx="2" fill="#c9a24a" ${ink(1.4)}/><circle cx="${x}" cy="18" r="3.4" fill="#e8c86a" ${ink(1.4)}/>`;
+  const p1 = w * 0.2;
+  const p2 = w * 0.52;
+  const p3 = w * 0.84;
+  const coat = `<path d="M${p1} 20 L${p1 - 9} 24 Q${p1 - 20} 28 ${p1 - 19} 42 L${p1 - 17} ${h * 0.66} Q${p1} ${h * 0.7} ${p1 + 17} ${h * 0.66} L${p1 + 19} 42 Q${p1 + 20} 28 ${p1 + 9} 24 Z" fill="#5d7cb0" ${ink(2.4)}/>
+    <path d="M${p1 - 19} 40 Q${p1 - 24} ${h * 0.36} ${p1 - 21} ${h * 0.56} L${p1 - 15} ${h * 0.56} L${p1 - 14} 44 Z M${p1 + 19} 40 Q${p1 + 24} ${h * 0.36} ${p1 + 21} ${h * 0.56} L${p1 + 15} ${h * 0.56} L${p1 + 14} 44 Z" fill="#45619a" ${ink(2)}/>
+    <path d="M${p1 - 9} 24 L${p1} 40 L${p1 + 9} 24" fill="#7d9bd0" ${ink(2)}/>
+    <path d="M${p1} 40 L${p1} ${h * 0.68}" stroke="#37508a" stroke-width="1.8"/>
+    <circle cx="${p1 + 3}" cy="52" r="2" fill="#e8c86a" ${ink(1)}/><circle cx="${p1 + 3}" cy="66" r="2" fill="#e8c86a" ${ink(1)}/><circle cx="${p1 + 3}" cy="80" r="2" fill="#e8c86a" ${ink(1)}/>
+    <path d="M${p1 - 14} 74 L${p1 - 5} 74 L${p1 - 5} 84 L${p1 - 14} 84 Z" fill="#45619a" ${ink(1.4)}/>`;
+  let stripes = "";
+  for (let y = 34; y < h * 0.78; y += 12) stripes += `<path d="M${p2 - 6} ${y} L${p2 + 1} ${y + 1} M${p2 + 4} ${y + 4} L${p2 + 11} ${y + 5}" stroke="#fbf5e6" stroke-width="4"/>`;
+  const scarf = `<path d="M${p2 - 7} 20 Q${p2} 15 ${p2 + 7} 20 L${p2 + 2} ${h * 0.78} L${p2 - 7} ${h * 0.78} Z" fill="#ef4f43" ${ink(2.2)}/>
+    <path d="M${p2 + 3} 22 Q${p2 + 12} 26 ${p2 + 12} 34 L${p2 + 11} ${h * 0.6} L${p2 + 3} ${h * 0.6} Z" fill="#d94f5c" ${ink(2.2)}/>${stripes}
+    <path d="M${p2 - 6} ${h * 0.78} L${p2 - 6} ${h * 0.83} M${p2 - 3} ${h * 0.78} L${p2 - 3} ${h * 0.83} M${p2} ${h * 0.78} L${p2} ${h * 0.83} M${p2 + 5} ${h * 0.6} L${p2 + 5} ${h * 0.65} M${p2 + 9} ${h * 0.6} L${p2 + 9} ${h * 0.65}" stroke="#fbf5e6" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M${p2 - 11} 18 Q${p2 - 10} 4 ${p2 + 1} 4 Q${p2 + 11} 4 ${p2 + 11} 16 Z" fill="#ffc83d" ${ink(2)}/><path d="M${p2 - 13} 17 L${p2 + 18} 17 Q${p2 + 20} 21 ${p2 + 14} 22 L${p2 - 13} 21 Z" fill="#e0a52a" ${ink(1.8)}/><circle cx="${p2}" cy="4" r="2" fill="#ef4f43" ${ink(1)}/>`;
+  const umbrella = `<path d="M${p3} 16 Q${p3} 8 ${p3 + 6} 8 Q${p3 + 12} 8 ${p3 + 12} 16 L${p3 + 12} 22" fill="none" stroke="${INK}" stroke-width="6.5" stroke-linecap="round"/><path d="M${p3} 16 Q${p3} 8 ${p3 + 6} 8 Q${p3 + 12} 8 ${p3 + 12} 16 L${p3 + 12} 22" fill="none" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M${p3 + 12} 22 L${p3 + 12} 34" stroke="#9aa6b8" stroke-width="2.4"/>
+    <path d="M${p3 + 12} 34 Q${p3 + 22} 40 ${p3 + 19} ${h * 0.6} L${p3 + 13.5} ${h * 0.86} L${p3 + 10.5} ${h * 0.86} L${p3 + 5} ${h * 0.6} Q${p3 + 2} 40 ${p3 + 12} 34 Z" fill="#c4687c" ${ink(2.2)}/>
+    <path d="M${p3 + 12} 36 L${p3 + 12} ${h * 0.84} M${p3 + 8} 46 Q${p3 + 9} ${h * 0.5} ${p3 + 11} ${h * 0.8}" fill="none" stroke="#9e4a60" stroke-width="1.6"/>
+    <rect x="${p3 + 6}" y="${h * 0.5}" width="12" height="5" rx="2" fill="#ffc83d" ${ink(1.2)}/>
+    <path d="M${p3 + 12} ${h * 0.86} L${p3 + 12} ${h * 0.93}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  return svg(`-6 -4 ${w + 14} ${h + 8}`, `<rect x="0" y="0" width="${w}" height="10" rx="3" fill="#7c4527" ${ink(2)}/><rect x="2" y="1.5" width="${w - 4}" height="3" rx="1.5" fill="#9a5a34"/>
+    ${peg(p1)}${peg(p2)}${peg(p3)}${coat}${scarf}${umbrella}`);
 }
 
 function consoleTable(w: number, h: number) {
@@ -440,7 +458,7 @@ export function house(levels: readonly LevelDef[]): Sheet {
       else if (item.kind === "railing") art = railing(w, h);
       else if (item.kind === "kidDrawing") art = kidDrawing(w, h);
       else if (item.kind === "oval") art = ovalArt(w, h, Number(v));
-      else art = grandmaDecor(item.kind, w, h) ?? petDecor(item.kind, w, h) ?? "";
+      else art = photoArt(item.kind, w, h) ?? kitchenDecor(item.kind) ?? grandmaDecor(item.kind, w, h) ?? petDecor(item.kind, w, h) ?? "";
       if (art) put(name, art);
     }
   }

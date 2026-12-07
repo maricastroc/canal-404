@@ -75,6 +75,12 @@ export function decorArtName(kind: string, w: number | undefined, h: number | un
     case "spices":
     case "smallDoor":
     case "hood":
+    case "familyPhoto":
+    case "mascotPhoto":
+    case "cartPhoto":
+    case "pillowPhoto":
+    case "vacationPhoto":
+    case "teamPhoto":
       return `${kind}-${dims}`;
     case "plates":
     case "herbs":
@@ -123,6 +129,17 @@ export function decorArtName(kind: string, w: number | undefined, h: number | un
     case "yarnBall":
     case "tanque":
     case "washer":
+    case "gasTank":
+    case "veggieCrate":
+    case "pedalBin":
+    case "marketCart":
+    case "stool":
+    case "clayFilter":
+    case "cookieJar":
+    case "eggBasket":
+    case "dishTowel":
+    case "wateringCan":
+    case "marketBag":
       return kind;
     case "oval":
       return `oval-${Number(v ?? 0).toString(16)}-${dims}`;
