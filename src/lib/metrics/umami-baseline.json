@@ -2,9 +2,59 @@
   "source": "umami",
   "from": "2026-11-15",
   "cutover": "2026-12-07",
-  "generatedAt": "2026-12-07T00:23:39.703Z",
-  "excluded": {
-    "ownerEvents": 5659,
+  "generatedAt": "2026-12-07T05:30:57.124Z",
+  "funnel": {
+    "raw": {
+      "visitors": 663,
+      "players": 175,
+      "starts": 1786
+    },
+    "withoutOwner": {
+      "visitors": 547,
+      "players": 91,
+      "starts": 278
+    },
+    "grouped": {
+      "visitors": 369,
+      "players": 84,
+      "starts": 278
+    },
+    "ownerRules": [
+      {
+        "rule": {
+          "os": "Mac OS",
+          "browser": "chrome",
+          "screen": "1440x932",
+          "language": "en-US"
+        },
+        "matched": 59,
+        "starts": 1009
+      },
+      {
+        "rule": {
+          "os": "Mac OS",
+          "browser": "chrome",
+          "screen": "1440x900",
+          "language": "en-GB"
+        },
+        "matched": 1,
+        "starts": 7
+      },
+      {
+        "rule": {
+          "os": "iOS",
+          "screen": "393x852",
+          "language": "en-GB"
+        },
+        "matched": 56,
+        "starts": 492
+      }
+    ],
+    "merges": {
+      "simultaneous": 112,
+      "later": 66,
+      "laterPlayers": 7
+    },
     "unmatched": 0
   },
   "days": {
@@ -88,8 +138,8 @@
       }
     },
     "2026-12-02": {
-      "daily_visitors": 42,
-      "new_visitors": 36,
+      "daily_visitors": 43,
+      "new_visitors": 37,
       "daily_players": 20,
       "new_players": 19,
       "new_game_players": {
@@ -219,40 +269,42 @@
       }
     },
     "2026-12-06": {
-      "daily_visitors": 119,
-      "new_visitors": 111,
-      "daily_players": 12,
-      "new_players": 11,
+      "daily_visitors": 141,
+      "new_visitors": 132,
+      "daily_players": 16,
+      "new_players": 14,
       "new_game_players": {
         "past-bedtime": 4,
-        "food-fight": 1,
+        "food-fight": 3,
         "pajama-war": 2,
-        "bad-ideas-lab": 3,
-        "off-air-vacation": 2,
-        "dead-end-street": 2,
+        "bad-ideas-lab": 4,
+        "off-air-vacation": 3,
+        "dead-end-street": 3,
         "operation-recess": 3,
-        "downhill-derby": 1,
-        "talent-show": 1
+        "downhill-derby": 3,
+        "talent-show": 2
       },
       "starts": {
         "past-bedtime": 14,
-        "food-fight": 1,
+        "food-fight": 5,
         "pajama-war": 6,
-        "bad-ideas-lab": 12,
-        "off-air-vacation": 2,
-        "dead-end-street": 2,
+        "bad-ideas-lab": 23,
+        "off-air-vacation": 3,
+        "dead-end-street": 17,
         "operation-recess": 14,
-        "downhill-derby": 1,
-        "talent-show": 1
+        "downhill-derby": 12,
+        "talent-show": 4
       },
       "finishes": {
         "past-bedtime": 10,
-        "food-fight": 1,
+        "food-fight": 5,
         "pajama-war": 5,
-        "bad-ideas-lab": 10,
+        "bad-ideas-lab": 13,
         "operation-recess": 12,
-        "downhill-derby": 1,
-        "talent-show": 1
+        "downhill-derby": 6,
+        "talent-show": 1,
+        "dead-end-street": 7,
+        "off-air-vacation": 1
       }
     }
   }

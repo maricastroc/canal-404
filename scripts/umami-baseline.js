@@ -5,10 +5,11 @@
   const CUTOVER = "2026-12-07";
   const TIME_ZONE = "America/Fortaleza";
   const OWNER_DEVICES = [
-    { os: "Mac OS", screen: "1440x932", language: "en-US" },
-    { os: "Mac OS", screen: "1440x900", language: "en-GB" },
+    { os: "Mac OS", browser: "chrome", screen: "1440x932", language: "en-US" },
+    { os: "Mac OS", browser: "chrome", screen: "1440x900", language: "en-GB" },
     { os: "iOS", screen: "393x852", language: "en-GB" },
   ];
+  const SIMULTANEOUS_MS = 60_000;
 
   const token = JSON.parse(localStorage.getItem("umami.auth"));
   const get = async (path) => {
@@ -30,45 +31,72 @@
   const startAt = midnight(FROM);
   const endAt = midnight(CUTOVER);
 
-  const events = (await paged("events", startAt, endAt, 1000)).filter((e) => Date.parse(e.createdAt) < endAt);
+  const events = (await paged("events", startAt, endAt, 1000))
+    .filter((e) => Date.parse(e.createdAt) < endAt)
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
   const sessions = new Map((await paged("sessions", startAt, endAt, 500)).map((s) => [s.id, s]));
 
-  const isOwner = (s) => OWNER_DEVICES.some((d) => s.os === d.os && s.screen === d.screen && s.language === d.language);
+  const ownerRule = (s) => OWNER_DEVICES.findIndex((rule) => Object.entries(rule).every(([key, value]) => s[key] === value));
   const profileOf = (s) => [s.city, s.device, s.os, s.browser, s.screen, s.language].join("|");
   const gameOf = (path) => /^\/(?:en\/)?play\/([a-z-]+)/.exec(path ?? "")?.[1] ?? null;
+  const isStart = (e) => e.eventName === "game_start";
+
+  const stage = () => ({ visitors: new Set(), players: new Set(), starts: 0 });
+  const raw = stage();
+  const kept = stage();
+  const grouped = stage();
+  const ownerRules = OWNER_DEVICES.map(() => ({ sessions: new Set(), starts: 0 }));
+  const spans = new Map();
+  let unmatched = 0;
 
   const days = {};
   const dayRow = (day) => (days[day] ??= { visitors: new Set(), players: new Set(), new_visitors: 0, new_players: 0, starts: {}, finishes: {}, new_game_players: {} });
-  const seen = new Set();
-  const played = new Set();
   const playedGame = new Set();
-  let ownerEvents = 0;
-  let unmatched = 0;
 
-  for (const event of events.sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))) {
+  for (const event of events) {
     const session = sessions.get(event.sessionId);
     if (!session) {
       unmatched += 1;
       continue;
     }
-    if (isOwner(session)) {
-      ownerEvents += 1;
+    const start = isStart(event) && gameOf(event.urlPath) !== null;
+    raw.visitors.add(event.sessionId);
+    if (start) {
+      raw.players.add(event.sessionId);
+      raw.starts += 1;
+    }
+    const rule = ownerRule(session);
+    if (rule >= 0) {
+      ownerRules[rule].sessions.add(event.sessionId);
+      if (start) ownerRules[rule].starts += 1;
       continue;
     }
+    kept.visitors.add(event.sessionId);
+    if (start) {
+      kept.players.add(event.sessionId);
+      kept.starts += 1;
+    }
+    const at = Date.parse(event.createdAt);
+    const span = spans.get(event.sessionId) ?? { profile: profileOf(session), from: at, to: at, start: false };
+    span.to = at;
+    span.start ||= start;
+    spans.set(event.sessionId, span);
+
     const profile = profileOf(session);
     const row = dayRow(dayOf(event.createdAt));
     row.visitors.add(profile);
-    if (!seen.has(profile)) {
-      seen.add(profile);
+    if (!grouped.visitors.has(profile)) {
+      grouped.visitors.add(profile);
       row.new_visitors += 1;
     }
     const game = gameOf(event.urlPath);
     if (!game) continue;
-    if (event.eventName === "game_start") {
+    if (isStart(event)) {
       row.players.add(profile);
       row.starts[game] = (row.starts[game] ?? 0) + 1;
-      if (!played.has(profile)) {
-        played.add(profile);
+      grouped.starts += 1;
+      if (!grouped.players.has(profile)) {
+        grouped.players.add(profile);
         row.new_players += 1;
       }
       if (!playedGame.has(`${profile}|${game}`)) {
@@ -80,12 +108,40 @@
     }
   }
 
+  const byProfile = new Map();
+  for (const span of spans.values()) byProfile.set(span.profile, [...(byProfile.get(span.profile) ?? []), span]);
+  let simultaneous = 0;
+  let later = 0;
+  let laterPlayers = 0;
+  for (const list of byProfile.values()) {
+    list.sort((a, b) => a.from - b.from);
+    let reach = list[0].to;
+    let playerSeen = list[0].start;
+    for (const span of list.slice(1)) {
+      if (span.from <= reach + SIMULTANEOUS_MS) simultaneous += 1;
+      else {
+        later += 1;
+        if (span.start && playerSeen) laterPlayers += 1;
+      }
+      reach = Math.max(reach, span.to);
+      playerSeen ||= span.start;
+    }
+  }
+
+  const count = (s) => ({ visitors: s.visitors.size, players: s.players.size, starts: s.starts });
   const out = {
     source: "umami",
     from: FROM,
     cutover: CUTOVER,
     generatedAt: new Date().toISOString(),
-    excluded: { ownerEvents, unmatched },
+    funnel: {
+      raw: count(raw),
+      withoutOwner: count(kept),
+      grouped: count(grouped),
+      ownerRules: ownerRules.map((rule, index) => ({ rule: OWNER_DEVICES[index], matched: rule.sessions.size, starts: rule.starts })),
+      merges: { simultaneous, later, laterPlayers },
+      unmatched,
+    },
     days: Object.fromEntries(
       Object.entries(days)
         .sort(([a], [b]) => (a < b ? -1 : 1))
