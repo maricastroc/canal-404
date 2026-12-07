@@ -6,7 +6,7 @@ import { firstWin, settleGoals, trackGoals } from "./goals";
 import { goalOf, raceResult } from "./result";
 import { addWin, isMaster, isUnlocked, loadSave, MASTER_TOTAL, masterCount, updateSave, writeSave } from "./save";
 import { BootScene } from "./scenes/BootScene";
-import { CourseArtScene } from "./scenes/CourseArtScene";
+import { CourseArtScene, releaseCourseArt } from "./scenes/CourseArtScene";
 import { measureFrame } from "./scenes/frame";
 import { GarageScene, type GarageData, type GarageHost } from "./scenes/GarageScene";
 import { RaceScene, type RaceFinish, type RaceForm, type SceneBridge } from "./scenes/RaceScene";
@@ -168,11 +168,18 @@ function mount(ctx: GameHostContext): GameInstance {
     for (const key of ["garage", "race"]) if (game.scene.isPaused(key)) game.scene.resume(key);
   };
 
+  const showGarage = (data: GarageData) => {
+    if (game.scene.isActive("garage")) game.scene.getScene("garage").scene.restart(data);
+    else game.scene.start("garage", data);
+  };
+
   const garage = () => {
     token += 1;
     input.releaseAll();
     resumeAll();
     if (game.scene.getScene("race")) game.scene.remove("race");
+    releaseCourseArt(game.textures, course());
+    void courseArt(course());
     const save = loadSave();
     const fresh = save.reveal ?? null;
     if (fresh) {
@@ -181,14 +188,18 @@ function mount(ctx: GameHostContext): GameInstance {
       });
     }
     const ghosts = CART_IDS.filter((id) => forms.get(`${course()}:${id}`)?.ghost);
-    const data: GarageData = { attract: false, course: course(), index: level, cart, ghost, ghosts, unlocked: save.unlocked, wins: save.wins[course()] ?? {}, pennant: isMaster(save), fresh: fresh ? { cart: fresh, played: false } : null };
-    if (game.scene.isActive("garage")) game.scene.getScene("garage").scene.restart(data);
-    else game.scene.start("garage", data);
+    showGarage({ attract: false, course: course(), index: level, cart, ghost, ghosts, unlocked: save.unlocked, wins: save.wins[course()] ?? {}, pennant: isMaster(save), fresh: fresh ? { cart: fresh, played: false } : null });
   };
 
   const race = async () => {
     const ticket = (token += 1);
     const id = course();
+    if (game.scene.getScene("race") && bridge.course !== id) {
+      game.scene.remove("race");
+      const save = loadSave();
+      showGarage({ attract: true, course: id, index: level, cart, ghost, ghosts: [], unlocked: save.unlocked, wins: save.wins[id] ?? {}, pennant: isMaster(save), fresh: null });
+    }
+    releaseCourseArt(game.textures, id);
     const [defs] = await Promise.all([rivalsFor(id), courseArt(id)]);
     if (destroyed || ticket !== token) return;
     input.releaseAll();
@@ -248,7 +259,6 @@ function mount(ctx: GameHostContext): GameInstance {
     start(options?: StartOptions) {
       level = Phaser.Math.Clamp(options?.level ?? 0, 0, RACE_COURSES.length - 1);
       void rivalsFor(course());
-      void courseArt(course());
       const rider = options?.setup?.character;
       if (isCart(rider)) {
         cart = rider;
