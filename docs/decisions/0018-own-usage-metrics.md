@@ -104,4 +104,4 @@ The numbers can still be **too high**:
 - from it on they come from `metric_days`;
 - rows the counter wrote on 2026-12-06, the day it went live, are ignored.
 
-A device that visited before the cutover is never "first" again, so it isn't counted twice. `GET /api/metrics` serves only aggregates, with `s-maxage=600`, `Access-Control-Allow-Origin: *` and a cap of 120 uncached reads per hour per address.
+A device that visited before the cutover is never "first" again, so it isn't counted twice. `GET /api/metrics` serves only aggregates, with `s-maxage=540, stale-while-revalidate=60` (at most 10 minutes old), `Access-Control-Allow-Origin: *` and a cap of 120 uncached reads per hour per address.
