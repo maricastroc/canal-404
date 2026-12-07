@@ -49,19 +49,6 @@
 </g>
 <rect x="1328" y="128" width="218" height="165" rx="8" fill="#1d1830" opacity="0.14"/>
 <g transform="translate(1320 118) scale(0.75) translate(-1428 -120)" stroke="#1d1830" stroke-width="5.6" stroke-linejoin="round"><rect x="1428" y="120" width="290" height="220" rx="10" fill="#fbf5e6"/><rect x="1446" y="138" width="254" height="184" rx="4" fill="#a9dcf7"/><path d="M1470 220 Q1480 196 1510 204 Q1524 182 1552 196 Q1580 192 1580 214 Q1600 220 1590 236 L1474 236 Q1458 232 1470 220 Z" fill="#fbf5e6" stroke-width="2.8"/><path d="M1446 280 L1520 250 L1580 276 L1640 244 L1700 270 L1700 322 L1446 322 Z" fill="#93cf4c" stroke-width="2.8"/><path d="M1573 138 L1573 322 M1446 230 L1700 230" stroke-width="6.67"/><rect x="1416" y="334" width="314" height="20" rx="6" fill="#b06c3f"/><path d="M1650 150 L1690 150 L1690 190" fill="none" stroke="#fbf5e6" stroke-width="6" opacity="0.8"/></g>
-<rect x="102" y="478" width="236" height="168" rx="6" fill="#1d1830" opacity="0.14" transform="rotate(-3 214 554)"/>
-<g stroke="#1d1830" stroke-width="3.5" stroke-linejoin="round">
-  <rect x="96" y="470" width="236" height="168" rx="6" fill="#8fd4f7" transform="rotate(-3 214 554)"/>
-  <g transform="rotate(-3 214 554)" fill="none" stroke="#fbf5e6" stroke-width="3.5">
-    <path d="M120 600 L180 560 L240 580 L300 520"/>
-    <circle cx="180" cy="560" r="12"/><circle cx="300" cy="520" r="18"/>
-    <path d="M120 500 L200 500 M120 516 L170 516"/>
-    <path d="M250 610 L310 610 M260 596 L300 596"/>
-  </g>
-  <rect x="190" y="458" width="46" height="22" rx="3" fill="#ffc83d" opacity="0.85" stroke-width="2.1" transform="rotate(4 213 469)"/>
-</g>
-<path d="M1633 200 L1679 246 L1633 292 L1587 246 Z" fill="#1d1830" opacity="0.14"/>
-<g stroke="#1d1830" stroke-width="3.5" stroke-linejoin="round"><path d="M1628 194 L1674 240 L1628 286 L1582 240 Z" fill="#ffc83d"/><path d="M1628 217 L1628 246" stroke-width="5.6" stroke-linecap="round"/><circle cx="1628" cy="261" r="4.2" fill="#1d1830" stroke="none"/></g>
 <g stroke="#1d1830" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
 <rect x="1660" y="724" width="60" height="44" rx="8" fill="#1d1830" opacity="0.14" stroke="none"/>
 <path d="M1698 758 C1699 802 1725 810 1741 858 C1751 894 1771 925 1815 926 L1930 926" fill="none" stroke-width="7"/>

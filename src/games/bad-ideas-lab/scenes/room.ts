@@ -5,7 +5,8 @@ import { LEVELS, type Rect } from "../levels";
 import type { LabSfx } from "../sounds";
 import { Bubble, cartoonText, type Fonts } from "../../kit/ui";
 import { standOnGround } from "./lina";
-import { BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE, WALL_SHADE, catPose, floorShadow } from "./world";
+import { WALL_DECOR, WallStory } from "./wall";
+import { BLOCK_LINE, BOWL_SCALE, HOPPER_ORIGIN_X, PIXEL_SCALE, WALL_SHADE, catPose, floorShadow } from "./world";
 import { CSS, HEX } from "@/games/kit/colors";
 
 type Memento = "target" | "pixel" | "toaster" | "juice" | "tv" | "bell" | "pet" | "record" | "pins";
@@ -44,7 +45,7 @@ export const BUSY_DECOR: Rect[] = [
   { x: 630, y: 398, w: 200, h: 56 },
   { x: 1008, y: 398, w: 200, h: 56 },
   { x: 1311, y: 118, w: 235, h: 174 },
-  { x: 1582, y: 194, w: 92, h: 92 },
+  ...WALL_DECOR,
 ];
 const SCALE = { target: 0.8, tv: 0.8, record: 0.85, pin: 1, hopper: 0.7 };
 const BURNT = 0x9a6440;
@@ -74,6 +75,7 @@ export class RoomView {
   private bell?: Phaser.GameObjects.Image;
   private pins: Phaser.GameObjects.Image[] = [];
   private tv?: Tv;
+  private readonly wall: WallStory;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -87,6 +89,7 @@ export class RoomView {
     this.shown = new Set(
       (Object.keys(ORIGIN) as Memento[]).filter((m) => LEVELS.findIndex((l) => l.id === ORIGIN[m]) < levelIndex),
     );
+    this.wall = new WallStory(scene, levelIndex, fonts, reduced, text);
     this.ambient();
     this.draw();
   }
@@ -182,16 +185,17 @@ export class RoomView {
     shade.fillStyle(HEX.ink, WALL_SHADE.alpha);
     shade.fillRoundedRect(spot.x - w / 2 + WALL_SHADE.x, spot.y + WALL_SHADE.y, w, 16, 6);
     const g = s.add.graphics().setDepth(DEPTH.back);
-    g.lineStyle(5, HEX.ink, 1);
+    g.lineStyle(BLOCK_LINE.bracket, HEX.ink, 1);
     g.fillStyle(0x8d98ab, 1);
     for (const sx of [spot.x - w / 2 + 30, spot.x + w / 2 - 30]) {
       g.fillTriangle(sx - 6, spot.y + 16, sx + 16, spot.y + 16, sx - 6, spot.y + 42);
       g.strokeTriangle(sx - 6, spot.y + 16, sx + 16, spot.y + 16, sx - 6, spot.y + 42);
     }
     g.fillStyle(HEX.ink, 1);
-    g.fillRoundedRect(spot.x - w / 2 + 4, spot.y + 5, w, 16, 6);
+    g.fillRoundedRect(spot.x - w / 2 + BLOCK_LINE.drop.x, spot.y + BLOCK_LINE.drop.y, w, 16, 6);
     g.fillStyle(0xf2c48a, 1);
     g.fillRoundedRect(spot.x - w / 2, spot.y, w, 16, 6);
+    g.lineStyle(BLOCK_LINE.outline, HEX.ink, 1);
     g.strokeRoundedRect(spot.x - w / 2, spot.y, w, 16, 6);
     let x = spot.x - total / 2;
     for (const it of items) {
@@ -265,7 +269,7 @@ export class RoomView {
     mask.fillStyle(0xffffff, 1);
     mask.fillRect(glass.x, glass.y, glass.w, glass.h);
     const cloud = s.add.graphics().setDepth(0.2);
-    cloud.fillStyle(HEX.paper, 1);
+    cloud.fillStyle(this.wall.cloudColor, 1);
     cloud.lineStyle(3, HEX.ink, 1);
     const puff = [
       [0, 0, 18],
@@ -292,6 +296,7 @@ export class RoomView {
     const s = this.scene;
     const reduced = this.reduced;
     const at = (ms: number, run: () => void) => s.time.delayedCall(reduced ? ms * 0.6 : ms, run);
+    this.wall.light();
     at(300, () => {
       fx.sfx("tvOn", 0.8);
       const tv = this.tv;

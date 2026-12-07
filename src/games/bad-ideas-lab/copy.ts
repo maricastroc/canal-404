@@ -78,28 +78,28 @@ export const COPY = localized({
       toast: {
         title: "Café da manhã",
         goal: "Faça a bolinha apertar o botão da torradeira.",
-        story: "A bolinha cai no buraco. Use a mola para jogar ela até a torradeira.",
+        story: "A bolinha cai no buraco. A mola joga ela até a torradeira!",
         hint: "Coloque a mola no fundo do buraco, inclinada para a direita.",
         win: "Torrada pronta! Meio queimada, como a Lina gosta.",
       },
       juice: {
         title: "Suco de laranja",
         goal: "Leve a laranja até o espremedor.",
-        story: "A laranja para no meio da bancada. Use o vento para levar ela até o espremedor.",
+        story: "A laranja empaca no meio da bancada. Que tal um ventinho?",
         hint: "Coloque o ventilador na bancada, atrás da laranja, soprando para a direita.",
         win: "Suco espremido na hora. Com caroço.",
       },
       remote: {
         title: "Cadê o controle?",
         goal: "Faça a bolinha apertar o botão do controle.",
-        story: "O controle está do outro lado da garagem. A bolinha vai ter que voltar.",
+        story: "O controle tá do outro lado. A bolinha vai ter que voltar!",
         hint: "Use as duas esteiras com as setas para a esquerda, uma mais baixa que a outra.",
         win: "A TV ligou! E está passando... o 404?",
       },
       finale: {
         title: "A pior ideia de todas",
         goal: "Faça a bolinha tocar o sino atrás do muro.",
-        story: "O sino está atrás do muro. Vale usar tudo o que tem na caixa!",
+        story: "O sino tá atrás do muro. Vale usar tudo da caixa!",
         hint: "Use a mola para passar por cima do muro. Depois, uma esteira leva a bolinha até o sino.",
         win: "DING! A máquina mais inútil do mundo funcionou. Fim do primeiro ato... mas a Lina já tem ideias piores.",
         result: "Fim do primeiro ato!",
@@ -107,15 +107,15 @@ export const COPY = localized({
       kibble: {
         title: "Pazes com o Pixel",
         goal: "Faça a bolinha apertar o botão do comedouro.",
-        story: "O Pixel ainda tá bravo comigo por causa do sino. Quem sabe um pouco de ração ajude? É só acertar o botão da patinha!",
+        story: "O Pixel ainda tá bravo por causa do sino. Quem sabe uma ração ajude? É o botão da patinha!",
         hint: "Uma esteira com as setas para a esquerda traz a bolinha de volta por baixo da prateleira.",
         win: "O Pixel aceitou as desculpas. E a ração.",
       },
       vinyl: {
         title: "Música lá no alto",
         goal: "Faça a bolinha bater na alavanca da vitrola.",
-        story: "A vitrola tá lá em cima, mas a bolinha cai aqui embaixo. Como é que a gente faz ela subir?",
-        hint: "Uma mola no fundo da chaminé joga a bolinha para cima. Lá em cima, um vento ou uma rampa empurra ela até a vitrola.",
+        story: "A vitrola tá lá em cima e a bolinha cai aqui embaixo. Como ela sobe?",
+        hint: "Uma mola no fundo da chaminé joga a bolinha para cima. Lá no alto, um vento ou uma rampa leva ela até a vitrola.",
         win: "Música no laboratório! O Pixel não aprovou.",
       },
       strike: {
@@ -128,8 +128,8 @@ export const COPY = localized({
       chain: {
         title: "A máquina de tudo",
         goal: "Faça a bolinha apertar o botão vermelho.",
-        story: "O botão vermelho liga todas as invenções ao mesmo tempo. O que pode dar errado?",
-        hint: "Use a rampa para levar a bolinha até uma mola perto do muro de metal. A mola lança a bolinha para cima, e um ventilador empurra ela pela passagem no muro!",
+        story: "O botão vermelho liga tudo de uma vez. O que pode dar errado?",
+        hint: "A rampa leva a bolinha até uma mola perto do muro de metal. A mola joga ela para cima e um ventilador empurra pela passagem no muro!",
         win: "Tudo ligado ao mesmo tempo. Eu chamo isso de sucesso.",
         result: "Laboratório concluído!",
       },
@@ -174,6 +174,7 @@ export const COPY = localized({
       allOn: "LIGOU TUDO!",
       purr: "RRRRR",
       bruno: "Segundo meus cálculos... ah, deixa pra lá.",
+      accidents: "DIAS SEM\nACIDENTES",
     },
     scene: {
       issue: {
@@ -450,28 +451,28 @@ export const COPY = localized({
       toast: {
         title: "Breakfast",
         goal: "Make the ball press the toaster button.",
-        story: "The ball drops into the hole. Use the spring to throw it to the toaster.",
+        story: "The ball drops into the hole. The spring throws it to the toaster!",
         hint: "Put the spring at the bottom of the hole, tilted to the right.",
         win: "Toast is ready! A little burnt, just how Lina likes it.",
       },
       juice: {
         title: "Orange juice",
         goal: "Get the orange to the juicer.",
-        story: "The orange stops in the middle of the counter. Use the wind to get it to the juicer.",
+        story: "The orange gets stuck halfway down the counter. How about a little breeze?",
         hint: "Put the fan on the counter, behind the orange, blowing to the right.",
         win: "Freshly squeezed juice. With seeds.",
       },
       remote: {
         title: "Where's the remote?",
         goal: "Make the ball press the button on the remote.",
-        story: "The remote is on the other side of the garage. The ball will have to go back.",
+        story: "The remote is on the other side. The ball has to go back!",
         hint: "Use both belts with the arrows pointing left, one lower than the other.",
         win: "The TV is on! And it's showing... 404?",
       },
       finale: {
         title: "The worst idea of all",
         goal: "Make the ball ring the bell behind the wall.",
-        story: "The bell is behind the wall. Everything in the box is fair game!",
+        story: "The bell is behind the wall. Use anything in the box!",
         hint: "Use the spring to get over the wall. Then a belt takes the ball to the bell.",
         win: "DING! The most useless machine in the world works. End of act one... but Lina already has worse ideas.",
         result: "End of act one!",
@@ -479,15 +480,15 @@ export const COPY = localized({
       kibble: {
         title: "Making up with Pixel",
         goal: "Make the ball press the feeder button.",
-        story: "Pixel is still mad at me about the bell. Maybe a little food will help? Just hit the paw button!",
+        story: "Pixel is still mad about the bell. Maybe some food will help? It's the paw button!",
         hint: "A belt with the arrows pointing left brings the ball back under the shelf.",
         win: "Pixel accepted the apology. And the food.",
       },
       vinyl: {
         title: "Music up high",
         goal: "Make the ball hit the record player's lever.",
-        story: "The record player is way up there, but the ball lands down here. How do we get it back up?",
-        hint: "A spring at the bottom of the chimney throws the ball up. Up top, some wind or a ramp pushes it to the record player.",
+        story: "The record player is way up there and the ball lands down here. How does it get up?",
+        hint: "A spring at the bottom of the chimney throws the ball up. Up top, wind or a ramp takes it to the record player.",
         win: "Music in the lab! Pixel does not approve.",
       },
       strike: {
@@ -500,8 +501,8 @@ export const COPY = localized({
       chain: {
         title: "The everything machine",
         goal: "Make the ball press the big red button.",
-        story: "The big red button turns on every invention at once. What could possibly go wrong?",
-        hint: "Use the ramp to bring the ball to a spring by the metal wall. The spring throws it up, and a fan pushes it through the gap in the wall!",
+        story: "The red button turns everything on at once. What could possibly go wrong?",
+        hint: "The ramp takes the ball to a spring by the metal wall. The spring throws it up and a fan pushes it through the gap in the wall!",
         win: "Everything on at the same time. I call that a success.",
         result: "Lab complete!",
       },
@@ -546,6 +547,7 @@ export const COPY = localized({
       allOn: "EVERYTHING'S ON!",
       purr: "PRRRR",
       bruno: "According to my calculations... oh, never mind.",
+      accidents: "DAYS WITHOUT\nACCIDENTS",
     },
     scene: {
       issue: {
