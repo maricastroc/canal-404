@@ -30,6 +30,7 @@ import { H, Hud, W, formatSeconds, type EdgeTag, type HudButton, type Marker, ty
 import { FULL_FRAME, type Frame, hudFrame } from "../layout";
 import { DECK_THEME, PhoneDeck, type DeckState } from "./deck";
 import { currentFrame, watchFrame } from "./frame";
+import { ParallaxStrip } from "./parallax";
 import { PhoneHud } from "./phoneHud";
 import { portraitClamp, portraitSnap, portraitTarget, type PortraitHost } from "./portrait";
 import { Ambient } from "./ambient";
@@ -156,7 +157,7 @@ export class RaceScene extends Phaser.Scene {
   private fgLayer!: Phaser.GameObjects.Layer;
   private bgLayer!: Phaser.GameObjects.Layer;
   private worldCam!: Phaser.Cameras.Scene2D.Camera;
-  private parallax: { sprite: Phaser.GameObjects.TileSprite; factor: number; y: number; drift: number; fade: number }[] = [];
+  private parallax: { strip: ParallaxStrip; factor: number; y: number; drift: number; fade: number }[] = [];
   private sampleFadeX = -Infinity;
   private landmarks: { img: Phaser.GameObjects.Image; base: number; factor: number; y: number; drift: number; light?: Phaser.GameObjects.Graphics }[] = [];
   private sun!: Phaser.GameObjects.Graphics;
@@ -557,14 +558,12 @@ export class RaceScene extends Phaser.Scene {
       ...(night ? lit(NIGHT.midLights, 0.22, 400, 360, 0.7) : []),
       ["dd-near", 0.32, 420, 300, 0.8, sample ? -1 : 0],
     ];
-    for (const [key, factor, y, h, drift, fade] of layers) {
+    for (const [key, factor, y, , drift, fade] of layers) {
       if (fade >= 1 && !sample) continue;
-      const sprite = this.add.tileSprite(0, y, W, h, key).setOrigin(0, 0);
-      if (/^[safrj]-/.test(key)) sprite.setTileScale(1 / SAMPLE_RES);
+      const strip = new ParallaxStrip(this, this.bgLayer, key, W, y, /^[safrj]-/.test(key) ? 1 / SAMPLE_RES : 1);
       const tint = fade >= 2 ? undefined : key === "dd-clouds" ? sky.clouds : sky.layers;
-      if (tint !== undefined) sprite.setTint(tint);
-      this.bgLayer.add(sprite);
-      this.parallax.push({ sprite, factor, y, drift, fade });
+      if (tint !== undefined) strip.setTint(tint);
+      this.parallax.push({ strip, factor, y, drift, fade });
       if (key === "dd-mid") this.buildLandmarks();
     }
   }
@@ -2063,10 +2062,10 @@ export class RaceScene extends Phaser.Scene {
     const run = Math.max(0, Math.min(1, ((this.cam.x - this.track.start) / (this.track.finish - this.track.start) - 0.25) / 0.65));
     const dusk = 0.08 + 0.92 * run * run * (3 - 2 * run);
     for (const l of this.parallax) {
-      l.sprite.tilePositionX = (this.cam.x * l.factor) / (l.fade >= 1 ? 1 / SAMPLE_RES : 1);
-      l.sprite.y = l.y + delta * l.drift;
-      if (l.fade === 2) l.sprite.setAlpha(dusk);
-      else if (l.fade !== 0) l.sprite.setAlpha(l.fade >= 1 ? f : 1 - f);
+      l.strip.scroll(this.cam.x * l.factor);
+      l.strip.setY(l.y + delta * l.drift);
+      if (l.fade === 2) l.strip.setAlpha(dusk);
+      else if (l.fade !== 0) l.strip.setAlpha(l.fade >= 1 ? f : 1 - f);
     }
     for (const l of this.landmarks) {
       const x = l.base - this.cam.x * l.factor;

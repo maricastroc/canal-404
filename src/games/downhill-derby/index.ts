@@ -16,6 +16,7 @@ import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
 import { MASTER_COURSES, RACE_COURSES } from "./sim/score";
 import { loadRivals, type RivalDef } from "./sim/tapes";
 import { destroyGame } from "../kit/game";
+import { shedUploadedImages } from "../kit/textures";
 
 const RACE_KEYS = new Set(["Space", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "KeyS", "KeyA", "KeyD", "KeyW"]);
 
@@ -154,6 +155,8 @@ function mount(ctx: GameHostContext): GameInstance {
       postBoot: () => ctx.onProgress(0.05, "art"),
     },
   });
+
+  shedUploadedImages(game, () => ctx.onError(new Error("WebGL context restored after art was released")));
 
   const courseArt = (id: CourseId) => {
     const scene = game.scene.getScene("course-art") as CourseArtScene | null;
