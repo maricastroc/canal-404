@@ -185,6 +185,10 @@ export class Rival {
     this.rigMotion = this.scene.tweens.add({ targets: this.rig, scaleX: 0.99, scaleY: 1.022, duration: 440, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   }
 
+  shake(strength = 0.8) {
+    this.rustle(strength);
+  }
+
   private rustle(strength: number) {
     if (this.reduced) return;
     const base = this.tableScale;
@@ -294,11 +298,12 @@ export class Rival {
     this.body.setAngle(0);
   }
 
-  hit(now: number, heavy = false): HitOutcome {
+  hit(now: number, heavy = false, stain = "splat-food"): HitOutcome {
     const wasWindup = this.state === "windup";
     this.stopFidget();
     this.hp = heavy ? 0 : this.hp - 1;
     if (this.hp > 0) {
+      if (this.state === "up" || this.state === "after") this.showFace("oops", 520);
       this.body.setTintFill(0xffffff);
       this.scene.time.delayedCall(90, () => this.body.clearTint());
       if (!this.reduced) {
@@ -316,8 +321,8 @@ export class Rival {
     this.alert.setVisible(false);
     this.splatTimer?.remove();
     this.poseTimer?.remove();
-    this.body.setTexture(this.texture("up")).setFlipX(false);
-    this.splat.setVisible(true).setAngle(Phaser.Math.Between(-20, 20));
+    this.body.setTexture(this.texture("oops")).setFlipX(false);
+    this.splat.setTexture(stain).setVisible(true).setAngle(Phaser.Math.Between(-20, 20));
     this.dizzy.setVisible(true);
     if (!this.reduced) {
       this.scene.tweens.add({ targets: this.container, angle: { from: 10, to: -6 }, duration: 160, yoyo: true, repeat: 1 });
@@ -360,14 +365,14 @@ export class Rival {
     this.state = "dazed";
     this.until = now + ms;
     this.alert.setVisible(false);
-    this.body.setTexture(this.texture("up")).setFlipX(false);
+    this.body.setTexture(this.texture("oops")).setFlipX(false);
     this.dizzy.setVisible(true);
     if (this.shielded) this.loseTray();
     if (wasWindup && this.pudding.visible) this.dropPudding();
     else this.pudding.setVisible(false);
     if (kind === "splash") {
       this.splatTimer?.remove();
-      this.splat.setVisible(true).setAngle(Phaser.Math.Between(-20, 20));
+      this.splat.setTexture("splat-grapes").setVisible(true).setAngle(Phaser.Math.Between(-20, 20));
     }
     this.shape(kind === "slip" ? [[0.92, 1.1, 90, "Quad.easeOut"], [1.1, 0.9, 150, "Quad.easeIn"], [1, 1, 220, "Back.easeOut"]] : [[1.1, 0.9, 80, "Quad.easeOut"], [1, 1, 240, "Back.easeOut"]]);
     this.scene.tweens.killTweensOf(this.container);
@@ -386,6 +391,7 @@ export class Rival {
   recover(now: number, idle: number) {
     this.state = "up";
     this.until = now + idle;
+    this.body.setTexture(this.texture("up")).setFlipX(false);
     this.dizzy.setVisible(false);
     this.splat.setVisible(false);
     this.container.setAngle(0);
@@ -426,9 +432,10 @@ export class Rival {
     });
   }
 
-  getSplatted() {
+  getSplatted(stain = "splat-food") {
     if (this.state !== "up") return;
-    this.splat.setVisible(true).setAngle(Phaser.Math.Between(-20, 20));
+    this.showFace("oops", 700);
+    this.splat.setTexture(stain).setVisible(true).setAngle(Phaser.Math.Between(-20, 20));
     this.splatTimer?.remove();
     this.splatTimer = this.scene.time.delayedCall(700, () => {
       if (this.state === "up") this.splat.setVisible(false);
@@ -771,8 +778,6 @@ export class LunchLady {
       this.walked = 0;
       this.img.setPosition(enterX, this.baseY).setScale(LUNCH_LADY.scale).setAngle(0).setVisible(true);
       this.shadow.setVisible(true);
-    } else {
-      stopX = this.img.x;
     }
     const dist = Math.abs(this.img.x - stopX);
     if (this.reduced || dist < 8) {
@@ -781,6 +786,7 @@ export class LunchLady {
       onArrive();
       return;
     }
+    this.img.setFlipX(stopX > this.img.x);
     const walk = { x: this.img.x };
     this.scene.tweens.add({
       targets: walk,
@@ -802,7 +808,7 @@ export class LunchLady {
 
   private rant() {
     const s = LUNCH_LADY.scale;
-    this.img.setTexture("lady-scold").setY(this.baseY).setAngle(0).setScale(s);
+    this.img.setTexture("lady-scold").setFlipX(false).setY(this.baseY).setAngle(0).setScale(s);
     this.shadow.setPosition(this.img.x + 4, this.baseY + 4).setScale(1);
     if (this.reduced) return;
     this.scene.tweens.chain({
@@ -824,7 +830,7 @@ export class LunchLady {
   hide() {
     this.active = false;
     this.ranting = false;
-    this.img.setVisible(false);
+    this.img.setVisible(false).setFlipX(false);
     this.shadow.setVisible(false);
     this.marker.setVisible(false);
   }

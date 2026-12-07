@@ -1,12 +1,12 @@
 import { arm, CELEBRATE, ground, leg, STAND } from "../canon/poses";
 import { solve } from "../canon/skeleton";
 import type { ArmPose, CharacterModel, Expression, Item, Pose } from "../canon/types";
-import { add, rotate } from "../canon/vec";
+import { add, rotate, type V } from "../canon/vec";
 import { DECO } from "../deco/model";
 import { MILA } from "../mila/model";
 
 export type LunchKid = "deco" | "mila";
-export type LunchSprite = { key: string; kid: LunchKid; pose: Pose; expression: Expression };
+export type LunchSprite = { key: string; kid: LunchKid; pose: Pose; expression: Expression; look?: V; pad?: number };
 
 export const LUNCH_KIDS: Record<LunchKid, CharacterModel> = { deco: DECO, mila: MILA };
 export const LUNCH_OUTFIT = "everyday";
@@ -16,6 +16,9 @@ const STANCE = leg(5, 0);
 const RELAXED = arm(9, 3);
 const READY: ArmPose = { deg: [26, 150], len: [1, 0.75], hand: "grip" };
 const GUARD: ArmPose = { deg: [24, 150], len: [1, 0.75], hand: "fist" };
+const COVER = arm(120, 190, "open");
+const PHEW = arm(104, 176, "open");
+const UP: V = [0, -1];
 
 const lunch = (id: string, body: Pick<Pose, "near" | "far" | "hold" | "items" | "head" | "lean">): Pose => ({
   id: `lunch-${id}`,
@@ -60,6 +63,8 @@ export const LUNCH_SPRITES: LunchSprite[] = [
   },
   { key: "deco-splat", kid: "deco", expression: "surprised", pose: { ...SPLAT, items: [onHead(DECO, SPLAT, "puddingHead")] } },
   { key: "deco-cheer", kid: "deco", expression: "celebrating", pose: { ...CELEBRATE, id: "lunch-deco-cheer", frame: "wide" } },
+  { key: "deco-duck", kid: "deco", expression: "scared", look: UP, pad: 16, pose: lunch("deco-duck", { near: { arm: COVER, leg: STANCE }, far: { arm: COVER, leg: STANCE } }) },
+  { key: "deco-phew", kid: "deco", expression: "relieved", pose: lunch("deco-phew", { near: { arm: PHEW, leg: STANCE }, far: { arm: PHEW, leg: STANCE } }) },
   {
     key: "mila-peek",
     kid: "mila",
@@ -77,7 +82,11 @@ export const LUNCH_SPRITES: LunchSprite[] = [
     }),
   },
   { key: "mila-cheer", kid: "mila", expression: "celebrating", pose: { ...CELEBRATE, id: "lunch-mila-cheer", frame: "wide" } },
+  { key: "mila-duck", kid: "mila", expression: "worried", look: UP, pose: lunch("mila-duck", { near: { arm: COVER, leg: STANCE }, far: { arm: COVER, leg: STANCE } }) },
+  { key: "mila-toss", kid: "mila", expression: "happy", pose: lunch("mila-toss", { head: { tilt: 5 }, near: { arm: RELAXED, leg: STANCE }, far: { arm: arm(150, 172, "release"), leg: STANCE } }) },
 ];
+
+export const HAND_ANCHORS = ["mila-toss"];
 
 export const MIRRORED = ["deco-throw"];
 
