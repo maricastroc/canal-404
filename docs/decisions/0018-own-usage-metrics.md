@@ -98,4 +98,10 @@ The numbers can still be **too high**:
 - the owner's private windows away from an excluded network count. Testing there should use a preview deployment;
 - anyone can script events. Tickets, receipts and the caps bound how much one address adds; they don't make it impossible.
 
-**History.** Before this decision, history lives only in Umami. The public numbers join the two at a fixed day: Umami before it, filtered as the methodology describes, and the channel's own totals from it on. A device that visited before that day is never "first" again, so it isn't counted twice.
+**History.** Before this decision, history lives only in Umami. The public numbers join the two at 2026-12-07, Fortaleza time:
+
+- before that day they come from `src/lib/metrics/umami-baseline.json`, made once by `scripts/umami-baseline.js` with the filters in [the methodology](../metrics.md);
+- from it on they come from `metric_days`;
+- rows the counter wrote on 2026-12-06, the day it went live, are ignored.
+
+A device that visited before the cutover is never "first" again, so it isn't counted twice. `GET /api/metrics` serves only aggregates, with `s-maxage=600`, `Access-Control-Allow-Origin: *` and a cap of 120 uncached reads per hour per address.

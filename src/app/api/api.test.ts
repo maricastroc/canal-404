@@ -17,7 +17,7 @@ import { POST as recoveryPost } from "./players/me/recovery/route";
 import { DELETE as meDelete, GET as meGet, PATCH as mePatch } from "./players/me/route";
 import { POST as recoverPost } from "./players/recover/route";
 import { POST as join } from "./players/route";
-import { POST as metricsPost } from "./metrics/route";
+import { GET as metricsGet, POST as metricsPost } from "./metrics/route";
 import { DELETE as ownerDelete, GET as ownerGet, POST as ownerPost } from "./metrics/owner/route";
 import { POST as submit } from "./runs/route";
 import { POST as ticket } from "./runs/tickets/route";
@@ -464,6 +464,25 @@ describe.skipIf(!hasTestDb)("usage metrics", () => {
     vi.stubEnv("VERCEL_ENV", "preview");
     await send([visit(true, true)]);
     expect(await totals()).toEqual({});
+  });
+
+  it("publishes only aggregates, cached at the edge and open to other sites", async () => {
+    await send([visit(true, true), start(token("food-fight"), { first: true, firstInGame: true, daily: true })]);
+    const response = await metricsGet(apiRequest("/api/metrics", { headers: { "x-forwarded-for": HOME } }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=600, stale-while-revalidate=3600");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    const summary = await body<{ cutover: string; daily: { day: string; source: string }[]; totals: Record<string, number> }>(response);
+    expect(Object.keys(summary).sort()).toEqual(["cutover", "daily", "from", "games", "methodology", "totals", "updatedAt"]);
+    expect(summary.daily.every((d) => (d.day < summary.cutover ? d.source === "umami" : d.source === "site"))).toBe(true);
+    expect(JSON.stringify(summary)).not.toMatch(/ticket|batch|address|203\.0\.113/);
+  });
+
+  it("limits uncached reads per address without caching the refusal", async () => {
+    for (let n = 0; n < LIMITS.metricsRead.max; n += 1) await metricsGet(apiRequest("/api/metrics", { headers: { "x-forwarded-for": HOME } }));
+    const refused = await metricsGet(apiRequest("/api/metrics", { headers: { "x-forwarded-for": HOME } }));
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("cache-control")).toBe("no-store");
   });
 
   it("caps first-time flags from one address per day", async () => {

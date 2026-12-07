@@ -1,0 +1,259 @@
+{
+  "source": "umami",
+  "from": "2026-11-15",
+  "cutover": "2026-12-07",
+  "generatedAt": "2026-12-07T00:23:39.703Z",
+  "excluded": {
+    "ownerEvents": 5659,
+    "unmatched": 0
+  },
+  "days": {
+    "2026-11-23": {
+      "daily_visitors": 2,
+      "new_visitors": 2,
+      "daily_players": 0,
+      "new_players": 0,
+      "new_game_players": {},
+      "starts": {},
+      "finishes": {}
+    },
+    "2026-11-25": {
+      "daily_visitors": 1,
+      "new_visitors": 1,
+      "daily_players": 1,
+      "new_players": 1,
+      "new_game_players": {
+        "dead-end-street": 1
+      },
+      "starts": {
+        "dead-end-street": 6
+      },
+      "finishes": {
+        "dead-end-street": 3
+      }
+    },
+    "2026-11-29": {
+      "daily_visitors": 2,
+      "new_visitors": 2,
+      "daily_players": 2,
+      "new_players": 2,
+      "new_game_players": {
+        "bad-ideas-lab": 1,
+        "dead-end-street": 1,
+        "pajama-war": 1
+      },
+      "starts": {
+        "bad-ideas-lab": 3,
+        "dead-end-street": 3,
+        "pajama-war": 1
+      },
+      "finishes": {
+        "dead-end-street": 3,
+        "pajama-war": 1
+      }
+    },
+    "2026-11-30": {
+      "daily_visitors": 2,
+      "new_visitors": 0,
+      "daily_players": 1,
+      "new_players": 0,
+      "new_game_players": {
+        "downhill-derby": 1
+      },
+      "starts": {
+        "downhill-derby": 5
+      },
+      "finishes": {
+        "downhill-derby": 3
+      }
+    },
+    "2026-12-01": {
+      "daily_visitors": 19,
+      "new_visitors": 19,
+      "daily_players": 7,
+      "new_players": 7,
+      "new_game_players": {
+        "downhill-derby": 6,
+        "past-bedtime": 1,
+        "dead-end-street": 1
+      },
+      "starts": {
+        "downhill-derby": 9,
+        "past-bedtime": 1,
+        "dead-end-street": 2
+      },
+      "finishes": {
+        "downhill-derby": 6,
+        "dead-end-street": 2
+      }
+    },
+    "2026-12-02": {
+      "daily_visitors": 42,
+      "new_visitors": 36,
+      "daily_players": 20,
+      "new_players": 19,
+      "new_game_players": {
+        "talent-show": 2,
+        "downhill-derby": 3,
+        "off-air-vacation": 3,
+        "dead-end-street": 8,
+        "past-bedtime": 2,
+        "food-fight": 2,
+        "pajama-war": 2,
+        "bad-ideas-lab": 1,
+        "operation-recess": 2
+      },
+      "starts": {
+        "talent-show": 3,
+        "downhill-derby": 4,
+        "off-air-vacation": 3,
+        "dead-end-street": 11,
+        "past-bedtime": 3,
+        "food-fight": 5,
+        "pajama-war": 2,
+        "bad-ideas-lab": 3,
+        "operation-recess": 5
+      },
+      "finishes": {
+        "talent-show": 2,
+        "downhill-derby": 3,
+        "dead-end-street": 8,
+        "past-bedtime": 1,
+        "food-fight": 5,
+        "bad-ideas-lab": 2,
+        "operation-recess": 4
+      }
+    },
+    "2026-12-03": {
+      "daily_visitors": 67,
+      "new_visitors": 65,
+      "daily_players": 19,
+      "new_players": 19,
+      "new_game_players": {
+        "pajama-war": 8,
+        "downhill-derby": 9,
+        "food-fight": 6,
+        "dead-end-street": 4,
+        "past-bedtime": 2,
+        "talent-show": 1,
+        "off-air-vacation": 1,
+        "operation-recess": 1
+      },
+      "starts": {
+        "pajama-war": 12,
+        "downhill-derby": 11,
+        "food-fight": 9,
+        "dead-end-street": 9,
+        "past-bedtime": 3,
+        "talent-show": 3,
+        "off-air-vacation": 1,
+        "operation-recess": 1
+      },
+      "finishes": {
+        "dead-end-street": 7,
+        "pajama-war": 10,
+        "downhill-derby": 7,
+        "past-bedtime": 1,
+        "food-fight": 5,
+        "talent-show": 3,
+        "operation-recess": 1
+      }
+    },
+    "2026-12-04": {
+      "daily_visitors": 73,
+      "new_visitors": 66,
+      "daily_players": 10,
+      "new_players": 9,
+      "new_game_players": {
+        "food-fight": 4,
+        "bad-ideas-lab": 1,
+        "off-air-vacation": 1,
+        "downhill-derby": 2,
+        "dead-end-street": 3,
+        "operation-recess": 1
+      },
+      "starts": {
+        "food-fight": 7,
+        "bad-ideas-lab": 8,
+        "off-air-vacation": 1,
+        "downhill-derby": 4,
+        "dead-end-street": 6,
+        "operation-recess": 2
+      },
+      "finishes": {
+        "food-fight": 6,
+        "bad-ideas-lab": 7,
+        "dead-end-street": 3,
+        "downhill-derby": 2,
+        "operation-recess": 1
+      }
+    },
+    "2026-12-05": {
+      "daily_visitors": 46,
+      "new_visitors": 45,
+      "daily_players": 13,
+      "new_players": 13,
+      "new_game_players": {
+        "food-fight": 4,
+        "pajama-war": 1,
+        "operation-recess": 2,
+        "dead-end-street": 1,
+        "downhill-derby": 5,
+        "off-air-vacation": 1,
+        "past-bedtime": 1
+      },
+      "starts": {
+        "food-fight": 13,
+        "pajama-war": 1,
+        "operation-recess": 2,
+        "dead-end-street": 1,
+        "downhill-derby": 13,
+        "off-air-vacation": 1,
+        "past-bedtime": 3
+      },
+      "finishes": {
+        "food-fight": 12,
+        "pajama-war": 1,
+        "downhill-derby": 10,
+        "past-bedtime": 1
+      }
+    },
+    "2026-12-06": {
+      "daily_visitors": 119,
+      "new_visitors": 111,
+      "daily_players": 12,
+      "new_players": 11,
+      "new_game_players": {
+        "past-bedtime": 4,
+        "food-fight": 1,
+        "pajama-war": 2,
+        "bad-ideas-lab": 3,
+        "off-air-vacation": 2,
+        "dead-end-street": 2,
+        "operation-recess": 3,
+        "downhill-derby": 1,
+        "talent-show": 1
+      },
+      "starts": {
+        "past-bedtime": 14,
+        "food-fight": 1,
+        "pajama-war": 6,
+        "bad-ideas-lab": 12,
+        "off-air-vacation": 2,
+        "dead-end-street": 2,
+        "operation-recess": 14,
+        "downhill-derby": 1,
+        "talent-show": 1
+      },
+      "finishes": {
+        "past-bedtime": 10,
+        "food-fight": 1,
+        "pajama-war": 5,
+        "bad-ideas-lab": 10,
+        "operation-recess": 12,
+        "downhill-derby": 1,
+        "talent-show": 1
+      }
+    }
+  }
+}
