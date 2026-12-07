@@ -16,6 +16,7 @@ import {
   Download,
   Eject,
   Ellipsis,
+  EllipsisVertical,
   FlagTriangleRight,
   IdCard,
   Gamepad2,
@@ -37,9 +38,11 @@ import {
   RadioTower,
   Rewind,
   RotateCcw,
+  Share,
   Share2,
   Smartphone,
   Smile,
+  SquarePlus,
   Star,
   Target,
   Sticker,
@@ -111,6 +114,9 @@ export const ChevronLeftIcon = make(ChevronLeft);
 export const ChevronRightIcon = make(ChevronRight);
 export const ChevronUpIcon = make(ChevronUp);
 export const EllipsisIcon = make(Ellipsis);
+export const MenuDotsIcon = make(EllipsisVertical);
+export const ShareSheetIcon = make(Share);
+export const AddToHomeIcon = make(SquarePlus);
 export const MusicIcon = make(Music);
 export const Music2Icon = make(Music2);
 export const HeartIcon = make(Heart, true);

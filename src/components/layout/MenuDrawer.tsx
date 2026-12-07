@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type RefObject } from "react";
 import { useCopy, useLocale } from "@/i18n/client";
 import { useSound } from "@/lib/audio/hooks";
+import { InstallMenuItem } from "./InstallApp";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { isActive, NAV_COPY, navItems } from "./nav";
 import { NavIcon } from "./NavIcon";
@@ -102,6 +103,7 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
               })}
             </ul>
             <LanguageSwitch variant="drawer" className="mt-3 rotate-1" />
+            <InstallMenuItem onPick={onClose} className="mt-3 -rotate-1" />
             <div className="mt-5 flex justify-center">
               <VisitorCounter />
             </div>

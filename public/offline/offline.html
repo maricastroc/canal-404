@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1839">
+<meta name="robots" content="noindex">
+<title>Canal 404 · Sem sinal</title>
+<style>
+@font-face{font-family:"Luckiest Guy";src:url("/offline/luckiest-guy.woff2") format("woff2");font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;min-height:100svh;flex-direction:column;align-items:center;justify-content:center;gap:1.25rem;padding:max(1.5rem,env(safe-area-inset-top)) 1.5rem max(1.5rem,env(safe-area-inset-bottom));background:#1f1839;color:#f7ecd4;font:600 1.05rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+.tv{width:min(18rem,80vw);border:3px solid #1d1830;border-radius:1.25rem;background:#3f3170;padding:.75rem;box-shadow:4px 5px 0 0 #1d1830}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);height:7.5rem;overflow:hidden;border:3px solid #1d1830;border-radius:.6rem}
+.bars span:nth-child(1){background:#f7ecd4}
+.bars span:nth-child(2){background:#ffc83d}
+.bars span:nth-child(3){background:#63d6c1}
+.bars span:nth-child(4){background:#5cb9f0}
+.bars span:nth-child(5){background:#f06ba8}
+.bars span:nth-child(6){background:#ef4f43}
+.bars span:nth-child(7){background:#7b62c4}
+.logo{width:4.5rem;height:4.5rem;margin-top:-2.6rem}
+h1{margin:0;font:400 clamp(2.6rem,12vw,3.6rem)/1 "Luckiest Guy",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#f7ecd4;text-shadow:4px 5px 0 #1d1830}
+p{max-width:22rem;margin:0;color:#ecd9b2}
+button{min-height:3rem;padding:.55rem 1.6rem .4rem;border:3px solid #1d1830;border-radius:.9rem;background:#ffc83d;color:#1d1830;font:400 1.25rem/1 "Luckiest Guy",system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:4px 5px 0 0 #1d1830;cursor:pointer}
+button:active{transform:translate(2px,3px);box-shadow:2px 2px 0 0 #1d1830}
+</style>
+</head>
+<body>
+<div class="tv" aria-hidden="true"><div class="bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+<img class="logo" src="/icons/icon-192.png" alt="" width="72" height="72">
+<h1 id="title">Sem sinal</h1>
+<p id="text">O Canal 404 precisa de internet para abrir. Quando a conexão voltar, a página volta sozinha.</p>
+<button id="retry" type="button">Tentar de novo</button>
+<script>
+if(location.pathname==="/en"||location.pathname.indexOf("/en/")===0){
+document.documentElement.lang="en";
+document.title="Canal 404 · No signal";
+document.getElementById("title").textContent="No signal";
+document.getElementById("text").textContent="Canal 404 needs the internet to open. When the connection is back, this page comes back on its own.";
+document.getElementById("retry").textContent="Try again";
+}
+document.getElementById("retry").addEventListener("click",function(){location.reload()});
+window.addEventListener("online",function(){location.reload()});
+</script>
+</body>
+</html>

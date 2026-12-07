@@ -4,7 +4,7 @@ import { AppProviders } from "@/components/layout/AppProviders";
 import { PLAYABLE } from "@/games/registry";
 import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, isLocale, LOCALES } from "@/i18n/locales";
-import { SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from "@/lib/site";
+import { APP_NAME, SITE_NAME, SITE_TITLE, SITE_URL, THEME_COLOR, manifestPath, pageMetadata } from "@/lib/site";
 import { FONT_CLASSES } from "../fonts";
 import "../globals.css";
 
@@ -50,11 +50,13 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     metadataBase: new URL(SITE_URL),
     title: { default: SITE_TITLE[lang], template: `%s · ${SITE_NAME}` },
     applicationName: SITE_NAME,
+    manifest: manifestPath(lang),
+    appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black" },
   };
 }
 
 export const viewport: Viewport = {
-  themeColor: "#1f1839",
+  themeColor: THEME_COLOR,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

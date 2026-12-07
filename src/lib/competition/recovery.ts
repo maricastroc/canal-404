@@ -19,7 +19,7 @@ export const SNAPSHOT_MAX_BYTES = 48_000;
 
 export const SYNC_MARK_KEY = "canal404:sync:v1";
 
-export const DEVICE_ONLY_KEYS: readonly string[] = ["canal404:outbox:v1", "canal404:talent-show:calibration:v1", SYNC_MARK_KEY];
+export const DEVICE_ONLY_KEYS: readonly string[] = ["canal404:outbox:v1", "canal404:talent-show:calibration:v1", "canal404:install-invite:v1", SYNC_MARK_KEY];
 
 const SAVE_KEY = /^canal404:[a-z0-9-]+(?::[a-z0-9-]+)*$/;
 

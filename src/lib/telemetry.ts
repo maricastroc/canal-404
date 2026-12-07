@@ -7,6 +7,7 @@ export type TelemetryEvent =
   | { name: "game_abandon"; game: string; level: string; attempt: number; seconds: number; paused: boolean }
   | { name: "game_load_error"; game: string; message: string }
   | { name: "return_visit"; days: number; played: boolean }
+  | { name: "app_install"; step: "invite" | "guide" | "accepted" | "dismissed" | "installed"; platform: "ios" | "android" | "other"; in_app: boolean; from?: "menu" | "invite" }
   | { name: "room_arcade"; via: "tab" | "pan"; first: boolean }
   | { name: "board_submit"; game: string; outcome: "record" | "accepted" | "ineligible" | "rejected" | "queued" | "unranked" | "not_joined" }
   | { name: "client_error"; source: string; message: string };
