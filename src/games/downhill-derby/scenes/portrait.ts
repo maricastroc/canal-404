@@ -103,7 +103,7 @@ export function portraitTarget(h: PortraitHost, x: number, y: number, land: Land
     }
     for (const rx of h.rivals) {
       const d = rx - x;
-      if (d < -420 || d > 560) continue;
+      if (d < -240 || d > 560) continue;
       const need = d < 0 ? (-d + 170) / lf : (d + 230) / (1 - lf);
       zoom = Math.min(zoom, Math.max(floorZoom, f.view.w / need));
     }
