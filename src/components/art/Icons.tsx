@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ArrowUpRight,
   BadgeCheck,
   CassetteTape,
   Check,
@@ -75,6 +76,7 @@ export const ArrowLeftIcon = make(ArrowLeft);
 export const ArrowRightIcon = make(ArrowRight);
 export const ArrowUpIcon = make(ArrowUp);
 export const ArrowDownIcon = make(ArrowDown);
+export const ExternalLinkIcon = make(ArrowUpRight);
 export const PlayIcon = make(Play, true);
 export const LockIcon = make(Lock);
 export const PauseIcon = make(Pause, true);
