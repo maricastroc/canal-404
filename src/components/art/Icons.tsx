@@ -119,6 +119,7 @@ export const MenuDotsIcon = make(EllipsisVertical);
 export const ShareSheetIcon = make(Share);
 export const AddToHomeIcon = make(SquarePlus);
 export const PageMenuIcon = make(TextAlignStart);
+export const HamburgerIcon = make(Menu);
 export const MusicIcon = make(Music);
 export const Music2Icon = make(Music2);
 export const HeartIcon = make(Heart, true);

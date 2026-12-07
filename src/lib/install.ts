@@ -10,7 +10,9 @@ export type InstallPlatform = "ios" | "android" | "other";
 
 export type InstallSource = "menu" | "invite";
 
-export type InstallContext = { platform: InstallPlatform; inApp: boolean };
+export type InstallBrowser = "safari" | "chrome" | "samsung" | "other";
+
+export type InstallContext = { platform: InstallPlatform; browser: InstallBrowser; inApp: boolean };
 
 export type InstallState = { installed: boolean; canPrompt: boolean; invite: boolean; guide: InstallSource | null };
 
@@ -45,7 +47,18 @@ export function installContext(): InstallContext {
   const agent = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
   const platform: InstallPlatform = ios ? "ios" : /Android/.test(agent) ? "android" : "other";
-  return { platform, inApp: IN_APP.test(agent) };
+  return { platform, browser: browserOf(agent, platform), inApp: IN_APP.test(agent) };
+}
+
+function browserOf(agent: string, platform: InstallPlatform): InstallBrowser {
+  if (platform === "ios") {
+    if (/CriOS/.test(agent)) return "chrome";
+    return /FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA\//.test(agent) ? "other" : "safari";
+  }
+  if (platform !== "android") return "other";
+  if (/SamsungBrowser/.test(agent)) return "samsung";
+  if (/Firefox|EdgA|OPR|Opera|YaBrowser|MiuiBrowser|HuaweiBrowser|UCBrowser/.test(agent)) return "other";
+  return /Chrome\//.test(agent) ? "chrome" : "other";
 }
 
 function report(step: "invite" | "guide" | "accepted" | "dismissed" | "installed", from?: InstallSource) {

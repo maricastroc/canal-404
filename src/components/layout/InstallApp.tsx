@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { AddToHomeIcon, CloseIcon, EllipsisIcon, MenuDotsIcon, PageMenuIcon, PhoneIcon, ShareSheetIcon } from "@/components/art/Icons";
+import { AddToHomeIcon, CloseIcon, EllipsisIcon, HamburgerIcon, MenuDotsIcon, PageMenuIcon, PhoneIcon, ShareSheetIcon } from "@/components/art/Icons";
 import { InkButton } from "@/components/ui/Primitives";
 import { useLocalPathname, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
@@ -11,7 +11,34 @@ import { useSound } from "@/lib/audio/hooks";
 import { useTouchScreen } from "@/lib/device";
 import { chromeIntent, closeGuide, dismissInvite, installContext, markInviteShown, startInstall, useInstall, type InstallContext } from "@/lib/install";
 
-const COPY = localized({
+type Guide = { lead: string; steps: readonly string[]; hint?: string };
+
+type GuideCopy = {
+  ios: Record<"safari" | "chrome" | "other", Guide>;
+  android: Record<"chrome" | "samsung" | "other", Guide>;
+  other: Guide;
+};
+
+const COPY = localized<
+  {
+    menu: string;
+    inviteTitle: string;
+    inviteText: string;
+    install: string;
+    later: string;
+    close: string;
+    title: string;
+    ready: string;
+    done: string;
+    iosNote: string;
+    iosNoteLink: string;
+    inAppLead: string;
+    inAppIos: readonly string[];
+    inAppOther: readonly string[];
+    openChrome: string;
+    inAppAndroid: string;
+  } & GuideCopy
+>({
   "pt-BR": {
     menu: "Instalar o app",
     inviteTitle: "O Canal 404 na tela do celular",
@@ -20,22 +47,80 @@ const COPY = localized({
     later: "Agora não",
     close: "Fechar",
     title: "Instalar o Canal 404",
-    ready: "Toque em Instalar e confirme. O ícone aparece na tela inicial.",
+    ready: "Tudo pronto. Toque em Instalar e confirme: o Canal 404 vai aparecer na sua tela inicial, como qualquer outro app.",
     done: "Entendi",
-    iosLead: "Quem instala é o próprio Safari, pelos botões da barra dele. Feche esta janela e:",
-    ios: [
-      "Na barra do Safari, toque em {page} (à esquerda do endereço) ou em {dots}, e depois em {share} Compartilhar. Se {share} já aparece na barra, toque direto nele.",
-      "Role a lista e toque em {add} Adicionar à Tela de Início.",
-      "Toque em Adicionar. O Canal 404 aparece na tela inicial.",
+    ios: {
+      safari: {
+        lead: "Quem faz a instalação é o próprio Safari, então primeiro feche esta janela. Depois é só seguir:",
+        steps: [
+          "Lá embaixo, na barra do Safari, toque no botão {page}, ao lado do endereço do site.",
+          "No menu que abrir, toque em {share} Compartilhar.",
+          "Desça a lista e toque em {add} Adicionar à Tela de Início.",
+          "Toque em Adicionar, no canto de cima. Pronto: o Canal 404 aparece na sua tela inicial.",
+        ],
+        hint: "Não achou o botão {page}? Em alguns iPhones, o {share} Compartilhar fica direto na barra ou dentro do botão {dots}. Toque nele e continue a partir do passo 3.",
+      },
+      chrome: {
+        lead: "Quem faz a instalação é o próprio Chrome, então primeiro feche esta janela. Depois é só seguir:",
+        steps: [
+          "Na barra de endereço do Chrome, toque no botão {share} Compartilhar.",
+          "Desça a lista e toque em {add} Adicionar à Tela de Início.",
+          "Toque em Adicionar, no canto de cima. Pronto: o Canal 404 aparece na sua tela inicial.",
+        ],
+        hint: "Não achou o {share}? Toque no botão {dots} do Chrome e procure Compartilhar lá dentro.",
+      },
+      other: {
+        lead: "Quem faz a instalação é o próprio navegador, então primeiro feche esta janela. Depois é só seguir:",
+        steps: [
+          "Abra o menu do navegador e toque em {share} Compartilhar.",
+          "Desça a lista e toque em {add} Adicionar à Tela de Início.",
+          "Toque em Adicionar. Pronto: o Canal 404 aparece na sua tela inicial.",
+        ],
+      },
+    },
+    android: {
+      chrome: {
+        lead: "Quem faz a instalação é o próprio Chrome, então primeiro feche esta janela. Depois é só seguir:",
+        steps: [
+          "No canto de cima do Chrome, toque nos três pontinhos {menu}.",
+          "Toque em Instalar app. Se essa opção não aparecer, procure Adicionar à tela inicial.",
+          "Confirme em Instalar. Pronto: o Canal 404 aparece na sua tela inicial.",
+        ],
+      },
+      samsung: {
+        lead: "Quem faz a instalação é o próprio Samsung Internet, então primeiro feche esta janela. Depois é só seguir:",
+        steps: [
+          "Na barra de baixo do Samsung Internet, toque no menu {list}.",
+          "Toque em Adicionar página a e escolha Tela inicial.",
+          "Confirme em Adicionar. Pronto: o Canal 404 aparece na sua tela inicial.",
+        ],
+      },
+      other: {
+        lead: "Quem faz a instalação é o próprio navegador, então primeiro feche esta janela. Depois é só seguir:",
+        steps: [
+          "Abra o menu do navegador.",
+          "Procure a opção Instalar ou Adicionar à tela inicial.",
+          "Confirme. Pronto: o Canal 404 aparece na sua tela inicial.",
+        ],
+      },
+    },
+    other: {
+      lead: "Quem faz a instalação é o próprio navegador.",
+      steps: ["Abra o menu do navegador e procure a opção Instalar ou Adicionar à tela inicial."],
+    },
+    iosNote: "Um detalhe do iPhone: o app instalado começa do zero, porque guarda o progresso separado do navegador. Se você tem carteirinha do placar, dá para levar tudo com o código de recuperação.",
+    iosNoteLink: "Ver minha carteirinha",
+    inAppLead: "Você abriu o Canal 404 por dentro de outro app, como o LinkedIn ou o Instagram, e por ali não dá para instalar. Primeiro abra o site no navegador do celular:",
+    inAppIos: [
+      "Toque no botão {dots} do app, no canto da tela, e escolha abrir no navegador.",
+      "Com o site aberto no Safari, toque no menu do Canal 404 ({list}, no canto de cima) e em Instalar o app de novo. Os próximos passos aparecem lá.",
     ],
-    iosNote: "No iPhone, o app guarda o progresso separado do Safari. Se você tem carteirinha do placar, use o código de recuperação para levar tudo junto.",
-    iosNoteLink: "Ver carteirinha",
-    android: ["Toque no menu {menu} do navegador.", "Escolha Instalar app ou Adicionar à tela inicial."],
-    other: ["Procure Instalar ou Adicionar à tela inicial no menu do navegador."],
-    inAppLead: "Você está no navegador de outro app. Para instalar, abra o Canal 404 no navegador do celular.",
-    inAppIos: ["Toque em {dots} e escolha abrir no Safari.", "No Safari, toque em {page} ou {dots}, depois em {share} Compartilhar e em {add} Adicionar à Tela de Início."],
+    inAppOther: [
+      "Abra o menu do app e escolha abrir no navegador.",
+      "Com o site aberto no navegador, toque no menu do Canal 404 ({list}, no canto de cima) e em Instalar o app de novo.",
+    ],
     openChrome: "Abrir no Chrome",
-    inAppAndroid: "Se não abrir, toque em {menu} e escolha abrir no navegador.",
+    inAppAndroid: "Se nada acontecer, toque nos três pontinhos {menu} do app e escolha abrir no navegador. Lá, é só tocar em Instalar o app de novo.",
   },
   en: {
     menu: "Install the app",
@@ -45,26 +130,80 @@ const COPY = localized({
     later: "Not now",
     close: "Close",
     title: "Install Canal 404",
-    ready: "Tap Install and confirm. The icon shows up on your home screen.",
+    ready: "All set. Tap Install and confirm: Canal 404 will show up on your home screen like any other app.",
     done: "Got it",
-    iosLead: "Safari does the installing, from its own bar. Close this window and:",
-    ios: [
-      "In Safari's bar, tap {page} (left of the address) or {dots}, then {share} Share. If {share} is already in the bar, tap it directly.",
-      "Scroll the list and tap {add} Add to Home Screen.",
-      "Tap Add. Canal 404 shows up on your home screen.",
-    ],
-    iosNote: "On iPhone, the app keeps its progress apart from Safari. If you have a scoreboard card, use its recovery code to bring everything along.",
+    ios: {
+      safari: {
+        lead: "Safari does the installing itself, so close this window first. Then just follow along:",
+        steps: [
+          "At the bottom, in Safari's bar, tap the {page} button next to the site address.",
+          "In the menu that opens, tap {share} Share.",
+          "Scroll down the list and tap {add} Add to Home Screen.",
+          "Tap Add at the top. That's it: Canal 404 shows up on your home screen.",
+        ],
+        hint: "Can't find the {page} button? On some iPhones, {share} Share sits right in the bar or inside the {dots} button. Tap it and pick up from step 3.",
+      },
+      chrome: {
+        lead: "Chrome does the installing itself, so close this window first. Then just follow along:",
+        steps: [
+          "In Chrome's address bar, tap the {share} Share button.",
+          "Scroll down the list and tap {add} Add to Home Screen.",
+          "Tap Add at the top. That's it: Canal 404 shows up on your home screen.",
+        ],
+        hint: "Can't find {share}? Tap Chrome's {dots} button and look for Share inside.",
+      },
+      other: {
+        lead: "Your browser does the installing itself, so close this window first. Then just follow along:",
+        steps: [
+          "Open your browser's menu and tap {share} Share.",
+          "Scroll down the list and tap {add} Add to Home Screen.",
+          "Tap Add. That's it: Canal 404 shows up on your home screen.",
+        ],
+      },
+    },
+    android: {
+      chrome: {
+        lead: "Chrome does the installing itself, so close this window first. Then just follow along:",
+        steps: [
+          "At the top of Chrome, tap the three dots {menu}.",
+          "Tap Install app. If it isn't there, look for Add to Home screen.",
+          "Confirm with Install. That's it: Canal 404 shows up on your home screen.",
+        ],
+      },
+      samsung: {
+        lead: "Samsung Internet does the installing itself, so close this window first. Then just follow along:",
+        steps: [
+          "In Samsung Internet's bottom bar, tap the menu {list}.",
+          "Tap Add page to and choose Home screen.",
+          "Confirm with Add. That's it: Canal 404 shows up on your home screen.",
+        ],
+      },
+      other: {
+        lead: "Your browser does the installing itself, so close this window first. Then just follow along:",
+        steps: ["Open your browser's menu.", "Look for Install or Add to Home screen.", "Confirm. That's it: Canal 404 shows up on your home screen."],
+      },
+    },
+    other: {
+      lead: "Your browser does the installing itself.",
+      steps: ["Open the browser menu and look for Install or Add to Home screen."],
+    },
+    iosNote: "One thing about iPhone: the installed app starts from zero, because it keeps its progress apart from the browser. If you have a scoreboard card, you can bring everything along with the recovery code.",
     iosNoteLink: "See my card",
-    android: ["Tap the browser menu {menu}.", "Choose Install app or Add to Home screen."],
-    other: ["Look for Install or Add to Home screen in your browser menu."],
-    inAppLead: "You're in another app's browser. To install, open Canal 404 in your phone's browser.",
-    inAppIos: ["Tap {dots} and choose to open in Safari.", "In Safari, tap {page} or {dots}, then {share} Share and {add} Add to Home Screen."],
+    inAppLead: "You opened Canal 404 inside another app, like LinkedIn or Instagram, and you can't install from there. First open the site in your phone's browser:",
+    inAppIos: [
+      "Tap the app's {dots} button in the corner and choose to open in the browser.",
+      "With the site open in Safari, tap the Canal 404 menu ({list} at the top) and then Install the app again. The next steps show up there.",
+    ],
+    inAppOther: [
+      "Open the app's menu and choose to open in the browser.",
+      "With the site open in the browser, tap the Canal 404 menu ({list} at the top) and then Install the app again.",
+    ],
     openChrome: "Open in Chrome",
-    inAppAndroid: "If it doesn't open, tap {menu} and choose to open in the browser.",
+    inAppAndroid: "If nothing happens, tap the app's three dots {menu} and choose to open in the browser. There, just tap Install the app again.",
   },
 });
 
-const STEP_ICONS = { share: ShareSheetIcon, dots: EllipsisIcon, menu: MenuDotsIcon, add: AddToHomeIcon, page: PageMenuIcon } as const;
+const STEP_ICONS = { share: ShareSheetIcon, dots: EllipsisIcon, menu: MenuDotsIcon, add: AddToHomeIcon, page: PageMenuIcon, list: HamburgerIcon } as const;
 
 function withIcons(text: string): ReactNode[] {
   return text.split(/(\{[a-z]+\})/).map((part, i) => {
@@ -91,6 +230,12 @@ function Steps({ steps }: { steps: readonly string[] }) {
   );
 }
 
+function pickGuide(copy: GuideCopy, context: InstallContext): Guide {
+  if (context.platform === "ios") return copy.ios[context.browser === "safari" || context.browser === "chrome" ? context.browser : "other"];
+  if (context.platform === "android") return copy.android[context.browser === "chrome" || context.browser === "samsung" ? context.browser : "other"];
+  return copy.other;
+}
+
 function GuideBody({ context, onDone }: { context: InstallContext; onDone: () => void }) {
   const copy = COPY[useLocale()];
   if (context.inApp && context.platform === "android") {
@@ -108,25 +253,26 @@ function GuideBody({ context, onDone }: { context: InstallContext; onDone: () =>
     return (
       <>
         <p className="copy mt-3 text-ink-soft">{copy.inAppLead}</p>
-        <Steps steps={context.platform === "ios" ? copy.inAppIos : copy.android} />
+        <Steps steps={context.platform === "ios" ? copy.inAppIos : copy.inAppOther} />
       </>
     );
   }
-  if (context.platform === "ios") {
-    return (
-      <>
-        <p className="copy mt-3 text-ink-soft">{copy.iosLead}</p>
-        <Steps steps={copy.ios} />
+  const guide = pickGuide(copy, context);
+  return (
+    <>
+      <p className="copy mt-3 text-ink-soft">{guide.lead}</p>
+      <Steps steps={guide.steps} />
+      {guide.hint ? <p className="copy-sm mt-3 text-ink-soft">{withIcons(guide.hint)}</p> : null}
+      {context.platform === "ios" ? (
         <p className="copy-sm mt-4 rounded-lg border-2 border-dashed border-ink/30 px-3 py-2 text-ink-soft">
           {copy.iosNote}{" "}
           <Link href="/extras#membership" onClick={onDone} className="font-bold text-ink underline decoration-2 underline-offset-2">
             {copy.iosNoteLink}
           </Link>
         </p>
-      </>
-    );
-  }
-  return <Steps steps={context.platform === "android" ? copy.android : copy.other} />;
+      ) : null}
+    </>
+  );
 }
 
 export function InstallGuide() {
