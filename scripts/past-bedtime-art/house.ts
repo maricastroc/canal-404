@@ -376,7 +376,7 @@ function alarmClock() {
 function basket() {
   let weave = "";
   for (let i = 0; i < 6; i += 1) weave += `<path d="M${-26 + i * 10} -2 L${-24 + i * 10} 26" stroke="#b07a44" stroke-width="2"/>`;
-  return svg("-34 -18 68 50", `
+  return svg("-34 -18 68 52", `<ellipse cx="2" cy="29" rx="31" ry="4.5" fill="#000" opacity="0.32"/>
     <path d="M-30 -4 L30 -4 L26 28 L-26 28 Z" fill="#d9a066" ${ink(2.5)}/>${weave}
     <path d="M-28 6 L28 6 M-27 16 L27 16" stroke="#b07a44" stroke-width="2"/>
     <path d="M-22 -4 Q-18 -16 -6 -12 Q0 -18 10 -12 Q20 -16 24 -4 Z" fill="#5cb9f0" ${ink(2)}/>

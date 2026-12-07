@@ -1,7 +1,7 @@
 export const ART_FILES: Record<string, readonly [number, number, number, number, number]> = {
   "alarmClock": [-26, -22, 52, 40, 2],
   "apron": [-4, -4, 56, 94, 2],
-  "basket": [-34, -18, 68, 50, 2],
+  "basket": [-34, -18, 68, 52, 2],
   "basketYarn": [-34, -34, 68, 52, 2],
   "bed": [0, -34, 100, 234, 2],
   "blender": [-14, -26, 28, 54, 2],
