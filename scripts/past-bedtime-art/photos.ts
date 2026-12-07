@@ -71,9 +71,9 @@ function framed(w: number, h: number, bg: string, dw: number, dh: number, body: 
 function family() {
   return `<rect width="120" height="80" fill="#a9dcf7"/><path d="M0 58 Q60 50 120 58 L120 80 L0 80 Z" fill="#8fd17a"/>
     <circle cx="104" cy="14" r="7" fill="#ffc83d" opacity="0.9"/>
-    ${torso(26, 48, 26, 34, "#f06ba8", `<circle cx="20" cy="60" r="1.6" fill="#fbf5e6"/><circle cx="30" cy="66" r="1.6" fill="#fbf5e6"/><circle cx="24" cy="72" r="1.6" fill="#fbf5e6"/>`)}${face(26, 34, 12, { skin: SKIN.granny, hair: HAIR.gran, bun: true, glasses: true, cheeks: true })}
-    ${torso(64, 44, 32, 38, "#5cb9f0", `<path d="M64 44 L64 82" stroke="#2f86c9" stroke-width="1.4"/>`)}${face(64, 28, 13, { skin: SKIN.tan, hair: HAIR.dad, mustache: true, spiky: true })}
-    ${torso(94, 58, 22, 26, "#63d6c1")}${face(94, 46, 11, { skin: SKIN.light, hair: HAIR.bruno, glasses: true, mouth: "open" })}
+    ${torso(26, 43, 26, 39, "#f06ba8", `<circle cx="20" cy="60" r="1.6" fill="#fbf5e6"/><circle cx="30" cy="66" r="1.6" fill="#fbf5e6"/><circle cx="24" cy="72" r="1.6" fill="#fbf5e6"/>`)}${face(26, 34, 12, { skin: SKIN.granny, hair: HAIR.gran, bun: true, glasses: true, cheeks: true })}
+    ${torso(64, 38, 32, 44, "#5cb9f0", `<path d="M64 41 L64 82" stroke="#2f86c9" stroke-width="1.4"/>`)}${face(64, 28, 13, { skin: SKIN.tan, hair: HAIR.dad, mustache: true, spiky: true })}
+    ${torso(94, 54, 22, 30, "#63d6c1")}${face(94, 46, 11, { skin: SKIN.light, hair: HAIR.bruno, glasses: true, mouth: "open" })}
     ${dogHead(40, 70, 8)}${catHead(108, 72, 7)}`;
 }
 
@@ -118,9 +118,9 @@ function pillow() {
   let feathers = "";
   for (const [x, y, a] of [[10, 12, 20], [28, 8, -30], [46, 14, 50], [20, 30, -10], [40, 32, 30], [8, 44, 60]]) feathers += `<ellipse cx="${x}" cy="${y}" rx="4" ry="1.6" transform="rotate(${a} ${x} ${y})" fill="#fbf5e6" ${ink(0.7)}/>`;
   return `<rect width="56" height="70" fill="#2b2150"/><rect x="0" y="52" width="56" height="18" fill="#c4687c"/>${feathers}
-    ${torso(16, 44, 16, 26, "#5cb9f0", `<path d="M10 50 L22 50 M10 56 L22 56" stroke="#a9dcf7" stroke-width="1.2"/>`)}${face(16, 35, 9, { skin: SKIN.light, hair: HAIR.bruno, glasses: true, mouth: "open" })}
+    ${torso(16, 41, 16, 29, "#5cb9f0", `<path d="M10 50 L22 50 M10 56 L22 56" stroke="#a9dcf7" stroke-width="1.2"/>`)}${face(16, 35, 9, { skin: SKIN.light, hair: HAIR.bruno, glasses: true, mouth: "open" })}
     <g transform="rotate(-24 12 22)"><rect x="2" y="14" width="22" height="13" rx="5" fill="#fbf5e6" ${ink(1.4)}/></g>
-    ${torso(40, 46, 16, 24, "#f06ba8", `<circle cx="36" cy="54" r="1.4" fill="#fbf5e6"/><circle cx="43" cy="60" r="1.4" fill="#fbf5e6"/>`)}${face(40, 37, 9, { skin: SKIN.fair, hair: HAIR.mila, mouth: "smile", cheeks: true })}
+    ${torso(40, 43, 16, 27, "#f06ba8", `<circle cx="36" cy="54" r="1.4" fill="#fbf5e6"/><circle cx="43" cy="60" r="1.4" fill="#fbf5e6"/>`)}${face(40, 37, 9, { skin: SKIN.fair, hair: HAIR.mila, mouth: "smile", cheeks: true })}
     <path d="M32 33 Q30 46 34 50 M48 33 Q50 46 46 50" fill="none" stroke="${HAIR.mila}" stroke-width="3" stroke-linecap="round"/>
     <g transform="rotate(20 46 20)"><rect x="34" y="12" width="22" height="13" rx="5" fill="#ffc83d" ${ink(1.4)}/></g>`;
 }
@@ -154,7 +154,7 @@ function team() {
     <rect x="0" y="13" width="50" height="16" fill="#6a4a7a"/>${crowd}
     <rect x="0" y="28" width="50" height="36" fill="#7cc46a"/><path d="M0 40 L50 36" stroke="#fbf5e6" stroke-width="1.2" opacity="0.8"/><path d="M0 52 L50 48" stroke="#6ab45a" stroke-width="5" opacity="0.5"/>
     ${confetti}
-    <path d="M18.5 33 L21 36 L25 33 L29 36 L31.5 33 L30 30 L20 30 Z" fill="${skin}" ${ink(1)}/>
+    <rect x="21.8" y="23" width="6.4" height="11" rx="2" fill="${skin}" ${ink(1.1)}/>
     <path d="${jersey}" fill="#d94f5c"/><g clip-path="url(#jersey)">${stripes}</g><path d="${jersey}" fill="none" ${ink(1.5)}/>
     <path d="M20.5 31.5 L25 36.5 L29.5 31.5" fill="none" stroke="#fbf5e6" stroke-width="2.2" stroke-linejoin="round"/><path d="M20.5 31.5 L25 36.5 L29.5 31.5" fill="none" ${ink(0.7)}/>
     ${limbTube("M10.5 42 Q12 50 19 49", skin, 4.8)}${limbTube("M39.5 42 Q38 50 31 49", skin, 4.8)}
