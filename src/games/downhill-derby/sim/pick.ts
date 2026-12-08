@@ -7,12 +7,14 @@ export const FORM_RUNS = 5;
 
 export const RIVAL_SPREAD = 0.4;
 
+const slowest = (time: number) => ({ deco: time, bruno: time, lina: time, mila: time });
+
 export const RIVAL_FLOOR: Readonly<Record<CourseId, Readonly<Record<CartId, number>>>> = {
-  arlindo: { deco: 49.5, bruno: 48.2, lina: 40.1, mila: 44.5 },
-  feira: { deco: 50.6, bruno: 49.4, lina: 47.2, mila: 50.1 },
-  antena: { deco: 49.6, bruno: 51.2, lina: 47.5, mila: 49.7 },
-  arraia: { deco: 51.3, bruno: 43.8, lina: 49.2, mila: 53.5 },
-  christmas: { deco: 36.49, bruno: 36.86, lina: 35.65, mila: 36.31 },
+  arlindo: slowest(69.3),
+  feira: slowest(75.4),
+  antena: slowest(110.5),
+  arraia: slowest(58.6),
+  christmas: slowest(48.5),
 };
 
 export const LINA_TOP: Readonly<Record<CourseId, Readonly<Record<CartId, number>>>> = {
