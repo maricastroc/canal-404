@@ -1,8 +1,9 @@
+import type { DownhillReplay } from "@/games/types";
 import type { Locale } from "@/i18n/locales";
 import { BOARD_META, boardMeta, isGameSlug, metricValues, type GameSlug, type RankKey } from "@/lib/competition/boards";
 import { formatMetric } from "@/lib/competition/format";
 
-export type DareView = { id: string; game: GameSlug; level: string | null; rank: RankKey; nickname: string | null };
+export type DareView = { id: string; game: GameSlug; level: string | null; rank: RankKey; nickname: string | null; replay?: DownhillReplay };
 
 export type DareGrant = { id: string; rank: RankKey };
 
@@ -33,6 +34,12 @@ export function dareGap(game: GameSlug, mine: RankKey, theirs: RankKey, locale: 
   const [a] = metricValues(game, mine);
   const [b] = metricValues(game, theirs);
   return a === b ? null : formatMetric(boardMeta(game, locale).metrics[0], Math.abs(a - b), locale);
+}
+
+export function downhillReplay(value: unknown): DownhillReplay | null {
+  if (!value || typeof value !== "object") return null;
+  const replay = value as Partial<DownhillReplay>;
+  return replay.kind === "downhill-run" && replay.version === 1 && typeof replay.cart === "string" && typeof replay.tape === "string" && Array.isArray(replay.rivals) ? (replay as DownhillReplay) : null;
 }
 
 export function darePath(id: string) {

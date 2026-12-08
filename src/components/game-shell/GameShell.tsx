@@ -618,6 +618,7 @@ export function GameShell({ slug }: { slug: string }) {
   const start = (level?: number, next = false, fresh = false) => {
     play("confirm");
     const mission = beginRun(game.levels ? (game.levels[level ?? 0]?.id ?? String(level ?? 0)) : "-", fresh, recordGameStart(slug));
+    const dareRun = runRef.current?.dare ?? null;
     setScore(0);
     setResult(null);
     const options: StartOptions = fresh
@@ -626,6 +627,7 @@ export function GameShell({ slug }: { slug: string }) {
           ...(level === undefined ? {} : { level, ...(next ? { next } : {}) }),
           ...(mission?.setup ? { setup: mission.setup } : {}),
           ...(mission ? { checkpoints: false } : {}),
+          ...(dareRun?.replay ? { dare: { replay: dareRun.replay, name: dareRun.nickname } } : {}),
           ...(game.levels ? { records: game.levels.map((l) => ({ stars: levelRecords?.[l.id]?.stars ?? 0, score: levelRecords?.[l.id]?.score ?? 0 })) } : {}),
         };
     instanceRef.current?.start(Object.keys(options).length ? options : undefined);

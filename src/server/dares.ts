@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { Player } from "@/generated/prisma/client";
 import { isGameSlug, judgeRun, keptReplay, RULES, type RankKey, type RunClaim } from "@/lib/competition/rules";
-import { DARE_ALPHABET, dareable, type DareGrant, type DareView } from "@/lib/dares/dare";
+import { DARE_ALPHABET, dareable, downhillReplay, type DareGrant, type DareView } from "@/lib/dares/dare";
 import { competitionConfig } from "./config";
 import { getDb, isUniqueViolation, type Db } from "./db";
 import { HttpError } from "./http";
@@ -65,12 +65,14 @@ export async function createDare(db: Db, { player, ticket, claim, now }: DareInp
 export async function readDare(db: Db, id: string): Promise<DareView | null> {
   const dare = await db.dare.findUnique({ where: { id }, include: { player: { select: { nickname: true, status: true } } } });
   if (!dare || !isGameSlug(dare.game)) return null;
+  const replay = dare.game === "downhill-derby" ? downhillReplay(dare.replay) : null;
   return {
     id: dare.id,
     game: dare.game,
     level: dare.level === "-" ? null : dare.level,
     rank: [dare.rank1, dare.rank2, dare.rank3],
     nickname: dare.player?.status === "active" ? dare.player.nickname : null,
+    ...(replay ? { replay } : {}),
   };
 }
 

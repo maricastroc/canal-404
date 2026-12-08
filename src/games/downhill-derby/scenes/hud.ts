@@ -190,7 +190,7 @@ export class Hud implements RaceHud {
       t.setOrigin(0.5, 0.5);
       this.markerTexts.push(t);
     }
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       const t = this.add(scene.add.text(0, 0, "", display(19, CSS.ink)));
       t.setOrigin(0.5, 0.5).setVisible(false);
       this.edgeTexts.push(t);

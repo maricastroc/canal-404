@@ -49,6 +49,8 @@ export type Ghost = { frames: RunFrames; time: number };
 
 export type RaceForm = { best: number; recent: number[]; runs: number; ghost: Ghost | null; coach: number };
 
+export type DareGhost = { course: CourseId; cart: CartId; tape: string; label: string };
+
 export type RaceFinish = {
   course: CourseId;
   cart: CartId;
@@ -71,6 +73,7 @@ export type SceneBridge = {
   course: CourseId;
   cart: CartId;
   ghost: boolean;
+  dare: DareGhost | null;
   rivalDefs: readonly RivalDef[];
   form: RaceForm;
   pennant: boolean;
@@ -173,6 +176,8 @@ export class RaceScene extends Phaser.Scene {
   private gridSpan = { min: 0, max: 0 };
   private jumpLineTip = false;
   private ghostView!: CartView;
+  private dareFrames: RunFrames | null = null;
+  private dareTape: string | null = null;
   private rivals: Rival[] = [];
   private fx!: WorldFx;
   private hud!: RaceHud;
@@ -320,10 +325,13 @@ export class RaceScene extends Phaser.Scene {
       this.gridSpan.max = Math.max(this.gridSpan.max, def.start);
       this.rivals.push({ id, slot, laneIndex: i + 1, def, fita: 0, name, frames, view, label, color: RIVAL_COLORS[id], letter: name.charAt(0).toUpperCase(), alpha: 1, ahead: false, pending: 0, flash: 0, prev: { x: 0, y: 0, angle: 0 }, crashStart: -1, lane: LANES[slot] });
     });
-    this.ghostView = new CartView(this, this.worldLayer, this.player, { ghost: true, alpha: 0.28 });
+    const dare = this.bridge.dare;
+    this.dareTape = dare?.tape ?? null;
+    this.dareFrames = dare ? simulateLog(this.track, cloneParams(DEFAULT_PARAMS), decodeTape(dare.tape), STEP_HZ * 2, STEP_HZ * 240, this.track.start, dare.cart) : null;
+    this.ghostView = new CartView(this, this.worldLayer, dare?.cart ?? this.player, { ghost: true, alpha: dare ? 0.4 : 0.28 });
     this.ghostView.setDepth(3.6);
     this.ghostView.setVisible(false);
-    this.ghostLabel = this.add.text(0, 0, this.copy.ghost.toUpperCase(), { fontFamily: this.bridge.fonts.display, fontSize: "24px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 6 });
+    this.ghostLabel = this.add.text(0, 0, (dare?.label ?? this.copy.ghost).toUpperCase(), { fontFamily: this.bridge.fonts.display, fontSize: "24px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 6 });
     this.ghostLabel.setOrigin(0.5, 1).setDepth(8).setAlpha(0.75).setVisible(false);
     this.worldLayer.add(this.ghostLabel);
     this.cart = new CartView(this, this.worldLayer, this.player);
@@ -792,8 +800,13 @@ export class RaceScene extends Phaser.Scene {
     this.hud.showLineup(lineup);
   }
 
-  matches(course: CourseId, cart: CartId) {
-    return this.track?.id === course && this.player === cart;
+  matches(course: CourseId, cart: CartId, dare: DareGhost | null) {
+    return this.track?.id === course && this.player === cart && this.dareTape === (dare?.tape ?? null);
+  }
+
+  private shownGhost() {
+    if (this.dareFrames) return this.dareFrames;
+    return this.bridge.ghost ? (this.bridge.form.ghost?.frames ?? null) : null;
   }
 
   releaseInput() {
@@ -1531,12 +1544,11 @@ export class RaceScene extends Phaser.Scene {
     const inset = (this.frame.kind === "tall" ? 8 * this.frame.unit : 16) / vz + this.camSpeed * dt;
     this.voice.update(dt, spots, ls, { left: this.cam.x - this.vw / (2 * vz) + inset, right: this.cam.x + this.vw / (2 * vz) - inset }, this.ambient.avoid);
     for (const l of labels) if (this.voice.speaking(l.r.id)) l.r.label.setAlpha(0);
-    const ghost = this.bridge.form.ghost;
-    const showGhost = !!ghost && this.bridge.ghost;
-    this.ghostView.setVisible(showGhost);
-    this.ghostLabel.setVisible(showGhost && this.phase === "race");
-    if (ghost && showGhost) {
-      const f = this.frameAt(ghost.frames, step, a);
+    const ghostFrames = this.shownGhost();
+    this.ghostView.setVisible(!!ghostFrames);
+    this.ghostLabel.setVisible(!!ghostFrames && this.phase === "race");
+    if (ghostFrames) {
+      const f = this.frameAt(ghostFrames, step, a);
       this.ghostLabel.setPosition(f.x, f.y - 210).setScale(this.phone ? Math.max(1, (11 * this.frame.unit) / (24 * this.cam.zoom)) : 1);
       this.ghostView.update({ x: f.x, y: f.y, angle: f.angle, speed: f.speed, crouch: (f.flags & FRAME_CROUCH) !== 0, charge: 0, air: (f.flags & FRAME_AIR) !== 0, spin: 0, accel: 0, bigAir: false, brace: false, paddling: false, distance: f.x, crash: f.flags & FRAME_CRASH ? 0.5 : 0, time: this.elapsed }, dt);
     }
@@ -2166,8 +2178,21 @@ export class RaceScene extends Phaser.Scene {
         }
       }
     }
-    const ghost = this.bridge.form.ghost;
-    if (ghost && this.bridge.ghost) markers.push({ x: ghost.frames.x[Math.min(step, ghost.frames.length - 1)], color: 0xffffff, letter: "", ghost: true });
+    if (this.dareFrames && this.bridge.dare && this.phase === "race" && !sim.finished && !tall) {
+      const dare = this.dareFrames;
+      const gi = Math.min(step, dare.length - 1);
+      const sp = this.toScreen(dare.x[gi], dare.y[gi] - 120);
+      const edgeIn = Math.max(30, (this.ghostLabel.width * this.ghostLabel.scaleX * this.cam.zoom) / 2 + 8);
+      const rt = timeAtX(dare, x);
+      if ((sp.x > W - edgeIn || sp.x < edgeIn) && Number.isFinite(rt)) {
+        const side = sp.x > W - edgeIn ? "right" : "left";
+        let ty = Math.max(330, Math.min(860, sp.y));
+        while (edges.some((e) => e.side === side && Math.abs(e.y - ty) < 46)) ty -= 46;
+        edges.push({ side, y: Math.max(250, ty), color: 0xffffff, text: `${this.bridge.dare.label.toUpperCase()} ${formatSeconds(Math.abs(rt - time), this.bridge.locale)} s` });
+      }
+    }
+    const ghostFrames = this.shownGhost();
+    if (ghostFrames) markers.push({ x: ghostFrames.x[Math.min(step, ghostFrames.length - 1)], color: 0xffffff, letter: "", ghost: true });
     markers.push({ x, color: PLAYER_COLOR, letter: "", you: true });
     const byGap = this.phase !== "countdown";
     entries.sort((p, q) => {
