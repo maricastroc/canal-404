@@ -1348,23 +1348,23 @@ export class Ambient {
       if (p.act === "hop") {
         const period = 0.9 + seed * 0.5;
         const u = (w / period) % 1;
-        const air = u < 0.46 ? Math.sin((u / 0.46) * Math.PI) : 0;
-        y -= air * (20 + seed * 16);
+        const air = u < 0.32 ? Math.sin((u / 0.32) * Math.PI) : 0;
+        y -= air * (9 + seed * 5);
         cheer = air > 0.18;
-        if (u >= 0.46 && u < 0.56) {
+        if (u >= 0.32 && u < 0.42) {
           sy = 0.92;
           sx = 1.06;
         }
       } else if (p.act === "dance") {
-        rot = Math.sin(w * 4.4) * 0.1;
-        x += Math.sin(w * 2.2) * 7;
-        y -= Math.abs(Math.sin(w * 4.4)) * 8;
+        rot = Math.sin(w * 4.4) * 0.07;
+        x += Math.sin(w * 2.2) * 5;
+        y -= Math.abs(Math.sin(w * 4.4)) * 4;
         cheer = Math.floor(w * 2.2) % 2 === 0;
       } else if (p.act === "bounce") {
-        y -= Math.abs(Math.sin(w * 5.4)) * 9;
+        y -= Math.abs(Math.sin(w * 5.4)) * 5;
         cheer = Math.floor(w * 2.7) % 2 === 0;
       } else if (p.act === "wave") {
-        y -= Math.abs(Math.sin(w * 3.2)) * 4;
+        y -= Math.abs(Math.sin(w * 3.2)) * 2;
         cheer = Math.floor(w * 3.2) % 2 === 0;
       } else if (p.act === "sway") {
         rot = Math.sin(w * 2.4) * 0.07;

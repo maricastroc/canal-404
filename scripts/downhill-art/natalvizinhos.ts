@@ -20,10 +20,11 @@ const beanie = (color: string, pom: string) => `<path d="M50 40 Q50 6 85 6 Q120 
 
 const scarf = (a: string, b: string) => `<path d="M88 98 Q110 110 132 98 L134 110 Q110 122 86 110 Z" fill="${a}" ${ink(3)}/><path d="M122 106 L128 150 L114 150 L112 110 Z" fill="${a}" ${ink(3)}/><path d="M114 128 L128 128 M114 140 L128 140" stroke="${b}" stroke-width="4"/>`;
 
+const maeHair = `<g transform="translate(25 6)"><path d="M50 40 Q36 80 50 110 L66 104 Q56 76 62 48 Z M120 40 Q134 80 120 110 L104 104 Q114 76 108 48 Z" fill="${P.woodDark}" ${ink(4)}/></g>`;
+
 const maeHead = kidFace({
   skin: P.skinTan,
   skinShade: P.skinTanShade,
-  hairBack: `<path d="M50 40 Q36 80 50 110 L66 104 Q56 76 62 48 Z M120 40 Q134 80 120 110 L104 104 Q114 76 108 48 Z" fill="${P.woodDark}" ${ink(4)}/>`,
   hairFront: () => `<path d="M51 50 Q48 14 85 14 Q122 14 119 50 Q106 28 85 28 Q64 28 51 50 Z" fill="${P.woodDark}" ${ink(4.5)}/>` + beanie(GREEN, SNOW),
   mouth: (p) => (p === "cheer" ? openMouth : smile),
 });
@@ -38,7 +39,7 @@ function maeAponta(frame: "a" | "b") {
   const front = limb(`M80 112 Q66 80 ${up[0]} ${up[1]}`, RED, 22) + aHand(up[0] - 2, up[1] - 4, s) + limb("M140 112 Q158 140 170 166", RED, 22) + aHand(172, 168, s);
   const k = kidOf(SEATED.trancas, "#3f7fe0", "#2f62b4", (p) => SEATED.trancas.hairFront(p) + santaHat);
   const kidArms = limb("M64 98 Q48 110 40 124", k.shirt, 18) + hand(38, 126, k.skin) + (frame === "a" ? limb("M106 98 Q122 76 126 54", k.shirt, 18) + hand(126, 50, k.skin) : limb("M106 98 Q128 70 136 46", k.shirt, 18) + hand(136, 42, k.skin));
-  return adultIn(adultLegs(mae, frame === "a" ? "stand" : "a") + adultTorso(mae, `mae-x-${frame}`) + front + adultHead(maeHead, "cheer") + smallKid(k, "relaxed", kidArms, 160, 108, 0.73, "cheer"));
+  return adultIn(maeHair + adultLegs(mae, frame === "a" ? "stand" : "a") + adultTorso(mae, `mae-x-${frame}`) + front + adultHead(maeHead, "cheer") + smallKid(k, "relaxed", kidArms, 160, 108, 0.73, "cheer"));
 }
 
 function songbook(dx: number) {
@@ -54,10 +55,11 @@ const cantorHead = kidFace({
 
 const cantor: Adult = { head: cantorHead, skin: P.skinBrown, top: GREEN, bottom: "#4a3a6e", skirt: false, shoes: P.ink };
 
+const cantoraHair = `<g transform="translate(25 6)"><path d="M48 40 Q30 90 46 120 L64 112 Q54 80 60 48 Z M122 40 Q140 90 124 120 L106 112 Q116 80 110 48 Z" fill="${P.tangerineDeep}" ${ink(4)}/></g>`;
+
 const cantoraHead = kidFace({
   skin: P.skinFair,
   skinShade: P.skinFairShade,
-  hairBack: `<path d="M48 40 Q30 90 46 120 L64 112 Q54 80 60 48 Z M122 40 Q140 90 124 120 L106 112 Q116 80 110 48 Z" fill="${P.tangerineDeep}" ${ink(4)}/>`,
   hairFront: () => `<path d="M50 48 Q46 14 85 12 Q124 14 120 48 Q108 26 85 26 Q62 26 50 48 Z" fill="${P.tangerineDeep}" ${ink(4.5)}/><circle cx="50" cy="54" r="12" fill="${RED}" ${ink(3)}/><circle cx="120" cy="54" r="12" fill="${RED}" ${ink(3)}/><path d="M50 44 Q85 -4 120 44" stroke="${P.ink}" stroke-width="6" fill="none"/>`,
   mouth: (p) => (p === "cheer" ? singing : smile),
 });
@@ -68,7 +70,7 @@ function carolers(a: Adult, k: Kid, id: string, frame: "a" | "b", withScarf: boo
   const s = a.skin;
   const dx = frame === "a" ? 0 : 2;
   const front = limb("M80 112 Q84 146 98 150", a.top, 22) + limb("M140 112 Q136 146 122 150", a.top, 22) + songbook(dx) + aHand(98, 152, s) + aHand(122, 152, s);
-  return adultIn(adultLegs(a, "stand") + adultTorso(a, `${id}-${frame}`) + (withScarf ? scarf(RED, SNOW) : "") + front + adultHead(k, frame === "a" ? "idle" : "cheer") + (frame === "b" ? note(196, 20) : note(204, 40)));
+  return adultIn((a === cantora ? cantoraHair : "") + adultLegs(a, "stand") + adultTorso(a, `${id}-${frame}`) + (withScarf ? scarf(RED, SNOW) : "") + front + adultHead(k, frame === "a" ? "idle" : "cheer") + (frame === "b" ? note(196, 20) : note(204, 40)));
 }
 
 const vovoHead = kidFace({
