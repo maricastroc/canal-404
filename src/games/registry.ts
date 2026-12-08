@@ -85,6 +85,7 @@ const BASE = {
     levelIds: ["doorway", "hallway", "stairs", "kitchen", "pantry", "laundry", "dining", "sofa", "living", "return"],
     levelWord: "etapa",
     orientation: "any",
+    sidewaysRail: true,
   },
   "off-air-vacation": { category: "adventure", status: "available", accent: "mint", cast: ["deco", "404"], guestIds: ["bigodes", "marola", "tilt", "marisa", "psiu", "capi", "clique", "cavuca", "placar"], resumable: "canal404:off-air-vacation:v1", orientation: "upright" },
 } satisfies Record<string, GameBase>;
