@@ -5,7 +5,6 @@ const BASE = process.env.BASE_URL ?? `http://localhost:${process.env.PORT ?? 440
 const OUT = new URL("../public/og/", import.meta.url);
 const SIZE = { width: 1200, height: 630 };
 const SLUGS = ["dead-end-street", "bad-ideas-lab", "food-fight", "operation-recess", "pajama-war", "off-air-vacation", "downhill-derby", "past-bedtime", "talent-show"];
-const DARE_SLUGS = SLUGS.filter((slug) => slug !== "off-air-vacation");
 
 const returningVisitor = {
   version: 1,
@@ -67,8 +66,6 @@ for (const { prefix, folder, pizza, greeting } of LOCALES) {
     ROOM_SCALE,
   );
   for (const slug of SLUGS) await shoot(`${prefix}/og-card/${slug}`, `${folder}${slug}`, (page) => page.locator("[data-og-card]").waitFor());
-  await mkdir(new URL(`dare/${folder}`, OUT), { recursive: true });
-  for (const slug of DARE_SLUGS) await shoot(`${prefix}/og-card/${slug}?variant=dare`, `dare/${folder}${slug}`, (page) => page.locator("[data-og-card]").waitFor());
 }
 
 await browser.close();
