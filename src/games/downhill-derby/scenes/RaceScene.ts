@@ -85,7 +85,7 @@ export const COURSE_FILES: Record<CourseId, [string, string, number?][]> = {
   arlindo: ARLINDO_FILES.map(([key, file]): [string, string] => [key, `arlindo/${file}`]),
   feira: FEIRA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `feira/${file}`, scale]),
   antena: ANTENA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `antena/${file}`, scale]),
-  arraia: ARRAIA_FILES.map(([key, file]): [string, string] => [key, `arraia/${file}`]),
+  arraia: ARRAIA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `arraia/${file}`, scale]),
   christmas: CHRISTMAS_FILES.map(([key, file, scale]): [string, string, number?] => [key, `christmas/${file}`, scale]),
 };
 

@@ -1,18 +1,18 @@
 import { framed, ink, P, r1, seeded, type Sheet } from "./kit";
 import { DARK, GLASS, METAL } from "./morro";
 
-const STRAW = "#e2b54e";
-const STRAW_DEEP = "#b98a2c";
+export const STRAW = "#e2b54e";
+export const STRAW_DEEP = "#b98a2c";
 const STRAW_LIGHT = "#f3d27a";
-const GLOW = "#ffd98a";
-const BULB = "#fff1b8";
-const PLANK = "#f2dfb4";
+export const GLOW = "#ffd98a";
+export const BULB = "#fff1b8";
+export const PLANK = "#f2dfb4";
 
 export const STALL = { w: 320, h: 330, eave: 74, counter: 100, sign: { y: 38, w: 196 } } as const;
 
-type Chita = { base: string; petal: string; core: string; leaf: string };
+export type Chita = { base: string; petal: string; core: string; leaf: string };
 
-const CHITAS: Record<string, Chita> = {
+export const CHITAS: Record<string, Chita> = {
   red: { base: "#d8433a", petal: P.white, core: P.sun, leaf: P.leaf },
   blue: { base: "#2f6fb8", petal: P.sunPale, core: P.tomato, leaf: P.mint },
   yellow: { base: "#e8a12a", petal: P.white, core: P.tomato, leaf: P.leafDeep },
@@ -21,7 +21,7 @@ const CHITAS: Record<string, Chita> = {
   purple: { base: "#6b4fb0", petal: P.sunPale, core: P.tomato, leaf: P.mint },
 };
 
-function flower(x: number, y: number, r: number, c: Chita) {
+export function flower(x: number, y: number, r: number, c: Chita) {
   let o = `<ellipse cx="${r1(x + r * 1.1)}" cy="${r1(y + r * 0.7)}" rx="${r1(r * 0.8)}" ry="${r1(r * 0.38)}" fill="${c.leaf}" transform="rotate(30 ${r1(x + r * 1.1)} ${r1(y + r * 0.7)})"/>`;
   for (let k = 0; k < 5; k += 1) {
     const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
@@ -262,9 +262,15 @@ function barril() {
   return framed(W, H, o);
 }
 
+export const BALE = { w: 104, h: 86 } as const;
+
 function feno() {
-  const W = 104;
-  const H = 86;
+  return framed(BALE.w, BALE.h, baleBody());
+}
+
+export function baleBody() {
+  const W = BALE.w;
+  const H = BALE.h;
   const rnd = seeded(77);
   let o = `<rect x="0" y="4" width="${W}" height="${H - 4}" rx="12" fill="${STRAW}" ${ink(5)}/>`;
   let lines = "";
@@ -279,8 +285,7 @@ function feno() {
   let tufts = "";
   for (const [x, a] of [[18, -14], [52, 10], [80, -6]] as const) tufts += `<path d="M${x} 6 L${x + a * 0.4} -3 M${x + 5} 6 L${x + 5 + a * 0.2} -4" stroke="${STRAW_DEEP}" stroke-width="3" stroke-linecap="round"/>`;
   tufts += `<path d="M2 50 L-5 47 M${W - 2} 34 L${W + 5} 31" stroke="${STRAW_DEEP}" stroke-width="3" stroke-linecap="round"/>`;
-  o += tufts + `<rect x="0" y="4" width="${W}" height="${H - 4}" rx="12" fill="none" ${ink(5)}/>`;
-  return framed(W, H, o);
+  return o + tufts + `<rect x="0" y="4" width="${W}" height="${H - 4}" rx="12" fill="none" ${ink(5)}/>`;
 }
 
 

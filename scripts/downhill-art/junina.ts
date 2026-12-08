@@ -1,5 +1,5 @@
 import { head, legs, openMouth, type Kid, type Pose } from "./kids";
-import { framed, ink, limb, P, thin, type Sheet } from "./kit";
+import { ADULT_LINE, framed, ink, KID_LINE, limb, P, thin, type Sheet } from "./kit";
 import { ADULT_GROWTH, ADULT_HEAD, KEEP, KID_GROWTH, stretchAdult, stretchKid } from "./stretch";
 
 export const SEATED_BOX = { x: -50, y: -60, w: 270, h: 256 };
@@ -12,8 +12,8 @@ const FRECKLE = "#8a4a2a";
 
 export const smile = `<path d="M76.8 69 Q85 75.1 93.2 67" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 export const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
-const freckles = `<g fill="${FRECKLE}" opacity="0.75"><circle cx="63" cy="59" r="1.8"/><circle cx="68" cy="63" r="1.8"/><circle cx="62" cy="66" r="1.8"/><circle cx="107" cy="59" r="1.8"/><circle cx="102" cy="63" r="1.8"/><circle cx="108" cy="66" r="1.8"/></g>`;
-const mustache = `<path d="M73 63.5 Q78 58 85 62.5 Q92 58 97 63.5 Q91 66.5 85 64.2 Q79 66.5 73 63.5 Z" fill="${P.ink}"/>`;
+export const freckles = `<g fill="${FRECKLE}" opacity="0.75"><circle cx="63" cy="59" r="1.8"/><circle cx="68" cy="63" r="1.8"/><circle cx="62" cy="66" r="1.8"/><circle cx="107" cy="59" r="1.8"/><circle cx="102" cy="63" r="1.8"/><circle cx="108" cy="66" r="1.8"/></g>`;
+export const mustache = `<path d="M73 63.5 Q78 58 85 62.5 Q92 58 97 63.5 Q91 66.5 85 64.2 Q79 66.5 73 63.5 Z" fill="${P.ink}"/>`;
 
 export { thin };
 
@@ -24,7 +24,7 @@ export const svgIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" 
 export const standIn = (body: string) => stretchKid(svgIn(body));
 export const hand = (x: number, y: number, skin: string, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}" ${ink(4)}/>`;
 
-function hat(band: string, flower = "") {
+export function hat(band: string, flower = "") {
   return (
     `<path d="M60 28 Q62 2 85 0 Q108 2 110 28 Z" fill="${STRAW}" ${ink(4.5)}/>` +
     `<path d="M61 22 Q85 14 109 22 L110 28 Q85 20 60 28 Z" fill="${band}" ${ink(3)}/>` +
@@ -38,7 +38,7 @@ function hat(band: string, flower = "") {
 
 const hatFlower = `<circle cx="104" cy="22" r="6" fill="${P.bubblegum}" ${ink(2.5)}/><circle cx="104" cy="22" r="2.5" fill="${P.sun}"/><circle cx="114" cy="24" r="4.5" fill="${P.white}" ${ink(2)}/>`;
 
-function plaid(id: string, base: string, line: string) {
+export function plaid(id: string, base: string, line: string) {
   const clip = `<clipPath id="${id}"><path d="M62 94 Q85 86 108 94 L110 148 L60 148 Z"/></clipPath>`;
   let lines = "";
   for (let x = 66; x < 110; x += 11) lines += `M${x} 86 L${x} 150 `;
@@ -47,7 +47,7 @@ function plaid(id: string, base: string, line: string) {
   return `<defs>${clip}</defs><path d="M62 94 Q85 86 108 94 L110 148 L60 148 Z" fill="${base}"/><g clip-path="url(#${id})"><path d="${lines}" stroke="${line}" stroke-width="5" opacity="0.55"/><path d="${rows}" stroke="${line}" stroke-width="5" opacity="0.55"/><path d="${lines}" stroke="${P.white}" stroke-width="1.2" opacity="0.5" transform="translate(4 0)"/></g>`;
 }
 
-function chita(id: string, base: string, petal: string, core: string) {
+export function chita(id: string, base: string, petal: string, core: string) {
   const clip = `<clipPath id="${id}"><path d="M62 94 Q85 86 108 94 L114 148 L56 148 Z"/></clipPath>`;
   let flowers = "";
   for (const [x, y] of [[70, 104], [96, 100], [82, 120], [64, 134], [102, 128], [90, 142]] as const) {
@@ -72,7 +72,7 @@ function seatedLegs(k: Festa) {
   return shin(72) + shin(98) + knees;
 }
 
-function seatedTorso(k: Festa, id: string) {
+export function seatedTorso(k: Festa, id: string) {
   return (
     k.shirtArt(id) +
     `<path d="M98 94 Q108 98 108 104 L110 148 L100 148 Z" fill="${P.ink}" opacity="0.12"/>` +
@@ -83,7 +83,7 @@ function seatedTorso(k: Festa, id: string) {
 
 const leftKnee = (k: Festa) => limb("M64 98 Q52 120 64 138", k.shirt, 18) + hand(66, 140, k.skin);
 const rightKnee = (k: Festa) => limb("M106 98 Q118 120 106 138", k.shirt, 18) + hand(104, 140, k.skin);
-const motion = (d: string) => `<path d="${d}" stroke="${P.sunPale}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+export const motion = (d: string) => `<path d="${d}" stroke="${P.sunPale}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
 
 function leque(x: number, y: number, a: number, fill: string) {
   let ribs = "";
@@ -155,7 +155,7 @@ export function seated(name: string, k: Festa, pose: Pose) {
   return svgIn(seatedLegs(k) + seatedTorso(k, id) + arms + prop + head(k, face) + (k.dozer && pose === "idle" ? zees : ""));
 }
 
-const base = (skin: string, shade: string) => ({ skin, skinShade: shade, socks: skin, number: "", cleats: false, legs: "relaxed" as const, arms: () => "", brows: () => browsSoft });
+export const base = (skin: string, shade: string) => ({ skin, skinShade: shade, socks: skin, number: "", cleats: false, legs: "relaxed" as const, arms: () => "", brows: () => browsSoft });
 
 const caipira: Festa = {
   ...base(P.skinBrown, P.skinBrownShade),
@@ -270,12 +270,12 @@ const milheiro: Festa = {
 };
 
 
-function lower(k: Festa, swing = 0) {
+export function lower(k: Festa, swing = 0) {
   if (k.skirt) return `<path${KEEP} d="M58 138 L112 138 Q${126 + swing} 160 ${118 + swing} 168 Q85 176 ${52 + swing} 168 Q${44 + swing} 160 58 138 Z" fill="${k.shorts}" ${ink(4.5)}/><path${KEEP} d="M${60 + swing} 164 Q85 172 ${112 + swing} 164" stroke="${P.white}" stroke-width="3" fill="none" opacity="0.6"/>`;
   return `<path d="M60 136 L110 136 L113 160 L88 162 L85 150 L82 162 L57 160 Z" fill="${k.shorts}" ${ink(4.5)}/>` + (k.shorts === "#3f6fd8" ? `<rect x="92" y="146" width="12" height="10" rx="2" fill="${P.tomato}" ${ink(2)}/>` : "");
 }
 
-function standing(k: Festa, id: string, stance: "ready" | "relaxed", arms: string, swing = 0) {
+export function standing(k: Festa, id: string, stance: "ready" | "relaxed", arms: string, swing = 0) {
   const kid: Festa = { ...k, legs: stance };
   return standIn(legs(kid) + lower(kid, swing) + seatedTorso(kid, id) + arms + head(kid, stance === "ready" ? "cheer" : "idle"));
 }
@@ -338,7 +338,7 @@ function band(name: string, k: Festa, frame: "a" | "b") {
 }
 
 
-const glasses = `<circle cx="72.8" cy="49" r="10.5" fill="#cfe8f5" opacity="0.3"/><circle cx="97.2" cy="49" r="10.5" fill="#cfe8f5" opacity="0.3"/><circle cx="72.8" cy="49" r="10.5" fill="none" ${ink(3)}/><circle cx="97.2" cy="49" r="10.5" fill="none" ${ink(3)}/><path d="M83.3 48 L86.7 48" stroke="${P.ink}" stroke-width="3"/>`;
+export const glasses = `<circle cx="72.8" cy="49" r="10.5" fill="#cfe8f5" opacity="0.3"/><circle cx="97.2" cy="49" r="10.5" fill="#cfe8f5" opacity="0.3"/><circle cx="72.8" cy="49" r="10.5" fill="none" ${ink(3)}/><circle cx="97.2" cy="49" r="10.5" fill="none" ${ink(3)}/><path d="M83.3 48 L86.7 48" stroke="${P.ink}" stroke-width="3"/>`;
 const talking = `<ellipse cx="85" cy="71" rx="5" ry="4" fill="#7a2a33" ${ink(3)}/>`;
 
 const vovo: Festa = {
@@ -448,7 +448,7 @@ const SEATED_REF = SEATED;
 
 export const ADULT_BOX = { x: -64, y: -64, w: 348, h: 316 };
 export const adultIn = (body: string) => stretchAdult(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`);
-const adultHead = (k: Kid, pose: Pose) => `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`;
+export const adultHead = (k: Kid, pose: Pose) => `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`;
 const TORSO = "M80 104 Q110 96 140 104 Q150 140 144 174 Q110 182 76 174 Q70 140 80 104 Z";
 
 export type Adult = { head: Kid; skin: string; top: string; topArt?: (id: string) => string; bottom: string; skirt: boolean; shoes: string; apron?: string };
@@ -511,7 +511,7 @@ const vendedorHead = kidFace({
   mouth: (p) => `<path d="M71 63.5 Q78 57 85 62.5 Q92 57 99 63.5 Q92 68.5 85 65.2 Q78 68.5 71 63.5 Z" fill="${P.woodDark}"/>` + (p === "cheer" ? openMouth : smile),
 });
 
-function adultPlaid(base: string, line: string) {
+export function adultPlaid(base: string, line: string) {
   let d = "";
   for (let x = 76; x < 150; x += 12) d += `M${x} 94 L${x} 188 `;
   for (let y = 104; y < 188; y += 12) d += `M66 ${y} L154 ${y} `;
@@ -681,17 +681,17 @@ export function juninaSheet(): Sheet {
   const out: Sheet = {};
   for (const [name, k] of Object.entries(SEATED)) for (const pose of ["idle", "cheer"] as const) out[`torcida-${name}-${pose}`] = thin(seated(name, k, pose), CROWD_LINE);
   for (const name of STANDING_KIDS) for (const pose of ["idle", "cheer"] as const) out[`festa-${name}-${pose}`] = thin(festaKid(name, SEATED[name], pose), FINISH_LINE);
-  for (const name of DANCERS) for (const frame of ["a", "b"] as const) out[`danca-${name}-${frame}`] = dancer(name, SEATED[name], frame);
-  for (const [name, kid] of Object.entries(BAND)) for (const frame of ["a", "b"] as const) out[`banda-${name}-${frame}`] = band(name, SEATED[kid], frame);
+  for (const name of DANCERS) for (const frame of ["a", "b"] as const) out[`danca-${name}-${frame}`] = thin(dancer(name, SEATED[name], frame), KID_LINE);
+  for (const [name, kid] of Object.entries(BAND)) for (const frame of ["a", "b"] as const) out[`banda-${name}-${frame}`] = thin(band(name, SEATED[kid], frame), KID_LINE);
   for (const frame of ["a", "b"] as const) {
-    out[`gente-vendedora-${frame}`] = vendedoraArt(frame === "a" ? "idle" : "cheer");
-    out[`gente-vendedor-${frame}`] = vendedorArt(frame === "a" ? "idle" : "cheer");
-    out[`gente-mae-filho-${frame}`] = maeFilho(frame);
-    out[`gente-vovo-danca-${frame}`] = vovoDanca(frame);
-    out[`gente-moca-prato-${frame}`] = mocaPrato(frame);
-    out[`gente-algodao-${frame}`] = algodaoKid(frame);
-    out[`gente-carta-${frame}`] = cartaKid(frame);
-    out[`gente-conversa-${frame}`] = duplaConversa(frame);
+    out[`gente-vendedora-${frame}`] = thin(vendedoraArt(frame === "a" ? "idle" : "cheer"), ADULT_LINE);
+    out[`gente-vendedor-${frame}`] = thin(vendedorArt(frame === "a" ? "idle" : "cheer"), ADULT_LINE);
+    out[`gente-mae-filho-${frame}`] = thin(maeFilho(frame), ADULT_LINE);
+    out[`gente-vovo-danca-${frame}`] = thin(vovoDanca(frame), ADULT_LINE);
+    out[`gente-moca-prato-${frame}`] = thin(mocaPrato(frame), ADULT_LINE);
+    out[`gente-algodao-${frame}`] = thin(algodaoKid(frame), KID_LINE);
+    out[`gente-carta-${frame}`] = thin(cartaKid(frame), KID_LINE);
+    out[`gente-conversa-${frame}`] = thin(duplaConversa(frame), KID_LINE);
     out[`cadeia-${frame}`] = thin(cadeia(frame), 0.9);
   }
   out.banco = banco();
