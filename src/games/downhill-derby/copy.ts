@@ -338,7 +338,7 @@ export const RACE_COPY = localized<RaceCopy>({
       unlocked: (cart) => `A ${cart} já está te esperando na garagem!`,
       wonBy: { deco: (s) => `Deixou o Déco ${s} s para trás!`, lina: (s) => `Deixou a Lina ${s} s para trás!`, bruno: (s) => `Deixou o Bruno ${s} s para trás!`, mila: (s) => `Deixou a Mila ${s} s para trás!` },
       behind: { deco: (s) => `Faltaram ${s} s para passar o Déco`, lina: (s) => `Faltaram ${s} s para passar a Lina`, bruno: (s) => `Faltaram ${s} s para passar o Bruno`, mila: (s) => `Faltaram ${s} s para passar a Mila` },
-      firstRun: "Primeira descida é reconhecimento. Agache nas descidas e pule na ponta da rampa: cada segundo conta.",
+      firstRun: "Primeira descida é reconhecimento. Na próxima corrida, os rivais vêm no seu ritmo.",
     },
     garage: {
       title: "Garagem",
@@ -569,7 +569,7 @@ export const RACE_COPY = localized<RaceCopy>({
       unlocked: (cart) => `${cart} is waiting for you in the garage!`,
       wonBy: { deco: (s) => `Left Déco ${s} s behind!`, lina: (s) => `Left Lina ${s} s behind!`, bruno: (s) => `Left Bruno ${s} s behind!`, mila: (s) => `Left Mila ${s} s behind!` },
       behind: { deco: (s) => `${s} s short of passing Déco`, lina: (s) => `${s} s short of passing Lina`, bruno: (s) => `${s} s short of passing Bruno`, mila: (s) => `${s} s short of passing Mila` },
-      firstRun: "The first run is a scouting run. Crouch on the slopes and jump at the tip of the ramp: every second counts.",
+      firstRun: "The first run is a scouting run. Next race, the rivals come at your pace.",
     },
     garage: {
       title: "Garage",

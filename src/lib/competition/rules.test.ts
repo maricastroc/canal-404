@@ -491,23 +491,24 @@ describe("Ladeira Abaixo", () => {
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: [99, 0, 0] } }))).toMatchObject({ ok: false, reason: "bad_run" });
   });
 
-  it("accepts every rival pick a race can make and refuses slower rivals picked by hand", () => {
+  it("accepts every rival pick a race can make, down to the slowest recorded tapes, and refuses a Lina faster than her top", () => {
     const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS, christmas: CHRISTMAS_RIVALS };
     for (const course of RACE_COURSES) {
       for (const cart of CART_IDS) {
         const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals[course], slot, cart)!.fitas;
         const ladders = { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") };
-        for (let pace = 25; pace <= 70; pace += 0.1) {
+        for (let pace = 25; pace <= 115; pace += 0.1) {
           const picks = pickFitas(course, cart, ladders, { lina: pace - 1.2, bruno: pace + 0.8, mila: pace - 0.3 });
           expect(rivalTimes(course, cart, [picks.lina, picks.bruno, picks.mila])).not.toBeNull();
         }
+        const slowest = RACE_SLOTS.map((slot) => ladders[slot].reduce((best, f, i) => (f.time > ladders[slot][best].time ? i : best), 0));
+        expect(rivalTimes(course, cart, slowest)).not.toBeNull();
       }
     }
-    const slowest = RACE_SLOTS.map((slot) => {
-      const fitas = slotDef(ARLINDO_RIVALS, slot, "bruno")!.fitas;
-      return fitas.reduce((best, f, i) => (f.time > fitas[best].time ? i : best), 0);
-    });
-    expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: slowest } }))).toMatchObject({ ok: false, reason: "bad_run" });
+    const fitas = (slot: (typeof RACE_SLOTS)[number]) => slotDef(ARLINDO_RIVALS, slot, "bruno")!.fitas;
+    const fastestLina = fitas("lina").reduce((best, f, i, all) => (f.time < all[best].time ? i : best), 0);
+    const ok = pickFitas("arlindo", "bruno", { lina: fitas("lina"), bruno: fitas("bruno"), mila: fitas("mila") }, { lina: 50, bruno: 52, mila: 51 });
+    expect(rivalTimes("arlindo", "bruno", [fastestLina, ok.bruno, ok.mila])).toBeNull();
   });
 
   it("replays every rival tape to its stored time with the rules it was recorded with", () => {
