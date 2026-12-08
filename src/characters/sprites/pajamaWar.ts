@@ -90,7 +90,7 @@ const solo: SpriteSpec[] = [
 export const PAJAMA_SPRITES: SpriteSpec[] = [...frontish("f"), ...frontish("k"), ...side, ...solo];
 
 export const PAJAMA_REACTIONS: Record<KidId, SpriteSpec> = {
-  deco: sprite("react", "front", "smug", { pelvis: STAND, lean: -3, head: { tilt: 6 }, near: { arm: { reach: [40, -152], bend: -1, hand: "open" }, leg: leg(10, 2) }, far: { arm: { reach: [-40, -152], bend: 1, hand: "open" }, leg: leg(10, 2) }, contact: ground }),
+  deco: sprite("react", "front", "smug", { pelvis: STAND, lean: -3, head: { tilt: -4 }, near: { arm: arm(96, 166, "fist"), leg: leg(10, 2) }, far: { arm: arm(14, 6, "relaxed"), leg: leg(10, 2) }, contact: ground }),
   bruno: sprite("react", "front", "smug", { pelvis: STAND, head: { tilt: -4 }, near: { arm: { reach: [4, -150], bend: -1, hand: "point" }, leg: leg(6, 2) }, far: { arm: arm(34, -24, "fist"), leg: leg(6, 2) }, contact: ground }),
   mila: sprite("react", "front", "tired", { pelvis: STAND, head: { tilt: 10 }, near: { arm: arm(26, 104, "open"), leg: leg(6, 2) }, far: { arm: arm(26, 104, "open"), leg: leg(6, 2) }, contact: ground }),
 };

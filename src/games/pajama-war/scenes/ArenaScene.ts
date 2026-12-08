@@ -1838,6 +1838,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private playFinale(w: Fighter) {
+    const c = this.text.finale;
+    const reply = this.damageTaken === 0 ? c.flawless : w.hp <= 2 ? c.lastHeart : this.feats.caveIns > 0 ? c.caveIn : c.kid[w.kid];
     const beat = (ms: number, fn: () => void) => this.time.delayedCall(ms, () => this.pending && fn());
     beat(FINALE.closeUp, () => this.closeIn(w));
     beat(FINALE.toss, () => this.tossPillow(w));
@@ -1847,7 +1849,7 @@ export class ArenaScene extends Phaser.Scene {
       this.sfx("call", 0.9);
       this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
     });
-    beat(FINALE.line, () => this.finaleLine(w));
+    beat(FINALE.line, () => this.finaleLine(w, reply));
   }
 
   private closeUpPose(w: Fighter) {
@@ -1965,9 +1967,7 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  private finaleLine(w: Fighter) {
-    const c = this.text.finale;
-    const line = this.damageTaken === 0 ? c.flawless : w.hp <= 2 ? c.lastHeart : this.feats.caveIns > 0 ? c.caveIn : c.kid[w.kid];
+  private finaleLine(w: Fighter, line: string) {
     w.boast();
     this.sfx("giggle", 0.6);
     const view = this.closeView(w);
