@@ -51,6 +51,7 @@ const COPY = localized({
     missionElsewhere: "A missão de hoje é em outro jogo.",
     missionNoSignal: "Sem sinal da missão agora. Dá para jogar normalmente, mas a partida não conta para a missão.",
     firstWinUnlocked: (word: LevelWord, next: number) => `Primeira vitória nesta ${word}. ${word[0].toUpperCase() + word.slice(1)} ${next} liberada!`,
+    finishUnlocked: (word: LevelWord, next: number) => `${word[0].toUpperCase() + word.slice(1)} ${next} liberada!`,
     firstWin: (word: LevelWord) => `Primeira vitória nesta ${word}.`,
     beatStars: (stars: number) => `Seu recorde anterior era de ${stars} ${stars === 1 ? "estrela" : "estrelas"}.`,
     sameStars: (stars: number) => `Mesmas ${stars} ${stars === 1 ? "estrela" : "estrelas"} de antes, com mais pontos.`,
@@ -78,6 +79,7 @@ const COPY = localized({
     missionElsewhere: "Today's mission is in another game.",
     missionNoSignal: "No signal from the mission right now. You can play as usual, but this round won't count for the mission.",
     firstWinUnlocked: (word: LevelWord, next: number) => `First win in this ${LEVEL[word].word}. ${LEVEL[word].Word} ${next} unlocked!`,
+    finishUnlocked: (word: LevelWord, next: number) => `${LEVEL[word].Word} ${next} unlocked!`,
     firstWin: (word: LevelWord) => `First win in this ${LEVEL[word].word}.`,
     beatStars: (stars: number) => `Your previous best was ${countOf(stars, ["star", "stars"], "en")}.`,
     sameStars: (stars: number) => `Same ${countOf(stars, ["star", "stars"], "en")} as before, with more points.`,
@@ -215,7 +217,7 @@ export function GameShell({ slug }: { slug: string }) {
   const deviceTips = touchScreen ? game.touchTips : game.keyTips;
   const tip = pickTip(hydrated ? tipSeed : 0, game.tips && deviceTips ? [...game.tips, ...deviceTips] : game.tips, locale);
   const levelRecords = progressState.games[slug]?.levels;
-  const levelProgress = computeLevelProgress(game.levels, hydrated ? levelRecords : undefined);
+  const levelProgress = computeLevelProgress(game.levels, hydrated ? levelRecords : undefined, undefined, game.unlockOnFinish);
 
   const sendToBoard = useCallback(
     (pending: PendingRun, joined = false) => {
@@ -413,10 +415,16 @@ export function GameShell({ slug }: { slug: string }) {
                   const saved = recordLevelResult(slug, r.level.id, r);
                   isRecord = saved.isRecord && saved.previous.stars > 0;
                   const best = saved.record.levels?.[r.level.id]?.stars ?? r.stars;
+                  const byFinish = Boolean(meta?.unlockOnFinish);
+                  const cleared = (id: string) => (saved.record.levels?.[id]?.stars ?? 0) > 0 || (byFinish && saved.record.levels?.[id]?.done === true);
+                  const wasCleared = saved.previous.stars > 0 || (byFinish && saved.previous.done === true);
+                  const opensNext = !wasCleared && r.level.index + 1 < r.level.total && !meta?.levels?.slice(r.level.index + 1).some((l) => cleared(l.id));
                   note = !r.won
-                    ? ""
+                    ? byFinish && opensNext
+                      ? text.finishUnlocked(word, r.level.index + 2)
+                      : ""
                     : saved.previous.stars === 0
-                      ? r.level.index + 1 < r.level.total && !meta?.levels?.slice(r.level.index + 1).some((l) => (saved.record.levels?.[l.id]?.stars ?? 0) > 0)
+                      ? opensNext
                         ? text.firstWinUnlocked(word, r.level.index + 2)
                         : text.firstWin(word)
                       : r.stars > saved.previous.stars
@@ -807,7 +815,7 @@ export function GameShell({ slug }: { slug: string }) {
               onJoin={joinBoard}
               onRestart={restart}
               onNext={
-                result.result.level && result.result.won && result.result.level.index + 1 < result.result.level.total
+                result.result.level && (result.result.won || game.unlockOnFinish) && result.result.level.index + 1 < result.result.level.total
                   ? () => start(result.result.level!.index + 1, true)
                   : undefined
               }
