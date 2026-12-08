@@ -1,7 +1,7 @@
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 
-export type Blame = "monitor" | "wave" | "watcher" | "ball" | "locker" | "light" | "pit" | "boss";
+export type Blame = "monitor" | "wave" | "watcher" | "ball" | "locker" | "returns" | "light" | "pit" | "boss";
 
 export const COPY = localized({
   "pt-BR": {
@@ -54,6 +54,7 @@ export const COPY = localized({
     },
     hints: {
       locker: "ARMÁRIO TREMENDO? ESPERE OU FECHE COM A ESPADA!",
+      returns: "ESTANTE TREMENDO? ESPERE OU FECHE COM A ESPADA!",
       watcher: "JORNAL ABAIXOU? ESTÁTUA!",
       rope: "PULE QUANDO A CORDA DESCER!",
       pad: "PULE NO COLCHONETE!",
@@ -72,6 +73,7 @@ export const COPY = localized({
     },
     hintSpeech: {
       locker: "Armário tremendo abre com tudo. Pare antes da porta ou feche com uma espadada.",
+      returns: "Estante de devolução tremendo abre com tudo e espalha livros. Pare antes da porta ou feche com uma espadada.",
       watcher: "Vigia à frente. Quando ele baixar o jornal, fique parado.",
       rope: "Corda de pular à frente. Pule quando ela descer para bater no chão.",
       pad: "Colchonete à frente. Pule nele para ir bem alto.",
@@ -231,6 +233,7 @@ export const COPY = localized({
           watcher: `Quem mais te pegou: o vigia (${n}×). Quando o jornal baixar, fique parado.`,
           ball: `Quem mais te pegou: as bolas (${n}×). Pule ou chute com a espada.`,
           locker: `Quem mais te pegou: os armários (${n}×). Espere a porta abrir ou feche com a espada.`,
+          returns: `Quem mais te pegou: a estante de devolução (${n}×). Espere a porta abrir ou feche com a espada.`,
           light: `Quem mais te pegou: o holofote (${n}×). Saia da luz antes que ela fique vermelha.`,
           pit: `Quem mais te pegou: os buracos (${n}×). Pule bem perto da beirada.`,
           boss: `Quem mais te pegou: o Inspetor (${n}×). Só chegue perto quando ele ficar tonto, cansado ou preso.`,
@@ -287,6 +290,7 @@ export const COPY = localized({
     },
     hints: {
       locker: "SHAKING LOCKER? WAIT OR SLAM IT WITH YOUR SWORD!",
+      returns: "SHAKING SHELF? WAIT OR SLAM IT WITH YOUR SWORD!",
       watcher: "PAPER DOWN? FREEZE!",
       rope: "JUMP WHEN THE ROPE COMES DOWN!",
       pad: "JUMP ON THE MAT!",
@@ -305,6 +309,7 @@ export const COPY = localized({
     },
     hintSpeech: {
       locker: "A shaking locker flies open. Stop before the door or slam it shut with your sword.",
+      returns: "A shaking returns shelf flies open and spills books. Stop before the door or slam it shut with your sword.",
       watcher: "Lookout ahead. When he lowers his newspaper, stand still.",
       rope: "Jump rope ahead. Jump when it comes down to hit the ground.",
       pad: "Mat ahead. Jump on it to go really high.",
@@ -464,6 +469,7 @@ export const COPY = localized({
           watcher: `What got you most: the lookout (${n}×). When the paper comes down, freeze.`,
           ball: `What got you most: the balls (${n}×). Jump them or kick them with your sword.`,
           locker: `What got you most: the lockers (${n}×). Wait for the door or slam it with your sword.`,
+          returns: `What got you most: the returns shelf (${n}×). Wait for the door or slam it with your sword.`,
           light: `What got you most: the spotlight (${n}×). Leave the light before it turns red.`,
           pit: `What got you most: the pits (${n}×). Jump right at the edge.`,
           boss: `What got you most: the Inspector (${n}×). Only get close when he's dizzy, tired or stuck.`,

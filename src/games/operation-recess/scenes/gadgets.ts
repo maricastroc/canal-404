@@ -44,6 +44,8 @@ const WATCH_UP = FLOOR_Y - 34;
 const EYE_Y = FLOOR_Y - 330;
 const PAPER_DROP = 56;
 const WATCH_REACH = 780;
+const WATCH_HEAD = 10;
+const WATCH_HMM_MS = 520;
 
 export function makeGadgetTextures(scene: Phaser.Scene) {
   const tex = scene.textures;
@@ -107,6 +109,7 @@ export class Locker {
   private swing: Phaser.GameObjects.Graphics;
   private lock: Phaser.GameObjects.Graphics;
   private state: "idle" | "rattle" | "open" | "closing" | "shut" = "idle";
+  readonly returns: boolean;
   private until = 0;
   private rattleFrom = 0;
   private hitUntil = 0;
@@ -134,6 +137,7 @@ export class Locker {
     this.swing.strokePath();
     this.swing.setScale(1, 0.22).setY((FLOOR_Y + 2) * 0.78);
     const returns = skin === "returns";
+    this.returns = returns;
     this.body = scene.add.image(this.x, FLOOR_Y, returns ? "returns-body" : `locker-body-${c}`).setOrigin(0.5, 1).setDepth(8.5);
     if (returns) makeTowerTextures(scene);
     this.stuff = (returns ? RETURNS_STUFF : LOCKER_STUFF).map((d) => ({ ...d, img: scene.add.image(0, 0, d.key).setOrigin(0.5, 1) }));
@@ -410,7 +414,7 @@ export class Watcher {
       this.phase = "peek";
       this.until = t + 760;
       this.api.sfx("alert", 0.45);
-      this.api.say("HMM...", () => ({ x: this.x, y: this.paper.y - 56 }));
+      this.api.say("HMM...", () => ({ x: this.x, y: this.sprite.y - this.sprite.displayHeight + WATCH_HEAD }), false, WATCH_HMM_MS);
       if (!this.api.reduced) this.api.scene.tweens.add({ targets: this.paper, angle: { from: -6, to: 6 }, duration: 90, yoyo: true, repeat: 3, onComplete: () => this.paper.setAngle(0) });
       return;
     }

@@ -28,7 +28,7 @@ export type StageApi = {
   clang: (x: number, y: number) => void;
   surface: (x: number, y: number) => number | null;
   impact: (x: number, power: number) => void;
-  say: (text: string, anchor: Anchor, force?: boolean, hold?: number) => boolean;
+  say: (text: string, anchor: Anchor, force?: boolean, hold?: number, who?: object) => boolean;
   orderClear: (self: Enemy) => boolean;
   ordered: (self: Orderer) => void;
   braced: (self: Enemy) => void;
@@ -134,7 +134,11 @@ export abstract class Enemy {
 
   protected bark(pool: readonly string[], force = false, loud = false) {
     if (!force && this.t - this.saidAt < SAY_EVERY) return;
-    if (this.api.say(pick(pool), () => (this.dead ? null : { x: this.x, y: this.headTop + 12 }), loud)) this.saidAt = this.t;
+    if (this.api.say(pick(pool), () => (this.speechless ? null : { x: this.x, y: this.headTop + 12 }), loud, undefined, this)) this.saidAt = this.t;
+  }
+
+  private get speechless() {
+    return this.dead || this.state === "dazed" || this.t < this.hurtUntil;
   }
 
   protected hide(depth: number) {
