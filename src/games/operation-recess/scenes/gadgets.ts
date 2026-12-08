@@ -44,6 +44,7 @@ const WATCH_UP = FLOOR_Y - 34;
 const EYE_Y = FLOOR_Y - 330;
 const PAPER_DROP = 56;
 const WATCH_REACH = 780;
+const HEADLINE = { y: -30, gap: 17, size: 16, width: 112 };
 const WATCH_HEAD = 10;
 const WATCH_HMM_MS = 520;
 
@@ -332,6 +333,7 @@ export class Watcher {
     private look: number,
     font: string,
     label: string,
+    headline: readonly string[],
     private onCaught: (x: number, dir: number) => void,
   ) {
     const scene = api.scene;
@@ -363,15 +365,14 @@ export class Watcher {
     pg.fillRoundedRect(-62, -44, 124, 88, 4);
     pg.fillStyle(0xe6dcc4, 1);
     pg.fillRect(-2, -44, 4, 88);
-    pg.fillStyle(HEX.ink, 1);
-    pg.fillRect(-52, -36, 44, 9);
-    pg.fillRect(8, -36, 44, 9);
     pg.fillStyle(HEX.steel, 1);
-    for (const y of [-18, -8, 2, 12, 22, 32]) {
+    for (const y of [4, 13, 22, 31]) {
       pg.fillRect(-52, y, 44, 4);
       pg.fillRect(8, y, 44, 4);
     }
-    this.paper = scene.add.container(this.x, this.paperY, [pg]).setDepth(8.9);
+    const title = headline.map((line, i) => cartoonText(scene, 0, HEADLINE.y + i * HEADLINE.gap, line, { size: HEADLINE.size, color: CSS.ink, font, stroke: 0, shadow: false }).setOrigin(0.5));
+    for (const t of title) if (t.width > HEADLINE.width) t.setScale(HEADLINE.width / t.width);
+    this.paper = scene.add.container(this.x, this.paperY, [pg, ...title]).setDepth(8.9);
     this.eye = scene.add.image(this.x, EYE_Y, "eye-big").setDepth(41).setVisible(false);
   }
 

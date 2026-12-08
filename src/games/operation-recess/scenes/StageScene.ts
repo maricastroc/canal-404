@@ -70,6 +70,14 @@ const VARY = new Set<RecessSfx>(["hit", "bossHit", "boing", "squash", "block", "
 const PITCH_SPREAD = 0.14;
 const KNOCKOUT_BELL = 1.3;
 const CHEER_HOP = { sticker: 12, knockout: 12, snack: 6 };
+const PAGE = { delay: 380, rise: 150, confetti: 12 };
+const ALBUM_FLIGHT = { size: 74, right: 70, top: 30, pop: 180, fly: 620 };
+const ENTRANCE: Record<Theme, { sound: RecessSfx; volume: number; tone: number; delay: number; repeat: number }> = {
+  corridor: { sound: "latch", volume: 0.7, tone: 1, delay: 140, repeat: 1 },
+  yard: { sound: "step", volume: 0.5, tone: 1, delay: 0, repeat: 3 },
+  library: { sound: "bell", volume: 0.28, tone: 1.7, delay: 120, repeat: 2 },
+  office: { sound: "bigWhistle", volume: 0.14, tone: 0.86, delay: 650, repeat: 1 },
+};
 const BEYOND = { w: 1600, color: HEX.ink };
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
@@ -318,7 +326,7 @@ export class StageScene extends Phaser.Scene {
     }
     makeGadgetTextures(this);
     (this.level.lockers ?? []).forEach((col, i) => this.lockers.push(new Locker(this.api, col, i, i === 0 && !resume, this.level.theme === "library" ? "returns" : "locker")));
-    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, this.copy.signs.watcher, (x, dir) => this.mode === "play" && this.waves.push(new Wave(this, x, FLOOR_Y, dir, true))));
+    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, this.copy.signs.watcher, this.copy.signs.headline, (x, dir) => this.mode === "play" && this.waves.push(new Wave(this, x, FLOOR_Y, dir, true))));
     for (const r of this.level.ropes ?? []) this.ropes.push(new Rope(this.api, r));
     for (const col of this.level.pads ?? []) this.pads.push(new Pad(this.api, col));
     for (const l of this.level.lights ?? []) this.spotlights.push(new Searchlight(this.api, l));
@@ -553,12 +561,20 @@ export class StageScene extends Phaser.Scene {
     }
     this.hud.flash(this.text.title.toUpperCase(), CSS.sun, TITLE_HOLD_MS, this.text.intro);
     this.hintsAt = this.t + TITLE_HOLD_MS + 400;
+    this.entrance();
     this.music.stage(this.level.theme);
     this.announce(this.copy.say.levelStart(this.levelIndex + 1, LEVELS.length, this.text.title, this.text.intro));
     if (this.levelIndex === 0 && !TUTORIAL.every((l) => learned.has(l))) {
       this.tutorialOn = true;
       this.tutorialFrom = this.hero.x;
     }
+  }
+
+  private entrance() {
+    this.scenery.entrance();
+    const cue = ENTRANCE[this.level.theme];
+    for (let i = 0; i < cue.repeat; i += 1) this.time.delayedCall(cue.delay + i * 150, () => this.sfx(cue.sound, cue.volume, 0, cue.tone));
+    if (this.level.theme === "yard" && !this.ctx.reducedMotion) for (let i = 0; i < 2; i += 1) this.time.delayedCall(i * 90, () => this.dust(this.hero.x - 40 - i * 30, FLOOR_Y, 1));
   }
 
   private get compact() {
@@ -1597,6 +1613,7 @@ export class StageScene extends Phaser.Scene {
         this.words.score(`+${SCORE.sticker}`, it.img.x, it.img.y - 40, CSS.sun);
         if (it.sticker && fresh) {
           this.hero.cue(t, CHEER_HOP.sticker);
+          if (this.pageDone()) this.pageComplete(it.img.x, it.img.y);
           this.word(this.copy.words.newSticker, it.img.x, it.img.y - 96, CSS.bubblegum, 40);
           this.toAlbum(it.sticker, it.img.x, it.img.y);
           this.announce(this.copy.say.newSticker(STICKER_NAMES[this.ctx.locale][it.sticker], this.album.stickers.length, STICKER_IDS.length));
@@ -1675,11 +1692,33 @@ export class StageScene extends Phaser.Scene {
 
   private toAlbum(id: StickerId, x: number, y: number) {
     if (this.ctx.reducedMotion) return;
-    const view = this.cameras.main.worldView;
-    const card = this.add.image(x, y, `sticker-${id}`).setDepth(44).setDisplaySize(74, 74);
+    const cam = this.cameras.main;
+    const view = cam.worldView;
+    const u = this.frame.unit;
+    this.buildingHud = true;
+    const card = this.add.image(cam.x + (x - view.x) * cam.zoom, cam.y + (y - view.y) * cam.zoom, `sticker-${id}`).setDepth(61).setScrollFactor(0).setDisplaySize(ALBUM_FLIGHT.size * cam.zoom, ALBUM_FLIGHT.size * cam.zoom);
+    this.buildingHud = false;
     const k = card.scaleX;
-    this.tweens.add({ targets: card, scale: k * 1.5, angle: -10, duration: 180, ease: "Back.easeOut" });
-    this.tweens.add({ targets: card, x: view.right - 60, y: view.y - 40, scale: k * 0.5, angle: 20, delay: 260, duration: 620, ease: "Cubic.easeIn", onComplete: () => card.destroy() });
+    this.tweens.add({ targets: card, scale: k * 1.5, angle: -10, duration: ALBUM_FLIGHT.pop, ease: "Back.easeOut" });
+    this.tweens.add({ targets: card, x: this.frame.width - ALBUM_FLIGHT.right * u, y: -ALBUM_FLIGHT.top * u, scale: k * 0.5, angle: 20, delay: ALBUM_FLIGHT.pop + 80, duration: ALBUM_FLIGHT.fly, ease: "Cubic.easeIn", onComplete: () => card.destroy() });
+  }
+
+  private pageDone() {
+    return this.level.items.every((item) => item.kind !== "sticker" || this.album.stickers.includes(item.id));
+  }
+
+  private pageComplete(x: number, y: number) {
+    this.time.delayedCall(PAGE.delay, () => {
+      this.word(this.copy.words.pageComplete, x, y - PAGE.rise, CSS.mint, 46);
+      this.sfx("cheer", 0.45);
+      this.announce(this.copy.say.pageComplete);
+      if (this.ctx.reducedMotion) return;
+      const colors = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky, HEX.bubblegum];
+      for (let i = 0; i < PAGE.confetti; i += 1) {
+        const c = this.add.image(x, y - 40, "confetti").setTint(colors[i % colors.length]).setDepth(36);
+        this.tweens.add({ targets: c, x: x + Phaser.Math.Between(-160, 160), y: y - Phaser.Math.Between(-60, 120), angle: Phaser.Math.Between(-400, 400), alpha: 0, duration: Phaser.Math.Between(700, 1100), ease: "Quad.easeOut", onComplete: () => c.destroy() });
+      }
+    });
   }
 
   private trip() {
