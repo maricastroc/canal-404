@@ -9,7 +9,6 @@ import { finishSign, placed, SAMPLE_RES, type SignSpec } from "./sample";
 import { LANE_DEPTHS, LANE_OFFSETS, STREET, type Builder } from "./terrain";
 
 const KIDS = ["gorro", "rena", "duende", "estrela"] as const;
-const SEATS = ["gorro", "rena", "duende", "estrela", "vovo", "vovozinho"] as const;
 const NAMES: string[] = [
   ...HOUSES.map((h) => h.name),
   "rena-a",
@@ -20,7 +19,7 @@ const NAMES: string[] = [
   "bg-telhados",
   "bg-telhados-luzes",
   ...KIDS.flatMap((k) => [`kid-${k}-idle`, `kid-${k}-cheer`]),
-  ...SEATS.flatMap((k) => [`seat-${k}-idle`, `seat-${k}-cheer`]),
+  ...["vovo", "vovozinho"].flatMap((k) => [`seat-${k}-idle`, `seat-${k}-cheer`]),
   "noel-a",
   "noel-b",
   "vovo-panetone-a",
@@ -35,13 +34,14 @@ const NAMES: string[] = [
   ...["mae-aponta", "cantor", "cantora", "vovo-cachecol", "moca-presentes", "enrolado", "pendurando", "kid-boneco", "kid-bola", "cao-rena"].flatMap((n) => [`${n}-a`, `${n}-b`]),
   "seat-ranzinza-idle",
   "seat-ranzinza-cheer",
+  ...["ana", "caio", "bia", "theo", "lia", "rafa", "malu", "davi", "nina", "joao", "luna", "pedro", "clara", "enzo", "jade", "gui", "isa", "leo", "sofia", "tomas", "mel", "vini", "dona-rosa", "seu-ze", "tati", "marcos", "carla", "jorge", "bea", "paulo", "seat-duda", "seat-kaue", "seat-lara", "seat-beto"].flatMap((n) => [`turma-${n}-a`, `turma-${n}-b`]),
 ];
 
 export const XMAS_BG = { far: "x-bg-cidade", farLights: "x-bg-cidade-luzes", mid: "x-bg-telhados", midLights: "x-bg-telhados-luzes" } as const;
 
-const FIGURES = /^(kid|seat|noel|vovo-panetone|mae-aponta|cantor|cantora|vovo-cachecol|moca-presentes|enrolado|pendurando|cao-rena)-/;
+const FIGURES = /^(kid|seat|turma|noel|vovo-panetone|mae-aponta|cantor|cantora|vovo-cachecol|moca-presentes|enrolado|pendurando|cao-rena)-/;
 
-export const CHRISTMAS_FILES: [string, string, number?][] = NAMES.map((n) => [`x-${n}`, n, FIGURES.test(n) ? 1 : undefined]);
+export const CHRISTMAS_FILES: [string, string, number?][] = NAMES.map((n) => [`x-${n}`, n, FIGURES.test(n) ? 0.8 : undefined]);
 
 export const BULBS = [0xff5a4e, 0xffd23f, 0x4fd18b, 0x5fb4ff, 0xff8fd0, 0xfff6d8] as const;
 const RED = 0xe2453c;
@@ -455,17 +455,6 @@ function sleighFront(b: Builder, course: Course) {
   }
 }
 
-function choir(course: Course): XmasFan[] {
-  const float = course.surfaces[1];
-  if (!float) return [];
-  const out: XmasFan[] = [];
-  KIDS.slice(0, 3).forEach((name, i) => {
-    const x = float.x0 + 380 + i * 130;
-    out.push({ who: kid(name, 0.78), x, y: heightAt(float, x) - 22, depth: -5.58, jump: 10 });
-  });
-  return out;
-}
-
 function decorBox(b: Builder, course: Course) {
   const set = course.set as ChristmasSet;
   const x = set.baubles.x0 - 170;
@@ -747,19 +736,12 @@ function prop(b: Builder, key: string, x: number, scale: number, depth: number) 
   return r;
 }
 
-const KID_H = 256 * (156 / 180);
-const ADULT_H = 316 * 0.83 * 0.78;
-const SEAT_H = 128;
 const TABLE = { w: 560, h: 170, top: 64, scale: 0.72 } as const;
 const TREE = { w: 420, scale: 0.72 } as const;
 const FAIXA: SignSpec = { key: "x-faixa", scale: 0.8, w: 620, h: 520, text: { x: 310, y: 138, w: 430, h: 78, rot: 0, color: "#c4352c", wrap: 520 }, depth: -6.4 };
 
-const kid = (name: (typeof KIDS)[number], scale = 1): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-kid-${name}-idle`, cheer: `x-kid-${name}-cheer`, height: KID_H * scale });
-const seat = (name: (typeof SEATS)[number]): Extra => ({ id: `xmas-seat-${name}`, kind: "bust", idle: `x-seat-${name}-idle`, cheer: `x-seat-${name}-cheer`, height: SEAT_H });
-export const NOEL: Extra = { id: "xmas-noel", kind: "full", idle: "x-noel-a", cheer: "x-noel-b", height: ADULT_H };
-const VOVO: Extra = { id: "xmas-vovo", kind: "full", idle: "x-vovo-panetone-a", cheer: "x-vovo-panetone-b", height: ADULT_H };
-
-export type XmasFan = { who: Extra; x: number; y: number | null; depth: number; jump: number };
+export const NOEL: Extra = { id: "xmas-noel", kind: "full", idle: "x-noel-a", cheer: "x-noel-b", height: 316 * 0.6475 };
+const VOVO: Extra = { id: "xmas-vovo", kind: "full", idle: "x-vovo-panetone-a", cheer: "x-vovo-panetone-b", height: 316 * 0.6475 };
 
 const PLAZA = { before: 1900, after: 1300 } as const;
 
@@ -798,48 +780,136 @@ function finishPlaza(b: Builder, course: Course, copy: RaceCopy) {
   b.taken.push([course.finish - PLAZA.before, course.finish + PLAZA.after]);
 }
 
-export function christmasFans(b: Builder, course: Course): XmasFan[] {
-  const at = plazaSpots(course);
-  const f = course.finish;
-  const out: XmasFan[] = [...choir(course)];
-  const table = TABLE.w * TABLE.scale;
-  const floor = b.floorY(at.table - table / 2, at.table + table / 2) + 6;
-  const top = floor - (TABLE.h - TABLE.top) * TABLE.scale;
-  SEATS.forEach((name, i) => {
-    const x = at.table - table / 2 + 46 + (i * (table - 92)) / (SEATS.length - 1);
-    out.push({ who: seat(name), x, y: top + 22, depth: -6.32, jump: 6 });
+export type Act = "hop" | "dance" | "bounce" | "wave" | "sway" | "frames" | "walk";
+
+export type CrowdPerson = { who: Extra; x: number; y: number | null; depth: number; act: Act; lift: number; range: number };
+
+export const CROWD = new WeakMap<Phaser.Scene, CrowdPerson[]>();
+
+const UNIT = { kid: 0.675, adult: 0.6475, seat: 0.5 } as const;
+const CROWD_H = { kid: 236 * UNIT.kid, adult: 292 * UNIT.adult, seat: 226 * UNIT.seat } as const;
+const OLD_H = { kid: 256 * UNIT.kid, adult: 316 * UNIT.adult, seat: 256 * UNIT.seat, dog: 104 } as const;
+
+const pair = (name: string, height: number): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-${name}-a`, cheer: `x-${name}-b`, height });
+const oldKid = (name: (typeof KIDS)[number]): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-kid-${name}-idle`, cheer: `x-kid-${name}-cheer`, height: OLD_H.kid });
+const oldSeat = (name: "vovo" | "vovozinho"): Extra => ({ id: `xmas-seat-${name}`, kind: "bust", idle: `x-seat-${name}-idle`, cheer: `x-seat-${name}-cheer`, height: OLD_H.seat });
+
+type Member = { who: Extra; act: Act };
+
+const turma = (id: string, kind: "kid" | "adult", act: Act): Member => ({ who: pair(`turma-${id}`, CROWD_H[kind]), act });
+
+export const TURMA_KID_IDS = ["ana", "caio", "bia", "theo", "lia", "rafa", "malu", "davi", "nina", "joao", "luna", "pedro", "clara", "enzo", "jade", "gui", "isa", "leo", "sofia", "tomas", "mel", "vini"] as const;
+export const TURMA_ADULT_IDS = ["dona-rosa", "seu-ze", "tati", "marcos", "carla", "jorge", "bea", "paulo"] as const;
+export const TURMA_SEAT_IDS = ["duda", "kaue", "lara", "beto"] as const;
+
+const KID_ACTS: Record<(typeof TURMA_KID_IDS)[number], Act> = { ana: "hop", caio: "wave", bia: "wave", theo: "bounce", lia: "bounce", rafa: "bounce", malu: "dance", davi: "hop", nina: "dance", joao: "hop", luna: "bounce", pedro: "wave", clara: "hop", enzo: "dance", jade: "wave", gui: "hop", isa: "bounce", leo: "wave", sofia: "hop", tomas: "wave", mel: "bounce", vini: "bounce" };
+const ADULT_ACTS: Record<(typeof TURMA_ADULT_IDS)[number], Act> = { "dona-rosa": "sway", "seu-ze": "dance", tati: "frames", marcos: "hop", carla: "sway", jorge: "bounce", bea: "wave", paulo: "dance" };
+
+const PLAZA_KIDS = ["gui", "sofia", "luna", "caio"] as const;
+const CHOIR_KIDS = ["ana", "joao", "malu"] as const;
+
+const SIGNATURE = {
+  mae: { who: pair("mae-aponta", OLD_H.adult), act: "wave" as Act },
+  cantor: { who: pair("cantor", OLD_H.adult), act: "sway" as Act },
+  cantora: { who: pair("cantora", OLD_H.adult), act: "sway" as Act },
+  vovo: { who: pair("vovo-cachecol", OLD_H.adult), act: "wave" as Act },
+  moca: { who: pair("moca-presentes", OLD_H.adult), act: "walk" as Act },
+  enrolado: { who: pair("enrolado", OLD_H.adult), act: "dance" as Act },
+  pendurando: { who: pair("pendurando", OLD_H.adult), act: "frames" as Act },
+  boneco: { who: { id: "xmas-boneco", kind: "full", idle: "x-kid-boneco-a", cheer: "x-kid-boneco-b", height: OLD_H.kid } as Extra, act: "dance" as Act },
+  bola: { who: { id: "xmas-bola", kind: "full", idle: "x-kid-bola-a", cheer: "x-kid-bola-b", height: OLD_H.kid } as Extra, act: "hop" as Act },
+  cao: { who: pair("cao-rena", OLD_H.dog), act: "hop" as Act },
+  ranzinza: { who: { id: "xmas-ranzinza", kind: "bust", idle: "x-seat-ranzinza-idle", cheer: "x-seat-ranzinza-cheer", height: OLD_H.seat } as Extra, act: "frames" as Act },
+};
+
+function streetQueue(): Member[] {
+  const kids: Member[] = [
+    ...TURMA_KID_IDS.filter((id) => !(PLAZA_KIDS as readonly string[]).includes(id) && !(CHOIR_KIDS as readonly string[]).includes(id)).map((id) => turma(id, "kid", KID_ACTS[id])),
+    ...KIDS.map((n) => ({ who: oldKid(n), act: "hop" as Act })),
+  ];
+  const adults = TURMA_ADULT_IDS.map((id) => turma(id, "adult", ADULT_ACTS[id]));
+  const out: Member[] = [];
+  let a = 0;
+  kids.forEach((k, i) => {
+    out.push(k);
+    if (i % 3 === 1 && a < adults.length) out.push(adults[a++]);
   });
-  out.push({ who: NOEL, x: at.noel, y: null, depth: -4.3, jump: 10 });
-  out.push({ who: VOVO, x: at.vovo, y: null, depth: -4.3, jump: 8 });
-  for (const [x, name] of [[f - 1700, "duende"], [f - 1560, "estrela"], [f + 880, "rena"], [f + 1010, "gorro"]] as const) out.push({ who: kid(name), x, y: null, depth: -4.2, jump: 14 });
+  while (a < adults.length) out.push(adults[a++]);
+  return out;
+}
+
+type Cast = { queue: Member[]; used: Set<string>; rate: number; acc: number };
+
+const PEOPLE_YARDS = new Set<Yard>(["familia", "vovo", "coral", "presentes", "bola", "cao", "ranzinza", "fantasia", "enrolado"]);
+
+const YARD_SIGNATURES: Record<Yard, (keyof typeof SIGNATURE)[]> = { familia: ["mae"], vovo: ["vovo"], coral: ["cantor", "cantora"], presentes: ["moca"], bola: ["bola"], cao: ["cao"], ranzinza: ["ranzinza"], fantasia: ["boneco"], enrolado: ["enrolado"], arvore: [], arame: [], renas: [], boneco: [], cerca: [] };
+
+const CASTS = new WeakMap<Phaser.Scene, Cast>();
+
+function castOf(b: Builder) {
+  let c = CASTS.get(b.scene);
+  if (!c) {
+    c = { queue: streetQueue(), used: new Set(), rate: 1, acc: 0 };
+    CASTS.set(b.scene, c);
+  }
+  return c;
+}
+
+function crowd(b: Builder, list: CrowdPerson[]) {
+  const all = CROWD.get(b.scene) ?? [];
+  all.push(...list);
+  CROWD.set(b.scene, all);
+}
+
+const at = (m: Member, x: number, depth = -4.3, lift = 0, y: number | null = null, range = 0): CrowdPerson => ({ who: m.who, act: m.act, x, y, depth, lift, range });
+
+function signature(b: Builder, key: keyof typeof SIGNATURE) {
+  const cast = castOf(b);
+  if (cast.used.has(key)) return null;
+  cast.used.add(key);
+  return SIGNATURE[key];
+}
+
+function nextShare(b: Builder, max: number) {
+  const cast = castOf(b);
+  cast.acc += cast.rate;
+  const take = Math.min(max, Math.floor(cast.acc));
+  cast.acc -= take;
+  return cast.queue.splice(0, take);
+}
+
+const PROP_YARDS = ["arvore", "renas", "cerca", "arame", "boneco"] as const;
+
+export function christmasCrowd(b: Builder, course: Course): CrowdPerson[] {
+  const spots = plazaSpots(course);
+  const f = course.finish;
+  const out: CrowdPerson[] = [];
+  const float = course.surfaces[1];
+  if (float) CHOIR_KIDS.forEach((id, i) => {
+    const x = float.x0 + 380 + i * 130;
+    out.push(at(turma(id, "kid", i === 1 ? "hop" : "bounce"), x, -5.58, 0, heightAt(float, x) - 22));
+  });
+  const table = TABLE.w * TABLE.scale;
+  const floor = b.floorY(spots.table - table / 2, spots.table + table / 2) + 6;
+  const top = floor - (TABLE.h - TABLE.top) * TABLE.scale;
+  const seats: Extra[] = [...TURMA_SEAT_IDS.map((id) => pair(`turma-seat-${id}`, CROWD_H.seat)), oldSeat("vovo"), oldSeat("vovozinho")];
+  const order = [0, 4, 1, 2, 5, 3];
+  order.forEach((k, i) => {
+    const x = spots.table - table / 2 + 46 + (i * (table - 92)) / (order.length - 1);
+    out.push({ who: seats[k], act: "bounce", x, y: top + 22, depth: -6.32, lift: 0, range: 0 });
+  });
+  out.push(at({ who: NOEL, act: "wave" }, spots.noel));
+  out.push(at({ who: VOVO, act: "sway" }, spots.vovo));
+  PLAZA_KIDS.forEach((id, i) => out.push(at(turma(id, "kid", i % 2 ? "hop" : "dance"), [f - 1700, f - 1560, f + 880, f + 1010][i], -4.2)));
+  out.push(...(CROWD.get(b.scene) ?? []));
+  CROWD.delete(b.scene);
+  CASTS.delete(b.scene);
   return out;
 }
 
 type Slot = { house: string } | { yard: Yard; w: number };
 
 type Yard = "arvore" | "arame" | "renas" | "boneco" | "cerca" | "familia" | "vovo" | "coral" | "presentes" | "bola" | "cao" | "ranzinza" | "enrolado" | "fantasia";
-
-export type StreetPerson = { who: Extra; x: number; depth: number; rate: number; range: number; speed: number; lift: number };
-
-export const STREET_PEOPLE = new WeakMap<Phaser.Scene, StreetPerson[]>();
-
-const STREET_H = { kid: KID_H * 0.78, adult: 316 * 0.83 * 0.78, dog: 104, seat: SEAT_H };
-
-const pair = (name: string, height: number): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-${name}-a`, cheer: `x-${name}-b`, height });
-
-const NEIGHBORS = {
-  mae: pair("mae-aponta", STREET_H.adult),
-  cantor: pair("cantor", STREET_H.adult),
-  cantora: pair("cantora", STREET_H.adult),
-  vovo: pair("vovo-cachecol", STREET_H.adult),
-  moca: pair("moca-presentes", STREET_H.adult),
-  enrolado: pair("enrolado", STREET_H.adult),
-  pendurando: pair("pendurando", STREET_H.adult),
-  boneco: { id: "xmas-boneco", kind: "full", idle: "x-kid-boneco-a", cheer: "x-kid-boneco-b", height: STREET_H.kid } as Extra,
-  bola: { id: "xmas-bola", kind: "full", idle: "x-kid-bola-a", cheer: "x-kid-bola-b", height: STREET_H.kid } as Extra,
-  cao: pair("cao-rena", STREET_H.dog),
-  ranzinza: { id: "xmas-ranzinza", kind: "bust", idle: "x-seat-ranzinza-idle", cheer: "x-seat-ranzinza-cheer", height: STREET_H.seat } as Extra,
-};
 
 const YARD_W: Record<Yard, number> = { arvore: 230, arame: 210, renas: 260, boneco: 170, cerca: 230, familia: 250, vovo: 170, coral: 300, presentes: 360, bola: 240, cao: 230, ranzinza: 200, enrolado: 220, fantasia: 230 };
 
@@ -851,16 +921,43 @@ const PLAN_GIFTS: Slot[] = [house("casa-chamine"), yard("bola"), house("sobrado-
 const PLAN_MIDDLE: Slot[] = [house("casa-estrela"), yard("arvore"), house("casa-chamine"), yard("familia"), house("sobrado-neve"), yard("renas"), house("predio"), yard("cao"), house("casa-varanda"), yard("fantasia"), house("muro-natal"), house("casa-pisca"), yard("boneco"), house("casa-estrela"), yard("presentes")];
 const PLAN_LATE: Slot[] = [house("sobrado-escalador"), yard("fantasia"), house("casa-estrela"), yard("arame"), house("casa-chamine"), yard("bola"), house("predio"), yard("coral"), house("casa-varanda"), yard("vovo"), house("sobrado-neve"), yard("cerca"), house("casa-exagerada"), yard("familia"), house("casa-pisca")];
 
-function people(b: Builder, list: StreetPerson[]) {
-  const all = STREET_PEOPLE.get(b.scene) ?? [];
-  all.push(...list);
-  STREET_PEOPLE.set(b.scene, all);
-}
-
-const still = (who: Extra, x: number, rate: number, depth = -4.3, lift = 0): StreetPerson => ({ who, x, depth, rate, range: 0, speed: 0, lift });
-
 function dressYard(b: Builder, kind: Yard, x0: number, w: number) {
   const c = x0 + w / 2;
+  const sig = (key: keyof typeof SIGNATURE) => signature(b, key);
+  if (kind === "familia") {
+    const m = sig("mae");
+    if (m) return crowd(b, [at(m, c)]);
+  } else if (kind === "vovo") {
+    const m = sig("vovo");
+    if (m) return crowd(b, [at(m, c)]);
+  } else if (kind === "coral") {
+    const a = sig("cantor");
+    const z = sig("cantora");
+    if (a && z) return crowd(b, [at(a, c - 62), at(z, c + 62, -4.32)]);
+  } else if (kind === "presentes") {
+    const m = sig("moca");
+    if (m) return crowd(b, [at(m, c, -4.3, 0, null, w / 2 - 50)]);
+  } else if (kind === "bola") {
+    const m = sig("bola");
+    if (m) return crowd(b, [at(m, c)]);
+  } else if (kind === "cao") {
+    const m = sig("cao");
+    if (m) return crowd(b, [at(m, c, -4.28)]);
+  } else if (kind === "ranzinza") {
+    const m = sig("ranzinza");
+    if (m && prop(b, "x-cadeira", c, 0.5, -4.35)) return crowd(b, [at(m, c + 2, -4.3, 16)]);
+  } else if (kind === "fantasia") {
+    const m = sig("boneco");
+    if (m) return crowd(b, [at(m, c)]);
+  } else if (kind === "enrolado") {
+    const m = sig("enrolado");
+    if (m) return crowd(b, [at(m, c - 30)]);
+  }
+  if (PEOPLE_YARDS.has(kind)) {
+    const group = nextShare(b, w >= 240 ? 2 : 1);
+    if (group.length) return crowd(b, group.map((m, i) => at(m, group.length === 1 ? c : c + (i === 0 ? -48 : 52), i ? -4.32 : -4.3)));
+    kind = PROP_YARDS[Math.floor(x0 / 977) % PROP_YARDS.length];
+  }
   if (kind === "arvore") prop(b, "x-arvore-pinheiro", c, 0.6, -19.5);
   else if (kind === "arame") {
     const r = prop(b, "x-arvore-arame", c, 0.66, -19.5);
@@ -882,20 +979,11 @@ function dressYard(b: Builder, kind: Yard, x0: number, w: number) {
     prop(b, "x-rena-b", c + 60, 0.46, -19.5);
   } else if (kind === "boneco") prop(b, "x-boneco-neve", c, 0.5, -19.5);
   else if (kind === "cerca") prop(b, "x-cerca-bengala", c, 0.66, -19.5);
-  else if (kind === "familia") people(b, [still(NEIGHBORS.mae, c, 1.1)]);
-  else if (kind === "vovo") people(b, [still(NEIGHBORS.vovo, c, 0.8)]);
-  else if (kind === "coral") people(b, [still(NEIGHBORS.cantor, c - 62, 2.2), still(NEIGHBORS.cantora, c + 62, 2.2, -4.32)]);
-  else if (kind === "presentes") people(b, [{ who: NEIGHBORS.moca, x: c, depth: -4.3, rate: 2.4, range: w / 2 - 50, speed: 46, lift: 0 }]);
-  else if (kind === "bola") people(b, [still(NEIGHBORS.bola, c - 40, 3), still(kid("duende", 0.78), c + 56, 0.9, -4.32)]);
-  else if (kind === "cao") people(b, [still(NEIGHBORS.cao, c - 50, 3.4, -4.28), still(kid("estrela", 0.78), c + 50, 0.7)]);
-  else if (kind === "ranzinza") {
-    const chair = prop(b, "x-cadeira", c, 0.5, -4.35);
-    if (chair) people(b, [{ ...still(NEIGHBORS.ranzinza, c + 2, 1.6), lift: 16 }]);
-  } else if (kind === "enrolado") people(b, [still(NEIGHBORS.enrolado, c - 30, 2.6), still(kid("rena", 0.78), c + 70, 1.2, -4.32)]);
-  else if (kind === "fantasia") people(b, [still(NEIGHBORS.boneco, c - 40, 1.8), still(kid("gorro", 0.78), c + 56, 0.9, -4.32)]);
 }
 
-function planRow(b: Builder, x0: number, x1: number, plan: readonly Slot[], blocked: [number, number][], phase = 0) {
+type Visit = (slot: Slot, x: number, w: number) => void;
+
+function planRow(b: Builder, x0: number, x1: number, plan: readonly Slot[], blocked: [number, number][], phase = 0, visit?: Visit) {
   let x = x0;
   let i = phase;
   let guard = 0;
@@ -909,9 +997,12 @@ function planRow(b: Builder, x0: number, x1: number, plan: readonly Slot[], bloc
       continue;
     }
     if (x + w > x1 + 200) break;
-    if ("house" in slot) placeHouse(b, slot.house, x);
-    else dressYard(b, slot.yard, x, w);
-    b.taken.push([x - 10, x + w + 10]);
+    if (visit) visit(slot, x, w);
+    else {
+      if ("house" in slot) placeHouse(b, slot.house, x);
+      else dressYard(b, slot.yard, x, w);
+      b.taken.push([x - 10, x + w + 10]);
+    }
     x += w + ("house" in slot ? 34 + ((i * 37) % 50) : 20);
     i += 1;
   }
@@ -1020,16 +1111,31 @@ export function dressChristmas(b: Builder, course: Course, copy: RaceCopy) {
     [course.finish - PLAZA.before, course.finish + PLAZA.after],
   ];
   const sections = (key: string) => course.sections.find((s) => s.key === key)?.x ?? 0;
-  planRow(b, course.start - 900, sections("gifts"), PLAN_OPENING, blocked);
-  planRow(b, sections("gifts"), sections("baubles"), PLAN_GIFTS, blocked);
-  planRow(b, sections("baubles"), sections("garland"), PLAN_MIDDLE, blocked, 2);
-  planRow(b, sections("garland"), course.finish + 2600, PLAN_LATE, blocked);
+  const rows: [number, number, readonly Slot[], number][] = [
+    [course.start - 900, sections("gifts"), PLAN_OPENING, 0],
+    [sections("gifts"), sections("baubles"), PLAN_GIFTS, 0],
+    [sections("baubles"), sections("garland"), PLAN_MIDDLE, 2],
+    [sections("garland"), course.finish + 2600, PLAN_LATE, 0],
+  ];
+  const seen = new Set<string>(["enrolado", "pendurando"]);
+  let generic = 0;
+  for (const [x0, x1, plan, phase] of rows)
+    planRow(b, x0, x1, plan, blocked, phase, (slot) => {
+      if ("house" in slot || !PEOPLE_YARDS.has(slot.yard)) return;
+      const keys = YARD_SIGNATURES[slot.yard];
+      if (keys.length && keys.every((k) => !seen.has(k))) keys.forEach((k) => seen.add(k));
+      else generic += 1;
+    });
+  const cast = castOf(b);
+  cast.rate = generic > 0 ? cast.queue.length / generic : 0;
+  for (const [x0, x1, plan, phase] of rows) planRow(b, x0, x1, plan, blocked, phase);
   streetSwags(b, course.start - 600, sections("gifts") - 200);
   streetSwags(b, course.finish - 7200, course.finish - PLAZA.before - 100);
   const ladder = set.baubles.x0 - 280;
-  people(b, [still(NEIGHBORS.pendurando, ladder - 4, 1.4, -4.395, 112)]);
-  const pole = set.garland - 460;
-  people(b, [still(NEIGHBORS.enrolado, pole, 2.6, -4.3)]);
+  const pend = signature(b, "pendurando");
+  if (pend) crowd(b, [at(pend, ladder - 4, -4.395, 112)]);
+  const tangled = signature(b, "enrolado");
+  if (tangled) crowd(b, [at(tangled, set.garland - 460)]);
 }
 
 const GIFT_COLORS: [number, number][] = [

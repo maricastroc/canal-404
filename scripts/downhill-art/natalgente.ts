@@ -12,15 +12,15 @@ const BROWN = "#8a5a33";
 
 export const santaHat = `<path d="M50 34 Q58 2 92 0 Q128 0 146 40 L136 46 Q124 22 112 30 L120 34 Z" fill="${RED}" ${ink(4)}/><path d="M96 6 Q116 8 128 26" stroke="${RED_DEEP}" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="44" y="24" width="82" height="17" rx="8.5" fill="${SNOW}" ${ink(4)}/><circle cx="142" cy="48" r="9" fill="${SNOW}" ${ink(3.5)}/>`;
 
-const antlers = `<path d="M60 30 Q85 14 110 30" stroke="${P.ink}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M60 30 Q85 14 110 30" stroke="${RED}" stroke-width="3.5" fill="none" stroke-linecap="round"/>` + [-1, 1].map((d) => {
+export const antlers = `<path d="M60 30 Q85 14 110 30" stroke="${P.ink}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M60 30 Q85 14 110 30" stroke="${RED}" stroke-width="3.5" fill="none" stroke-linecap="round"/>` + [-1, 1].map((d) => {
   const x = 85 + d * 22;
   const path = `M${x} 22 Q${x + d * 6} 2 ${x + d * 14} -14 M${x + d * 5} 6 L${x + d * 20} 0 M${x + d * 10} -4 L${x + d * 4} -18`;
   return `<path d="${path}" stroke="${P.ink}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" stroke="${BROWN}" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 }).join("");
 
-const elfHat = `<path d="M50 34 Q64 -6 118 -20 Q104 8 120 34 Z" fill="${GREEN}" ${ink(4)}/><path d="M62 16 Q84 -2 108 -12" stroke="${GREEN_DEEP}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M46 26 L124 26 L124 40 L46 40 Z" fill="${RED}" ${ink(4)}/><path d="M50 26 L58 40 L66 26 L74 40 L82 26 L90 40 L98 26 L106 40 L114 26 L122 40" stroke="${SNOW}" stroke-width="3" fill="none"/><circle cx="120" cy="-20" r="7" fill="${GOLD}" ${ink(3)}/>`;
+export const elfHat = `<path d="M50 34 Q64 -6 118 -20 Q104 8 120 34 Z" fill="${GREEN}" ${ink(4)}/><path d="M62 16 Q84 -2 108 -12" stroke="${GREEN_DEEP}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M46 26 L124 26 L124 40 L46 40 Z" fill="${RED}" ${ink(4)}/><path d="M50 26 L58 40 L66 26 L74 40 L82 26 L90 40 L98 26 L106 40 L114 26 L122 40" stroke="${SNOW}" stroke-width="3" fill="none"/><circle cx="120" cy="-20" r="7" fill="${GOLD}" ${ink(3)}/>`;
 
-const starBand = `<path d="M54 32 Q85 18 116 32" stroke="${P.ink}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M54 32 Q85 18 116 32" stroke="${GOLD}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M85 -10 L91 4 L106 4 L94 13 L98 28 L85 19 L72 28 L76 13 L64 4 L79 4 Z" fill="${GOLD}" ${ink(3)}/>`;
+export const starBand = `<path d="M54 32 Q85 18 116 32" stroke="${P.ink}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M54 32 Q85 18 116 32" stroke="${GOLD}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M85 -10 L91 4 L106 4 L94 13 L98 28 L85 19 L72 28 L76 13 L64 4 L79 4 Z" fill="${GOLD}" ${ink(3)}/>`;
 
 const torso = (skirt: boolean) => `M62 94 Q85 86 108 94 L${skirt ? 114 : 110} 148 L${skirt ? 56 : 60} 148 Z`;
 
@@ -171,7 +171,7 @@ export const FAIXA = { w: 620, h: 520, scale: 0.8, text: { x: 310, y: 136, w: 44
 export function natalGenteSheet(): Sheet {
   const out: Sheet = {};
   for (const [name, k] of Object.entries(XKIDS)) for (const pose of ["idle", "cheer"] as const) out[`kid-${name}-${pose}`] = thin(festaKid(`x-${name}`, k, pose), FINISH_LINE);
-  for (const [name, k] of Object.entries(KID_SEAT)) for (const pose of ["idle", "cheer"] as const) out[`seat-${name}-${pose}`] = thin(seated(`x-${name}`, k, pose), CROWD_LINE);
+  for (const name of ["vovo", "vovozinho"] as const) for (const pose of ["idle", "cheer"] as const) out[`seat-${name}-${pose}`] = thin(seated(`x-${name}`, KID_SEAT[name], pose), CROWD_LINE);
   for (const frame of ["a", "b"] as const) {
     out[`noel-${frame}`] = papaiNoel(frame);
     out[`vovo-panetone-${frame}`] = vovoPanetone(frame);

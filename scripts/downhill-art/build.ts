@@ -13,6 +13,7 @@ import { kidsSheet } from "./kids";
 import { morroSheet } from "./morro";
 import { natalBackdrop, natalSheet } from "./natal";
 import { natalCasasSheet } from "./natalcasas";
+import { natalTurmaSheet } from "./natalturma";
 import { natalVizinhosSheet } from "./natalvizinhos";
 import { natalGenteSheet } from "./natalgente";
 import { noiteSheet } from "./noite";
@@ -28,7 +29,7 @@ const folders = {
   feira: { ...feiraSheet(), ...feirantesSheet() },
   arlindo: { ...arlindoSheet(), ...calcadaSheet() },
   arraia: { ...arraiaSheet(), ...juninaSheet(), ...noiteSheet() },
-  christmas: { ...natalSheet(), ...natalBackdrop(), ...natalGenteSheet(), ...natalCasasSheet(), ...natalVizinhosSheet() },
+  christmas: { ...natalSheet(), ...natalBackdrop(), ...natalGenteSheet(), ...natalCasasSheet(), ...natalVizinhosSheet(), ...natalTurmaSheet() },
 };
 
 const only = process.argv[2];
