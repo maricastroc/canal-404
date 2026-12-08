@@ -3,9 +3,10 @@ import type { RaceCopy } from "../copy";
 import type { AntenaSet, Course } from "../sim/course";
 import { heightAt, type Surface } from "../sim/track";
 import { BACKDROP_NAMES, CAMPINHO_NAMES, dressCampinho, MORRO_NAMES, MORRO_SEQUENCE, terraceCrowd } from "./campinho";
-import { stairs, stairsWall } from "./feira";
 import { drawFrontWall, facadeRow, kiteFor, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
-import { BACK_LANE, LANE_OFFSETS, LANES, type Builder } from "./terrain";
+import { BACK_LANE, LANE_OFFSETS, LANES, STREET, type Builder } from "./terrain";
+import { fillOval, fillStrip } from "./tris";
+import { fillRound } from "@/games/kit/shapes";
 import { CSS, HEX } from "@/games/kit/colors";
 
 const NAMES = ["antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "cano-estourado", "sapo-a", "sapo-b", ...CAMPINHO_NAMES, ...BACKDROP_NAMES, ...MORRO_NAMES];
@@ -17,6 +18,106 @@ export const MIXER_X = 1500;
 
 function v(x: number, y: number) {
   return new Phaser.Math.Vector2(x, y);
+}
+
+const MORRO_PAINT = [0xf7a1c6, 0xffd97a, 0x9fe3d4, 0x9fd0f0, 0xffb27a, 0xcbbcf5];
+
+function morroWall(b: Builder, course: Course, x0: number, x1: number) {
+  const road = course.surfaces[0];
+  const g = b.add(b.chunkFor((x0 + x1) / 2), b.scene.add.graphics());
+  g.setDepth(-8);
+  const top = (x: number) => heightAt(road, x) - STREET - 24;
+  const pts: Phaser.Math.Vector2[] = [];
+  for (let x = x0; x <= x1; x += 90) pts.push(v(x, top(x) - 120));
+  const base: Phaser.Math.Vector2[] = [];
+  for (let x = x1; x >= x0; x -= 90) base.push(v(x, top(x) + 8));
+  const under = base.slice().reverse();
+  g.fillStyle(HEX.ink, 1);
+  fillStrip(g, pts.map((p) => v(p.x, p.y - 6)), under);
+  g.fillStyle(0xd9d1e3, 1);
+  fillStrip(g, pts, under);
+  for (let x = x0 + 250; x < x1 - 160; x += 260) {
+    const w = 120 + ((x * 7) % 50);
+    const color = MORRO_PAINT[Math.floor(x / 260) % MORRO_PAINT.length];
+    g.fillStyle(color, 1);
+    fillStrip(g, [v(x - w / 2, top(x - w / 2) - 96), v(x + w / 2, top(x + w / 2) - 96)], [v(x - w / 2, top(x - w / 2) - 8), v(x + w / 2, top(x + w / 2) - 8)]);
+  }
+  g.lineStyle(3, 0xbcb1cc, 1);
+  for (let row = 1; row < 4; row += 1) {
+    g.beginPath();
+    pts.forEach((p, k) => (k === 0 ? g.moveTo(p.x, p.y + row * 32) : g.lineTo(p.x, p.y + row * 32)));
+    g.strokePath();
+  }
+  g.fillStyle(0xc9bfd8, 1);
+  fillStrip(g, pts.map((p) => v(p.x, p.y - 4)), pts.map((p) => v(p.x, p.y + 12)));
+  g.lineStyle(5, HEX.ink, 1);
+  g.strokePoints(pts.map((p) => v(p.x, p.y - 4)), false);
+  for (let x = x0 + 120; x < x1 - 60; x += 260) {
+    const y = top(x) - 124;
+    g.fillStyle(HEX.ink, 1);
+    fillRound(g, x - 26, y - 6, 52, 36, 6);
+    g.fillStyle(0xe6e9ef, 1);
+    fillRound(g, x - 21, y - 1, 42, 26, 3);
+    g.fillStyle(MORRO_PAINT[Math.floor(x / 260 + 2) % MORRO_PAINT.length], 1);
+    g.fillRect(x - 21, y + 6, 42, 10);
+    for (let k = 0; k < 4; k += 1) {
+      g.fillStyle(HEX.ink, 1);
+      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 26, 26, 14);
+      g.fillStyle(k % 2 ? HEX.leaf : HEX.leafDeep, 1);
+      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 18, 18, 12);
+    }
+    g.fillStyle(HEX.ink, 1);
+    fillOval(g, x - 6, y - 26, 14, 14, 10);
+    g.fillStyle([HEX.bubblegum, HEX.sun, HEX.tomato][Math.floor(x / 260) % 3], 1);
+    fillOval(g, x - 6, y - 26, 8, 8, 8);
+  }
+  b.taken.push([x0, x1]);
+}
+
+function morroStairs(b: Builder, course: Course) {
+  const road = course.surfaces[0];
+  const tread = 46;
+  for (const zone of course.cobbles) {
+    if (!zone.stairs) continue;
+    for (let c0 = zone.x0; c0 < zone.x1; c0 += 1800) {
+      const c1 = Math.min(zone.x1, c0 + 1800);
+      const g = b.add(b.chunkFor(c0 + 10), b.scene.add.graphics());
+      g.setDepth(0.5);
+      const xs: number[] = [];
+      for (let x = c0; x < c1; x += 90) xs.push(x);
+      xs.push(c1);
+      g.fillStyle(0xe7dccb, 1);
+      g.fillPoints([...xs.map((x) => v(x, heightAt(road, x) - STREET)), ...xs.slice().reverse().map((x) => v(x, heightAt(road, x) + 6))], true);
+      for (let x = c0; x < c1; x += tread) {
+        const xb = Math.min(c1, x + tread);
+        const ya = heightAt(road, x);
+        g.fillStyle(MORRO_PAINT[Math.floor(x / tread) % MORRO_PAINT.length], 1);
+        g.fillPoints([v(x, ya - STREET), v(xb, ya - STREET), v(xb, ya), v(x, ya)], true);
+        g.fillStyle(0xffffff, 0.25);
+        g.fillPoints([v(x, ya - STREET), v(xb, ya - STREET), v(xb, ya - STREET + 16), v(x, ya - STREET + 16)], true);
+      }
+      g.lineStyle(4, HEX.ink, 0.85);
+      g.beginPath();
+      for (let x = c0; x < c1; x += tread) {
+        const xb = Math.min(c1, x + tread);
+        const ya = heightAt(road, x);
+        g.moveTo(x, ya);
+        g.lineTo(xb, ya);
+        g.lineTo(xb, heightAt(road, xb));
+      }
+      g.strokePath();
+      g.lineStyle(3, HEX.ink, 0.3);
+      g.beginPath();
+      for (let x = c0 + tread; x < c1; x += tread) {
+        const ya = heightAt(road, x - tread);
+        g.moveTo(x, ya - STREET);
+        g.lineTo(x, ya);
+      }
+      g.strokePath();
+      g.lineStyle(5, HEX.ink, 1);
+      g.strokePoints(xs.map((x) => v(x, heightAt(road, x) - STREET)), false);
+    }
+  }
 }
 
 export function antenaSet(course: Course) {
@@ -43,7 +144,7 @@ export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleS
   drawFrontWall(b, road.x0, road.x1);
   works(b, set);
   rebuild(b, set);
-  stairsWall(b, course, set.stairs[0].x0 - 200, set.stairs[set.stairs.length - 1].x1 + 500, "morro");
+  morroWall(b, course, set.stairs[0].x0 - 200, set.stairs[set.stairs.length - 1].x1 + 500);
   const floodlights = dressCampinho(b, course, copy);
   loopSign(b, course, copy);
   return {
@@ -104,7 +205,7 @@ function loopSign(b: Builder, course: Course, copy: RaceCopy) {
 
 export function drawAntena(b: Builder, course: Course) {
   const set = course.set as AntenaSet;
-  stairs(b, course, "morro");
+  morroStairs(b, course);
   loopRing(b, course);
   sewer(b, course);
   holes(b, course, set);
