@@ -7,8 +7,9 @@ import type { Extra } from "./cast";
 import type { Act } from "./christmas";
 import { STREET, STREET_SPOTS, type Builder, type Zone } from "./terrain";
 import { CSS, HEX } from "@/games/kit/colors";
+import { resOf, SAMPLE_RES } from "./artRes";
 
-export const SAMPLE_RES = 1.5;
+export { SAMPLE_RES };
 export const PAD = 8;
 export const SIDE = PAD + 36;
 
@@ -55,21 +56,30 @@ export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide
   cacula: { id: "cacula", kind: "full", idle: "a-cacula-idle", cheer: "a-cacula-cheer", height: (FIGURE.cacula * 265) / 199 },
 };
 
-export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number; depth?: number; lift?: number; act?: Act }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
+export type ResidentReact = "cheer" | "startle" | "look" | "film" | "none";
+
+export type ResidentAct = "still" | "bob" | "sway" | "hop" | "dance" | "frames";
+
+export type Resident = { who: Extra; x: number; y: number; depth: number; act: ResidentAct; react: ResidentReact; follow?: boolean; call?: string; flip?: boolean };
+
+export type KiteSpot = { x: number; y: number; handX: number; handY: number; key?: string; depth?: number };
+
+export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number; depth?: number; lift?: number; act?: Act }[]; kite: KiteSpot | null; floodlights?: { x: number; y: number }[]; residents?: Resident[]; kites?: KiteSpot[]; lines?: number[] };
 
 const FACADE_SCALE = 0.72;
 const SEQUENCE = ["facade-sobrado-rosa", "muro-rosa", "facade-terrea-amarelo", "facade-mercadinho-pessego", "facade-puxadinho-ceu", "muro-agua", "facade-sobrado-agua", "facade-terrea-lilas"];
 
 export function placed(b: Builder, key: string, x: number, scale: number, depth: number, anchor: "left" | "center" = "left", sink = 4) {
   const src = b.scene.textures.get(key).getSourceImage();
+  const res = resOf(key);
   const sw = src.width || 100;
   const sh = src.height || 100;
-  const k = scale / SAMPLE_RES;
-  const w = (sw - SIDE * 2 * SAMPLE_RES) * k;
+  const k = scale / res;
+  const w = (sw - SIDE * 2 * res) * k;
   const x0 = anchor === "left" ? x : x - w / 2;
   const y = b.floorY(x0, x0 + w) + sink;
   const img = b.add(b.chunkFor(x0 + w / 2), b.scene.add.image(x0, y, key));
-  img.setOrigin((SIDE * SAMPLE_RES) / sw, 1 - (PAD * SAMPLE_RES) / sh).setScale(k).setDepth(depth);
+  img.setOrigin((SIDE * res) / sw, 1 - (PAD * res) / sh).setScale(k).setDepth(depth);
   return { img, w, y };
 }
 
@@ -86,7 +96,7 @@ export function facadeRow(b: Builder, x0: number, x1: number, blocked: [number, 
   while (x < x1) {
     const key = keyOf(sequence[i % sequence.length]);
     const src = b.scene.textures.get(key).getSourceImage();
-    const w = ((src.width || 300) / SAMPLE_RES - SIDE * 2) * FACADE_SCALE;
+    const w = ((src.width || 300) / resOf(key) - SIDE * 2) * FACADE_SCALE;
     const hit = blocked.find(([a, c]) => x + w + 30 > a && x - 30 < c);
     if (hit) {
       x = Math.max(x + 40, hit[1] + 40);
@@ -101,9 +111,22 @@ export function facadeRow(b: Builder, x0: number, x1: number, blocked: [number, 
   return end;
 }
 
-export function poleLine(b: Builder, x0: number, x1: number) {
+const WIRES: [number, number, number][] = [
+  [-37, -37, 34],
+  [-14, -14, 40],
+  [14, 14, 40],
+  [37, 37, 34],
+  [-30, 30, 60],
+];
+
+export const LIGHT_WIRES: [number, number, number][] = [
+  [-37, -37, 30],
+  [37, 37, 44],
+];
+
+export function poleLine(b: Builder, x0: number, x1: number, wires: readonly [number, number, number][] = WIRES, gap = 1250) {
   const poles: { x: number; top: number }[] = [];
-  for (let px = x0; px < x1; px += 1250) {
+  for (let px = x0; px < x1; px += gap) {
     const { y } = placed(b, "s-poste", px, 0.62, -7.8, "center", 6);
     poles.push({ x: px + 3, top: y - (640 - 46) * 0.62 });
   }
@@ -112,13 +135,6 @@ export function poleLine(b: Builder, x0: number, x1: number) {
     const p1 = poles[k + 1];
     const g = b.add(b.chunkFor((p0.x + p1.x) / 2), b.scene.add.graphics());
     g.setDepth(-7.9);
-    const wires: [number, number, number][] = [
-      [-37, -37, 34],
-      [-14, -14, 40],
-      [14, 14, 40],
-      [37, 37, 34],
-      [-30, 30, 60],
-    ];
     wires.forEach(([o0, o1, sag], idx) => {
       const y0 = p0.top + (idx === 4 ? 90 : 0);
       const y1 = p1.top + (idx === 4 ? 90 : 0);

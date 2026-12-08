@@ -11,9 +11,7 @@ export const CAMPINHO_NAMES = ["alambrado-a", "alambrado-b", "campinho", "reflet
 export const BACKDROP = { city: "a-bg-cidade", cityLights: "a-bg-cidade-luzes", hill: "a-bg-encosta", hillLights: "a-bg-encosta-luzes" } as const;
 export const BACKDROP_NAMES = ["bg-cidade", "bg-cidade-luzes", "bg-encosta", "bg-encosta-luzes"];
 
-export const MORRO_NAMES = ["casa-laje-amarela", "casa-laje-rosa", "casa-empilhada-a", "casa-empilhada-b", "casa-terraco-lilas", "casa-terraco-agua", "muro-grafite-a", "muro-grafite-b", "pipa-morro", "obreiro-idle", "obreiro-cheer", "vizinha-neide-idle", "vizinha-neide-cheer", "menina-pipa-idle", "menina-pipa-cheer"];
-
-export const MORRO_SEQUENCE = ["a-casa-laje-amarela", "a-muro-grafite-a", "a-casa-empilhada-a", "a-casa-terraco-lilas", "facade-puxadinho-ceu", "a-casa-laje-rosa", "a-casa-empilhada-b", "a-muro-grafite-b", "a-casa-terraco-agua"];
+export const MORRO_NAMES = ["muro-grafite-a", "pipa-morro", "obreiro-idle", "obreiro-cheer", "vizinha-neide-idle", "vizinha-neide-cheer", "menina-pipa-idle", "menina-pipa-cheer"];
 
 const FIELD_W = 2200;
 const FIELD_SCALE = 0.8;

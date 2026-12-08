@@ -2,16 +2,18 @@ import * as Phaser from "phaser";
 import type { RaceCopy } from "../copy";
 import type { AntenaSet, Course } from "../sim/course";
 import { heightAt, type Surface } from "../sim/track";
-import { BACKDROP_NAMES, CAMPINHO_NAMES, dressCampinho, MORRO_NAMES, MORRO_SEQUENCE, terraceCrowd } from "./campinho";
-import { drawFrontWall, facadeRow, kiteFor, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
-import { BACK_LANE, LANE_OFFSETS, LANES, STREET, type Builder } from "./terrain";
-import { fillOval, fillStrip } from "./tris";
-import { fillRound } from "@/games/kit/shapes";
+import { BACKDROP_NAMES, CAMPINHO_NAMES, dressCampinho, MORRO_NAMES, terraceCrowd } from "./campinho";
+import { HillStreet, STREET_NAMES } from "./hillStreet";
+import { hillResidents, RESIDENT_NAMES } from "./hillPeople";
+import { drawFrontWall, kiteFor, LIGHT_WIRES, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots } from "./sample";
+import { BACK_LANE, LANES, type Builder } from "./terrain";
+import { drawHillParapet, drawHillStairs, stairwaySpan } from "./hillStairs";
+import { ART_RES } from "./artRes";
 import { CSS, HEX } from "@/games/kit/colors";
 
-const NAMES = ["antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "cano-estourado", "sapo-a", "sapo-b", ...CAMPINHO_NAMES, ...BACKDROP_NAMES, ...MORRO_NAMES];
+const NAMES = [...STREET_NAMES, "cacamba", "vala", "antena-404", "guindaste", "saco-cimento", "betoneira-base", "betoneira-tambor", "andaime", "tijolos", "sacos-cimento", "carrinho-de-mao", "cano-estourado", "sapo-a", "sapo-b", ...CAMPINHO_NAMES, ...BACKDROP_NAMES, ...MORRO_NAMES];
 
-export const ANTENA_FILES: [string, string][] = NAMES.map((n) => [`a-${n}`, n]);
+export const ANTENA_FILES: [string, string, number?][] = [...NAMES.map((n): [string, string, number?] => [`a-${n}`, n, ART_RES[`a-${n}`]]), ...RESIDENT_NAMES.map((n): [string, string, number] => [`a-${n}`, n, 0.8])];
 
 export const TUNNEL = 330;
 export const MIXER_X = 1500;
@@ -20,115 +22,32 @@ function v(x: number, y: number) {
   return new Phaser.Math.Vector2(x, y);
 }
 
-const MORRO_PAINT = [0xf7a1c6, 0xffd97a, 0x9fe3d4, 0x9fd0f0, 0xffb27a, 0xcbbcf5];
-
-function morroWall(b: Builder, course: Course, x0: number, x1: number) {
-  const road = course.surfaces[0];
-  const g = b.add(b.chunkFor((x0 + x1) / 2), b.scene.add.graphics());
-  g.setDepth(-8);
-  const top = (x: number) => heightAt(road, x) - STREET - 24;
-  const pts: Phaser.Math.Vector2[] = [];
-  for (let x = x0; x <= x1; x += 90) pts.push(v(x, top(x) - 120));
-  const base: Phaser.Math.Vector2[] = [];
-  for (let x = x1; x >= x0; x -= 90) base.push(v(x, top(x) + 8));
-  const under = base.slice().reverse();
-  g.fillStyle(HEX.ink, 1);
-  fillStrip(g, pts.map((p) => v(p.x, p.y - 6)), under);
-  g.fillStyle(0xd9d1e3, 1);
-  fillStrip(g, pts, under);
-  for (let x = x0 + 250; x < x1 - 160; x += 260) {
-    const w = 120 + ((x * 7) % 50);
-    const color = MORRO_PAINT[Math.floor(x / 260) % MORRO_PAINT.length];
-    g.fillStyle(color, 1);
-    fillStrip(g, [v(x - w / 2, top(x - w / 2) - 96), v(x + w / 2, top(x + w / 2) - 96)], [v(x - w / 2, top(x - w / 2) - 8), v(x + w / 2, top(x + w / 2) - 8)]);
-  }
-  g.lineStyle(3, 0xbcb1cc, 1);
-  for (let row = 1; row < 4; row += 1) {
-    g.beginPath();
-    pts.forEach((p, k) => (k === 0 ? g.moveTo(p.x, p.y + row * 32) : g.lineTo(p.x, p.y + row * 32)));
-    g.strokePath();
-  }
-  g.fillStyle(0xc9bfd8, 1);
-  fillStrip(g, pts.map((p) => v(p.x, p.y - 4)), pts.map((p) => v(p.x, p.y + 12)));
-  g.lineStyle(5, HEX.ink, 1);
-  g.strokePoints(pts.map((p) => v(p.x, p.y - 4)), false);
-  for (let x = x0 + 120; x < x1 - 60; x += 260) {
-    const y = top(x) - 124;
-    g.fillStyle(HEX.ink, 1);
-    fillRound(g, x - 26, y - 6, 52, 36, 6);
-    g.fillStyle(0xe6e9ef, 1);
-    fillRound(g, x - 21, y - 1, 42, 26, 3);
-    g.fillStyle(MORRO_PAINT[Math.floor(x / 260 + 2) % MORRO_PAINT.length], 1);
-    g.fillRect(x - 21, y + 6, 42, 10);
-    for (let k = 0; k < 4; k += 1) {
-      g.fillStyle(HEX.ink, 1);
-      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 26, 26, 14);
-      g.fillStyle(k % 2 ? HEX.leaf : HEX.leafDeep, 1);
-      fillOval(g, x - 21 + k * 14, y - 12 - (k % 2) * 8, 18, 18, 12);
-    }
-    g.fillStyle(HEX.ink, 1);
-    fillOval(g, x - 6, y - 26, 14, 14, 10);
-    g.fillStyle([HEX.bubblegum, HEX.sun, HEX.tomato][Math.floor(x / 260) % 3], 1);
-    fillOval(g, x - 6, y - 26, 8, 8, 8);
-  }
-  b.taken.push([x0, x1]);
-}
-
-function morroStairs(b: Builder, course: Course) {
-  const road = course.surfaces[0];
-  const tread = 46;
-  for (const zone of course.cobbles) {
-    if (!zone.stairs) continue;
-    for (let c0 = zone.x0; c0 < zone.x1; c0 += 1800) {
-      const c1 = Math.min(zone.x1, c0 + 1800);
-      const g = b.add(b.chunkFor(c0 + 10), b.scene.add.graphics());
-      g.setDepth(0.5);
-      const xs: number[] = [];
-      for (let x = c0; x < c1; x += 90) xs.push(x);
-      xs.push(c1);
-      g.fillStyle(0xe7dccb, 1);
-      g.fillPoints([...xs.map((x) => v(x, heightAt(road, x) - STREET)), ...xs.slice().reverse().map((x) => v(x, heightAt(road, x) + 6))], true);
-      for (let x = c0; x < c1; x += tread) {
-        const xb = Math.min(c1, x + tread);
-        const ya = heightAt(road, x);
-        g.fillStyle(MORRO_PAINT[Math.floor(x / tread) % MORRO_PAINT.length], 1);
-        g.fillPoints([v(x, ya - STREET), v(xb, ya - STREET), v(xb, ya), v(x, ya)], true);
-        g.fillStyle(0xffffff, 0.25);
-        g.fillPoints([v(x, ya - STREET), v(xb, ya - STREET), v(xb, ya - STREET + 16), v(x, ya - STREET + 16)], true);
-      }
-      g.lineStyle(4, HEX.ink, 0.85);
-      g.beginPath();
-      for (let x = c0; x < c1; x += tread) {
-        const xb = Math.min(c1, x + tread);
-        const ya = heightAt(road, x);
-        g.moveTo(x, ya);
-        g.lineTo(xb, ya);
-        g.lineTo(xb, heightAt(road, xb));
-      }
-      g.strokePath();
-      g.lineStyle(3, HEX.ink, 0.3);
-      g.beginPath();
-      for (let x = c0 + tread; x < c1; x += tread) {
-        const ya = heightAt(road, x - tread);
-        g.moveTo(x, ya - STREET);
-        g.lineTo(x, ya);
-      }
-      g.strokePath();
-      g.lineStyle(5, HEX.ink, 1);
-      g.strokePoints(xs.map((x) => v(x, heightAt(road, x) - STREET)), false);
-    }
-  }
-}
-
 export function antenaSet(course: Course) {
   return course.set?.kind === "antena" ? course.set : null;
+}
+
+function antenaScenes(street: HillStreet, set: AntenaSet) {
+  street.anchor(4100, [{ gap: 470, feature: "line" }]);
+  const sobrado = street.anchor(4640, [{ name: "sobrado-azulejo" }])[0];
+  const gate = street.anchor(6050, [{ name: "muro-portao", flip: true }])[0];
+  const porch = street.anchor(6420, [{ name: "casa-varanda" }])[0];
+  const [market, snack, tv, tyres] = street.anchor(7900, [{ name: "mercearia" }, { name: "casa-loja" }, { name: "eletronica" }, { gap: 60 }, { name: "borracharia", flip: true }]);
+  const filming = street.anchor(9700, [{ name: "casa-laje", flip: true }])[0];
+  const tower = street.anchor(10900, [{ name: "predinho" }])[0];
+  street.anchor(12000, [{ gap: 820, feature: "view" }]);
+  const site = street.anchor(set.works.x0 + 1850, [{ name: "obra-inacabada" }], -20.5)[0];
+  const site2 = street.anchor(set.works.x0 + 6400, [{ name: "obra-inacabada", flip: true }], -20.5)[0];
+  const party = street.anchor(34100, [{ name: "casa-terraco" }])[0];
+  street.anchor(set.exit + 3100, [{ name: "obra-inacabada" }]);
+  const kiteRoof = street.anchor(42400, [{ name: "casa-laje" }])[0];
+  return { sobrado, gate, porch, market, snack, tv, tyres, filming, tower, site, site2, party, kiteRoof };
 }
 
 export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleSpots {
   const set = course.set as AntenaSet;
   const road = course.surfaces[0];
   const loop = course.loops![0];
-  const stairs0 = set.stairs[0].x0 - 300;
+  const stairs0 = stairwaySpan(course).x0 - 60;
   const blocked: [number, number][] = [
     [course.start - 700, course.start + 1500],
     [set.works.x0 - 200, set.works.x1 + 200],
@@ -136,18 +55,26 @@ export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleS
     [set.hole - 300, set.hole + 300],
     [set.exit - 300, set.exit + 300],
   ];
-  facadeRow(b, road.x0 + 400, stairs0, blocked, MORRO_SEQUENCE);
-  poleLine(b, course.start + 2000, set.works.x0 - 300);
-  poleLine(b, set.works.x1 + 1400, stairs0 - 200);
-  for (const tx of [course.start + 4200, set.works.x1 + 2600, set.exit + 2600]) if (!blocked.some(([a, c]) => tx + 140 > a && tx - 140 < c)) placed(b, "s-ipe", tx, 0.72, -7.4, "center", 6);
+  const street = new HillStreet(b, blocked);
+  const scenes = antenaScenes(street, set);
+  street.fill(road.x0 + 400, stairs0);
+  for (const o of street.opens) if (o.feature === "tree" || (o.feature === "line" && o.w < 430)) placed(b, "s-ipe", o.x + o.w / 2, 0.72, -7.4, "center", 6);
+  const lines = street.opens.filter((o) => o.feature === "line" && o.w >= 430).map((o) => o.x + o.w / 2);
+  poleLine(b, course.start + 2000, set.works.x0 - 300, LIGHT_WIRES, 1400);
+  poleLine(b, set.works.x1 + 1400, stairs0 - 200, LIGHT_WIRES, 1400);
   placed(b, "a-antena-404", course.start + 700, 0.92, -24, "center", 6);
   drawFrontWall(b, road.x0, road.x1);
   works(b, set);
   rebuild(b, set);
-  morroWall(b, course, set.stairs[0].x0 - 200, set.stairs[set.stairs.length - 1].x1 + 500);
+  placed(b, "a-cacamba", 33150, 0.72, -7.5, "center", 6);
+  for (const x of [set.exit - 820, 46700]) placed(b, "a-vala", x, 0.72, -7.5, "center", 6);
+  drawHillParapet(b, course);
   const floodlights = dressCampinho(b, course, copy);
   loopSign(b, course, copy);
+  const { residents, kites } = hillResidents(b, course, copy, scenes, { yard: 4335, head: stairs0 - 160 });
   return {
+    residents,
+    kites,
     neighbors: [
       { who: "obreiro", x: set.works.x0 - 500 },
       { who: "neide", x: set.exit + 1400 },
@@ -156,6 +83,7 @@ export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleS
     ],
     kite: kiteFor(b, course.start + 3000, 142, { x: 45, y: 153 }, "a-pipa-morro"),
     floodlights,
+    lines,
   };
 }
 
@@ -174,13 +102,11 @@ function works(b: Builder, set: AntenaSet) {
 
 function rebuild(b: Builder, set: AntenaSet) {
   const x0 = set.exit;
-  placed(b, "a-andaime", x0 + 900, 0.9, -19, "left");
-  placed(b, "a-tijolos", x0 + 2100, 0.8, -8, "center");
-  placed(b, "a-guindaste", x0 + 3000, 0.85, -23, "left");
-  placed(b, "a-sacos-cimento", x0 + 3700, 0.8, -8, "center");
-  placed(b, "a-andaime", x0 + 5200, 0.9, -19, "left");
-  placed(b, "a-carrinho-de-mao", x0 + 6100, 0.8, -7.8, "center");
-  for (const x of [x0 + 2100, x0 + 3700, x0 + 6100]) b.taken.push([x - 140, x + 140]);
+  placed(b, "a-guindaste", x0 + 3250, 0.85, -23, "left");
+  placed(b, "a-andaime", x0 + 3060, 0.9, -19, "left");
+  placed(b, "a-tijolos", x0 + 3700, 0.8, -8, "center");
+  placed(b, "a-carrinho-de-mao", x0 + 3950, 0.8, -7.8, "center");
+  for (const x of [x0 + 3700, x0 + 3950]) b.taken.push([x - 140, x + 140]);
 }
 
 function loopSign(b: Builder, course: Course, copy: RaceCopy) {
@@ -205,7 +131,7 @@ function loopSign(b: Builder, course: Course, copy: RaceCopy) {
 
 export function drawAntena(b: Builder, course: Course) {
   const set = course.set as AntenaSet;
-  morroStairs(b, course);
+  drawHillStairs(b, course);
   loopRing(b, course);
   sewer(b, course);
   holes(b, course, set);
