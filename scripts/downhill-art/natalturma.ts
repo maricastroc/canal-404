@@ -1,6 +1,6 @@
-import { head, legs, openMouth, type Kid, type Pose } from "./kids";
+import { head, openMouth, type Kid, type Pose } from "./kids";
 import { ink, limb, P, type Sheet } from "./kit";
-import { adultLegs, adultTorso, aHand, CROWD_LINE, FINISH_LINE, hand, kidFace, seated, smile, thin, type Adult, type Festa } from "./junina";
+import { aHand, CROWD_LINE, FINISH_LINE, hand, kidFace, seated, smile, thin, type Festa } from "./junina";
 import { antlers, elfHat, santaHat, starBand } from "./natalgente";
 
 const RED = "#e2453c";
@@ -13,7 +13,7 @@ const PURPLE = "#7b62c4";
 const ORANGE = "#ff8a3d";
 const TEAL = "#2fa996";
 
-export const CROWD_BOX = { kid: { x: 0, y: -40, w: 170, h: 236 }, adult: { x: -20, y: -40, w: 260, h: 292 }, seat: { x: -10, y: -30, w: 190, h: 226 } } as const;
+export const CROWD_BOX = { kid: { x: 0, y: -40, w: 170, h: 254 }, adult: { x: -20, y: -40, w: 260, h: 318 }, seat: { x: -10, y: -30, w: 190, h: 226 } } as const;
 
 const box = (b: { x: number; y: number; w: number; h: number }, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${b.w}" height="${b.h}">${body}</svg>`;
 
@@ -97,8 +97,8 @@ function sparks(x: number, y: number, big: boolean) {
 function actionArms(a: Action, pose: Pose, shirt: string, skin: string) {
   const up = pose === "cheer";
   const L = (d: string) => limb(d, shirt, 18);
-  const down = L("M64 98 Q50 112 60 130") + hand(60, 132, skin);
-  const downR = L("M106 98 Q120 112 110 130") + hand(110, 132, skin);
+  const down = L("M64 98 Q50 120 60 142") + hand(60, 145, skin);
+  const downR = L("M106 98 Q120 120 110 142") + hand(110, 145, skin);
   if (a === "jump") return up ? L("M64 98 Q46 72 40 42") + L("M106 98 Q124 72 130 42") + hand(40, 38, skin) + hand(130, 38, skin) : down + downR;
   if (a === "wave") return down + (up ? L("M106 98 Q128 74 132 44") + hand(134, 40, skin) + `<path d="M146 26 L154 18 M150 44 L160 44" stroke="${P.sunPale}" stroke-width="3" stroke-linecap="round"/>` : L("M106 98 Q130 90 128 64") + hand(128, 60, skin));
   if (a === "clap") return up ? L("M64 98 Q50 82 70 70") + L("M106 98 Q120 82 100 70") + hand(78, 68, skin) + hand(92, 68, skin) + `<path d="M70 52 L64 44 M100 52 L106 44 M85 48 L85 40" stroke="${P.sunPale}" stroke-width="3" stroke-linecap="round"/>` : L("M64 98 Q48 112 70 116") + L("M106 98 Q122 112 100 116") + hand(72, 116, skin) + hand(98, 116, skin);
@@ -202,7 +202,18 @@ function kidSvg(k: KidSpec, pose: Pose) {
   const T = k.skirt ? "M62 94 Q85 86 108 94 L114 148 L56 148 Z" : "M62 94 Q85 86 108 94 L110 148 L60 148 Z";
   const torso = `<defs><clipPath id="${id}"><path d="${T}"/></clipPath></defs><g clip-path="url(#${id})">${patternOf(k.pattern, k.shirt, k.line)}</g><path d="M98 94 Q108 98 108 104 L110 148 L100 148 Z" fill="${P.ink}" opacity="0.12"/><path d="${T}" fill="none" ${ink(5)}/><path d="M76 92 L85 102 L94 92" fill="${P.white}" ${ink(3.5)}/>`;
   const lower = k.skirt ? `<path d="M58 138 L112 138 Q126 160 118 168 Q85 176 52 168 Q44 160 58 138 Z" fill="${k.lower}" ${ink(4.5)}/>` : `<path d="M60 136 L110 136 L113 160 L88 162 L85 150 L82 162 L57 160 Z" fill="${k.lower}" ${ink(4.5)}/>`;
-  return thin(box(CROWD_BOX.kid, hair.back + legs(kid) + lower + torso + actionArms(k.action, pose, k.shirt, k.skin[0]) + head(kid, pose)), FINISH_LINE);
+  return thin(box(CROWD_BOX.kid, hair.back + kidLegs(k, pose) + lower + torso + actionArms(k.action, pose, k.shirt, k.skin[0]) + head(kid, pose)), FINISH_LINE);
+}
+
+function kidShoe(x: number, color: string) {
+  return `<path d="M${x - 13} 197 L${x + 9} 197 Q${x + 14} 204 ${x + 9} 209 L${x - 13} 209 Q${x - 17} 203 ${x - 13} 197 Z" fill="${color}" ${ink(4)}/><path d="M${x - 9} 203 L${x + 5} 203" stroke="${P.white}" stroke-width="2.5" stroke-linecap="round"/>`;
+}
+
+function kidLegs(k: KidSpec, pose: Pose) {
+  const [l, r] = pose === "cheer" ? [[76, 68, 64], [94, 102, 106]] : [[76, 74, 73], [94, 96, 97]];
+  const sock = k.socks ?? k.skin[0];
+  const leg = ([hip, knee, foot]: number[]) => limb(`M${hip} 150 L${knee} 176`, k.skin[0], 18) + limb(`M${knee} 175 L${foot} 199`, sock, 18);
+  return leg(l) + leg(r) + kidShoe(l[2] - 2, k.shoes) + kidShoe(r[2] + 3, k.shoes);
 }
 
 type AdultSpec = { id: string; skin: [string, string]; hair: HairStyle; hairColor: string; acc: Accessory; accColor?: string; face: Extra; beard?: string; top: string; pattern: Pattern; line: string; skirt: boolean; bottom: string; shoes: string; action: "wave" | "cheer" | "clap" | "phone" | "mug" | "tray" | "dance" };
@@ -221,8 +232,8 @@ const ADULTS: readonly AdultSpec[] = [
 function adultArms(a: AdultSpec["action"], pose: Pose, top: string, skin: string) {
   const L = (d: string) => limb(d, top, 22);
   const up = pose === "cheer";
-  const downL = L("M80 112 Q66 140 76 166") + aHand(78, 168, skin);
-  const downR = L("M140 112 Q154 140 144 166") + aHand(142, 168, skin);
+  const downL = L("M82 112 Q64 148 74 178") + aHand(76, 181, skin);
+  const downR = L("M138 112 Q156 148 146 178") + aHand(144, 181, skin);
   if (a === "wave") return downL + (up ? L("M140 112 Q166 86 172 50") + aHand(174, 46, skin) : L("M140 112 Q168 110 170 78") + aHand(170, 74, skin));
   if (a === "cheer") return up ? L("M80 112 Q58 80 50 40") + L("M140 112 Q162 80 170 40") + aHand(48, 36, skin) + aHand(172, 36, skin) : downL + downR;
   if (a === "clap") return up ? L("M80 112 Q70 90 98 80") + L("M140 112 Q150 90 122 80") + aHand(104, 78, skin) + aHand(116, 78, skin) : L("M80 112 Q66 134 98 140") + L("M140 112 Q154 134 122 140") + aHand(104, 140, skin) + aHand(116, 140, skin);
@@ -241,15 +252,28 @@ function adultArms(a: AdultSpec["action"], pose: Pose, top: string, skin: string
   return up ? L("M80 112 Q60 90 66 60") + L("M140 112 Q166 120 178 96") + aHand(66, 56, skin) + aHand(180, 92, skin) : L("M80 112 Q54 120 44 98") + L("M140 112 Q156 86 152 58") + aHand(42, 94, skin) + aHand(152, 54, skin);
 }
 
+const ADULT_HEAD = "translate(110 92) scale(1.15) translate(-85 -86)";
+const ADULT_TORSO = "M82 104 Q110 96 138 104 Q148 142 143 184 Q110 191 77 184 Q72 142 82 104 Z";
+
+function adultBody(a: AdultSpec, id: string, stance: "stand" | "a" | "b") {
+  const [l, r] = stance === "stand" ? [[98, 96], [122, 124]] : stance === "a" ? [[98, 82], [122, 136]] : [[98, 108], [122, 112]];
+  const color = a.skirt ? a.skin[0] : a.bottom;
+  const shoe = (x: number) => `<path d="M${x - 16} 272 L${x - 14} 258 L${x + 12} 258 Q${x + 20} 264 ${x + 18} 272 Z" fill="${a.shoes}" ${ink(4)}/>`;
+  const legs = limb(`M${l[0]} 186 L${l[1]} 262`, color, 22) + limb(`M${r[0]} 186 L${r[1]} 262`, color, 22) + shoe(l[1] - 2) + shoe(r[1] + 2);
+  const lower = a.skirt ? `<path d="M78 172 L142 172 Q162 208 156 228 Q110 238 64 228 Q58 208 78 172 Z" fill="${a.bottom}" ${ink(4.5)}/>` : `<path d="M79 176 L141 176 L145 204 L114 206 L110 196 L106 206 L75 204 Z" fill="${a.bottom}" ${ink(4.5)}/>`;
+  const clip = `<defs><clipPath id="${id}"><path d="${ADULT_TORSO}"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(25 4) scale(1.06 1.14)">${patternOf(a.pattern, a.top, a.line)}</g></g>`;
+  const torso = `<path d="${ADULT_TORSO}" fill="${a.top}"/>` + clip + `<path d="M128 104 Q140 108 142 120 L144 182 L132 184 Z" fill="${P.ink}" opacity="0.1"/><path d="${ADULT_TORSO}" fill="none" ${ink(5)}/>` + limb("M110 90 L110 102", a.skin[0], 23);
+  return legs + lower + torso;
+}
+
 function adultSvg(a: AdultSpec, pose: Pose) {
   const hair = hairOf(a.hair, a.hairColor);
   const beard = a.beard ? `<path d="M56 56 Q58 96 85 100 Q112 96 114 56 Q104 76 85 76 Q66 76 56 56 Z" fill="${a.beard}" ${ink(3)}/>` : "";
   const face = faceOf(a.face, false);
   const k: Kid = kidFace({ skin: a.skin[0], skinShade: a.skin[1], hairFront: () => hair.front + accessoryOf(a.acc, a.accColor ?? RED), mouth: (p) => beard + face(p) });
-  const adult: Adult = { head: k, skin: a.skin[0], top: a.top, topArt: () => `<g transform="translate(25 10) scale(1.06 1)">${patternOf(a.pattern, a.top, a.line)}</g>`, bottom: a.bottom, skirt: a.skirt, shoes: a.shoes };
   const id = `turma-${a.id}-${pose}`;
   const stance = a.action === "dance" ? (pose === "cheer" ? "a" : "b") : "stand";
-  return box(CROWD_BOX.adult, `<g transform="translate(25 6)">${hair.back}</g>` + adultLegs(adult, stance) + adultTorso(adult, id) + adultArms(a.action, pose, a.top, a.skin[0]) + `<g transform="translate(25 6)">${head(k, pose)}</g>`);
+  return box(CROWD_BOX.adult, `<g transform="${ADULT_HEAD}">${hair.back}</g>` + adultBody(a, id, stance) + adultArms(a.action, pose, a.top, a.skin[0]) + `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`);
 }
 
 type SeatSpec = { id: string; kid: KidSpec; idle: Festa["idlePose"]; cheer: Festa["cheerPose"] };

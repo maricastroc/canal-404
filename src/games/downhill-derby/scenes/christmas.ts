@@ -787,7 +787,7 @@ export type CrowdPerson = { who: Extra; x: number; y: number | null; depth: numb
 export const CROWD = new WeakMap<Phaser.Scene, CrowdPerson[]>();
 
 const UNIT = { kid: 0.675, adult: 0.6475, seat: 0.5 } as const;
-const CROWD_H = { kid: 236 * UNIT.kid, adult: 292 * UNIT.adult, seat: 226 * UNIT.seat } as const;
+const CROWD_H = { kid: 254 * UNIT.kid, adult: 318 * UNIT.adult, seat: 226 * UNIT.seat } as const;
 const OLD_H = { kid: 256 * UNIT.kid, adult: 316 * UNIT.adult, seat: 256 * UNIT.seat, dog: 104 } as const;
 
 const pair = (name: string, height: number): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-${name}-a`, cheer: `x-${name}-b`, height });
