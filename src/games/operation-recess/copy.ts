@@ -8,6 +8,7 @@ export const COPY = localized({
     signs: {
       exits: { corridor: "PÁTIO", yard: "BIBLIOTECA", library: "DIREÇÃO" },
       watcher: "VIGIA",
+      headline: ["RECREIO", "CANCELADO!"],
       cafeteria: "REFEITÓRIO",
       recess: "RECREIO",
       rules: "REGRAS",
@@ -156,6 +157,7 @@ export const COPY = localized({
       sawYou: "TE VI!",
       caught: "FLAGRA!",
       newSticker: "FIGURINHA NOVA!",
+      pageComplete: "PÁGINA COMPLETA!",
       ropeCheer: "UHUU!",
       topple: "CATAPLOFT!",
       brake: "FREIOU!",
@@ -202,6 +204,7 @@ export const COPY = localized({
       bossFinal: "Último aviso! Quando o Inspetor erguer a placa de PARE, fique parado até ela ficar verde. No verde, ataque.",
       bumpedBoss: (n: number) => (n === 1 ? "Esbarrou no Inspetor! Resta 1 coração. Só chegue perto quando ele ficar tonto, cansado ou preso." : `Esbarrou no Inspetor! Restam ${n} corações. Só chegue perto quando ele ficar tonto, cansado ou preso.`),
       newSticker: (name: string, n: number, total: number) => `Figurinha nova: ${name}! ${n} de ${total} no álbum.`,
+      pageComplete: "Página completa! Todas as figurinhas desta fase estão no seu álbum.",
     },
     result: {
       loseTitle: "Pego no flagra!",
@@ -244,6 +247,7 @@ export const COPY = localized({
     signs: {
       exits: { corridor: "SCHOOLYARD", yard: "LIBRARY", library: "OFFICE" },
       watcher: "LOOKOUT",
+      headline: ["RECESS", "CANCELLED!"],
       cafeteria: "CAFETERIA",
       recess: "RECESS",
       rules: "RULES",
@@ -392,6 +396,7 @@ export const COPY = localized({
       sawYou: "SAW YOU!",
       caught: "GOTCHA!",
       newSticker: "NEW STICKER!",
+      pageComplete: "PAGE COMPLETE!",
       ropeCheer: "WOO-HOO!",
       topple: "KA-THUMP!",
       brake: "SKRRT!",
@@ -438,6 +443,7 @@ export const COPY = localized({
       bossFinal: "Final warning! When the Inspector raises his STOP sign, stand still until it turns green. On green, attack.",
       bumpedBoss: (n: number) => (n === 1 ? "Bumped into the Inspector! 1 heart left. Only get close when he's dizzy, tired or stuck." : `Bumped into the Inspector! ${n} hearts left. Only get close when he's dizzy, tired or stuck.`),
       newSticker: (name: string, n: number, total: number) => `New sticker: ${name}! ${n} of ${total} in the album.`,
+      pageComplete: "Page complete! Every sticker from this level is in your album.",
     },
     result: {
       loseTitle: "Caught red-handed!",

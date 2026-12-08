@@ -80,6 +80,12 @@ export const RECESS_SFX = {
       { kind: "tone", wave: "pulse", from: 1760, duration: 0.16, delay: 0.12, gain: 0.07 },
     ],
   },
+  latch: {
+    layers: [
+      { kind: "noise", duration: 0.03, gain: 0.08, filter: { type: "highpass", from: 2200 } },
+      { kind: "tone", wave: "square", from: 900, to: 620, duration: 0.05, delay: 0.02, gain: 0.04, filter: { type: "lowpass", frequency: 2400 } },
+    ],
+  },
   enough: {
     layers: [
       { kind: "tone", wave: "sine", from: 2900, to: 2500, duration: 0.07, gain: 0.07 },

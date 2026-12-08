@@ -345,6 +345,7 @@ export class Scenery {
   private sky: Phaser.GameObjects.Image | null = null;
   private ceiling: Phaser.GameObjects.GameObject[] = [];
   private compact = false;
+  private entry: { img: Phaser.GameObjects.Image; kind: "door" | "sign" } | null = null;
   private set: OfficeSet | null = null;
   readonly spotlight: Phaser.GameObjects.Image | null = null;
 
@@ -560,7 +561,8 @@ export class Scenery {
       return;
     }
     if (kind.startsWith("door-class")) {
-      this.grounded(this.img(kind, x, FLOOR_Y, D.back), 0.9);
+      const door = this.grounded(this.img(kind, x, FLOOR_Y, D.back), 0.9);
+      if (!this.entry) this.entry = { img: door, kind: "door" };
       return;
     }
     if (kind === "poster-recess") {
@@ -700,7 +702,7 @@ export class Scenery {
   }
 
   private court() {
-    this.react(this.img("protest-sign", 120, FLOOR_Y + 4, D.floor), "swing");
+    this.entry = { img: this.react(this.img("protest-sign", 120, FLOOR_Y + 4, D.floor), "swing"), kind: "sign" };
     this.img("tree-big", 260, FLOOR_Y + 8, D.back);
     for (const x of [1090, 1560]) this.img("lamp-post", x, FLOOR_Y, D.back + 0.02).setScale(0.9);
     this.strung(1090, 1560, 600);
@@ -883,7 +885,7 @@ export class Scenery {
   private libraryModule(kind: string, x: number) {
     if (kind === "desk") {
       this.grounded(this.img("librarian-desk", x, FLOOR_Y, D.back).setScale(0.9).setTint(RECEDE));
-      this.react(this.img("sign-library", x + 320, 290, D.back + 0.02, [0.5, 0]).setScale(0.85), "swing");
+      this.entry = { img: this.react(this.img("sign-library", x + 320, 290, D.back + 0.02, [0.5, 0]).setScale(0.85), "swing"), kind: "sign" };
       return;
     }
     if (kind === "window") {
@@ -981,7 +983,8 @@ export class Scenery {
       return;
     }
     if (kind.startsWith("door-admin")) {
-      this.img(kind, x, FLOOR_Y, D.back);
+      const door = this.img(kind, x, FLOOR_Y, D.back);
+      if (!this.entry) this.entry = { img: door, kind: "door" };
       return;
     }
     if (kind === "bust") {
@@ -1019,6 +1022,18 @@ export class Scenery {
     this.paperFrom = { x: cx, y: FLOOR_Y - 200 };
     const spot = s.add.image(cx, 120, "light-cone").setOrigin(0.5, 0).setDepth(D.floor + 0.1).setAlpha(0.18).setScale(1, 1.25);
     return spot;
+  }
+
+  entrance() {
+    const e = this.entry;
+    if (!e || this.reduced) return;
+    if (e.kind === "sign") {
+      this.tilt(e.img, -9, 1100);
+      return;
+    }
+    const sx = e.img.scaleX;
+    this.scene.tweens.add({ targets: e.img, scaleX: { from: sx * 0.9, to: sx }, duration: 260, ease: "Back.easeOut" });
+    this.jiggle(e.img, 4);
   }
 
   hitReactive(box: Phaser.Geom.Rectangle, attackId: number) {
