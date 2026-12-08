@@ -7,7 +7,7 @@ import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
-import { christmasFans, drawSanta, HOUSE_TINT, SANTA_ART, STREET_PEOPLE, TWINKLES } from "./christmas";
+import { christmasCrowd, drawSanta, HOUSE_TINT, SANTA_ART, TWINKLES, type CrowdPerson } from "./christmas";
 import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
@@ -152,9 +152,10 @@ export class Ambient {
       this.santa(track, track.set);
       this.snow(track, track.set);
       this.twinkle();
-      for (const p of christmasFans(this.b, track)) this.fan(p.x, p.y ?? this.b.backY(p.x) + 8, p.who, p.depth, HOUSE_TINT, p.jump);
-      for (const p of STREET_PEOPLE.get(this.b.scene) ?? []) this.stroll(p.x, p.range, p.who, p.rate, p.speed, p.depth, HOUSE_TINT, p.lift);
-      STREET_PEOPLE.delete(this.b.scene);
+      for (const p of christmasCrowd(this.b, track)) {
+        if (p.act === "walk") this.stroll(p.x, p.range, p.who, 2.4, 46, p.depth, HOUSE_TINT, p.lift);
+        else this.lively(p);
+      }
       this.finish(track);
       this.start(track);
       return;
@@ -1324,6 +1325,55 @@ export class Ambient {
         }
       },
     });
+  }
+
+  private lively(p: CrowdPerson) {
+    const s = this.b.scene;
+    const e = p.who;
+    const img = s.add.image(0, 0, e.idle).setOrigin(0.5, 1).setTint(HOUSE_TINT);
+    const k = e.height / heightOf(s, e.idle);
+    img.setScale(k);
+    const root = this.add(s.add.container(0, 0, [img]));
+    root.setDepth(p.depth);
+    const seed = Math.abs(Math.sin(p.x * 12.9898)) % 1;
+    const ground = (p.y ?? this.b.backY(p.x) + 8) - p.lift;
+    const place = (t: number) => {
+      const w = t + seed * 10;
+      let x = p.x;
+      let y = ground;
+      let rot = 0;
+      let sx = 1;
+      let sy = 1;
+      let cheer = false;
+      if (p.act === "hop") {
+        const period = 0.9 + seed * 0.5;
+        const u = (w / period) % 1;
+        const air = u < 0.46 ? Math.sin((u / 0.46) * Math.PI) : 0;
+        y -= air * (20 + seed * 16);
+        cheer = air > 0.18;
+        if (u >= 0.46 && u < 0.56) {
+          sy = 0.92;
+          sx = 1.06;
+        }
+      } else if (p.act === "dance") {
+        rot = Math.sin(w * 4.4) * 0.1;
+        x += Math.sin(w * 2.2) * 7;
+        y -= Math.abs(Math.sin(w * 4.4)) * 8;
+        cheer = Math.floor(w * 2.2) % 2 === 0;
+      } else if (p.act === "bounce") {
+        y -= Math.abs(Math.sin(w * 5.4)) * 9;
+        cheer = Math.floor(w * 2.7) % 2 === 0;
+      } else if (p.act === "wave") {
+        y -= Math.abs(Math.sin(w * 3.2)) * 4;
+        cheer = Math.floor(w * 3.2) % 2 === 0;
+      } else if (p.act === "sway") {
+        rot = Math.sin(w * 2.4) * 0.07;
+        cheer = Math.floor(w * 1.6) % 2 === 0;
+      } else cheer = Math.floor(w * 1.9) % 2 === 0;
+      img.setTexture(cheer ? e.cheer : e.idle).setPosition(x, y).setRotation(rot).setScale(k * sx, k * sy);
+    };
+    this.actors.push({ x: p.x, root, reset: () => place(0), update: (_dt, t) => place(t) });
+    place(0);
   }
 
   private stroll(x0: number, range: number, e: Extra, rate: number, speed: number, depth: number, tint: number, lift = 0) {
