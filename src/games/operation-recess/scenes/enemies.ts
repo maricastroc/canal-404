@@ -68,6 +68,11 @@ const COMMON_TOUCHY = new Set(["alert", "chase", "windup", "attack", "aim", "das
 const SHIELD_TOUCHY = new Set(["guard", "windup", "bash", "rush"]);
 const STRIKING = new Set(["windup", "attack", "aim", "dash", "bash", "fine", "rush"]);
 const STRIKE_DEPTH = 0.9;
+const LAUNCH = { x: 260, y: 220, spin: 380, rise: 300, ms: 700, knockout: 1.35 };
+const SLIDE = { x: 360, hop: 50, lie: 84, ms: 620, dust: 90, fade: 520 };
+const TOPPLE = { lean: 88, shift: 40, ms: 380, rest: 420 };
+const DROP = { up: 150, out: 120, ms: 560, spin: 540, lie: 18, rest: 700 };
+const FIZZLE = { mouth: 70, y: 150, ms: 420, tone: 0.62 };
 const TEMPER: Record<string, { ms: number; amp: number; bounce?: number }> = {
   common: { ms: 1900, amp: 0.014 },
   guard: { ms: 2600, amp: 0.022 },
@@ -370,9 +375,47 @@ export abstract class Enemy {
       scene.tweens.add({ targets: this.sprite, alpha: 0, duration: 400, onComplete: () => this.destroy() });
       return;
     }
-    scene.tweens.add({ targets: this.sprite, x: this.sprite.x + dir * 260, duration: 700, ease: "Quad.easeOut" });
-    scene.tweens.add({ targets: this.sprite, y: this.sprite.y - 220, duration: 300, ease: "Quad.easeOut", yoyo: true });
-    scene.tweens.add({ targets: this.sprite, angle: dir * 380, alpha: 0, delay: 150, duration: 550, onComplete: () => this.destroy() });
+    scene.tweens.killTweensOf(this.sprite);
+    this.sprite.setScale(MON_SCALE);
+    this.parting(dir);
+    if (this.art === "runner") this.slideAway(dir);
+    else if (this.art === "guard") this.topple(dir);
+    else this.launch(dir);
+  }
+
+  protected parting(dir: number) {
+    void dir;
+  }
+
+  private launch(dir: number) {
+    const scene = this.api.scene;
+    const k = this.knockedOut ? LAUNCH.knockout : 1;
+    scene.tweens.add({ targets: this.sprite, x: this.sprite.x + dir * LAUNCH.x * k, duration: LAUNCH.ms, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: this.sprite, y: this.sprite.y - LAUNCH.y * k, duration: LAUNCH.rise, ease: "Quad.easeOut", yoyo: true });
+    scene.tweens.add({ targets: this.sprite, angle: dir * LAUNCH.spin * k, alpha: 0, delay: 150, duration: LAUNCH.ms - 150, onComplete: () => this.destroy() });
+  }
+
+  private slideAway(dir: number) {
+    const scene = this.api.scene;
+    const k = this.knockedOut ? LAUNCH.knockout : 1;
+    const feet = this.sprite.y;
+    scene.tweens.add({ targets: this.sprite, x: this.sprite.x + dir * SLIDE.x * k, duration: SLIDE.ms, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: this.sprite, y: feet - SLIDE.hop * k, duration: SLIDE.ms / 4, ease: "Quad.easeOut", yoyo: true });
+    scene.tweens.add({ targets: this.sprite, angle: dir * SLIDE.lie, duration: SLIDE.ms / 3, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: this.sprite, alpha: 0, delay: SLIDE.fade, duration: 300, onComplete: () => this.destroy() });
+    for (let i = 1; i <= 4; i += 1) scene.time.delayedCall(i * SLIDE.dust, () => this.sprite.active && this.api.dust(this.sprite.x, feet, dir));
+  }
+
+  private topple(dir: number) {
+    const scene = this.api.scene;
+    const x = this.sprite.x;
+    scene.tweens.add({ targets: this.sprite, x: x + dir * TOPPLE.shift, angle: dir * TOPPLE.lean, duration: TOPPLE.ms, ease: "Quad.easeIn", onComplete: () => {
+      if (!this.sprite.active) return;
+      this.api.sfx("land", 0.7, 0.8);
+      this.api.impact(this.sprite.x, 0.35);
+      for (const side of [-1, 1]) this.api.dust(this.sprite.x + dir * 90 + side * 50, this.feet, side);
+      scene.tweens.add({ targets: this.sprite, alpha: 0, delay: TOPPLE.rest, duration: 300, onComplete: () => this.destroy() });
+    } });
   }
 
   crush(dir: number) {
@@ -1061,6 +1104,13 @@ export class WhistleMonitor extends Enemy {
 
 
 
+  protected parting() {
+    const scene = this.api.scene;
+    this.api.sfx("whistle", 0.4, FIZZLE.tone);
+    const wave = scene.add.image(this.x + this.facing * FIZZLE.mouth, this.feet - FIZZLE.y, "wave").setDepth(this.sprite.depth + 0.01).setScale(0.6).setFlipX(this.facing < 0);
+    scene.tweens.add({ targets: wave, x: wave.x + this.facing * 40, scale: 0, alpha: 0, duration: FIZZLE.ms, ease: "Quad.easeIn", onComplete: () => wave.destroy() });
+  }
+
   protected onHurt(dir: number, t: number) {
     this.api.sfx("whistle", 0.35);
     this.api.word(this.api.words.whistleHurt, this.x, this.body.top - 40, CSS.screen, 34);
@@ -1349,6 +1399,17 @@ export class ShieldMonitor extends Enemy {
 
   protected wakeState() {
     return "advance";
+  }
+
+  protected parting(dir: number) {
+    const scene = this.api.scene;
+    const sign = scene.add.image(this.x + this.facing * PLATE.x * 0.6, this.feet - DROP.up, "order-pare").setDepth(this.sprite.depth + 0.01).setScale(PLATE.scale * 0.6);
+    const rest = this.feet - sign.displayHeight * 0.42;
+    scene.tweens.add({ targets: sign, x: sign.x + dir * DROP.out, angle: dir * (DROP.spin + DROP.lie), duration: DROP.ms, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: sign, y: rest, duration: DROP.ms, ease: "Bounce.easeOut", onComplete: () => {
+      this.api.sfx("block", 0.45, 0.8);
+      scene.tweens.add({ targets: sign, alpha: 0, delay: DROP.rest, duration: 300, onComplete: () => sign.destroy() });
+    } });
   }
 
   protected shift(ms: number) {
