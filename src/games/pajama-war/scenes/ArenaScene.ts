@@ -753,14 +753,14 @@ export class ArenaScene extends Phaser.Scene {
     });
   }
 
-  private sfx(name: PajamaSfx, volume = 1, throttle = 0) {
+  private sfx(name: PajamaSfx, volume = 1, throttle = 0, pitch = 1) {
     if (this.attract) return;
     if (throttle) {
       const last = this.lastSound.get(name) ?? -9999;
       if (this.time.now - last < throttle) return;
       this.lastSound.set(name, this.time.now);
     }
-    this.ctx.audio.play(PAJAMA_SFX[name], { volume: Phaser.Math.Clamp(volume, 0.05, 1.2) });
+    this.ctx.audio.play(PAJAMA_SFX[name], { volume: Phaser.Math.Clamp(volume, 0.05, 1.2), pitch });
   }
 
   private dust(x: number, y: number, dir: number) {
@@ -1233,10 +1233,9 @@ export class ArenaScene extends Phaser.Scene {
       const o = aim.target;
       const pulse = this.ctx.reducedMotion ? 1 : 1 + Math.sin(t / 110) * 0.06;
       const a = ready ? 1 : 0.5;
-      g.lineStyle(9, HEX.ink, 0.8 * a);
-      g.strokeEllipse(o.x, o.y + 2, 136 * pulse, 46 * pulse);
-      g.lineStyle(5, HEX.sun, a);
-      g.strokeEllipse(o.x, o.y + 2, 136 * pulse, 46 * pulse);
+      const spin = this.ctx.reducedMotion ? 0 : t / 900;
+      this.dashedRing(g, o.x, o.y + 2, 68 * pulse, 23 * pulse, spin, 9, HEX.ink, 0.8 * a);
+      this.dashedRing(g, o.x, o.y + 2, 68 * pulse, 23 * pulse, spin, 5, HEX.sun, a);
       const pop = o === this.picked && !this.ctx.reducedMotion ? 1 + Math.max(0, 1 - (this.time.now - this.pickedAt) / 260) * 0.6 : 1;
       marks.lock.setPosition(o.x, o.top - 32).setAlpha(a).setScale(pop).setVisible(true);
     } else if (this.aimMode === "mouse" || this.hud?.aiming) {
@@ -1257,6 +1256,24 @@ export class ArenaScene extends Phaser.Scene {
         const y = p.y + 2 + Math.sin(a) * 21;
         if (i === 0) g.moveTo(x, y);
         else g.lineTo(x, y);
+      }
+      g.strokePath();
+    }
+  }
+
+  private dashedRing(g: Phaser.GameObjects.Graphics, x: number, y: number, rx: number, ry: number, spin: number, width: number, color: number, alpha: number) {
+    const dashes = 10;
+    const slot = (Math.PI * 2) / dashes;
+    g.lineStyle(width, color, alpha);
+    for (let i = 0; i < dashes; i += 1) {
+      const from = spin + i * slot;
+      g.beginPath();
+      for (let s = 0; s <= 6; s += 1) {
+        const ang = from + (s / 6) * slot * 0.62;
+        const px = x + Math.cos(ang) * rx;
+        const py = y + Math.sin(ang) * ry;
+        if (s === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
       }
       g.strokePath();
     }
@@ -1565,7 +1582,7 @@ export class ArenaScene extends Phaser.Scene {
       this.word(text, f.x, f.top - 20, CSS.screen, f.alive ? 46 : 56);
       this.ctx.onEvent({ type: "announce", message: text });
     } else this.word(Phaser.Utils.Array.GetRandom(this.text.hitWords) as string, f.x + Phaser.Math.Between(-20, 20), f.top - 20, CSS.sun, f.alive ? 46 : 56);
-    this.sfx("hit", playerInvolved ? 0.95 : 0.55);
+    this.sfx("hit", playerInvolved ? 0.95 : 0.55, 0, f.isPlayer ? 0.84 : Phaser.Math.FloatBetween(0.92, 1.1));
     if (f.isPlayer && this.time.now - this.lastOuch > 300) {
       this.lastOuch = this.time.now;
       this.sfx("ouch", 0.8);
@@ -1796,7 +1813,7 @@ export class ArenaScene extends Phaser.Scene {
       achievements,
       level: { index: this.levelIndex, id: arena.id, title: arena.title[this.locale], total: ARENAS.length },
       copy,
-      summary: this.text.summary(fmt(this.matchTime), p.throws, hits, arena.mechanic === "ricochet" ? this.feats.banks : null),
+      summary: this.text.summary(fmt(this.matchTime), p.throws, hits, arena.mechanic ? this.text.mechanicCount[arena.mechanic](arena.mechanic === "ricochet" ? this.feats.banks : arena.mechanic === "special" ? this.feats.grabs : this.feats.fortsLeft) : null),
       ...(won && stars < 3 ? { starHint: this.text.starHint(stars) } : {}),
       alt: this.text.alt,
       featured: p.kid,
