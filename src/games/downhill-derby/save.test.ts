@@ -1,11 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { addWin, emptySave, isMaster, loadSave, MASTER_TOTAL, masterCount, SAVE_KEY, writeSave } from "./save";
+import { addWin, christmasKeepsake, emptySave, isMaster, loadSave, MASTER_TOTAL, masterCount, SAVE_KEY, settleCard, writeSave } from "./save";
 import { CART_IDS } from "./sim/carts";
 import { MASTER_COURSES } from "./sim/score";
 
 const backups = () => Object.keys(window.localStorage).filter((k) => k.startsWith(`${SAVE_KEY}:backup:`));
 
 describe("Ladeira Abaixo save", () => {
+
+  it("keeps one Christmas card race, replaced only by a better place or the same place faster", () => {
+    const save = emptySave();
+    expect(settleCard(save, { time: 37.9, place: 4, cart: "deco", at: 1 })).toBe("new");
+    expect(settleCard(save, { time: 38.5, place: 4, cart: "deco", at: 2 })).toBe("same");
+    expect(settleCard(save, { time: 37.1, place: 4, cart: "lina", at: 3 })).toBe("updated");
+    expect(settleCard(save, { time: 36.2, place: 2, cart: "deco", at: 4 })).toBe("updated");
+    expect(settleCard(save, { time: 34.2, place: 3, cart: "mila", at: 5 })).toBe("same");
+    expect(settleCard(save, { time: 35.8, place: 2, cart: "bruno", at: 6 })).toBe("updated");
+    expect(save.christmasCard).toEqual({ time: 35.8, place: 2, cart: "bruno", at: 6 });
+    writeSave(save);
+    expect(loadSave().christmasCard).toEqual({ time: 35.8, place: 2, cart: "bruno", at: 6 });
+    expect(christmasKeepsake(loadSave())).toEqual({ id: "christmas-card", card: { who: "bruno", place: 2, time: 35.8 }, pending: false });
+  });
+
+  it("drops a broken Christmas card and marks earlier finishers as pending", () => {
+    for (const christmasCard of [{ time: 34, place: 0, cart: "deco" }, { time: 34, place: 2.5, cart: "deco" }, { time: -1, place: 1, cart: "deco" }, { time: 34, place: 1, cart: "skate" }, "x"]) {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, christmasCard }));
+      expect(loadSave().christmasCard).toBeUndefined();
+    }
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, tracks: { christmas: { time: 37.9, show: 125 } } }));
+    expect(christmasKeepsake(loadSave())).toEqual({ id: "christmas-card", card: null, pending: true });
+  });
   it("saves and loads the garage, the track records, the wins and the track goals", () => {
     const save = { cart: "lina" as const, ghost: true, unlocked: ["lina" as const], reveal: "lina" as const, tracks: { feira: { time: 36.5, show: 8200, splits: [3.1, 4.2, Number.NaN] } }, wins: { feira: { deco: 3, lina: 1 } }, feats: { feira: ["awnings" as const] }, champions: { arlindo: ["deco" as const, "lina" as const] } };
     writeSave(save);

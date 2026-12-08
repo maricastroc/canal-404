@@ -27,6 +27,14 @@ export type LevelGoal = { label: string; done: boolean; marks?: ResultMark[]; ma
 
 export type ResultGoal = LevelGoal & { fresh: boolean };
 
+export type KeepsakeStatus = "new" | "updated" | "same";
+
+export type KeepsakeCard = { who: string; place: number; time: number };
+
+export type ResultKeepsake = { id: "christmas-card"; status: KeepsakeStatus; achievement: string; card: KeepsakeCard };
+
+export type LevelKeepsake = { id: "christmas-card"; card: KeepsakeCard | null; pending: boolean };
+
 export type GameResult = {
   won: boolean;
   score: number;
@@ -47,6 +55,7 @@ export type GameResult = {
   facts?: ResultFact[];
   goals?: ResultGoal[];
   goalsTitle?: string;
+  keepsake?: ResultKeepsake;
 };
 
 export type MatchSetup = { character?: string };
@@ -101,6 +110,7 @@ export type GameInstance = {
   milestone?: () => IntroMilestone | null;
   challenges?: () => IntroChallenges | null;
   stageGuide?: () => StageGuide | null;
+  keepsakes?: () => Partial<Record<string, LevelKeepsake>> | null;
   setHighScore: (value: number) => void;
   destroy: () => void;
 };

@@ -12,6 +12,7 @@ function earned(): AchievementId[] {
   if (MASTER_COURSES.every((id) => tracksWon.includes(id))) ids.push("downhill-sweep");
   if (tracksWon.length === CAMPAIGN_COURSES.length) ids.push("downhill-every");
   if (isMaster(derby)) ids.push("downhill-master");
+  if (derby.tracks.christmas || derby.christmasCard) ids.push("downhill-christmas");
   const parts = games["past-bedtime"]?.levels ?? {};
   if (parts.doorway) ids.push("bedtime-first");
   if (Object.values(parts).some((part) => part.stars >= 3)) ids.push("bedtime-par");

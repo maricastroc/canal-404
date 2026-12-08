@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { KeyholeBadge, LockedBadge, StarBadge } from "@/components/art/Badges";
+import { BaubleBadge, KeyholeBadge, LockedBadge, StarBadge } from "@/components/art/Badges";
+import { ChristmasCardLink } from "@/components/keepsake/ChristmasCardLink";
 import { ImagesIcon, KeyIcon, LockIcon, PauseIcon, PlayIcon, RadioIcon, TrophyIcon } from "@/components/art/Icons";
 import { PlayerCard } from "@/components/competition/PlayerCard";
 import { MissionAchievements } from "@/components/missions/MissionAchievements";
@@ -272,11 +273,12 @@ export function ExtrasHub() {
                 key={a.id}
                 className={`flex items-center gap-4 rounded-2xl border-[3px] border-ink p-4 shadow-[var(--shadow-ink)] ${done ? "paper" : "bg-plum-800 text-cream"}`}
               >
-                <div className="w-14 shrink-0">{done ? <StarBadge color={a.color} className="w-full" /> : <LockedBadge className="w-full" />}</div>
-                <div className="min-w-0">
+                <div className="w-14 shrink-0">{done ? a.badge === "bauble" ? <BaubleBadge className="w-full" /> : <StarBadge color={a.color} className="w-full" /> : <LockedBadge className="w-full" />}</div>
+                <div className="min-w-0 flex-1">
                   <p className={`card-title ${done ? "text-ink" : "text-plum-300"}`}>{text.title}</p>
                   <p className={`copy-sm mt-1 ${done ? "text-ink-soft" : "text-cream-2"}`}>{done ? text.description : text.hint}</p>
                   <span className="sr-only">{done ? copy.achievementDone : copy.achievementPending}</span>
+                  {done && a.badge === "bauble" ? <ChristmasCardLink /> : null}
                 </div>
               </li>
             );

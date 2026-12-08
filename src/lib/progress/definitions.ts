@@ -43,6 +43,7 @@ export type AchievementId =
   | "downhill-sweep"
   | "downhill-every"
   | "downhill-master"
+  | "downhill-christmas"
   | "bedtime-first"
   | "bedtime-par"
   | "bedtime-tape"
@@ -63,6 +64,7 @@ export type SecretDef = {
 export type AchievementDef = {
   id: AchievementId;
   color: "sun" | "mint" | "bubblegum" | "tangerine" | "sky" | "plum";
+  badge?: "bauble";
 };
 
 export const SECRETS: SecretDef[] = [
@@ -108,6 +110,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "downhill-sweep", color: "plum" },
   { id: "downhill-every", color: "bubblegum" },
   { id: "downhill-master", color: "mint" },
+  { id: "downhill-christmas", color: "tangerine", badge: "bauble" },
   { id: "bedtime-first", color: "sky" },
   { id: "bedtime-par", color: "mint" },
   { id: "bedtime-tape", color: "plum" },
@@ -360,6 +363,11 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
       description: "Você venceu as 3 primeiras pistas da Ladeira Abaixo com os 4 carrinhos e ganhou a flâmula dourada.",
       hint: "Chegue em 1º lugar nas 3 primeiras pistas da Ladeira Abaixo com cada um dos 4 carrinhos.",
     },
+    "downhill-christmas": {
+      title: "Trenó Sem Freio",
+      description: "Você desceu a Rua Enfeitada até a praça. O Papai Noel inflável não teve a mesma sorte.",
+      hint: "Termine a corrida da Rua Enfeitada, em qualquer posição.",
+    },
     "bedtime-first": {
       title: "Pé Ante Pé",
       description: "Você passou pela porta dos pais sem acordar o pai.",
@@ -546,6 +554,11 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
       title: "Hill Master",
       description: "You won the first 3 Downhill Derby tracks with all 4 carts and earned the golden pennant.",
       hint: "Finish 1st on the first 3 Downhill Derby tracks with each of the 4 carts.",
+    },
+    "downhill-christmas": {
+      title: "No-Brakes Sleigh",
+      description: "You made it down Twinkle Street to the square. The inflatable Santa wasn't so lucky.",
+      hint: "Finish the Twinkle Street race, in any place.",
     },
     "bedtime-first": {
       title: "Tiptoe",

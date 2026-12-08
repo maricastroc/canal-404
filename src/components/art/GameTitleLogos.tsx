@@ -289,7 +289,7 @@ function Slope({ word, x, y, size, step, fill, stroke }: { word: string; x: numb
   );
 }
 
-function DownhillDerbyLogoArt({ className, locale }: { className?: string; locale: Locale }) {
+export function DownhillDerbyLogoArt({ className, locale }: { className?: string; locale: Locale }) {
   const t = DOWNHILL_DERBY[locale];
   return (
     <svg viewBox="-22 -8 404 232" className={className} role="img" aria-label={t.label}>

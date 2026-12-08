@@ -3,6 +3,7 @@ import { formatNumber, ordinal } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { RACE_COPY, type RaceCopy } from "./copy";
 import type { CartMark, GoalState } from "./goals";
+import type { CardRace, CardStatus } from "./save";
 import type { RaceFinish } from "./scenes/RaceScene";
 import { formatSeconds, formatTime } from "./scenes/hud";
 import type { CartId } from "./sim/carts";
@@ -24,7 +25,7 @@ export function goalOf(goal: GoalState, copy: RaceCopy): ResultGoal {
   return { label: copy.results.allCarts, done: goal.done, fresh: goal.fresh, marks: goal.carts.map((m) => markOf(m, copy)) };
 }
 
-export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | null, crown: Crown, goals: GoalState[]): GameResult {
+export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | null, crown: Crown, goals: GoalState[], card: { status: CardStatus; race: CardRace } | null = null): GameResult {
   const copy = RACE_COPY[locale];
   const r = copy.results;
   const stars = placeStars(f.place);
@@ -46,6 +47,7 @@ export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | nul
   if (crown.sweep) achievements.push("downhill-sweep");
   if (crown.every) achievements.push("downhill-every");
   if (crown.master) achievements.push("downhill-master");
+  if (f.course === "christmas") achievements.push("downhill-christmas");
   const firstRun = !previous && f.place === RACERS;
   const hint = crown.fresh ? r.master.hint : unlocked ? r.unlocked(copy.carts[unlocked]) : firstRun ? r.firstRun : ahead ? r.behind[ahead.who](seconds) : behind ? r.wonBy[behind.who](seconds) : undefined;
   return {
@@ -81,5 +83,6 @@ export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | nul
       { label: r.facts.crashes, value: formatNumber(f.stats.crashes, locale) },
     ],
     goals: goals.map((g) => goalOf(g, copy)),
+    ...(card ? { keepsake: { id: "christmas-card" as const, status: card.status, achievement: "downhill-christmas", card: { who: card.race.cart, place: card.race.place, time: card.race.time } } } : {}),
   };
 }

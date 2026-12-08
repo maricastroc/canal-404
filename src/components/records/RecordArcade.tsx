@@ -2,7 +2,7 @@
 
 import Link from "@/i18n/Link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CardIcon, EllipsisIcon, OfflineIcon, PlayIcon, RestartIcon, TrophyIcon, VerifiedIcon } from "@/components/art/Icons";
 import { IntentLink } from "@/components/ui/IntentLink";
 import { InkButton, InkLink, inkStyle, toneBg } from "@/components/ui/Primitives";
@@ -23,6 +23,12 @@ import { boardNickname } from "@/lib/competition/nickname";
 import { CART_NAMES } from "@/games/downhill-derby/cartNames";
 import { isCart } from "@/games/downhill-derby/sim/carts";
 import { KID_INFO, KIDS, type KidId } from "@/games/pajama-war/config";
+import { BaubleBadge } from "@/components/art/Badges";
+import { BaubleMedal } from "@/components/keepsake/BaubleMedal";
+import { Garland } from "@/components/keepsake/Garland";
+import { KeepsakeStrip } from "@/components/keepsake/KeepsakeStrip";
+import { savedChristmasCard } from "@/components/keepsake/savedCard";
+import { useHydrated } from "@/lib/progress/hooks";
 
 const LIMIT = 10;
 
@@ -81,6 +87,10 @@ const COPY = localized({
     finishersCaption: (game: string) => `Quem terminou ${game}`,
     finishedYou: (date: string) => `Você terminou em ${date}.`,
     again: "Jogar de novo",
+    special: "Especial de Natal",
+    festiveBest: "Placar de Natal",
+    festivePeople: (n: number, title: string) => (n === 1 ? `1 pessoa já desceu a ${title}` : `${formatNumber(n, "pt-BR")} pessoas já desceram a ${title}`),
+    festiveRule: "O presente do cartão de Natal vem da sua colocação na corrida, não da posição neste placar.",
   },
   en: {
     word: { fase: "Level", arena: "Arena", pista: "Track", etapa: "Stage", música: "Song" },
@@ -125,11 +135,16 @@ const COPY = localized({
     finishersCaption: (game: string) => `Who finished ${game}`,
     finishedYou: (date: string) => `You finished on ${date}.`,
     again: "Play again",
+    special: "Christmas special",
+    festiveBest: "Christmas board",
+    festivePeople: (n: number, title: string) => (n === 1 ? `1 person has raced down ${title}` : `${formatNumber(n, "en")} people have raced down ${title}`),
+    festiveRule: "The present on your Christmas card comes from your place in the race, not from your spot on this board.",
   },
 });
 
-function levelName(game: GameMeta, level: BoardLevel | null, word: Record<"fase" | "arena" | "pista" | "etapa" | "música", string>) {
+function levelName(game: GameMeta, level: BoardLevel | null, word: Record<"fase" | "arena" | "pista" | "etapa" | "música", string>, special: string) {
   if (!level) return null;
+  if (level.special) return `${special} · ${level.title}`;
   return `${word[game.levelWord ?? "fase"]} ${level.number}: ${level.title}`;
 }
 
@@ -192,9 +207,18 @@ function LevelPicker({ game, levels, current }: { game: GameMeta & { slug: GameS
                   active ? "bg-sun" : "bg-plum-300 hover:bg-cream"
                 }`}
               >
-                <span className="sr-only">{copy.word[kind]} </span>
-                {level.number}
-                <span aria-hidden className="mx-1">·</span>
+                {level.special ? (
+                  <>
+                    <span className="sr-only">{copy.special}: </span>
+                    <BaubleBadge className="-my-1 mr-1.5 w-4" />
+                  </>
+                ) : (
+                  <>
+                    <span className="sr-only">{copy.word[kind]} </span>
+                    {level.number}
+                    <span aria-hidden className="mx-1">·</span>
+                  </>
+                )}
                 {level.title}
               </Link>
             </li>
@@ -244,15 +268,22 @@ function Rider({ game, variant, className }: { game: GameSlug; variant?: string;
   );
 }
 
-function Row({ game, entry, metrics, verified }: { game: GameSlug; entry: Pick<BoardEntry, "position" | "nickname" | "tag" | "you" | "metrics" | "variant"> & { verified?: boolean }; metrics: readonly Metric[]; verified?: string }) {
+function Row({ game, entry, metrics, verified, festive = false }: { game: GameSlug; entry: Pick<BoardEntry, "position" | "nickname" | "tag" | "you" | "metrics" | "variant"> & { verified?: boolean }; metrics: readonly Metric[]; verified?: string; festive?: boolean }) {
   const locale = useLocale();
   return (
-    <tr className={entry.you ? "bg-sun/15" : "odd:bg-white/[0.03]"}>
+    <tr className={entry.you ? `bg-sun/15 ${festive ? "shadow-[inset_0_0_0_2px_rgba(255,200,61,0.55)]" : ""}` : "odd:bg-white/[0.03]"}>
       <td className={`rounded-l-lg py-1.5 pl-2 pr-1 font-display text-lg leading-none ${PLACE_COLOR[entry.position - 1] ?? "text-plum-300"}`}>
-        <span className="inline-flex items-center gap-1">
-          {entry.position === 1 ? <TrophyIcon className="size-4" /> : null}
-          {ordinal(entry.position, locale)}
-        </span>
+        {festive && entry.position <= 3 ? (
+          <span className="inline-flex items-center">
+            <BaubleMedal place={entry.position} className="-my-1.5 w-7" />
+            <span className="sr-only">{ordinal(entry.position, locale)}</span>
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            {entry.position === 1 ? <TrophyIcon className="size-4" /> : null}
+            {ordinal(entry.position, locale)}
+          </span>
+        )}
       </td>
       <td className="px-1 py-1.5">
         <span className="flex items-center gap-1.5">
@@ -317,7 +348,7 @@ function FinishersTable({ data, caption }: { data: LeaderboardResponse; caption:
   );
 }
 
-function BoardTable({ game, data, caption }: { game: GameSlug; data: LeaderboardResponse; caption: string }) {
+function BoardTable({ game, data, caption, festive }: { game: GameSlug; data: LeaderboardResponse; caption: string; festive: boolean }) {
   const copy = useCopy(COPY);
   const meta = boardMeta(game, useLocale());
   const verified = checkText(game, useLocale()).verified;
@@ -343,7 +374,7 @@ function BoardTable({ game, data, caption }: { game: GameSlug; data: Leaderboard
       </thead>
       <tbody>
         {data.entries.map((entry) => (
-          <Row key={`${entry.position}-${entry.tag}`} game={game} entry={entry} metrics={meta.metrics} verified={verified} />
+          <Row key={`${entry.position}-${entry.tag}`} game={game} entry={entry} metrics={meta.metrics} verified={verified} festive={festive} />
         ))}
         {outside && data.you ? (
           <>
@@ -357,6 +388,7 @@ function BoardTable({ game, data, caption }: { game: GameSlug; data: Leaderboard
               entry={{ position: outside.position, nickname: data.you.nickname, tag: data.you.tag, you: true, metrics: outside.best.metrics, verified: outside.verified, variant: outside.variant }}
               metrics={meta.metrics}
               verified={verified}
+              festive={festive}
             />
           </>
         ) : null}
@@ -375,11 +407,16 @@ function ScreenMessage({ title, text, tone = "text-sun", children, live, tall }:
   );
 }
 
-function Screen({ view, game, caption, where, onRetry }: { view: View; game: GameMeta & { slug: GameSlug }; caption: string; where: string; onRetry: () => void }) {
+function Screen({ view, game, caption, where, onRetry, festive }: { view: View; game: GameMeta & { slug: GameSlug }; caption: string; where: string; onRetry: () => void; festive: { title: string } | null }) {
   const copy = useCopy(COPY);
   const finishers = isFinishersBoard(game.slug);
   return (
     <div aria-busy={view.kind === "loading"} className="relative m-3 overflow-hidden rounded-xl border-[3px] border-ink bg-[#10122e] text-cream shadow-[inset_0_0_40px_rgba(157,240,220,0.12)]">
+      {festive ? (
+        <svg aria-hidden viewBox="0 0 600 16" preserveAspectRatio="none" className="absolute inset-x-0 top-0 z-20 h-3.5 w-full">
+          <path d="M0 0 L0 9 Q20 16 40 8 Q60 15 85 7 Q110 16 135 8 Q160 14 190 6 Q215 16 245 8 Q270 15 300 7 Q330 16 355 8 Q380 14 410 6 Q440 16 470 8 Q495 15 520 7 Q550 16 575 8 Q590 13 600 9 L600 0 Z" fill="#f3f0ff" />
+        </svg>
+      ) : null}
       <div className="relative z-10 p-2 sm:p-3">
         {view.kind === "loading" ? <ScreenMessage live tall title={copy.tuning} tone="animate-pulse text-sun" /> : null}
         {view.kind === "unconfigured" ? (
@@ -406,10 +443,10 @@ function Screen({ view, game, caption, where, onRetry }: { view: View; game: Gam
         ) : null}
         {view.kind === "board" ? (
           <>
-            <p className="pb-1 text-center font-display text-sm uppercase tracking-[0.3em] text-screen">{finishers ? copy.finishersTitle : copy.best}</p>
-            {finishers ? <FinishersTable data={view.data} caption={caption} /> : <BoardTable game={game.slug} data={view.data} caption={caption} />}
+            <p className={`pb-1 text-center font-display text-sm uppercase tracking-[0.3em] ${festive ? "pt-1.5 text-sun-pale" : "text-screen"}`}>{finishers ? copy.finishersTitle : festive ? copy.festiveBest : copy.best}</p>
+            {finishers ? <FinishersTable data={view.data} caption={caption} /> : <BoardTable game={game.slug} data={view.data} caption={caption} festive={Boolean(festive)} />}
             <p className="pt-2 text-center text-xs font-semibold text-plum-300">
-              {finishers ? copy.finishersPeople(view.data.total) : copy.people(view.data.total)}
+              {finishers ? copy.finishersPeople(view.data.total) : festive ? copy.festivePeople(view.data.total, festive.title) : copy.people(view.data.total)}
             </p>
           </>
         ) : null}
@@ -419,7 +456,7 @@ function Screen({ view, game, caption, where, onRetry }: { view: View; game: Gam
   );
 }
 
-function PlayerPanel({ game, view, status, nickname, tag }: { game: GameMeta & { slug: GameSlug }; view: View; status: string; nickname?: string; tag?: string }) {
+function PlayerPanel({ game, view, status, nickname, tag, festive }: { game: GameMeta & { slug: GameSlug }; view: View; status: string; nickname?: string; tag?: string; festive: boolean }) {
   const standing = view.kind === "board" || view.kind === "empty" ? view.data.you?.standing : null;
   const copy = useCopy(COPY);
   const locale = useLocale();
@@ -471,11 +508,19 @@ function PlayerPanel({ game, view, status, nickname, tag }: { game: GameMeta & {
       <IntentLink href={`/play/${game.slug}`} className={inkStyle("tomato", "md", "mt-3 w-full justify-center")}>
         <PlayIcon className="size-4" /> {standing ? (finishers ? copy.again : copy.beat) : copy.playNow}
       </IntentLink>
+      {festive ? <SavedCardStrip /> : null}
     </section>
   );
 }
 
-function RulesNote({ game }: { game: GameSlug }) {
+function SavedCardStrip() {
+  const hydrated = useHydrated();
+  const keepsake = useMemo(() => (hydrated ? savedChristmasCard() : null), [hydrated]);
+  if (!keepsake) return null;
+  return <KeepsakeStrip keepsake={keepsake} tone="paper" className="mt-3 border-t-2 border-dashed border-ink/25 pt-3" />;
+}
+
+function RulesNote({ game, festive }: { game: GameSlug; festive: boolean }) {
   const copy = useCopy(COPY);
   const locale = useLocale();
   const meta = boardMeta(game, locale);
@@ -496,6 +541,7 @@ function RulesNote({ game }: { game: GameSlug }) {
         {copy.check}
       </h3>
       <p className="mt-1 text-sm">{checkText(game, locale).explain}</p>
+      {festive ? <p className="mt-2 text-sm text-ink-soft">{copy.festiveRule}</p> : null}
     </section>
   );
 }
@@ -537,7 +583,8 @@ export function RecordArcade() {
   const game = { ...getGame(slug, locale)!, slug };
   const levels = rankedLevels(slug, locale);
   const current = levels?.find((l) => l.id === level) ?? null;
-  const name = levelName(game, current, copy.word);
+  const name = levelName(game, current, copy.word, copy.special);
+  const festive = current?.special ? { title: current.title } : null;
   const where = current ? copy.where[game.levelWord ?? "fase"] : copy.where.game;
   const caption = isFinishersBoard(slug) ? copy.finishersCaption(game.title) : copy.caption(game.title, name);
 
@@ -551,23 +598,31 @@ export function RecordArcade() {
       <GamePicker current={slug} />
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section aria-labelledby="board-title" className="rounded-[1.75rem] border-[3px] border-ink bg-plum-700 pb-1 shadow-[var(--shadow-ink-lg)]">
-          <div className="relative rounded-t-[1.5rem] border-b-[3px] border-ink bg-plum-950 px-4 pb-3 pt-5 text-center">
-            <span aria-hidden className="absolute inset-x-6 top-2 flex justify-between">
-              {Array.from({ length: 9 }, (_, i) => (
-                <span key={i} className="size-2 rounded-full border border-ink bg-sun" style={{ animation: `marquee-glow 1.8s ease-in-out ${i * 0.2}s infinite` }} />
-              ))}
-            </span>
+          <div className={`relative overflow-hidden rounded-t-[1.5rem] border-b-[3px] border-ink bg-plum-950 px-4 pb-3 text-center ${festive ? "bg-[radial-gradient(28rem_6rem_at_50%_0%,#3a2d6b,#140f26_70%)] pt-11" : "pt-5"}`}>
+            {festive ? (
+              <Garland count={15} size={20} sag={7} mode="chase" />
+            ) : (
+              <span aria-hidden className="absolute inset-x-6 top-2 flex justify-between">
+                {Array.from({ length: 9 }, (_, i) => (
+                  <span key={i} className="size-2 rounded-full border border-ink bg-sun" style={{ animation: `marquee-glow 1.8s ease-in-out ${i * 0.2}s infinite` }} />
+                ))}
+              </span>
+            )}
             <h2 id="board-title" className="font-display text-[clamp(1.5rem,4vw,2.4rem)] uppercase leading-none tracking-wide text-sun [text-shadow:3px_3px_0_var(--color-ink)]">
               {game.title}
             </h2>
-            {name ? <p className="mt-1 font-display text-sm uppercase tracking-wider text-bubblegum">{name}</p> : null}
+            {name && festive ? (
+              <p className="mt-2.5 inline-block -rotate-1 rounded-lg border-2 border-ink bg-tomato px-2.5 font-display text-sm uppercase leading-6 tracking-wider text-cream shadow-[var(--shadow-ink-sm)]">{name}</p>
+            ) : name ? (
+              <p className="mt-1 font-display text-sm uppercase tracking-wider text-bubblegum">{name}</p>
+            ) : null}
           </div>
           {levels ? <LevelPicker game={game} levels={levels} current={level} /> : null}
-          <Screen view={view} game={game} caption={caption} where={where} onRetry={retry} />
+          <Screen view={view} game={game} caption={caption} where={where} onRetry={retry} festive={festive} />
         </section>
         <aside className="flex flex-col gap-6">
-          <PlayerPanel game={game} view={view} status={competition.status} nickname={competition.player?.nickname} tag={competition.player?.tag} />
-          <RulesNote game={slug} />
+          <PlayerPanel game={game} view={view} status={competition.status} nickname={competition.player?.nickname} tag={competition.player?.tag} festive={Boolean(festive)} />
+          <RulesNote game={slug} festive={Boolean(festive)} />
         </aside>
       </div>
     </div>

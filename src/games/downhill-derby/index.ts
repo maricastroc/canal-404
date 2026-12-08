@@ -4,7 +4,7 @@ import { RACE_COPY } from "./copy";
 import { DEFAULT_CAMERA, InputState } from "./input";
 import { firstWin, settleGoals, trackGoals } from "./goals";
 import { goalOf, raceResult } from "./result";
-import { addWin, isMaster, isUnlocked, loadSave, MASTER_TOTAL, masterCount, updateSave, writeSave } from "./save";
+import { addWin, christmasKeepsake, isMaster, isUnlocked, loadSave, MASTER_TOTAL, masterCount, settleCard, updateSave, writeSave } from "./save";
 import { BootScene } from "./scenes/BootScene";
 import { CourseArtScene, releaseCourseArt } from "./scenes/CourseArtScene";
 import { measureFrame } from "./scenes/frame";
@@ -97,11 +97,13 @@ function mount(ctx: GameHostContext): GameInstance {
     onFinish: (finish: RaceFinish) => {
       const save = loadSave();
       const goals = settleGoals(save, finish.course, finish.cart, finish.stats, finish.place);
+      const status = finish.course === "christmas" ? settleCard(save, { time: finish.time, place: finish.place, cart: finish.cart, at: Date.now() }) : null;
+      const card = status && save.christmasCard ? { status, race: save.christmasCard } : null;
       writeSave(save);
       const master = isMaster(save);
       const won = (ids: readonly CourseId[]) => ids.every((id) => Object.keys(save.wins[id] ?? {}).length > 0);
       const crown = { sweep: won(MASTER_COURSES), every: won(CAMPAIGN_COURSES), master, fresh: master && MASTER_COURSES.includes(finish.course) && firstWin(save, finish.course, finish.cart, finish.place) };
-      const result = raceResult(finish, ctx.locale, unlockedNow, crown, goals);
+      const result = raceResult(finish, ctx.locale, unlockedNow, crown, goals, card);
       unlockedNow = null;
       ctx.onEvent({ type: "score", score: result.score });
       ctx.onEvent({ type: "finished", result });
@@ -298,6 +300,9 @@ function mount(ctx: GameHostContext): GameInstance {
       const save = loadSave();
       const copy = RACE_COPY[ctx.locale];
       return RACE_COURSES.map((id) => trackGoals(save, id).map((g) => goalOf(g, copy)));
+    },
+    keepsakes() {
+      return { christmas: christmasKeepsake(loadSave()) };
     },
     milestone(): IntroMilestone {
       const save = loadSave();

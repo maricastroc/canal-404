@@ -14,6 +14,23 @@ export function StarBadge({ className, color = "sun" }: { className?: string; co
   );
 }
 
+export function BaubleBadge({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 72" className={className} aria-hidden>
+      <path d="M32 1 C26 1 26 9 32 9 C38 9 38 1 32 1" fill="none" stroke={P.ink} strokeWidth="3" />
+      <circle cx="34" cy="45" r="25" fill={P.ink} />
+      <rect x="24" y="8" width="16" height="10" rx="2.5" fill="#c9ccd6" stroke={P.ink} strokeWidth="3" />
+      <circle cx="32" cy="42" r="25" fill="#e2453c" stroke={P.ink} strokeWidth="3" />
+      <path d="M8.5 39 L14 34 L20 39 L26 34 L32 39 L38 34 L44 39 L50 34 L55.5 39" fill="none" stroke={P.sun} strokeWidth="4.5" strokeLinejoin="round" />
+      <rect x="20" y="44" width="22" height="9" rx="2" fill={P.cream} stroke={P.ink} strokeWidth="2.4" />
+      <path d="M21 44 L19 37 M42 46 L47 42" stroke={P.ink} strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="24.5" cy="55" r="3.6" fill={P.ink} />
+      <circle cx="38" cy="55" r="3.6" fill={P.ink} />
+      <path d="M17 28 Q22 22 29 21" fill="none" stroke={P.white} strokeWidth="3.2" strokeLinecap="round" opacity="0.75" />
+    </svg>
+  );
+}
+
 export function KeyholeBadge({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
