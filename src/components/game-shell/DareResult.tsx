@@ -1,10 +1,14 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { CheckIcon, ShareIcon } from "@/components/art/Icons";
+import { InkButton } from "@/components/ui/Primitives";
 import type { GameMeta } from "@/games/registry";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { dareCard } from "@/lib/dares/copy";
+import type { GameSlug, RankKey } from "@/lib/competition/boards";
 import { compareRank, dareGap, dareMark, type DareOutcome, type DareView } from "@/lib/dares/dare";
 import { track } from "@/lib/telemetry";
 
@@ -16,8 +20,13 @@ const COPY = localized({
     beaten: "Bateu a marca!",
     short: (gap: string) => `Faltou ${gap}.`,
     tie: "Empatou com a marca. Falta pouco!",
-    refused: "Essa partida não entra no desafio. A marca continua de pé.",
+    refused: "Essa partida não entra no duelo. A marca continua de pé.",
     offline: "Sem sinal para conferir a marca agora.",
+    duel: "Duelo",
+    yourMark: (mark: string) => `Sua marca: ${mark}`,
+    callSomeone: "Chame alguém pra tentar bater.",
+    youBeat: (mark: string) => `Você bateu ${mark}!`,
+    sendBack: "Agora manda a sua marca de volta.",
   },
   en: {
     mark: "Mark",
@@ -26,10 +35,44 @@ const COPY = localized({
     beaten: "You beat the mark!",
     short: (gap: string) => `Missed by ${gap}.`,
     tie: "You tied the mark. So close!",
-    refused: "This match doesn't count for the dare. The mark still stands.",
+    refused: "This match doesn't count for the duel. The mark still stands.",
     offline: "No signal to check the mark right now.",
+    duel: "Duel",
+    yourMark: (mark: string) => `Your mark: ${mark}`,
+    callSomeone: "Call someone to try and beat it.",
+    youBeat: (mark: string) => `You beat ${mark}!`,
+    sendBack: "Now send your mark back.",
   },
 });
+
+export type ShareKit = { share: (from: "card" | "link") => Promise<void>; copied: boolean; label: string };
+
+export function DuelInvite({ game, mark, rival, kit }: { game: GameSlug; mark: RankKey; rival: DareView | null; kit: ShareKit }) {
+  const copy = useCopy(COPY);
+  const locale = useLocale();
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      aria-labelledby="duel-invite-title"
+      className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border-[3px] border-ink bg-sun p-3 shadow-[var(--shadow-ink-sm)] sm:p-4 wideshort:col-span-2"
+    >
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="font-display text-xs uppercase tracking-wider text-ink-soft">{copy.duel}</p>
+        <h3 id="duel-invite-title" className="font-display text-2xl uppercase leading-tight tracking-wide text-ink">
+          {rival ? copy.youBeat(dareMark(rival.game, rival.rank, locale)) : copy.yourMark(dareMark(game, mark, locale))}
+        </h3>
+        <p className="copy-sm text-ink">{rival ? copy.sendBack : copy.callSomeone}</p>
+      </div>
+      <InkButton tone="cream" onClick={() => void kit.share("card")} className="shrink-0 whitespace-nowrap max-sm:w-full">
+        {kit.copied ? <CheckIcon className="size-5" /> : <ShareIcon className="size-5" />} {kit.label}
+      </InkButton>
+      <span role="status" className="sr-only">
+        {kit.copied ? kit.label : ""}
+      </span>
+    </motion.section>
+  );
+}
 
 export function useDareOutcome(promise: Promise<DareOutcome> | null) {
   const [settled, setSettled] = useState<{ promise: Promise<DareOutcome>; outcome: DareOutcome } | null>(null);

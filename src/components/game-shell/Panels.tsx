@@ -33,7 +33,7 @@ import type { MissionState, MissionView } from "@/lib/missions/types";
 import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
 import { DareBrief } from "./DareBrief";
-import { beatsDare, DareLine, useDareOutcome } from "./DareResult";
+import { beatsDare, DareLine, DuelInvite, useDareOutcome, type ShareKit } from "./DareResult";
 import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
 
@@ -81,8 +81,8 @@ const COPY = localized({
     cancel: "Cancelar",
     startMission: "Começar missão",
     skipMission: "Jogar sem missão",
-    acceptDare: "Aceitar desafio",
-    skipDare: "Jogar sem desafio",
+    acceptDare: "Aceitar duelo",
+    skipDare: "Jogar sem duelo",
     continueAdventure: "Continuar aventura",
     newAdventure: "Nova aventura",
     startAdventure: "Começar aventura",
@@ -127,8 +127,8 @@ const COPY = localized({
     shareStars: (game: string, stars: number, where: string) => `Tirei ${countOf(stars, ["estrela", "estrelas"], "pt-BR")} em ${game}${where}.`,
     shareDare: (mark: string, game: string, where: string) => `Fiz ${mark} em ${game}${where}. Consegue bater?`,
     shareBack: (rival: string, game: string, where: string, mine: string) => `Bati a marca de ${rival} em ${game}${where}: fiz ${mine}. Sua vez!`,
-    dare: "Desafiar alguém",
-    dareBack: "Devolver o desafio",
+    dare: "Chamar pra um duelo",
+    dareBack: "Devolver o duelo",
     sharePoints: (game: string, score: number, where: string) => `Fiz ${countOf(score, ["ponto", "pontos"], "pt-BR")} em ${game}${where}.`,
     errorLabel: "Erro no jogo",
     lost: "Sinal perdido",
@@ -164,8 +164,8 @@ const COPY = localized({
     cancel: "Cancel",
     startMission: "Start mission",
     skipMission: "Play without the mission",
-    acceptDare: "Take the dare",
-    skipDare: "Play without the dare",
+    acceptDare: "Accept the duel",
+    skipDare: "Play without the duel",
     continueAdventure: "Continue adventure",
     newAdventure: "New adventure",
     startAdventure: "Start adventure",
@@ -210,8 +210,8 @@ const COPY = localized({
     shareStars: (game: string, stars: number, where: string) => `I got ${countOf(stars, ["star", "stars"], "en")} in ${game}${where}.`,
     shareDare: (mark: string, game: string, where: string) => `I got ${mark} in ${game}${where}. Can you beat it?`,
     shareBack: (rival: string, game: string, where: string, mine: string) => `I beat the ${rival} mark in ${game}${where} with ${mine}. Your turn!`,
-    dare: "Dare someone",
-    dareBack: "Dare them back",
+    dare: "Start a duel",
+    dareBack: "Send the duel back",
     sharePoints: (game: string, score: number, where: string) => `I scored ${countOf(score, ["point", "points"], "en")} in ${game}${where}.`,
     errorLabel: "Game error",
     lost: "Signal lost",
@@ -1041,7 +1041,7 @@ export function PausePanel({
   );
 }
 
-function ShareResult({ game, result, outcome, rival }: { game: GameMeta; result: GameResult; outcome: DareOutcome | null; rival: DareView | null }) {
+function useShareResult(game: GameMeta, result: GameResult, outcome: DareOutcome | null, rival: DareView | null): ShareKit {
   const locale = useLocale();
   const copy = COPY[locale];
   const { play } = useSound();
@@ -1053,12 +1053,12 @@ function ShareResult({ game, result, outcome, rival }: { game: GameMeta; result:
     const id = window.setTimeout(() => setCopied(false), 2400);
     return () => window.clearTimeout(id);
   }, [copied]);
-  const share = async () => {
+  const share = async (from: "card" | "link") => {
     play("click");
     const where = result.level ? copy.shareWhere(game.levelWord ?? "fase", result.level.index + 1, result.level.title) : "";
     const slug = game.slug;
     const daring = grant && dareable(slug) ? { ...grant, game: slug } : null;
-    if (daring) track({ name: "dare", step: back ? "share_back" : "share", game: slug });
+    if (daring) track({ name: "dare", step: back ? "share_back" : "share", game: slug, from });
     const text = daring
       ? back && rival
         ? copy.shareBack(dareMark(rival.game, rival.rank, locale), game.title, where, dareMark(daring.game, daring.rank, locale))
@@ -1082,13 +1082,17 @@ function ShareResult({ game, result, outcome, rival }: { game: GameMeta; result:
       setCopied(false);
     }
   };
+  return { share, copied, label: copied ? copy.linkCopied : back ? copy.dareBack : grant ? copy.dare : copy.share };
+}
+
+function ShareResult({ kit }: { kit: ShareKit }) {
   return (
     <>
-      <button type="button" onClick={share} className={TERTIARY}>
-        {copied ? <CheckIcon className="size-4" /> : <ShareIcon className="size-4" />} {copied ? copy.linkCopied : back ? copy.dareBack : grant ? copy.dare : copy.share}
+      <button type="button" onClick={() => void kit.share("link")} className={TERTIARY}>
+        {kit.copied ? <CheckIcon className="size-4" /> : <ShareIcon className="size-4" />} {kit.label}
       </button>
       <span role="status" className="sr-only">
-        {copied ? copy.linkCopied : ""}
+        {kit.copied ? kit.label : ""}
       </span>
     </>
   );
@@ -1103,6 +1107,7 @@ export function ResultPanel({
   mission = null,
   dare = null,
   rival = null,
+  spotlight = false,
   onJoin,
   onRestart,
   onNext,
@@ -1117,6 +1122,7 @@ export function ResultPanel({
   mission?: MissionView | null;
   dare?: Promise<DareOutcome> | null;
   rival?: DareView | null;
+  spotlight?: boolean;
   onJoin?: (nickname: string) => Promise<JoinOutcome>;
   onRestart: () => void;
   onNext?: () => void;
@@ -1133,6 +1139,10 @@ export function ResultPanel({
   const docked = narrow || flat;
   const { play } = useSound();
   const outcome = useDareOutcome(dare);
+  const kit = useShareResult(game, result, outcome, rival);
+  const grant = outcome?.kind === "granted" ? outcome.grant : null;
+  const beaten = beatsDare(outcome, rival);
+  const invite = grant && dareable(game.slug) && (beaten || (spotlight && !mission)) ? { game: game.slug, grant } : null;
   useEffect(() => {
     if (!result.won) return;
     const ids = Array.from({ length: result.stars }, (_, i) =>
@@ -1168,7 +1178,7 @@ export function ResultPanel({
       actions={resultActions}
       loose={docked}
       links={[
-        <ShareResult key="share" game={game} result={result} outcome={outcome} rival={rival} />,
+        ...(invite ? [] : [<ShareResult key="share" kit={kit} />]),
         ...(onLevels
           ? [
               <button key="levels" type="button" onClick={onLevels} className={TERTIARY}>
@@ -1242,6 +1252,7 @@ export function ResultPanel({
             ) : null}
           </div>
         </div>
+        {invite ? <DuelInvite game={invite.game} mark={invite.grant.rank} rival={beaten ? rival : null} kit={kit} /> : null}
         <div className="wideshort:mt-4">
           {result.standings?.length ? <Standings rows={result.standings} label={copy.standings} /> : null}
           {result.facts?.length ? <Facts facts={result.facts} label={copy.facts} /> : null}
