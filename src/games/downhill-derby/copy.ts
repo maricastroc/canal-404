@@ -69,6 +69,7 @@ export type RaceCopy = {
   mila: string;
   voices: Record<CartId, Record<VoiceMoment, string>>;
   croak: string;
+  residents: { startle: string; filming: string; jump: string };
   live: string;
   secret: string;
   chalk: { hold: string; jump: string };
@@ -216,6 +217,7 @@ export const RACE_COPY = localized<RaceCopy>({
       deco: { pass: "Sai da frente!", passed: "Ô! Espera!", crash: "De novo não!", tease: "Essa doeu!" },
     },
     croak: "CROAC!",
+    residents: { startle: "EITA!", filming: "VAI VIRALIZAR!", jump: "QUE PULO!" },
     live: "AO VIVO",
     secret: "ANÃO DOURADO!",
     chalk: { hold: "SEGURA ↓", jump: "PULA!" },
@@ -445,6 +447,7 @@ export const RACE_COPY = localized<RaceCopy>({
       deco: { pass: "Coming through!", passed: "Hey! Wait up!", crash: "Not again!", tease: "That one hurt!" },
     },
     croak: "RIBBIT!",
+    residents: { startle: "WHOA!", filming: "GOING VIRAL!", jump: "WHAT A JUMP!" },
     live: "LIVE",
     secret: "GOLDEN GNOME!",
     chalk: { hold: "HOLD ↓", jump: "JUMP!" },

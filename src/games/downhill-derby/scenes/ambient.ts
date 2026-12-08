@@ -10,7 +10,7 @@ import { CIDINHA, feiraVendors, plankRamp, type FeiraVendor } from "./feira";
 import { christmasCrowd, drawSanta, HOUSE_TINT, SANTA_ART, TWINKLES, type CrowdPerson } from "./christmas";
 import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
-import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
+import { NEIGHBORS, SAMPLE_RES, type KiteSpot, type Resident, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -117,6 +117,7 @@ export class Ambient {
   private flockState: ((clean: boolean) => void) | null = null;
 
   private jetState: (() => void) | null = null;
+  private readonly cheers: ((x: number, power: number) => void)[] = [];
 
   step = 0;
   lead = -Infinity;
@@ -130,6 +131,9 @@ export class Ambient {
     if (track.set?.kind === "antena") {
       this.hill(track, track.set);
       if (b.sampleSpots) this.neighbors(b.sampleSpots);
+      for (const r of b.sampleSpots?.residents ?? []) this.dweller(r);
+      for (const k of b.sampleSpots?.kites ?? []) this.kite(k);
+      for (const x of b.sampleSpots?.lines ?? []) this.clothes(x);
       this.finish(track);
       this.campinho(track, b.sampleSpots);
       this.start(track);
@@ -396,8 +400,6 @@ export class Ambient {
     this.mixer2(set.works.x0 + MIXER_X);
     this.frogs(track);
     this.jet(track, set);
-    this.crowd(set.works.x0 - 900, 2);
-    this.crowd(set.exit + 2600, 2);
   }
 
   private bag(track: Course, bx: number, shift: number) {
@@ -961,9 +963,10 @@ export class Ambient {
     }
     const k = spots.kite;
     if (!k) return;
-    const kite = this.add(s.add.image(k.x, k.y, k.key ?? "s-pipa").setScale(0.62 / SAMPLE_RES).setDepth(-4.2));
+    const depth = k.depth ?? -4.2;
+    const kite = this.add(s.add.image(k.x, k.y, k.key ?? "s-pipa").setScale(0.62 / SAMPLE_RES).setDepth(depth));
     const string = this.add(s.add.graphics());
-    string.setDepth(-4.1);
+    string.setDepth(depth + 0.1);
     string.lineStyle(2.5, HEX.ink, 0.8);
     const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(k.handX, k.handY), new Phaser.Math.Vector2((k.handX + k.x) / 2 - 60, (k.handY + k.y) / 2 + 40), new Phaser.Math.Vector2(k.x, k.y + 40));
     curve.draw(string, 20);
@@ -1506,6 +1509,94 @@ export class Ambient {
 
   cheer(x: number, power = 1) {
     for (const f of this.fans) if (Math.abs(f.x - x) < 1700) f.cheer = Math.max(f.cheer, 0.8 + power * 0.6);
+    for (const c of this.cheers) c(x, power);
+  }
+
+  private kite(k: KiteSpot) {
+    const s = this.b.scene;
+    const depth = k.depth ?? -4.2;
+    const kite = this.add(s.add.image(k.x, k.y, k.key ?? "s-pipa").setScale(0.62 / SAMPLE_RES).setDepth(depth));
+    const string = this.add(s.add.graphics());
+    string.setDepth(depth + 0.1);
+    string.lineStyle(2.5, HEX.ink, 0.8);
+    const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(k.handX, k.handY), new Phaser.Math.Vector2((k.handX + k.x) / 2 - 60, (k.handY + k.y) / 2 + 40), new Phaser.Math.Vector2(k.x, k.y + 40));
+    curve.draw(string, 20);
+    s.tweens.add({ targets: kite, y: k.y - 14, angle: -6, duration: 1500 + (k.x % 400), yoyo: true, repeat: -1, ease: "Sine.inOut" });
+  }
+
+  private dweller(r: Resident) {
+    const s = this.b.scene;
+    const e = r.who;
+    const img = s.add.image(0, 0, e.idle).setOrigin(0.5, 1);
+    const k = e.height / heightOf(s, e.idle);
+    img.setScale(k).setFlipX(!!r.flip);
+    const root = this.add(s.add.container(0, 0, [img]));
+    root.setDepth(r.depth);
+    const seed = Math.abs(Math.sin(r.x * 12.9898)) % 1;
+    const life = 1.5;
+    let since = -1;
+    let party = 0;
+    let called = false;
+    const place = (t: number, px: number) => {
+      const w = t + seed * 10;
+      let x = r.x;
+      let y = r.y;
+      let rot = 0;
+      let react = false;
+      if (r.act === "bob") y -= Math.abs(Math.sin(w * 2.1)) * 2;
+      else if (r.act === "sway") rot = Math.sin(w * 2) * 0.045;
+      else if (r.act === "hop") {
+        const u = (w / (0.95 + seed * 0.4)) % 1;
+        y -= u < 0.3 ? Math.sin((u / 0.3) * Math.PI) * (8 + seed * 4) : 0;
+        react = u < 0.3 && u > 0.06;
+      } else if (r.act === "dance") {
+        rot = Math.sin(w * 4.2) * 0.06;
+        x += Math.sin(w * 2.1) * 4;
+        y -= Math.abs(Math.sin(w * 4.2)) * 3;
+        react = Math.floor(w * 2.1) % 2 === 0;
+      } else if (r.act === "frames") react = Math.floor(w * 1.7) % 2 === 0;
+      const busy = r.react !== "none" && since >= 0 && since < life;
+      if (busy || party > 0) {
+        const u = busy ? since : 0;
+        if (party > 0 || r.react === "cheer") {
+          y = r.y - Math.abs(Math.sin(t * 8 + seed * 3)) * 11;
+          react = Math.floor(t * 6 + seed * 5) % 2 === 0;
+        } else if (r.react === "startle") {
+          y = r.y - (u < 0.3 ? Math.sin((u / 0.3) * Math.PI) * 13 : 0);
+          rot = -0.09 * Math.max(0, 1 - u / 0.9);
+          react = true;
+        } else {
+          react = true;
+          rot = 0;
+        }
+      }
+      const flip = r.follow ? px > r.x + 30 : !!r.flip;
+      img.setTexture(react ? e.cheer : e.idle).setPosition(x, y).setRotation(rot).setFlipX(flip);
+    };
+    this.cheers.push((x, power) => {
+      if (r.react !== "none" && r.react !== "film" && r.who.id !== "morador-caramelo" && Math.abs(x - r.x) < 1300 && power >= 0.9) party = Math.max(party, 0.8 + power * 0.4);
+    });
+    this.actors.push({
+      x: r.x,
+      root,
+      reset: () => {
+        since = -1;
+        party = 0;
+        called = false;
+        place(0, -Infinity);
+      },
+      update: (dt, t, px) => {
+        if (since < 0 && px > r.x - 560 && px < r.x + 120) since = 0;
+        if (since >= 0) since += dt;
+        party = Math.max(0, party - dt);
+        if (r.call && !called && since > 0.05) {
+          called = true;
+          this.bubble(r.call, r.x + 20, r.y - e.height - 10, 28);
+        }
+        place(t, px);
+      },
+    });
+    place(0, -Infinity);
   }
 
   finishLine(call: string, win: boolean) {
