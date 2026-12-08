@@ -37,6 +37,7 @@ export type GameMeta = {
   resumable?: string;
   orientation: "upright" | "any";
   leanPhoneHeader?: boolean;
+  phoneRestartInPause?: boolean;
   sidewaysRail?: boolean;
   headerScore?: boolean;
   album?: boolean;
@@ -44,7 +45,7 @@ export type GameMeta = {
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[] };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[] };
 
 type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -86,6 +87,7 @@ const BASE = {
     levelWord: "etapa",
     orientation: "any",
     sidewaysRail: true,
+    phoneRestartInPause: true,
   },
   "off-air-vacation": { category: "adventure", status: "available", accent: "mint", cast: ["deco", "404"], guestIds: ["bigodes", "marola", "tilt", "marisa", "psiu", "capi", "clique", "cavuca", "placar"], resumable: "canal404:off-air-vacation:v1", orientation: "upright" },
 } satisfies Record<string, GameBase>;

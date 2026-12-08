@@ -758,7 +758,7 @@ export function GameShell({ slug }: { slug: string }) {
             onClick={restart}
             disabled={!canControl}
             aria-label={copy.restart}
-            className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-mint shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.leanPhoneHeader ? "max-sm:hidden" : ""}`}
+            className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-mint shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.leanPhoneHeader || game.phoneRestartInPause ? "max-sm:hidden" : ""} ${game.phoneRestartInPause && rail ? "hidden" : ""}`}
           >
             <RestartIcon className="size-6" />
           </button>
