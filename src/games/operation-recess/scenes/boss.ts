@@ -26,6 +26,25 @@ const SLIDE_SHADOW = { w: 340, back: 30 };
 const COMBO_PUFF_MS = 420;
 const CALL = { inhale: 300, say: 420, hold: 1000, ms: 1700, first: 650, second: 900, from: 40, near: 330, step: 10, apart: 180, clear: 240, keep: 300, head: 30, word: 170 };
 const BREATH = { ms: 2400, angry: 1500, amp: 0.016 };
+const PANT = { ms: 300, amp: 0.035 };
+const SWEAT = { every: 420, drops: 3, head: 78, side: 46, fall: 46, ms: 520 };
+const STEAM = { every: 1200, ears: 64, head: 132, rise: 50, ms: 620 };
+const STEAMY = new Set<BossState>(["guard", "puff", "blow", "tired", "raise", "slam", "stuck", "call", "order-up", "order", "go"]);
+
+function makeSweat(scene: Phaser.Scene) {
+  if (scene.textures.exists("boss-sweat")) return;
+  const g = scene.make.graphics({}, false);
+  g.fillStyle(0x1d1830, 1);
+  g.fillCircle(11, 21, 10);
+  g.fillTriangle(2, 19, 20, 19, 11, 0);
+  g.fillStyle(0x9fdcff, 1);
+  g.fillCircle(11, 21, 7);
+  g.fillTriangle(5, 19, 17, 19, 11, 5);
+  g.fillStyle(0xffffff, 0.8);
+  g.fillCircle(8, 20, 2.4);
+  g.generateTexture("boss-sweat", 22, 32);
+  g.destroy();
+}
 const INTRO = { stomp: 420, inhale: 460, blast: 820, guard: 380, shortStomp: 260, shortBlast: 520, shortGuard: 250 };
 
 export class Inspector {
@@ -68,6 +87,7 @@ export class Inspector {
   private callSayAt = 0;
   private summons: (Summon & { at: number })[] = [];
   private breathing = false;
+  private nextSteam = 0;
 
   constructor(
     private api: StageApi,
@@ -84,6 +104,11 @@ export class Inspector {
     this.shock = scene.add.image(x, FLOOR_Y, "shock").setOrigin(0.5, 1).setDepth(17).setVisible(false);
     this.shadow = scene.add.image(x, FLOOR_Y + 3, "blob").setDepth(14).setDisplaySize(SHADOW_W, 40);
     this.plate = scene.add.image(x, FLOOR_Y, "order-pare").setDepth(16.5).setScale(PLATE.scale).setVisible(false);
+    makeSweat(scene);
+  }
+
+  get marks() {
+    return [this.maxHp / 2, FINAL_HP];
   }
 
   taunt() {
@@ -210,6 +235,10 @@ export class Inspector {
       return;
     }
     this.sendIn(t);
+    if (this.angry && STEAMY.has(this.state) && t >= this.nextSteam) {
+      this.nextSteam = t + STEAM.every;
+      this.steam();
+    }
     switch (this.state) {
       case "call":
         b.setVelocityX(0);
@@ -300,6 +329,7 @@ export class Inspector {
         this.open();
         this.tex("hurt");
         this.api.word(this.api.words.phew, this.x, b.top - 40, CSS.paper, 40);
+        this.sweat();
         return;
       case "stomp":
         if (!this.crouched && t >= this.until - DIVE.crouch) this.crouch();
@@ -702,14 +732,46 @@ export class Inspector {
 
   private breathe() {
     if (this.api.reduced || this.api.scene.tweens.isTweening(this.sprite)) return;
-    if (this.state !== "guard") {
+    const tired = this.state === "tired";
+    if (this.state !== "guard" && !tired) {
       if (this.breathing) this.sprite.setScale(SCALE);
       this.breathing = false;
       return;
     }
     this.breathing = true;
-    const k = 0.5 - 0.5 * Math.cos((this.t / (this.angry ? BREATH.angry : BREATH.ms)) * Math.PI * 2);
-    this.sprite.setScale(SCALE * (1 - BREATH.amp * 0.3 * k), SCALE * (1 + BREATH.amp * k));
+    const ms = tired ? PANT.ms : this.angry ? BREATH.angry : BREATH.ms;
+    const amp = tired ? PANT.amp : BREATH.amp;
+    const k = 0.5 - 0.5 * Math.cos((this.t / ms) * Math.PI * 2);
+    this.sprite.setScale(SCALE * (1 - amp * 0.3 * k), SCALE * (1 + amp * k));
+  }
+
+  private headAt() {
+    return { x: this.sprite.x + this.facing * 8, y: this.sprite.y - this.sprite.displayHeight };
+  }
+
+  private sweat() {
+    if (this.api.reduced) return;
+    const scene = this.api.scene;
+    for (let i = 0; i < SWEAT.drops; i += 1) {
+      scene.time.delayedCall(i * SWEAT.every, () => {
+        if (this.state !== "tired") return;
+        const head = this.headAt();
+        const side = i % 2 ? 1 : -1;
+        const drop = scene.add.image(head.x + side * SWEAT.side, head.y + SWEAT.head, "boss-sweat").setDepth(17.6).setScale(0.2).setAngle(side * 12);
+        scene.tweens.add({ targets: drop, scale: 1, duration: 120, ease: "Back.easeOut" });
+        scene.tweens.add({ targets: drop, x: drop.x + side * 14, y: drop.y + SWEAT.fall, alpha: 0, delay: 140, duration: SWEAT.ms, ease: "Quad.easeIn", onComplete: () => drop.destroy() });
+      });
+    }
+  }
+
+  private steam() {
+    if (this.api.reduced) return;
+    const scene = this.api.scene;
+    const head = this.headAt();
+    for (const side of [-1, 1]) {
+      const puff = scene.add.image(head.x + side * STEAM.ears, head.y + STEAM.head, "dust").setDepth(17.6).setScale(0.3).setAlpha(0.85).setTint(0xffffff);
+      scene.tweens.add({ targets: puff, x: puff.x + side * 18, y: puff.y - STEAM.rise, scale: 0.75, alpha: 0, duration: STEAM.ms, ease: "Quad.easeOut", onComplete: () => puff.destroy() });
+    }
   }
 
   get restSpan() {

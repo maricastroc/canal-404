@@ -1287,6 +1287,7 @@ export class StageScene extends Phaser.Scene {
     g.lineStyle(6, HEX.ink, 1);
     g.strokeRect(this.arena.left - 40, 60, 40, FLOOR_Y - 60);
     this.hud.showBoss(true);
+    this.hud.setBossMarks(this.boss!.marks);
     this.hud.setBoss(this.boss!.hp, this.boss!.maxHp);
     const seen = Boolean(this.registry.get("bossSeen"));
     this.registry.set("bossSeen", true);
