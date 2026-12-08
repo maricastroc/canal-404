@@ -27,9 +27,13 @@ export function liveTag(scene: Phaser.Scene, font: string, label: string, right:
 
 type Button = { root: Phaser.GameObjects.Container; x: number; y: number; r: number; action: string };
 
+const STICK = { x: 230, y: H - 230, zone: 270, rest: 0.55 };
+
 export class ResortHud {
   readonly touch = { x: 0, y: 0, active: false, action: false };
   private buttons: Button[] = [];
+  private keycaps: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Text)[] = [];
+  private touchShown = false;
   private banner: Phaser.GameObjects.Container;
   private bannerText: Phaser.GameObjects.Text;
   private bannerBg: Phaser.GameObjects.Graphics;
@@ -72,6 +76,7 @@ export class ResortHud {
       plate(kg, 20, 18, 34, 32, { tier: "chip", radius: 8, fill: HEX.sun, flat: true });
       const kt = scene.add.text(37, 34, key, { fontFamily: fonts.display, fontSize: "20px", color: CSS.ink }).setOrigin(0.5);
       const root = scene.add.container(x, y, [g, img, kg, kt]);
+      this.keycaps.push(kg, kt);
       this.buttons.push({ root, x, y, r: 50, action });
       return root;
     };
@@ -117,6 +122,15 @@ export class ResortHud {
 
   enableTouch(on: boolean) {
     this.touchUi = on;
+    for (const k of this.keycaps) k.setVisible(!on);
+    this.restStick();
+  }
+
+  private restStick() {
+    if (this.stickId !== null) return;
+    const show = this.touchUi && this.touchShown && !this.hidden;
+    this.stickBase.setPosition(STICK.x, STICK.y).setAlpha(STICK.rest).setVisible(show);
+    this.stickKnob.setPosition(STICK.x, STICK.y).setAlpha(STICK.rest).setVisible(show);
   }
 
   get isTouch() {
@@ -132,6 +146,7 @@ export class ResortHud {
       this.action.setVisible(false);
       this.releaseStick();
     }
+    this.restStick();
   }
 
   setObjective(text: string, flash: boolean) {
@@ -257,6 +272,9 @@ export class ResortHud {
 
   setTouchVisible(on: boolean) {
     this.action.setVisible(on && this.touchUi && !this.hidden);
+    if (on === this.touchShown) return;
+    this.touchShown = on;
+    this.restStick();
   }
 
   vhsOn(on: boolean, mode: VhsMode = "pause") {
@@ -278,11 +296,11 @@ export class ResortHud {
       if (!this.reduced) this.scene.tweens.add({ targets: this.action, scale: { from: 0.9, to: 1 }, duration: 160 });
       return true;
     }
-    if (p.x < W * 0.5 && this.stickId === null) {
+    if (this.stickId === null && Math.hypot(p.x - STICK.x, p.y - STICK.y) < STICK.zone) {
       this.stickId = p.id;
-      this.stickOrigin = { x: Phaser.Math.Clamp(p.x, 150, W * 0.5 - 150), y: Phaser.Math.Clamp(p.y, 300, H - 140) };
-      this.stickBase.setPosition(this.stickOrigin.x, this.stickOrigin.y).setVisible(true);
-      this.stickKnob.setPosition(this.stickOrigin.x, this.stickOrigin.y).setVisible(true);
+      this.stickOrigin = { x: Phaser.Math.Clamp(p.x, 130, STICK.x + 120), y: Phaser.Math.Clamp(p.y, STICK.y - 120, H - 130) };
+      this.stickBase.setPosition(this.stickOrigin.x, this.stickOrigin.y).setAlpha(1).setVisible(true);
+      this.stickKnob.setPosition(this.stickOrigin.x, this.stickOrigin.y).setAlpha(1).setVisible(true);
       this.touch.active = true;
       this.pointerMove(p);
       return true;
@@ -318,7 +336,6 @@ export class ResortHud {
     this.touch.x = 0;
     this.touch.y = 0;
     this.touch.active = false;
-    this.stickBase.setVisible(false);
-    this.stickKnob.setVisible(false);
+    this.restStick();
   }
 }
