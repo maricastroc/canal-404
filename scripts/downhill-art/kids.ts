@@ -17,6 +17,7 @@ export type Kid = {
   number: string;
   cleats?: boolean;
   hairBack?: string;
+  blush?: boolean;
   hairFront: (pose: Pose) => string;
   arms: (pose: Pose, k: Kid) => string;
   legs: "ready" | "relaxed";
@@ -67,8 +68,7 @@ export function head(k: Kid, pose: Pose) {
     eye(72.8) +
     eye(97.2) +
     k.brows(pose) +
-    `<circle cx="66.6" cy="63.6" r="4.8" fill="${P.blush}" opacity="0.55"/>` +
-    `<circle cx="103.4" cy="63.6" r="4.8" fill="${P.blush}" opacity="0.55"/>` +
+    (k.blush === false ? "" : `<circle cx="66.6" cy="63.6" r="4.8" fill="${P.blush}" opacity="0.55"/><circle cx="103.4" cy="63.6" r="4.8" fill="${P.blush}" opacity="0.55"/>`) +
     `<path d="M82 54.7 Q90 59.5 83 62.2" fill="none" stroke="${P.ink}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>` +
     k.mouth(pose) +
     k.hairFront(pose)
