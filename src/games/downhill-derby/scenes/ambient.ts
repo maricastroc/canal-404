@@ -8,7 +8,7 @@ import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { CIDINHA, feiraVendors, plankRamp, type FeiraVendor } from "./feira";
 import { christmasCrowd, drawSanta, HOUSE_TINT, SANTA_ART, TWINKLES, type CrowdPerson } from "./christmas";
-import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
+import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, fireCast, type FireCast, KID_UNIT, PEOPLE_RES, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type KiteSpot, type Resident, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
@@ -147,6 +147,7 @@ export class Ambient {
       }
       this.quadrilha(track, track.set);
       this.bonfires(track);
+      this.fireStretch(track);
       this.festaStage(track);
       FINISH_FANS.forEach((who, i) => {
         const x = track.finish - 1040 + i * 150;
@@ -810,7 +811,7 @@ export class Ambient {
     const root = this.add(s.add.container(0, 0));
     const lead = 50;
     const spots = [-150, -90, -30, 30, 90, 150];
-    const scale = (KID_UNIT / SAMPLE_RES) * 0.92;
+    const scale = (KID_UNIT / PEOPLE_RES) * 0.92;
     const dancers = DANCER_KEYS.map(([a]) => s.add.image(0, 0, a).setOrigin(0.5, 1));
     root.add(dancers);
     const draw = (t: number) => {
@@ -887,12 +888,64 @@ export class Ambient {
     }
   }
 
+  private fireStretch(track: Course) {
+    for (const p of fireCast(this.b, track)) {
+      if (p.kind === "lively") this.lively({ who: p.who, x: p.x, y: null, depth: p.depth, act: p.act, lift: 0, range: 0 }, DECOR_TINT);
+      else if (p.kind === "climb") this.climber(p);
+      else this.steam(p);
+    }
+  }
+
+  private climber(p: Extract<FireCast, { kind: "climb" }>) {
+    const s = this.b.scene;
+    const img = s.add.image(p.x, p.ground, p.who.idle).setOrigin(0.5, 1).setTint(DECOR_TINT);
+    const k = p.who.height / heightOf(s, p.who.idle);
+    img.setScale(k);
+    const root = this.add(s.add.container(0, 0, [img]));
+    root.setDepth(p.depth);
+    const period = 4.6;
+    const place = (t: number) => {
+      const u = (t % period) / period;
+      const climbing = u < 0.8;
+      const pull = climbing && Math.floor(t / 0.42) % 2 === 1;
+      const rise = climbing ? u / 0.8 : (1 - (u - 0.8) / 0.2) ** 2;
+      img.setTexture(pull ? p.who.cheer : p.who.idle);
+      img.setPosition(p.x + (climbing ? 0 : Math.sin(t * 40) * 1.5), p.ground - p.low - (p.high - p.low) * rise - (pull ? 3 : 0));
+    };
+    this.actors.push({ x: p.x, root, reset: () => place(0), update: (_dt, t) => place(t) });
+    place(0);
+  }
+
+  private steam(p: Extract<FireCast, { kind: "steam" }>) {
+    const s = this.b.scene;
+    const puffs = s.add.graphics();
+    const glow = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    const root = this.add(s.add.container(0, 0, [glow, puffs]));
+    root.setDepth(-4.24);
+    const draw = (t: number) => {
+      puffs.clear();
+      for (let k = 0; k < 4; k += 1) {
+        const u = (t * 0.42 + k / 4) % 1;
+        puffs.fillStyle(0xf4f0ff, 0.26 * (1 - u) * Math.min(1, u * 6));
+        puffs.fillCircle(p.x - 26 - u * 26 + Math.sin(u * 5 + k * 1.7) * 6, p.y - 4 - u * 60, 7 + u * 11);
+      }
+      glow.clear();
+      const pulse = 0.8 + 0.2 * Math.sin(t * 7) * Math.sin(t * 3.1);
+      for (let r = 46; r >= 14; r -= 16) {
+        glow.fillStyle(0xffa040, 0.07 * pulse);
+        glow.fillCircle(p.x, p.glow, r);
+      }
+    };
+    this.actors.push({ x: p.x, root, reset: () => draw(0), update: (_dt, t) => draw(t) });
+    draw(0);
+  }
+
   private festaStage(track: Course) {
     const s = this.b.scene;
     const spot = stageSpot(this.b, track);
     const root = this.add(s.add.container(0, 0));
     root.setDepth(-6.45);
-    const scale = (KID_UNIT / SAMPLE_RES) * 0.86;
+    const scale = (KID_UNIT / PEOPLE_RES) * 0.86;
     const players = BAND_KEYS.map(([a], i) => s.add.image(spot.band[i], spot.deck + 4, a).setOrigin(0.5, 1).setScale(scale));
     root.add(players);
     this.actors.push({

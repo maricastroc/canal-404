@@ -8,6 +8,7 @@ import { bairroSheet } from "./bairro";
 import { calcadaSheet } from "./calcada";
 import { campinhoSheet } from "./campinho";
 import { feiraSheet } from "./feira";
+import { fogueirasSheet } from "./fogueiras";
 import { feirantesSheet } from "./feirantes";
 import { juninaSheet } from "./junina";
 import { kidsSheet } from "./kids";
@@ -31,7 +32,7 @@ const folders = {
   antena: { ...campinhoSheet(), ...kidsSheet(), ...backdropSheet(), ...morroSheet(), ...peopleSheet(), ...torcidaSheet(), ...bairroSheet(), ...moradoresSheet(), ...obrasSheet() },
   feira: { ...feiraSheet(), ...feirantesSheet() },
   arlindo: { ...arlindoSheet(), ...calcadaSheet() },
-  arraia: { ...arraiaSheet(), ...juninaSheet(), ...noiteSheet() },
+  arraia: { ...arraiaSheet(), ...juninaSheet(), ...noiteSheet(), ...fogueirasSheet() },
   christmas: { ...natalSheet(), ...natalBackdrop(), ...natalGenteSheet(), ...natalCasasSheet(), ...natalVizinhosSheet(), ...natalTurmaSheet() },
 };
 

@@ -10,8 +10,8 @@ import { LANE_DEPTHS, LANE_OFFSETS, STREET, type Builder } from "./terrain";
 const SIGN_INK = "#c4352c";
 const STALL_KINDS = ["pescaria", "pipoca", "milho", "maca", "correio", "argola"] as const;
 const FESTA_KIDS = ["caipira", "trancas", "florida", "lenco", "pipoqueira", "milheiro", "vovo", "vovozinho", "tiara", "couro", "algodao", "oculos"] as const;
-const PEOPLE = ["vendedora", "vendedor", "mae-filho", "vovo-danca", "moca-prato", "algodao", "carta", "conversa"] as const;
-const PROPS = ["banco", "mesa", "placa-fogueira", "placa-milho", "placa-coracao", "cadeia-a", "cadeia-b"] as const;
+const PEOPLE = ["vendedora", "vendedor", "mae-filho", "vovo-danca", "moca-prato", "algodao", "carta", "conversa", "pamonheiro", "fitas", "xale", "violeiro", "quentao", "faisca", "chuvinha", "sebo", "torcedora", "ombros", "noivos"] as const;
+const PROPS = ["banco", "mesa", "placa-fogueira", "placa-milho", "placa-coracao", "cadeia-a", "cadeia-b", "carrinho-pamonha", "mastro", "fogao-quentao", "pau-sebo", "lanternas", "arco-noivos"] as const;
 const STANDING = ["caipira", "trancas", "florida", "lenco"] as const;
 const DANCERS = ["caipira", "trancas", "lenco", "florida", "milheiro", "pipoqueira"] as const;
 const BAND = ["sanfona", "zabumba", "triangulo"] as const;
@@ -40,7 +40,7 @@ const NAMES = [
 
 export const NIGHT = { far: "j-bg-morro-noite", farLights: "j-bg-morro-luzes", mid: "j-bg-escola", midLights: "j-bg-escola-luzes" } as const;
 
-export const KID_UNIT = 156 / 180;
+export const KID_UNIT = 156 / 199;
 export const KID_BOX_H = 275;
 export const DANCER_KEYS = DANCERS.map((k) => [`j-danca-${k}-a`, `j-danca-${k}-b`] as const);
 export const BAND_KEYS = BAND.map((k) => [`j-banda-${k}-a`, `j-banda-${k}-b`] as const);
@@ -56,7 +56,7 @@ export const DECOR_TINT = 0xdedaf0;
 export const FESTA_FANS: readonly Extra[] = FESTA_KIDS.map((k) => ({ id: `festa-${k}`, kind: "bust", idle: `j-torcida-${k}-idle`, cheer: `j-torcida-${k}-cheer`, height: FAN_HEIGHT }));
 
 const SEATED = { box: 256, hip: 146, bottom: 196 } as const;
-const ADULT_UNIT = 0.83;
+const ADULT_UNIT = 189 / 267;
 const ADULT_BOX_H = 342;
 const PROP_SCALE = 0.72;
 const BENCH_FAN = 128;
@@ -74,7 +74,18 @@ export const PEOPLE_EXTRAS: Readonly<Record<PersonName, Extra>> = {
   "moca-prato": person("moca-prato", ADULT_BOX_H * ADULT_UNIT),
   algodao: person("algodao", KID_BOX_H * KID_UNIT),
   carta: person("carta", KID_BOX_H * KID_UNIT),
-  conversa: person("conversa", ADULT_BOX_H * 0.94),
+  conversa: person("conversa", (ADULT_BOX_H * KID_UNIT) / 0.92),
+  pamonheiro: person("pamonheiro", ADULT_BOX_H * ADULT_UNIT),
+  fitas: person("fitas", KID_BOX_H * KID_UNIT),
+  xale: person("xale", ADULT_BOX_H * ADULT_UNIT),
+  violeiro: person("violeiro", ADULT_BOX_H * ADULT_UNIT),
+  quentao: person("quentao", ADULT_BOX_H * ADULT_UNIT),
+  faisca: person("faisca", KID_BOX_H * KID_UNIT),
+  chuvinha: person("chuvinha", KID_BOX_H * KID_UNIT),
+  sebo: person("sebo", KID_BOX_H * KID_UNIT),
+  torcedora: person("torcedora", KID_BOX_H * KID_UNIT),
+  ombros: person("ombros", (ADULT_BOX_H + 68) * ADULT_UNIT),
+  noivos: person("noivos", ADULT_BOX_H * ADULT_UNIT),
 };
 
 export type FestaPerson =
@@ -90,7 +101,10 @@ const NOSE = 0xc9a654;
 const GATE = { w: 760, h: 480, sign: { x: 380, y: 64, w: 460 }, plaque: { x: 88, y: 300, w: 84 }, scale: 0.72 } as const;
 const WALL = { w: 600, scale: 0.72 } as const;
 
-export const ARRAIA_FILES: [string, string][] = NAMES.map((n) => [`j-${n}`, n]);
+export const PEOPLE_RES = 1;
+const PEOPLE_FILE = /^(torcida|festa|danca|banda|gente|cadeia)-/;
+
+export const ARRAIA_FILES: [string, string, number?][] = NAMES.map((n) => [`j-${n}`, n, PEOPLE_FILE.test(n) ? PEOPLE_RES : undefined]);
 
 const STALL = { w: 320, h: 330, sign: { y: 38, w: 196 }, scale: 0.82 } as const;
 
@@ -512,6 +526,87 @@ export function bonfireSpots(course: Course) {
   return set.bonfire.map((r) => r.x1 + 300);
 }
 
+type FireVignette = "pamonha" | "mastro" | "prosa" | "quentao" | "faiscas" | "sebo" | "lanternas" | "noivos";
+
+const FIRE_PLAN: readonly (readonly [FireVignette, number][])[] = [
+  [["pamonha", 0.5]],
+  [["mastro", 0.22], ["prosa", 0.74]],
+  [["faiscas", 0.26], ["quentao", 0.78]],
+  [["sebo", 0.24], ["lanternas", 0.76]],
+  [["noivos", 0.72]],
+];
+const FIRE_CLEAR = 220;
+const RAMP_CLEAR = 80;
+const BALE_SCALE = 0.53;
+const BALE_PX = 86 * BALE_SCALE;
+const FIRE_DEPTH = { back: -6.35, prop: -6.3, people: -4.3, front: -4.25 } as const;
+const STOVE = { h: 130, rim: 30, mouth: 14, half: 76 } as const;
+const SEBO_CLIMB = { low: 20, high: 96 } as const;
+
+export function fireGaps(course: Course) {
+  const set = course.set as ArraiaSet;
+  const spots = bonfireSpots(course);
+  const stalls = stallLayout(course);
+  const last = stalls[stalls.length - 1];
+  const end = course.sections.find((s) => s.key === "final")?.x ?? set.stage;
+  const edges: [number, number][] = [[last.x + last.w + 120, set.bonfire[0].x0 - RAMP_CLEAR]];
+  spots.forEach((x, i) => edges.push([x + FIRE_CLEAR, i + 1 < set.bonfire.length ? set.bonfire[i + 1].x0 - RAMP_CLEAR : end]));
+  return FIRE_PLAN.flatMap((list, i) => list.map(([kind, t]) => ({ kind, x: Math.round(edges[i][0] + (edges[i][1] - edges[i][0]) * t) })));
+}
+
+function fireProps(b: Builder, course: Course) {
+  for (const { kind, x } of fireGaps(course)) {
+    if (kind === "pamonha") prop(b, "j-carrinho-pamonha", x, FIRE_DEPTH.prop);
+    else if (kind === "mastro") prop(b, "j-mastro", x, FIRE_DEPTH.prop);
+    else if (kind === "quentao") prop(b, "j-fogao-quentao", x, FIRE_DEPTH.front, 4 + b.backY(x) - b.floorY(x - STOVE.half, x + STOVE.half));
+    else if (kind === "sebo") prop(b, "j-pau-sebo", x, FIRE_DEPTH.prop);
+    else if (kind === "lanternas") prop(b, "j-lanternas", x, FIRE_DEPTH.back);
+    else if (kind === "noivos") prop(b, "j-arco-noivos", x, FIRE_DEPTH.back);
+    else if (kind === "prosa") baleStack(b, x + 100);
+  }
+}
+
+function baleStack(b: Builder, x: number) {
+  if (!b.scene.textures.exists("j-feno")) return;
+  const low = placed(b, "j-feno", x, BALE_SCALE, FIRE_DEPTH.prop, "center", 6);
+  low.img.setTint(DECOR_TINT);
+  const top = b.add(b.chunkFor(x), b.scene.add.image(low.img.x - 8, low.img.y - BALE_PX + 3, "j-feno"));
+  top.setOrigin(low.img.originX, low.img.originY).setScale(low.img.scaleX).setDepth(FIRE_DEPTH.prop - 0.01).setTint(DECOR_TINT);
+}
+
+type Act = "hop" | "dance" | "bounce" | "wave" | "sway" | "frames";
+
+export type FireCast =
+  | { kind: "lively"; who: Extra; x: number; depth: number; act: Act }
+  | { kind: "climb"; who: Extra; x: number; ground: number; depth: number; low: number; high: number }
+  | { kind: "steam"; x: number; y: number; glow: number };
+
+export function fireCast(b: Builder, course: Course): FireCast[] {
+  const out: FireCast[] = [];
+  const live = (who: Extra, x: number, act: Act) => out.push({ kind: "lively", who, x, depth: FIRE_DEPTH.people, act });
+  const p = PEOPLE_EXTRAS;
+  for (const { kind, x } of fireGaps(course)) {
+    if (kind === "pamonha") live(p.pamonheiro, x - 128, "wave");
+    else if (kind === "mastro") live(p.fitas, x + 92, "dance");
+    else if (kind === "prosa") {
+      live(p.violeiro, x, "frames");
+      live(p.xale, x - 104, "sway");
+    } else if (kind === "quentao") {
+      live(p.quentao, x, "frames");
+      const ground = b.backY(x) + 4;
+      out.push({ kind: "steam", x, y: ground - (STOVE.h - STOVE.rim) * PROP_SCALE, glow: ground - STOVE.mouth * PROP_SCALE });
+    } else if (kind === "faiscas") {
+      live(p.faisca, x - 62, "dance");
+      live(p.chuvinha, x + 64, "hop");
+    } else if (kind === "sebo") {
+      out.push({ kind: "climb", who: p.sebo, x, ground: b.backY(x) + 8, depth: FIRE_DEPTH.people, ...SEBO_CLIMB });
+      live(p.torcedora, x + 96, "hop");
+    } else if (kind === "lanternas") live(p.ombros, x + 46, "sway");
+    else if (kind === "noivos") live(p.noivos, x, "bounce");
+  }
+  return out;
+}
+
 export function dressArraia(b: Builder, course: Course, copy: RaceCopy) {
   const set = course.set as ArraiaSet;
   const portal = gate(b, set.gate + 900, copy);
@@ -520,6 +615,7 @@ export function dressArraia(b: Builder, course: Course, copy: RaceCopy) {
   standsCaps(b, course);
   stallRow(b, copy, course);
   festaProps(b, course);
+  fireProps(b, course);
   finishSign(b, STAGE_SIGN, stageX(course), copy.finishSigns.arraia);
   bunting(b, course.start - 600, course.finish + 1200, 300, -6.8);
 }
