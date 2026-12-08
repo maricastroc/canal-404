@@ -25,6 +25,7 @@ export type StageApi = {
   quake: (power: number) => void;
   room: (event: RoomEvent, dir?: number) => void;
   busy: (self: Enemy) => boolean;
+  ahead: (self: Enemy) => number | null;
   clang: (x: number, y: number) => void;
   surface: (x: number, y: number) => number | null;
   impact: (x: number, power: number) => void;
@@ -56,6 +57,7 @@ const DASH = { min: 280, max: 560, aim: 420, speed: 760, ms: 620, recover: 760, 
 const GUARD_BACK_MS = 3200;
 const GUARD_OPEN = new Set(["windup", "attack", "recover", "back", "dazed", "patrol", "lost", "home"]);
 const COUNTER_MS = 190;
+const SPACING = { min: 45, near: 75, back: 150, wait: 380 };
 const STRIDE = { px: 40, bob: 6, tilt: 2.5, lean: 10 };
 const OVERHEAD_WAIT_MS = 1100;
 const HIGH_AIM = { below: 100, above: 420, reach: 700, lift: 82, top: 560 };
@@ -63,6 +65,8 @@ const BRACE_HOLD_MS = 150;
 const STATUE_TINT = 0x9fb0d0;
 const COMMON_TOUCHY = new Set(["alert", "chase", "windup", "attack", "aim", "dash"]);
 const SHIELD_TOUCHY = new Set(["guard", "windup", "bash", "rush"]);
+const STRIKING = new Set(["windup", "attack", "aim", "dash", "bash", "fine", "rush"]);
+const STRIKE_DEPTH = 0.9;
 let slot = 0;
 const turns = new WeakMap<readonly string[], number>();
 
@@ -86,6 +90,7 @@ export abstract class Enemy {
   private hidden = false;
   facing = -1;
   dead = false;
+  readonly order: number;
   protected state = "idle";
   protected until = 0;
   protected hurtUntil = 0;
@@ -120,7 +125,9 @@ export abstract class Enemy {
     scene.physics.add.existing(this.rect);
     this.body = this.rect.body as Phaser.Physics.Arcade.Body;
     this.body.setMaxVelocity(700, 1500);
-    const depth = 15 + (slot++ % 400) * 0.002;
+    this.order = slot;
+    slot += 1;
+    const depth = 15 + (this.order % 400) * 0.002;
     this.stageDepth = depth;
     this.sprite = scene.add.image(x, feet, `mon-${art}-walk-a`).setOrigin(0.5, 1).setScale(MON_SCALE).setDepth(depth);
     this.shadow = scene.add.image(x, feet + 2, "blob").setDepth(14).setDisplaySize(150, 30);
@@ -501,6 +508,13 @@ export abstract class Enemy {
 
   sync() {
     if (this.dead) return;
+    if (!this.hidden) {
+      const depth = this.stageDepth + (STRIKING.has(this.state) ? STRIKE_DEPTH : 0);
+      if (this.sprite.depth !== depth) {
+        this.sprite.setDepth(depth);
+        this.face?.setDepth(depth + 0.001);
+      }
+    }
     const b = this.body;
     const bob = this.striding && !this.api.reduced ? Math.abs(Math.sin((this.walkClock / STRIDE.px) * Math.PI)) * STRIDE.bob : 0;
     this.sprite.setPosition(b.center.x, b.bottom + 2 - this.lift - bob);
@@ -819,6 +833,11 @@ export class CommonMonitor extends Enemy {
         return;
       case "chase": {
         this.faceHero(h, TURN_SLACK);
+        const apart = this.api.ahead(this);
+        if (apart !== null && apart < SPACING.near && this.grounded) {
+          if (apart >= SPACING.min || !this.backstep(SPACING.back, dt)) this.hold();
+          return;
+        }
         if (Math.abs(dx) < this.tune.engage && Math.abs(h.feet - this.feet) < OVERHEAD.y) {
           this.startWindup(t);
           return;
@@ -839,7 +858,7 @@ export class CommonMonitor extends Enemy {
           return;
         }
         this.overheadFor = 0;
-        if (this.api.busy(this) && Math.abs(dx) < 380) {
+        if (this.api.busy(this) && Math.abs(dx) < SPACING.wait) {
           this.body.setVelocityX(0);
           this.tex("walk-a");
           return;
@@ -895,8 +914,9 @@ export class CommonMonitor extends Enemy {
           this.body.setVelocityX(this.facing * this.tune.lunge);
         }
         return;
-      case "attack":
-        if (!this.api.groundAt(this.x + this.facing * 50)) this.body.setVelocityX(0);
+      case "attack": {
+        const apart = this.api.ahead(this);
+        if (!this.api.groundAt(this.x + this.facing * 50) || (apart !== null && apart < SPACING.min)) this.body.setVelocityX(0);
         if (t >= this.until) {
           this.state = "recover";
           this.until = t + this.tune.recover;
@@ -905,6 +925,7 @@ export class CommonMonitor extends Enemy {
           this.open(this.until);
         }
         return;
+      }
       case "recover":
         this.body.setVelocityX(0);
         if (t >= this.until) this.state = "chase";
@@ -935,7 +956,8 @@ export class CommonMonitor extends Enemy {
         return;
       case "dash": {
         const wall = this.facing > 0 ? this.body.blocked.right : this.body.blocked.left;
-        if (t >= this.until || wall || !this.api.groundAt(this.x + this.facing * 60)) {
+        const apart = this.api.ahead(this);
+        if (t >= this.until || wall || !this.api.groundAt(this.x + this.facing * 60) || (apart !== null && apart < SPACING.near)) {
           this.endDash(t);
           return;
         }
