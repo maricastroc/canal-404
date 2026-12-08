@@ -11,7 +11,7 @@ import {
 import { SYNC_MARK_KEY } from "@/lib/competition/recovery";
 import { finite, isRecord, readVersioned, type Json, type MigrationSpec } from "./migrate";
 
-export type LevelRecord = { stars: number; score: number };
+export type LevelRecord = { stars: number; score: number; done?: boolean };
 
 export type GameRecord = {
   highScore: number;
@@ -112,7 +112,7 @@ function normalizeRecord(value: unknown): GameRecord | null {
   if (isRecord(value.levels)) {
     const levels: Record<string, LevelRecord> = {};
     for (const [id, level] of Object.entries(value.levels)) {
-      if (isRecord(level)) levels[id] = { stars: finite(level.stars, 0), score: finite(level.score, 0) };
+      if (isRecord(level)) levels[id] = { stars: finite(level.stars, 0), score: finite(level.score, 0), ...(level.done === true ? { done: true } : {}) };
     }
     record.levels = levels;
   }
@@ -417,9 +417,7 @@ export function recordLevelResult(
   const levels = { ...current.levels };
   const before = levels[levelId] ?? { stars: 0, score: 0 };
   const improved = result.won && (result.stars > before.stars || result.score > before.score);
-  if (result.won) {
-    levels[levelId] = { stars: Math.max(before.stars, result.stars), score: Math.max(before.score, result.score) };
-  }
+  levels[levelId] = result.won ? { ...before, stars: Math.max(before.stars, result.stars), score: Math.max(before.score, result.score) } : { ...before, done: true };
   const totals = Object.values(levels).reduce(
     (acc, l) => ({ score: acc.score + l.score, stars: acc.stars + l.stars }),
     { score: 0, stars: 0 },

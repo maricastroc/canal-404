@@ -137,6 +137,17 @@ describe("progress store", () => {
     });
   });
 
+  describe("finishing without a win", () => {
+    it("marks the level as finished and keeps its stars", async () => {
+      const store = await loadStore();
+      store.recordLevelResult("downhill-derby", "arlindo", { score: 100, stars: 0, won: false });
+      expect(store.getSnapshot().games["downhill-derby"].levels?.arlindo).toEqual({ stars: 0, score: 0, done: true });
+      store.recordLevelResult("downhill-derby", "arlindo", { score: 900, stars: 2, won: true });
+      store.recordLevelResult("downhill-derby", "arlindo", { score: 50, stars: 0, won: false });
+      expect(store.getSnapshot().games["downhill-derby"].levels?.arlindo).toEqual({ stars: 2, score: 900, done: true });
+    });
+  });
+
   describe("game results", () => {
     it("keeps the best score and reports a new record", async () => {
       const store = await loadStore();

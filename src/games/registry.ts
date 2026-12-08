@@ -31,6 +31,7 @@ export type GameMeta = {
   howToIntro?: string;
   levels?: LevelMeta[];
   levelWord?: "fase" | "arena" | "pista" | "etapa" | "música";
+  unlockOnFinish?: boolean;
   guests?: { id: string; name: string; role: string }[];
   tips?: string[];
   keyTips?: string[];
@@ -47,7 +48,7 @@ export type GameMeta = {
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "unlockOnFinish" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
 
 type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -56,7 +57,7 @@ type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description
 
 const BASE = {
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
-  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia", "christmas"], seasons: { christmas: { from: "12-01", until: "01-06" } }, levelWord: "pista", orientation: "any" },
+  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia", "christmas"], seasons: { christmas: { from: "12-01", until: "01-06" } }, levelWord: "pista", unlockOnFinish: true, orientation: "any" },
   "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any", sidewaysRail: true },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", sidewaysRail: true, album: true },
   "talent-show": {
@@ -448,7 +449,7 @@ const TEXT = gameText({
       tagline: "Quatro amigos, quatro carrinhos improvisados e uma disputa pelas ladeiras do bairro.",
       description: "Déco, Lina, Bruno e Mila construíram seus próprios carrinhos e resolveram descobrir quem manda nas ladeiras do bairro. Ganhe velocidade nas descidas, salte pelas rampas e capriche nas manobras. Chegue na frente para subir ao pódio e faça bonito pelo caminho para somar pontos!",
       tags: ["Ação", "Corrida", "Manobras"],
-      objective: "Quatro ladeiras, quatro desafios e uma disputa para ver quem chega primeiro! Fique entre os três primeiros para liberar a próxima pista. E deixe a turma comendo poeira!",
+      objective: "Quatro ladeiras, quatro desafios e uma disputa para ver quem chega primeiro! Termine a corrida para liberar a próxima pista. E deixe a turma comendo poeira!",
       howToIntro: "Corra pelas quatro ladeiras do bairro, cada uma mais desafiadora que a anterior. Chegue entre os três primeiros para avançar e tente deixar seus amigos para trás!",
       levels: [
         { title: "Ladeira do Seu Arlindo", goal: "Pule as lixeiras, encare as rampas e cuidado com o caminhão de lixo!" },
@@ -945,7 +946,7 @@ const TEXT = gameText({
       tagline: "Four friends, four homemade carts and a race for the neighborhood hills.",
       description: "Déco, Lina, Bruno and Mila built their own carts and set out to find out who rules the neighborhood hills. Build speed on the way down, fly off the ramps and pull off some tricks. Finish ahead to make the podium, and look good along the way to rack up points!",
       tags: ["Action", "Racing", "Tricks"],
-      objective: "Four hills, four challenges and a race to see who gets there first! Finish in the top three to unlock the next track. And leave the gang in the dust!",
+      objective: "Four hills, four challenges and a race to see who gets there first! Finish the race to unlock the next track. And leave the gang in the dust!",
       howToIntro: "Race down the four neighborhood hills, each tougher than the last. Finish in the top three to move on, and try to leave your friends behind!",
       levels: [
         { title: "Mr. Arlindo's Hill", goal: "Jump the trash cans, take on the ramps and watch out for the garbage truck!" },

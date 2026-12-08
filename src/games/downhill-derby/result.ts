@@ -6,7 +6,7 @@ import type { CartMark, GoalState } from "./goals";
 import type { RaceFinish } from "./scenes/RaceScene";
 import { formatSeconds, formatTime } from "./scenes/hud";
 import type { CartId } from "./sim/carts";
-import { CAMPAIGN_COURSES, PLACE_POINTS, placeStars, raceMs, raceScore, RACE_COURSES } from "./sim/score";
+import { CAMPAIGN_COURSES, PLACE_POINTS, placeStars, raceMs, raceScore, RACE_COURSES, RACERS } from "./sim/score";
 import { CSS } from "@/games/kit/colors";
 
 export const REPLAY_KIND = "downhill-run";
@@ -46,7 +46,8 @@ export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | nul
   if (crown.sweep) achievements.push("downhill-sweep");
   if (crown.every) achievements.push("downhill-every");
   if (crown.master) achievements.push("downhill-master");
-  const hint = crown.fresh ? r.master.hint : unlocked ? r.unlocked(copy.carts[unlocked]) : ahead ? r.behind[ahead.who](seconds) : behind ? r.wonBy[behind.who](seconds) : undefined;
+  const firstRun = !previous && f.place === RACERS;
+  const hint = crown.fresh ? r.master.hint : unlocked ? r.unlocked(copy.carts[unlocked]) : firstRun ? r.firstRun : ahead ? r.behind[ahead.who](seconds) : behind ? r.wonBy[behind.who](seconds) : undefined;
   return {
     won: stars > 0,
     score: raceScore(f.place, show),
