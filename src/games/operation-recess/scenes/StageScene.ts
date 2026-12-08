@@ -69,6 +69,7 @@ const STATUE_SEEN = 60;
 const VARY = new Set<RecessSfx>(["hit", "bossHit", "boing", "squash", "block", "step", "whistle", "pop", "land", "swing", "shout", "lunge", "ko"]);
 const PITCH_SPREAD = 0.14;
 const KNOCKOUT_BELL = 1.3;
+const CHEER_HOP = { sticker: 12, knockout: 12, snack: 6 };
 const BEYOND = { w: 1600, color: HEX.ink };
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
@@ -1585,6 +1586,7 @@ export class StageScene extends Phaser.Scene {
         this.hearts = Math.min(HEARTS, this.hearts + 1);
         this.hud.setHearts(this.hearts, "gained");
         this.sfx("heal", 0.9);
+        this.hero.cue(t, CHEER_HOP.snack);
         this.word(this.copy.words.snack, it.img.x, it.img.y - 50, CSS.lime, 40);
         this.announce(this.copy.say.snack);
       } else {
@@ -1594,6 +1596,7 @@ export class StageScene extends Phaser.Scene {
         this.sfx(fresh ? "album" : "coin", 0.8);
         this.words.score(`+${SCORE.sticker}`, it.img.x, it.img.y - 40, CSS.sun);
         if (it.sticker && fresh) {
+          this.hero.cue(t, CHEER_HOP.sticker);
           this.word(this.copy.words.newSticker, it.img.x, it.img.y - 96, CSS.bubblegum, 40);
           this.toAlbum(it.sticker, it.img.x, it.img.y);
           this.announce(this.copy.say.newSticker(STICKER_NAMES[this.ctx.locale][it.sticker], this.album.stickers.length, STICKER_IDS.length));
@@ -1908,7 +1911,10 @@ export class StageScene extends Phaser.Scene {
     this.burst(px, py, knockout ? 9 : kill ? 6 : 3);
     const word = knockout ? this.copy.words.knockout : (Phaser.Utils.Array.GetRandom(this.copy.words.hits) as string);
     if (!(boss && kill)) this.word(word, x + side * 24, top - 34, knockout ? "#ff9b3d" : CSS.sun, knockout ? 62 : kill ? 54 : 44);
-    if (knockout) this.announce(this.copy.say.knockout);
+    if (knockout) {
+      this.announce(this.copy.say.knockout);
+      this.hero.cue(this.t, CHEER_HOP.knockout);
+    }
     if (!this.ctx.reducedMotion) this.cameras.main.shake(knockout ? 150 : kill ? 110 : 70, knockout ? 0.008 : kill ? 0.006 : 0.003);
   }
 
