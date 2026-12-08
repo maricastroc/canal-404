@@ -246,14 +246,24 @@ export class PhoneNotebook implements NotebookView {
     if (this.band) {
       const x0 = st.x + this.px(20);
       const w = st.w - this.px(30);
-      t.act.setText(this.actLabel).setPosition(x0, st.y + this.px(14));
-      this.shrink(t.act, w, 11.5, 9.5, 1);
-      t.heading.setText(this.title).setWordWrapWidth(w).setPosition(x0, t.act.y + t.act.height - this.px(1));
-      this.shrink(t.heading, w, 16, 13, 2);
-      const lineY = t.heading.y + t.heading.height - this.px(3);
+      const bottom = st.y + st.h - this.px(6);
+      let lineY = 0;
+      for (let level = 0; level < 3; level += 1) {
+        const withAct = level === 0;
+        t.act.setVisible(withAct);
+        if (withAct) {
+          t.act.setText(this.actLabel).setPosition(x0, st.y + this.px(14));
+          this.shrink(t.act, w, 11.5, 9.5, 1);
+        }
+        const lines = level < 2 ? 2 : 1;
+        t.heading.setText(this.title).setWordWrapWidth(lines > 1 ? w : 0).setPosition(x0, withAct ? t.act.y + t.act.height - this.px(1) : st.y + this.px(12));
+        this.shrink(t.heading, w, 16, 13, lines);
+        lineY = t.heading.y + t.heading.height - this.px(3);
+        t.moves.setOrigin(0, 0).setPosition(x0, lineY + this.px(6));
+        t.par.setOrigin(0, 0).setPosition(x0, t.moves.y + t.moves.height - this.px(1));
+        if (t.par.y + t.par.height <= bottom) break;
+      }
       wobblyLine(g, x0, lineY, x0 + Math.min(w, this.lastLineWidth(t.heading) + this.px(6)), HEX.tomato, this.px(1.6), this.par * 7);
-      t.moves.setOrigin(0, 0).setPosition(x0, lineY + this.px(6));
-      t.par.setOrigin(0, 0).setPosition(x0, t.moves.y + t.moves.height - this.px(1));
       this.drawStars(g, x0 + t.par.width + this.px(6) + starR, t.par.y + t.par.height / 2, starR);
       return;
     }
