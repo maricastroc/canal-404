@@ -15,6 +15,10 @@ type SubmitInput = { player: Player; ticket: Ticket; claim: RunClaim; now: Date;
 const ELAPSED_SLACK_MS = 3000;
 const ELAPSED_RATIO = 0.9;
 
+export function tooFast(ticket: Ticket, minElapsedMs: number, now: Date) {
+  return now.getTime() - ticket.issuedAt + ELAPSED_SLACK_MS < minElapsedMs * ELAPSED_RATIO;
+}
+
 export const REJECTION_TEXT: Record<string, string> = {
   unknown_level: "Essa fase não existe no canal.",
   bad_stats: "O resultado chegou incompleto.",
@@ -128,8 +132,7 @@ export async function submitRun(db: Db, input: SubmitInput): Promise<SubmitOutco
   if ((await peek(db, LIMITS.rejected, player.id, now)) >= LIMITS.rejected.max) throw paused(3600);
   const verdict = judgeRun(ticket.game, ticket.level, claim);
   if (!verdict.ok) return recordRejection(db, input, verdict.reason);
-  const elapsed = now.getTime() - ticket.issuedAt;
-  if (elapsed + ELAPSED_SLACK_MS < verdict.minElapsedMs * ELAPSED_RATIO) return recordRejection(db, input, "too_fast");
+  if (tooFast(ticket, verdict.minElapsedMs, now)) return recordRejection(db, input, "too_fast");
 
   const board = boardFor(ticket, verdict);
   const mission = await judgeMission(db, ticket, verdict, now);

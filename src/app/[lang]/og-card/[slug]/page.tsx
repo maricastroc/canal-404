@@ -29,9 +29,10 @@ const ACCENT: Record<string, string> = {
   sky: "#5cb9f0",
 };
 
-export default async function OgCard({ params }: PageProps<"/[lang]/og-card/[slug]">) {
+export default async function OgCard({ params, searchParams }: PageProps<"/[lang]/og-card/[slug]">) {
   if (process.env.NODE_ENV === "production") notFound();
   const { lang, slug } = await params;
+  const dare = (await searchParams).variant === "dare";
   if (!isLocale(lang)) notFound();
   const game = getGame(slug, lang);
   const Cover = COVERS[slug];
@@ -56,15 +57,21 @@ export default async function OgCard({ params }: PageProps<"/[lang]/og-card/[slu
           <Cover decorative locale={lang} />
         </div>
       </div>
-      <div className="absolute flex flex-col items-center" style={{ left: 700, top: 70, width: 450 }}>
-        <GameLogo className="w-full" />
-        <p
-          className="mt-4 rounded-2xl border-[4px] border-ink px-6 py-3 text-center font-display uppercase leading-tight text-ink shadow-[8px_10px_0_#1d1830]"
-          style={{ background: accent, fontSize: 30, transform: "rotate(2deg)" }}
-        >
-          {game.tagline}
-        </p>
-      </div>
+      {dare ? (
+        <div className="absolute flex items-center justify-center" style={{ left: 700, top: 24, width: 450, height: 196 }}>
+          <GameLogo className="h-full w-auto max-w-full" />
+        </div>
+      ) : (
+        <div className="absolute flex flex-col items-center" style={{ left: 700, top: 70, width: 450 }}>
+          <GameLogo className="w-full" />
+          <p
+            className="mt-4 rounded-2xl border-[4px] border-ink px-6 py-3 text-center font-display uppercase leading-tight text-ink shadow-[8px_10px_0_#1d1830]"
+            style={{ background: accent, fontSize: 30, transform: "rotate(2deg)" }}
+          >
+            {game.tagline}
+          </p>
+        </div>
+      )}
       <div className="absolute flex items-center gap-4" style={{ right: 44, bottom: 30 }}>
         <span className="rounded-xl border-[3px] border-ink bg-cream px-4 py-1.5 font-display text-2xl uppercase tracking-wide text-ink">
           {COPY[lang].chip}

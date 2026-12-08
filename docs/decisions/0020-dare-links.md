@@ -1,0 +1,24 @@
+# 0020: Dare links judged by the channel
+
+## Context
+
+Players reach the channel mostly because the owner posts about it. The result panel already had a share button, but it sent a generic link to the game page: a friend who opened it found no dare and became one more visitor. A dare link has to carry the mark to beat, show it in the link preview (WhatsApp shows the image, not the text), and open the game at the level of the dare.
+
+Only players who joined the board with a nickname have their runs stored on the server, so dares can't depend on stored runs, or almost nobody could dare anyone.
+
+## Decision
+
+- **A dare is a judged match.** When a match ends, the shell sends the match's ticket and result to `POST /api/dares`, the same body as a board submission. The server judges it with the board rules ([0004](0004-result-validation.md)); only a match that would count on the board becomes a dare (not practice levels, assisted or hinted runs, rushed tickets or the Férias finishers list). The mark is the board's main metric for that game and level, so a dare and the board always use the same rule.
+- **No nickname needed.** Tickets are issued to anonymous players too. The dare stores the player only when there is one, and shows the nickname only while that player is active, so renames, hiding and bans apply to old links. There is no free text anywhere in a dare.
+- **One dare per ticket.** `dares.ticket_id` is unique; sending the same match again returns the same dare. Ids are 8 characters from a 31-letter alphabet without look-alikes.
+- **Created before the tap.** The shell asks for the dare as soon as the result panel opens, so the share button already holds the link when tapped. Safari only allows `navigator.share` and the clipboard right after a tap, and a network call in between would lose that.
+- **Link and preview.** The link is `/dare/<id>` (`/en/dare/<id>` in English): a short page with the mark and a "take the dare" button that opens `/play/<game>?dare=<id>`. The game intro shows the dare and starts its level even if that level is still locked for the visitor. The preview image comes from `GET /api/dares/image?id=<id>`: a per-game background rendered by `npm run og` (`public/og/dare/`) plus the mark lettered from the display font's outlines (`src/lib/dares/glyphs.json`, a subset of the sign-art font), composed with `ImageResponse`.
+- **Static API paths.** Dare routes take the id as a query parameter: the locale rewrite in `next.config.ts` would send a dynamic segment under `/api` to `/pt-BR/api/...`.
+- **Ladeira tapes are kept.** For Ladeira Abaixo the dare also stores the run's input tape, so a later version can race the challenger's ghost.
+- **Limits.** 240 dares and 1,200 reads per hour per address. Dares are not cleaned up.
+
+## Consequences
+
+- A dare made under old rules keeps its mark after a rule version changes the board.
+- The share link uses the production address, so on a preview deployment the shared link and its image point to production; open `/dare/<id>` on the preview address to test there.
+- The image route reads files from `public/og/dare/`; `outputFileTracingIncludes` in `next.config.ts` keeps them in the function bundle.

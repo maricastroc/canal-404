@@ -41,6 +41,7 @@ model Player {
   achievements PlayerAchievement[]
   missions     ChallengeEntry[]
   save         PlayerSave?
+  dares        Dare[]
 
   @@unique([nicknameKey, tag])
   @@index([lastSeenAt])
@@ -193,4 +194,22 @@ model MetricReceipt {
 
   @@index([receivedAt])
   @@map("metric_receipts")
+}
+
+model Dare {
+  id           String   @id @db.VarChar(12)
+  ticketId     String   @unique @map("ticket_id") @db.Uuid
+  playerId     String?  @map("player_id") @db.Uuid
+  player       Player?  @relation(fields: [playerId], references: [id], onDelete: SetNull)
+  game         String   @db.VarChar(32)
+  level        String   @db.VarChar(32)
+  rank1        Int
+  rank2        Int
+  rank3        Int
+  replay       Json?
+  rulesVersion Int      @map("rules_version") @db.SmallInt
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("dares")
 }
