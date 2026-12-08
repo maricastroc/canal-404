@@ -167,6 +167,7 @@ export class StatusIcon {
   readonly root: Phaser.GameObjects.Container;
   readonly text: Phaser.GameObjects.Text;
   private bg: Phaser.GameObjects.Graphics;
+  private bob: Phaser.GameObjects.Container;
   private current = "";
   private wanted = false;
   w = 0;
@@ -183,6 +184,7 @@ export class StatusIcon {
     this.bg = scene.add.graphics();
     this.text = scene.add.text(0, 0, "", { fontFamily: font, fontStyle: "700", fontSize: `${Math.round(size * 0.62)}px`, color: CSS.ink, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     const bob = scene.add.container(0, 0, [this.bg, this.text]);
+    this.bob = bob;
     this.root = scene.add.container(0, 0, [bob]).setVisible(false).setDepth(37);
     const follow = () => {
       const k = parent.scaleX;
@@ -200,6 +202,14 @@ export class StatusIcon {
 
   get label() {
     return this.wanted ? this.text.text : "";
+  }
+
+  get zoom() {
+    return this.bob.scaleX;
+  }
+
+  setZoom(k: number) {
+    if (this.bob.scaleX !== k) this.bob.setScale(k);
   }
 
   show(label: string | null, bg = CSS.sunPale) {
