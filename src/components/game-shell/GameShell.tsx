@@ -25,7 +25,7 @@ import { announceAchievements } from "@/lib/missions/seen";
 import { missionText } from "@/lib/missions/text";
 import type { MissionView } from "@/lib/missions/types";
 import { dareParam, fetchDare, requestDare } from "@/lib/dares/client";
-import type { DareGrant, DareView } from "@/lib/dares/dare";
+import type { DareOutcome, DareView } from "@/lib/dares/dare";
 import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { countFinish, countStart } from "@/lib/metrics/client";
@@ -173,11 +173,11 @@ export function GameShell({ slug }: { slug: string }) {
   const [showLoader, setShowLoader] = useState(true);
   const { regions, announce, afterFocus } = useAnnouncer();
   const [score, setScore] = useState(0);
-  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null; dare: Promise<DareGrant | null> | null } | null>(null);
+  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null; dare: Promise<DareOutcome> | null; rival: DareView | null } | null>(null);
   const progressState = useProgress();
   const [highScore, setHighScore] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  const runRef = useRef<{ level: string; attempt: number; startedAt: number; ticket: Promise<TicketGrant | null> | null; mission: MissionView | null } | null>(null);
+  const runRef = useRef<{ level: string; attempt: number; startedAt: number; ticket: Promise<TicketGrant | null> | null; mission: MissionView | null; dare: DareView | null } | null>(null);
   const requestedMission = useSyncExternalStore(noopSubscribe, missionParam, () => "");
   const upright = game.orientation === "upright";
   const sideways = useSyncExternalStore(upright ? subscribeSideways : noopSubscribe, upright ? phoneSideways : never, never);
@@ -464,7 +464,7 @@ export function GameShell({ slug }: { slug: string }) {
                 });
                 sendToBoard({ ticket: run?.ticket ?? null, result: r });
                 scheduleCloudCopy();
-                setResult({ result: r, isRecord, note, mission: run?.mission ?? null, dare: requestDare(slug, run?.ticket ?? null, r) });
+                setResult({ result: r, isRecord, note, mission: run?.mission ?? null, dare: requestDare(slug, run?.ticket ?? null, r), rival: run?.dare ?? null });
                 const levelText = r.level ? text.levelPrefix(word, r.level.index + 1, r.level.title) : "";
                 announce(r.won ? text.announceWin(levelText, r.score, r.stars, isRecord) : text.announceLose(levelText, r.score));
                 setStage("result");
@@ -604,7 +604,9 @@ export function GameShell({ slug }: { slug: string }) {
     attemptsRef.current.set(level, n);
     const mission = activeMission && (activeMission.level ?? "-") === level ? activeMission : null;
     const ticket = getCompetition().status === "unconfigured" ? null : requestTicket(slug, game.levels ? level : null, mission?.day ?? null);
-    runRef.current = { level, attempt: n, startedAt: performance.now(), ticket, mission };
+    const dareRun = !mission && activeDare && (activeDare.level ?? "-") === level ? activeDare : null;
+    runRef.current = { level, attempt: n, startedAt: performance.now(), ticket, mission, dare: dareRun };
+    if (dareRun) track({ name: "dare", step: "start", game: slug });
     countStart(facts, ticket);
     setMissionRun(mission);
     boardSeqRef.current += 1;
@@ -834,6 +836,7 @@ export function GameShell({ slug }: { slug: string }) {
               board={board}
               mission={result.mission}
               dare={result.dare}
+              rival={result.rival}
               onJoin={joinBoard}
               onRestart={restart}
               onNext={
