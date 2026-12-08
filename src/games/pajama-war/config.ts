@@ -22,8 +22,8 @@ export const KID_INFO: Record<KidId, { name: string; title: Localized<string>; c
 export type KidStats = { speed: number; cooldown: number; windup: number; pillow: number; rest: number; regenDelay: number; regenEvery: number; bars: [number, number, number] };
 
 export const STATS: Record<KidId, KidStats> = {
-  deco: { speed: 450, cooldown: 760, windup: 130, pillow: 1, rest: 1, regenDelay: 3600, regenEvery: 2300, bars: [5, 2, 3] },
-  bruno: { speed: 330, cooldown: 470, windup: 70, pillow: 1.25, rest: 1, regenDelay: 3600, regenEvery: 2300, bars: [2, 5, 3] },
+  deco: { speed: 450, cooldown: 760, windup: 130, pillow: 1, rest: 1, regenDelay: 3600, regenEvery: 2300, bars: [5, 2, 1] },
+  bruno: { speed: 330, cooldown: 470, windup: 70, pillow: 1.25, rest: 1, regenDelay: 3600, regenEvery: 2300, bars: [2, 5, 1] },
   mila: { speed: 380, cooldown: 640, windup: 130, pillow: 1, rest: 0.5, regenDelay: 2200, regenEvery: 1350, bars: [3, 3, 5] },
 };
 
@@ -35,6 +35,7 @@ export const BODY = { rx: 48, ry: 32 };
 
 export const PILLOW = { speed: 1000, range: 860, windup: 130, lift: 96, radius: 26 };
 export const HIT = { stun: 230, invuln: 560, invulnPlayer: 850, knock: 300 };
+export const REST_PAUSE = 400;
 export const ESCALATE = { heat: 30000, final: 55000 };
 export const FORT = { trip: 300, immune: 1500, reachX: 120, reachY: 76 };
 export const GLOAT: { ms: number; laugh: number; reach: number; chance: Record<KidId, number> } = { ms: 420, laugh: 520, reach: 760, chance: { deco: 0.55, bruno: 0.35, mila: 0.45 } };
