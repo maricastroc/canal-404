@@ -227,7 +227,7 @@ export class PajamaHud {
     this.scene.tweens.killTweensOf(this.tip);
     const titled = Boolean(hint.title);
     this.tipTitle.setText(hint.title ?? "").setVisible(titled);
-    this.tipText.setText(hint.body).setFontSize(titled ? 26 : 30);
+    this.tipText.setText(hint.body.toUpperCase()).setFontSize(titled ? 26 : 30);
     const gap = titled ? -6 : 0;
     const inner = (titled ? this.tipTitle.height + gap : 0) + this.tipText.height;
     const w = Math.max(titled ? this.tipTitle.width : 0, this.tipText.width) + 56;

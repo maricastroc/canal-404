@@ -177,7 +177,7 @@ export class SelectScene extends Phaser.Scene {
     const gw = frame.width;
     const gh = frame.height;
     this.cameras.main.setSize(gw, gh);
-    const wallH = frame.kind === "tall" ? Math.round(gh * 0.3) : 420;
+    const wallH = frame.kind === "tall" ? Math.round(gh * 0.3) : Math.round(420 * gh / H);
     this.wall.setSize(gw, wallH);
     this.floor.setPosition(0, wallH).setSize(gw, gh - wallH);
     this.shade.setSize(gw, gh);
@@ -185,7 +185,8 @@ export class SelectScene extends Phaser.Scene {
     for (const f of this.feathers) f.setPosition(40 + (gw - 80) * (f.getData("u") as number), 40 + (gh - 80) * (f.getData("v") as number));
     const u = frame.unit;
     const safe = frame.safe;
-    this.hintText.setText(TOUCH_UI ? (frame.kind === "tall" ? this.text.swipeHint : this.text.touchHint) : this.text.keysHint);
+    this.hintText.setText((TOUCH_UI ? (frame.kind === "tall" ? this.text.swipeHint : this.text.touchHint) : this.text.keysHint).toUpperCase());
+    const v = frame.height / H;
     if (frame.kind === "full") {
       this.spot = { cx: W / 2, cardY: 590, scale: 1, spacing: 500, carousel: false };
       this.titleBox.setPosition(W / 2, 92).setScale(1);
@@ -198,13 +199,13 @@ export class SelectScene extends Phaser.Scene {
       const btnW = 320 * btnScale;
       const right = gw - safe.right - 24 * u;
       const room = right - btnW - 28 * u - (safe.left + 24 * u);
-      const k = Math.min(1.1, room / 1460);
+      const k = Math.min(1.1 * v, room / 1460);
       const cx = safe.left + 24 * u + room / 2;
-      this.spot = { cx, cardY: 572, scale: k, spacing: 500 * k, carousel: false };
-      this.titleBox.setPosition(cx, 86).setScale(1);
-      this.arenaLabel.setOrigin(0.5, 0.5).setPosition(right - btnW / 2, 86).setScale(1.15);
-      this.hintText.setPosition(cx, gh - 40).setScale(1.2);
-      this.startBtn.setPosition(right - btnW / 2, 572).setScale(btnScale);
+      this.spot = { cx, cardY: 572 * v, scale: k, spacing: 500 * k, carousel: false };
+      this.titleBox.setPosition(cx, 86 * v).setScale(v);
+      this.arenaLabel.setOrigin(0.5, 0.5).setPosition(right - btnW / 2, 86 * v).setScale(1.15 * v);
+      this.hintText.setPosition(cx, gh - 40 * v).setScale(1.2 * v);
+      this.startBtn.setPosition(right - btnW / 2, 572 * v).setScale(btnScale);
       this.dots.clear();
     } else {
       const top = 14 * u;
