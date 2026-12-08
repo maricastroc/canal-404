@@ -83,6 +83,9 @@ function drawBalloon(g: Phaser.GameObjects.Graphics, w: number, h: number, fill:
 const BAG_SCALE = 0.75;
 const BAG_LIFT = 6;
 
+const CAT_PERCH = -148.5;
+const CAT_FEET = { "cat-sleep": 64 / 70, "cat-scared": 96.25 / 100 } as const;
+
 const VENDORS = [
   { id: "lady", idle: "lunch-lady", angry: "lunch-lady-angry", height: 228, market: 200 },
   { id: "cook", idle: "x-cook", angry: "x-cook-huff", height: 240, market: 206 },
@@ -1083,7 +1086,9 @@ export class Ambient {
       wall.lineTo(152, -144 + k * 30);
       wall.strokePath();
     }
-    const cat = s.add.image(10, -146, "cat-sleep").setOrigin(0.5, 1).setScale(1.15);
+    const cat = s.add.image(10, CAT_PERCH, "cat-sleep").setScale(1.15);
+    const pose = (key: keyof typeof CAT_FEET) => cat.setTexture(key).setOrigin(0.5, CAT_FEET[key]);
+    pose("cat-sleep");
     root.add([wall, cat]);
     let done = false;
     let jump = 0;
@@ -1093,17 +1098,19 @@ export class Ambient {
       reset: () => {
         done = false;
         jump = 0;
-        cat.setTexture("cat-sleep").setY(-146);
+        pose("cat-sleep");
+        cat.setY(CAT_PERCH).setScale(1.15);
       },
       update: (dt, _t, px, speed) => {
         if (!done && Math.abs(px - x0) < 300 && speed > 600) {
           done = true;
           jump = 1;
-          cat.setTexture("cat-scared");
+          pose("cat-scared");
         }
         if (jump > 0) {
-          jump = Math.max(0, jump - dt * 1.4);
-          cat.setY(-146 - Math.sin(jump * Math.PI) * 90);
+          jump = Math.max(0, jump - dt * 3.2);
+          const hop = Math.sin(jump * Math.PI);
+          cat.setY(CAT_PERCH - hop * 22).setScale(1.15 * (1 + hop * 0.04), 1.15 * (1 - hop * 0.04));
         }
       },
     });

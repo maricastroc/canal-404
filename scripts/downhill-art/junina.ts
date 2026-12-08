@@ -1,5 +1,6 @@
 import { head, legs, openMouth, type Kid, type Pose } from "./kids";
-import { framed, ink, limb, P, type Sheet } from "./kit";
+import { framed, ink, limb, P, thin, type Sheet } from "./kit";
+import { ADULT_GROWTH, ADULT_HEAD, KEEP, KID_GROWTH, stretchAdult, stretchKid } from "./stretch";
 
 export const SEATED_BOX = { x: -50, y: -60, w: 270, h: 256 };
 export const SEATED_HIP = 146;
@@ -14,20 +15,13 @@ export const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6
 const freckles = `<g fill="${FRECKLE}" opacity="0.75"><circle cx="63" cy="59" r="1.8"/><circle cx="68" cy="63" r="1.8"/><circle cx="62" cy="66" r="1.8"/><circle cx="107" cy="59" r="1.8"/><circle cx="102" cy="63" r="1.8"/><circle cx="108" cy="66" r="1.8"/></g>`;
 const mustache = `<path d="M73 63.5 Q78 58 85 62.5 Q92 58 97 63.5 Q91 66.5 85 64.2 Q79 66.5 73 63.5 Z" fill="${P.ink}"/>`;
 
-const INK_STROKE = new RegExp(`stroke="${P.ink}" stroke-width="([0-9.]+)"`, "g");
-
-export function thin(svg: string, k: number) {
-  return svg.replace(INK_STROKE, (_, raw: string) => {
-    const w = Number(raw);
-    const next = w >= 12 ? w - 9 + 9 * k : w * k;
-    return `stroke="${P.ink}" stroke-width="${Math.round(next * 10) / 10}"`;
-  });
-}
+export { thin };
 
 export const CROWD_LINE = 0.68;
 export const FINISH_LINE = 0.8;
 
 export const svgIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SEATED_BOX.x} ${SEATED_BOX.y} ${SEATED_BOX.w} ${SEATED_BOX.h}" width="${SEATED_BOX.w}" height="${SEATED_BOX.h}">${body}</svg>`;
+export const standIn = (body: string) => stretchKid(svgIn(body));
 export const hand = (x: number, y: number, skin: string, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}" ${ink(4)}/>`;
 
 function hat(band: string, flower = "") {
@@ -277,13 +271,13 @@ const milheiro: Festa = {
 
 
 function lower(k: Festa, swing = 0) {
-  if (k.skirt) return `<path d="M58 138 L112 138 Q${126 + swing} 160 ${118 + swing} 168 Q85 176 ${52 + swing} 168 Q${44 + swing} 160 58 138 Z" fill="${k.shorts}" ${ink(4.5)}/><path d="M${60 + swing} 164 Q85 172 ${112 + swing} 164" stroke="${P.white}" stroke-width="3" fill="none" opacity="0.6"/>`;
+  if (k.skirt) return `<path${KEEP} d="M58 138 L112 138 Q${126 + swing} 160 ${118 + swing} 168 Q85 176 ${52 + swing} 168 Q${44 + swing} 160 58 138 Z" fill="${k.shorts}" ${ink(4.5)}/><path${KEEP} d="M${60 + swing} 164 Q85 172 ${112 + swing} 164" stroke="${P.white}" stroke-width="3" fill="none" opacity="0.6"/>`;
   return `<path d="M60 136 L110 136 L113 160 L88 162 L85 150 L82 162 L57 160 Z" fill="${k.shorts}" ${ink(4.5)}/>` + (k.shorts === "#3f6fd8" ? `<rect x="92" y="146" width="12" height="10" rx="2" fill="${P.tomato}" ${ink(2)}/>` : "");
 }
 
 function standing(k: Festa, id: string, stance: "ready" | "relaxed", arms: string, swing = 0) {
   const kid: Festa = { ...k, legs: stance };
-  return svgIn(legs(kid) + lower(kid, swing) + seatedTorso(kid, id) + arms + head(kid, stance === "ready" ? "cheer" : "idle"));
+  return standIn(legs(kid) + lower(kid, swing) + seatedTorso(kid, id) + arms + head(kid, stance === "ready" ? "cheer" : "idle"));
 }
 
 export function festaKid(name: string, k: Festa, pose: Pose) {
@@ -291,9 +285,9 @@ export function festaKid(name: string, k: Festa, pose: Pose) {
   const arms =
     pose === "cheer"
       ? limb("M64 98 Q46 72 42 40", k.shirt, 18) + limb("M106 98 Q124 72 128 40", k.shirt, 18) + hand(42, 36, k.skin) + hand(128, 36, k.skin)
-      : limb("M64 98 Q50 112 62 128", k.shirt, 18) + limb("M106 98 Q120 112 108 128", k.shirt, 18) + hand(62, 130, k.skin) + hand(108, 130, k.skin);
+      : limb("M64 98 Q50 120 62 142", k.shirt, 18) + limb("M106 98 Q120 120 108 142", k.shirt, 18) + hand(62, 145, k.skin) + hand(108, 145, k.skin);
   const kid: Festa = { ...k, legs: "relaxed" };
-  return svgIn(legs(kid) + lower(kid) + seatedTorso(kid, id) + arms + head(kid, pose));
+  return standIn(legs(kid) + lower(kid) + seatedTorso(kid, id) + arms + head(kid, pose));
 }
 
 function dancer(name: string, k: Festa, frame: "a" | "b") {
@@ -340,7 +334,7 @@ function band(name: string, k: Festa, frame: "a" | "b") {
       limb(`M64 98 Q92 118 ${beat[2]} ${beat[3] + 14}`, k.shirt, 18) + `<path d="M${beat[2]} ${beat[3] + 14} L${beat[0]} ${beat[1]}" stroke="${P.ink}" stroke-width="6" stroke-linecap="round"/><path d="M${beat[2]} ${beat[3] + 14} L${beat[0]} ${beat[1]}" stroke="${P.steel}" stroke-width="2.5" stroke-linecap="round"/>` + hand(beat[2], beat[3] + 14, k.skin) +
       (frame === "b" ? `<path d="M176 92 L186 88 M178 104 L190 106 M130 112 L122 120" stroke="${P.sunPale}" stroke-width="3" stroke-linecap="round"/>` : "");
   }
-  return svgIn(body + front + head(kid, frame === "b" ? "cheer" : "idle"));
+  return standIn(body + front + head(kid, frame === "b" ? "cheer" : "idle"));
 }
 
 
@@ -453,8 +447,8 @@ const SEATED_REF = SEATED;
 
 
 export const ADULT_BOX = { x: -64, y: -64, w: 348, h: 316 };
-export const adultIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`;
-const adultHead = (k: Kid, pose: Pose) => `<g transform="translate(25 6)">${head(k, pose)}</g>`;
+export const adultIn = (body: string) => stretchAdult(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`);
+const adultHead = (k: Kid, pose: Pose) => `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`;
 const TORSO = "M80 104 Q110 96 140 104 Q150 140 144 174 Q110 182 76 174 Q70 140 80 104 Z";
 
 export type Adult = { head: Kid; skin: string; top: string; topArt?: (id: string) => string; bottom: string; skirt: boolean; shoes: string; apron?: string };
@@ -551,7 +545,7 @@ const mae: Adult = { head: maeHead, skin: P.skinTan, top: "#2f8a55", topArt: () 
 
 export function smallKid(k: Festa, stance: "ready" | "relaxed", arms: string, tx: number, ty: number, sc: number, pose: Pose) {
   const kid: Festa = { ...k, legs: stance, prop: undefined };
-  return `<g transform="translate(${tx} ${ty}) scale(${sc})">${legs(kid)}${lower(kid)}${seatedTorso(kid, `sk-${tx}-${pose}`)}${arms}${head(kid, pose)}</g>`;
+  return `<g transform="translate(${tx} ${ty + ADULT_GROWTH - KID_GROWTH * sc}) scale(${sc})">${stretchKid(`${legs(kid)}${lower(kid)}${seatedTorso(kid, `sk-${tx}-${pose}`)}${arms}${head(kid, pose)}`)}</g>`;
 }
 
 function maeFilho(frame: "a" | "b") {
@@ -608,7 +602,7 @@ function pamonhaArt(x: number, y: number) {
 
 function algodaoKid(frame: "a" | "b") {
   const k = SEATED_REF.algodao;
-  const arms = frame === "a" ? limb("M64 98 Q50 112 62 128", k.shirt, 18) + hand(62, 130, k.skin) + limb("M106 98 Q130 118 134 110", k.shirt, 18) + candy(138, 108) + hand(136, 110, k.skin) : limb("M64 98 Q50 112 62 128", k.shirt, 18) + hand(62, 130, k.skin) + limb("M106 98 Q126 76 130 54", k.shirt, 18) + candy(130, 54) + hand(130, 54, k.skin);
+  const arms = frame === "a" ? limb("M64 98 Q50 120 62 142", k.shirt, 18) + hand(62, 145, k.skin) + limb("M106 98 Q130 118 134 110", k.shirt, 18) + candy(138, 108) + hand(136, 110, k.skin) : limb("M64 98 Q50 120 62 142", k.shirt, 18) + hand(62, 145, k.skin) + limb("M106 98 Q126 76 130 54", k.shirt, 18) + candy(130, 54) + hand(130, 54, k.skin);
   return standing({ ...k, prop: undefined }, `alg-${frame}`, frame === "a" ? "relaxed" : "ready", arms);
 }
 
@@ -618,15 +612,15 @@ function cartaKid(frame: "a" | "b") {
   const leg = (hip: number, knee: [number, number], foot: [number, number]) => limb(`M${hip} 140 L${knee[0]} ${knee[1]}`, kid.skin, 19) + limb(`M${knee[0]} ${knee[1] - 2} L${foot[0]} ${foot[1]}`, kid.skin, 19) + `<path d="M${foot[0] - 14} ${foot[1] - 2} L${foot[0] + 12} ${foot[1] - 2} Q${foot[0] + 16} ${foot[1] + 8} ${foot[0] + 10} ${foot[1] + 10} L${foot[0] - 14} ${foot[1] + 10} Z" fill="${kid.shoes}" ${ink(3.5)}/>`;
   const legsRun = frame === "a" ? leg(74, [56, 160], [44, 178]) + leg(96, [114, 156], [120, 182]) : leg(74, [80, 162], [70, 184]) + leg(96, [104, 160], [118, 172]);
   const arms = limb(`M64 98 Q48 ${frame === "a" ? 120 : 84} 40 ${frame === "a" ? 126 : 80}`, kid.shirt, 18) + hand(38, frame === "a" ? 128 : 78, kid.skin) + limb("M106 98 Q130 80 140 58", kid.shirt, 18) + envelope(146, 44, 14) + hand(140, 56, kid.skin) + motion("M10 110 L-14 110 M6 128 L-20 128 M14 92 L-8 92");
-  return svgIn(legsRun + lower(kid) + seatedTorso(kid, `ct-${frame}`) + arms + head(kid, "cheer"));
+  return standIn(legsRun + lower(kid) + seatedTorso(kid, `ct-${frame}`) + arms + head(kid, "cheer"));
 }
 
 function duplaConversa(frame: "a" | "b") {
   const a = SEATED_REF.couro;
   const b = SEATED_REF.tiara;
-  const armsA = limb("M64 98 Q50 112 62 128", a.shirt, 18) + hand(62, 130, a.skin) + (frame === "a" ? limb("M106 98 Q134 112 132 84", a.shirt, 18) + hand(132, 80, a.skin) : limb("M106 98 Q126 120 112 128", a.shirt, 18) + hand(112, 130, a.skin));
-  const armsB = frame === "a" ? limb("M64 98 Q58 124 80 120", b.shirt, 18) + limb("M106 98 Q112 124 90 120", b.shirt, 18) + hand(80, 120, b.skin) + hand(90, 118, b.skin) : limb("M64 98 Q50 112 62 128", b.shirt, 18) + hand(62, 130, b.skin) + limb("M106 98 Q124 70 118 60", b.shirt, 18) + hand(116, 58, b.skin);
-  const kidG = (k: Festa, arms: string, tx: number, pose: Pose, id: string) => `<g transform="translate(${tx} 69) scale(0.92)">${legs({ ...k, legs: "relaxed" })}${lower(k)}${seatedTorso(k, id)}${arms}${head(k, pose)}</g>`;
+  const armsA = limb("M64 98 Q50 120 62 142", a.shirt, 18) + hand(62, 145, a.skin) + (frame === "a" ? limb("M106 98 Q134 112 132 84", a.shirt, 18) + hand(132, 80, a.skin) : limb("M106 98 Q126 120 112 128", a.shirt, 18) + hand(112, 130, a.skin));
+  const armsB = frame === "a" ? limb("M64 98 Q58 124 80 120", b.shirt, 18) + limb("M106 98 Q112 124 90 120", b.shirt, 18) + hand(80, 120, b.skin) + hand(90, 118, b.skin) : limb("M64 98 Q50 120 62 142", b.shirt, 18) + hand(62, 145, b.skin) + limb("M106 98 Q124 70 118 60", b.shirt, 18) + hand(116, 58, b.skin);
+  const kidG = (k: Festa, arms: string, tx: number, pose: Pose, id: string) => `<g transform="translate(${tx} ${69 + ADULT_GROWTH - KID_GROWTH * 0.92}) scale(0.92)">${stretchKid(`${legs({ ...k, legs: "relaxed" })}${lower(k)}${seatedTorso(k, id)}${arms}${head(k, pose)}`)}</g>`;
   return adultIn(kidG(a, armsA, -40, "idle", `dca-${frame}`) + kidG(b, armsB, 104, frame === "a" ? "cheer" : "idle", `dcb-${frame}`));
 }
 

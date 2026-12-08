@@ -17,7 +17,7 @@ const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) 
 
 export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
 
-const FIGURE = { zeze: 180, tonho: 190, juninho: 160, obreiro: 192, neide: 182, pipa: 158, padeiro: 186, senhora: 180, menino: 156, tiao: 186, cida: 182, pai: 190, panela: 150, banana: 190, abacaxi: 184, pastel: 188, melancia: 150, bandeira: 160, balde: 156, corneta: 160, cacula: 138 };
+const FIGURE = { zeze: 162, tonho: 171, juninho: 144, obreiro: 173, neide: 164, pipa: 142, padeiro: 167, senhora: 162, menino: 140, tiao: 167, cida: 164, pai: 171, panela: 135, banana: 171, abacaxi: 166, pastel: 169, melancia: 135, bandeira: 144, balde: 140, corneta: 144, cacula: 124 };
 
 const CALCADA_PEOPLE = ["seu-tiao", "dona-cida", "pai-cafe", "menino-panela"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]);
 
@@ -25,27 +25,27 @@ export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senho
 export const ARLINDO_FILES: [string, string][] = ARLINDO_NAMES.map((n) => [`r-${n}`, n]);
 
 export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino" | "tiao" | "cida" | "pai" | "panela" | "banana" | "abacaxi" | "pastel" | "melancia" | "bandeira" | "balde" | "corneta" | "cacula", Extra> = {
-  zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 280) / 249 },
-  tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 316) / 224 },
-  juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 246) / 183 },
-  obreiro: { id: "obreiro", kind: "full", idle: "a-obreiro-idle", cheer: "a-obreiro-cheer", height: (FIGURE.obreiro * 316) / 230 },
-  neide: { id: "neide", kind: "full", idle: "a-vizinha-neide-idle", cheer: "a-vizinha-neide-cheer", height: (FIGURE.neide * 316) / 230 },
-  pipa: { id: "pipa", kind: "full", idle: "a-menina-pipa-idle", cheer: "a-menina-pipa-cheer", height: (FIGURE.pipa * 246) / 180 },
-  padeiro: { id: "padeiro", kind: "full", idle: "r-padeiro-idle", cheer: "r-padeiro-cheer", height: (FIGURE.padeiro * 316) / 230 },
-  senhora: { id: "senhora", kind: "full", idle: "r-senhora-pao-idle", cheer: "r-senhora-pao-cheer", height: (FIGURE.senhora * 316) / 230 },
-  menino: { id: "menino", kind: "full", idle: "r-menino-pao-idle", cheer: "r-menino-pao-cheer", height: (FIGURE.menino * 246) / 180 },
-  tiao: { id: "tiao", kind: "full", idle: "r-seu-tiao-idle", cheer: "r-seu-tiao-cheer", height: (FIGURE.tiao * 316) / 230 },
-  cida: { id: "cida", kind: "full", idle: "r-dona-cida-idle", cheer: "r-dona-cida-cheer", height: (FIGURE.cida * 316) / 230 },
-  pai: { id: "pai", kind: "full", idle: "r-pai-cafe-idle", cheer: "r-pai-cafe-cheer", height: (FIGURE.pai * 316) / 230 },
-  panela: { id: "panela", kind: "full", idle: "r-menino-panela-idle", cheer: "r-menino-panela-cheer", height: (FIGURE.panela * 246) / 180 },
-  banana: { id: "banana", kind: "full", idle: "f-feirante-banana-idle", cheer: "f-feirante-banana-cheer", height: (FIGURE.banana * 316) / 230 },
-  abacaxi: { id: "abacaxi", kind: "full", idle: "f-feirante-abacaxi-idle", cheer: "f-feirante-abacaxi-cheer", height: (FIGURE.abacaxi * 316) / 230 },
-  pastel: { id: "pastel", kind: "full", idle: "f-moco-pastel-idle", cheer: "f-moco-pastel-cheer", height: (FIGURE.pastel * 316) / 230 },
-  melancia: { id: "melancia", kind: "full", idle: "f-menina-melancia-idle", cheer: "f-menina-melancia-cheer", height: (FIGURE.melancia * 246) / 180 },
-  bandeira: { id: "bandeira", kind: "full", idle: "a-menino-bandeira-idle", cheer: "a-menino-bandeira-cheer", height: (FIGURE.bandeira * 336) / 180 },
-  balde: { id: "balde", kind: "full", idle: "a-menina-balde-idle", cheer: "a-menina-balde-cheer", height: (FIGURE.balde * 246) / 180 },
-  corneta: { id: "corneta", kind: "full", idle: "a-menino-corneta-idle", cheer: "a-menino-corneta-cheer", height: (FIGURE.corneta * 246) / 180 },
-  cacula: { id: "cacula", kind: "full", idle: "a-cacula-idle", cheer: "a-cacula-cheer", height: (FIGURE.cacula * 246) / 180 },
+  zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 304) / 273 },
+  tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 342) / 250 },
+  juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 265) / 202 },
+  obreiro: { id: "obreiro", kind: "full", idle: "a-obreiro-idle", cheer: "a-obreiro-cheer", height: (FIGURE.obreiro * 342) / 267 },
+  neide: { id: "neide", kind: "full", idle: "a-vizinha-neide-idle", cheer: "a-vizinha-neide-cheer", height: (FIGURE.neide * 342) / 267 },
+  pipa: { id: "pipa", kind: "full", idle: "a-menina-pipa-idle", cheer: "a-menina-pipa-cheer", height: (FIGURE.pipa * 265) / 199 },
+  padeiro: { id: "padeiro", kind: "full", idle: "r-padeiro-idle", cheer: "r-padeiro-cheer", height: (FIGURE.padeiro * 342) / 267 },
+  senhora: { id: "senhora", kind: "full", idle: "r-senhora-pao-idle", cheer: "r-senhora-pao-cheer", height: (FIGURE.senhora * 342) / 267 },
+  menino: { id: "menino", kind: "full", idle: "r-menino-pao-idle", cheer: "r-menino-pao-cheer", height: (FIGURE.menino * 265) / 199 },
+  tiao: { id: "tiao", kind: "full", idle: "r-seu-tiao-idle", cheer: "r-seu-tiao-cheer", height: (FIGURE.tiao * 316) / 242 },
+  cida: { id: "cida", kind: "full", idle: "r-dona-cida-idle", cheer: "r-dona-cida-cheer", height: (FIGURE.cida * 316) / 242 },
+  pai: { id: "pai", kind: "full", idle: "r-pai-cafe-idle", cheer: "r-pai-cafe-cheer", height: (FIGURE.pai * 342) / 267 },
+  panela: { id: "panela", kind: "full", idle: "r-menino-panela-idle", cheer: "r-menino-panela-cheer", height: (FIGURE.panela * 265) / 199 },
+  banana: { id: "banana", kind: "full", idle: "f-feirante-banana-idle", cheer: "f-feirante-banana-cheer", height: (FIGURE.banana * 342) / 267 },
+  abacaxi: { id: "abacaxi", kind: "full", idle: "f-feirante-abacaxi-idle", cheer: "f-feirante-abacaxi-cheer", height: (FIGURE.abacaxi * 342) / 267 },
+  pastel: { id: "pastel", kind: "full", idle: "f-moco-pastel-idle", cheer: "f-moco-pastel-cheer", height: (FIGURE.pastel * 342) / 267 },
+  melancia: { id: "melancia", kind: "full", idle: "f-menina-melancia-idle", cheer: "f-menina-melancia-cheer", height: (FIGURE.melancia * 265) / 199 },
+  bandeira: { id: "bandeira", kind: "full", idle: "a-menino-bandeira-idle", cheer: "a-menino-bandeira-cheer", height: (FIGURE.bandeira * 355) / 199 },
+  balde: { id: "balde", kind: "full", idle: "a-menina-balde-idle", cheer: "a-menina-balde-cheer", height: (FIGURE.balde * 265) / 199 },
+  corneta: { id: "corneta", kind: "full", idle: "a-menino-corneta-idle", cheer: "a-menino-corneta-cheer", height: (FIGURE.corneta * 265) / 199 },
+  cacula: { id: "cacula", kind: "full", idle: "a-cacula-idle", cheer: "a-cacula-cheer", height: (FIGURE.cacula * 265) / 199 },
 };
 
 export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number; depth?: number; lift?: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
@@ -120,14 +120,14 @@ export function poleLine(b: Builder, x0: number, x1: number) {
 }
 
 export function kiteFor(b: Builder, kid: number, figure: number, hand: { x: number; y: number }, key: string) {
-  const k = figure / 180;
+  const k = figure / 199;
   const handY = b.backY(kid) + 8 - hand.y * k;
   return { x: kid + 330, y: handY - 230, handX: kid + hand.x * k, handY, key };
 }
 
 function kiteSpots(b: Builder, kid: number) {
-  const k = FIGURE.juninho / 185;
-  const hand = b.backY(kid) + 8 - 135 * k;
+  const k = FIGURE.juninho / 202;
+  const hand = b.backY(kid) + 8 - 154 * k;
   return { x: kid + 330, y: hand - 230, handX: kid + 47 * k, handY: hand };
 }
 

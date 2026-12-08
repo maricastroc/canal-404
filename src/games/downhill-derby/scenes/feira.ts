@@ -46,7 +46,7 @@ const NAMES = [
 
 export const FEIRA_FILES: [string, string][] = NAMES.map((n) => [`f-${n}`, n]);
 
-export const CIDINHA: Extra = { id: "cidinha", kind: "full", idle: "f-dona-cidinha-idle", cheer: "f-dona-cidinha-cheer", height: (176 * 270) / 232 };
+export const CIDINHA: Extra = { id: "cidinha", kind: "full", idle: "f-dona-cidinha-idle", cheer: "f-dona-cidinha-cheer", height: (158 * 296) / 258 };
 
 const STALL_SCALE = 0.84;
 const STALLS = ["banca-frutas", "banca-verduras", "banca-pastel", "banca-flores"] as const;

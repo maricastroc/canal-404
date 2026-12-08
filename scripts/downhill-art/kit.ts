@@ -4,6 +4,19 @@ export { P };
 
 export type Sheet = Record<string, string>;
 
+const INK_STROKE = new RegExp(`stroke="${P.ink}" stroke-width="([0-9.]+)"`, "g");
+
+export function thin(svg: string, k: number) {
+  return svg.replace(INK_STROKE, (_, raw: string) => {
+    const w = Number(raw);
+    const next = w >= 12 ? w - 9 + 9 * k : w * k;
+    return `stroke="${P.ink}" stroke-width="${Math.round(next * 10) / 10}"`;
+  });
+}
+
+export const KID_LINE = 0.85;
+export const ADULT_LINE = 0.9;
+
 export const SIDE = 44;
 export const PAD = 8;
 

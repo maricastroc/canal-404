@@ -1,7 +1,8 @@
 import { head, legs, openMouth, type Kid, type Pose } from "./kids";
 import { framed, ink, limb, P, type Sheet } from "./kit";
-import { adultIn, adultLegs, adultTorso, aHand, CROWD_LINE, FINISH_LINE, hand, kidFace, SEATED, seated, smallKid, smile, svgIn, thin, type Adult, type Festa } from "./junina";
+import { adultIn, adultLegs, adultTorso, aHand, CROWD_LINE, FINISH_LINE, hand, kidFace, SEATED, seated, smallKid, smile, standIn, thin, type Adult, type Festa } from "./junina";
 import { santaHat } from "./natalgente";
+import { ADULT_HEAD } from "./stretch";
 
 const RED = "#e2453c";
 const GREEN = "#2f9e5b";
@@ -9,7 +10,7 @@ const GOLD = "#ffc93d";
 const SNOW = "#f4f8ff";
 const BULB = ["#ff5a4e", "#ffd23f", "#4fd18b", "#5fb4ff", "#ff8fd0"];
 
-const adultHead = (k: Kid, pose: Pose) => `<g transform="translate(25 6)">${head(k, pose)}</g>`;
+const adultHead = (k: Kid, pose: Pose) => `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`;
 const worried = `<path d="M66 38 Q73 32 80 35 M90 35 Q97 32 104 38" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 const grumpyBrows = `<path d="M64 34 L80 40 M106 34 L90 40" fill="none" stroke="${P.ink}" stroke-width="5" stroke-linecap="round"/>`;
 const frown = `<path d="M76 72 Q85 65 94 72" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
@@ -20,7 +21,7 @@ const beanie = (color: string, pom: string) => `<path d="M50 40 Q50 6 85 6 Q120 
 
 const scarf = (a: string, b: string) => `<path d="M88 98 Q110 110 132 98 L134 110 Q110 122 86 110 Z" fill="${a}" ${ink(3)}/><path d="M122 106 L128 150 L114 150 L112 110 Z" fill="${a}" ${ink(3)}/><path d="M114 128 L128 128 M114 140 L128 140" stroke="${b}" stroke-width="4"/>`;
 
-const maeHair = `<g transform="translate(25 6)"><path d="M50 40 Q36 80 50 110 L66 104 Q56 76 62 48 Z M120 40 Q134 80 120 110 L104 104 Q114 76 108 48 Z" fill="${P.woodDark}" ${ink(4)}/></g>`;
+const maeHair = `<g transform="${ADULT_HEAD}"><path d="M50 40 Q36 80 50 110 L66 104 Q56 76 62 48 Z M120 40 Q134 80 120 110 L104 104 Q114 76 108 48 Z" fill="${P.woodDark}" ${ink(4)}/></g>`;
 
 const maeHead = kidFace({
   skin: P.skinTan,
@@ -55,7 +56,7 @@ const cantorHead = kidFace({
 
 const cantor: Adult = { head: cantorHead, skin: P.skinBrown, top: GREEN, bottom: "#4a3a6e", skirt: false, shoes: P.ink };
 
-const cantoraHair = `<g transform="translate(25 6)"><path d="M48 40 Q30 90 46 120 L64 112 Q54 80 60 48 Z M122 40 Q140 90 124 120 L106 112 Q116 80 110 48 Z" fill="${P.tangerineDeep}" ${ink(4)}/></g>`;
+const cantoraHair = `<g transform="${ADULT_HEAD}"><path d="M48 40 Q30 90 46 120 L64 112 Q54 80 60 48 Z M122 40 Q140 90 124 120 L106 112 Q116 80 110 48 Z" fill="${P.tangerineDeep}" ${ink(4)}/></g>`;
 
 const cantoraHead = kidFace({
   skin: P.skinFair,
@@ -168,7 +169,7 @@ function kidBoneco(frame: "a" | "b") {
   const arm = (x0: number, y0: number, x1: number, y1: number) => `<path d="M${x0} ${y0} L${x1} ${y1} M${(x0 + x1) / 2} ${(y0 + y1) / 2} L${(x0 + x1) / 2 + (x1 > x0 ? 6 : -6)} ${(y0 + y1) / 2 - 14}" stroke="${P.ink}" stroke-width="9" stroke-linecap="round"/><path d="M${x0} ${y0} L${x1} ${y1} M${(x0 + x1) / 2} ${(y0 + y1) / 2} L${(x0 + x1) / 2 + (x1 > x0 ? 6 : -6)} ${(y0 + y1) / 2 - 14}" stroke="${P.woodDeep}" stroke-width="5" stroke-linecap="round"/>`;
   const body = `<g transform="rotate(${tilt} 85 150)"><circle cx="85" cy="146" r="40" fill="${SNOW}" ${ink(4.5)}/><circle cx="85" cy="104" r="26" fill="${SNOW}" ${ink(4.5)}/>${[96, 112, 136, 156].map((y) => `<circle cx="85" cy="${y}" r="4" fill="${P.ink}"/>`).join("")}<path d="M62 90 Q85 100 108 90 L108 100 Q85 110 62 100 Z" fill="${RED}" ${ink(2.5)}/></g>`;
   const arms = frame === "a" ? arm(58, 112, 26, 86) + arm(112, 112, 142, 136) : arm(58, 112, 30, 136) + arm(112, 112, 146, 84);
-  return svgIn(legs(k) + body + arms + head(hatted, frame === "a" ? "idle" : "cheer"));
+  return standIn(legs(k) + body + arms + head(hatted, frame === "a" ? "idle" : "cheer"));
 }
 
 function kidBola(frame: "a" | "b") {
@@ -177,7 +178,7 @@ function kidBola(frame: "a" | "b") {
   const arms = frame === "a" ? limb("M64 98 Q54 120 70 128", k.shirt, 18) + limb("M106 98 Q116 120 100 128", k.shirt, 18) + ball(85, 130) + hand(70, 130, k.skin) + hand(100, 130, k.skin) : limb("M64 98 Q46 60 70 6", k.shirt, 18) + limb("M106 98 Q124 60 100 6", k.shirt, 18) + hand(70, 4, k.skin) + hand(100, 4, k.skin);
   const torso = `<path d="M62 94 Q85 86 108 94 L110 148 L60 148 Z" fill="${k.shirt}" ${ink(5)}/><rect x="78" y="108" width="14" height="22" rx="3" fill="${SNOW}"/>`;
   const shorts = `<path d="M60 136 L110 136 L113 160 L88 162 L85 150 L82 162 L57 160 Z" fill="${k.shorts}" ${ink(4.5)}/>`;
-  return svgIn(legs(k) + shorts + torso + arms + head(k, frame === "a" ? "idle" : "cheer") + (frame === "b" ? ball(85, -14) : ""));
+  return standIn(legs(k) + shorts + torso + arms + head(k, frame === "a" ? "idle" : "cheer") + (frame === "b" ? ball(85, -14) : ""));
 }
 
 function caoRena(frame: "a" | "b") {

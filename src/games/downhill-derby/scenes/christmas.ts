@@ -740,8 +740,8 @@ const TABLE = { w: 560, h: 170, top: 64, scale: 0.72 } as const;
 const TREE = { w: 420, scale: 0.72 } as const;
 const FAIXA: SignSpec = { key: "x-faixa", scale: 0.8, w: 620, h: 520, text: { x: 310, y: 138, w: 430, h: 78, rot: 0, color: "#c4352c", wrap: 520 }, depth: -6.4 };
 
-export const NOEL: Extra = { id: "xmas-noel", kind: "full", idle: "x-noel-a", cheer: "x-noel-b", height: 316 * 0.6475 };
-const VOVO: Extra = { id: "xmas-vovo", kind: "full", idle: "x-vovo-panetone-a", cheer: "x-vovo-panetone-b", height: 316 * 0.6475 };
+export const NOEL: Extra = { id: "xmas-noel", kind: "full", idle: "x-noel-a", cheer: "x-noel-b", height: 342 * 0.6475 };
+const VOVO: Extra = { id: "xmas-vovo", kind: "full", idle: "x-vovo-panetone-a", cheer: "x-vovo-panetone-b", height: 342 * 0.6475 };
 
 const PLAZA = { before: 1900, after: 1300 } as const;
 
@@ -787,8 +787,8 @@ export type CrowdPerson = { who: Extra; x: number; y: number | null; depth: numb
 export const CROWD = new WeakMap<Phaser.Scene, CrowdPerson[]>();
 
 const UNIT = { kid: 0.675, adult: 0.6475, seat: 0.5 } as const;
-const CROWD_H = { kid: 236 * UNIT.kid, adult: 292 * UNIT.adult, seat: 226 * UNIT.seat } as const;
-const OLD_H = { kid: 256 * UNIT.kid, adult: 316 * UNIT.adult, seat: 256 * UNIT.seat, dog: 104 } as const;
+const CROWD_H = { kid: 254 * UNIT.kid, adult: 318 * UNIT.adult, seat: 226 * UNIT.seat } as const;
+const OLD_H = { kid: 275 * UNIT.kid, adult: 342 * UNIT.adult, seat: 256 * UNIT.seat, dog: 104 } as const;
 
 const pair = (name: string, height: number): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-${name}-a`, cheer: `x-${name}-b`, height });
 const oldKid = (name: (typeof KIDS)[number]): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-kid-${name}-idle`, cheer: `x-kid-${name}-cheer`, height: OLD_H.kid });
@@ -1089,7 +1089,7 @@ function streetSwags(b: Builder, x0: number, x1: number) {
   for (let k = 0; k + 1 < tops.length; k += 1) hangSwag(b, tops[k], tops[k + 1], -7.84, k * 1.3);
 }
 
-const HANGER = { lift: 138, scale: 0.6475, feet: 252, left: [-50, -6], right: [48, 0] } as const;
+const HANGER = { lift: 138, scale: 0.6475, feet: 278, left: [-50, -6], right: [48, 0] } as const;
 
 function hangingLights(b: Builder, x: number) {
   const pend = signature(b, "pendurando");

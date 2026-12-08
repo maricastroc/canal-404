@@ -53,7 +53,7 @@ export function dressAntena(b: Builder, course: Course, copy: RaceCopy): SampleS
       { who: "pipa", x: course.start + 3000 },
       ...terraceCrowd(b, course, copy),
     ],
-    kite: kiteFor(b, course.start + 3000, 158, { x: 45, y: 134 }, "a-pipa-morro"),
+    kite: kiteFor(b, course.start + 3000, 142, { x: 45, y: 153 }, "a-pipa-morro"),
     floodlights,
   };
 }

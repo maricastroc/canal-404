@@ -1,9 +1,10 @@
 import { head, legs, openMouth, svgOf, torso, type Kid, type Pose } from "./kids";
-import { framed, ink, limb, P, type Sheet } from "./kit";
+import { ADULT_LINE, framed, ink, KID_LINE, limb, P, thin, type Sheet } from "./kit";
+import { ADULT_HEAD, stretchAdult } from "./stretch";
 import { ADULT_BOX } from "./people";
 
-const adultSvg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`;
-const headAt = (k: Kid, pose: Pose) => `<g transform="translate(25 6)">${head(k, pose)}</g>`;
+const adultSvg = (body: string) => stretchAdult(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`);
+const headAt = (k: Kid, pose: Pose) => `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`;
 const hand = (x: number, y: number, skin: string, r = 10) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}" ${ink(4)}/>`;
 const smile = `<path d="M76.8 69 Q85 75.1 93.2 67" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
@@ -230,14 +231,14 @@ function cartaz() {
 
 export function feirantesSheet(): Sheet {
   return {
-    "feirante-banana-idle": feiranteBanana("idle"),
-    "feirante-banana-cheer": feiranteBanana("cheer"),
-    "feirante-abacaxi-idle": feiranteAbacaxi("idle"),
-    "feirante-abacaxi-cheer": feiranteAbacaxi("cheer"),
-    "moco-pastel-idle": mocoPastel("idle"),
-    "moco-pastel-cheer": mocoPastel("cheer"),
-    "menina-melancia-idle": meninaMelancia("idle"),
-    "menina-melancia-cheer": meninaMelancia("cheer"),
+    "feirante-banana-idle": thin(feiranteBanana("idle"), ADULT_LINE),
+    "feirante-banana-cheer": thin(feiranteBanana("cheer"), ADULT_LINE),
+    "feirante-abacaxi-idle": thin(feiranteAbacaxi("idle"), ADULT_LINE),
+    "feirante-abacaxi-cheer": thin(feiranteAbacaxi("cheer"), ADULT_LINE),
+    "moco-pastel-idle": thin(mocoPastel("idle"), ADULT_LINE),
+    "moco-pastel-cheer": thin(mocoPastel("cheer"), ADULT_LINE),
+    "menina-melancia-idle": thin(meninaMelancia("idle"), KID_LINE),
+    "menina-melancia-cheer": thin(meninaMelancia("cheer"), KID_LINE),
     cartaz: cartaz(),
   };
 }
