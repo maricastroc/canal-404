@@ -15,7 +15,7 @@ export type StageApi = {
   reduced: boolean;
   words: RecessCopy["words"];
   barks: RecessCopy["barks"];
-  sfx: (name: RecessSfx, volume?: number) => void;
+  sfx: (name: RecessSfx, volume?: number, tone?: number) => void;
   warn: (x: number, y: number, ms: number) => Phaser.GameObjects.Text;
   word: (text: string, x: number, y: number, color: string, size?: number) => void;
   burst: (x: number, y: number, count: number, tex?: string) => void;
@@ -47,6 +47,7 @@ const TURN_SLACK = 24;
 const FACE_POSES = new Set(["walk-a", "walk-b", "point", "cross"]);
 const HEAD_TOP: Record<string, number> = { common: 3, guard: 14, runner: 3 };
 const STYLE_ART: Record<EnemyStyle, string> = { patrol: "common", mixed: "common", guard: "guard", rush: "runner" };
+const VOICE: Record<string, number> = { common: 1, guard: 0.84, runner: 1.22, shield: 0.94 };
 const SAY_EVERY = 3200;
 const CALM = new Set(["patrol", "wait", "watch", "lost", "home"]);
 const LOST_MS = 900;
@@ -117,6 +118,7 @@ export abstract class Enemy {
   frozen = false;
   knockedOut = false;
   protected striding = false;
+  protected voice = 1;
   private calm = false;
 
   constructor(
@@ -630,6 +632,7 @@ export class CommonMonitor extends Enemy {
   ) {
     super(api, "common", x, feet, 2, STYLE_ART[style]);
     this.tune = COMMON[style];
+    this.voice = VOICE[STYLE_ART[style]] ?? 1;
     this.guardUp = style === "guard";
     this.state = style === "guard" ? "wait" : "patrol";
     this.mood = "watch";
@@ -768,7 +771,7 @@ export class CommonMonitor extends Enemy {
     this.body.setVelocityX(0);
     this.tex("windup");
     this.telegraph(ms);
-    this.api.sfx("shout", 0.7);
+    this.api.sfx("shout", 0.7, this.voice);
     this.alarm?.destroy();
     this.alarm = this.api.warn(this.x, this.headTop - 30, ms);
   }
@@ -779,7 +782,7 @@ export class CommonMonitor extends Enemy {
     this.body.setVelocityX(0);
     this.tex("point");
     this.telegraph(DASH.aim);
-    this.api.sfx("shout", 0.8);
+    this.api.sfx("shout", 0.8, this.voice);
     this.alarm = this.api.warn(this.x, this.headTop - 30, DASH.aim);
     this.api.dust(this.x - this.facing * 30, this.feet, -this.facing);
   }
@@ -822,7 +825,7 @@ export class CommonMonitor extends Enemy {
             this.tex("point");
           } else this.state = "chase";
           this.notice(t, this.style !== "rush");
-          this.api.sfx("shout", 0.5);
+          this.api.sfx("shout", 0.5, this.voice);
           return;
         }
         if (t < this.turnedAt + 400) {
@@ -853,7 +856,7 @@ export class CommonMonitor extends Enemy {
         if (near) {
           this.state = "chase";
           this.mood = null;
-          this.api.sfx("shout", 0.5);
+          this.api.sfx("shout", 0.5, this.voice);
         }
         return;
       }
@@ -1190,6 +1193,7 @@ export class ShieldMonitor extends Enemy {
     super(api, "shield", x, feet, 3);
     this.knockback = { x: 240, y: 200 };
     this.mirrored = true;
+    this.voice = VOICE.shield;
     this.state = "advance";
     this.mood = "watch";
     if (orders) this.plate = api.scene.add.image(x, feet, "order-pare").setScale(PLATE.scale).setVisible(false);
@@ -1443,7 +1447,7 @@ export class ShieldMonitor extends Enemy {
           this.body.setVelocityX(0);
           this.tex("block");
           this.telegraph(520);
-          this.api.sfx("shout", 0.7);
+          this.api.sfx("shout", 0.7, this.voice);
           this.alarm = this.api.warn(this.x, this.body.top - 70, 520);
           this.api.dust(this.x - this.facing * 40, this.feet, -this.facing);
           this.api.scene.time.delayedCall(220, () => !this.dead && this.api.dust(this.x - this.facing * 40, this.feet, -this.facing));

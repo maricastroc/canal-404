@@ -25,6 +25,7 @@ const SHADOW_W = 260;
 const SLIDE_SHADOW = { w: 340, back: 30 };
 const COMBO_PUFF_MS = 420;
 const CALL = { inhale: 300, say: 420, hold: 1000, ms: 1700, first: 650, second: 900, from: 40, near: 330, step: 10, apart: 180, clear: 240, keep: 300, head: 30, word: 170 };
+const VOICE = 0.78;
 const BREATH = { ms: 2400, angry: 1500, amp: 0.016 };
 const PANT = { ms: 300, amp: 0.035 };
 const SWEAT = { every: 420, drops: 3, head: 78, side: 46, fall: 46, ms: 520 };
@@ -300,7 +301,7 @@ export class Inspector {
           this.state = "raise";
           this.until = t + this.tele(820);
           this.tex("raise");
-          this.api.sfx("shout", 0.9);
+          this.api.sfx("shout", 0.9, VOICE);
           this.api.warn(this.x, b.top - 90, this.tele(820));
         }
         return;
@@ -388,7 +389,7 @@ export class Inspector {
         this.state = "raise";
         this.until = t + this.tele(BRAKE.raise);
         this.tex("raise");
-        this.api.sfx("shout", 0.9);
+        this.api.sfx("shout", 0.9, VOICE);
         this.api.warn(this.x, b.top - 90, this.tele(BRAKE.raise));
         return;
       case "order-up":
@@ -593,6 +594,7 @@ export class Inspector {
     if (this.hp > 0 && this.windowHits >= this.windowCap) {
       this.until = Math.min(this.until, t + CAP.close);
       this.api.word(this.api.words.enough, this.x, this.body.top - 90, CSS.paper, 40);
+      this.api.sfx("enough", 0.8);
     }
     if (this.hp <= FINAL_HP && !this.final && this.hp > 0) {
       this.final = true;
