@@ -9,7 +9,7 @@ import { BootScene } from "./scenes/BootScene";
 import { CourseArtScene, releaseCourseArt } from "./scenes/CourseArtScene";
 import { measureFrame } from "./scenes/frame";
 import { GarageScene, type GarageData, type GarageHost } from "./scenes/GarageScene";
-import { RaceScene, type RaceFinish, type RaceForm, type SceneBridge } from "./scenes/RaceScene";
+import { RaceScene, type DareGhost, type RaceFinish, type RaceForm, type SceneBridge } from "./scenes/RaceScene";
 import { CART_IDS, isCart, UNLOCKS, type CartId } from "./sim/carts";
 import type { CourseId } from "./sim/course";
 import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
@@ -38,6 +38,7 @@ function mount(ctx: GameHostContext): GameInstance {
   let unlockedNow: CartId | null = null;
   let token = 0;
   let destroyed = false;
+  let dare: DareGhost | null = null;
 
   const course = () => RACE_COURSES[level];
 
@@ -70,6 +71,7 @@ function mount(ctx: GameHostContext): GameInstance {
     course: course(),
     cart,
     ghost,
+    dare: null,
     rivalDefs: [],
     form: newForm(),
     pennant: isMaster(initial),
@@ -210,11 +212,12 @@ function mount(ctx: GameHostContext): GameInstance {
     bridge.course = id;
     bridge.cart = cart;
     bridge.ghost = ghost;
+    bridge.dare = dare?.course === id ? dare : null;
     bridge.rivalDefs = defs;
     bridge.form = formFor(id, cart);
     bridge.pennant = isMaster(loadSave());
     const current = raceScene();
-    if (current && racing() && current.matches(id, cart)) {
+    if (current && racing() && current.matches(id, cart, bridge.dare)) {
       current.restartRace();
       return;
     }
@@ -261,6 +264,8 @@ function mount(ctx: GameHostContext): GameInstance {
   return {
     start(options?: StartOptions) {
       level = Phaser.Math.Clamp(options?.level ?? 0, 0, RACE_COURSES.length - 1);
+      const replay = options?.dare?.replay;
+      dare = replay?.kind === "downhill-run" && isCart(replay.cart) ? { course: course(), cart: replay.cart, tape: replay.tape, label: options?.dare?.name ?? RACE_COPY[ctx.locale].dareGhost } : null;
       void rivalsFor(course());
       const rider = options?.setup?.character;
       if (isCart(rider)) {
