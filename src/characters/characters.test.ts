@@ -8,7 +8,7 @@ import type { Expression } from "./canon/types";
 import { FRAMES } from "./canon/units";
 import { solve } from "./canon/skeleton";
 import { failing, figureBounds, validatePose } from "./canon/validate";
-import { PAJAMA_KIDS, PAJAMA_SPRITES } from "./sprites/pajamaWar";
+import { PAJAMA_KIDS, PAJAMA_REACTIONS, PAJAMA_SPRITES } from "./sprites/pajamaWar";
 import { BAND_KIDS, BAND_POSES, type BandKid } from "./sprites/talentShow";
 import { LAB_CAST, LAB_KIDS, LAB_SCENES, LAB_SPRITES } from "./sprites/badIdeasLab";
 import { LUNCH_KIDS, LUNCH_SCENES, LUNCH_SPRITES, MIRRORED } from "./sprites/foodFight";
@@ -44,13 +44,13 @@ describe.each(CHARACTERS.map((c) => [c.model.name, c] as const))("%s canonical m
 });
 
 describe("Guerra do Pijama sprite set", () => {
-  test("covers every pose key the game loads", () => {
-    expect(PAJAMA_SPRITES.map((s) => s.key).sort()).toEqual([...POSES].sort());
+  test.each(KIDS)("%s covers every pose key the game loads", (kid) => {
+    expect([...PAJAMA_SPRITES, PAJAMA_REACTIONS[kid]].map((s) => s.key).sort()).toEqual([...POSES].sort());
   });
 
   test.each(KIDS)("%s keeps anatomy, contact and frame in every sprite pose, both facings", (kid) => {
     const model = PAJAMA_KIDS[kid];
-    for (const { key, pose } of PAJAMA_SPRITES) {
+    for (const { key, pose } of [...PAJAMA_SPRITES, PAJAMA_REACTIONS[kid]]) {
       for (const p of [pose, turnAround(pose)]) expect([key, failing(validatePose(model, p)).map((c) => c.message)]).toEqual([key, []]);
     }
   });

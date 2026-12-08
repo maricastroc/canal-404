@@ -7,7 +7,7 @@ import { IDLE_FRONT } from "@/characters/canon/poses";
 import { solve } from "@/characters/canon/skeleton";
 import type { CharacterModel, Pose } from "@/characters/canon/types";
 import { figureBounds } from "@/characters/canon/validate";
-import { PAJAMA_BUST, PAJAMA_FACES, PAJAMA_KIDS, PAJAMA_OUTFIT, PAJAMA_SPRITES, PILLOW_SIZE, gripOf, pillowAnchor, type SpriteSpec } from "@/characters/sprites/pajamaWar";
+import { PAJAMA_BUST, PAJAMA_FACES, PAJAMA_KIDS, PAJAMA_OUTFIT, PAJAMA_REACTIONS, PAJAMA_SPRITES, PILLOW_SIZE, gripOf, pillowAnchor, type SpriteSpec } from "@/characters/sprites/pajamaWar";
 
 type Frame = readonly [number, number, number, number];
 export type Sheet = { files: Record<string, string>; frames: Record<string, Frame>; anchors: Record<string, ReturnType<typeof pillowAnchor>>; hands: Record<string, readonly [number, number]> };
@@ -51,7 +51,7 @@ export function pajamaWarSheet(): Sheet {
   const hands: Sheet["hands"] = {};
   for (const kid of KIDS) {
     const model = PAJAMA_KIDS[kid];
-    for (const spec of PAJAMA_SPRITES) {
+    for (const spec of [...PAJAMA_SPRITES, PAJAMA_REACTIONS[kid]]) {
       for (const [suffix, pose] of [
         ["", spec.pose],
         ["-l", turnAround(spec.pose)],
@@ -61,6 +61,7 @@ export function pajamaWarSheet(): Sheet {
         files[name] = svg;
         frames[name] = frame;
       }
+      if (spec === PAJAMA_REACTIONS[kid]) continue;
       if (spec.pillow) anchors[spec.key] = pillowAnchor(model, spec.pose, spec.pillow);
       hands[spec.key] = gripOf(model, spec.pose, "near");
     }

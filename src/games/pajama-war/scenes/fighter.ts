@@ -17,6 +17,8 @@ export type FighterFx = {
 
 const BASE = KID_SCALE / KID_RES;
 const HELD = 0.62;
+const REACT_HOP: Record<KidId, number> = { deco: 26, bruno: 0, mila: 8 };
+const TWIRL_MS = 460;
 
 export class Fighter {
   readonly sprite: Phaser.GameObjects.Image;
@@ -65,6 +67,7 @@ export class Fighter {
   private lean = 0;
   private prevVx = 0;
   private windupMs: number = PILLOW.windup;
+  private twirlAt = -99999;
 
   constructor(
     private scene: Phaser.Scene,
@@ -166,11 +169,12 @@ export class Fighter {
     this.gloatUntil = t + ms;
     this.vx *= 0.3;
     this.vy *= 0.3;
-    this.setPose("cheer");
+    this.setPose("react");
     if (!this.reduced) {
       this.scene.tweens.killTweensOf(this);
       this.lift = 0;
-      this.scene.tweens.add({ targets: this, lift: 26, duration: ms * 0.25, yoyo: true, repeat: 1, ease: "Quad.easeOut" });
+      const hop = REACT_HOP[this.kid];
+      if (hop) this.scene.tweens.add({ targets: this, lift: hop, duration: ms * 0.25, yoyo: true, repeat: 1, ease: "Quad.easeOut" });
     }
     return true;
   }
@@ -233,6 +237,7 @@ export class Fighter {
       this.scene.tweens.killTweensOf(this);
       this.sprite.setAngle(-this.facing * 14);
       this.scene.tweens.add({ targets: this.sprite, angle: 0, duration: 380, ease: "Back.easeOut" });
+      if (this.kid === "deco" && this.hp > 0) this.twirlAt = t;
       this.squash = 1.2;
       this.scene.tweens.add({ targets: this, squash: 1, duration: 300, ease: "Elastic.easeOut", easeParams: [1.1, 0.4] });
       if (this.hp > 0) this.scene.tweens.add({ targets: this, lift: 16, duration: 110, yoyo: true, ease: "Quad.easeOut" });
@@ -347,7 +352,7 @@ export class Fighter {
     const speed = Math.hypot(this.vx, this.vy);
     let pose: Pose = `idle-${this.dir}`;
     if (t < this.stunUntil) pose = "hurt";
-    else if (t < this.gloatUntil) pose = "cheer";
+    else if (t < this.gloatUntil) pose = "react";
     else if (this.windupUntil) pose = `windup-${this.throwDir}`;
     else if (t < this.throwPoseUntil) pose = `throw-${this.throwDir}`;
     else if (speed > 50) {
@@ -386,7 +391,8 @@ export class Fighter {
     const bob = idle && this.alive && !this.reduced ? 1 + Math.sin(t / 240 + this.x) * 0.018 : 1;
     const sx = this.squash;
     const sy = (2 - sx) * bob;
-    if (this.alive && !this.locked) this.sprite.setScale(BASE * sx, BASE * sy);
+    const twirl = t - this.twirlAt < TWIRL_MS ? Math.cos(((t - this.twirlAt) / TWIRL_MS) * Math.PI * 2) : 1;
+    if (this.alive && !this.locked) this.sprite.setScale(BASE * sx * twirl, BASE * sy);
     this.applyTexture();
     const hop = running && !this.reduced ? Math.abs(Math.sin((this.runClock / 68) * Math.PI)) * 3 : 0;
     if (this.alive && !this.locked && !this.scene.tweens.isTweening(this.sprite)) this.sprite.setAngle(this.reduced ? 0 : this.lean);

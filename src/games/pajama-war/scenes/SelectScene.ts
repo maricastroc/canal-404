@@ -496,7 +496,7 @@ export class SelectScene extends Phaser.Scene {
         a.pose = `${run}-s`;
         a.x = -112 + k * 112;
         a.lines = 1;
-      } else a.pose = "cheer";
+      } else a.pose = "react";
       return a;
     }
     if (kid === "bruno") {
@@ -504,7 +504,7 @@ export class SelectScene extends Phaser.Scene {
       if (ms < 420) a.pose = "idle-s";
       else if (ms < 720) a.pose = "windup-s";
       else if (ms < 1500) {
-        a.pose = ms < 1100 ? "throw-s" : "cheer";
+        a.pose = ms < 1100 ? "throw-s" : "react";
         a.showHeld = false;
       } else a.pose = "idle-s";
       if (ms >= 760 && ms < 1060) {
@@ -526,7 +526,7 @@ export class SelectScene extends Phaser.Scene {
     } else if (ms >= 1300 && ms < 1520) {
       a.angle = Math.sin((ms - 1300) / 30) * 5;
     } else if (ms >= 1520 && ms < 2150) {
-      a.pose = "cheer";
+      a.pose = "react";
       a.pop = (ms - 1520) / 630;
     }
     return a;
