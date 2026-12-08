@@ -27,11 +27,13 @@ import { scrollMotion } from "@/lib/device";
 import { useFlatScreen, useNarrowScreen, useTouchScreen } from "@/lib/device";
 import type { JoinOutcome } from "@/lib/competition/client";
 import { missionOverridesStars } from "@/lib/missions/goals";
-import { dareable, dareMark, darePath, type DareGrant, type DareView } from "@/lib/dares/dare";
+import { dareable, dareMark, darePath, type DareOutcome, type DareView } from "@/lib/dares/dare";
+import { track } from "@/lib/telemetry";
 import type { MissionState, MissionView } from "@/lib/missions/types";
 import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
 import { DareBrief } from "./DareBrief";
+import { beatsDare, DareLine, useDareOutcome } from "./DareResult";
 import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
 
@@ -124,7 +126,9 @@ const COPY = localized({
     shareWhere: (word: LevelWord, n: number, title: string) => `, ${word} ${n} (${title})`,
     shareStars: (game: string, stars: number, where: string) => `Tirei ${countOf(stars, ["estrela", "estrelas"], "pt-BR")} em ${game}${where}.`,
     shareDare: (mark: string, game: string, where: string) => `Fiz ${mark} em ${game}${where}. Consegue bater?`,
+    shareBack: (rival: string, game: string, where: string, mine: string) => `Bati a marca de ${rival} em ${game}${where}: fiz ${mine}. Sua vez!`,
     dare: "Desafiar alguém",
+    dareBack: "Devolver o desafio",
     sharePoints: (game: string, score: number, where: string) => `Fiz ${countOf(score, ["ponto", "pontos"], "pt-BR")} em ${game}${where}.`,
     errorLabel: "Erro no jogo",
     lost: "Sinal perdido",
@@ -205,7 +209,9 @@ const COPY = localized({
     shareWhere: (word: LevelWord, n: number, title: string) => `, ${LEVEL[word]} ${n} (${title})`,
     shareStars: (game: string, stars: number, where: string) => `I got ${countOf(stars, ["star", "stars"], "en")} in ${game}${where}.`,
     shareDare: (mark: string, game: string, where: string) => `I got ${mark} in ${game}${where}. Can you beat it?`,
+    shareBack: (rival: string, game: string, where: string, mine: string) => `I beat the ${rival} mark in ${game}${where} with ${mine}. Your turn!`,
     dare: "Dare someone",
+    dareBack: "Dare them back",
     sharePoints: (game: string, score: number, where: string) => `I scored ${countOf(score, ["point", "points"], "en")} in ${game}${where}.`,
     errorLabel: "Game error",
     lost: "Signal lost",
@@ -1035,21 +1041,13 @@ export function PausePanel({
   );
 }
 
-function ShareResult({ game, result, dare }: { game: GameMeta; result: GameResult; dare: Promise<DareGrant | null> | null }) {
+function ShareResult({ game, result, outcome, rival }: { game: GameMeta; result: GameResult; outcome: DareOutcome | null; rival: DareView | null }) {
   const locale = useLocale();
   const copy = COPY[locale];
   const { play } = useSound();
   const [copied, setCopied] = useState(false);
-  const [grant, setGrant] = useState<DareGrant | null>(null);
-  useEffect(() => {
-    let live = true;
-    void dare?.then((next) => {
-      if (live) setGrant(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, [dare]);
+  const grant = outcome?.kind === "granted" ? outcome.grant : null;
+  const back = beatsDare(outcome, rival);
   useEffect(() => {
     if (!copied) return;
     const id = window.setTimeout(() => setCopied(false), 2400);
@@ -1060,8 +1058,11 @@ function ShareResult({ game, result, dare }: { game: GameMeta; result: GameResul
     const where = result.level ? copy.shareWhere(game.levelWord ?? "fase", result.level.index + 1, result.level.title) : "";
     const slug = game.slug;
     const daring = grant && dareable(slug) ? { ...grant, game: slug } : null;
+    if (daring) track({ name: "dare", step: back ? "share_back" : "share", game: slug });
     const text = daring
-      ? copy.shareDare(dareMark(daring.game, daring.rank, locale), game.title, where)
+      ? back && rival
+        ? copy.shareBack(dareMark(rival.game, rival.rank, locale), game.title, where, dareMark(daring.game, daring.rank, locale))
+        : copy.shareDare(dareMark(daring.game, daring.rank, locale), game.title, where)
       : result.stars > 0
         ? copy.shareStars(game.title, result.stars, where)
         : copy.sharePoints(game.title, result.score, where);
@@ -1084,7 +1085,7 @@ function ShareResult({ game, result, dare }: { game: GameMeta; result: GameResul
   return (
     <>
       <button type="button" onClick={share} className={TERTIARY}>
-        {copied ? <CheckIcon className="size-4" /> : <ShareIcon className="size-4" />} {copied ? copy.linkCopied : grant ? copy.dare : copy.share}
+        {copied ? <CheckIcon className="size-4" /> : <ShareIcon className="size-4" />} {copied ? copy.linkCopied : back ? copy.dareBack : grant ? copy.dare : copy.share}
       </button>
       <span role="status" className="sr-only">
         {copied ? copy.linkCopied : ""}
@@ -1101,6 +1102,7 @@ export function ResultPanel({
   board,
   mission = null,
   dare = null,
+  rival = null,
   onJoin,
   onRestart,
   onNext,
@@ -1113,7 +1115,8 @@ export function ResultPanel({
   recordNote: string;
   board?: BoardState | null;
   mission?: MissionView | null;
-  dare?: Promise<DareGrant | null> | null;
+  dare?: Promise<DareOutcome> | null;
+  rival?: DareView | null;
   onJoin?: (nickname: string) => Promise<JoinOutcome>;
   onRestart: () => void;
   onNext?: () => void;
@@ -1129,6 +1132,7 @@ export function ResultPanel({
   const flat = useFlatScreen();
   const docked = narrow || flat;
   const { play } = useSound();
+  const outcome = useDareOutcome(dare);
   useEffect(() => {
     if (!result.won) return;
     const ids = Array.from({ length: result.stars }, (_, i) =>
@@ -1164,7 +1168,7 @@ export function ResultPanel({
       actions={resultActions}
       loose={docked}
       links={[
-        <ShareResult key="share" game={game} result={result} dare={dare} />,
+        <ShareResult key="share" game={game} result={result} outcome={outcome} rival={rival} />,
         ...(onLevels
           ? [
               <button key="levels" type="button" onClick={onLevels} className={TERTIARY}>
@@ -1272,6 +1276,7 @@ export function ResultPanel({
         </div>
         <div className="wideshort:mt-4 wideshort:[&>*:first-child]:mt-0">
           {mission ? <MissionLine view={mission} board={board ?? null} /> : null}
+          {rival && !mission ? <DareLine game={game} rival={rival} outcome={outcome} /> : null}
           {boardLeft ? null : boardLine}
           {!docked && !result.won ? actions : null}
           {!onNext && <NextProgram current={game.slug} />}

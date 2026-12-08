@@ -6,6 +6,8 @@ export type DareView = { id: string; game: GameSlug; level: string | null; rank:
 
 export type DareGrant = { id: string; rank: RankKey };
 
+export type DareOutcome = { kind: "granted"; grant: DareGrant } | { kind: "refused" } | { kind: "unavailable" };
+
 export const DARE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
 const DARE_ID = /^[a-hjkmnp-z2-9]{8}$/;
@@ -20,6 +22,17 @@ export function dareable(game: string): game is GameSlug {
 
 export function dareMark(game: GameSlug, rank: RankKey, locale: Locale) {
   return formatMetric(boardMeta(game, locale).metrics[0], metricValues(game, rank)[0], locale);
+}
+
+export function compareRank(a: RankKey, b: RankKey) {
+  const i = a.findIndex((value, k) => value !== b[k]);
+  return i < 0 ? 0 : a[i] > b[i] ? 1 : -1;
+}
+
+export function dareGap(game: GameSlug, mine: RankKey, theirs: RankKey, locale: Locale) {
+  const [a] = metricValues(game, mine);
+  const [b] = metricValues(game, theirs);
+  return a === b ? null : formatMetric(boardMeta(game, locale).metrics[0], Math.abs(a - b), locale);
 }
 
 export function darePath(id: string) {
