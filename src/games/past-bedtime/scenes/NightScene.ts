@@ -149,7 +149,8 @@ export class NightScene extends Phaser.Scene {
   private lineIndex = 0;
   private lastBubble = 0;
   private lastInput = 0;
-  private pointerStart: { x: number; y: number } | null = null;
+  private touches = new Map<number, { x: number; y: number }>();
+  private multiTouch = false;
   private wasBreathing = false;
   private ahead: Ahead | null = null;
   private pinned: Danger | null = null;
@@ -206,10 +207,9 @@ export class NightScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.music.destroy());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.music.destroy());
     this.cameras.main.setBackgroundColor("#0d0a1c");
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
-      this.pointerStart = { x: p.x, y: p.y };
-    });
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.onPointerDown(p));
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => this.onPointerUp(p));
+    this.input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.releaseTouch(p.id));
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.onPointerMove(p));
     this.loadLevel(this.levelIndex);
     const carry = this.bridge.carry;
@@ -2219,19 +2219,39 @@ export class NightScene extends Phaser.Scene {
     return null;
   }
 
-  private tileAtPointer(p: Phaser.Input.Pointer) {
+  private tileAt(sx: number, sy: number) {
     const L = this.layout;
-    const w = this.cameras.main.getWorldPoint(p.x, p.y);
+    const w = this.cameras.main.getWorldPoint(sx, sy);
     const x = Math.floor((w.x - L.ox) / L.tile);
     const y = Math.floor((w.y - L.oy) / L.tile);
     if (x < 0 || y < 0 || x >= this.sim.grid.w || y >= this.sim.grid.h) return null;
     return { x, y };
   }
 
+  private onPointerDown(p: Phaser.Input.Pointer) {
+    for (const id of [...this.touches.keys()]) if (!this.input.manager.pointers.some((q) => q.id === id && q.isDown)) this.touches.delete(id);
+    if (this.touches.size === 0) this.multiTouch = false;
+    const f = this.layout.frame;
+    if (p.x < f.x || p.x > f.x + f.w || p.y < f.y || p.y > f.y + f.h) return;
+    this.touches.set(p.id, { x: p.x, y: p.y });
+    if (this.touches.size > 1) this.multiTouch = true;
+  }
+
+  private releaseTouch(id: number) {
+    this.touches.delete(id);
+    if (this.touches.size === 0) this.multiTouch = false;
+  }
+
+  private nearBruno(sx: number, sy: number) {
+    const t = this.tileAt(sx, sy);
+    return !!t && Math.abs(t.x - this.state.x) <= 1 && Math.abs(t.y - this.state.y) <= 1;
+  }
+
   private onPointerUp(p: Phaser.Input.Pointer) {
-    const start = this.pointerStart;
-    this.pointerStart = null;
-    if (!start) return;
+    const start = this.touches.get(p.id);
+    const multi = this.multiTouch;
+    this.releaseTouch(p.id);
+    if (!start || multi) return;
     const chip = this.viewChip?.box;
     if (chip && start.x >= chip.x && start.x <= chip.x + chip.w && start.y >= chip.y && start.y <= chip.y + chip.h) return;
     const L = this.layout;
@@ -2249,11 +2269,12 @@ export class NightScene extends Phaser.Scene {
     const dx = p.x - start.x;
     const dy = p.y - start.y;
     if (Math.hypot(dx, dy) > L.tile * 0.4) {
+      if (p.wasTouch && !this.nearBruno(start.x, start.y)) return;
       const cmd = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
       this.command(cmd);
       return;
     }
-    const t = this.tileAtPointer(p);
+    const t = this.tileAt(p.x, p.y);
     if (!t) return;
     const st = this.state;
     if (t.x === st.x && t.y === st.y) {
@@ -2273,7 +2294,7 @@ export class NightScene extends Phaser.Scene {
     if (!this.sim || st.status !== "playing" || this.busy) return;
     const f = this.layout.frame;
     if (p.x < f.x || p.x > f.x + f.w || p.y < f.y || p.y > f.y + f.h || this.overviewOn) return;
-    const t = this.tileAtPointer(p);
+    const t = this.tileAt(p.x, p.y);
     if (!t) return;
     const dx = t.x - st.x;
     const dy = t.y - st.y;
