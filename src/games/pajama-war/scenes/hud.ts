@@ -287,7 +287,11 @@ export class PajamaHud {
     const midY = field.top + (field.bottom - field.top) * (f.kind === "full" ? 0.46 : 0.42);
     if (this.callSide === "left") this.call.setPosition(field.left + margin + reach + w / 2, midY);
     else if (this.callSide === "right") this.call.setPosition(field.right - margin - reach - w / 2, midY);
-    else this.call.setPosition((field.left + field.right) / 2, field.bottom - margin - reach - h / 2);
+    else {
+      const deck = f.deck - f.safe.bottom;
+      const low = f.kind === "tall" && !this.controlsOn && deck >= h + reach + margin * 2;
+      this.call.setPosition((field.left + field.right) / 2, low ? field.bottom + (deck - reach) / 2 : field.bottom - margin - reach - h / 2);
+    }
     this.call.setScale(s);
     return s;
   }

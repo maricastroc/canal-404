@@ -50,6 +50,7 @@ export class Fighter {
   lastThrowAt = -99999;
   koAt = 0;
   special = false;
+  tossed = false;
   private heldSpecial = false;
   private windupUntil = 0;
   private aim = 0;
@@ -287,6 +288,15 @@ export class Fighter {
     this.scene.tweens.add({ targets: this, lift: 46, duration: 230, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
   }
 
+  boast() {
+    this.locked = "react";
+    this.setPose("react", true);
+    if (this.reduced) return;
+    this.scene.tweens.killTweensOf(this);
+    this.lift = 0;
+    this.scene.tweens.add({ targets: this, lift: REACT_HOP[this.kid] + 14, duration: 170, yoyo: true, ease: "Quad.easeOut" });
+  }
+
   stopCheer() {
     this.scene.tweens.killTweensOf(this);
     this.lift = 0;
@@ -405,7 +415,7 @@ export class Fighter {
     this.contact.setPosition(this.x + (lying ? this.facing * 6 : 0), this.y + 1).setDisplaySize((lying ? 132 : 80) * (1 - lift * 0.6), (lying ? 24 : 20) * (1 - lift * 0.5)).setAlpha(0.66 * (1 - lift * 0.85));
     this.ring.setPosition(this.x, this.y + 2);
     const anchor = PILLOW_ANCHORS[this.pose];
-    const show = this.alive && !!anchor && (t >= this.readyAt || this.pose.startsWith("windup")) && this.pose !== "hurt";
+    const show = this.alive && !this.tossed && !!anchor && (t >= this.readyAt || this.pose.startsWith("windup")) && this.pose !== "hurt";
     this.held.setVisible(show);
     if (this.heldSpecial !== this.special) {
       this.heldSpecial = this.special;
