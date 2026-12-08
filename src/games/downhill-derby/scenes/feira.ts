@@ -602,58 +602,98 @@ export function feiraObstacle(scene: Phaser.Scene, o: Obstacle): Phaser.GameObje
   return img;
 }
 
-export function trolleyRamp(scene: Phaser.Scene, course: Course) {
+const RAMP_BOARDS = [0xd6a061, 0xc58a4b, 0xdba868, 0xbf8445] as const;
+const RAMP_PLANK = 9;
+
+function rampCrate(g: Phaser.GameObjects.Graphics, cx: number, w: number, bottom: number, h: number, angle: number) {
+  const c = Math.cos(angle);
+  const sn = Math.sin(angle);
+  const at = (dx: number, dy: number) => v(cx + dx * c - dy * sn, bottom + dx * sn + dy * c);
+  const box = (x0: number, y0: number, x1: number, y1: number) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
+  g.fillStyle(HEX.wood, 1);
+  g.fillPoints(box(-w / 2, -h, w / 2, 0), true);
+  g.fillStyle(HEX.woodDeep, 1);
+  g.fillPoints(box(-w / 2, -h, -w / 2 + 9, 0), true);
+  g.fillPoints(box(w / 2 - 9, -h, w / 2, 0), true);
+  g.fillStyle(HEX.woodDark, 0.85);
+  for (const t of [0.34, 0.67]) g.fillPoints(box(-w / 2 + 9, -h * t - 2, w / 2 - 9, -h * t + 2), true);
+  g.fillStyle(0xffffff, 0.14);
+  g.fillPoints(box(-w / 2 + 9, -h + 3, w / 2 - 9, -h + 7), true);
+  g.lineStyle(4, HEX.ink, 1);
+  g.strokePoints(box(-w / 2, -h, w / 2, 0), true);
+}
+
+export function plankRamp(scene: Phaser.Scene, course: Course) {
   const set = course.set as FeiraSet;
   const road = course.surfaces[0];
   const rp = set.trolley;
   const g = scene.add.graphics();
-  const top = (lane: number) => {
-    const pts: Phaser.Math.Vector2[] = [];
-    for (let i = 0; i < road.xs.length && road.xs[i] <= rp.x1 + 0.5; i += 1) if (road.xs[i] >= rp.x0) pts.push(v(road.xs[i], road.ys[i] + lane));
-    return pts;
+  const top = (x: number) => heightAt(road, x);
+  const slope = (rp.y1 - rp.y0) / (rp.x1 - rp.x0);
+  const ground = (x: number) => rp.y0 + slope * (x - rp.x0);
+  const angle = Math.atan(slope);
+  const span = (xa: number, xb: number) => {
+    const out: number[] = [];
+    for (let x = xa; x < xb; x += 8) out.push(x);
+    out.push(xb);
+    return out;
   };
-  const back = top(BACK_LANE);
-  const front = top(0);
-  const y0 = heightAt(road, rp.x0);
-  const y1 = heightAt(road, rp.x1 + 2);
-  const ground = (x: number) => y0 + ((y1 - y0) * (x - rp.x0)) / (rp.x1 - rp.x0);
-  const side = [...front, v(rp.x1, y1)];
-  g.fillStyle(0x000000, 0.2);
-  g.fillPoints([v(rp.x0 - 10, y0 + 2), v(rp.x1 + 80, y1 + 2), v(rp.x1 + 80, y1 + 12), v(rp.x0 - 10, y0 + 10)], true);
-  g.fillStyle(HEX.ink, 1);
-  g.fillPoints([...back.map((p) => v(p.x, p.y - 5)), v(rp.x1 + 5, rp.lipY + BACK_LANE - 5), v(rp.x1 + 5, y1 + 4), v(rp.x0 - 4, y0 + 4), ...front.slice().reverse()], true);
-  g.fillStyle(0xc9d1dc, 1);
-  g.fillPoints([...back, ...front.slice().reverse()], true);
-  g.fillStyle(0xaeb7c6, 1);
-  g.fillPoints(side, true);
-  g.lineStyle(3, HEX.steelDeep, 0.9);
-  for (let k = 1; k < 7; k += 1) g.strokePoints(top((BACK_LANE * k) / 7), false);
-  for (let x = rp.x0 + 22; x < rp.x1; x += 22) {
-    g.beginPath();
-    g.moveTo(x, heightAt(road, x) + BACK_LANE);
-    g.lineTo(x, ground(x));
-    g.strokePath();
+  const xs = span(rp.x0, rp.x1);
+  const edge = (lane: number, xa = rp.x0, xb = rp.x1) => span(xa, xb).map((x) => v(x, top(x) + lane));
+  const START = [0, 9, 3, 13];
+  const END = [0, 4, 1, 6];
+
+  g.fillStyle(HEX.ink, 0.17);
+  const shade: Phaser.Math.Vector2[] = [];
+  for (let x = rp.x0 + 30; x <= rp.x1 + 46; x += 8) shade.push(v(x, ground(x) + BACK_LANE + 6));
+  for (let x = rp.x1 + 46; x >= rp.x0 + 30; x -= 8) shade.push(v(x + 18, ground(x + 18) - 1));
+  g.fillPoints(shade, true);
+
+  const mid = rp.x0 + (rp.x1 - rp.x0) * 0.5;
+  const under = (x: number) => ground(x) - (top(x) + RAMP_PLANK);
+  const crates: [number, number][] = [];
+  for (let k = 0; k < 4; k += 1) {
+    const w = k === 0 ? 64 : 54;
+    const cx = rp.x1 - 6 - w / 2 - k * 58;
+    if (cx - w / 2 < rp.x0 + 20) break;
+    crates.push([cx, w]);
   }
-  for (let k = 1; k < 5; k += 1) {
-    const pts = side.slice(0, -1).map((p) => v(p.x, p.y + (ground(p.x) - p.y) * (k / 5))).filter((p) => p.y > heightAt(road, p.x) + 4);
-    if (pts.length > 1) g.strokePoints(pts, false);
+  for (const [cx, w] of crates.slice().reverse()) {
+    const h = under(cx + w / 2) + 3;
+    if (h < 16) continue;
+    g.fillStyle(HEX.ink, 0.28);
+    g.fillEllipse(cx + 5, ground(cx) + 3, w + 16, 8);
+    if (h > 64) {
+      const lower = Math.round(h * 0.52);
+      rampCrate(g, cx, w, ground(cx) + 2, lower, angle);
+      rampCrate(g, cx + 3, w - 4, ground(cx) + 2 - lower + 2, h - lower + 2, angle);
+    } else rampCrate(g, cx, w, ground(cx) + 2, h, angle);
   }
-  const bag = front.map((p) => v(p.x, p.y + 1));
-  g.fillStyle(HEX.tomato, 1);
-  g.fillPoints([...bag, ...bag.slice().reverse().map((p) => v(p.x, Math.min(p.y + 16, ground(p.x))))], true);
-  g.lineStyle(6, HEX.ink, 1);
-  g.strokePoints(back, false);
-  g.strokePoints(front, false);
-  g.beginPath();
-  g.moveTo(rp.x1, rp.lipY + BACK_LANE);
-  g.lineTo(rp.x1, y1);
-  g.lineTo(rp.x0, y0);
-  g.strokePath();
-  for (const lane of [0, BACK_LANE]) {
+
+  const lanes = [0, -33, -66, -100, BACK_LANE];
+  for (let i = lanes.length - 2; i >= 0; i -= 1) {
+    const near = lanes[i] - (i === 0 ? 0 : 1.5);
+    const far = lanes[i + 1] + 1.5;
+    const xa = rp.x0 + START[i];
+    const xb = rp.x1 - END[i];
     g.fillStyle(HEX.ink, 1);
-    g.fillCircle(rp.x1 + 10, y1 + lane * 0.35 - 14, 16);
-    g.fillStyle(HEX.steel, 1);
-    g.fillCircle(rp.x1 + 10, y1 + lane * 0.35 - 14, 8);
+    g.fillPoints([...edge(far - 3, xa - 3, xb + 3), ...edge(near + 3, xa - 3, xb + 3).reverse()], true);
+    const board = [...edge(far, xa, xb), ...edge(near, xa, xb).reverse()];
+    g.fillStyle(RAMP_BOARDS[i % RAMP_BOARDS.length], 1);
+    g.fillPoints(board, true);
+    g.fillStyle(0xffffff, 0.16);
+    g.fillPoints([...edge(far, xa, xb), ...edge(far + 5, xa, xb).reverse()], true);
+    g.lineStyle(2, HEX.woodDeep, 0.45);
+    g.strokePoints(xs.filter((x) => x > xa + 24 && x < xb - 18).map((x) => v(x, top(x) + (near + far) / 2 + Math.sin(x * 0.05 + i) * 2)), false);
+    g.fillStyle(HEX.woodDark, 1);
+    for (const nx of [xa + 14, mid, rp.x1 - 34]) g.fillCircle(nx, top(nx) + (near + far) / 2, 2.6);
   }
+  const lip = xs.map((x) => v(x, Math.min(top(x) + RAMP_PLANK, ground(x))));
+  g.fillStyle(HEX.woodDeep, 1);
+  g.fillPoints([...edge(0), ...lip.slice().reverse()], true);
+  g.lineStyle(4, HEX.ink, 1);
+  g.strokePoints([...edge(0), ...lip.slice().reverse()], true);
+  g.fillStyle(HEX.ink, 0.3);
+  g.fillEllipse(rp.x0 + 4, rp.y0 + 2, 26, 5);
   return g;
 }
