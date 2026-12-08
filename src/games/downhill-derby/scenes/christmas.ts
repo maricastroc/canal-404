@@ -887,7 +887,7 @@ export function christmasCrowd(b: Builder, course: Course): CrowdPerson[] {
   const float = course.surfaces[1];
   if (float) CHOIR_KIDS.forEach((id, i) => {
     const x = float.x0 + 380 + i * 130;
-    out.push(at(turma(id, "kid", i === 1 ? "hop" : "bounce"), x, -5.58, 0, heightAt(float, x) - 22));
+    out.push(at(turma(id, "kid", i === 1 ? "wave" : "bounce"), x, -5.58, 0, heightAt(float, x) - 2));
   });
   const table = TABLE.w * TABLE.scale;
   const floor = b.floorY(spots.table - table / 2, spots.table + table / 2) + 6;
@@ -1061,34 +1061,50 @@ function poleArt(scene: Phaser.Scene) {
   return key;
 }
 
-function streetSwags(b: Builder, x0: number, x1: number) {
+function hangSwag(b: Builder, a: Phaser.Math.Vector2, c: Phaser.Math.Vector2, depth: number, phase: number) {
   const swag = swagArt(b.scene);
+  const ang = Math.atan2(c.y - a.y, c.x - a.x);
+  const len = Math.hypot(c.x - a.x, c.y - a.y);
+  const ch = b.chunkFor((a.x + c.x) / 2);
+  const place = (suffix: string, d: number) => b.add(ch, b.scene.add.image(a.x, a.y, `${swag}-${suffix}`).setOrigin(6 / 600, 20 / 120).setRotation(ang).setScale(len / 588, 1).setDepth(d));
+  place("w", depth);
+  const even = place("e", depth + 0.005).setBlendMode(Phaser.BlendModes.ADD);
+  const odd = place("o", depth + 0.005).setBlendMode(Phaser.BlendModes.ADD);
+  const list = TWINKLES.get(b.scene) ?? [];
+  list.push({ x: (a.x + c.x) / 2, even, odd, phase });
+  TWINKLES.set(b.scene, list);
+}
+
+const POLE_HOOK = 340;
+
+function streetSwags(b: Builder, x0: number, x1: number) {
   const pole = poleArt(b.scene);
   const span = 600;
-  const lift = 340;
   const tops: Phaser.Math.Vector2[] = [];
   for (let x = x0; x <= x1; x += span) {
     const y = b.backY(x) + 10;
     b.add(b.chunkFor(x), b.scene.add.image(x, y, pole).setOrigin(0.5, 1).setDepth(-7.85));
-    tops.push(v(x, y - lift));
+    tops.push(v(x, y - POLE_HOOK));
   }
-  for (let k = 0; k + 1 < tops.length; k += 1) {
-    const a = tops[k];
-    const c = tops[k + 1];
-    const ang = Math.atan2(c.y - a.y, c.x - a.x);
-    const len = Math.hypot(c.x - a.x, c.y - a.y);
-    const ch = b.chunkFor((a.x + c.x) / 2);
-    const place = (suffix: string, depth: number) => {
-      const img = b.add(ch, b.scene.add.image(a.x, a.y, `${swag}-${suffix}`).setOrigin(6 / 600, 20 / 120).setRotation(ang).setScale(len / 588, 1).setDepth(depth));
-      return img;
-    };
-    place("w", -7.84);
-    const even = place("e", -7.835).setBlendMode(Phaser.BlendModes.ADD);
-    const odd = place("o", -7.835).setBlendMode(Phaser.BlendModes.ADD);
-    const list = TWINKLES.get(b.scene) ?? [];
-    list.push({ x: (a.x + c.x) / 2, even, odd, phase: k * 1.3 });
-    TWINKLES.set(b.scene, list);
-  }
+  for (let k = 0; k + 1 < tops.length; k += 1) hangSwag(b, tops[k], tops[k + 1], -7.84, k * 1.3);
+}
+
+const HANGER = { lift: 138, scale: 0.6475, feet: 252, left: [-50, -6], right: [48, 0] } as const;
+
+function hangingLights(b: Builder, x: number) {
+  const pend = signature(b, "pendurando");
+  if (!pend) return;
+  const pole = poleArt(b.scene);
+  const feet = b.backY(x) + 8 - HANGER.lift;
+  const hand = ([dx, dy]: readonly [number, number]) => v(x + dx * HANGER.scale, feet - (HANGER.feet - dy) * HANGER.scale);
+  const right = hand(HANGER.right);
+  const shrink = (b.backY(x + 42) + 10 - right.y) / POLE_HOOK;
+  b.add(b.chunkFor(x + 42), b.scene.add.image(x + 42, b.backY(x + 42) + 10, pole).setOrigin(0.5, 1).setScale(shrink).setDepth(-4.405));
+  const from = x - 600;
+  const base = b.backY(from) + 10;
+  b.add(b.chunkFor(from), b.scene.add.image(from, base, pole).setOrigin(0.5, 1).setDepth(-7.85));
+  hangSwag(b, v(from, base - POLE_HOOK), hand(HANGER.left), -7.84, 0.6);
+  crowd(b, [at(pend, x, -4.395, HANGER.lift)]);
 }
 
 export function dressChristmas(b: Builder, course: Course, copy: RaceCopy) {
@@ -1131,9 +1147,7 @@ export function dressChristmas(b: Builder, course: Course, copy: RaceCopy) {
   for (const [x0, x1, plan, phase] of rows) planRow(b, x0, x1, plan, blocked, phase);
   streetSwags(b, course.start - 600, sections("gifts") - 200);
   streetSwags(b, course.finish - 7200, course.finish - PLAZA.before - 100);
-  const ladder = set.baubles.x0 - 280;
-  const pend = signature(b, "pendurando");
-  if (pend) crowd(b, [at(pend, ladder - 4, -4.395, 112)]);
+  hangingLights(b, set.baubles.x0 - 284);
   const tangled = signature(b, "enrolado");
   if (tangled) crowd(b, [at(tangled, set.garland - 460)]);
 }

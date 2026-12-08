@@ -194,7 +194,6 @@ function kidSvg(k: KidSpec, pose: Pose) {
     arms: () => "",
     brows: () => `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`,
     mouth: faceOf(k.face, Boolean(k.grin)),
-    hairBack: hair.back,
     hairFront: () => hair.front + accessoryOf(k.acc, k.accColor ?? RED),
     skirt: k.skirt,
     shirtArt: () => "",
@@ -203,7 +202,7 @@ function kidSvg(k: KidSpec, pose: Pose) {
   const T = k.skirt ? "M62 94 Q85 86 108 94 L114 148 L56 148 Z" : "M62 94 Q85 86 108 94 L110 148 L60 148 Z";
   const torso = `<defs><clipPath id="${id}"><path d="${T}"/></clipPath></defs><g clip-path="url(#${id})">${patternOf(k.pattern, k.shirt, k.line)}</g><path d="M98 94 Q108 98 108 104 L110 148 L100 148 Z" fill="${P.ink}" opacity="0.12"/><path d="${T}" fill="none" ${ink(5)}/><path d="M76 92 L85 102 L94 92" fill="${P.white}" ${ink(3.5)}/>`;
   const lower = k.skirt ? `<path d="M58 138 L112 138 Q126 160 118 168 Q85 176 52 168 Q44 160 58 138 Z" fill="${k.lower}" ${ink(4.5)}/>` : `<path d="M60 136 L110 136 L113 160 L88 162 L85 150 L82 162 L57 160 Z" fill="${k.lower}" ${ink(4.5)}/>`;
-  return thin(box(CROWD_BOX.kid, legs(kid) + lower + torso + actionArms(k.action, pose, k.shirt, k.skin[0]) + head(kid, pose)), FINISH_LINE);
+  return thin(box(CROWD_BOX.kid, hair.back + legs(kid) + lower + torso + actionArms(k.action, pose, k.shirt, k.skin[0]) + head(kid, pose)), FINISH_LINE);
 }
 
 type AdultSpec = { id: string; skin: [string, string]; hair: HairStyle; hairColor: string; acc: Accessory; accColor?: string; face: Extra; beard?: string; top: string; pattern: Pattern; line: string; skirt: boolean; bottom: string; shoes: string; action: "wave" | "cheer" | "clap" | "phone" | "mug" | "tray" | "dance" };
@@ -246,11 +245,11 @@ function adultSvg(a: AdultSpec, pose: Pose) {
   const hair = hairOf(a.hair, a.hairColor);
   const beard = a.beard ? `<path d="M56 56 Q58 96 85 100 Q112 96 114 56 Q104 76 85 76 Q66 76 56 56 Z" fill="${a.beard}" ${ink(3)}/>` : "";
   const face = faceOf(a.face, false);
-  const k: Kid = kidFace({ skin: a.skin[0], skinShade: a.skin[1], hairBack: hair.back, hairFront: () => hair.front + accessoryOf(a.acc, a.accColor ?? RED), mouth: (p) => beard + face(p) });
+  const k: Kid = kidFace({ skin: a.skin[0], skinShade: a.skin[1], hairFront: () => hair.front + accessoryOf(a.acc, a.accColor ?? RED), mouth: (p) => beard + face(p) });
   const adult: Adult = { head: k, skin: a.skin[0], top: a.top, topArt: () => `<g transform="translate(25 10) scale(1.06 1)">${patternOf(a.pattern, a.top, a.line)}</g>`, bottom: a.bottom, skirt: a.skirt, shoes: a.shoes };
   const id = `turma-${a.id}-${pose}`;
   const stance = a.action === "dance" ? (pose === "cheer" ? "a" : "b") : "stand";
-  return box(CROWD_BOX.adult, adultLegs(adult, stance) + adultTorso(adult, id) + adultArms(a.action, pose, a.top, a.skin[0]) + `<g transform="translate(25 6)">${head(k, pose)}</g>`);
+  return box(CROWD_BOX.adult, `<g transform="translate(25 6)">${hair.back}</g>` + adultLegs(adult, stance) + adultTorso(adult, id) + adultArms(a.action, pose, a.top, a.skin[0]) + `<g transform="translate(25 6)">${head(k, pose)}</g>`);
 }
 
 type SeatSpec = { id: string; kid: KidSpec; idle: Festa["idlePose"]; cheer: Festa["cheerPose"] };
@@ -280,14 +279,13 @@ function seatSvg(s: SeatSpec, pose: Pose) {
     arms: () => "",
     brows: () => `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`,
     mouth: faceOf(k.face, Boolean(k.grin)),
-    hairBack: hair.back,
     hairFront: () => hair.front + accessoryOf(k.acc, k.accColor ?? RED),
     skirt: k.skirt,
     idlePose: s.idle,
     cheerPose: s.cheer,
     shirtArt: (cid) => `<defs><clipPath id="${cid}"><path d="M62 94 Q85 86 108 94 L114 148 L56 148 Z"/></clipPath></defs><g clip-path="url(#${cid})">${patternOf(k.pattern, k.shirt, k.line)}</g>`,
   };
-  const svg = thin(seated(id, festa, pose), CROWD_LINE);
+  const svg = thin(seated(id, festa, pose).replace(/(<svg[^>]*>)/, `$1${hair.back}`), CROWD_LINE);
   const b = CROWD_BOX.seat;
   return svg.replace(/viewBox="[^"]*" width="[^"]*" height="[^"]*"/, `viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${b.w}" height="${b.h}"`);
 }
