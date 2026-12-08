@@ -10,8 +10,11 @@ export type OfficeHero = { x: number; top: number; feet: number };
 
 const EDGE = { w: 120, h: 320, e: 44, f: 10 };
 const FLAP = { w: 60, h: 124, ox: 6, oy: 4 };
-const VOID_TOP = "#2a1730";
-const VOID_LOW = CSS.plum950;
+export type PitLook = "office" | "library";
+const PIT: Record<PitLook, { voidTop: string; voidLow: string; carpet: string; shade: string; stripe: string; thread: string; fray: string }> = {
+  office: { voidTop: "#2a1730", voidLow: CSS.plum950, carpet: CSS.tomatoDeep, shade: "#8f2424", stripe: CSS.sun, thread: "#e86a5c", fray: CSS.tomatoDeep },
+  library: { voidTop: "#1b2244", voidLow: CSS.plum950, carpet: "#34478f", shade: "#25336b", stripe: CSS.sun, thread: "#5d76cc", fray: "#34478f" },
+};
 const PUPILS: Record<string, { eyes: [number, number][]; r: number }> = {
   "principal-a": { eyes: [[77, 108], [103, 108]], r: 3.5 },
   "principal-b": { eyes: [[77, 108], [103, 108]], r: 3.5 },
@@ -38,16 +41,17 @@ function poly(c: CanvasRenderingContext2D, pts: number[][]) {
   c.closePath();
 }
 
-function voidFill(c: CanvasRenderingContext2D, top: number, bottom: number) {
+function voidFill(c: CanvasRenderingContext2D, top: number, bottom: number, look: PitLook) {
   const g = c.createLinearGradient(0, top, 0, bottom);
-  g.addColorStop(0, VOID_TOP);
-  g.addColorStop(1, VOID_LOW);
+  g.addColorStop(0, PIT[look].voidTop);
+  g.addColorStop(1, PIT[look].voidLow);
   return g;
 }
 
-export function makeOfficeTextures(scene: Phaser.Scene) {
-  canvas(scene, "pit-depth", 8, 220, (c) => {
-    c.fillStyle = voidFill(c, 0, 220);
+function makePitTextures(scene: Phaser.Scene, look: PitLook) {
+  const p = PIT[look];
+  canvas(scene, `pit-depth-${look}`, 8, 220, (c) => {
+    c.fillStyle = voidFill(c, 0, 220, look);
     c.fillRect(0, 0, 8, 220);
     const shade = c.createLinearGradient(0, 0, 0, 40);
     shade.addColorStop(0, "rgba(10,6,20,0.55)");
@@ -55,7 +59,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
     c.fillStyle = shade;
     c.fillRect(0, 0, 8, 40);
   });
-  canvas(scene, "pit-edge", EDGE.w, EDGE.h, (c) => {
+  canvas(scene, `pit-edge-${look}`, EDGE.w, EDGE.h, (c) => {
     const { e: E, f: F } = EDGE;
     const jag = [
       [E, F + 14],
@@ -80,7 +84,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       [E - 26, F + 268],
       [E - 22, EDGE.h],
     ];
-    c.fillStyle = voidFill(c, F, EDGE.h);
+    c.fillStyle = voidFill(c, F, EDGE.h, look);
     poly(c, [...jag, [E + 2, EDGE.h], [E + 2, F + 14]]);
     c.fill();
     c.strokeStyle = "#d99558";
@@ -97,7 +101,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       c.moveTo(x - 1, y);
       c.lineTo(x + 7, y + 6);
       c.stroke();
-      c.strokeStyle = CSS.tomatoDeep;
+      c.strokeStyle = p.fray;
       c.lineWidth = 2;
       c.beginPath();
       c.moveTo(x - 1, y);
@@ -140,7 +144,7 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
     poly(c, [[E - 7, F + 14], [E, F + 9], [E, F + 14]]);
     c.fill();
   });
-  canvas(scene, "pit-flap", FLAP.w, FLAP.h, (c) => {
+  canvas(scene, `pit-flap-${look}`, FLAP.w, FLAP.h, (c) => {
     const shape = [
       [4, 4],
       [20, 4],
@@ -155,19 +159,19 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       [9, 96],
       [5, 54],
     ];
-    c.fillStyle = CSS.tomatoDeep;
+    c.fillStyle = p.carpet;
     poly(c, shape);
     c.fill();
-    c.fillStyle = "#8f2424";
+    c.fillStyle = p.shade;
     poly(c, [[4, 4], [12, 6], [16, 50], [16, 108], [14, 115], [9, 96], [5, 54]]);
     c.fill();
-    c.strokeStyle = CSS.sun;
+    c.strokeStyle = p.stripe;
     c.lineWidth = 5;
     c.beginPath();
     c.moveTo(18, 6);
     c.quadraticCurveTo(40, 34, 40, 96);
     c.stroke();
-    c.strokeStyle = "#e86a5c";
+    c.strokeStyle = p.thread;
     c.lineWidth = 3;
     c.beginPath();
     c.moveTo(24, 30);
@@ -185,6 +189,9 @@ export function makeOfficeTextures(scene: Phaser.Scene) {
       c.stroke();
     }
   });
+}
+
+export function makeOfficeTextures(scene: Phaser.Scene) {
   canvas(scene, "pit-chip", 18, 12, (c) => {
     c.fillStyle = CSS.woodDeep;
     poly(c, [[2, 6], [8, 2], [16, 4], [12, 10], [4, 10]]);
@@ -261,8 +268,10 @@ export class OfficeSet {
     private scene: Phaser.Scene,
     level: LevelDef,
     private reduced: boolean,
+    private look: PitLook = "office",
   ) {
     makeOfficeTextures(scene);
+    makePitTextures(scene, look);
     this.pits(level);
   }
 
@@ -272,16 +281,16 @@ export class OfficeSet {
       const x0 = (ground[i][1] + 1) * TILE;
       const x1 = ground[i + 1][0] * TILE;
       if (x1 <= x0) continue;
-      this.scene.add.image(x0, FLOOR_Y, "pit-depth").setOrigin(0, 0).setDisplaySize(x1 - x0, 220).setDepth(4.95);
+      this.scene.add.image(x0, FLOOR_Y, `pit-depth-${this.look}`).setOrigin(0, 0).setDisplaySize(x1 - x0, 220).setDepth(4.95);
       this.edge(x0, 1);
       this.edge(x1, -1);
     }
   }
 
   private edge(x: number, side: 1 | -1) {
-    const img = this.scene.add.image(x, FLOOR_Y - EDGE.f, "pit-edge").setOrigin(EDGE.e / EDGE.w, 0).setDepth(5.15);
+    const img = this.scene.add.image(x, FLOOR_Y - EDGE.f, `pit-edge-${this.look}`).setOrigin(EDGE.e / EDGE.w, 0).setDepth(5.15);
     if (side < 0) img.setFlipX(true).setOrigin(1 - EDGE.e / EDGE.w, 0);
-    const flap = this.scene.add.image(x + side * 2, FLOOR_Y + 22, "pit-flap").setOrigin(FLAP.ox / FLAP.w, FLAP.oy / FLAP.h).setDepth(5.14).setFlipX(side < 0);
+    const flap = this.scene.add.image(x + side * 2, FLOOR_Y + 22, `pit-flap-${this.look}`).setOrigin(FLAP.ox / FLAP.w, FLAP.oy / FLAP.h).setDepth(5.14).setFlipX(side < 0);
     if (side < 0) flap.setOrigin(1 - FLAP.ox / FLAP.w, FLAP.oy / FLAP.h);
     this.edges.push({ x, side, flap, at: -1e9 });
   }

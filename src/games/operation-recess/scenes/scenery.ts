@@ -838,6 +838,7 @@ export class Scenery {
 
   private library() {
     const s = this.scene;
+    this.set = new OfficeSet(s, this.level, this.reduced, "library");
     tileStrip(s, 0, 0, this.width, FLOOR_Y, "wall-library").setOrigin(0, 0).setDepth(0);
     s.add.image(0, 130, "shade-top").setOrigin(0, 0).setDisplaySize(this.width, 300).setDepth(0.35).setAlpha(0.55);
     this.floor("floor-library");

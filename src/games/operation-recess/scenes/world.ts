@@ -27,7 +27,7 @@ function drawGround(scene: Phaser.Scene, level: LevelDef, width: number) {
   for (let x = 0; x < width; x += 140) pit.fillRect(x, FLOOR_Y + 40, 70, 8);
   const g = scene.add.graphics().setDepth(5.2);
   g.lineStyle(6, HEX.ink, 1);
-  const broken = level.theme === "office";
+  const broken = level.theme === "office" || level.theme === "library";
   for (const [a, b] of level.ground) {
     const x0 = cx(a);
     const x1 = cx(b + 1);
