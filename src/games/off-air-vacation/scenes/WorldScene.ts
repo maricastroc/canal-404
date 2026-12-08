@@ -331,6 +331,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   }
 
   private relayout(frame: Frame) {
+    if (frame.kind === this.screen.kind) this.pendingFrame = null;
     if (sameFrame(this.screen, frame)) return;
     this.screen = frame;
     if (frame.kind !== "tall") return;
@@ -764,7 +765,10 @@ export class WorldScene extends Phaser.Scene implements Builder {
       if (!this.visible(sp)) continue;
       const npc = this.npcs.get(sp.id as FolkKey);
       const r = sp.hit ? sp.hit() : npc && npc.sprite.visible && npc.sprite.alpha > 0.5 ? Phaser.Geom.Rectangle.Inflate(npc.sprite.getBounds(), -npc.sprite.displayWidth * 0.15, -npc.sprite.displayHeight * 0.06) : null;
-      if (!r || wx < r.x || wx > r.x + r.width || wy < r.y || wy > r.y + r.height) continue;
+      if (!r) continue;
+      const padX = Math.max(0, TAP_R.min - r.width) / 2;
+      const padY = Math.max(0, TAP_R.min - r.height) / 2;
+      if (wx < r.x - padX || wx > r.x + r.width + padX || wy < r.y - padY || wy > r.y + r.height + padY) continue;
       const area = r.width * r.height;
       if (area < hitArea) {
         hitArea = area;

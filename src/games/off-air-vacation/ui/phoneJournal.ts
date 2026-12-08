@@ -502,7 +502,7 @@ export class PhoneJournal {
       lg.fillRoundedRect(-w / 2, -10 * u, w, 20 * u, 6 * u);
       lg.lineStyle(2 * u, HEX.ink, 1);
       lg.strokeRoundedRect(-w / 2, -10 * u, w, 20 * u, 6 * u);
-      const [lx, ly] = at(px, py + 60);
+      const [lx, ly] = at(px, py + (a === "station" ? -60 : 60));
       this.content.add(this.scene.add.container(Phaser.Math.Clamp(lx, v.x + w / 2 + 2 * u, v.x + v.w - w / 2 - 2 * u), ly, [lg, label]));
     }
     const main = mainObjective(s, this.text);
