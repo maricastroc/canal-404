@@ -64,6 +64,7 @@ import { RoomButton, RoomLink } from "./RoomObject";
 import { useMascotDirector } from "./useMascotDirector";
 import { useLook, useLookStore, type LookStore } from "./lookStore";
 import { unlockedTracks } from "@/lib/audio/unlocks";
+import { inSeason } from "@/lib/seasons";
 
 const JOKE_FACES: ("happy" | "wink" | "excited" | "confused" | "surprised")[] = ["happy", "wink", "confused", "excited", "surprised"];
 
@@ -131,6 +132,7 @@ const COPY = localized({
     barsLine: (number: string) => `Canal ${number}: fora do ar. Relaxa, isso é normal aqui.`,
     cartoonLine: (number: string) => `Canal ${number}: reprise do meu desenho! Eu tô ótimo nesse episódio.`,
     newLine: (number: string, title: string, tagline: string) => `Canal ${number}: ${title}. Inédito pra você! ${tagline}`,
+    christmasLine: (number: string, title: string) => `Canal ${number}: ${title}, especial de Natal! Tem pista nova enfeitada, aberta pra todo mundo.`,
     rerunLine: (number: string, title: string, tagline: string) => `Canal ${number}: reprise de ${title}. ${tagline}`,
     lostChannel: "Peraí... que canal é esse? Eu nunca vi esse canal. Eu SOU o canal!",
     typedChannel: "Você digitou o nome do canal! A TV obedeceu. Assustador.",
@@ -267,6 +269,7 @@ const COPY = localized({
     barsLine: (number: string) => `Channel ${number}: off the air. Relax, that's normal here.`,
     cartoonLine: (number: string) => `Channel ${number}: a rerun of my cartoon! I look great in this episode.`,
     newLine: (number: string, title: string, tagline: string) => `Channel ${number}: ${title}. New for you! ${tagline}`,
+    christmasLine: (number: string, title: string) => `Channel ${number}: ${title}, Christmas special! A brand-new decorated track, open to everyone.`,
     rerunLine: (number: string, title: string, tagline: string) => `Channel ${number}: a rerun of ${title}. ${tagline}`,
     lostChannel: "Wait... what channel is this? I've never seen this channel. I AM the channel!",
     typedChannel: "You typed the channel's name! The TV obeyed. Creepy.",
@@ -621,6 +624,7 @@ export function BroadcastRoom() {
     (id: ChannelId): TvBadge => {
       const game = channels[id]?.game;
       if (!game) return null;
+      if (game.levels?.some((level) => level.season && inSeason(level.season))) return "christmas";
       return schedule.state(game) === "unplayed" ? "new" : null;
     },
     [channels, schedule],
@@ -641,6 +645,7 @@ export function BroadcastRoom() {
       }
       const badge = badgeFor(id);
       if (badge === "new") return copy.newLine(info.number, game.title, game.tagline);
+      if (badge === "christmas") return copy.christmasLine(info.number, game.title);
       return copy.rerunLine(info.number, game.title, game.tagline);
     },
     [badgeFor, channels, copy, locale, momentOf],

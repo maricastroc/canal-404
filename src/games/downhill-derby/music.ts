@@ -81,8 +81,72 @@ const forro = (): Track => ({
   pad: { wave: "triangle", gain: 0.045, notes: FORRO.pad.join(" ") },
 });
 
+const CAROL = {
+  lead: [
+  "B5 . B5 . D6 . B5 . G5 - - . A5 . B5 .",
+  "G5 . G5 . B5 . G5 . E5 - - . G5 . A5 .",
+  "E5 . G5 . C6 . E6 . D6 - - . C6 . B5 .",
+  "A5 - - . F#5 . A5 . D6 - - - - . . .",
+  "B5 . B5 . D6 . B5 . G5 - - . A5 . B5 .",
+  "G#5 . G#5 . B5 . G#5 . E5 - - . F#5 . G#5 .",
+  "A5 . C6 . E6 . C6 . F#5 . A5 . C6 . A5 .",
+  "G5 - - - D6 . B5 . G5 - - . . . D5 .",
+  "E6 . . E6 . . D6 . C6 . . G5 . . E5 .",
+  "D6 . . D6 . . C6 . B5 . . G5 . . D5 .",
+  "C#6 . . C#6 . . E6 . G6 . . E6 . . C#6 .",
+  "D6 - - - . . A5 . F#5 . A5 . D6 . . .",
+  "B5 . G5 . E5 . G5 . B5 . E6 . D6 . B5 .",
+  "D#6 - - . B5 . F#5 . A5 . F#5 . D#5 . B4 .",
+  "C6 . E6 . G6 . E6 . D6 . C6 . A5 . F#5 .",
+  "G5 - - - - - . . D5 . F#5 . A5 . C6 .",
+  ],
+  bass: [
+  "G2 . D3 . G2 . D3 . G2 . D3 . B2 . D3 .",
+  "E2 . B2 . E2 . B2 . E2 . B2 . G2 . B2 .",
+  "C3 . G2 . C3 . G2 . C3 . G2 . E3 . G2 .",
+  "D3 . A2 . D3 . A2 . D3 . A2 . F#2 . A2 .",
+  "G2 . D3 . G2 . D3 . G2 . D3 . B2 . D3 .",
+  "E2 . B2 . E2 . B2 . E2 . G#2 . B2 . D3 .",
+  "A2 . E3 . A2 . E3 . D3 . A2 . D3 . F#2 .",
+  "G2 . D3 . G2 . D3 . G2 . . . D2 . . .",
+  "C3 . G2 . C3 . G2 . C3 . G2 . C3 . E3 .",
+  "G2 . D3 . G2 . D3 . G2 . D3 . G2 . B2 .",
+  "A2 . E3 . A2 . E3 . A2 . C#3 . E3 . G3 .",
+  "D3 . A2 . D3 . A2 . D3 . A2 . D3 . F#2 .",
+  "E2 . B2 . E2 . B2 . E2 . B2 . E2 . G2 .",
+  "B2 . F#2 . B2 . F#2 . B2 . D#3 . F#3 . A2 .",
+  "C3 . G2 . C3 . E3 . D3 . A2 . D3 . F#2 .",
+  "G2 . D3 . G2 . B2 . D3 . A2 . F#2 . D2 .",
+  ],
+  pad: [
+  "B4 - - - - - - - - - - - - - - -",
+  "G4 - - - - - - - - - - - - - - -",
+  "E4 - - - - - - - - - - - - - - -",
+  "F#4 - - - - - - - - - - - - - - -",
+  "B4 - - - - - - - - - - - - - - -",
+  "G#4 - - - - - - - D5 - - - - - - -",
+  "C5 - - - - - - - - - - - - - - -",
+  "B4 - - - - - - - - - - - - - - -",
+  "E4 - - - - - - - - - - - - - - -",
+  "B4 - - - - - - - - - - - - - - -",
+  "C#5 - - - - - - - G4 - - - - - - -",
+  "F#4 - - - - - - - - - - - - - - -",
+  "G4 - - - - - - - - - - - - - - -",
+  "D#5 - - - - - - - A4 - - - - - - -",
+  "E4 - - - - - - - F#4 - - - - - - -",
+  "B4 - - - - - - - C5 - - - - - - -",
+  ],
+};
+
+const carol = (): Track => ({
+  ...loop(156, CAROL.lead, CAROL.bass, { kick: "x...x...x..xx...", snare: "....x.......x...", hat: "xxxxxxxxxxxxxxxx" }),
+  lead: { wave: "triangle", gain: 0.055, notes: CAROL.lead.join(" "), vibrato: 4 },
+  pad: { wave: "triangle", gain: 0.045, notes: CAROL.pad.join(" ") },
+});
+
 const RACE: Record<CourseId, Track> = {
   arraia: forro(),
+  christmas: carol(),
   arlindo: loop(
     138,
     [

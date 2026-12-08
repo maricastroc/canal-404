@@ -16,6 +16,7 @@ export const FEATS: Readonly<Record<CourseId, readonly FeatId[]>> = {
   feira: ["awnings", "pigeons"],
   antena: ["jetFlip", "clean"],
   arraia: ["stands", "clean"],
+  christmas: [],
 };
 
 export type GoalBook = { feats: Partial<Record<CourseId, FeatId[]>>; champions: Partial<Record<CourseId, CartId[]>> };

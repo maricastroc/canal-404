@@ -9,14 +9,14 @@ const STRAW_DEEP = "#b98a2c";
 const PLANK = "#f2dfb4";
 const FRECKLE = "#8a4a2a";
 
-const smile = `<path d="M76.8 69 Q85 75.1 93.2 67" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
-const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
+export const smile = `<path d="M76.8 69 Q85 75.1 93.2 67" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
+export const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 const freckles = `<g fill="${FRECKLE}" opacity="0.75"><circle cx="63" cy="59" r="1.8"/><circle cx="68" cy="63" r="1.8"/><circle cx="62" cy="66" r="1.8"/><circle cx="107" cy="59" r="1.8"/><circle cx="102" cy="63" r="1.8"/><circle cx="108" cy="66" r="1.8"/></g>`;
 const mustache = `<path d="M73 63.5 Q78 58 85 62.5 Q92 58 97 63.5 Q91 66.5 85 64.2 Q79 66.5 73 63.5 Z" fill="${P.ink}"/>`;
 
 const INK_STROKE = new RegExp(`stroke="${P.ink}" stroke-width="([0-9.]+)"`, "g");
 
-function thin(svg: string, k: number) {
+export function thin(svg: string, k: number) {
   return svg.replace(INK_STROKE, (_, raw: string) => {
     const w = Number(raw);
     const next = w >= 12 ? w - 9 + 9 * k : w * k;
@@ -27,8 +27,8 @@ function thin(svg: string, k: number) {
 export const CROWD_LINE = 0.68;
 export const FINISH_LINE = 0.8;
 
-const svgIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SEATED_BOX.x} ${SEATED_BOX.y} ${SEATED_BOX.w} ${SEATED_BOX.h}" width="${SEATED_BOX.w}" height="${SEATED_BOX.h}">${body}</svg>`;
-const hand = (x: number, y: number, skin: string, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}" ${ink(4)}/>`;
+export const svgIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SEATED_BOX.x} ${SEATED_BOX.y} ${SEATED_BOX.w} ${SEATED_BOX.h}" width="${SEATED_BOX.w}" height="${SEATED_BOX.h}">${body}</svg>`;
+export const hand = (x: number, y: number, skin: string, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}" ${ink(4)}/>`;
 
 function hat(band: string, flower = "") {
   return (
@@ -68,7 +68,7 @@ function chita(id: string, base: string, petal: string, core: string) {
 
 type ArmPose = "knees" | "rest" | "clap" | "up" | "wave" | "flag" | "point" | "chin" | "talk" | "fan" | "fanUp" | "letter" | "letterUp" | "doze" | "candy" | "candyUp";
 
-type Festa = Kid & { shirtArt: (id: string) => string; skirt: boolean; prop?: (pose: Pose) => string; idlePose?: ArmPose; cheerPose?: ArmPose; dozer?: boolean; flagColor?: string };
+export type Festa = Kid & { shirtArt: (id: string) => string; skirt: boolean; prop?: (pose: Pose) => string; idlePose?: ArmPose; cheerPose?: ArmPose; dozer?: boolean; flagColor?: string };
 
 function seatedLegs(k: Festa) {
   const knees = k.skirt
@@ -153,7 +153,7 @@ function armsFor(k: Festa, arm: ArmPose) {
 
 const zees = `<path d="M128 6 L140 6 L128 18 L140 18 M146 -14 L156 -14 L146 -4 L156 -4" stroke="${P.white}" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
 
-function seated(name: string, k: Festa, pose: Pose) {
+export function seated(name: string, k: Festa, pose: Pose) {
   const id = `${name}-${pose}`;
   const prop = k.prop?.(pose) ?? "";
   const arms = k.prop ? "" : armsFor(k, pose === "idle" ? (k.idlePose ?? "knees") : (k.cheerPose ?? "up"));
@@ -286,7 +286,7 @@ function standing(k: Festa, id: string, stance: "ready" | "relaxed", arms: strin
   return svgIn(legs(kid) + lower(kid, swing) + seatedTorso(kid, id) + arms + head(kid, stance === "ready" ? "cheer" : "idle"));
 }
 
-function festaKid(name: string, k: Festa, pose: Pose) {
+export function festaKid(name: string, k: Festa, pose: Pose) {
   const id = `fk-${name}-${pose}`;
   const arms =
     pose === "cheer"
@@ -453,13 +453,13 @@ const SEATED_REF = SEATED;
 
 
 export const ADULT_BOX = { x: -64, y: -64, w: 348, h: 316 };
-const adultIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`;
+export const adultIn = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`;
 const adultHead = (k: Kid, pose: Pose) => `<g transform="translate(25 6)">${head(k, pose)}</g>`;
 const TORSO = "M80 104 Q110 96 140 104 Q150 140 144 174 Q110 182 76 174 Q70 140 80 104 Z";
 
-type Adult = { head: Kid; skin: string; top: string; topArt?: (id: string) => string; bottom: string; skirt: boolean; shoes: string; apron?: string };
+export type Adult = { head: Kid; skin: string; top: string; topArt?: (id: string) => string; bottom: string; skirt: boolean; shoes: string; apron?: string };
 
-function adultLegs(a: Adult, stance: "stand" | "a" | "b") {
+export function adultLegs(a: Adult, stance: "stand" | "a" | "b") {
   const [l, r] = stance === "stand" ? [[98, 96], [122, 124]] : stance === "a" ? [[98, 84], [122, 134]] : [[98, 110], [122, 112]];
   const color = a.skirt ? a.skin : a.bottom;
   const shoe = (x: number) => `<path d="M${x - 16} 246 L${x - 14} 232 L${x + 12} 232 Q${x + 20} 238 ${x + 18} 246 Z" fill="${a.shoes}" ${ink(4)}/>`;
@@ -470,20 +470,20 @@ function adultLegs(a: Adult, stance: "stand" | "a" | "b") {
   return o;
 }
 
-function adultTorso(a: Adult, id: string) {
+export function adultTorso(a: Adult, id: string) {
   let o = `<path d="${TORSO}" fill="${a.top}"/>`;
   if (a.topArt) o += `<defs><clipPath id="${id}"><path d="${TORSO}"/></clipPath></defs><g clip-path="url(#${id})">${a.topArt(id)}</g>`;
   if (a.apron) o += `<path d="M90 122 L130 122 L136 182 L84 182 Z" fill="${a.apron}" ${ink(3.5)}/><path d="M92 122 Q110 112 128 122" stroke="${a.apron}" stroke-width="4" fill="none"/><rect x="100" y="142" width="20" height="14" rx="3" fill="none" stroke="${P.cream3}" stroke-width="2.5"/>`;
   return o + `<path d="M128 104 Q140 108 142 120 L144 174 L132 176 Z" fill="${P.ink}" opacity="0.1"/><path d="${TORSO}" fill="none" ${ink(5)}/>` + limb("M110 88 L110 100", a.skin, 23);
 }
 
-const aHand = (x: number, y: number, skin: string) => `<circle cx="${x}" cy="${y}" r="10" fill="${skin}" ${ink(4)}/>`;
+export const aHand = (x: number, y: number, skin: string) => `<circle cx="${x}" cy="${y}" r="10" fill="${skin}" ${ink(4)}/>`;
 
-function adult(a: Adult, id: string, pose: Pose, stance: "stand" | "a" | "b", behind: string, front: string) {
+export function adult(a: Adult, id: string, pose: Pose, stance: "stand" | "a" | "b", behind: string, front: string) {
   return adultIn(behind + adultLegs(a, stance) + adultTorso(a, id) + front + adultHead(a.head, pose));
 }
 
-const kidFace = (k: Partial<Kid> & { skin: string; skinShade: string; hairFront: Kid["hairFront"]; mouth: Kid["mouth"] }): Kid => ({ shirt: P.white, shirtShade: P.cream2, shorts: P.white, socks: P.white, shoes: P.ink, number: "", legs: "relaxed", arms: () => "", brows: () => browsSoft, ...k });
+export const kidFace = (k: Partial<Kid> & { skin: string; skinShade: string; hairFront: Kid["hairFront"]; mouth: Kid["mouth"] }): Kid => ({ shirt: P.white, shirtShade: P.cream2, shorts: P.white, socks: P.white, shoes: P.ink, number: "", legs: "relaxed", arms: () => "", brows: () => browsSoft, ...k });
 
 const bunHair = (c: string) => `<circle cx="85" cy="10" r="15" fill="${c}" ${ink(4)}/>`;
 

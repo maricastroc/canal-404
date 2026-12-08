@@ -17,14 +17,15 @@ import { TV_BOX, TV_KNOB, TV_SCREEN, TvKnob, TvSet } from "./TvSet";
 
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
 
-export type TvBadge = "new" | null;
+export type TvBadge = "new" | "christmas" | null;
 
 export type TvNext = { number: string; name: string; onTune: () => void };
 
 const COPY = localized({
   "pt-BR": {
-    badge: { new: "Inédito" },
+    badge: { new: "Inédito", christmas: "Especial de Natal" },
     newHint: (title: string) => `${title}: programa inédito pra você! Clica na tela pra jogar.`,
+    christmasHint: (title: string) => `${title}: tem pista especial de Natal no ar! Clica na tela pra jogar.`,
     rerunHint: (title: string) => `Reprise de ${title}! Clica na tela pra jogar.`,
     zoomScreen: "Clica na tela pra ver de perto.",
     nextLabel: (name: string, number: string) => `A seguir: ${name}, canal ${number}. Sintonizar agora`,
@@ -35,8 +36,9 @@ const COPY = localized({
     zoomLabel: "Ver a TV de perto",
   },
   en: {
-    badge: { new: "New" },
+    badge: { new: "New", christmas: "Christmas special" },
     newHint: (title: string) => `${title}: a brand-new show for you! Click the screen to play.`,
+    christmasHint: (title: string) => `${title}: a Christmas special track is on the air! Click the screen to play.`,
     rerunHint: (title: string) => `A rerun of ${title}! Click the screen to play.`,
     zoomScreen: "Click the screen for a closer look.",
     nextLabel: (name: string, number: string) => `Up next: ${name}, channel ${number}. Tune in now`,
@@ -116,7 +118,9 @@ export function TvScreen({ channel, badge, next = null, switching, osd, flash, r
   const screenHint = info.game
     ? badge === "new"
       ? copy.newHint(info.game.title)
-      : copy.rerunHint(info.game.title)
+      : badge === "christmas"
+        ? copy.christmasHint(info.game.title)
+        : copy.rerunHint(info.game.title)
     : (info.hint ?? null);
   const ctaContext = info.cta ? (badge ? `${info.cta.context}, ${copy.badge[badge].toLowerCase()}` : info.cta.context) : "";
 
@@ -179,7 +183,7 @@ export function TvScreen({ channel, badge, next = null, switching, osd, flash, r
       {badge && info.game && (
         <span
           aria-hidden
-          className="pointer-events-none absolute left-[5%] top-[6%] z-[15] -rotate-6 rounded-[4px] border-[2.5px] border-ink bg-sun px-[0.5em] py-[0.15em] font-display text-[max(7px,5.3cqw)] uppercase leading-none tracking-wide text-ink shadow-[0_2px_0_0_var(--color-ink)] max-xl:text-[max(8.5px,5.3cqw)]"
+          className={`pointer-events-none absolute left-[5%] top-[6%] z-[15] -rotate-6 rounded-[4px] border-[2.5px] border-ink ${badge === "christmas" ? "bg-tomato text-paper" : "bg-sun text-ink"} px-[0.5em] py-[0.15em] font-display text-[max(7px,5.3cqw)] uppercase leading-none tracking-wide shadow-[0_2px_0_0_var(--color-ink)] max-xl:text-[max(8.5px,5.3cqw)]`}
         >
           {copy.badge[badge]}
         </span>

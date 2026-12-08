@@ -22,6 +22,7 @@ import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
 import { isGameSlug } from "@/lib/competition/boards";
 import { CHARACTERS } from "@/lib/characters";
 import { ogImage, pageMetadata } from "@/lib/site";
+import { campaignLevels } from "@/lib/seasons";
 
 const castBasis = { 2: "max-sm:basis-[calc((100%-0.75rem)/2)]", 3: "max-sm:basis-[calc((100%-1.5rem)/3)]" } as const;
 
@@ -153,7 +154,7 @@ export default async function GamePage({ params }: PageProps<"/[lang]/games/[slu
             {available ? (
               <div className="mt-5 flex flex-col gap-4 max-sm:order-1 max-sm:mt-4 sm:mt-6">
                 <PlayButton href={`/play/${game.slug}`} label={copy.play} />
-                <GameStats slug={game.slug} levels={game.levels} levelWord={game.levelWord} />
+                <GameStats slug={game.slug} levels={game.levels ? campaignLevels(game.levels) : undefined} levelWord={game.levelWord} />
                 {isGameSlug(game.slug) ? <ChampionTicker slug={game.slug} levelWord={game.levelWord} /> : null}
               </div>
             ) : (

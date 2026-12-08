@@ -13,7 +13,7 @@ import { RaceScene, type RaceFinish, type RaceForm, type SceneBridge } from "./s
 import { CART_IDS, isCart, UNLOCKS, type CartId } from "./sim/carts";
 import type { CourseId } from "./sim/course";
 import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
-import { MASTER_COURSES, RACE_COURSES } from "./sim/score";
+import { CAMPAIGN_COURSES, MASTER_COURSES, RACE_COURSES } from "./sim/score";
 import { loadRivals, type RivalDef } from "./sim/tapes";
 import { destroyGame } from "../kit/game";
 import { shedUploadedImages } from "../kit/textures";
@@ -100,7 +100,7 @@ function mount(ctx: GameHostContext): GameInstance {
       writeSave(save);
       const master = isMaster(save);
       const won = (ids: readonly CourseId[]) => ids.every((id) => Object.keys(save.wins[id] ?? {}).length > 0);
-      const crown = { sweep: won(MASTER_COURSES), every: won(RACE_COURSES), master, fresh: master && MASTER_COURSES.includes(finish.course) && firstWin(save, finish.course, finish.cart, finish.place) };
+      const crown = { sweep: won(MASTER_COURSES), every: won(CAMPAIGN_COURSES), master, fresh: master && MASTER_COURSES.includes(finish.course) && firstWin(save, finish.course, finish.cart, finish.place) };
       const result = raceResult(finish, ctx.locale, unlockedNow, crown, goals);
       unlockedNow = null;
       ctx.onEvent({ type: "score", score: result.score });

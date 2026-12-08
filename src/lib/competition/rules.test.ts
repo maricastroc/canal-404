@@ -20,6 +20,7 @@ import { pickFitas } from "@/games/downhill-derby/sim/pick";
 import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
 import { RIVALS as ARLINDO_RIVALS } from "@/games/downhill-derby/sim/rivals-arlindo";
 import { RIVALS as ARRAIA_RIVALS } from "@/games/downhill-derby/sim/rivals-arraia";
+import { RIVALS as CHRISTMAS_RIVALS } from "@/games/downhill-derby/sim/rivals-christmas";
 import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
 import { RACE_COURSES, RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { KNOWN_RUNS, type KnownRun } from "@/games/downhill-derby/sim/solutions";
@@ -76,7 +77,7 @@ function derby(run: KnownRun, rivals = [0, 0, 0], tape = run.tape, claim: Partia
 }
 
 function racedAt(course: KnownRun["course"], cart: KnownRun["cart"], pace: number) {
-  const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS }[course];
+  const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS, christmas: CHRISTMAS_RIVALS }[course];
   const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals, slot, cart)!.fitas;
   const picks = pickFitas(course, cart, { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") }, { lina: pace - 1.2, bruno: pace + 0.8, mila: pace - 0.3 });
   return [picks.lina, picks.bruno, picks.mila];
@@ -491,7 +492,7 @@ describe("Ladeira Abaixo", () => {
   });
 
   it("accepts every rival pick a race can make and refuses slower rivals picked by hand", () => {
-    const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS };
+    const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS, christmas: CHRISTMAS_RIVALS };
     for (const course of RACE_COURSES) {
       for (const cart of CART_IDS) {
         const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals[course], slot, cart)!.fitas;
@@ -510,7 +511,7 @@ describe("Ladeira Abaixo", () => {
   });
 
   it("replays every rival tape to its stored time with the rules it was recorded with", () => {
-    const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS };
+    const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS, christmas: CHRISTMAS_RIVALS };
     for (const course of RACE_COURSES) {
       const track = buildCourse(course);
       for (const def of rivals[course]) {

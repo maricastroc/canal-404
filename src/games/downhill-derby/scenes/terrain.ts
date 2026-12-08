@@ -5,6 +5,7 @@ import { heightAt, type Obstacle, type Surface } from "../sim/track";
 import { fillOval, fillStrip } from "./tris";
 import { drawAntena, dressAntena } from "./antena";
 import { arraiaObstacle, drawArraia, dressArraia } from "./arraia";
+import { christmasObstacle, drawChristmas, dressChristmas } from "./christmas";
 import { drawFeira, dressFeira, feiraObstacle } from "./feira";
 import { dressNeighborhood, SAMPLE_RES, sampleStreet, type SampleSpots } from "./sample";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -192,7 +193,11 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     return low;
   };
   const b: Builder = { scene, chunkFor, add, backY, floorY, bleachers: [], crowds: [], taken: [], fonts, sample, sampleSpots: null };
-  const walled = !!track.set && track.set.kind !== "arraia";
+  const walled = !!track.set && track.set.kind !== "arraia" && track.set.kind !== "christmas";
+  const verge =
+    track.set?.kind === "christmas"
+      ? { earth: 0x433d63, deep: 0x37315a, grass: 0x3f7d70, leaf: 0x2f6a5e, curb: 0xb9b5d8, bushDeep: 0x24544b, stone: 0x5d5780 }
+      : { earth: EARTH, deep: 0x684a30, grass: GRASS, leaf: HEX.leaf, curb: 0xcfc6e0, bushDeep: HEX.leafDeep, stone: 0x8a6a4e };
   const zones = zonesOf(track);
   const deckSurface = track.surfaces[1];
   const finalZone = zones.find((z) => z.key === "final") ?? { x0: 0, x1: 0 };
@@ -236,15 +241,15 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
     const coarse = front.filter((_, k) => k % 3 === 0 || k === front.length - 1);
     const band = (top: number, bot: number) => fillStrip(g, coarse.map((p) => v(p.x, p.y + top)), coarse.map((p) => v(p.x, p.y + bot)));
     if (!walled) {
-      g.fillStyle(EARTH, 1);
+      g.fillStyle(verge.earth, 1);
       fillStrip(g, coarse.map((p) => v(p.x, p.y + 40)), coarse.map((p) => v(p.x, bottom)));
-      g.fillStyle(0x684a30, 1);
+      g.fillStyle(verge.deep, 1);
       band(210, 2600);
-      g.fillStyle(GRASS, 1);
+      g.fillStyle(verge.grass, 1);
       band(60, 170);
-      g.fillStyle(HEX.leaf, 1);
+      g.fillStyle(verge.leaf, 1);
       band(150, 186);
-      g.fillStyle(0xcfc6e0, 1);
+      g.fillStyle(verge.curb, 1);
       band(52, 66);
       g.lineStyle(4, HEX.ink, 0.8);
       g.strokePoints(coarse.map((p) => v(p.x, p.y + 66)), false);
@@ -254,10 +259,10 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       const fy = vy[i] + 112 + ((i * 13) % 30);
       const kind = (i * 7) % 4;
       if (kind === 0) {
-        g.fillStyle(HEX.leafDeep, 1);
+        g.fillStyle(verge.bushDeep, 1);
         fillOval(g, fx, fy, 52, 52, 24);
         fillOval(g, fx + 26, fy + 6, 40, 40, 22);
-        g.fillStyle(HEX.leaf, 1);
+        g.fillStyle(verge.leaf, 1);
         fillOval(g, fx - 4, fy - 4, 36, 36, 20);
       } else if (kind === 1) {
         for (let k = 0; k < 3; k += 1) {
@@ -267,7 +272,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
           fillOval(g, fx + k * 16, fy - (k % 2) * 8, 10, 10, 10);
         }
       } else if (kind === 2) {
-        g.fillStyle(0x8a6a4e, 1);
+        g.fillStyle(verge.stone, 1);
         fillOval(g, fx, fy + 70, 30, 18);
         fillOval(g, fx + 60, fy + 110, 22, 14);
       }
@@ -326,8 +331,9 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
   else if (track.set?.kind === "feira") drawFeira(b, track, copy);
   else if (track.set?.kind === "antena") drawAntena(b, track);
   else if (track.set?.kind === "arraia") drawArraia(b, track);
+  else if (track.set?.kind === "christmas") drawChristmas(b, track);
   drawChalk(b, track, copy);
-  drawPuddles(b, track);
+  if (track.set?.kind !== "christmas") drawPuddles(b, track);
 
   for (const rp of track.ramps) {
     if (track.set?.kind === "feira" && rp === track.set.trolley) continue;
@@ -467,7 +473,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
       const y = heightAt(track.surfaces[o.surface], o.x) + LANE_OFFSETS[lane];
       const view = add(c, scene.add.container(o.x, y));
       view.setDepth(o.kind === "line" ? 9.5 : pothole ? 0.7 : o.surface !== 0 ? 7.6 : LANE_DEPTHS[lane]);
-      view.add(pothole ? potholeView(scene, track.surfaces[o.surface], o.x) : ((track.set?.kind === "arraia" ? arraiaObstacle(scene, o) : null) ?? feiraObstacle(scene, o) ?? drawObstacle(scene, o)));
+      view.add(pothole ? potholeView(scene, track.surfaces[o.surface], o.x) : ((track.set?.kind === "arraia" ? arraiaObstacle(scene, o) : track.set?.kind === "christmas" ? christmasObstacle(scene, o) : null) ?? feiraObstacle(scene, o) ?? drawObstacle(scene, o)));
       if (lane > 0) view.setScale(0.96);
       if (lane === 0 && o.kind !== "line" && o.kind !== "pothole" && o.surface === 0 && !o.roll) {
         const pad = add(c, scene.add.graphics());
@@ -878,6 +884,10 @@ function decorateZone(b: Builder, zone: Zone, r: () => number, copy: RaceCopy, t
   }
   if (zone.key === "arraia") {
     dressArraia(b, track, copy);
+    return;
+  }
+  if (zone.key === "christmas") {
+    dressChristmas(b, track, copy);
     return;
   }
   const plate = chunkFor(zone.x0 + 300);
