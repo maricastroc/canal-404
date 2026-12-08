@@ -1046,6 +1046,7 @@ function useShareResult(game: GameMeta, result: GameResult, outcome: DareOutcome
   const copy = COPY[locale];
   const { play } = useSound();
   const [copied, setCopied] = useState(false);
+  const touch = useTouchScreen();
   const grant = outcome?.kind === "granted" ? outcome.grant : null;
   const back = beatsDare(outcome, rival);
   useEffect(() => {
@@ -1067,7 +1068,7 @@ function useShareResult(game: GameMeta, result: GameResult, outcome: DareOutcome
         ? copy.shareStars(game.title, result.stars, where)
         : copy.sharePoints(game.title, result.score, where);
     const url = daring ? `${SITE_URL}${localePath(locale, darePath(daring.id))}` : `${SITE_URL}${localePath(locale, `/games/${game.slug}`)}?utm_source=share`;
-    if (typeof navigator.share === "function") {
+    if (touch && typeof navigator.share === "function") {
       try {
         await navigator.share({ title: game.title, text, url });
         return;
