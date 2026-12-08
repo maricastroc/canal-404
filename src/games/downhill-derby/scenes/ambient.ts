@@ -6,7 +6,7 @@ import type { AntenaSet, ArlindoSet, ArraiaSet, ChristmasSet, Course, FeiraSet }
 import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
-import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
+import { CIDINHA, feiraVendors, trolleyRamp, type FeiraVendor } from "./feira";
 import { christmasCrowd, drawSanta, HOUSE_TINT, SANTA_ART, TWINKLES, type CrowdPerson } from "./christmas";
 import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
@@ -87,8 +87,8 @@ const CAT_PERCH = -148.5;
 const CAT_FEET = { "cat-sleep": 64 / 70, "cat-scared": 96.25 / 100 } as const;
 
 const VENDORS = [
-  { id: "lady", idle: "lunch-lady", angry: "lunch-lady-angry", height: 228, market: 200 },
-  { id: "cook", idle: "x-cook", angry: "x-cook-huff", height: 240, market: 206 },
+  { id: "lady", idle: "lunch-lady", angry: "lunch-lady-angry", height: 228 },
+  { id: "cook", idle: "x-cook", angry: "x-cook-huff", height: 240 },
 ];
 
 function heightOf(scene: Phaser.Scene, key: string) {
@@ -219,66 +219,31 @@ export class Ambient {
   }
 
   private market(track: Course, set: FeiraSet) {
-    const gaps = awningGaps(set);
-    this.feirante(gaps[0][0] + 170, VENDORS[0], this.copy.vendorCalls[0]);
-    this.feirante(gaps[3][0] + 470, VENDORS[1], this.copy.vendorCalls[1]);
-    this.feirante(set.fruit[0].crate + 250, VENDORS[1], this.copy.vendorCalls[3]);
-    this.feirante(set.fruit[1].crate + 250, VENDORS[0], this.copy.vendorCalls[0]);
+    for (const v of feiraVendors(track)) this.feirante(v);
     this.cidinha(track, set);
-    const calls = [this.copy.feira.ahead, this.copy.feira.soon];
-    let called = 0;
-    for (const stop of streetStops(track)) {
-      if (stop.vendor !== null) {
-        this.feirante(stop.x + 40, VENDORS[stop.vendor], calls[called % calls.length]);
-        called += 1;
-        continue;
-      }
-      const x = stop.x + 170;
-      const e = this.cast.take("full", x);
-      if (e) this.fan(x, this.b.backY(x) + 8, e, -11.5);
-      this.b.taken.push([x - 80, x + 80]);
-    }
-    for (const i of [2, 4, 6, 7]) {
-      const x = (gaps[i][0] + gaps[i][1]) / 2;
-      const e = this.cast.take("full", x);
-      if (e) this.fan(x, this.b.backY(x) + 8, e, -11.5);
-      this.b.taken.push([x - 80, x + 80]);
-    }
     this.pigeons(track, set);
   }
 
-  private feirante(x0: number, who: (typeof VENDORS)[number], call: string) {
-    const s = this.b.scene;
-    this.cast.claim(who.id, x0);
-    const base = this.b.backY(x0) + 6;
-    const root = this.add(s.add.container(x0, base));
-    root.setDepth(-11.6);
-    const img = s.add.image(0, 0, who.idle).setOrigin(0.5, 1);
-    img.setScale(who.market / heightOf(s, who.idle));
-    root.add(img);
+  private feirante(v: FeiraVendor) {
+    this.lively({ who: v.who, x: v.x, y: null, depth: -11.6, act: v.act, lift: 0, range: 0 }, null);
+    this.b.taken.push([v.x - 90, v.x + 90]);
+    const call = v.call?.(this.copy);
+    if (!call) return;
+    const top = this.b.backY(v.x) + 8 - v.who.height - 24;
+    const root = this.add(this.b.scene.add.container(0, 0));
     let done = false;
-    let hop = 0;
     this.actors.push({
-      x: x0,
+      x: v.x,
       root,
       reset: () => {
         done = false;
-        hop = 0;
-        img.setY(0);
       },
-      update: (dt, _t, px) => {
-        if (!done && px > x0 - 900 && px < x0) {
-          done = true;
-          hop = 1;
-          this.bubble(call, x0, base - img.displayHeight - 30, 30);
-        }
-        if (hop > 0) {
-          hop = Math.max(0, hop - dt * 1.8);
-          img.setY(-Math.sin(hop * Math.PI) * 12);
-        }
+      update: (_dt, _t, px) => {
+        if (done || px < v.x - 900 || px > v.x) return;
+        done = true;
+        this.bubble(call, v.x, top, 30);
       },
     });
-    this.b.taken.push([x0 - 90, x0 + 90]);
   }
 
   private cidinha(track: Course, set: FeiraSet) {
@@ -978,7 +943,8 @@ export class Ambient {
   private neighbors(spots: SampleSpots) {
     const s = this.b.scene;
     for (const n of spots.neighbors) {
-      this.fan(n.x, this.b.backY(n.x) + 8 - (n.lift ?? 0), NEIGHBORS[n.who], n.depth ?? -4);
+      if (n.act) this.lively({ who: NEIGHBORS[n.who], x: n.x, y: null, depth: n.depth ?? -4, act: n.act, lift: n.lift ?? 0, range: 0 }, null);
+      else this.fan(n.x, this.b.backY(n.x) + 8 - (n.lift ?? 0), NEIGHBORS[n.who], n.depth ?? -4);
       this.b.taken.push([n.x - 80, n.x + 80]);
     }
     const k = spots.kite;
@@ -1334,10 +1300,11 @@ export class Ambient {
     });
   }
 
-  private lively(p: CrowdPerson) {
+  private lively(p: CrowdPerson, tint: number | null = HOUSE_TINT) {
     const s = this.b.scene;
     const e = p.who;
-    const img = s.add.image(0, 0, e.idle).setOrigin(0.5, 1).setTint(HOUSE_TINT);
+    const img = s.add.image(0, 0, e.idle).setOrigin(0.5, 1);
+    if (tint !== null) img.setTint(tint);
     const k = e.height / heightOf(s, e.idle);
     img.setScale(k);
     const root = this.add(s.add.container(0, 0, [img]));

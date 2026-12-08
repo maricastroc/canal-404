@@ -4,6 +4,7 @@ import { fillOval, fillStrip } from "./tris";
 import type { RaceCopy } from "../copy";
 import type { ArlindoSet, Course } from "../sim/course";
 import type { Extra } from "./cast";
+import type { Act } from "./christmas";
 import { STREET, STREET_SPOTS, type Builder, type Zone } from "./terrain";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -17,14 +18,14 @@ const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) 
 
 export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
 
-const FIGURE = { zeze: 162, tonho: 171, juninho: 144, obreiro: 173, neide: 164, pipa: 142, padeiro: 167, senhora: 162, menino: 140, tiao: 167, cida: 164, pai: 171, panela: 135, banana: 171, abacaxi: 166, pastel: 169, melancia: 135, bandeira: 144, balde: 140, corneta: 144, cacula: 124 };
+const FIGURE = { zeze: 162, tonho: 171, juninho: 144, obreiro: 173, neide: 164, pipa: 142, padeiro: 167, senhora: 162, menino: 140, tiao: 167, cida: 164, pai: 171, panela: 135, banana: 171, abacaxi: 166, pastel: 169, melancia: 135, laranja: 168, flores: 163, verduras: 171, xepa: 162, catavento: 140, picole: 136, bandeira: 144, balde: 140, corneta: 144, cacula: 124 };
 
 const CALCADA_PEOPLE = ["seu-tiao", "dona-cida", "pai-cafe", "menino-panela"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]);
 
 export const ARLINDO_NAMES = ["padaria", "padeiro-idle", "padeiro-cheer", "senhora-pao-idle", "senhora-pao-cheer", "menino-pao-idle", "menino-pao-cheer", "bg-bairro", "bg-quintais", "lencol", ...CALCADA_PEOPLE];
 export const ARLINDO_FILES: [string, string][] = ARLINDO_NAMES.map((n) => [`r-${n}`, n]);
 
-export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino" | "tiao" | "cida" | "pai" | "panela" | "banana" | "abacaxi" | "pastel" | "melancia" | "bandeira" | "balde" | "corneta" | "cacula", Extra> = {
+export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide" | "pipa" | "padeiro" | "senhora" | "menino" | "tiao" | "cida" | "pai" | "panela" | "banana" | "abacaxi" | "pastel" | "melancia" | "laranja" | "flores" | "verduras" | "xepa" | "catavento" | "picole" | "bandeira" | "balde" | "corneta" | "cacula", Extra> = {
   zeze: { id: "zeze", kind: "full", idle: "s-vizinha-zeze-idle", cheer: "s-vizinha-zeze-cheer", height: (FIGURE.zeze * 304) / 273 },
   tonho: { id: "tonho", kind: "full", idle: "s-vizinho-tonho-idle", cheer: "s-vizinho-tonho-cheer", height: (FIGURE.tonho * 342) / 250 },
   juninho: { id: "juninho", kind: "full", idle: "s-vizinho-juninho-idle", cheer: "s-vizinho-juninho-cheer", height: (FIGURE.juninho * 265) / 202 },
@@ -42,13 +43,19 @@ export const NEIGHBORS: Record<"zeze" | "tonho" | "juninho" | "obreiro" | "neide
   abacaxi: { id: "abacaxi", kind: "full", idle: "f-feirante-abacaxi-idle", cheer: "f-feirante-abacaxi-cheer", height: (FIGURE.abacaxi * 342) / 267 },
   pastel: { id: "pastel", kind: "full", idle: "f-moco-pastel-idle", cheer: "f-moco-pastel-cheer", height: (FIGURE.pastel * 342) / 267 },
   melancia: { id: "melancia", kind: "full", idle: "f-menina-melancia-idle", cheer: "f-menina-melancia-cheer", height: (FIGURE.melancia * 265) / 199 },
+  laranja: { id: "laranja", kind: "full", idle: "f-feirante-laranja-idle", cheer: "f-feirante-laranja-cheer", height: (FIGURE.laranja * 342) / 267 },
+  flores: { id: "flores", kind: "full", idle: "f-feirante-flores-idle", cheer: "f-feirante-flores-cheer", height: (FIGURE.flores * 342) / 267 },
+  verduras: { id: "verduras", kind: "full", idle: "f-feirante-verduras-idle", cheer: "f-feirante-verduras-cheer", height: (FIGURE.verduras * 342) / 267 },
+  xepa: { id: "xepa", kind: "full", idle: "f-feirante-xepa-idle", cheer: "f-feirante-xepa-cheer", height: (FIGURE.xepa * 342) / 267 },
+  catavento: { id: "catavento", kind: "full", idle: "f-menino-catavento-idle", cheer: "f-menino-catavento-cheer", height: (FIGURE.catavento * 265) / 199 },
+  picole: { id: "picole", kind: "full", idle: "f-menina-picole-idle", cheer: "f-menina-picole-cheer", height: (FIGURE.picole * 265) / 199 },
   bandeira: { id: "bandeira", kind: "full", idle: "a-menino-bandeira-idle", cheer: "a-menino-bandeira-cheer", height: (FIGURE.bandeira * 355) / 199 },
   balde: { id: "balde", kind: "full", idle: "a-menina-balde-idle", cheer: "a-menina-balde-cheer", height: (FIGURE.balde * 265) / 199 },
   corneta: { id: "corneta", kind: "full", idle: "a-menino-corneta-idle", cheer: "a-menino-corneta-cheer", height: (FIGURE.corneta * 265) / 199 },
   cacula: { id: "cacula", kind: "full", idle: "a-cacula-idle", cheer: "a-cacula-cheer", height: (FIGURE.cacula * 265) / 199 },
 };
 
-export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number; depth?: number; lift?: number }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
+export type SampleSpots = { neighbors: { who: keyof typeof NEIGHBORS; x: number; depth?: number; lift?: number; act?: Act }[]; kite: { x: number; y: number; handX: number; handY: number; key?: string } | null; floodlights?: { x: number; y: number }[] };
 
 const FACADE_SCALE = 0.72;
 const SEQUENCE = ["facade-sobrado-rosa", "muro-rosa", "facade-terrea-amarelo", "facade-mercadinho-pessego", "facade-puxadinho-ceu", "muro-agua", "facade-sobrado-agua", "facade-terrea-lilas"];
