@@ -137,8 +137,8 @@ export const ARENAS: ArenaDef[] = [
       [600, 470, 0],
     ],
     cushions: [
-      { key: "cushion-a", x: 820, y: 590, angle: -10 },
-      { key: "cushion-b", x: 905, y: 588, angle: 8 },
+      { key: "cushion-a", x: 858, y: 574, angle: -6 },
+      { key: "cushion-b", x: 928, y: 575, angle: 6 },
     ],
   },
   {
