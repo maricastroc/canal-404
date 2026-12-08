@@ -8,6 +8,8 @@ import { fillRound } from "@/games/kit/shapes";
 import { fillOval, fillStrip } from "./tris";
 import { drawFrontWall, facadeRow, finishSign, PAD, placed, poleLine, SAMPLE_RES, type SampleSpots, type SignSpec } from "./sample";
 import { BACK_LANE, LANE_OFFSETS, STREET, type Builder } from "./terrain";
+import type { Act } from "./christmas";
+import { NEIGHBORS } from "./sample";
 import { CSS, HEX } from "@/games/kit/colors";
 
 const NAMES = [
@@ -41,10 +43,13 @@ const NAMES = [
   "igreja-matriz",
   "bg-centro",
   "cartaz",
-  ...["feirante-banana", "feirante-abacaxi", "moco-pastel", "menina-melancia"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]),
 ];
 
-export const FEIRA_FILES: [string, string][] = NAMES.map((n) => [`f-${n}`, n]);
+const PEOPLE = ["feirante-banana", "feirante-abacaxi", "feirante-laranja", "feirante-flores", "feirante-verduras", "feirante-xepa", "moco-pastel", "menina-melancia", "menino-catavento", "menina-picole"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]);
+
+const FIGURE_RES = 1;
+
+export const FEIRA_FILES: [string, string, number?][] = [...NAMES.map((n): [string, string, number?] => [`f-${n}`, n, n.startsWith("dona-cidinha") ? FIGURE_RES : undefined]), ...PEOPLE.map((n): [string, string, number?] => [`f-${n}`, n, FIGURE_RES])];
 
 export const CIDINHA: Extra = { id: "cidinha", kind: "full", idle: "f-dona-cidinha-idle", cheer: "f-dona-cidinha-cheer", height: (158 * 296) / 258 };
 
@@ -52,15 +57,34 @@ const STALL_SCALE = 0.84;
 const STALLS = ["banca-frutas", "banca-verduras", "banca-pastel", "banca-flores"] as const;
 const MARKET_STREET = ["f-sobrado-tecidos", "f-bazar-a", "facade-mercadinho-pessego", "f-farmacia", "f-sobrado-calcados", "f-bazar-b", "facade-sobrado-rosa", "f-sobrado-utilidades"];
 
-export type StreetStop = { x: number; vendor: 0 | 1 | null; trolley: boolean };
+export type StreetStop = { x: number; vendor: boolean; trolley: boolean };
 
 export function streetStops(course: Course): StreetStop[] {
   const set = course.set as FeiraSet;
   return [
-    { x: course.start + 3600, vendor: 0, trolley: false },
-    { x: course.start + 8600, vendor: null, trolley: true },
-    { x: set.market.x1 + 2400, vendor: 1, trolley: false },
-    { x: set.fruit[1].x1 + 2600, vendor: null, trolley: true },
+    { x: course.start + 3600, vendor: true, trolley: false },
+    { x: course.start + 8600, vendor: false, trolley: true },
+    { x: set.market.x1 + 2400, vendor: true, trolley: false },
+    { x: set.fruit[1].x1 + 2600, vendor: false, trolley: true },
+  ];
+}
+
+const STALL_VENDOR = 205;
+
+export type FeiraVendor = { who: Extra; x: number; act: Act; call: ((copy: RaceCopy) => string) | null };
+
+export function feiraVendors(course: Course): FeiraVendor[] {
+  const set = course.set as FeiraSet;
+  const gaps = awningGaps(set);
+  const [first, , second] = streetStops(course);
+  return [
+    { who: NEIGHBORS.abacaxi, x: first.x + STALL_VENDOR, act: "wave", call: (c) => c.feira.ahead },
+    { who: NEIGHBORS.laranja, x: set.fruit[0].crate + 250, act: "bounce", call: (c) => c.vendorCalls[0] },
+    { who: NEIGHBORS.banana, x: gaps[0][0] + 170, act: "sway", call: (c) => c.vendorCalls[2] },
+    { who: NEIGHBORS.pastel, x: gaps[2][0] + 170, act: "hop", call: (c) => c.vendorCalls[1] },
+    { who: NEIGHBORS.flores, x: gaps[3][0] + 170, act: "dance", call: null },
+    { who: NEIGHBORS.verduras, x: gaps[5][0] + 170, act: "wave", call: (c) => c.vendorCalls[3] },
+    { who: NEIGHBORS.xepa, x: second.x + STALL_VENDOR, act: "bounce", call: (c) => c.feira.soon },
   ];
 }
 
@@ -138,10 +162,9 @@ function finishCrowd(b: Builder, course: Course, copy: RaceCopy): SampleSpots["n
   }
   b.taken.push([f - 1210, f - 500]);
   return [
-    { who: "banana", x: f - 935, depth: -7.4 },
-    { who: "abacaxi", x: f - 835, depth: -7.4 },
-    { who: "melancia", x: f - 745, depth: -7.25, lift: CRATE_H },
-    { who: "pastel", x: f - 610 },
+    { who: "catavento", x: f - 655, depth: -7.2, act: "hop" },
+    { who: "picole", x: f - 565, depth: -7.2, act: "wave" },
+    { who: "melancia", x: f - 745, depth: -7.25, lift: CRATE_H, act: "bounce" },
   ];
 }
 
@@ -156,6 +179,7 @@ function sidewalkStall(b: Builder, stop: StreetStop) {
   crate("f-caixote", x - 10, 0.8, -7.32);
   crate("f-caixote", x - 18, 0.8, -7.31, 62);
   crate("f-caixote-laranja", x + 120, 0.78, -7.3);
+  const melons = stop.vendor ? 110 : 0;
   if (stop.trolley) {
     const tx = x + 290;
     const y = b.floorY(tx - 60, tx + 60) + 4;
@@ -164,13 +188,13 @@ function sidewalkStall(b: Builder, stop: StreetStop) {
     img.setOrigin(0.5, 1 - (10 * SAMPLE_RES) / h).setScale(108 / (h - 20 * SAMPLE_RES)).setDepth(-7.28);
   } else {
     for (const [dx, lift] of [[250, 0], [300, 0], [275, 38]] as const) {
-      const mx = x + dx;
+      const mx = x + dx + melons;
       const img = b.add(b.chunkFor(mx), b.scene.add.image(mx, b.floorY(mx - 30, mx + 30) + 2 - lift, "f-melancia"));
       const h = img.texture.getSourceImage().height || 108;
       img.setOrigin(0.5, 1 - (6 * SAMPLE_RES) / h).setScale(46 / (h - 12 * SAMPLE_RES)).setDepth(-7.29);
     }
   }
-  b.taken.push([x - 240, x + 360]);
+  b.taken.push([x - 240, x + 360 + melons]);
 }
 
 function closingTime(b: Builder, course: Course, copy: RaceCopy) {
@@ -350,8 +374,9 @@ export function drawFeira(b: Builder, course: Course, copy: RaceCopy) {
     const tex = b.scene.textures.get(stallKey).getSourceImage();
     const stallW = ((tex.width || 600) / SAMPLE_RES - (PAD + 36) * 2) * STALL_SCALE;
     const sx = x0 + (AWNING.length - stallW) / 2;
-    placed(b, stallKey, sx, STALL_SCALE, -12.2);
-    awning(b, surface, CLOTH[i % CLOTH.length]);
+    const stall = placed(b, stallKey, sx, STALL_SCALE, -12.2);
+    stall.img.setTint(STALL_SHADE);
+    awning(b, course, surface, CLOTH[i % CLOTH.length], { x0: sx, x1: sx + stallW, counter: stall.y - STALL_COUNTER * STALL_SCALE });
     const text = [copy.feira.fruit, copy.feira.greens, copy.feira.pastel, copy.feira.flowers][i % 4];
     const cx = x0 + AWNING.length / 2;
     const top = heightAt(surface, cx) + BACK_LANE;
@@ -379,39 +404,110 @@ export function drawFeira(b: Builder, course: Course, copy: RaceCopy) {
   }
 }
 
-function awning(b: Builder, s: Course["surfaces"][number], cloth: [number, number]) {
+const STALL_COUNTER = 104;
+const POLE_INSET = 18;
+const STALL_SHADE = 0xe4dff0;
+const STRIPE = 45;
+const VALANCE = 18;
+
+type StallFrame = { x0: number; x1: number; counter: number };
+
+function shade(color: number, amount: number) {
+  return Phaser.Display.Color.IntegerToColor(color).darken(amount).color;
+}
+
+function awning(b: Builder, course: Course, s: Course["surfaces"][number], cloth: [number, number], frame: StallFrame) {
+  const road = course.surfaces[0];
   const c = b.chunkFor((s.x0 + s.x1) / 2);
-  const g = b.add(c, b.scene.add.graphics());
-  g.setDepth(2.5);
+  const front = (x: number) => heightAt(s, x);
+  const back = (x: number) => heightAt(s, x) + BACK_LANE;
   const xs: number[] = [];
   for (let x = s.x0; x <= s.x1 + 0.5; x += 30) xs.push(Math.min(x, s.x1));
-  const front = xs.map((x) => v(x, heightAt(s, x)));
-  const back = xs.map((x) => v(x, heightAt(s, x) + BACK_LANE));
+
+  const shadow = b.add(c, b.scene.add.graphics());
+  shadow.setDepth(0.72);
+  shadow.fillStyle(HEX.ink, 0.13);
+  const sx0 = s.x0 + 50;
+  const sx1 = s.x1 + 50;
+  const lane = (x: number, l: number) => v(x, heightAt(road, x) + l);
+  const ground: Phaser.Math.Vector2[] = [];
+  for (let x = sx0; x <= sx1 + 0.5; x += 30) ground.push(lane(Math.min(x, sx1), BACK_LANE + 6));
+  for (let x = sx1; x >= sx0 - 0.5; x -= 30) ground.push(lane(Math.max(x, sx0), -4));
+  shadow.fillPoints(ground, true);
+
+  const frameG = b.add(c, b.scene.add.graphics());
+  frameG.setDepth(-12.15);
+  frameG.fillStyle(HEX.ink, 0.2);
+  const shadeTop = (x: number) => front(x) + VALANCE - 4;
+  frameG.fillPoints([v(frame.x0, shadeTop(frame.x0)), v(frame.x1, shadeTop(frame.x1)), v(frame.x1, Math.max(shadeTop(frame.x1), frame.counter)), v(frame.x0, Math.max(shadeTop(frame.x0) + 44, frame.counter))], true);
+  for (const px of [s.x0 + POLE_INSET, s.x1 - POLE_INSET]) {
+    const top = back(px);
+    const foot = b.floorY(px - 10, px + 10) + 4;
+    frameG.fillStyle(HEX.ink, 1);
+    frameG.fillRect(px - 8, top, 16, foot - top);
+    frameG.fillRoundedRect(px - 15, foot - 9, 30, 13, 4);
+    frameG.fillStyle(HEX.steel, 1);
+    frameG.fillRect(px - 4, top, 8, foot - top - 6);
+    frameG.fillRoundedRect(px - 11, foot - 5, 22, 5, 2);
+    frameG.fillStyle(0xffffff, 0.45);
+    frameG.fillRect(px - 3, top, 2, foot - top - 8);
+  }
+
+  const g = b.add(c, b.scene.add.graphics());
+  g.setDepth(2.5);
+  const stripes: [number, number, number][] = [];
+  for (let x = s.x0, k = 0; x < s.x1 - 1; x += STRIPE, k += 1) stripes.push([x, Math.min(s.x1, x + STRIPE), cloth[k % 2]]);
+  const scallop = (xa: number, xb: number, drop: number, grow = 0) => {
+    const pts: Phaser.Math.Vector2[] = [];
+    for (let t = 0; t <= 8; t += 1) {
+      const x = xa + ((xb - xa) * t) / 8;
+      pts.push(v(x, front(x) + VALANCE * 0.55 + Math.sin((Math.PI * t) / 8) * drop + grow));
+    }
+    return pts;
+  };
+
   g.fillStyle(HEX.ink, 1);
-  g.fillPoints([...back.map((p) => v(p.x - 6, p.y - 6)), ...front.slice().reverse().map((p) => v(p.x + 6, p.y + 6))], true);
-  const stripe = 45;
-  for (let x = s.x0, k = 0; x < s.x1; x += stripe, k += 1) {
-    const xa = x;
-    const xb = Math.min(s.x1, x + stripe);
-    g.fillStyle(cloth[k % 2], 1);
-    g.fillPoints([v(xa, heightAt(s, xa) + BACK_LANE), v(xb, heightAt(s, xb) + BACK_LANE), v(xb, heightAt(s, xb)), v(xa, heightAt(s, xa))], true);
+  for (const [xa, xb] of stripes) g.fillPoints([v(xa - 2, back(xa) - 4), v(xb + 2, back(xb) - 4), v(xb + 2, front(xb)), ...scallop(xa - 2, xb + 2, VALANCE * 0.5 + 2, 3).reverse()], true);
+
+  for (const [xa, xb, color] of stripes) {
+    g.fillStyle(color, 1);
+    g.fillPoints([v(xa, back(xa)), v(xb, back(xb)), v(xb, front(xb)), v(xa, front(xa))], true);
+    g.fillStyle(shade(color, 14), 1);
+    g.fillPoints([v(xa, front(xa)), v(xb, front(xb)), ...scallop(xa, xb, VALANCE * 0.5).reverse()], true);
   }
-  g.fillStyle(HEX.ink, 0.12);
-  g.fillPoints([...back, ...back.slice().reverse().map((p) => v(p.x, p.y + 22))], true);
-  for (let x = s.x0, k = 0; x < s.x1 - 1; x += stripe, k += 1) {
-    const xm = Math.min(s.x1, x + stripe / 2);
-    const y = heightAt(s, xm);
-    g.fillStyle(HEX.ink, 1);
-    g.fillEllipse(xm, y + 4, stripe + 8, 34);
-    g.fillStyle(cloth[k % 2], 1);
-    g.fillEllipse(xm, y + 2, stripe - 2, 26);
+
+  const backLine = xs.map((x) => v(x, back(x)));
+  g.fillStyle(HEX.ink, 0.14);
+  g.fillPoints([...backLine, ...backLine.slice().reverse().map((p) => v(p.x, p.y + 34))], true);
+  g.fillStyle(HEX.ink, 0.07);
+  g.fillPoints([...backLine.map((p) => v(p.x, p.y + 34)), ...backLine.slice().reverse().map((p) => v(p.x, p.y + 70))], true);
+  g.fillStyle(0xffffff, 0.22);
+  g.fillPoints([...xs.map((x) => v(x, front(x) - 16)), ...xs.slice().reverse().map((x) => v(x, front(x) - 4))], true);
+
+  g.lineStyle(3, HEX.ink, 0.55);
+  g.beginPath();
+  for (const [xa] of stripes.slice(1)) {
+    g.moveTo(xa, back(xa));
+    g.lineTo(xa, front(xa));
   }
-  g.lineStyle(6, HEX.ink, 1);
-  g.strokePoints(front, false);
+  g.strokePath();
+  g.lineStyle(4, HEX.ink, 1);
+  for (const [xa, xb] of stripes) g.strokePoints(scallop(xa, xb, VALANCE * 0.5), false);
+  g.beginPath();
+  for (const [xa] of [...stripes.slice(1), [s.x1, s.x1, 0] as [number, number, number]]) {
+    g.moveTo(xa, front(xa));
+    g.lineTo(xa, front(xa) + VALANCE * 0.55);
+  }
+  g.strokePath();
   g.lineStyle(5, HEX.ink, 1);
-  g.strokePoints(back, false);
-  g.lineStyle(4, 0xffffff, 0.45);
-  g.strokePoints(front.map((p) => v(p.x, p.y - 6)), false);
+  g.strokePoints(xs.map((x) => v(x, front(x))), false);
+  g.strokePoints(backLine, false);
+  g.beginPath();
+  g.moveTo(s.x0, back(s.x0));
+  g.lineTo(s.x0, front(s.x0) + VALANCE * 0.55);
+  g.moveTo(s.x1, back(s.x1));
+  g.lineTo(s.x1, front(s.x1) + VALANCE * 0.55);
+  g.strokePath();
 }
 
 export function stairs(b: Builder, course: Course, style: StairStyle = "feira") {
