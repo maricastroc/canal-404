@@ -2,11 +2,12 @@ import * as Phaser from "phaser";
 import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import type { RaceCopy } from "../copy";
 import { BAG_SHIFTS, BAG_SWING, bagPhase } from "../sim/antena";
-import type { AntenaSet, ArlindoSet, ArraiaSet, Course, FeiraSet } from "../sim/course";
+import type { AntenaSet, ArlindoSet, ArraiaSet, ChristmasSet, Course, FeiraSet } from "../sim/course";
 import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
+import { christmasFans, drawSanta, HOUSE_TINT, SANTA_ART, streetFans, TWINKLES } from "./christmas";
 import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
@@ -33,6 +34,7 @@ const CALL_TONES: Record<string, { win: number; lose: number }> = {
   feira: { win: HEX.tomato, lose: 0xffdcd4 },
   antena: { win: 0x43b864, lose: 0xd8f2df },
   arraia: { win: HEX.tangerine, lose: HEX.sunPale },
+  christmas: { win: HEX.tomato, lose: 0xd8f2df },
   default: { win: HEX.sun, lose: HEX.paper },
 };
 
@@ -143,6 +145,15 @@ export class Ambient {
         const x = track.finish - 1040 + i * 150;
         this.fan(x, this.b.backY(x) + 8, who, -4, CROWD_TINT, 14);
       });
+      this.start(track);
+      return;
+    }
+    if (track.set?.kind === "christmas") {
+      this.santa(track, track.set);
+      this.snow(track, track.set);
+      this.twinkle();
+      for (const p of [...christmasFans(this.b, track), ...streetFans(this.b)]) this.fan(p.x, p.y ?? this.b.backY(p.x) + 8, p.who, p.depth, HOUSE_TINT, p.jump);
+      this.finish(track);
       this.start(track);
       return;
     }
@@ -722,6 +733,88 @@ export class Ambient {
         g.fillEllipse(ex, ey + 8, 140, 18);
       },
     });
+  }
+
+  private santa(track: Course, set: ChristmasSet) {
+    const s = this.b.scene;
+    const o = track.obstacles.find((q) => q.kind === "hose") as Obstacle;
+    const w = o.window!;
+    const road = track.surfaces[0];
+    const bx = set.santa + SANTA_ART.base;
+    const by = this.b.backY(bx) + 6;
+    const fx = set.santa - SANTA_ART.h / 2;
+    const fy = heightAt(road, fx) + 6;
+    const root = this.add(s.add.container(bx, by));
+    if (!s.textures.exists("xl-santa")) {
+      const g = s.make.graphics({ x: 0, y: 0 }, false);
+      g.translateCanvas(160, 330);
+      drawSanta(g, 0);
+      g.generateTexture("xl-santa", 320, 340);
+      g.destroy();
+    }
+    const img = s.add.image(0, 0, "xl-santa").setOrigin(0.5, 330 / 340);
+    root.add(img);
+    const shadow = this.add(s.add.ellipse(bx, by + 4, 150, 22, HEX.ink, 0.25));
+    shadow.setDepth(-4.4);
+    const lead = 60;
+    const draw = (t: number) => {
+      const ph = (((this.step + w.phase) % w.period) + w.period) % w.period;
+      let k = 0;
+      if (ph < w.on) k = 1;
+      else if (ph >= w.period - lead) k = (ph - (w.period - lead)) / lead;
+      else if (ph < w.on + lead) k = 1 - (ph - w.on) / lead;
+      const ease = k * k * (3 - 2 * k);
+      const fall = Math.min(1, ease * 1.25);
+      const land = Math.max(0, ease * 1.6 - 0.6);
+      root.setPosition(bx + (fx - bx) * land, by + (fy - by) * land);
+      root.setRotation(1.52 * fall + Math.sin(t * 1.7) * 0.04 * (1 - ease));
+      root.setScale((1 - 0.5 * land) * (1 + Math.sin(t * 3.1) * 0.012), (1 - 0.08 * land) * (1 - Math.sin(t * 3.1) * 0.012));
+      root.setDepth(land > 0.3 ? 7.7 : -4.3);
+    };
+    this.actors.push({ x: set.santa, root, reset: () => draw(0), update: (_dt, t) => draw(t) });
+    draw(0);
+  }
+
+  private twinkle() {
+    const s = this.b.scene;
+    for (const tw of TWINKLES.get(s) ?? []) {
+      const root = this.add(s.add.container(0, 0));
+      const set = (t: number) => {
+        const k = 0.5 + 0.5 * Math.sin(t * 2.1 + tw.phase);
+        tw.even.setAlpha(0.35 + 0.65 * k);
+        tw.odd.setAlpha(1 - 0.65 * k);
+      };
+      this.actors.push({ x: tw.x, root, reset: () => set(0), update: (_dt, t) => set(t) });
+      set(0);
+    }
+    TWINKLES.delete(s);
+  }
+
+  private snow(track: Course, set: ChristmasSet) {
+    const s = this.b.scene;
+    const x0 = set.machine - 600;
+    const x1 = (set.foam[set.foam.length - 1]?.x1 ?? set.machine) + 700;
+    if (!s.textures.exists("xl-flake")) {
+      const g = s.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0xffffff, 0.9);
+      g.fillCircle(10, 10, 9);
+      g.generateTexture("xl-flake", 20, 20);
+      g.destroy();
+    }
+    const root = this.add(s.add.container(0, 0));
+    root.setDepth(9.6);
+    const flakes = Array.from({ length: 70 }, (_, i) => ({ u: (i * 0.618) % 1, h: (i * 0.383) % 1, sp: 0.6 + ((i * 0.27) % 0.8), img: s.add.image(0, 0, "xl-flake").setScale((3 + (i % 4) * 1.6) / 9) }));
+    root.add(flakes.map((f) => f.img));
+    const road = track.surfaces[0];
+    const place = (t: number) => {
+      for (const f of flakes) {
+        const x = x0 + ((f.u + t * 0.02 * f.sp) % 1) * (x1 - x0);
+        const top = heightAt(road, x) - 760;
+        const y = top + ((f.h + t * 0.09 * f.sp) % 1) * 760 + Math.sin(t * 2 + f.u * 20) * 10;
+        f.img.setPosition(x + Math.sin(t * 1.3 + f.h * 9) * 16, y);
+      }
+    };
+    this.actors.push({ x: (x0 + x1) / 2, root, reset: () => place(0), update: (_dt, t) => place(t) });
   }
 
   private quadrilha(track: Course, set: ArraiaSet) {

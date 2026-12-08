@@ -444,7 +444,7 @@ export function GameShell({ slug }: { slug: string }) {
                 sendToBoard({ ticket: run?.ticket ?? null, result: r });
                 scheduleCloudCopy();
                 setResult({ result: r, isRecord, note, mission: run?.mission ?? null });
-                const levelText = r.level ? text.levelPrefix(word, r.level.index + 1, r.level.title) : "";
+                const levelText = r.level ? (r.level.special ? `${r.level.title}: ` : text.levelPrefix(word, r.level.index + 1, r.level.title)) : "";
                 announce(r.won ? text.announceWin(levelText, r.score, r.stars, isRecord) : text.announceLose(levelText, r.score));
                 setStage("result");
                 break;

@@ -8,7 +8,9 @@ export type ControlHint = { input: string; action: string; on?: "keys" | "touch"
 
 export type HowToStep = { title: string; text: string };
 
-export type LevelMeta = { id: string; title: string; goal: string };
+export type LevelSeason = { from: string; until: string };
+
+export type LevelMeta = { id: string; title: string; goal: string; season?: LevelSeason };
 
 export type GameMeta = {
   slug: string;
@@ -45,7 +47,7 @@ export type GameMeta = {
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[] };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
 
 type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -54,7 +56,7 @@ type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description
 
 const BASE = {
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
-  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia"], levelWord: "pista", orientation: "any" },
+  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia", "christmas"], seasons: { christmas: { from: "12-01", until: "01-06" } }, levelWord: "pista", orientation: "any" },
   "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any", sidewaysRail: true },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", sidewaysRail: true, album: true },
   "talent-show": {
@@ -453,6 +455,7 @@ const TEXT = gameText({
         { title: "Dia de Feira", goal: "Pule de toldo em toldo ou encare o corredor da feira." },
         { title: "Morro da Antena", goal: "Atravesse a obra, encare o looping e descubra o atalho do bueiro." },
         { title: "Noite de Arraiá", goal: "Pouse reto na arquibancada, escolha entre a quadrilha e os telhados e voe sobre a fogueira." },
+        { title: "Rua Enfeitada", goal: "Especial de Natal: desvie dos presentes, cuidado com o Papai Noel inflável e pegue carona na carreta enfeitada." },
       ],
       controls: [
         { input: "↓ ou S", action: "Agache para ganhar velocidade nas descidas.", on: "keys" },
@@ -949,6 +952,7 @@ const TEXT = gameText({
         { title: "Market Day", goal: "Bounce from awning to awning or brave the market aisle." },
         { title: "Antenna Hill", goal: "Get through the roadworks, take on the loop and find the manhole shortcut." },
         { title: "June Festival Night", goal: "Land straight on the bleachers, pick the square dance or the roofs and fly over the bonfire." },
+        { title: "Twinkle Street", goal: "Christmas special: dodge the gifts, mind the inflatable Santa and hitch a ride on the parade float." },
       ],
       controls: [
         { input: "↓ or S", action: "Crouch to build speed on the way down.", on: "keys" },
@@ -1099,13 +1103,13 @@ const TEXT = gameText({
 });
 
 function build(locale: Locale): GameMeta[] {
-  return (Object.entries(BASE) as [GameSlug, GameBase][]).map(([slug, { levelIds, guestIds, ...base }]) => {
+  return (Object.entries(BASE) as [GameSlug, GameBase][]).map(([slug, { levelIds, guestIds, seasons, ...base }]) => {
     const { levels, guests, ...text } = TEXT[locale][slug];
     return {
       slug,
       ...base,
       ...text,
-      ...(levelIds ? { levels: levelIds.map((id, i) => ({ id, title: levels?.[i]?.title ?? id, goal: levels?.[i]?.goal ?? "" })) } : {}),
+      ...(levelIds ? { levels: levelIds.map((id, i) => ({ id, title: levels?.[i]?.title ?? id, goal: levels?.[i]?.goal ?? "", ...(seasons?.[id] ? { season: seasons[id] } : {}) })) } : {}),
       ...(guestIds ? { guests: guestIds.map((id, i) => ({ id, name: guests?.[i]?.name ?? id, role: guests?.[i]?.role ?? "" })) } : {}),
     };
   });

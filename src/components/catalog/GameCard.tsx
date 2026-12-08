@@ -11,6 +11,7 @@ import { CATEGORY_LABELS, type GameMeta } from "@/games/registry";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import type { ProgramState } from "@/lib/schedule";
 import { useSchedule } from "./useSchedule";
+import { campaignLevels } from "@/lib/seasons";
 
 const STICKER_CLASS: Record<ProgramState, string> = {
   unplayed: "bg-sun",
@@ -107,7 +108,7 @@ export function GameCard({ game, index }: { game: GameMeta; index: number }) {
               {game.levels ? (
                 <>
                   <SolidStarIcon className="mr-1 size-3" />
-                  {`${game.levels.reduce((acc, l) => acc + (record?.levels?.[l.id]?.stars ?? 0), 0)}/${game.levels.length * 3}`}
+                  {`${campaignLevels(game.levels).reduce((acc, l) => acc + (record?.levels?.[l.id]?.stars ?? 0), 0)}/${campaignLevels(game.levels).length * 3}`}
                 </>
               )
                 : record && record.highScore > 0

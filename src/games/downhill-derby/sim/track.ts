@@ -24,7 +24,7 @@ export type Roll = { length: number; period: number; phase: number };
 
 export type Obstacle = { x: number; kind: ObstacleKind; low: number; high: number; heavy: boolean; loss: number; surface: number; motion?: Motion; window?: Window; roll?: Roll };
 
-export type SignKey = "crouch" | "rollers" | "crest" | "ramp" | "land" | "cones" | "crates" | "duck" | "jump" | "shortcut" | "cobbles" | "finish" | "pothole" | "bins" | "hose" | "truck" | "yard" | "fence" | "fruit" | "awnings" | "stairs" | "rail" | "pigeons" | "trolley" | "loop" | "bag" | "seesaw" | "works" | "manhole" | "flags" | "roofs" | "quadrilha" | "bonfire";
+export type SignKey = "crouch" | "rollers" | "crest" | "ramp" | "land" | "cones" | "crates" | "duck" | "jump" | "shortcut" | "cobbles" | "finish" | "pothole" | "bins" | "hose" | "truck" | "yard" | "fence" | "fruit" | "awnings" | "stairs" | "rail" | "pigeons" | "trolley" | "loop" | "bag" | "seesaw" | "works" | "manhole" | "flags" | "roofs" | "quadrilha" | "bonfire" | "gifts" | "santa" | "foam" | "float" | "baubles";
 
 export type Sign = { x: number; key: SignKey };
 

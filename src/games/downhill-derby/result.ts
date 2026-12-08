@@ -6,7 +6,7 @@ import type { CartMark, GoalState } from "./goals";
 import type { RaceFinish } from "./scenes/RaceScene";
 import { formatSeconds, formatTime } from "./scenes/hud";
 import type { CartId } from "./sim/carts";
-import { PLACE_POINTS, placeStars, raceMs, raceScore, RACE_COURSES } from "./sim/score";
+import { CAMPAIGN_COURSES, PLACE_POINTS, placeStars, raceMs, raceScore, RACE_COURSES } from "./sim/score";
 import { CSS } from "@/games/kit/colors";
 
 export const REPLAY_KIND = "downhill-run";
@@ -57,7 +57,7 @@ export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | nul
     ],
     stats: { timeMs: raceMs(f.time), place: f.place, crashes: f.stats.crashes, show, hits: f.stats.hits, perfect: f.stats.perfect, bestSeq: f.stats.bestSeq },
     replay: { kind: REPLAY_KIND, version: 1, cart: f.cart, tape: f.tape, rivals: f.picks },
-    level: { index, id: f.course, title: copy.courses[f.course], total: RACE_COURSES.length },
+    level: { index, id: f.course, title: copy.courses[f.course], total: CAMPAIGN_COURSES.length, ...(CAMPAIGN_COURSES.includes(f.course) ? {} : { special: true }) },
     copy: { title: stars > 0 ? `${r.place(nth)}!` : r.place(nth), text: headline },
     summary,
     starHint: hint,

@@ -15,6 +15,7 @@ import { pickFitas } from "@/games/downhill-derby/sim/pick";
 import { RIVALS as ANTENA_RIVALS } from "@/games/downhill-derby/sim/rivals-antena";
 import { RIVALS as ARLINDO_RIVALS } from "@/games/downhill-derby/sim/rivals-arlindo";
 import { RIVALS as ARRAIA_RIVALS } from "@/games/downhill-derby/sim/rivals-arraia";
+import { RIVALS as CHRISTMAS_RIVALS } from "@/games/downhill-derby/sim/rivals-christmas";
 import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
 import { RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
@@ -79,7 +80,7 @@ const STREET_PROOFS: Record<string, Launch[]> = {
   "street-giant-two": STREET["grand-mess"],
 };
 
-const RIVALS = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS };
+const RIVALS = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS, christmas: CHRISTMAS_RIVALS };
 
 function derbyClaim(key: string): RunClaim {
   const proof = MISSION_TAPES[key];

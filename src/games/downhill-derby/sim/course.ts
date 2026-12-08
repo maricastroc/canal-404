@@ -1,8 +1,8 @@
 import type { Ramp, Track } from "./track";
 
-export type CourseId = "arlindo" | "feira" | "antena" | "arraia";
+export type CourseId = "arlindo" | "feira" | "antena" | "arraia" | "christmas";
 
-export type ZoneKey = "street" | "market" | "works" | "final" | "neighborhood" | "feira" | "antena" | "arraia";
+export type ZoneKey = "street" | "market" | "works" | "final" | "neighborhood" | "feira" | "antena" | "arraia" | "christmas";
 
 export type Zone = { key: ZoneKey; x0: number; x1: number };
 
@@ -69,11 +69,24 @@ export type ArraiaSet = {
   stage: number;
 };
 
+export type ChristmasSet = {
+  kind: "christmas";
+  gifts: number;
+  santa: number;
+  baubles: { x0: number; x1: number };
+  machine: number;
+  foam: { x0: number; x1: number }[];
+  giftRamp: Ramp;
+  float: { x0: number; x1: number };
+  garland: number;
+  plaza: number;
+};
+
 export type Course = Track & {
   id: CourseId;
   sections: Section[];
   zones: Zone[];
   grid: { lina: number; bruno: number; mila: number };
   chalk: Chalk[];
-  set: ArlindoSet | FeiraSet | AntenaSet | ArraiaSet | null;
+  set: ArlindoSet | FeiraSet | AntenaSet | ArraiaSet | ChristmasSet | null;
 };

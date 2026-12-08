@@ -35,7 +35,7 @@ export type GameResult = {
   stats?: GameStats;
   replay?: GameReplay;
   achievements?: string[];
-  level?: { index: number; id: string; title: string; total: number };
+  level?: { index: number; id: string; title: string; total: number; special?: boolean };
   copy?: { title: string; text: string };
   summary?: string;
   starHint?: string;

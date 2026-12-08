@@ -1,5 +1,5 @@
 import { isMaster, loadSave } from "@/games/downhill-derby/save";
-import { MASTER_COURSES, RACE_COURSES } from "@/games/downhill-derby/sim/score";
+import { CAMPAIGN_COURSES, MASTER_COURSES } from "@/games/downhill-derby/sim/score";
 import type { AchievementId } from "./definitions";
 import { getSnapshot, unlockAchievement } from "./store";
 
@@ -7,10 +7,10 @@ function earned(): AchievementId[] {
   const games = getSnapshot().games;
   const ids: AchievementId[] = [];
   const derby = loadSave();
-  const tracksWon = RACE_COURSES.filter((id) => Object.keys(derby.wins[id] ?? {}).length > 0);
+  const tracksWon = CAMPAIGN_COURSES.filter((id) => Object.keys(derby.wins[id] ?? {}).length > 0);
   if (tracksWon.length > 0) ids.push("downhill-win");
   if (MASTER_COURSES.every((id) => tracksWon.includes(id))) ids.push("downhill-sweep");
-  if (tracksWon.length === RACE_COURSES.length) ids.push("downhill-every");
+  if (tracksWon.length === CAMPAIGN_COURSES.length) ids.push("downhill-every");
   if (isMaster(derby)) ids.push("downhill-master");
   const parts = games["past-bedtime"]?.levels ?? {};
   if (parts.doorway) ids.push("bedtime-first");

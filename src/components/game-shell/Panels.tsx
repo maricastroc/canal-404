@@ -8,7 +8,7 @@ import { canResume } from "@/games/resume";
 import { GAME_CAST } from "@/components/art/GameCast";
 import { ArrowLeftIcon, HouseIcon, MissionIcon, PlayIcon, QuestionIcon, RatingStar, RestartIcon, SpeakerIcon, TrophyIcon, UsersIcon } from "@/components/art/Icons";
 import { GAME_LOGOS } from "@/components/art/GameLogos";
-import { CheckIcon, ControllerIcon, LevelsIcon, LockIcon, PennantIcon, ShareIcon } from "@/components/art/Icons";
+import { CheckIcon, ControllerIcon, GiftIcon, LevelsIcon, LockIcon, PennantIcon, ShareIcon } from "@/components/art/Icons";
 import { NextProgram } from "@/components/catalog/NextProgram";
 import { useSchedule } from "@/components/catalog/useSchedule";
 import { KidBust } from "@/components/characters/Heads";
@@ -106,6 +106,8 @@ const COPY = localized({
     goalNew: "Novo!",
     goalsCount: (count: number, total: number) => `${count} de ${total} feitos`,
     levelOf: (word: LevelWord, n: number, total: number, title: string) => `${word[0].toUpperCase() + word.slice(1)} ${n} de ${total} · ${title}`,
+    specialOf: (word: LevelWord, title: string) => `${word[0].toUpperCase() + word.slice(1)} especial · ${title}`,
+    special: "Especial de Natal",
     total: "Total",
     retryMission: "Tentar a missão de novo",
     replayLevel: "Refazer fase",
@@ -118,6 +120,7 @@ const COPY = localized({
     share: "Compartilhar",
     linkCopied: "Link copiado!",
     shareWhere: (word: LevelWord, n: number, title: string) => `, ${word} ${n} (${title})`,
+    shareSpecial: (title: string) => ` (${title})`,
     shareStars: (game: string, stars: number, where: string) => `Tirei ${countOf(stars, ["estrela", "estrelas"], "pt-BR")} em ${game}${where}.`,
     sharePoints: (game: string, score: number, where: string) => `Fiz ${countOf(score, ["ponto", "pontos"], "pt-BR")} em ${game}${where}.`,
     errorLabel: "Erro no jogo",
@@ -183,6 +186,8 @@ const COPY = localized({
     goalNew: "New!",
     goalsCount: (count: number, total: number) => `${count} of ${total} done`,
     levelOf: (word: LevelWord, n: number, total: number, title: string) => `${LEVEL[word][0].toUpperCase() + LEVEL[word].slice(1)} ${n} of ${total} · ${title}`,
+    specialOf: (word: LevelWord, title: string) => `Special ${LEVEL[word]} · ${title}`,
+    special: "Christmas special",
     total: "Total",
     retryMission: "Try the mission again",
     replayLevel: "Replay level",
@@ -195,6 +200,7 @@ const COPY = localized({
     share: "Share",
     linkCopied: "Link copied!",
     shareWhere: (word: LevelWord, n: number, title: string) => `, ${LEVEL[word]} ${n} (${title})`,
+    shareSpecial: (title: string) => ` (${title})`,
     shareStars: (game: string, stars: number, where: string) => `I got ${countOf(stars, ["star", "stars"], "en")} in ${game}${where}.`,
     sharePoints: (game: string, score: number, where: string) => `I scored ${countOf(score, ["point", "points"], "en")} in ${game}${where}.`,
     errorLabel: "Game error",
@@ -243,7 +249,7 @@ export function OverlayFrame({
   );
 }
 
-export type LevelProgress = { stars: number[]; unlocked: number; suggested: number };
+export type LevelProgress = { stars: number[]; special: boolean[]; hidden: boolean[]; unlocked: number; suggested: number };
 
 function CountUp({ value, delay = 0 }: { value: number; delay?: number }) {
   const locale = useLocale();
@@ -399,6 +405,7 @@ function PickCard({
   text,
   tag,
   current = false,
+  special = false,
   locked = false,
   done = false,
   footer,
@@ -411,6 +418,7 @@ function PickCard({
   text: string;
   tag?: string;
   current?: boolean;
+  special?: boolean;
   locked?: boolean;
   done?: boolean;
   footer?: ReactNode;
@@ -420,8 +428,8 @@ function PickCard({
 }) {
   return (
     <>
-      {current && tag ? (
-        <span aria-hidden className="pointer-events-none absolute -top-2.5 right-3 z-10 rotate-2 rounded-md border-2 border-ink bg-ink px-1.5 font-display text-[11px] uppercase leading-5 tracking-wider text-sun">
+      {(current || special) && tag ? (
+        <span aria-hidden className={`pointer-events-none absolute -top-2.5 right-3 z-10 rotate-2 rounded-md border-2 border-ink px-1.5 font-display text-[11px] uppercase leading-5 tracking-wider ${special ? "bg-tomato text-paper" : "bg-ink text-sun"}`}>
           {tag}
         </span>
       ) : null}
@@ -431,12 +439,12 @@ function PickCard({
         aria-current={current ? "step" : undefined}
         onClick={onClick}
         className={`press grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-xl border-ink p-2.5 text-left disabled:cursor-not-allowed disabled:border-dashed disabled:border-ink/45 disabled:opacity-70 disabled:shadow-none ${
-          current ? "border-4 bg-sun shadow-[var(--shadow-ink)]" : "border-[3px] bg-cream-2 shadow-[var(--shadow-ink-sm)]"
+          current ? "border-4 bg-sun shadow-[var(--shadow-ink)]" : special ? "border-[3px] bg-mint shadow-[var(--shadow-ink-sm)]" : "border-[3px] bg-cream-2 shadow-[var(--shadow-ink-sm)]"
         }`}
       >
         <span
           className={`relative mt-0.5 grid size-10 shrink-0 place-items-center rounded-full border-[3px] font-display text-lg ${
-            locked ? "border-ink/45 bg-cream text-ink-soft" : current ? "border-ink bg-ink text-sun" : "border-ink bg-paper text-ink"
+            locked ? "border-ink/45 bg-cream text-ink-soft" : current ? "border-ink bg-ink text-sun" : special ? "border-ink bg-tomato text-paper" : "border-ink bg-paper text-ink"
           }`}
         >
           {badge}
@@ -650,7 +658,8 @@ export function IntroPanel({
   const leveled = Boolean(game.levels && levels);
   const word = game.levelWord ?? "fase";
   const Cast = GAME_CAST[game.slug];
-  const totalStars = levels ? levels.stars.reduce((a, b) => a + b, 0) : 0;
+  const totalStars = levels ? levels.stars.reduce((a, b, i) => (levels.special[i] ? a : a + b), 0) : 0;
+  const campaignCount = levels ? levels.special.filter((special) => !special).length : 0;
   const suggested = levels ? Math.min(levels.suggested, levels.unlocked) : 0;
   const picking = !mission && !missionPending && leveled && Boolean(game.levels && levels);
   const narrow = useNarrowScreen();
@@ -775,19 +784,22 @@ export function IntroPanel({
         ) : null}
         {picking && !showHelp && game.levels && levels && (
           <div className="mt-5 shorter:mt-3">
-            <PickHeader title={copy.chooseLevel(word)} meta={copy.starsTotal(totalStars, game.levels.length * 3)} />
+            <PickHeader title={copy.chooseLevel(word)} meta={copy.starsTotal(totalStars, campaignCount * 3)} />
             <ol className="mt-3 grid gap-x-2.5 gap-y-3 pt-1 sm:grid-cols-2 lg:grid-cols-3">
               {game.levels.map((level, i) => {
-                const locked = i > levels.unlocked;
+                if (levels.hidden[i]) return null;
+                const special = levels.special[i];
+                const locked = !special && i > levels.unlocked;
                 const done = !locked && levels.stars[i] > 0;
                 const current = !locked && i === suggested;
                 return (
                   <li key={level.id} className="relative">
                     <PickCard
-                      badge={locked ? <LockIcon className="size-5" /> : i + 1}
+                      badge={locked ? <LockIcon className="size-5" /> : special ? <GiftIcon className="size-5" /> : i + 1}
                       title={level.title}
                       text={locked ? copy.locked(word) : level.goal}
-                      tag={copy.upNext}
+                      tag={special ? copy.special : copy.upNext}
+                      special={special}
                       current={current}
                       locked={locked}
                       done={done}
@@ -1029,7 +1041,7 @@ function ShareResult({ game, result }: { game: GameMeta; result: GameResult }) {
   }, [copied]);
   const share = async () => {
     play("click");
-    const where = result.level ? copy.shareWhere(game.levelWord ?? "fase", result.level.index + 1, result.level.title) : "";
+    const where = result.level ? (result.level.special ? copy.shareSpecial(result.level.title) : copy.shareWhere(game.levelWord ?? "fase", result.level.index + 1, result.level.title)) : "";
     const text = result.stars > 0 ? copy.shareStars(game.title, result.stars, where) : copy.sharePoints(game.title, result.score, where);
     const url = `${SITE_URL}${localePath(locale, `/games/${game.slug}`)}?utm_source=share`;
     if (typeof navigator.share === "function") {
@@ -1171,7 +1183,7 @@ export function ResultPanel({
           <div className="min-w-0 wideshort:flex-1">
             {result.level && (
               <p className="mb-2 inline-block -rotate-1 rounded-md border-[3px] border-ink bg-mint px-2 font-display text-sm uppercase tracking-wider text-ink">
-                {copy.levelOf(word, result.level.index + 1, result.level.total, result.level.title)}
+                {result.level.special ? copy.specialOf(word, result.level.title) : copy.levelOf(word, result.level.index + 1, result.level.total, result.level.title)}
               </p>
             )}
             <div className="flex flex-wrap items-center gap-4 max-sm:gap-3">
