@@ -6,7 +6,7 @@ import type { AntenaSet, ArlindoSet, ArraiaSet, ChristmasSet, Course, FeiraSet }
 import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
-import { CIDINHA, feiraVendors, trolleyRamp, type FeiraVendor } from "./feira";
+import { CIDINHA, feiraVendors, plankRamp, type FeiraVendor } from "./feira";
 import { christmasCrowd, drawSanta, HOUSE_TINT, SANTA_ART, TWINKLES, type CrowdPerson } from "./christmas";
 import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
@@ -260,8 +260,14 @@ export class Ambient {
     const tex = heightOf(s, "f-carrinho-feira");
     const trolley = this.add(s.add.image(x0 + 100, base, "f-carrinho-feira").setOrigin(0.5, 1 - (10 * SAMPLE_RES) / tex));
     trolley.setScale(118 / (tex - 20 * SAMPLE_RES));
-    const ramp = this.add(trolleyRamp(s, track));
+    const ramp = this.add(plankRamp(s, track));
     ramp.setDepth(2.6);
+    const spillX = rp.x1 + 150;
+    const spillY = this.b.backY(spillX) + 8;
+    const tipTex = heightOf(s, "f-carrinho-tombado");
+    const tipped = this.add(s.add.image(spillX, spillY, "f-carrinho-tombado").setOrigin(0.5, 1 - (10 * SAMPLE_RES) / tipTex));
+    tipped.setScale((118 / (tex - 20 * SAMPLE_RES)) * 0.92).setDepth(-11.4).setVisible(false);
+    let tumble = 0;
     this.b.taken.push([x0 - 90, x0 + 170]);
     let state: "wait" | "roll" | "tipped" = "wait";
     let tx = x0 + 100;
@@ -273,7 +279,8 @@ export class Ambient {
       tv = 0;
       shout = 0;
       trolley.setVisible(true).setPosition(tx, base).setRotation(0).setDepth(-11.4);
-      ramp.setVisible(false);
+      tipped.setVisible(false);
+      tumble = 0;
       lady.setTexture(CIDINHA.idle);
     };
     home();
@@ -295,11 +302,16 @@ export class Ambient {
           const y = heightAt(road, tx) + LANES.bruno + 2;
           const tilt = Math.atan2(heightAt(road, tx + 40) - heightAt(road, tx - 40), 80);
           trolley.setPosition(tx, y).setRotation(tilt + Math.sin(t * 30) * 0.04).setDepth(4.7);
-          if (tx >= rp.x0 + 30 || front > rp.x0 - 260) {
+          if (tx >= rp.x0 - 20 || front > rp.x0 - 260) {
             state = "tipped";
             trolley.setVisible(false);
-            ramp.setVisible(true);
+            tipped.setVisible(true);
+            tumble = 1;
           }
+        }
+        if (tumble > 0) {
+          tumble = Math.max(0, tumble - dt * 3.5);
+          tipped.setPosition(spillX - tumble * 120, spillY - Math.sin(tumble * Math.PI) * 46).setRotation(-tumble * 1.4);
         }
         if (shout > 0) {
           shout = Math.max(0, shout - dt);
