@@ -25,6 +25,7 @@ const SHADOW_W = 260;
 const SLIDE_SHADOW = { w: 340, back: 30 };
 const COMBO_PUFF_MS = 420;
 const CALL = { inhale: 300, say: 420, hold: 1000, ms: 1700, first: 650, second: 900, from: 40, near: 330, step: 10, apart: 180, clear: 240, keep: 300, head: 30, word: 170 };
+const BREATH = { ms: 2400, angry: 1500, amp: 0.016 };
 const INTRO = { stomp: 420, inhale: 460, blast: 820, guard: 380, shortStomp: 260, shortBlast: 520, shortGuard: 250 };
 
 export class Inspector {
@@ -66,6 +67,7 @@ export class Inspector {
   private callBlowAt = 0;
   private callSayAt = 0;
   private summons: (Summon & { at: number })[] = [];
+  private breathing = false;
 
   constructor(
     private api: StageApi,
@@ -698,6 +700,18 @@ export class Inspector {
     return (s.left + s.right) / 2;
   }
 
+  private breathe() {
+    if (this.api.reduced || this.api.scene.tweens.isTweening(this.sprite)) return;
+    if (this.state !== "guard") {
+      if (this.breathing) this.sprite.setScale(SCALE);
+      this.breathing = false;
+      return;
+    }
+    this.breathing = true;
+    const k = 0.5 - 0.5 * Math.cos((this.t / (this.angry ? BREATH.angry : BREATH.ms)) * Math.PI * 2);
+    this.sprite.setScale(SCALE * (1 - BREATH.amp * 0.3 * k), SCALE * (1 + BREATH.amp * k));
+  }
+
   get restSpan() {
     return this.fall?.rest ?? { left: this.x - 120, right: this.x + 120 };
   }
@@ -710,6 +724,7 @@ export class Inspector {
     const b = this.body;
     this.sprite.setPosition(b.center.x + this.recoil + this.lead * this.facing, b.bottom + 2 - this.hop).setFlipX(this.facing < 0);
     if (this.plate.visible) this.plate.setPosition(this.sprite.x + this.facing * PLATE.x, b.top - PLATE.y);
+    this.breathe();
     const sliding = this.state === "charge" && !this.diveUntil;
     this.shadow.setPosition(b.center.x + (this.lead - (sliding ? SLIDE_SHADOW.back : 0)) * this.facing, FLOOR_Y + 3).setDisplaySize(sliding ? SLIDE_SHADOW.w : SHADOW_W, 40);
   }

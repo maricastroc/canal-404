@@ -67,6 +67,13 @@ const COMMON_TOUCHY = new Set(["alert", "chase", "windup", "attack", "aim", "das
 const SHIELD_TOUCHY = new Set(["guard", "windup", "bash", "rush"]);
 const STRIKING = new Set(["windup", "attack", "aim", "dash", "bash", "fine", "rush"]);
 const STRIKE_DEPTH = 0.9;
+const TEMPER: Record<string, { ms: number; amp: number; bounce?: number }> = {
+  common: { ms: 1900, amp: 0.014 },
+  guard: { ms: 2600, amp: 0.022 },
+  runner: { ms: 520, amp: 0.006, bounce: 4 },
+  whistle: { ms: 2100, amp: 0.013 },
+  shield: { ms: 2300, amp: 0.012 },
+};
 let slot = 0;
 const turns = new WeakMap<readonly string[], number>();
 
@@ -110,6 +117,7 @@ export abstract class Enemy {
   frozen = false;
   knockedOut = false;
   protected striding = false;
+  private calm = false;
 
   constructor(
     protected api: StageApi,
@@ -521,7 +529,7 @@ export abstract class Enemy {
     }
     const b = this.body;
     const bob = this.striding && !this.api.reduced ? Math.abs(Math.sin((this.walkClock / STRIDE.px) * Math.PI)) * STRIDE.bob : 0;
-    this.sprite.setPosition(b.center.x, b.bottom + 2 - this.lift - bob);
+    this.sprite.setPosition(b.center.x, b.bottom + 2 - this.lift - bob - this.breathe());
     const floor = this.grounded ? b.bottom : this.api.surface(b.center.x, b.bottom - 6);
     if (floor === null) this.shadow.setVisible(false);
     else {
@@ -547,6 +555,24 @@ export abstract class Enemy {
       this.sprite.setFlipX(false);
     } else this.sprite.setFlipX(this.facing < 0);
     this.syncFace();
+  }
+
+  private breathe() {
+    const calm = !this.api.reduced && !this.striding && !this.frozen && !this.flashing && !this.hidden && this.grounded && this.t >= this.hurtUntil && this.t >= this.telegraphUntil && this.state !== "dazed" && !STRIKING.has(this.state);
+    const busy = this.api.scene.tweens.isTweening(this.sprite);
+    if (!calm) {
+      if (this.calm && !busy) this.sprite.setScale(MON_SCALE);
+      this.calm = false;
+      return 0;
+    }
+    this.calm = true;
+    const temper = TEMPER[this.art] ?? TEMPER.common;
+    const phase = (this.t + this.order * 397) / temper.ms;
+    if (!busy) {
+      const k = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+      this.sprite.setScale(MON_SCALE * (1 - temper.amp * 0.3 * k), MON_SCALE * (1 + temper.amp * k));
+    }
+    return temper.bounce ? Math.abs(Math.sin(phase * Math.PI)) * temper.bounce : 0;
   }
 
   private syncFace() {
