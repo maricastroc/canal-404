@@ -118,6 +118,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private pendingFrame: Frame | null = null;
   private stopWatch: (() => void) | null = null;
   private talkFocus: Npc | null = null;
+  private lookAt: FolkKey | null = null;
   private zoomGoal = 1;
   private areaActions = new Map<string, () => Promise<void> | void>();
   private greets: { who: FolkKey; lines: string[] | (() => string[]); r: number; inside: boolean; next: number; i: number }[] = [];
@@ -198,6 +199,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.pendingFrame = null;
     this.stopWatch = null;
     this.talkFocus = null;
+    this.lookAt = null;
     this.speakLabel = undefined;
     this.music = new WorldMusic();
     this.completing = false;
@@ -1042,6 +1044,9 @@ export class WorldScene extends Phaser.Scene implements Builder {
       goto: (area, spawn) => {
         this.pendingGoto = [area, spawn];
       },
+      look: (who) => {
+        this.lookAt = who;
+      },
     };
   }
 
@@ -1161,6 +1166,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.speakLabel = undefined;
       this.vars.talking = null;
       this.talkFocus = null;
+      this.lookAt = null;
       if (this.dialog.open) this.dialog.close();
       this.busy = false;
       this.refresh();
@@ -2084,7 +2090,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
     let fx = p.x + p.vx * 0.42;
     let fy = p.y - 175 + p.vy * 0.36;
     const npc = this.talkFocus;
-    if (npc && this.dialog.open && npc.sprite.visible) {
+    const look = this.lookAt ? this.npcs.get(this.lookAt) : undefined;
+    if (look && look.sprite.visible) {
+      fx = look.x;
+      fy = (look.topY - 70 + look.y) / 2;
+    } else if (npc && this.dialog.open && npc.sprite.visible) {
       const [vw0] = this.viewSize(base);
       if (Math.abs(npc.x - p.x) < vw0 * 0.75 && Math.abs(npc.y - p.y) < 500) {
         fx = (p.x + npc.x) / 2;
