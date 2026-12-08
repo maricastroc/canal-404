@@ -14,7 +14,7 @@ import { FOLK_INFO, FolkBust, type FolkId } from "@/components/characters/Resort
 export type CastMood = "intro" | "win" | "lose";
 
 function PajamaCast({ mood, featured }: { mood: CastMood; featured?: string }) {
-  const size = mood === "intro" ? "w-56 md:w-72" : mood === "win" ? "w-36 sm:w-44 sm:shorter:w-36" : "w-44 sm:w-52 sm:shorter:w-40";
+  const size = mood === "intro" ? "w-56 md:w-72" : "w-36 sm:w-44 sm:shorter:w-36";
   return <PajamaWarCast mood={mood} featured={featured} className={size} />;
 }
 
