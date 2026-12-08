@@ -71,6 +71,7 @@ const PITCH_SPREAD = 0.14;
 const BEYOND = { w: 1600, color: HEX.ink };
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
+const CROWD = { reach: 340, tie: 12 };
 const SAY_HOLD = 1400;
 const SAY_CLOSE_MS = 120;
 const TOP_DEPTH = 46;
@@ -282,6 +283,7 @@ export class StageScene extends Phaser.Scene {
       quake: (power) => this.scenery.quake(power),
       room: (event, dir) => this.scenery.room(event, dir),
       busy: (self) => this.crowded(self),
+      ahead: (self) => this.spacing(self),
       clang: (x, y) => this.clang(x, y),
       surface: (x, y) => this.surface(x, y),
       impact: (x, power) => this.scenery.impact(x, power),
@@ -445,12 +447,25 @@ export class StageScene extends Phaser.Scene {
     return best;
   }
 
-  private crowded(self: Enemy) {
-    if (!this.hero) return false;
+  private queue(self: Enemy) {
+    if (!this.hero) return [];
     const hx = this.hero.x;
-    const side = Math.sign(self.x - hx);
+    const side = Math.sign(self.x - hx) || 1;
     const gap = Math.abs(self.x - hx);
-    return this.enemies.some((o) => o !== self && !o.dead && o.kind !== "whistle" && Math.sign(o.x - hx) === side && Math.abs(o.x - hx) < gap && Math.abs(o.x - hx) < 340 && Math.abs(o.feet - self.feet) < 60);
+    return this.enemies.filter((o) => {
+      if (o === self || o.dead || o.kind === "whistle" || Math.abs(o.feet - self.feet) >= 60 || (Math.sign(o.x - hx) || 1) !== side) return false;
+      const near = Math.abs(o.x - hx);
+      return near < gap - CROWD.tie || (Math.abs(near - gap) <= CROWD.tie && o.order < self.order);
+    });
+  }
+
+  private crowded(self: Enemy) {
+    return this.queue(self).some((o) => Math.abs(o.x - this.hero.x) < CROWD.reach);
+  }
+
+  private spacing(self: Enemy) {
+    const gaps = this.queue(self).map((o) => Math.abs(o.x - self.x));
+    return gaps.length ? Math.min(...gaps) : null;
   }
 
   private orderClear(self: Enemy) {
