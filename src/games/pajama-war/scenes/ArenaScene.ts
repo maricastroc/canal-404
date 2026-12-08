@@ -36,6 +36,9 @@ const TOUCH_UI = coarsePointer();
 const SKIP_AFTER = 900;
 const SKIP_CALM = 450;
 const CHEER_ZOOM = 1.18;
+const FINALE = { closeUp: 700, closeMs: 1400, toss: 2200, adult: 2900, adultHold: 1500, line: 3900, lineHold: 2100, result: 6200, feathers: 34 };
+const CLOSE_ZOOM = { full: 1.6, band: 1.3, tall: 1.15 };
+const LINE_FONT = { full: 34, compact: 15 };
 
 const fmt = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -123,6 +126,8 @@ export class ArenaScene extends Phaser.Scene {
   private floorHint: Phaser.GameObjects.Text | null = null;
   private music: PajamaMusic | null = null;
   private winner: Fighter | null = null;
+  private closeOn: Fighter | null = null;
+  private closeTween: Phaser.Tweens.Tween | null = null;
 
   constructor() {
     super("arena");
@@ -183,6 +188,8 @@ export class ArenaScene extends Phaser.Scene {
     this.floorHint = null;
     this.music = null;
     this.winner = null;
+    this.closeOn = null;
+    this.closeTween = null;
   }
 
   get attract() {
@@ -430,7 +437,10 @@ export class ArenaScene extends Phaser.Scene {
     this.ceilingY = frame.kind === "tall" ? (this.fixedHeight(frame) ? frame.top : Math.min(frame.top, HEAD_MIN - frame.hud / frame.zoom)) : 0;
     this.room.setCeiling(this.ceilingY);
     this.hud?.layout(frame, this.scale.displaySize.width);
-    if (this.mode === "over") return;
+    if (this.mode === "over") {
+      if (this.closeOn) this.snapCloseUp(this.closeOn);
+      return;
+    }
     if (frame.kind === "full") {
       if (this.mode === "attract") {
         main.setZoom(1);
@@ -1735,7 +1745,8 @@ export class ArenaScene extends Phaser.Scene {
       f.cancelThrow();
     }
     this.music?.quiet();
-    this.time.delayedCall(won ? 900 : 1500, () => this.music?.finale(won));
+    const finale = won && this.levelIndex === ARENAS.length - 1;
+    this.time.delayedCall(won ? 900 : 1500, () => this.music?.finale(won, finale));
     const placement = won ? 1 : others.length === 1 ? 2 : 3;
     const winner = won ? p : others.length === 1 ? others[0] : null;
     this.winner = winner;
@@ -1750,7 +1761,7 @@ export class ArenaScene extends Phaser.Scene {
         winner.cheer();
         hud.setCheer(winner.kid);
         if (!reduced) {
-          this.celebrateCamera(winner);
+          if (!finale) this.celebrateCamera(winner);
           this.confetti(winner.x, winner.y - 260);
         }
       }
@@ -1822,7 +1833,165 @@ export class ArenaScene extends Phaser.Scene {
     };
     this.ctx.onEvent({ type: "score", score });
     this.pending = result;
-    this.resultTimer = this.time.delayedCall(won ? 2600 : 2400, () => this.sendResult());
+    if (finale) this.playFinale(p);
+    this.resultTimer = this.time.delayedCall(finale ? FINALE.result : won ? 2600 : 2400, () => this.sendResult());
+  }
+
+  private playFinale(w: Fighter) {
+    const beat = (ms: number, fn: () => void) => this.time.delayedCall(ms, () => this.pending && fn());
+    beat(FINALE.closeUp, () => this.closeIn(w));
+    beat(FINALE.toss, () => this.tossPillow(w));
+    beat(FINALE.adult, () => {
+      const line = this.text.finale.adult;
+      this.hud?.voice(line, ARENAS[this.levelIndex].call, FINALE.adultHold);
+      this.sfx("call", 0.9);
+      this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
+    });
+    beat(FINALE.line, () => this.finaleLine(w));
+  }
+
+  private closeUpPose(w: Fighter) {
+    const f = this.frame;
+    const z = (f.kind === "full" ? 1 : f.zoom) * CLOSE_ZOOM[f.kind];
+    const vw = f.width / z;
+    const vh = f.height / z;
+    const top = f.hud / z;
+    const field = vh - top - f.deck / z;
+    const minTop = f.kind === "tall" ? Math.max(-WALL_EXT, this.ceilingY) : 0;
+    const maxBottom = f.kind === "tall" ? LIP + f.deck / z : H;
+    const sy = Phaser.Math.Clamp(w.y - top - field * 0.72, minTop, Math.max(minTop, maxBottom - vh));
+    const sx = vw >= W ? (W - vw) / 2 : Phaser.Math.Clamp(w.x - vw / 2, 0, W - vw);
+    return { x: sx + vw / 2, y: sy + vh / 2, zoom: z };
+  }
+
+  private snapCloseUp(w: Fighter) {
+    this.closeTween?.stop();
+    this.closeTween = null;
+    const to = this.closeUpPose(w);
+    this.cameras.main.setZoom(to.zoom).centerOn(to.x, to.y);
+  }
+
+  private closeIn(w: Fighter) {
+    this.closeOn = w;
+    const cam = this.cameras.main;
+    if (this.ctx.reducedMotion) {
+      this.snapCloseUp(w);
+      return;
+    }
+    const from = { x: cam.midPoint.x, y: cam.midPoint.y, zoom: cam.zoom };
+    this.closeTween = this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: FINALE.closeMs,
+      ease: "Sine.easeInOut",
+      onUpdate: (tw) => {
+        const k = tw.getValue() ?? 1;
+        const to = this.closeUpPose(w);
+        cam.setZoom(Phaser.Math.Linear(from.zoom, to.zoom, k)).centerOn(Phaser.Math.Linear(from.x, to.x, k), Phaser.Math.Linear(from.y, to.y, k));
+      },
+      onComplete: () => {
+        this.closeTween = null;
+      },
+    });
+  }
+
+  private closeView(w: Fighter) {
+    const f = this.frame;
+    const to = this.closeUpPose(w);
+    const vw = f.width / to.zoom;
+    const vh = f.height / to.zoom;
+    return { left: to.x - vw / 2, right: to.x + vw / 2, top: to.y - vh / 2 + f.hud / to.zoom, zoom: to.zoom };
+  }
+
+  private tossPillow(w: Fighter) {
+    const view = this.closeView(w);
+    const from = w.held.visible ? { x: w.held.x, y: w.held.y } : { x: w.x + w.facing * 40, y: w.top };
+    const apex = { x: from.x, y: Math.max(view.top + 70 / view.zoom + 40, from.y - 280) };
+    w.tossed = true;
+    this.sfx("whoosh", 0.8);
+    if (this.ctx.reducedMotion) {
+      this.featherRain(apex.x, apex.y, w.y);
+      return;
+    }
+    const pillow = this.add.image(from.x, from.y, "pillow").setScale(w.held.scaleX).setTint(KID_INFO[w.kid].tint).setAngle(w.held.angle).setDepth(1399);
+    this.tweens.add({
+      targets: pillow,
+      y: apex.y,
+      angle: pillow.angle + 540,
+      duration: 460,
+      ease: "Quad.easeOut",
+      onComplete: () => {
+        this.sfx("hit", 1);
+        this.word(this.text.hitWords[0], apex.x, apex.y - 70, CSS.sun, 44);
+        this.tweens.add({ targets: pillow, scale: pillow.scale * 1.6, alpha: 0, duration: 140, onComplete: () => pillow.destroy() });
+        this.featherRain(apex.x, apex.y, w.y);
+      },
+    });
+  }
+
+  private featherRain(x: number, y: number, floor: number) {
+    const reduced = this.ctx.reducedMotion;
+    const n = reduced ? 5 : FINALE.feathers;
+    for (let i = 0; i < n; i += 1) {
+      const img = this.add.image(x, y, "feather").setDepth(1400).setScale(Phaser.Math.FloatBetween(0.6, 1)).setAngle(Phaser.Math.Between(0, 360));
+      const a = (i / n) * Math.PI * 2 + Phaser.Math.FloatBetween(-0.2, 0.2);
+      const d = Phaser.Math.FloatBetween(80, 260);
+      const bx = x + Math.cos(a) * d;
+      const by = y + Math.sin(a) * d * 0.55;
+      if (reduced) {
+        img.setPosition(bx, by);
+        this.tweens.add({ targets: img, alpha: 0, delay: 900, duration: 500, onComplete: () => img.destroy() });
+        continue;
+      }
+      const land = floor + Phaser.Math.Between(-70, 30);
+      const fall = Phaser.Math.Between(2300, 3300);
+      const amp = Phaser.Math.Between(22, 46);
+      const period = Phaser.Math.Between(700, 1050);
+      const phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const tilt = img.angle;
+      this.tweens.add({ targets: img, x: bx, y: by, duration: 320, ease: "Quad.easeOut" });
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        delay: 320,
+        duration: fall,
+        onUpdate: (tw) => {
+          const k = tw.getValue() ?? 1;
+          const s = Math.sin(phase + ((k * fall) / period) * Math.PI * 2);
+          img.setPosition(bx + s * amp, Phaser.Math.Linear(by, land, k)).setAngle(tilt + s * 35).setAlpha(k > 0.8 ? (1 - k) / 0.2 : 1);
+        },
+        onComplete: () => img.destroy(),
+      });
+    }
+  }
+
+  private finaleLine(w: Fighter) {
+    const c = this.text.finale;
+    const line = this.damageTaken === 0 ? c.flawless : w.hp <= 2 ? c.lastHeart : this.feats.caveIns > 0 ? c.caveIn : c.kid[w.kid];
+    w.boast();
+    this.sfx("giggle", 0.6);
+    const view = this.closeView(w);
+    const f = this.frame;
+    const k = (f.kind === "full" ? LINE_FONT.full : LINE_FONT.compact * f.unit) / BALLOON_FONT / view.zoom;
+    const label = cartoonText(this, 0, 0, line, { size: BALLOON_FONT, color: CSS.ink, font: this.ctx.fonts.display, stroke: 0, shadow: false, align: "center" }).setOrigin(0.5);
+    const bw = label.width + 44;
+    const bh = label.height + 24;
+    const tail = 30;
+    const pad = 16 / view.zoom;
+    const cx = Phaser.Math.Clamp(w.x, view.left + pad + (bw / 2) * k, view.right - pad - (bw / 2) * k);
+    const cy = Math.max(view.top + pad + (bh / 2) * k, w.top - 10 - (bh / 2 + tail) * k);
+    const g = this.add.graphics();
+    speechBalloon(g, -bw / 2, -bh / 2, bw, bh, { x: (w.x - cx) / k, y: (w.top - 6 - cy) / k });
+    const box = this.add.container(cx, cy, [g, label]).setDepth(1500);
+    this.ctx.onEvent({ type: "announce", message: `${KID_INFO[w.kid].name}: ${line.replace(/\n/g, " ")}` });
+    if (this.ctx.reducedMotion) {
+      box.setScale(k);
+      this.tweens.add({ targets: box, alpha: 0, delay: FINALE.lineHold, duration: 220, onComplete: () => box.destroy() });
+      return;
+    }
+    box.setScale(k * 0.5).setAlpha(0);
+    this.tweens.add({ targets: box, scale: k, alpha: 1, duration: 200, ease: "Back.easeOut" });
+    this.tweens.add({ targets: box, alpha: 0, y: cy - 12 / view.zoom, delay: FINALE.lineHold, duration: 240, onComplete: () => box.destroy() });
   }
 
   private liftWinner(w: Fighter) {

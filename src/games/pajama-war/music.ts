@@ -63,6 +63,17 @@ const FINALE = {
     bass: ["F2 . C3 . F2 . C3 . A#2 . F2 . C3 . E3 .", "F3 - - - - - - - - - - - . . . ."],
     pad: ["A4 - - - - - - - A#4 - - - C5 - - -", "A4 - - - - - - - - - - - . . . ."],
   }),
+  champion: stingTrack("pajama", STATION, {
+    bpm: 152,
+    lead: ["F5 . C5 . A4 . C5 . F5 . . . E5 . F5 .", "G5 . A5 . A#5 . G5 . E5 . C5 . G5 . E5 .", "F5 . C5 . F5 . A5 . G5 . A5 . C6 - - .", "F6 - - - - - - - - - - - . . . ."],
+    bass: ["F2 . . . C3 . . . F2 . . . C3 . . .", "C3 . . . G2 . . . C3 . . . E2 . . .", "F2 . C3 . F2 . C3 . A#2 . F2 . C3 . E3 .", "F2 - - - - - - - - - - - . . . ."],
+    pad: ["A4 - - - - - - - - - - - - - - -", "G4 - - - - - - - E4 - - - - - - -", "A4 - - - - - - - A#4 - - - C5 - - -", "A4 - - - - - - - - - - - . . . ."],
+    drums: {
+      kick: ["x.......x.......", "x...x...x...x...", "x...x...x...x...", "x..............."],
+      snare: ["....x.......x...", "....x.......x...", "....x.......xxxx", "x..............."],
+      hat: ["................", "..x...x...x...x.", "..x...x...x.....", "................"],
+    },
+  }),
   lose: stingTrack("pajama", STATION, {
     bpm: 120,
     lead: ["C5 - - . A4 - - . A#4 . A4 . G4 - - .", "F4 . E4 . F4 - - - - - - . . . . ."],
@@ -102,10 +113,10 @@ export class PajamaMusic {
     this.player.stop();
   }
 
-  finale(won: boolean) {
+  finale(won: boolean, champion = false) {
     this.mood = null;
     this.held = false;
-    this.player.play(won ? FINALE.win : FINALE.lose);
+    this.player.play(!won ? FINALE.lose : champion ? FINALE.champion : FINALE.win);
   }
 
   destroy() {
