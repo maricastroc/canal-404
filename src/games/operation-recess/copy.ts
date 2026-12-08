@@ -169,7 +169,7 @@ export const COPY = localized({
       retake: "PASSEI NA SEGUNDA CHAMADA!",
       lastHeart: "PASSEI RASPANDO. IGUAL EM MATEMÁTICA!",
       returned: "APITO DEVOLVIDO AO REMETENTE!",
-      album: "ÁLBUM COMPLETO! AGORA É TROCAR AS REPETIDAS.",
+      album: "ÁLBUM COMPLETO! AGORA É TROCAR AS FIGURINHAS REPETIDAS.",
       monitors: "NENHUM MONITOR DE PÉ. FILA DO LANCHE LIBERADA!",
       bell: "PSIU? O SINAL JÁ BATEU, INSPETOR!",
     },
