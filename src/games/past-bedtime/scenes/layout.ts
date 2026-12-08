@@ -53,7 +53,7 @@ const PHONE = {
   compactBelow: 640,
   ui: 0.55,
   text: 14.5,
-  small: 11.5,
+  small: 12.5,
   tile: { min: 44, max: 96, cols: 5.8, share: 0.83, comfort: 60, floor: 46, gain: 1.15 },
   margin: 6,
   content: 520,

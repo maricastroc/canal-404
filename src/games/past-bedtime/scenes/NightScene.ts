@@ -632,6 +632,7 @@ export class NightScene extends Phaser.Scene {
         return;
       }
       this.story.close();
+      if (cmd === "up" || cmd === "right" || cmd === "down" || cmd === "left") return;
     }
     if (this.busy) {
       if (cmd === "undo" || cmd === "restart") {

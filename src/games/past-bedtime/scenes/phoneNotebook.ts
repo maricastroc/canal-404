@@ -226,10 +226,10 @@ export class PhoneNotebook implements NotebookView {
   private buildStrip() {
     const st = this.hud.strip;
     const x0 = st.x + this.px(this.band ? 20 : 10);
-    const act = this.keep(this.text(x0, st.y, "", this.compact ? 10.5 : 11.5, PENCIL_SOFT));
+    const act = this.keep(this.text(x0, st.y, "", this.compact ? 11.5 : 12, PENCIL_SOFT));
     const heading = this.keep(this.text(x0, st.y, "", this.band ? 16 : this.compact ? 17 : 18.5, PENCIL));
     const moves = this.keep(this.text(0, st.y, "", this.band ? 15 : this.compact ? 15 : 16.5, PENCIL, "round", "700"));
-    const par = this.keep(this.text(0, st.y, "", this.compact ? 11.5 : 12.5, PENCIL_SOFT));
+    const par = this.keep(this.text(0, st.y, "", this.compact ? 12 : 12.5, PENCIL_SOFT));
     this.texts = { act, heading, moves, par };
     this.headerStars = [0, 1, 2].map(() => this.keep(this.scene.add.image(0, 0, iconKey("starEmpty")).setOrigin(0.5, STAR_ORIGIN_Y)));
     this.stripInk = this.keep(this.scene.add.graphics());
@@ -253,7 +253,7 @@ export class PhoneNotebook implements NotebookView {
         t.act.setVisible(withAct);
         if (withAct) {
           t.act.setText(this.actLabel).setPosition(x0, st.y + this.px(14));
-          this.shrink(t.act, w, 11.5, 9.5, 1);
+          this.shrink(t.act, w, 12, 10.5, 1);
         }
         const lines = level < 2 ? 2 : 1;
         t.heading.setText(this.title).setWordWrapWidth(lines > 1 ? w : 0).setPosition(x0, withAct ? t.act.y + t.act.height - this.px(1) : st.y + this.px(12));
@@ -274,7 +274,7 @@ export class PhoneNotebook implements NotebookView {
     const x0 = st.x + this.px(10);
     const maxW = right - statsW - this.px(14) - x0;
     t.act.setText(this.actLabel).setPosition(x0, st.y - this.px(1));
-    this.shrink(t.act, right - x0 - Math.max(t.moves.width, t.par.width + starsW) - this.px(12), this.compact ? 10.5 : 11.5, 9.5, 1);
+    this.shrink(t.act, right - x0 - Math.max(t.moves.width, t.par.width + starsW) - this.px(12), this.compact ? 11.5 : 12, 10.5, 1);
     t.heading.setText(this.title).setWordWrapWidth(0).setPosition(x0, t.act.y + t.act.height - this.px(this.compact ? 3 : 2));
     this.shrink(t.heading, maxW, this.compact ? 17 : 18.5, 13, 1);
     const lineY = t.heading.y + t.heading.height - this.px(3);
@@ -385,7 +385,7 @@ export class PhoneNotebook implements NotebookView {
     this.cardText.setPosition(-w / 2 + pad, top);
     this.cardSub.setPosition(-w / 2 + pad, top + this.cardText.height);
     this.cardTag.removeAll(true);
-    if (tip?.tag && this.mode === "play") this.cardTag.add(tagTape(this.scene, this.copy.tags[tip.tag], tip.tag, this.round, this.px(9.5), this.px(14), this.px(52)).setPosition(0, -this.cardBox.h / 2 - this.px(0.5)));
+    if (tip?.tag && this.mode === "play") this.cardTag.add(tagTape(this.scene, this.copy.tags[tip.tag], tip.tag, this.round, this.px(11.5), this.px(16), this.px(56)).setPosition(0, -this.cardBox.h / 2 - this.px(1.5)));
     if (!animate || !tip) return;
     let shown = 1;
     this.cardText.setText(full.slice(0, shown));
@@ -528,7 +528,7 @@ export class PhoneNotebook implements NotebookView {
   private buildActions() {
     const r = this.hud.actions;
     const gap = this.px(this.band ? 7 : 6);
-    const smallH = this.px(this.band || this.compact ? 40 : 42);
+    const smallH = this.px(this.band ? 40 : this.compact ? 30 : 34);
     const bigH = (r.h - smallH - gap * 2) / 2;
     this.makeButton("wait", r.x, r.y, r.w, bigH, 0xffffff, "wait", this.copy.buttons.wait, false);
     this.makeButton("undo", r.x, r.y + bigH + gap, r.w, bigH, 0xf9e0b0, "undo", this.copy.buttons.undo, false);
