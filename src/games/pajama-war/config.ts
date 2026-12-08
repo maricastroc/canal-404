@@ -46,5 +46,5 @@ export type Dir = "f" | "k" | "s";
 export const DIRS: Dir[] = ["f", "k", "s"];
 export const MOVES = ["idle", "run-a", "run-b", "run-c", "run-d", "windup", "throw"] as const;
 export type Move = (typeof MOVES)[number];
-export type Pose = `${Move}-${Dir}` | "hurt" | "ko" | "cheer";
-export const POSES: Pose[] = [...MOVES.flatMap((m) => DIRS.map((d) => `${m}-${d}` as Pose)), "hurt", "ko", "cheer"];
+export type Pose = `${Move}-${Dir}` | "hurt" | "ko" | "cheer" | "react";
+export const POSES: Pose[] = [...MOVES.flatMap((m) => DIRS.map((d) => `${m}-${d}` as Pose)), "hurt", "ko", "cheer", "react"];
