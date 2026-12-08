@@ -1093,7 +1093,7 @@ export class Ambient {
       reset: () => {
         done = false;
         jump = 0;
-        cat.setTexture("cat-sleep").setY(-146);
+        cat.setTexture("cat-sleep").setY(-146).setScale(1.15);
       },
       update: (dt, _t, px, speed) => {
         if (!done && Math.abs(px - x0) < 300 && speed > 600) {
@@ -1102,8 +1102,9 @@ export class Ambient {
           cat.setTexture("cat-scared");
         }
         if (jump > 0) {
-          jump = Math.max(0, jump - dt * 1.4);
-          cat.setY(-146 - Math.sin(jump * Math.PI) * 90);
+          jump = Math.max(0, jump - dt * 3.2);
+          const hop = Math.sin(jump * Math.PI);
+          cat.setY(-146 - hop * 22).setScale(1.15 * (1 + hop * 0.04), 1.15 * (1 - hop * 0.04));
         }
       },
     });

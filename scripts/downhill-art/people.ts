@@ -1,5 +1,5 @@
 import { draw, head, type Kid, type Pose, openMouth } from "./kids";
-import { ink, limb, P, type Sheet } from "./kit";
+import { ADULT_LINE, ink, KID_LINE, limb, P, thin, type Sheet } from "./kit";
 import { ADULT_HEAD, stretchAdult } from "./stretch";
 
 export const ADULT_BOX = { x: -64, y: -64, w: 348, h: 316 };
@@ -132,11 +132,11 @@ const kiteGirl: Kid = {
 
 export function peopleSheet(): Sheet {
   return {
-    "obreiro-idle": worker("idle"),
-    "obreiro-cheer": worker("cheer"),
-    "vizinha-neide-idle": neide("idle"),
-    "vizinha-neide-cheer": neide("cheer"),
-    "menina-pipa-idle": draw(kiteGirl, "idle"),
-    "menina-pipa-cheer": draw(kiteGirl, "cheer"),
+    "obreiro-idle": thin(worker("idle"), ADULT_LINE),
+    "obreiro-cheer": thin(worker("cheer"), ADULT_LINE),
+    "vizinha-neide-idle": thin(neide("idle"), ADULT_LINE),
+    "vizinha-neide-cheer": thin(neide("cheer"), ADULT_LINE),
+    "menina-pipa-idle": thin(draw(kiteGirl, "idle"), KID_LINE),
+    "menina-pipa-cheer": thin(draw(kiteGirl, "cheer"), KID_LINE),
   };
 }

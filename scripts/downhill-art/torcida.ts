@@ -1,5 +1,5 @@
 import { head, legs, openMouth, torso, type Kid, type Pose } from "./kids";
-import { framed, ink, limb, P, type Sheet } from "./kit";
+import { framed, ink, KID_LINE, limb, P, thin, type Sheet } from "./kit";
 import { stretchKid } from "./stretch";
 
 export const FLAG_BOX = { x: -60, y: -140, w: 330, h: 336 };
@@ -194,14 +194,14 @@ function mureta() {
 
 export function torcidaSheet(): Sheet {
   return {
-    "menino-bandeira-idle": bandeira("idle"),
-    "menino-bandeira-cheer": bandeira("cheer"),
-    "menina-balde-idle": balde("idle"),
-    "menina-balde-cheer": balde("cheer"),
-    "menino-corneta-idle": corneta("idle"),
-    "menino-corneta-cheer": corneta("cheer"),
-    "cacula-idle": cacula("idle"),
-    "cacula-cheer": cacula("cheer"),
+    "menino-bandeira-idle": thin(bandeira("idle"), KID_LINE),
+    "menino-bandeira-cheer": thin(bandeira("cheer"), KID_LINE),
+    "menina-balde-idle": thin(balde("idle"), KID_LINE),
+    "menina-balde-cheer": thin(balde("cheer"), KID_LINE),
+    "menino-corneta-idle": thin(corneta("idle"), KID_LINE),
+    "menino-corneta-cheer": thin(corneta("cheer"), KID_LINE),
+    "cacula-idle": thin(cacula("idle"), KID_LINE),
+    "cacula-cheer": thin(cacula("cheer"), KID_LINE),
     arquibancada: arquibancada(),
     mureta: mureta(),
   };

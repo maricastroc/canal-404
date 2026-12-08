@@ -1,5 +1,5 @@
 import { draw, head, type Kid, type Pose, openMouth } from "./kids";
-import { framed, ink, limb, P, plain, r1, seeded, type Sheet } from "./kit";
+import { ADULT_LINE, framed, ink, KID_LINE, limb, P, plain, r1, seeded, thin, type Sheet } from "./kit";
 import { ADULT_HEAD, stretchAdult } from "./stretch";
 import { DARK, GLASS, plaster, type Plaster } from "./morro";
 
@@ -271,12 +271,12 @@ function quintais() {
 export function arlindoSheet(): Sheet {
   return {
     padaria: padaria(),
-    "padeiro-idle": baker("idle"),
-    "padeiro-cheer": baker("cheer"),
-    "senhora-pao-idle": lady("idle"),
-    "senhora-pao-cheer": lady("cheer"),
-    "menino-pao-idle": draw(breadBoy, "idle"),
-    "menino-pao-cheer": draw(breadBoy, "cheer"),
+    "padeiro-idle": thin(baker("idle"), ADULT_LINE),
+    "padeiro-cheer": thin(baker("cheer"), ADULT_LINE),
+    "senhora-pao-idle": thin(lady("idle"), ADULT_LINE),
+    "senhora-pao-cheer": thin(lady("cheer"), ADULT_LINE),
+    "menino-pao-idle": thin(draw(breadBoy, "idle"), KID_LINE),
+    "menino-pao-cheer": thin(draw(breadBoy, "cheer"), KID_LINE),
     "bg-bairro": bairro(),
     "bg-quintais": quintais(),
   };

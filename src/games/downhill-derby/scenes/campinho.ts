@@ -23,11 +23,11 @@ const TOWER_W = 220;
 const TOWER_H = 780;
 const TOWER_SCALE = 0.47;
 const BANK = { x: 110, y: 84 };
-const KID = 160;
+const KID = 144;
 
 export const FIELD_KIDS: Record<"keeper" | "striker", Extra> = {
-  keeper: { id: "goleira", kind: "full", idle: "a-goleira-idle", cheer: "a-goleira-cheer", height: (KID * 265) / 180 },
-  striker: { id: "craque", kind: "full", idle: "a-craque-idle", cheer: "a-craque-cheer", height: (KID * 265) / 180 },
+  keeper: { id: "goleira", kind: "full", idle: "a-goleira-idle", cheer: "a-goleira-cheer", height: (KID * 265) / 199 },
+  striker: { id: "craque", kind: "full", idle: "a-craque-idle", cheer: "a-craque-cheer", height: (KID * 265) / 199 },
 };
 
 export function campinhoSpots(course: Course) {

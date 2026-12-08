@@ -1,5 +1,5 @@
 import { head, legs, openMouth, svgOf, torso, type Kid, type Pose } from "./kids";
-import { framed, ink, limb, P, type Sheet } from "./kit";
+import { ADULT_LINE, framed, ink, KID_LINE, limb, P, thin, type Sheet } from "./kit";
 import { ADULT_BOX } from "./people";
 import { ADULT_HEAD, SEATED_ADULT_HEAD, stretchAdult } from "./stretch";
 
@@ -242,14 +242,14 @@ function lencol() {
 
 export function calcadaSheet(): Sheet {
   return {
-    "seu-tiao-idle": tiao("idle"),
-    "seu-tiao-cheer": tiao("cheer"),
-    "dona-cida-idle": cida("idle"),
-    "dona-cida-cheer": cida("cheer"),
-    "pai-cafe-idle": dad("idle"),
-    "pai-cafe-cheer": dad("cheer"),
-    "menino-panela-idle": panelaKid("idle"),
-    "menino-panela-cheer": panelaKid("cheer"),
+    "seu-tiao-idle": thin(tiao("idle"), ADULT_LINE),
+    "seu-tiao-cheer": thin(tiao("cheer"), ADULT_LINE),
+    "dona-cida-idle": thin(cida("idle"), ADULT_LINE),
+    "dona-cida-cheer": thin(cida("cheer"), ADULT_LINE),
+    "pai-cafe-idle": thin(dad("idle"), ADULT_LINE),
+    "pai-cafe-cheer": thin(dad("cheer"), ADULT_LINE),
+    "menino-panela-idle": thin(panelaKid("idle"), KID_LINE),
+    "menino-panela-cheer": thin(panelaKid("cheer"), KID_LINE),
     lencol: lencol(),
   };
 }

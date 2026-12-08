@@ -1,5 +1,5 @@
 import { head, legs, openMouth, type Kid, type Pose } from "./kids";
-import { framed, ink, limb, P, type Sheet } from "./kit";
+import { framed, ink, limb, P, thin, type Sheet } from "./kit";
 import { ADULT_GROWTH, ADULT_HEAD, KEEP, KID_GROWTH, stretchAdult, stretchKid } from "./stretch";
 
 export const SEATED_BOX = { x: -50, y: -60, w: 270, h: 256 };
@@ -15,15 +15,7 @@ export const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6
 const freckles = `<g fill="${FRECKLE}" opacity="0.75"><circle cx="63" cy="59" r="1.8"/><circle cx="68" cy="63" r="1.8"/><circle cx="62" cy="66" r="1.8"/><circle cx="107" cy="59" r="1.8"/><circle cx="102" cy="63" r="1.8"/><circle cx="108" cy="66" r="1.8"/></g>`;
 const mustache = `<path d="M73 63.5 Q78 58 85 62.5 Q92 58 97 63.5 Q91 66.5 85 64.2 Q79 66.5 73 63.5 Z" fill="${P.ink}"/>`;
 
-const INK_STROKE = new RegExp(`stroke="${P.ink}" stroke-width="([0-9.]+)"`, "g");
-
-export function thin(svg: string, k: number) {
-  return svg.replace(INK_STROKE, (_, raw: string) => {
-    const w = Number(raw);
-    const next = w >= 12 ? w - 9 + 9 * k : w * k;
-    return `stroke="${P.ink}" stroke-width="${Math.round(next * 10) / 10}"`;
-  });
-}
+export { thin };
 
 export const CROWD_LINE = 0.68;
 export const FINISH_LINE = 0.8;

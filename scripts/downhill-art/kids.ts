@@ -1,5 +1,5 @@
 import { ball } from "./campinho";
-import { ink, limb, P, type Sheet } from "./kit";
+import { ink, KID_LINE, limb, P, thin, type Sheet } from "./kit";
 import { stretchKid } from "./stretch";
 
 export const KID_BOX = { x: -50, y: -50, w: 270, h: 246 };
@@ -152,9 +152,9 @@ export function draw(k: Kid, pose: Pose) {
 
 export function kidsSheet(): Sheet {
   return {
-    "goleira-idle": draw(keeper, "idle"),
-    "goleira-cheer": draw(keeper, "cheer"),
-    "craque-idle": draw(striker, "idle"),
-    "craque-cheer": draw(striker, "cheer"),
+    "goleira-idle": thin(draw(keeper, "idle"), KID_LINE),
+    "goleira-cheer": thin(draw(keeper, "cheer"), KID_LINE),
+    "craque-idle": thin(draw(striker, "idle"), KID_LINE),
+    "craque-cheer": thin(draw(striker, "cheer"), KID_LINE),
   };
 }
