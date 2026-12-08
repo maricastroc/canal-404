@@ -7,7 +7,7 @@ import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { awningGaps, CIDINHA, streetStops, trolleyRamp } from "./feira";
-import { christmasFans, drawSanta, HOUSE_TINT, SANTA_ART, streetFans, TWINKLES } from "./christmas";
+import { christmasFans, drawSanta, HOUSE_TINT, SANTA_ART, STREET_PEOPLE, TWINKLES } from "./christmas";
 import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, KID_UNIT, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type SampleSpots } from "./sample";
@@ -152,7 +152,9 @@ export class Ambient {
       this.santa(track, track.set);
       this.snow(track, track.set);
       this.twinkle();
-      for (const p of [...christmasFans(this.b, track), ...streetFans(this.b)]) this.fan(p.x, p.y ?? this.b.backY(p.x) + 8, p.who, p.depth, HOUSE_TINT, p.jump);
+      for (const p of christmasFans(this.b, track)) this.fan(p.x, p.y ?? this.b.backY(p.x) + 8, p.who, p.depth, HOUSE_TINT, p.jump);
+      for (const p of STREET_PEOPLE.get(this.b.scene) ?? []) this.stroll(p.x, p.range, p.who, p.rate, p.speed, p.depth, HOUSE_TINT, p.lift);
+      STREET_PEOPLE.delete(this.b.scene);
       this.finish(track);
       this.start(track);
       return;
@@ -1324,7 +1326,7 @@ export class Ambient {
     });
   }
 
-  private stroll(x0: number, range: number, e: Extra, rate: number, speed: number, depth: number, tint: number) {
+  private stroll(x0: number, range: number, e: Extra, rate: number, speed: number, depth: number, tint: number, lift = 0) {
     const s = this.b.scene;
     const img = s.add.image(0, 0, e.idle).setOrigin(0.5, 1);
     img.setScale(e.height / heightOf(s, e.idle)).setTint(tint);
@@ -1340,7 +1342,7 @@ export class Ambient {
         x = x0 + (u < 0.5 ? u * 4 - 1 : 3 - u * 4) * range;
         dir = u < 0.5 ? 1 : -1;
       }
-      img.setPosition(x, this.b.backY(x) + 8).setFlipX(dir < 0);
+      img.setPosition(x, this.b.backY(x) + 8 - lift).setFlipX(dir < 0);
       img.setTexture(Math.floor(t * rate + offset * 7) % 2 === 0 ? e.idle : e.cheer);
     };
     this.actors.push({ x: x0, root, reset: () => place(0), update: (_dt, t) => place(t) });

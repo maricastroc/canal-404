@@ -32,7 +32,7 @@ export class CourseArtScene extends Phaser.Scene {
     const files = COURSE_FILES[id].filter(([key]) => !this.textures.exists(key));
     if (files.length === 0) return Promise.resolve();
     return new Promise<void>((resolve) => {
-      for (const [key, file] of files) this.load.svg(key, `/assets/downhill-derby/${file}.svg`, { scale: SAMPLE_RES });
+      for (const [key, file, scale] of files) this.load.svg(key, `/assets/downhill-derby/${file}.svg`, { scale: scale ?? SAMPLE_RES });
       this.load.once(Phaser.Loader.Events.COMPLETE, () => resolve());
       this.load.start();
     });

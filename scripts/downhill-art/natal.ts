@@ -1,20 +1,21 @@
 import { HOUSES, STAR_WALL } from "../../src/games/downhill-derby/scenes/christmasHouses";
 import { framed, ink, P, plain, r1, type Sheet } from "./kit";
 import { door, PLASTERS, plaster, slab, windowBox, type Plaster } from "./morro";
+import { windowScene } from "./natalcasas";
 
-const PINE = "#2f9e5b";
-const PINE_DEEP = "#1f6e40";
-const BERRY = "#e2453c";
-const GOLD = "#ffc93d";
-const WARM = "#ffe2a0";
-const WARM_DEEP = "#f2b85a";
-const SNOW = "#f4f8ff";
-const TILE = "#d9534a";
-const TILE_DEEP = "#b13a35";
+export const PINE = "#2f9e5b";
+export const PINE_DEEP = "#1f6e40";
+export const BERRY = "#e2453c";
+export const GOLD = "#ffc93d";
+export const WARM = "#ffe2a0";
+export const WARM_DEEP = "#f2b85a";
+export const SNOW = "#f4f8ff";
+export const TILE = "#d9534a";
+export const TILE_DEEP = "#b13a35";
 
 const spec = (name: string) => HOUSES.find((h) => h.name === name)!;
 
-function tree(cx: number, base: number, h: number, lit = true) {
+export function tree(cx: number, base: number, h: number, lit = true) {
   const w = h * 0.62;
   let o = `<rect x="${r1(cx - h * 0.05)}" y="${r1(base - h * 0.12)}" width="${r1(h * 0.1)}" height="${r1(h * 0.12)}" fill="${P.woodDeep}" ${ink(2.5)}/>`;
   for (let k = 0; k < 3; k += 1) {
@@ -37,7 +38,7 @@ function tree(cx: number, base: number, h: number, lit = true) {
   return o;
 }
 
-function star(cx: number, cy: number, r: number, fill = GOLD) {
+export function star(cx: number, cy: number, r: number, fill = GOLD) {
   const pts: string[] = [];
   for (let i = 0; i < 10; i += 1) {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -47,7 +48,7 @@ function star(cx: number, cy: number, r: number, fill = GOLD) {
   return `<path d="M${pts.join(" L")} Z" fill="${fill}" ${ink(3)}/>`;
 }
 
-function bow(cx: number, cy: number, s: number, fill = BERRY) {
+export function bow(cx: number, cy: number, s: number, fill = BERRY) {
   return (
     `<path d="M${r1(cx)} ${r1(cy)} L${r1(cx - s * 0.5)} ${r1(cy + s * 1.1)} L${r1(cx - s * 0.2)} ${r1(cy + s * 1.0)} Z" fill="${fill}" ${ink(2.5)}/>` +
     `<path d="M${r1(cx)} ${r1(cy)} L${r1(cx + s * 0.5)} ${r1(cy + s * 1.1)} L${r1(cx + s * 0.2)} ${r1(cy + s * 1.0)} Z" fill="${fill}" ${ink(2.5)}/>` +
@@ -57,7 +58,7 @@ function bow(cx: number, cy: number, s: number, fill = BERRY) {
   );
 }
 
-function wreath(cx: number, cy: number, r: number) {
+export function wreath(cx: number, cy: number, r: number) {
   let o = `<circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="${P.ink}" stroke-width="${r * 0.72}"/>`;
   o += `<circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="${PINE_DEEP}" stroke-width="${r * 0.6}"/>`;
   for (let k = 0; k < 12; k += 1) {
@@ -68,26 +69,28 @@ function wreath(cx: number, cy: number, r: number) {
   return o + bow(cx, cy + r * 0.95, r * 0.42);
 }
 
-function litWindow(x: number, y: number, w: number, h: number, trim: string, inside = "") {
+export function litWindow(x: number, y: number, w: number, h: number, trim: string, inside = "", curtain: string | null = BERRY) {
   let o = `<rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 12}" rx="3" fill="${trim}" ${ink(4)}/>`;
   o += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${WARM}" ${ink(3.5)}/>`;
   o += `<rect x="${x}" y="${y + h * 0.72}" width="${w}" height="${h * 0.28}" fill="${WARM_DEEP}" opacity="0.55"/>`;
   o += inside;
-  o += `<path d="M${x} ${y} L${x + w * 0.3} ${y} Q${x + w * 0.2} ${y + h * 0.5} ${x + w * 0.24} ${y + h} L${x} ${y + h} Z" fill="${BERRY}" ${ink(3)}/>`;
-  o += `<path d="M${x + w} ${y} L${x + w * 0.7} ${y} Q${x + w * 0.8} ${y + h * 0.5} ${x + w * 0.76} ${y + h} L${x + w} ${y + h} Z" fill="${BERRY}" ${ink(3)}/>`;
+  if (curtain) {
+    o += `<path d="M${x} ${y} L${x + w * 0.3} ${y} Q${x + w * 0.2} ${y + h * 0.5} ${x + w * 0.24} ${y + h} L${x} ${y + h} Z" fill="${curtain}" ${ink(3)}/>`;
+    o += `<path d="M${x + w} ${y} L${x + w * 0.7} ${y} Q${x + w * 0.8} ${y + h * 0.5} ${x + w * 0.76} ${y + h} L${x + w} ${y + h} Z" fill="${curtain}" ${ink(3)}/>`;
+  }
   o += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" ${ink(3.5)}/>`;
   o += `<rect x="${x - 10}" y="${y + h + 4}" width="${w + 20}" height="8" rx="2" fill="${trim}" ${ink(3.5)}/>`;
   return o;
 }
 
-function cottonSill(x: number, y: number, w: number) {
+export function cottonSill(x: number, y: number, w: number) {
   let o = "";
   for (let k = 0; k <= Math.floor(w / 14); k += 1) o += `<circle cx="${r1(x + k * 14)}" cy="${r1(y - 2 - (k % 2) * 3)}" r="${9 + (k % 3)}" fill="${SNOW}" ${ink(2)}/>`;
   for (let k = 0; k <= Math.floor(w / 14); k += 1) o += `<circle cx="${r1(x + k * 14)}" cy="${r1(y - 2 - (k % 2) * 3)}" r="${7 + (k % 3)}" fill="${SNOW}"/>`;
   return o;
 }
 
-function gableRoof(w: number, eave: number, peak: number) {
+export function gableRoof(w: number, eave: number, peak: number) {
   let o = `<path d="M-30 ${eave} L${w / 2} ${peak} L${w + 30} ${eave} Z" fill="${TILE}" ${ink(6)}/>`;
   const rows: string[] = [];
   for (let k = 1; k < 4; k += 1) {
@@ -140,7 +143,7 @@ function sobradoEscalador() {
   let o = slab(-10, 24, s.w + 20, 20);
   o += plaster(0, 44, s.w, s.h - 44, c);
   o += litWindow(44, 120, 108, 104, c.trim, tree(98, 222, 80));
-  o += litWindow(210, 120, 108, 104, c.trim);
+  o += litWindow(210, 120, 108, 104, c.trim, windowScene("tv", 210, 120, 108, 104), null);
   o += `<rect x="-14" y="296" width="${s.w + 28}" height="16" fill="${P.cream}" ${ink(4.5)}/>`;
   const bars: string[] = [];
   for (let x = -4; x <= s.w + 4; x += 22) bars.push(`M${x} 312 L${x} 352`);
@@ -161,7 +164,7 @@ function casaEstrela() {
   const c: Plaster = PLASTERS.lilas;
   let o = slab(-6, 20, s.w + 12, 22);
   o += plaster(0, 42, s.w, s.h - 42, c);
-  o += litWindow(40, 140, 120, 96, c.trim, tree(100, 234, 70));
+  o += litWindow(40, 140, 120, 96, c.trim, windowScene("cat", 40, 140, 120, 96), "#7b62c4");
   o += `<path d="M${STAR_WALL.cx} ${STAR_WALL.cy + STAR_WALL.r * 0.5} L${STAR_WALL.cx - 70} ${s.h - 120}" stroke="${P.ink}" stroke-width="2" opacity="0.25"/>`;
   o += `<rect x="190" y="${s.h - 110}" width="210" height="110" fill="${P.steel}" ${ink(4.5)}/>`;
   const bars: string[] = [];
@@ -179,7 +182,7 @@ function sobradoNeve() {
   let o = gableRoof(s.w, 124, 12);
   o += plaster(0, 118, s.w, s.h - 118, c);
   o += `<rect x="0" y="118" width="${s.w}" height="20" fill="${P.ink}" opacity="0.14"/>`;
-  o += litWindow(60, 200, 120, 110, c.trim);
+  o += litWindow(60, 200, 120, 110, c.trim, windowScene("family", 60, 200, 120, 110), PINE);
   o += cottonSill(50, 318, 140);
   o += windowBox(220, 200, 110, 110, c.trim, false, BERRY);
   for (const [x, y] of [[250, 230], [300, 260], [270, 286]] as const) o += `<path d="M${x - 10} ${y} L${x + 10} ${y} M${x} ${y - 10} L${x} ${y + 10} M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x - 7} ${y + 7} L${x + 7} ${y - 7}" stroke="${P.white}" stroke-width="3" stroke-linecap="round"/>`;

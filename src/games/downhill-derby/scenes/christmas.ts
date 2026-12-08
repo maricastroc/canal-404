@@ -28,11 +28,20 @@ const NAMES: string[] = [
   "arvore-pet",
   "mesa-ceia",
   "faixa",
+  "arvore-pinheiro",
+  "arvore-arame",
+  "cerca-bengala",
+  "cadeira",
+  ...["mae-aponta", "cantor", "cantora", "vovo-cachecol", "moca-presentes", "enrolado", "pendurando", "kid-boneco", "kid-bola", "cao-rena"].flatMap((n) => [`${n}-a`, `${n}-b`]),
+  "seat-ranzinza-idle",
+  "seat-ranzinza-cheer",
 ];
 
 export const XMAS_BG = { far: "x-bg-cidade", farLights: "x-bg-cidade-luzes", mid: "x-bg-telhados", midLights: "x-bg-telhados-luzes" } as const;
 
-export const CHRISTMAS_FILES: [string, string][] = NAMES.map((n) => [`x-${n}`, n]);
+const FIGURES = /^(kid|seat|noel|vovo-panetone|mae-aponta|cantor|cantora|vovo-cachecol|moca-presentes|enrolado|pendurando|cao-rena)-/;
+
+export const CHRISTMAS_FILES: [string, string, number?][] = NAMES.map((n) => [`x-${n}`, n, FIGURES.test(n) ? 1 : undefined]);
 
 export const BULBS = [0xff5a4e, 0xffd23f, 0x4fd18b, 0x5fb4ff, 0xff8fd0, 0xfff6d8] as const;
 const RED = 0xe2453c;
@@ -116,47 +125,190 @@ function giftBox(g: Phaser.GameObjects.Graphics, x: number, bottom: number, w: n
 
 function trailer(b: Builder, surface: Surface, road: Surface) {
   const skirtTop = 34;
-  pieces(surface.x0, surface.x1, (a, c) => {
+  const top = (x: number) => heightAt(surface, x);
+  const floor = (x: number) => Math.min(b.backY(x), heightAt(road, x) - STREET) + 6;
+  const skirt = (x: number) => Math.max(top(x) + skirtTop + 8, Math.min(top(x) + 120, floor(x) - 52));
+  const x0 = surface.x0;
+  const x1 = surface.x1;
+  const frame = b.add(b.chunkFor(x0 + 10), b.scene.add.graphics());
+  frame.setDepth(-5.52);
+  const beam: Phaser.Math.Vector2[] = [];
+  const beamBottom: Phaser.Math.Vector2[] = [];
+  for (let x = x0 + 30; x <= x1 - 40; x += 60) {
+    beam.push(v(x, floor(x) - 58));
+    beamBottom.push(v(x, floor(x) - 40));
+  }
+  frame.fillStyle(HEX.ink, 1);
+  frame.fillPoints([...beam.map((p) => v(p.x, p.y - 4)), ...beamBottom.slice().reverse().map((p) => v(p.x, p.y + 4))], true);
+  frame.fillStyle(0x4b4766, 1);
+  frame.fillPoints([...beam, ...beamBottom.slice().reverse()], true);
+  pieces(x0, x1, (a, c) => {
     const ch = b.chunkFor(a + 10);
     const xs: number[] = [];
     for (let x = a; x <= c; x += 30) xs.push(x);
     if (xs[xs.length - 1] !== c) xs.push(c);
-    const top = (x: number) => heightAt(surface, x);
-    const floor = (x: number) => Math.min(b.backY(x), heightAt(road, x) - STREET) + 6;
     const body = b.add(ch, b.scene.add.graphics());
     body.setDepth(-5.5);
-    const skirt = (x: number) => Math.min(top(x) + 120, floor(x) - 46);
     body.fillStyle(HEX.ink, 1);
     body.fillPoints([...xs.map((x) => v(x, top(x) - 6)), ...xs.slice().reverse().map((x) => v(x, skirt(x) + 5))], true);
     body.fillStyle(RED, 1);
     body.fillPoints([...xs.map((x) => v(x, top(x) + skirtTop)), ...xs.slice().reverse().map((x) => v(x, skirt(x)))], true);
-    body.fillStyle(RED_DARK, 1);
-    body.fillPoints([...xs.map((x) => v(x, skirt(x) - 16)), ...xs.slice().reverse().map((x) => v(x, skirt(x)))], true);
-    for (let x = Math.ceil(a / 90) * 90; x < c; x += 90) {
-      body.fillStyle(0xffffff, 0.9);
-      body.fillPoints([v(x, top(x) + skirtTop), v(x + 24, top(x + 24) + skirtTop), v(x + 50, skirt(x + 50) - 16), v(x + 26, skirt(x + 26) - 16)], true);
+    for (let x = Math.ceil(a / 90) * 90; x < c - 30; x += 90) {
+      const bottom = skirt(x + 40) - 12;
+      if (bottom - (top(x) + skirtTop) < 18) continue;
+      body.fillStyle(0xffffff, 0.92);
+      body.fillPoints([v(x, top(x) + skirtTop), v(x + 22, top(x + 22) + skirtTop), v(x + 46, bottom), v(x + 24, bottom)], true);
     }
+    body.fillStyle(GOLD, 1);
+    body.fillPoints([...xs.map((x) => v(x, skirt(x) - 12)), ...xs.slice().reverse().map((x) => v(x, skirt(x)))], true);
+    body.lineStyle(3, HEX.ink, 1);
+    body.strokePoints(xs.map((x) => v(x, skirt(x) - 12)), false);
     body.fillStyle(SNOW, 1);
     body.fillPoints([...xs.map((x) => v(x, top(x))), ...xs.slice().reverse().map((x) => v(x, top(x) + skirtTop))], true);
-    for (let x = Math.ceil(a / 40) * 40; x < c; x += 40) {
-      body.fillStyle(SNOW, 1);
-      body.fillCircle(x + 20, top(x + 20) + skirtTop, 13);
-    }
+    for (let x = Math.ceil(a / 40) * 40; x < c; x += 40) body.fillCircle(x + 20, top(x + 20) + skirtTop, 12);
     body.lineStyle(5, HEX.ink, 1);
     body.strokePoints(xs.map((x) => v(x, top(x))), false);
-    for (let x = Math.ceil(a / 520) * 520 + 140; x < c; x += 520) {
-      const wy = floor(x) - 32;
-      body.fillStyle(HEX.ink, 1);
-      body.fillCircle(x, wy, 34);
-      body.fillStyle(0x3a3550, 1);
-      body.fillCircle(x, wy, 28);
-      body.fillStyle(0xbfc4d6, 1);
-      body.fillCircle(x, wy, 12);
+    for (let x = Math.ceil(a / 50) * 50 + 25; x < c; x += 50) {
+      const y = top(x) + skirtTop + 4;
+      body.fillStyle(BULBS[Math.floor(x / 50) % BULBS.length], 1);
+      body.fillCircle(x, y, 5);
     }
-    const lights = b.add(ch, b.scene.add.graphics());
-    lights.setDepth(-5.45);
-    for (let x = Math.ceil(a / 46) * 46; x < c; x += 46) bulb(lights, x, top(x) + skirtTop + 22, BULBS[Math.floor(x / 46) % BULBS.length], 6, 0.35);
   });
+  const g = b.add(b.chunkFor(x0), b.scene.add.graphics());
+  g.setDepth(-5.49);
+  for (const wx of [x0 + 150, x0 + 232, x1 - 300, x1 - 218]) {
+    const wy = floor(wx) - 30;
+    g.fillStyle(HEX.ink, 1);
+    g.fillCircle(wx, wy, 31);
+    g.fillStyle(0x3a3550, 1);
+    g.fillCircle(wx, wy, 25);
+    g.fillStyle(0xbfc4d6, 1);
+    g.fillCircle(wx, wy, 10);
+    g.fillStyle(HEX.ink, 1);
+    g.fillCircle(wx, wy, 3.5);
+  }
+  for (const [ax, bx] of [[x0 + 106, x0 + 276], [x1 - 344, x1 - 174]] as const) {
+    const ya = floor(ax) - 66;
+    const yb = floor(bx) - 66;
+    g.lineStyle(12, HEX.ink, 1);
+    g.lineBetween(ax, ya, bx, yb);
+    g.lineStyle(6, RED_DARK, 1);
+    g.lineBetween(ax, ya, bx, yb);
+  }
+  const t0 = top(x0);
+  const s0 = skirt(x0);
+  g.fillStyle(HEX.ink, 1);
+  g.fillRoundedRect(x0 - 22, t0 - 10, 40, s0 - t0 + 20, 10);
+  g.fillStyle(RED, 1);
+  g.fillRoundedRect(x0 - 17, t0 - 5, 30, s0 - t0 + 10, 8);
+  g.fillStyle(SNOW, 1);
+  g.fillRoundedRect(x0 - 17, t0 - 5, 30, 20, 8);
+  for (const ly of [t0 + 36, s0 - 14]) {
+    g.fillStyle(0xff3b30, 0.35);
+    g.fillCircle(x0 - 4, ly, 15);
+    g.fillStyle(HEX.ink, 1);
+    g.fillCircle(x0 - 4, ly, 8);
+    g.fillStyle(0xff4f43, 1);
+    g.fillCircle(x0 - 4, ly, 5.5);
+  }
+  g.fillStyle(HEX.ink, 1);
+  g.fillRect(x0 - 30, s0 + 2, 70, 12);
+  g.fillStyle(0x8a8fa8, 1);
+  g.fillRect(x0 - 27, s0 + 5, 64, 6);
+  for (let k = 0; k < 2; k += 1) {
+    const ry = s0 + 26 + k * 18;
+    g.lineStyle(5, HEX.ink, 1);
+    g.lineBetween(x0 - 20, ry, x0 + 12, ry);
+  }
+  g.lineStyle(5, HEX.ink, 1);
+  g.lineBetween(x0 - 20, s0 + 12, x0 - 20, s0 + 50);
+  g.lineBetween(x0 + 12, s0 + 12, x0 + 12, s0 + 50);
+}
+
+function floatDeck(b: Builder, course: Course, copy: RaceCopy) {
+  const float = course.surfaces[1];
+  if (!float) return;
+  const x0 = float.x0;
+  const x1 = float.x1;
+  const top = (x: number) => heightAt(float, x);
+  const back = b.add(b.chunkFor(x0), b.scene.add.graphics());
+  back.setDepth(-5.585);
+  [[x0 + 40, 70, 56, RED, GOLD], [x0 + 118, 54, 74, GREEN, 0xfff2f0], [x0 + 70, 46, 40, 0x4f7fe0, GOLD], [x0 + 190, 44, 46, 0xf28ac2, 0xffffff]].forEach(([x, w, h, body, ribbon], i) => {
+    const by = top(x) - 10 - (i === 2 ? 56 : 0);
+    giftBox(back, x, by, w, h, body, ribbon);
+  });
+  const rail = b.add(b.chunkFor(x0 + 600), b.scene.add.graphics());
+  rail.setDepth(-5.57);
+  const posts: number[] = [];
+  for (let x = x0 + 250; x < x1 - 120; x += 230) posts.push(x);
+  for (let k = 0; k + 1 < posts.length; k += 1) {
+    const pa = posts[k];
+    const pb = posts[k + 1];
+    const ya = top(pa) - 58;
+    const yb = top(pb) - 58;
+    const swag = new Phaser.Curves.QuadraticBezier(v(pa, ya), v((pa + pb) / 2, (ya + yb) / 2 + 26), v(pb, yb));
+    rail.lineStyle(13, HEX.ink, 1);
+    swag.draw(rail, 16);
+    rail.lineStyle(8, GREEN, 1);
+    swag.draw(rail, 16);
+    const mid = swag.getPoint(0.5);
+    rail.fillStyle(HEX.ink, 1);
+    rail.fillCircle(mid.x, mid.y + 6, 9);
+    rail.fillStyle(GOLD, 1);
+    rail.fillCircle(mid.x, mid.y + 6, 6);
+  }
+  for (const x of posts) {
+    const y = top(x) - 4;
+    rail.fillStyle(HEX.ink, 1);
+    rail.fillRoundedRect(x - 8, y - 74, 16, 76, 6);
+    rail.fillStyle(0xffffff, 1);
+    rail.fillRoundedRect(x - 5, y - 71, 10, 70, 4);
+    rail.fillStyle(RED, 1);
+    for (let s = y - 66; s < y - 6; s += 16) rail.fillPoints([v(x - 5, s), v(x + 5, s - 6), v(x + 5, s + 2), v(x - 5, s + 8)], true);
+    rail.fillStyle(HEX.ink, 1);
+    rail.fillCircle(x, y - 78, 9);
+    rail.fillStyle(GOLD, 1);
+    rail.fillCircle(x, y - 78, 6);
+  }
+  const bx = x0 + 980;
+  const by = top(bx) - 8;
+  const sign = b.add(b.chunkFor(bx), b.scene.add.graphics());
+  sign.setDepth(-5.575);
+  for (const px of [bx - 170, bx + 170]) {
+    sign.fillStyle(HEX.ink, 1);
+    sign.fillRect(px - 7, by - 150, 14, 150);
+    sign.fillStyle(0xb06c3f, 1);
+    sign.fillRect(px - 4, by - 148, 8, 148);
+  }
+  sign.fillStyle(HEX.ink, 1);
+  sign.fillRoundedRect(bx - 196, by - 196, 392, 74, 14);
+  sign.fillStyle(GOLD, 1);
+  sign.fillRoundedRect(bx - 191, by - 191, 382, 64, 11);
+  sign.fillStyle(0xfff8ea, 1);
+  sign.fillRoundedRect(bx - 183, by - 183, 366, 48, 8);
+  const label = b.add(b.chunkFor(bx), b.scene.add.text(bx, by - 159, copy.christmas.float, { fontFamily: b.fonts.display, fontSize: "30px", color: "#c4352c" }));
+  label.setOrigin(0.5).setDepth(-5.574);
+  if (label.width > 340) label.setScale(340 / label.width);
+  const sx = x1 - 360;
+  const sy = top(sx) - 8;
+  const star = b.add(b.chunkFor(sx), b.scene.add.graphics());
+  star.setDepth(-5.58);
+  star.fillStyle(HEX.ink, 1);
+  star.fillRect(sx - 6, sy - 190, 12, 190);
+  star.fillStyle(0xc0c8d8, 1);
+  star.fillRect(sx - 3, sy - 188, 6, 188);
+  const pts: Phaser.Math.Vector2[] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 46 : 20;
+    pts.push(v(sx + Math.cos(a) * r, sy - 220 + Math.sin(a) * r));
+  }
+  star.fillStyle(0xfff2b0, 0.28);
+  star.fillCircle(sx, sy - 220, 70);
+  star.fillStyle(HEX.ink, 1);
+  star.fillPoints(pts.map((p) => v(sx + (p.x - sx) * 1.16, sy - 220 + (p.y - sy + 220) * 1.16)), true);
+  star.fillStyle(GOLD, 1);
+  star.fillPoints(pts, true);
 }
 
 function foamPatches(b: Builder, course: Course) {
@@ -198,42 +350,78 @@ function giftRamp(b: Builder, course: Course) {
   const set = course.set as ChristmasSet;
   const rp = set.giftRamp;
   const road = course.surfaces[0];
+  const along = (lane: number) => {
+    const pts: Phaser.Math.Vector2[] = [];
+    for (let i = 0; i < road.xs.length && road.xs[i] <= rp.x1 + 0.5; i += 1) if (road.xs[i] >= rp.x0) pts.push(v(road.xs[i], road.ys[i] + lane));
+    return pts;
+  };
+  const backLane = LANE_OFFSETS[3] - 8;
+  const lid = b.add(b.chunkFor(rp.x0 + 10), b.scene.add.graphics());
+  lid.setDepth(2.61);
+  const backTop = along(backLane);
+  const frontTop = along(0);
+  lid.fillStyle(0xf4f0e6, 1);
+  lid.fillPoints([...backTop, ...frontTop.slice().reverse()], true);
+  lid.fillStyle(RED, 1);
+  for (let k = 0; k < 5; k += 1) {
+    const l0 = (backLane * k) / 5;
+    const l1 = (backLane * (k + 0.5)) / 5;
+    lid.fillPoints([...along(l0), ...along(l1).reverse()], true);
+  }
+  const mid = along(backLane * 0.5);
+  lid.fillStyle(HEX.ink, 1);
+  lid.fillPoints([...mid.map((p) => v(p.x, p.y - 9)), ...mid.slice().reverse().map((p) => v(p.x, p.y + 9))], true);
+  lid.fillStyle(GOLD, 1);
+  lid.fillPoints([...mid.map((p) => v(p.x, p.y - 6)), ...mid.slice().reverse().map((p) => v(p.x, p.y + 6))], true);
+  lid.lineStyle(5, HEX.ink, 1);
+  lid.strokePoints(backTop, false);
+  lid.lineBetween(rp.x1, rp.lipY + backLane, rp.x1, rp.lipY);
   const g = b.add(b.chunkFor(rp.x0 + 10), b.scene.add.graphics());
   g.setDepth(7.51);
-  const top: Phaser.Math.Vector2[] = [];
-  for (let i = 0; i < road.xs.length && road.xs[i] <= rp.x1 + 0.5; i += 1) if (road.xs[i] >= rp.x0) top.push(v(road.xs[i], road.ys[i]));
   const span = rp.x1 - rp.x0;
   const bottom = (x: number) => rp.y0 + ((rp.y1 + 6 - rp.y0) * (x - rp.x0)) / span;
-  const face = [...top.map((p) => v(p.x, p.y + 3)), v(rp.x1, rp.y1 + 6), v(rp.x0, rp.y0)];
-  g.fillStyle(RED, 1);
-  g.fillPoints(face, true);
-  g.fillStyle(0xffffff, 0.18);
-  for (let x = rp.x0 + 14; x < rp.x1; x += 34) g.fillCircle(x, (heightAt(road, x) + bottom(x)) / 2, 5);
-  for (const u of [0.42, 0.78]) {
-    const x = rp.x0 + span * u;
-    const ty = heightAt(road, x) + 3;
-    const by = bottom(x);
-    if (by - ty < 16) continue;
-    g.fillStyle(HEX.ink, 1);
-    g.fillRect(x - 11, ty, 22, by - ty);
-    g.fillStyle(GOLD, 1);
-    g.fillRect(x - 8, ty, 16, by - ty);
+  const boxes: [number, number, number, number][] = [
+    [0, 0.42, GREEN, 0xfff2f0],
+    [0.42, 0.74, RED, GOLD],
+    [0.74, 1, 0x4f7fe0, GOLD],
+  ];
+  for (const [u0, u1, body, ribbon] of boxes) {
+    const xa = rp.x0 + span * u0;
+    const xb = rp.x0 + span * u1;
+    const topPts = frontTop.filter((p) => p.x >= xa - 0.5 && p.x <= xb + 0.5).map((p) => v(p.x, p.y + 3));
+    if (topPts.length < 2) continue;
+    const poly = [...topPts, v(xb, bottom(xb)), v(xa, bottom(xa))];
+    g.fillStyle(body, 1);
+    g.fillPoints(poly, true);
+    const rx = (xa + xb) / 2;
+    const ty = heightAt(road, rx) + 3;
+    const by = bottom(rx);
+    if (by - ty > 14) {
+      g.fillStyle(HEX.ink, 1);
+      g.fillRect(rx - 10, ty, 20, by - ty);
+      g.fillStyle(ribbon, 1);
+      g.fillRect(rx - 7, ty, 14, by - ty);
+    }
+    g.lineStyle(4, HEX.ink, 1);
+    g.lineBetween(xb, heightAt(road, Math.min(xb, rp.x1)) + 3, xb, bottom(xb));
   }
   g.lineStyle(5, HEX.ink, 1);
-  g.strokePoints(top, false);
+  g.strokePoints(frontTop, false);
   g.lineBetween(rp.x1, rp.lipY, rp.x1, rp.y1 + 6);
-  const bx = rp.x0 + span * 0.42;
-  const by = heightAt(road, bx) + LANE_OFFSETS[3] + 4;
+  const bx = rp.x1 - 34;
+  const byy = heightAt(road, bx) + backLane - 2;
+  const bow = b.add(b.chunkFor(bx), b.scene.add.graphics());
+  bow.setDepth(2.62);
   for (const dir of [-1, 1]) {
-    g.fillStyle(HEX.ink, 1);
-    g.fillEllipse(bx + dir * 18, by - 8, 38, 26);
-    g.fillStyle(GOLD, 1);
-    g.fillEllipse(bx + dir * 18, by - 8, 31, 19);
+    bow.fillStyle(HEX.ink, 1);
+    bow.fillEllipse(bx + dir * 22, byy - 12, 46, 30);
+    bow.fillStyle(GOLD, 1);
+    bow.fillEllipse(bx + dir * 22, byy - 12, 38, 22);
   }
-  g.fillStyle(HEX.ink, 1);
-  g.fillCircle(bx, by - 6, 11);
-  g.fillStyle(GOLD, 1);
-  g.fillCircle(bx, by - 6, 7.5);
+  bow.fillStyle(HEX.ink, 1);
+  bow.fillCircle(bx, byy - 9, 13);
+  bow.fillStyle(GOLD, 1);
+  bow.fillCircle(bx, byy - 9, 9);
 }
 
 function sleighFront(b: Builder, course: Course) {
@@ -380,24 +568,10 @@ export function drawChristmas(b: Builder, course: Course) {
 
 export const HOUSE_SCALE = 0.72;
 export const HOUSE_TINT = 0xcdd3f0;
-const SEQUENCE = ["casa-pisca", "sobrado-escalador", "muro-natal", "casa-estrela", "sobrado-neve", "muro-natal", "casa-pisca", "casa-estrela", "sobrado-escalador", "muro-natal", "sobrado-neve"] as const;
 
 export type Twinkle = { x: number; even: Phaser.GameObjects.Image; odd: Phaser.GameObjects.Image; phase: number };
 
 export const TWINKLES = new WeakMap<Phaser.Scene, Twinkle[]>();
-
-export const STREET_GAPS = new WeakMap<Phaser.Scene, [number, number][]>();
-
-export function streetFans(b: Builder): XmasFan[] {
-  const out: XmasFan[] = [];
-  const kids = KIDS.map((k) => kid(k, 0.9));
-  (STREET_GAPS.get(b.scene) ?? []).forEach(([g0, g1], i) => {
-    if (g1 - g0 < 130 || i % 3 !== 2) return;
-    out.push({ who: kids[i % kids.length], x: (g0 + g1) / 2, y: null, depth: -4.3, jump: 12 });
-  });
-  STREET_GAPS.delete(b.scene);
-  return out;
-}
 
 const WARM = [0xffd36b, 0xffe9a8, 0xffb85a] as const;
 const WHITE = [0xffffff, 0xeaf6ff, 0xfff6d8] as const;
@@ -447,6 +621,10 @@ function lightsArt(scene: Phaser.Scene, spec: HouseSpec, k: number, variant: num
     xs.push(g.x, g.x + g.w);
     ys.push(g.y, g.y + g.h);
   }
+  for (const net of spec.nets ?? []) {
+    xs.push(net.x, net.x + net.w);
+    ys.push(net.y, net.y + net.h);
+  }
   const pad = 26;
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
@@ -478,6 +656,26 @@ function lightsArt(scene: Phaser.Scene, spec: HouseSpec, k: number, variant: num
       target.fillCircle(px, py + 6, 8);
       bulb(wire, px, py + 5, color, 6, 0);
       n += 1;
+    }
+  }
+  for (const net of spec.nets ?? []) {
+    const p0 = at(net.x, net.y);
+    const p1 = at(net.x + net.w, net.y + net.h);
+    wire.lineStyle(1.2, HEX.ink, 0.5);
+    for (let y = p0.y; y <= p1.y + 0.5; y += net.gap * k) wire.lineBetween(p0.x, y, p1.x, y);
+    for (let x = p0.x; x <= p1.x + 0.5; x += net.gap * k) wire.lineBetween(x, p0.y, x, p1.y);
+    let row = 0;
+    for (let y = p0.y; y <= p1.y + 0.5; y += net.gap * k) {
+      for (let x = p0.x + ((row % 2) * net.gap * k) / 2; x <= p1.x + 0.5; x += net.gap * k) {
+        const color = BULBS[n % BULBS.length];
+        const target = n % 2 === 0 ? even : odd;
+        target.fillStyle(color, 0.35);
+        target.fillCircle(x, y, 7);
+        wire.fillStyle(color, 1);
+        wire.fillCircle(x, y, 2.8);
+        n += 1;
+      }
+      row += 1;
     }
   }
   for (const c of spec.cascades ?? []) {
@@ -540,33 +738,6 @@ function houseWidth(b: Builder, name: string) {
   if (!b.scene.textures.exists(key)) return 300;
   const src = b.scene.textures.get(key).getSourceImage();
   return ((src.width || 300) / SAMPLE_RES - 88) * HOUSE_SCALE;
-}
-
-function houseRow(b: Builder, x0: number, x1: number, blocked: [number, number][]) {
-  let x = x0;
-  let i = 0;
-  let seed = 1225;
-  const rnd = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  const gaps: [number, number][] = [];
-  while (x < x1) {
-    const name = SEQUENCE[i % SEQUENCE.length];
-    const w = houseWidth(b, name);
-    const hit = blocked.find(([a, c]) => x + w + 30 > a && x - 30 < c);
-    if (hit) {
-      x = Math.max(x + 40, hit[1] + 40);
-      continue;
-    }
-    placeHouse(b, name, x);
-    b.taken.push([x - 10, x + w + 10]);
-    const gap = 40 + Math.floor(rnd() * 120);
-    gaps.push([x + w, x + w + gap]);
-    x += w + gap;
-    i += 1;
-  }
-  return gaps;
 }
 
 function prop(b: Builder, key: string, x: number, scale: number, depth: number) {
@@ -644,30 +815,221 @@ export function christmasFans(b: Builder, course: Course): XmasFan[] {
   return out;
 }
 
+type Slot = { house: string } | { yard: Yard; w: number };
+
+type Yard = "arvore" | "arame" | "renas" | "boneco" | "cerca" | "familia" | "vovo" | "coral" | "presentes" | "bola" | "cao" | "ranzinza" | "enrolado" | "fantasia";
+
+export type StreetPerson = { who: Extra; x: number; depth: number; rate: number; range: number; speed: number; lift: number };
+
+export const STREET_PEOPLE = new WeakMap<Phaser.Scene, StreetPerson[]>();
+
+const STREET_H = { kid: KID_H * 0.78, adult: 316 * 0.83 * 0.78, dog: 104, seat: SEAT_H };
+
+const pair = (name: string, height: number): Extra => ({ id: `xmas-${name}`, kind: "full", idle: `x-${name}-a`, cheer: `x-${name}-b`, height });
+
+const NEIGHBORS = {
+  mae: pair("mae-aponta", STREET_H.adult),
+  cantor: pair("cantor", STREET_H.adult),
+  cantora: pair("cantora", STREET_H.adult),
+  vovo: pair("vovo-cachecol", STREET_H.adult),
+  moca: pair("moca-presentes", STREET_H.adult),
+  enrolado: pair("enrolado", STREET_H.adult),
+  pendurando: pair("pendurando", STREET_H.adult),
+  boneco: { id: "xmas-boneco", kind: "full", idle: "x-kid-boneco-a", cheer: "x-kid-boneco-b", height: STREET_H.kid } as Extra,
+  bola: { id: "xmas-bola", kind: "full", idle: "x-kid-bola-a", cheer: "x-kid-bola-b", height: STREET_H.kid } as Extra,
+  cao: pair("cao-rena", STREET_H.dog),
+  ranzinza: { id: "xmas-ranzinza", kind: "bust", idle: "x-seat-ranzinza-idle", cheer: "x-seat-ranzinza-cheer", height: STREET_H.seat } as Extra,
+};
+
+const YARD_W: Record<Yard, number> = { arvore: 230, arame: 210, renas: 260, boneco: 170, cerca: 230, familia: 250, vovo: 170, coral: 300, presentes: 360, bola: 240, cao: 230, ranzinza: 200, enrolado: 220, fantasia: 230 };
+
+const yard = (name: Yard): Slot => ({ yard: name, w: YARD_W[name] });
+const house = (name: string): Slot => ({ house: name });
+
+const PLAN_OPENING: Slot[] = [house("casa-pisca"), yard("familia"), house("predio"), house("casa-varanda"), yard("arvore"), house("sobrado-escalador"), yard("coral"), house("casa-estrela"), yard("renas")];
+const PLAN_GIFTS: Slot[] = [house("casa-chamine"), yard("bola"), house("sobrado-neve"), yard("cerca"), house("casa-discreta"), yard("ranzinza"), house("casa-exagerada"), yard("vovo"), house("predio"), yard("presentes"), house("casa-varanda"), yard("arame"), house("casa-pisca"), yard("cao"), house("sobrado-escalador"), house("muro-natal")];
+const PLAN_MIDDLE: Slot[] = [house("casa-estrela"), yard("arvore"), house("casa-chamine"), yard("familia"), house("sobrado-neve"), yard("renas"), house("predio"), yard("cao"), house("casa-varanda"), yard("fantasia"), house("muro-natal"), house("casa-pisca"), yard("boneco"), house("casa-estrela"), yard("presentes")];
+const PLAN_LATE: Slot[] = [house("sobrado-escalador"), yard("fantasia"), house("casa-estrela"), yard("arame"), house("casa-chamine"), yard("bola"), house("predio"), yard("coral"), house("casa-varanda"), yard("vovo"), house("sobrado-neve"), yard("cerca"), house("casa-exagerada"), yard("familia"), house("casa-pisca")];
+
+function people(b: Builder, list: StreetPerson[]) {
+  const all = STREET_PEOPLE.get(b.scene) ?? [];
+  all.push(...list);
+  STREET_PEOPLE.set(b.scene, all);
+}
+
+const still = (who: Extra, x: number, rate: number, depth = -4.3, lift = 0): StreetPerson => ({ who, x, depth, rate, range: 0, speed: 0, lift });
+
+function dressYard(b: Builder, kind: Yard, x0: number, w: number) {
+  const c = x0 + w / 2;
+  if (kind === "arvore") prop(b, "x-arvore-pinheiro", c, 0.6, -19.5);
+  else if (kind === "arame") {
+    const r = prop(b, "x-arvore-arame", c, 0.66, -19.5);
+    if (r) {
+      const g = b.add(b.chunkFor(c), b.scene.add.graphics());
+      g.setDepth(-19.49).setBlendMode(Phaser.BlendModes.ADD);
+      const top = r.y - 260 * 0.66;
+      for (let k = 0; k < 26; k += 1) {
+        const t = ((k * 0.381) % 1) * 0.9 + 0.08;
+        const y = top + t * 250 * 0.66;
+        const half = t * 0.42 * 195 * 0.66;
+        const x = c + Math.sin(k * 2.3) * half;
+        g.fillStyle(BULBS[k % BULBS.length], 0.55);
+        g.fillCircle(x, y, 5);
+      }
+    }
+  } else if (kind === "renas") {
+    prop(b, "x-rena-a", c - 60, 0.5, -19.5);
+    prop(b, "x-rena-b", c + 60, 0.46, -19.5);
+  } else if (kind === "boneco") prop(b, "x-boneco-neve", c, 0.5, -19.5);
+  else if (kind === "cerca") prop(b, "x-cerca-bengala", c, 0.66, -19.5);
+  else if (kind === "familia") people(b, [still(NEIGHBORS.mae, c, 1.1)]);
+  else if (kind === "vovo") people(b, [still(NEIGHBORS.vovo, c, 0.8)]);
+  else if (kind === "coral") people(b, [still(NEIGHBORS.cantor, c - 62, 2.2), still(NEIGHBORS.cantora, c + 62, 2.2, -4.32)]);
+  else if (kind === "presentes") people(b, [{ who: NEIGHBORS.moca, x: c, depth: -4.3, rate: 2.4, range: w / 2 - 50, speed: 46, lift: 0 }]);
+  else if (kind === "bola") people(b, [still(NEIGHBORS.bola, c - 40, 3), still(kid("duende", 0.78), c + 56, 0.9, -4.32)]);
+  else if (kind === "cao") people(b, [still(NEIGHBORS.cao, c - 50, 3.4, -4.28), still(kid("estrela", 0.78), c + 50, 0.7)]);
+  else if (kind === "ranzinza") {
+    const chair = prop(b, "x-cadeira", c, 0.5, -4.35);
+    if (chair) people(b, [{ ...still(NEIGHBORS.ranzinza, c + 2, 1.6), lift: 16 }]);
+  } else if (kind === "enrolado") people(b, [still(NEIGHBORS.enrolado, c - 30, 2.6), still(kid("rena", 0.78), c + 70, 1.2, -4.32)]);
+  else if (kind === "fantasia") people(b, [still(NEIGHBORS.boneco, c - 40, 1.8), still(kid("gorro", 0.78), c + 56, 0.9, -4.32)]);
+}
+
+function planRow(b: Builder, x0: number, x1: number, plan: readonly Slot[], blocked: [number, number][], phase = 0) {
+  let x = x0;
+  let i = phase;
+  let guard = 0;
+  while (x < x1 && guard < 400) {
+    guard += 1;
+    const slot = plan[i % plan.length];
+    const w = "house" in slot ? houseWidth(b, slot.house) : slot.w;
+    const hit = blocked.find(([a, c]) => x + w + 20 > a && x - 20 < c);
+    if (hit) {
+      x = Math.max(x + 40, hit[1] + 40);
+      continue;
+    }
+    if (x + w > x1 + 200) break;
+    if ("house" in slot) placeHouse(b, slot.house, x);
+    else dressYard(b, slot.yard, x, w);
+    b.taken.push([x - 10, x + w + 10]);
+    x += w + ("house" in slot ? 34 + ((i * 37) % 50) : 20);
+    i += 1;
+  }
+}
+
+function swagArt(scene: Phaser.Scene) {
+  const key = "xl-swag";
+  if (scene.textures.exists(`${key}-w`)) return key;
+  const W = 600;
+  const H = 120;
+  const curve = new Phaser.Curves.QuadraticBezier(v(6, 20), v(W / 2, 110), v(W - 6, 20));
+  const wire = scene.make.graphics({ x: 0, y: 0 }, false);
+  const even = scene.make.graphics({ x: 0, y: 0 }, false);
+  const odd = scene.make.graphics({ x: 0, y: 0 }, false);
+  wire.lineStyle(3, HEX.ink, 0.85);
+  curve.draw(wire, 30);
+  for (let k = 1; k < 16; k += 1) {
+    const p = curve.getPoint(k / 16);
+    const color = BULBS[k % BULBS.length];
+    const glow = k % 2 === 0 ? even : odd;
+    glow.fillStyle(color, 0.25);
+    glow.fillCircle(p.x, p.y + 8, 15);
+    glow.fillStyle(color, 0.35);
+    glow.fillCircle(p.x, p.y + 8, 8);
+    bulb(wire, p.x, p.y + 7, color, 6, 0);
+  }
+  for (const [g, suffix] of [[wire, "w"], [even, "e"], [odd, "o"]] as const) {
+    g.generateTexture(`${key}-${suffix}`, W, H);
+    g.destroy();
+  }
+  return key;
+}
+
+function poleArt(scene: Phaser.Scene) {
+  const key = "xl-pole";
+  if (scene.textures.exists(key)) return key;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  g.fillStyle(HEX.ink, 1);
+  g.fillRect(16, 30, 16, 350);
+  g.fillStyle(0x6b6890, 1);
+  g.fillRect(20, 32, 8, 348);
+  g.fillStyle(RED, 1);
+  for (let y = 60; y < 360; y += 34) g.fillPoints([v(20, y), v(28, y - 8), v(28, y + 2), v(20, y + 10)], true);
+  const pts: Phaser.Math.Vector2[] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 20 : 9;
+    pts.push(v(24 + Math.cos(a) * r, 26 + Math.sin(a) * r));
+  }
+  g.fillStyle(HEX.ink, 1);
+  g.fillPoints(pts.map((p) => v(24 + (p.x - 24) * 1.25, 26 + (p.y - 26) * 1.25)), true);
+  g.fillStyle(GOLD, 1);
+  g.fillPoints(pts, true);
+  g.generateTexture(key, 48, 384);
+  g.destroy();
+  return key;
+}
+
+function streetSwags(b: Builder, x0: number, x1: number) {
+  const swag = swagArt(b.scene);
+  const pole = poleArt(b.scene);
+  const span = 600;
+  const lift = 340;
+  const tops: Phaser.Math.Vector2[] = [];
+  for (let x = x0; x <= x1; x += span) {
+    const y = b.backY(x) + 10;
+    b.add(b.chunkFor(x), b.scene.add.image(x, y, pole).setOrigin(0.5, 1).setDepth(-7.85));
+    tops.push(v(x, y - lift));
+  }
+  for (let k = 0; k + 1 < tops.length; k += 1) {
+    const a = tops[k];
+    const c = tops[k + 1];
+    const ang = Math.atan2(c.y - a.y, c.x - a.x);
+    const len = Math.hypot(c.x - a.x, c.y - a.y);
+    const ch = b.chunkFor((a.x + c.x) / 2);
+    const place = (suffix: string, depth: number) => {
+      const img = b.add(ch, b.scene.add.image(a.x, a.y, `${swag}-${suffix}`).setOrigin(6 / 600, 20 / 120).setRotation(ang).setScale(len / 588, 1).setDepth(depth));
+      return img;
+    };
+    place("w", -7.84);
+    const even = place("e", -7.835).setBlendMode(Phaser.BlendModes.ADD);
+    const odd = place("o", -7.835).setBlendMode(Phaser.BlendModes.ADD);
+    const list = TWINKLES.get(b.scene) ?? [];
+    list.push({ x: (a.x + c.x) / 2, even, odd, phase: k * 1.3 });
+    TWINKLES.set(b.scene, list);
+  }
+}
+
 export function dressChristmas(b: Builder, course: Course, copy: RaceCopy) {
   const set = course.set as ChristmasSet;
   const bazar = houseWidth(b, "bazar");
   const bazarX = set.machine - bazar + 20;
   placeHouse(b, "bazar", bazarX, copy.christmas.shop);
+  floatDeck(b, course, copy);
   foamMachine(b, course);
   decorBox(b, course);
   finishPlaza(b, course, copy);
   const contest = course.start + 1050;
   finishSign(b, FAIXA, contest, copy.christmas.contest);
-  const gaps = houseRow(b, course.start - 900, course.finish + 2400, [
+  const blocked: [number, number][] = [
     [bazarX - 40, bazarX + bazar + 260],
     [contest - 40, contest + 560],
+    [set.santa - 470, set.santa + 160],
     [set.baubles.x0 - 360, set.baubles.x0 + 120],
     [set.float.x0 - 260, set.float.x1 + 360],
     [course.finish - PLAZA.before, course.finish + PLAZA.after],
-  ]);
-  STREET_GAPS.set(b.scene, gaps);
-  gaps.forEach(([g0, g1], i) => {
-    const room = g1 - g0;
-    const c = (g0 + g1) / 2;
-    if (room > 120 && i % 3 === 0) prop(b, i % 2 ? "x-rena-b" : "x-rena-a", c, 0.5, -19.5);
-    else if (room > 110 && i % 3 === 1) prop(b, "x-boneco-neve", c, 0.5, -19.5);
-  });
+  ];
+  const sections = (key: string) => course.sections.find((s) => s.key === key)?.x ?? 0;
+  planRow(b, course.start - 900, sections("gifts"), PLAN_OPENING, blocked);
+  planRow(b, sections("gifts"), sections("baubles"), PLAN_GIFTS, blocked);
+  planRow(b, sections("baubles"), sections("garland"), PLAN_MIDDLE, blocked, 2);
+  planRow(b, sections("garland"), course.finish + 2600, PLAN_LATE, blocked);
+  streetSwags(b, course.start - 600, sections("gifts") - 200);
+  streetSwags(b, course.finish - 7200, course.finish - PLAZA.before - 100);
+  const ladder = set.baubles.x0 - 280;
+  people(b, [still(NEIGHBORS.pendurando, ladder - 4, 1.4, -4.395, 112)]);
+  const pole = set.garland - 460;
+  people(b, [still(NEIGHBORS.enrolado, pole, 2.6, -4.3)]);
 }
 
 const GIFT_COLORS: [number, number][] = [

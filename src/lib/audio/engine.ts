@@ -1,4 +1,4 @@
-import { midiToFreq, parseNotes, trackById, type ParsedNote, type Track } from "./tracks";
+import { midiToFreq, parseNotes, trackById, type BellKind, type ParsedNote, type Track } from "./tracks";
 import type { NoiseLayer, SoundRecipe, ToneLayer, Wave } from "./types";
 
 type ScheduledTrack = {
@@ -6,7 +6,25 @@ type ScheduledTrack = {
   lead: ParsedNote[];
   bass: ParsedNote[];
   pad: ParsedNote[];
+  bells: { notes: ParsedNote[]; gain: number; kind: BellKind }[];
   length: number;
+};
+
+const BELL_PARTIALS: Record<BellKind, readonly (readonly [ratio: number, level: number, decay: number])[]> = {
+  glock: [
+    [1, 1, 0.9],
+    [2.76, 0.3, 0.32],
+    [5.4, 0.1, 0.14],
+  ],
+  celesta: [
+    [1, 1, 0.42],
+    [4, 0.2, 0.1],
+  ],
+  chime: [
+    [1, 1, 1.8],
+    [2.4, 0.32, 0.8],
+    [4.6, 0.12, 0.35],
+  ],
 };
 
 type Listener = () => void;
@@ -264,12 +282,14 @@ class AudioEngine {
     const lead = parseNotes(track.lead.notes);
     const bass = parseNotes(track.bass.notes);
     const pad = track.pad ? parseNotes(track.pad.notes) : [];
+    const bells = (track.bells ?? []).map((layer) => ({ notes: parseNotes(layer.notes), gain: layer.gain, kind: layer.kind }));
     this.current = {
       track,
       lead,
       bass,
       pad,
-      length: Math.max(lead.length, bass.length, pad.length),
+      bells,
+      length: Math.max(lead.length, bass.length, pad.length, ...bells.map((layer) => layer.notes.length)),
     };
     this.looping = !options.once;
     if (options.at !== undefined) {
@@ -344,10 +364,43 @@ class AudioEngine {
     voice(current.lead[step], track.lead.wave, track.lead.gain, track.lead.vibrato);
     voice(current.bass[step], track.bass.wave, track.bass.gain);
     if (track.pad) voice(current.pad[step], track.pad.wave, track.pad.gain, 3);
-    const { kick, snare, hat, gain: dg } = track.drums;
+    for (const layer of current.bells) {
+      const note = layer.notes[step];
+      if (note) this.bellNote(midiToFreq(note.midi), time, layer.gain, layer.kind, bus);
+    }
+    const { kick, snare, hat, jingle, gain: dg } = track.drums;
     if (kick[step % kick.length] === "x") this.kick(time, dg);
     if (snare[step % snare.length] === "x") this.snare(time, dg);
     if (hat[step % hat.length] === "x") this.hat(time, dg);
+    if (jingle) {
+      const hit = jingle[step % jingle.length];
+      if (hit === "x" || hit === "o") this.jingle(time, dg, hit === "x");
+    }
+  }
+
+  private bellNote(freq: number, time: number, peak: number, kind: BellKind, bus: AudioNode) {
+    const ctx = this.ctx!;
+    for (const [ratio, level, decay] of BELL_PARTIALS[kind]) {
+      const f = freq * ratio;
+      if (f > 14000) continue;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, time);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(peak * level, time + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.start(time);
+      osc.stop(time + decay + 0.05);
+      osc.onended = () => gain.disconnect();
+    }
+  }
+
+  private jingle(time: number, level: number, accent: boolean) {
+    this.noiseHit(time, 0.09, (accent ? 0.42 : 0.22) * level, "bandpass", 5600, 1.2);
+    if (accent) this.noiseHit(time + 0.028, 0.07, 0.26 * level, "bandpass", 6800, 1.6);
   }
 
   private musicNote(
