@@ -755,7 +755,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     }
   }
 
-  private spotAt(wx: number, wy: number, touch = false) {
+  private spotHit(wx: number, wy: number) {
     let hit: SpotDef | null = null;
     let hitArea = Infinity;
     for (const sp of this.spots) {
@@ -769,6 +769,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
         hit = sp;
       }
     }
+    return hit;
+  }
+
+  private spotAt(wx: number, wy: number, touch = false) {
+    const hit = this.spotHit(wx, wy);
     if (hit) return hit;
     const reach = touch && !this.blocked(wx, wy) ? TAP_R.floor : TAP_R.scenery;
     let best: SpotDef | null = null;
@@ -783,6 +788,22 @@ export class WorldScene extends Phaser.Scene implements Builder {
       }
     }
     return best;
+  }
+
+  private exitAt(wx: number, wy: number, margin: number) {
+    const open = this.exits.filter((e) => this.visible(e));
+    const inside = open.find((e) => wx > e.x - margin && wx < e.x + e.w + margin && wy > e.y - margin && wy < e.y + e.h + margin);
+    if (inside) return inside;
+    const arrow = this.arrows.find((a) => Math.hypot(wx - a.x, wy - a.y) < TAP_R.arrow);
+    if (!arrow) return null;
+    const gap = (e: Exit) => Math.hypot(Math.max(e.x - arrow.x, 0, arrow.x - e.x - e.w), Math.max(e.y - arrow.y, 0, arrow.y - e.y - e.h));
+    const near = open.reduce<Exit | null>((a, e) => (!a || gap(e) < gap(a) ? e : a), null);
+    return near && gap(near) < TAP_R.exit * 3 ? near : null;
+  }
+
+  private exitPoint(e: Exit, wx: number, wy: number): [number, number] {
+    const inset = (lo: number, size: number, v: number) => (size < 60 ? lo + size / 2 : Phaser.Math.Clamp(v, lo + 24, lo + size - 24));
+    return [Phaser.Math.Clamp(inset(e.x, e.w, wx), 12, this.w - 12), Phaser.Math.Clamp(inset(e.y, e.h, wy), 12, this.h - 8)];
   }
 
   private overSpot(p: Phaser.Input.Pointer) {
@@ -841,7 +862,17 @@ export class WorldScene extends Phaser.Scene implements Builder {
       if (p.y < st.y || p.y > st.y + st.h) return;
     }
     const wp = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    const best = this.spotAt(wp.x, wp.y, isTouchPointer(p));
+    const touch = isTouchPointer(p);
+    const hit = this.spotHit(wp.x, wp.y);
+    const strict = touch && !hit ? this.exitAt(wp.x, wp.y, 0) : null;
+    const best = hit ?? (strict ? null : this.spotAt(wp.x, wp.y, touch));
+    const exit = strict ?? (touch && !best ? this.exitAt(wp.x, wp.y, TAP_R.exit) : null);
+    if (exit) {
+      const [ex, ey] = this.exitPoint(exit, wp.x, wp.y);
+      this.walkTo(ex, ey, null);
+      this.tapMark(ex, ey);
+      return;
+    }
     if (best) {
       const [sx, sy] = best.at ? best.at() : [best.x, best.y];
       this.walkTo(sx, sy, best);
