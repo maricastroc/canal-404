@@ -91,7 +91,7 @@ const TITLE_HOLD_MS = 1300;
 const BANNER_AFTER_FALL_MS = 740;
 const CONFETTI_REST = { door: 1200, final: 2600, fade: 400 };
 const VICTORY = { banner: 2800, closeUp: 1900, line: 2900, lineHold: 2500, result: 5600, confetti: 30 };
-const CLOSE_UP = { ms: 1000, zoom: { full: 1.6, band: 1.3, tall: 1.15 }, above: 250, below: 80, side: 200, pad: 40 };
+const CLOSE_UP = { ms: 1000, zoom: { full: 1.6, band: 1.3, tall: 1.15 }, pair: { full: 1.25, band: 1.05, tall: 1 }, widest: 0.68, shift: 0.3, above: 250, below: 80, side: 200, pad: 40 };
 const INPUT_EVENTS = ["keydown", "pointerdown", "keyup", "pointerup", "pointercancel"] as const;
 const DOWN_EVENTS = new Set<string>(["keydown", "pointerdown"]);
 const STOMP = { half: 62, above: 50, below: 45, fall: 150, bounce: 900 };
@@ -1203,17 +1203,27 @@ export class StageScene extends Phaser.Scene {
     const top = h.top - CLOSE_UP.above;
     const bottom = FLOOR_Y + CLOSE_UP.below;
     const fit = (cam.height - hud) / (bottom - top);
-    const zoom = Math.max(cam.zoom, Math.min(CLOSE_UP.zoom[f.kind] * f.zoom, fit));
-    const vw = cam.width / zoom;
-    const vh = cam.height / zoom;
+    const shot = (k: number) => Math.max(cam.zoom, Math.min(k * f.zoom, fit));
+    const room = this.arena.right - this.arena.left;
+    let zoom = shot(CLOSE_UP.zoom[f.kind]);
     let x = h.x;
     const rest = this.boss?.restSpan;
     if (rest) {
       const lo = Math.min(h.x - CLOSE_UP.side, rest.left - CLOSE_UP.pad);
       const hi = Math.max(h.x + CLOSE_UP.side, rest.right + CLOSE_UP.pad);
-      if (hi - lo <= vw) x = (lo + hi) / 2;
+      const pair = Math.max(cam.zoom * CLOSE_UP.widest, cam.width / room, Math.min(shot(CLOSE_UP.pair[f.kind]), cam.width / (hi - lo)));
+      if (hi - lo <= cam.width / pair + 1) {
+        zoom = pair;
+        x = (lo + hi) / 2;
+      } else {
+        const half = cam.width / zoom / 2;
+        const away = Math.sign(h.x - (rest.left + rest.right) / 2) || 1;
+        const need = away > 0 ? rest.right + CLOSE_UP.pad - (x - half) : x + half - (rest.left - CLOSE_UP.pad);
+        if (need > 0) x += away * Math.min(need, half * 2 * CLOSE_UP.shift);
+      }
     }
-    const room = this.arena.right - this.arena.left;
+    const vw = cam.width / zoom;
+    const vh = cam.height / zoom;
     x = vw >= room ? (this.arena.left + this.arena.right) / 2 : Phaser.Math.Clamp(x, this.arena.left + vw / 2, this.arena.right - vw / 2);
     return { x, y: bottom - vh / 2, zoom };
   }
