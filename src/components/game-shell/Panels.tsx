@@ -840,20 +840,7 @@ export function IntroPanel({
           </div>
         )}
         {resume && !adventure && <p className="mt-4 font-hand text-xl leading-snug text-ink-soft">{copy.saved}</p>}
-        {confirming && !(adventure && showHelp) ? (
-          <div ref={confirmRef} role="alertdialog" aria-label={copy.newAdventureLabel} className="mt-5 scroll-mb-28 rounded-xl border-[3px] border-ink bg-cream-2 p-4">
-            <p className="font-display text-lg uppercase tracking-wide text-ink">{copy.startOver}</p>
-            <p className="mt-1 leading-snug text-ink-soft">{copy.startOverText}</p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <InkButton tone="tomato" onClick={onNew}>
-                <RestartIcon className="size-5" /> {copy.confirmNew}
-              </InkButton>
-              <InkButton tone="cream" onClick={() => setConfirming(false)}>
-                {copy.cancel}
-              </InkButton>
-            </div>
-          </div>
-        ) : null}
+        {confirming && !(adventure && showHelp) ? <NewAdventureConfirm boxRef={confirmRef} onConfirm={onNew} onCancel={() => setConfirming(false)} /> : null}
         {showHelp && !sectioned && !howFirst ? help : null}
       </div>
       <ActionBar
@@ -869,6 +856,24 @@ export function IntroPanel({
         }
       />
     </OverlayFrame>
+  );
+}
+
+function NewAdventureConfirm({ boxRef, onConfirm, onCancel }: { boxRef: Ref<HTMLDivElement>; onConfirm?: () => void; onCancel: () => void }) {
+  const copy = COPY[useLocale()];
+  return (
+    <div ref={boxRef} role="alertdialog" aria-label={copy.newAdventureLabel} className="mt-5 scroll-mb-28 rounded-xl border-[3px] border-ink bg-cream-2 p-4">
+      <p className="font-display text-lg uppercase tracking-wide text-ink">{copy.startOver}</p>
+      <p className="mt-1 leading-snug text-ink-soft">{copy.startOverText}</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <InkButton tone="tomato" onClick={onConfirm}>
+          <RestartIcon className="size-5" /> {copy.confirmNew}
+        </InkButton>
+        <InkButton tone="cream" onClick={onCancel}>
+          {copy.cancel}
+        </InkButton>
+      </div>
+    </div>
   );
 }
 
@@ -1151,6 +1156,13 @@ export function ResultPanel({
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [play, result.won, result.stars]);
+  const [confirming, setConfirming] = useState(false);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (confirming) confirmRef.current?.scrollIntoView({ block: "nearest", behavior: scrollMotion() });
+  }, [confirming]);
+  const wipesSave = Boolean(game.resumable);
+  const confirmBox = confirming && onAlt ? <NewAdventureConfirm boxRef={confirmRef} onConfirm={onAlt} onCancel={() => setConfirming(false)} /> : null;
   const title = result.copy?.title ?? (result.won ? game.copy?.winTitle : game.copy?.loseTitle) ?? (result.won ? copy.win : copy.lose);
   const schedule = useSchedule();
   const finale = Boolean(result.won && result.level && result.level.index + 1 >= result.level.total && !mission);
@@ -1170,7 +1182,7 @@ export function ResultPanel({
       className: ahead ? "max-[420px]:[&>svg]:hidden" : "sm:px-7",
     },
     ...(onNext && mission ? [nextAction] : []),
-    ...(onAlt && result.alt ? [{ key: "alt", label: result.alt, icon: game.resumable || result.altIcon === "restart" ? <RestartIcon className="size-5" /> : <UsersIcon className="size-5" />, tone: "cream" as const, onClick: onAlt }] : []),
+    ...(onAlt && result.alt ? [{ key: "alt", label: result.alt, icon: game.resumable || result.altIcon === "restart" ? <RestartIcon className="size-5" /> : <UsersIcon className="size-5" />, tone: "cream" as const, onClick: wipesSave ? () => setConfirming(true) : onAlt, expanded: wipesSave ? confirming : undefined }] : []),
     ...(onLevels ? [] : [{ key: "catalog", label: copy.catalog, icon: narrow ? <ControllerIcon className="size-4" /> : undefined, tone: "cream" as const, href: "/games" }]),
   ];
   const actions = (
@@ -1290,12 +1302,27 @@ export function ResultPanel({
           {mission ? <MissionLine view={mission} board={board ?? null} /> : null}
           {rival && !mission ? <DareLine game={game} rival={rival} outcome={outcome} /> : null}
           {boardLeft ? null : boardLine}
-          {!docked && !result.won ? actions : null}
+          {!docked && !result.won ? (
+            <>
+              {confirmBox}
+              {actions}
+            </>
+          ) : null}
           {!onNext && <NextProgram current={game.slug} />}
-          {docked || !result.won ? null : actions}
+          {docked || !result.won ? null : (
+            <>
+              {confirmBox}
+              {actions}
+            </>
+          )}
         </div>
       </div>
-      {docked ? actions : null}
+      {docked ? (
+        <>
+          {confirmBox}
+          {actions}
+        </>
+      ) : null}
     </OverlayFrame>
   );
 }
