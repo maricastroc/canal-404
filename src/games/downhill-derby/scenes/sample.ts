@@ -82,6 +82,7 @@ export function facadeRow(b: Builder, x0: number, x1: number, blocked: [number, 
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+  let end = x0;
   while (x < x1) {
     const key = keyOf(sequence[i % sequence.length]);
     const src = b.scene.textures.get(key).getSourceImage();
@@ -93,9 +94,11 @@ export function facadeRow(b: Builder, x0: number, x1: number, blocked: [number, 
     }
     placed(b, key, x, FACADE_SCALE, -20);
     b.taken.push([x - 10, x + w + 10]);
+    end = x + w;
     x += w + 26 + Math.floor(rnd() * 70);
     i += 1;
   }
+  return end;
 }
 
 export function poleLine(b: Builder, x0: number, x1: number) {
