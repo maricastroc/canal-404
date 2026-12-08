@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import type { GameHostContext, GameResult } from "@/games/types";
-import { CHAR_RES, FOOT, H, HINT_R, INTERACT_R, resortResult, RIDE_AREAS, SCORE, W, type AreaId, type Dir } from "../config";
+import { CHAR_RES, FOOT, H, HINT_R, INTERACT_R, resortResult, RIDE_AREAS, SCORE, TAP_R, W, type AreaId, type Dir } from "../config";
 import { sameFrame, type Frame } from "../layout";
 import { ALL_POSTERS, ALL_TOKENS, freshState, saveState, type FolkKey, type Item, type State } from "../save";
 import { RESORT_SFX, type ResortSfx } from "../sounds";
@@ -24,7 +24,7 @@ import { Player } from "./player";
 import { queueShades } from "./BootScene";
 import { makeTextures } from "./textures";
 import { CSS, HEX } from "@/games/kit/colors";
-import { coarsePointer } from "@/games/kit/touch";
+import { coarsePointer, isTouchPointer } from "@/games/kit/touch";
 import { popMotion } from "@/games/kit/fx";
 
 type Mode = "attract" | "play" | "party";
@@ -755,7 +755,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     }
   }
 
-  private spotAt(wx: number, wy: number) {
+  private spotAt(wx: number, wy: number, touch = false) {
     let hit: SpotDef | null = null;
     let hitArea = Infinity;
     for (const sp of this.spots) {
@@ -770,13 +770,14 @@ export class WorldScene extends Phaser.Scene implements Builder {
       }
     }
     if (hit) return hit;
+    const reach = touch && !this.blocked(wx, wy) ? TAP_R.floor : TAP_R.scenery;
     let best: SpotDef | null = null;
     let bestD = Infinity;
     for (const sp of this.spots) {
       if (!this.visible(sp)) continue;
       const [sx, sy] = sp.at ? sp.at() : [sp.x, sp.y];
       const d = Math.hypot(wx - sx, (wy - (sy - 110)) * 0.8);
-      if (d < 150 && d < bestD) {
+      if (d < reach && d < bestD) {
         bestD = d;
         best = sp;
       }
@@ -840,7 +841,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       if (p.y < st.y || p.y > st.y + st.h) return;
     }
     const wp = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    const best = this.spotAt(wp.x, wp.y);
+    const best = this.spotAt(wp.x, wp.y, isTouchPointer(p));
     if (best) {
       const [sx, sy] = best.at ? best.at() : [best.x, best.y];
       this.walkTo(sx, sy, best);
