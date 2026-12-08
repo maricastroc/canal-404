@@ -170,7 +170,7 @@ export const ARENAS: ArenaDef[] = [
     lights: [{ y: 150, sag: 70, from: 440, to: 1560, segments: 3 }],
     fireflies: 18,
     props: [
-      { key: "moon", x: 1700, y: 196, layer: "wall", scale: 0.8, origin: [0.5, 0.5], glow: { dx: 0, dy: 0, r: 220, color: 0xfff2b0, alpha: 0.22 } },
+      { key: "moon", x: 700, y: 108, layer: "wall", scale: 0.7, origin: [0.5, 0.5], depth: 2.5, glow: { dx: 0, dy: 0, r: 200, color: 0xfff2b0, alpha: 0.24 } },
       { key: "bush", x: 200, y: 430, layer: "wall", scale: 1.05, react: "rustle" },
       { key: "bush", x: 1730, y: 430, layer: "wall", scale: 1.0, flip: true, react: "rustle" },
       { key: "picnic", x: 960, y: 820, layer: "floor", scale: 1.15, origin: [0.5, 0.5] },

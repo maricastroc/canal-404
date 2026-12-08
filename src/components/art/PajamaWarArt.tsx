@@ -420,32 +420,6 @@ function Star({ x, y, r, rotate = 0, line = 1.4 }: Pt & { r: number; rotate?: nu
   return <polygon points={pts} transform={rotate ? `rotate(${rotate} ${x} ${y})` : undefined} fill={P.sun} stroke={P.ink} strokeWidth={line} strokeLinejoin="round" />;
 }
 
-function DizzyStars({ x, y, s = 1 }: Pt & { s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <ellipse cx={0} cy={0} rx={20} ry={6} fill="none" stroke={P.ink} strokeWidth={1.2} strokeDasharray="2 3" opacity={0.6} />
-      <Star x={-17} y={-2} r={6} />
-      <Star x={4} y={-7} r={5} />
-      <Star x={16} y={3} r={5.5} />
-    </g>
-  );
-}
-
-function Flat({ who, pose, x, floor, h, dir }: { who: KidId; pose: Pose; x: number; floor: number; h: number; dir: 1 | -1 }) {
-  const s = h / UNIT;
-  const lift = 34 * s;
-  const head = { x: x - dir * h * 0.86, y: floor - lift - 6 };
-  return (
-    <g>
-      <ellipse cx={x - dir * h * 0.42} cy={floor + 1} rx={h * 0.56} ry={h * 0.06} fill={P.ink} opacity={0.26} />
-      <g transform={`translate(${x} ${floor - lift}) rotate(${dir * -86})`}>
-        <KidSprite who={who} pose={pose} at={{ x: 0, feet: 0, h, flip: dir < 0 }} shadow={false} />
-      </g>
-      <DizzyStars x={head.x} y={head.y - h * 0.3} s={h / 110} />
-    </g>
-  );
-}
-
 function WinScene({ winner }: { winner: KidId }) {
   const [left, right] = CAST_KIDS.filter((k) => k !== winner);
   const champ: Placement = { x: 100, feet: 145, h: 144 };
@@ -469,24 +443,23 @@ function WinScene({ winner }: { winner: KidId }) {
   );
 }
 
+const LOSE_FILL = P.skyPale;
+const LOSE_KID = { x: 90, floor: 172, h: 150 };
+
 function LoseScene({ who }: { who: KidId }) {
-  const others = CAST_KIDS.filter((k) => k !== who);
+  const [left, right] = CAST_KIDS.filter((k) => k !== who);
   return (
     <>
-      <Floorboards top={192} />
-      <CastRug x={136} y={195} rx={104} />
-      <SideBed x={186} floor={190} w={104} />
-      <Flat who={who} pose="hurt" x={196} floor={204} h={134} dir={1} />
-      <Pillow x={160} y={186} w={44} rotate={-14} tint={TINT[others[0]]} />
-      <Pillow x={196} y={190} w={38} rotate={16} tint={TINT[others[1]]} />
-      <g transform="translate(176 58) rotate(26)">
-        <Speed d="M-4 -26 L-6 -44 M8 -24 L10 -40" w={2.2} />
-        <Pillow x={0} y={0} w={38} rotate={0} tint={TINT[others[1]]} />
+      <circle cx={100} cy={96} r={82} fill={LOSE_FILL} stroke={P.ink} strokeWidth={CAST_LINE} />
+      <ellipse cx={100} cy={179} rx={62} ry={7} fill={P.ink} opacity={0.24} />
+      <Pillow x={162} y={170} w={52} rotate={12} tint={TINT[right]} />
+      <Dazed who={who} x={LOSE_KID.x} floor={LOSE_KID.floor} h={LOSE_KID.h} dir={1} />
+      <g transform="translate(46 64) rotate(-24)">
+        <Speed d="M-2 -24 L-4 -40 M10 -22 L12 -36" w={2.2} />
+        <Pillow x={0} y={0} w={44} rotate={0} tint={TINT[left]} />
       </g>
-      <Impact x={186} y={136} s={1} word="PLOF!" />
-      <Feather x={208} y={36} rotate={30} s={1.1} />
-      <Feather x={40} y={46} rotate={-30} s={1.1} />
-      <Feather x={262} y={150} rotate={-20} s={0.9} />
+      <Feather x={164} y={56} rotate={36} s={1.2} />
+      <Feather x={8} y={118} rotate={-24} s={1.1} />
     </>
   );
 }
@@ -494,7 +467,7 @@ function LoseScene({ who }: { who: KidId }) {
 export function PajamaWarCast({ mood, featured, className }: { mood: "intro" | "win" | "lose"; featured?: string; className?: string }) {
   const who = isKid(featured) ? featured : "deco";
   return (
-    <svg viewBox={mood === "win" ? "0 0 200 190" : "0 0 300 210"} className={className} aria-hidden overflow="visible">
+    <svg viewBox={mood === "intro" ? "0 0 300 210" : "0 0 200 190"} className={className} aria-hidden overflow="visible">
       {mood === "intro" ? <IntroScene /> : mood === "win" ? <WinScene winner={who} /> : <LoseScene who={who} />}
     </svg>
   );
