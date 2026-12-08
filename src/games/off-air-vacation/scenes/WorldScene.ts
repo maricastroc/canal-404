@@ -1096,7 +1096,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     if (m.text === this.lastObjective) return;
     this.lastObjective = m.text;
     this.sfx("quest", 0.8);
-    this.hud.toast(m.done ? this.text.hud.missionDone : this.text.hud.mission, m.text, this.upright ? "ui-target-l" : "ui-target", HEX.sun);
+    if (!this.upright) this.hud.toast(m.done ? this.text.hud.missionDone : this.text.hud.mission, m.text, "ui-target", HEX.sun);
     this.syncDeck(true);
     this.ctx.onEvent({ type: "announce", message: this.text.hud.missionAnnounce(m.text) });
   }
