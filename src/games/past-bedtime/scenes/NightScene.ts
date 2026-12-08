@@ -109,6 +109,7 @@ const LESSON_FOCUS: Record<string, readonly (Focus | null)[]> = {
 const CHAR_SCALE = 1.14;
 
 const MOVE_MS = 190;
+const CLOCK_ZOOM = 1.6;
 const TOUCH_QUEUE = 3;
 const ROUTE_PREVIEW = 4;
 const SPEAKER_COLORS = { bruno: HEX.sky, dad: 0x9db7ff, grandma: 0xff9ccf, dog: 0xffc89a, cat: 0xd9ccff } as const;
@@ -181,6 +182,7 @@ export class NightScene extends Phaser.Scene {
   private following = false;
   private viewChip: { box: Box; label: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image; size: number; bg: Phaser.GameObjects.Graphics } | null = null;
   private chipCorner = 0;
+  private exitSign: Phaser.GameObjects.Container | null = null;
   private indicators: Indicator[] = [];
 
   constructor() {
@@ -346,7 +348,7 @@ export class NightScene extends Phaser.Scene {
     drawCreakMarks(marks, grid, L);
     const target = this.copy.levels[level.id]?.target ?? "";
     const atGoal = level.props.find((p) => p.x === grid.goal.x && p.y === grid.goal.y);
-    drawExit(this, grid, L, this.bridge.fonts, target, atGoal?.kind === "stairs" ? "stairs" : atGoal?.kind === "vcr" ? "device" : "passage");
+    this.exitSign = drawExit(this, grid, L, this.bridge.fonts, target, atGoal?.kind === "stairs" ? "stairs" : atGoal?.kind === "vcr" ? "device" : "passage").sign;
     if (level.id === "living") this.vcrClock(L);
     this.lightGfx = this.add.graphics().setDepth(10);
     this.forecast = this.add.graphics().setDepth(12);
@@ -2539,18 +2541,33 @@ export class NightScene extends Phaser.Scene {
     return { x: corner % 2 ? f.x + f.w - w - m : f.x + m, y: corner >= 2 ? f.y + f.h - h - m : f.y + m, w, h };
   }
 
+  private labelZoom() {
+    if (this.layout.kind === "full") return 1;
+    return Math.max(1, 1 / this.cameras.main.zoom);
+  }
+
+  private scaleLabels() {
+    const k = this.labelZoom();
+    for (const a of this.agents) a.status.setZoom(k);
+    for (const tag of this.badges) if (tag instanceof Phaser.GameObjects.Container && tag.getData("tag")) tag.setScale(k);
+    this.exitSign?.setScale(k);
+    this.clock?.container.setScale(Math.min(k, CLOCK_ZOOM));
+  }
+
   private chipBlocks() {
     const s = this.layout.tile;
     const b = this.bruno.container;
     const out = [this.toScreen({ x: b.x - s * 0.5, y: b.y - s * 1.15, w: s, h: s * 1.5 })];
     for (const a of this.agents) {
       const t = a.status;
-      if (t.root.visible && t.w) out.push(this.toScreen({ x: t.root.x - t.w / 2, y: t.root.y - t.h / 2, w: t.w, h: t.h }));
+      const w = t.w * t.zoom;
+      const h = t.h * t.zoom;
+      if (t.root.visible && t.w) out.push(this.toScreen({ x: t.root.x - w / 2, y: t.root.y - h / 2, w, h }));
     }
     for (const tag of this.badges) {
       if (!(tag instanceof Phaser.GameObjects.Container) || !tag.getData("tag")) continue;
-      const w = tag.getData("w") as number;
-      const h = tag.getData("h") as number;
+      const w = (tag.getData("w") as number) * tag.scaleX;
+      const h = (tag.getData("h") as number) * tag.scaleY;
       out.push(this.toScreen({ x: tag.x - w / 2, y: tag.y - h / 2, w, h }));
     }
     for (const ind of this.indicators) {
@@ -2596,6 +2613,7 @@ export class NightScene extends Phaser.Scene {
   update() {
     if (this.layout && this.bruno) this.sortActors();
     if (this.layout && this.bruno) this.spreadTags();
+    if (this.layout && this.bruno) this.scaleLabels();
     if (!this.layout?.scroll || !this.bruno) return;
     this.dodgeChip();
     const cam = this.cameras.main;
