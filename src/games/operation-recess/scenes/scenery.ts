@@ -873,7 +873,7 @@ export class Scenery {
     ];
     for (const [kind, x] of plan) this.libraryModule(kind, x);
     this.react(this.img("banner-silence", 1450, 150, D.back + 0.02, [0.5, 0]).setScale(0.8), "swing");
-    for (const x of [1180, 4840]) this.img("clock", x, 300, D.wall + 0.15, [0.5, 0.5]).setScale(0.8);
+    for (const x of [1180, 4840]) this.img("clock-library", x, 300, D.wall + 0.15, [0.5, 0.5]).setScale(0.8);
     this.pile(1320, "book-pile");
     this.pile(4620, "book-pile");
     this.pile(6120, "book-pile");
@@ -895,7 +895,7 @@ export class Scenery {
       return;
     }
     if (kind === "clock") {
-      this.img("clock", x, 300, D.back, [0.5, 0.5]).setScale(0.9);
+      this.img("clock-library", x, 300, D.back, [0.5, 0.5]).setScale(0.9);
       return;
     }
     if (kind === "table") {

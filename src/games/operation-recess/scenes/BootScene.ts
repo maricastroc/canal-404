@@ -169,6 +169,7 @@ const PROPS: [key: string, width: number, height: number][] = [
   ["poster-quiet", 140, 180],
   ["poster-run", 140, 180],
   ["clock", 100, 100],
+  ["clock-library", 100, 100],
   ["fountain", 120, 150],
   ["bin", 100, 116],
   ["boxes", 170, 160],

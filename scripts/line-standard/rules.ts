@@ -281,6 +281,7 @@ export const LINE_RULES: Record<string, Record<string, LineRule>> = {
     "card-catalog.svg": { outline: 5.08 },
     "ceiling-lamp.svg": { outline: 3.69 },
     "clock.svg": { outline: 4.61 },
+    "clock-library.svg": { outline: 4.61 },
     "cloud.svg": { outline: 4.62 },
     "cone.svg": { outline: 4.61 },
     "curtain.svg": { outline: 6.83 },
