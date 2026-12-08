@@ -28,8 +28,8 @@ const CALL = { inhale: 300, say: 420, hold: 1000, ms: 1700, first: 650, second: 
 const VOICE = 0.78;
 const BREATH = { ms: 2400, angry: 1500, amp: 0.016 };
 const PANT = { ms: 300, amp: 0.035 };
-const SWEAT = { every: 420, drops: 3, head: 78, side: 46, fall: 46, ms: 520 };
-const STEAM = { every: 1200, ears: 64, head: 132, rise: 50, ms: 620 };
+const SWEAT = { every: 420, drops: 3, head: 78, side: 46, fall: 46, ms: 520, scale: 1.5 };
+const STEAM = { every: 1200, ears: 64, head: 132, rise: 70, ms: 700, from: 0.55, to: 1.3, gap: 140 };
 const STEAMY = new Set<BossState>(["guard", "puff", "blow", "tired", "raise", "slam", "stuck", "call", "order-up", "order", "go"]);
 
 function makeSweat(scene: Phaser.Scene) {
@@ -760,7 +760,7 @@ export class Inspector {
         const head = this.headAt();
         const side = i % 2 ? 1 : -1;
         const drop = scene.add.image(head.x + side * SWEAT.side, head.y + SWEAT.head, "boss-sweat").setDepth(17.6).setScale(0.2).setAngle(side * 12);
-        scene.tweens.add({ targets: drop, scale: 1, duration: 120, ease: "Back.easeOut" });
+        scene.tweens.add({ targets: drop, scale: SWEAT.scale, duration: 120, ease: "Back.easeOut" });
         scene.tweens.add({ targets: drop, x: drop.x + side * 14, y: drop.y + SWEAT.fall, alpha: 0, delay: 140, duration: SWEAT.ms, ease: "Quad.easeIn", onComplete: () => drop.destroy() });
       });
     }
@@ -769,10 +769,15 @@ export class Inspector {
   private steam() {
     if (this.api.reduced) return;
     const scene = this.api.scene;
-    const head = this.headAt();
-    for (const side of [-1, 1]) {
-      const puff = scene.add.image(head.x + side * STEAM.ears, head.y + STEAM.head, "dust").setDepth(17.6).setScale(0.3).setAlpha(0.85).setTint(0xffffff);
-      scene.tweens.add({ targets: puff, x: puff.x + side * 18, y: puff.y - STEAM.rise, scale: 0.75, alpha: 0, duration: STEAM.ms, ease: "Quad.easeOut", onComplete: () => puff.destroy() });
+    for (let i = 0; i < 2; i += 1) {
+      scene.time.delayedCall(i * STEAM.gap, () => {
+        if (this.state === "beaten") return;
+        const head = this.headAt();
+        for (const side of [-1, 1]) {
+          const puff = scene.add.image(head.x + side * STEAM.ears, head.y + STEAM.head, "dust").setDepth(17.6).setScale(STEAM.from).setTint(0xffffff);
+          scene.tweens.add({ targets: puff, x: puff.x + side * 26, y: puff.y - STEAM.rise, scale: STEAM.to, alpha: 0, duration: STEAM.ms, ease: "Quad.easeOut", onComplete: () => puff.destroy() });
+        }
+      });
     }
   }
 
