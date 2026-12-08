@@ -81,12 +81,12 @@ export type SceneBridge = {
   onFinish: (finish: RaceFinish) => void;
 };
 
-export const COURSE_FILES: Record<CourseId, [string, string][]> = {
+export const COURSE_FILES: Record<CourseId, [string, string, number?][]> = {
   arlindo: ARLINDO_FILES.map(([key, file]): [string, string] => [key, `arlindo/${file}`]),
   feira: FEIRA_FILES.map(([key, file]): [string, string] => [key, `feira/${file}`]),
   antena: ANTENA_FILES.map(([key, file]): [string, string] => [key, `antena/${file}`]),
   arraia: ARRAIA_FILES.map(([key, file]): [string, string] => [key, `arraia/${file}`]),
-  christmas: CHRISTMAS_FILES.map(([key, file]): [string, string] => [key, `christmas/${file}`]),
+  christmas: CHRISTMAS_FILES.map(([key, file, scale]): [string, string, number?] => [key, `christmas/${file}`, scale]),
 };
 
 type Slot = RivalSlot;
@@ -265,7 +265,7 @@ export class RaceScene extends Phaser.Scene {
 
   preload() {
     const bridge = this.registry.get("bridge") as SceneBridge;
-    for (const [key, file] of COURSE_FILES[bridge.course]) this.load.svg(key, `/assets/downhill-derby/${file}.svg`, { scale: SAMPLE_RES });
+    for (const [key, file, scale] of COURSE_FILES[bridge.course]) this.load.svg(key, `/assets/downhill-derby/${file}.svg`, { scale: scale ?? SAMPLE_RES });
     reportFailedLoads(this, (this.registry.get("ctx") as GameHostContext).onError);
   }
 

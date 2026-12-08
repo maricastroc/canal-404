@@ -166,6 +166,10 @@ export function trackText(id: TrackId, locale: Locale) {
   return TRACK_TEXT[locale][id];
 }
 
+export type BellKind = "glock" | "celesta" | "chime";
+
+export type BellLayer = { notes: string; gain: number; kind: BellKind };
+
 export type Track = {
   id: TrackId;
   station: string;
@@ -174,7 +178,8 @@ export type Track = {
   lead: { wave: Wave; notes: string; gain: number; octave?: number; vibrato?: number };
   bass: { wave: Wave; notes: string; gain: number };
   pad?: { wave: Wave; notes: string; gain: number };
-  drums: { kick: string; snare: string; hat: string; gain: number };
+  bells?: BellLayer[];
+  drums: { kick: string; snare: string; hat: string; jingle?: string; gain: number };
   unlock: TrackUnlock;
 };
 

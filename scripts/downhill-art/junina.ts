@@ -549,7 +549,7 @@ const maeHead = kidFace({
 
 const mae: Adult = { head: maeHead, skin: P.skinTan, top: "#2f8a55", topArt: () => [[92, 120], [126, 128], [104, 154], [134, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${P.bubblegum}"/><circle cx="${x}" cy="${y}" r="2" fill="${P.white}"/>`).join(""), bottom: "#2f8a55", skirt: true, shoes: P.tomato };
 
-function smallKid(k: Festa, stance: "ready" | "relaxed", arms: string, tx: number, ty: number, sc: number, pose: Pose) {
+export function smallKid(k: Festa, stance: "ready" | "relaxed", arms: string, tx: number, ty: number, sc: number, pose: Pose) {
   const kid: Festa = { ...k, legs: stance, prop: undefined };
   return `<g transform="translate(${tx} ${ty}) scale(${sc})">${legs(kid)}${lower(kid)}${seatedTorso(kid, `sk-${tx}-${pose}`)}${arms}${head(kid, pose)}</g>`;
 }
