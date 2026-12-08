@@ -1,5 +1,6 @@
 import { ball } from "./campinho";
 import { ink, limb, P, type Sheet } from "./kit";
+import { stretchKid } from "./stretch";
 
 export const KID_BOX = { x: -50, y: -50, w: 270, h: 246 };
 export const KID_SPAN = 180;
@@ -17,7 +18,6 @@ export type Kid = {
   number: string;
   cleats?: boolean;
   hairBack?: string;
-  blush?: boolean;
   hairFront: (pose: Pose) => string;
   arms: (pose: Pose, k: Kid) => string;
   legs: "ready" | "relaxed";
@@ -25,7 +25,7 @@ export type Kid = {
   mouth: (pose: Pose) => string;
 };
 
-export const svgOf = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${KID_BOX.x} ${KID_BOX.y} ${KID_BOX.w} ${KID_BOX.h}" width="${KID_BOX.w}" height="${KID_BOX.h}">${body}</svg>`;
+export const svgOf = (body: string) => stretchKid(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${KID_BOX.x} ${KID_BOX.y} ${KID_BOX.w} ${KID_BOX.h}" width="${KID_BOX.w}" height="${KID_BOX.h}">${body}</svg>`);
 
 function shoe(x: number, color: string, cleats: boolean) {
   return (
@@ -68,7 +68,6 @@ export function head(k: Kid, pose: Pose) {
     eye(72.8) +
     eye(97.2) +
     k.brows(pose) +
-    (k.blush === false ? "" : `<circle cx="66.6" cy="63.6" r="4.8" fill="${P.blush}" opacity="0.55"/><circle cx="103.4" cy="63.6" r="4.8" fill="${P.blush}" opacity="0.55"/>`) +
     `<path d="M82 54.7 Q90 59.5 83 62.2" fill="none" stroke="${P.ink}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>` +
     k.mouth(pose) +
     k.hairFront(pose)

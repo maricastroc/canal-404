@@ -2,6 +2,7 @@ import { head, openMouth, type Kid, type Pose } from "./kids";
 import { ink, limb, P, type Sheet } from "./kit";
 import { aHand, CROWD_LINE, FINISH_LINE, hand, kidFace, seated, smile, thin, type Festa } from "./junina";
 import { antlers, elfHat, santaHat, starBand } from "./natalgente";
+import { ADULT_HEAD } from "./stretch";
 
 const RED = "#e2453c";
 const GREEN = "#2f9e5b";
@@ -196,7 +197,6 @@ function kidSvg(k: KidSpec, pose: Pose) {
     mouth: faceOf(k.face, Boolean(k.grin)),
     hairFront: () => hair.front + accessoryOf(k.acc, k.accColor ?? RED),
     skirt: k.skirt,
-    blush: false,
     shirtArt: () => "",
   };
   const id = `turma-${k.id}-${pose}`;
@@ -253,7 +253,6 @@ function adultArms(a: AdultSpec["action"], pose: Pose, top: string, skin: string
   return up ? L("M80 112 Q60 90 66 60") + L("M140 112 Q166 120 178 96") + aHand(66, 56, skin) + aHand(180, 92, skin) : L("M80 112 Q54 120 44 98") + L("M140 112 Q156 86 152 58") + aHand(42, 94, skin) + aHand(152, 54, skin);
 }
 
-const ADULT_HEAD = "translate(110 92) scale(1.15) translate(-85 -86)";
 const ADULT_TORSO = "M82 104 Q110 96 138 104 Q148 142 143 184 Q110 191 77 184 Q72 142 82 104 Z";
 
 function adultBody(a: AdultSpec, id: string, stance: "stand" | "a" | "b") {
@@ -271,7 +270,7 @@ function adultSvg(a: AdultSpec, pose: Pose) {
   const hair = hairOf(a.hair, a.hairColor);
   const beard = a.beard ? `<path d="M56 56 Q58 96 85 100 Q112 96 114 56 Q104 76 85 76 Q66 76 56 56 Z" fill="${a.beard}" ${ink(3)}/>` : "";
   const face = faceOf(a.face, false);
-  const k: Kid = kidFace({ skin: a.skin[0], skinShade: a.skin[1], blush: false, hairFront: () => hair.front + accessoryOf(a.acc, a.accColor ?? RED), mouth: (p) => beard + face(p) });
+  const k: Kid = kidFace({ skin: a.skin[0], skinShade: a.skin[1], hairFront: () => hair.front + accessoryOf(a.acc, a.accColor ?? RED), mouth: (p) => beard + face(p) });
   const id = `turma-${a.id}-${pose}`;
   const stance = a.action === "dance" ? (pose === "cheer" ? "a" : "b") : "stand";
   return box(CROWD_BOX.adult, `<g transform="${ADULT_HEAD}">${hair.back}</g>` + adultBody(a, id, stance) + adultArms(a.action, pose, a.top, a.skin[0]) + `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`);
@@ -306,7 +305,6 @@ function seatSvg(s: SeatSpec, pose: Pose) {
     mouth: faceOf(k.face, Boolean(k.grin)),
     hairFront: () => hair.front + accessoryOf(k.acc, k.accColor ?? RED),
     skirt: k.skirt,
-    blush: false,
     idlePose: s.idle,
     cheerPose: s.cheer,
     shirtArt: (cid) => `<defs><clipPath id="${cid}"><path d="M62 94 Q85 86 108 94 L114 148 L56 148 Z"/></clipPath></defs><g clip-path="url(#${cid})">${patternOf(k.pattern, k.shirt, k.line)}</g>`,

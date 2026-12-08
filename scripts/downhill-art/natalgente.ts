@@ -1,5 +1,6 @@
 import { head as kidHead, openMouth, type Kid } from "./kids";
 import { framed, ink, limb, P, r1, type Sheet } from "./kit";
+import { ADULT_HEAD } from "./stretch";
 import { adultIn, adultLegs, adultTorso, aHand, CROWD_LINE, FINISH_LINE, festaKid, kidFace, SEATED, seated, smile, thin, type Adult, type Festa } from "./junina";
 
 const RED = "#e2453c";
@@ -92,7 +93,7 @@ function papaiNoel(frame: "a" | "b") {
     limb("M80 112 Q60 118 54 118", RED, 22) +
     aHand(54, 118, s) +
     (frame === "b" ? limb("M140 112 Q162 86 170 54", RED, 22) + aHand(172, 50, s) + `<path d="M182 34 L190 26 M188 50 L198 50" stroke="${P.sunPale}" stroke-width="3" stroke-linecap="round"/>` : limb("M140 112 Q160 132 166 156", RED, 22) + aHand(168, 160, s));
-  return adultIn(behind + noelLegs(frame) + adultTorso(noel, `noel-${frame}`) + front + `<g transform="translate(25 6)">${kidHead(noelHead, frame === "b" ? "cheer" : "idle")}</g>`);
+  return adultIn(behind + noelLegs(frame) + adultTorso(noel, `noel-${frame}`) + front + `<g transform="${ADULT_HEAD}">${kidHead(noelHead, frame === "b" ? "cheer" : "idle")}</g>`);
 }
 
 
@@ -115,7 +116,7 @@ function vovoPanetone(frame: "a" | "b") {
   const s = P.skinBrown;
   const lift = frame === "b" ? -18 : 0;
   const front = limb(`M80 112 Q74 140 96 ${150 + lift}`, GREEN, 22) + limb(`M140 112 Q146 140 124 ${150 + lift}`, GREEN, 22) + panetone(110, 152 + lift) + aHand(94, 150 + lift, s) + aHand(126, 150 + lift, s);
-  return adultIn(adultLegs(vovoNoel, frame === "a" ? "stand" : "b") + adultTorso(vovoNoel, `vovo-n-${frame}`) + front + `<g transform="translate(25 6)">${kidHead(vovoHead, frame === "b" ? "cheer" : "idle")}</g>`);
+  return adultIn(adultLegs(vovoNoel, frame === "a" ? "stand" : "b") + adultTorso(vovoNoel, `vovo-n-${frame}`) + front + `<g transform="${ADULT_HEAD}">${kidHead(vovoHead, frame === "b" ? "cheer" : "idle")}</g>`);
 }
 
 function petTree() {

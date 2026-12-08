@@ -26,8 +26,8 @@ const BANK = { x: 110, y: 84 };
 const KID = 160;
 
 export const FIELD_KIDS: Record<"keeper" | "striker", Extra> = {
-  keeper: { id: "goleira", kind: "full", idle: "a-goleira-idle", cheer: "a-goleira-cheer", height: (KID * 246) / 180 },
-  striker: { id: "craque", kind: "full", idle: "a-craque-idle", cheer: "a-craque-cheer", height: (KID * 246) / 180 },
+  keeper: { id: "goleira", kind: "full", idle: "a-goleira-idle", cheer: "a-goleira-cheer", height: (KID * 265) / 180 },
+  striker: { id: "craque", kind: "full", idle: "a-craque-idle", cheer: "a-craque-cheer", height: (KID * 265) / 180 },
 };
 
 export function campinhoSpots(course: Course) {

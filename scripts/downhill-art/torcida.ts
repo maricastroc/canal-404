@@ -1,5 +1,6 @@
 import { head, legs, openMouth, torso, type Kid, type Pose } from "./kids";
 import { framed, ink, limb, P, type Sheet } from "./kit";
+import { stretchKid } from "./stretch";
 
 export const FLAG_BOX = { x: -60, y: -140, w: 330, h: 336 };
 const KID_VIEW = { x: -50, y: -50, w: 270, h: 246 };
@@ -9,7 +10,7 @@ const hand = (x: number, y: number, skin: string, r = 8) => `<circle cx="${x}" c
 const smile = `<path d="M76.8 69 Q85 75.1 93.2 67" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 
-const kid = (k: Kid, pose: Pose, behind: string, front: string, box = KID_VIEW, over = "") => svgIn(box, behind + legs(k) + torso(k) + front + head(k, pose) + over);
+const kid = (k: Kid, pose: Pose, behind: string, front: string, box = KID_VIEW, over = "") => stretchKid(svgIn(box, behind + legs(k) + torso(k) + front + head(k, pose) + over));
 
 const shortHair = (color: string) => `<path d="M52 46 Q48 14 85 12 Q122 14 118 46 Q110 30 96 28 Q84 34 70 30 Q58 34 52 46 Z" fill="${color}" ${ink(5)}/>`;
 
@@ -103,7 +104,7 @@ const hornKid: Kid = {
   hairFront: () => `<path d="M54 40 Q56 14 85 12 Q114 14 116 40 Q100 30 85 30 Q70 30 54 40 Z" fill="${P.plum900}" ${ink(4.5)}/>`,
   arms: () => "",
   brows: () => browsSoft,
-  mouth: (pose) => (pose === "cheer" ? `<circle cx="70" cy="70" r="9" fill="${P.blush}" opacity="0.9"/><circle cx="100" cy="70" r="9" fill="${P.blush}" opacity="0.9"/>` : smile),
+  mouth: (pose) => (pose === "cheer" ? `<ellipse cx="85" cy="70" rx="5" ry="6" fill="#7a2a33" ${ink(3)}/>` : smile),
 };
 
 function horn(x0: number, y0: number, x1: number, y1: number) {

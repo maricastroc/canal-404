@@ -41,7 +41,7 @@ const NAMES = [
 export const NIGHT = { far: "j-bg-morro-noite", farLights: "j-bg-morro-luzes", mid: "j-bg-escola", midLights: "j-bg-escola-luzes" } as const;
 
 export const KID_UNIT = 156 / 180;
-export const KID_BOX_H = 256;
+export const KID_BOX_H = 275;
 export const DANCER_KEYS = DANCERS.map((k) => [`j-danca-${k}-a`, `j-danca-${k}-b`] as const);
 export const BAND_KEYS = BAND.map((k) => [`j-banda-${k}-a`, `j-banda-${k}-b`] as const);
 export const FINISH_FANS: readonly Extra[] = STANDING.map((k) => ({ id: `festa-${k}`, kind: "full", idle: `j-festa-${k}-idle`, cheer: `j-festa-${k}-cheer`, height: KID_BOX_H * KID_UNIT }));
@@ -57,7 +57,7 @@ export const FESTA_FANS: readonly Extra[] = FESTA_KIDS.map((k) => ({ id: `festa-
 
 const SEATED = { box: 256, hip: 146, bottom: 196 } as const;
 const ADULT_UNIT = 0.83;
-const ADULT_BOX_H = 316;
+const ADULT_BOX_H = 342;
 const PROP_SCALE = 0.72;
 const BENCH_FAN = 128;
 const FESTA_SCALE = 0.78;

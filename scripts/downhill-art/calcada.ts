@@ -1,10 +1,11 @@
 import { head, legs, openMouth, svgOf, torso, type Kid, type Pose } from "./kids";
 import { framed, ink, limb, P, type Sheet } from "./kit";
 import { ADULT_BOX } from "./people";
+import { ADULT_HEAD, SEATED_ADULT_HEAD, stretchAdult } from "./stretch";
 
 const adultSvg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT_BOX.x} ${ADULT_BOX.y} ${ADULT_BOX.w} ${ADULT_BOX.h}" width="${ADULT_BOX.w}" height="${ADULT_BOX.h}">${body}</svg>`;
-const seatedHead = (k: Kid, pose: Pose) => `<g transform="translate(25 38)">${head(k, pose)}</g>`;
-const standingHead = (k: Kid, pose: Pose) => `<g transform="translate(25 6)">${head(k, pose)}</g>`;
+const seatedHead = (k: Kid, pose: Pose) => `<g transform="${SEATED_ADULT_HEAD}">${head(k, pose)}</g>`;
+const standingHead = (k: Kid, pose: Pose) => `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`;
 
 const smile = `<path d="M76.8 69 Q85 75.1 93.2 67" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 const browsSoft = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
@@ -170,7 +171,7 @@ function dad(pose: Pose) {
   else o.push(limb("M80 112 Q66 140 72 168", DAD_SKIN, 22), hand(72, 170, DAD_SKIN), limb("M140 112 Q156 138 132 146", DAD_SKIN, 22), mug(124, 140, false), hand(132, 146, DAD_SKIN));
   o.push(limb("M110 88 L110 100", DAD_SKIN, 23));
   o.push(standingHead(dadHead, pose));
-  return adultSvg(o.join(""));
+  return stretchAdult(adultSvg(o.join("")));
 }
 
 const KID_SKIN = P.skinBrown;

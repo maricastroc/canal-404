@@ -1,5 +1,6 @@
 import { draw, head, type Kid, type Pose, openMouth } from "./kids";
 import { framed, ink, limb, P, plain, r1, seeded, type Sheet } from "./kit";
+import { ADULT_HEAD, stretchAdult } from "./stretch";
 import { DARK, GLASS, plaster, type Plaster } from "./morro";
 
 const KRAFT = "#d9a86c";
@@ -62,8 +63,8 @@ function padaria() {
 const smile = `<path d="M76.8 69 Q85 75.1 93.2 67" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 const brows = `<path d="M66 37 Q72.8 33.6 79.6 37 M90.4 37 Q97.2 33.6 104 37" fill="none" stroke="${P.ink}" stroke-width="4.5" stroke-linecap="round"/>`;
 const ADULT = { x: -64, y: -64, w: 348, h: 316 };
-const adultSvg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT.x} ${ADULT.y} ${ADULT.w} ${ADULT.h}" width="${ADULT.w}" height="${ADULT.h}">${body}</svg>`;
-const headAt = (k: Kid, pose: Pose) => `<g transform="translate(25 6)">${head(k, pose)}</g>`;
+const adultSvg = (body: string) => stretchAdult(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ADULT.x} ${ADULT.y} ${ADULT.w} ${ADULT.h}" width="${ADULT.w}" height="${ADULT.h}">${body}</svg>`);
+const headAt = (k: Kid, pose: Pose) => `<g transform="${ADULT_HEAD}">${head(k, pose)}</g>`;
 
 const BAKER_SKIN = P.skinLight;
 const bakerHead: Kid = {
