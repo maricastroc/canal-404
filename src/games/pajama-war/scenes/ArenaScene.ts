@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/locales";
 import { getGameRecord } from "@/lib/progress/store";
 import { ARENAS } from "../arenas";
 import { freshFeats, NEED, settleChallenges, type MatchFeats } from "../challenges";
-import { BODY, ESCALATE, FORT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, SCORE, W, type KidId } from "../config";
+import { BODY, ESCALATE, FORT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
 import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
@@ -223,7 +223,8 @@ export class ArenaScene extends Phaser.Scene {
         regen: (who) => this.onRegen(who),
       }, reduced);
       f.facing = x < W / 2 ? 1 : -1;
-      f.rest = this.attract ? 0 : Math.round(arena.rest * (isPlayer ? f.stats.rest : 1));
+      const rest = Math.round(arena.rest * (isPlayer ? f.stats.rest : 1));
+      f.rest = this.attract ? 0 : isPlayer ? Math.max(rest, f.stats.windup + f.stats.cooldown + REST_PAUSE) : rest;
       if (isPlayer) {
         f.facing = 1;
         this.player = f;
