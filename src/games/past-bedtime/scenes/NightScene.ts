@@ -65,6 +65,8 @@ export type CommandSource = "key" | "touch";
 
 type AgentView = ({ kind: "dad"; view: DadView } | { kind: "grandma"; view: GrandmaView } | { kind: "dog"; view: DogView } | { kind: "cat"; view: CatView }) & { status: StatusIcon; lift?: number };
 
+type Indicator = { target: () => { x: number; y: number }; root: Phaser.GameObjects.Container; arrow: Phaser.GameObjects.Graphics; name: string; label: string; status: StatusIcon | null; paint: (label: string) => void };
+
 type BoardMark = "safe" | "wake" | "lure" | "creak";
 
 type Focus = "creak" | "creakDad" | "marks" | "clock" | "hide" | "dad" | "grandma" | "dog" | "cat" | `${BoardMark}Marks` | FocusButton;
@@ -177,8 +179,8 @@ export class NightScene extends Phaser.Scene {
   private overviewOn = false;
   private following = false;
   private viewChip: { box: Box; label: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image; size: number; bg: Phaser.GameObjects.Graphics } | null = null;
-  private chipRight = false;
-  private indicators: { target: () => { x: number; y: number }; root: Phaser.GameObjects.Container; arrow: Phaser.GameObjects.Graphics }[] = [];
+  private chipCorner = 0;
+  private indicators: Indicator[] = [];
 
   constructor() {
     super({ key: "night", active: true });
@@ -298,7 +300,7 @@ export class NightScene extends Phaser.Scene {
     this.bubbles = [];
     this.indicators = [];
     this.viewChip = null;
-    this.chipRight = false;
+    this.chipCorner = 0;
     this.agents = [];
     this.clock = null;
     this.badges = [];
@@ -2431,8 +2433,9 @@ export class NightScene extends Phaser.Scene {
     const h = full ? 52 : 38 * k;
     const gap = chip.size * 0.3;
     const w = chip.size + gap + chip.label.width + (full ? 40 : 24 * k);
-    const x = full ? L.frame.x + 18 : this.chipRight ? L.frame.x + L.frame.w - w - 8 * k : L.frame.x + 8 * k;
-    const y = full ? L.frame.y + L.frame.h - h - 18 : L.frame.y + 8 * k;
+    const corner = this.chipBoxAt(this.chipCorner, w, h);
+    const x = full ? L.frame.x + 18 : corner.x;
+    const y = full ? L.frame.y + L.frame.h - h - 18 : corner.y;
     const r = full ? 14 : 10 * k;
     chip.box = { x, y, w, h };
     chip.bg.clear();
@@ -2455,29 +2458,35 @@ export class NightScene extends Phaser.Scene {
     const grid = this.sim.grid;
     const k = L.ui;
     const size = L.kind === "full" ? 24 : Math.round(12.5 * L.unit);
-    const make = (name: string, color: number, target: () => { x: number; y: number }) => {
+    const make = (name: string, color: number, target: () => { x: number; y: number }, status: StatusIcon | null = null) => {
       const arrow = this.ui.add.graphics();
-      const text = this.ui.add.text(0, 0, name, { fontFamily: this.bridge.fonts.display, fontSize: `${size}px`, color: CSS.ink, padding: { x: 3, y: 3 } }).setOrigin(0.5);
-      const w = text.width + 26 * k;
-      const h = text.height + 8 * k;
+      const text = this.ui.add.text(0, 0, name, { fontFamily: this.bridge.fonts.display, fontSize: `${size}px`, color: CSS.ink, align: "center", lineSpacing: -3 * k, padding: { x: 3, y: 3 } }).setOrigin(0.5);
       const bg = this.ui.add.graphics();
-      bg.fillStyle(0x05030f, 0.5);
-      bg.fillRoundedRect(-w / 2 + 3 * k, -h / 2 + 4 * k, w, h, h / 2);
-      bg.fillStyle(color, 1);
-      bg.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-      bg.lineStyle(3 * k, NIGHT.ink, 1);
-      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
       arrow.setData("color", color);
       const root = this.ui.add.container(0, 0, [arrow, bg, text]).setDepth(24).setVisible(false);
-      root.setData("w", w).setData("h", h);
-      this.indicators.push({ target, root, arrow });
+      const paint = (label: string) => {
+        text.setText(label);
+        const w = text.width + 26 * k;
+        const h = text.height + 8 * k;
+        const r = Math.min(h / 2, size * 0.95);
+        bg.clear();
+        bg.fillStyle(0x05030f, 0.5);
+        bg.fillRoundedRect(-w / 2 + 3 * k, -h / 2 + 4 * k, w, h, r);
+        bg.fillStyle(color, 1);
+        bg.fillRoundedRect(-w / 2, -h / 2, w, h, r);
+        bg.lineStyle(3 * k, NIGHT.ink, 1);
+        bg.strokeRoundedRect(-w / 2, -h / 2, w, h, r);
+        root.setData("w", w).setData("h", h);
+      };
+      paint(name);
+      this.indicators.push({ target, root, arrow, name, label: name, status, paint });
     };
     grid.level.agents.forEach((def, i) => {
       const view = this.agents[i];
       if (!view) return;
       const name = this.copy.names[def.kind === "sleeper" ? "dad" : def.kind === "patrol" ? "grandma" : def.kind === "dog" ? "dog" : "cat"];
       const color = def.kind === "patrol" ? HEX.sunPale : def.kind === "dog" ? 0xffc89a : def.kind === "cat" ? 0xd9ccff : 0xb9e3ff;
-      make(name, color, () => ({ x: view.view.container.x, y: view.view.container.y - L.tile * 0.3 }));
+      make(name, color, () => ({ x: view.view.container.x, y: view.view.container.y - L.tile * 0.3 }), view.status);
     });
     const g = tileCenter(L, grid.goal.x, grid.goal.y);
     make(this.copy.levels[grid.level.id]?.target ?? "", HEX.screen, () => g);
@@ -2503,19 +2512,64 @@ export class NightScene extends Phaser.Scene {
     this.bruno.container.setDepth(this.depthAt(this.bruno.container.y) + 0.01);
   }
 
+  private chipBoxAt(corner: number, w: number, h: number): Box {
+    const f = this.layout.frame;
+    const m = 8 * this.layout.unit;
+    return { x: corner % 2 ? f.x + f.w - w - m : f.x + m, y: corner >= 2 ? f.y + f.h - h - m : f.y + m, w, h };
+  }
+
+  private chipBlocks() {
+    const s = this.layout.tile;
+    const b = this.bruno.container;
+    const out = [this.toScreen({ x: b.x - s * 0.5, y: b.y - s * 1.15, w: s, h: s * 1.5 })];
+    for (const a of this.agents) {
+      const t = a.status;
+      if (t.root.visible && t.w) out.push(this.toScreen({ x: t.root.x - t.w / 2, y: t.root.y - t.h / 2, w: t.w, h: t.h }));
+    }
+    for (const tag of this.badges) {
+      if (!(tag instanceof Phaser.GameObjects.Container) || !tag.getData("tag")) continue;
+      const w = tag.getData("w") as number;
+      const h = tag.getData("h") as number;
+      out.push(this.toScreen({ x: tag.x - w / 2, y: tag.y - h / 2, w, h }));
+    }
+    for (const ind of this.indicators) {
+      if (!ind.root.visible) continue;
+      const w = ind.root.getData("w") as number;
+      const h = ind.root.getData("h") as number;
+      out.push({ x: ind.root.x - w / 2, y: ind.root.y - h / 2, w, h });
+    }
+    const bubbles = this.bubbles.filter((bubble) => bubble.active && bubble.visible).map((bubble) => this.toScreen(bubble.getData("box") as Box));
+    return { hard: out, soft: bubbles };
+  }
+
   private dodgeChip() {
     const chip = this.viewChip;
     if (!chip || this.layout.kind === "full") return;
-    const s = this.layout.tile;
-    const b = this.bruno.container;
-    const bruno = this.toScreen({ x: b.x - s * 0.5, y: b.y - s * 1.15, w: s, h: s * 1.5 });
-    const covers = (c: Box) => c.x < bruno.x + bruno.w && c.x + c.w > bruno.x && c.y < bruno.y + bruno.h && c.y + c.h > bruno.y;
-    if (!covers(chip.box)) return;
-    const f = this.layout.frame;
-    const other = { ...chip.box, x: this.chipRight ? f.x + 8 * this.layout.unit : f.x + f.w - chip.box.w - 8 * this.layout.unit };
-    if (covers(other)) return;
-    this.chipRight = !this.chipRight;
+    const { hard, soft } = this.chipBlocks();
+    const overlap = (blocks: Box[], c: Box, pad = 0) => blocks.reduce((sum, r) => sum + Math.max(0, Math.min(c.x + c.w + pad, r.x + r.w) - Math.max(c.x - pad, r.x)) * Math.max(0, Math.min(c.y + c.h + pad, r.y + r.h) - Math.max(c.y - pad, r.y)), 0);
+    const now = overlap(hard, chip.box);
+    if (now === 0 && overlap(soft, chip.box) === 0) return;
+    const boxes = [0, 1, 2, 3].map((corner) => this.chipBoxAt(corner, chip.box.w, chip.box.h));
+    const pad = 6 * this.layout.unit;
+    const others = [0, 1, 2, 3].filter((corner) => corner !== this.chipCorner);
+    let next = others.find((corner) => overlap(hard, boxes[corner], pad) === 0 && overlap(soft, boxes[corner], pad) === 0);
+    if (next === undefined && now > 0) next = others.find((corner) => overlap(hard, boxes[corner], pad) === 0);
+    if (next === undefined && now > 0) {
+      const scores = boxes.map((box) => overlap(hard, box));
+      const best = scores.indexOf(Math.min(...scores));
+      if (scores[best] < now * 0.5) next = best;
+    }
+    if (next === undefined || next === this.chipCorner) return;
+    this.chipCorner = next;
     this.refreshViewChip();
+  }
+
+  private tagOnScreen(t: StatusIcon) {
+    const f = this.layout.frame;
+    const b = this.toScreen({ x: t.root.x - t.w / 2, y: t.root.y - t.h / 2, w: t.w, h: t.h });
+    const sx = b.w * 0.2;
+    const sy = b.h * 0.25;
+    return b.x >= f.x - sx && b.x + b.w <= f.x + f.w + sx && b.y >= f.y - sy && b.y + b.h <= f.y + f.h + sy;
   }
 
   update() {
@@ -2539,9 +2593,17 @@ export class NightScene extends Phaser.Scene {
     const cx = f.x + f.w / 2;
     const cy = f.y + f.h / 2;
     for (const ind of this.indicators) {
-      const p = ind.target();
+      const body = ind.target();
       const margin = -L.tile * 0.45;
-      const visible = this.overviewOn || (p.x > v.x + margin && p.x < v.x + v.width - margin && p.y > v.y + margin && p.y < v.y + v.height - margin);
+      const tag = ind.status?.label && ind.status.w ? ind.status : null;
+      const tagOut = !this.overviewOn && !!tag && !this.tagOnScreen(tag);
+      const label = tag && tagOut ? `${ind.name}\n${tag.label.toLocaleUpperCase(this.bridge.locale)}` : ind.name;
+      if (label !== ind.label) {
+        ind.label = label;
+        ind.paint(label);
+      }
+      const p = tag && tagOut ? { x: tag.root.x, y: tag.root.y } : body;
+      const visible = this.overviewOn || (!tagOut && body.x > v.x + margin && body.x < v.x + v.width - margin && body.y > v.y + margin && body.y < v.y + v.height - margin);
       ind.root.setVisible(!visible);
       if (visible) continue;
       const sx = cam.x + (p.x - v.x) * cam.zoom;

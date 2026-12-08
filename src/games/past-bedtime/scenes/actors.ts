@@ -198,6 +198,10 @@ export class StatusIcon {
     scene.tweens.add({ targets: bob, y: -size * 0.14, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   }
 
+  get label() {
+    return this.wanted ? this.text.text : "";
+  }
+
   show(label: string | null, bg = CSS.sunPale) {
     if (!label) {
       this.current = "";
