@@ -16,15 +16,15 @@ import { findDare } from "@/server/dares";
 
 const COPY = localized({
   "pt-BR": {
-    fallbackTitle: "Desafio",
-    accept: "Aceitar desafio",
+    fallbackTitle: "Duelo",
+    accept: "Aceitar duelo",
     about: "Conhecer o jogo",
     pitch: (game: string) => `Bata essa marca em ${game}. É de graça, direto no navegador.`,
     description: (mark: string, game: string) => `${mark} em ${game}. Consegue bater? Jogue de graça no navegador.`,
   },
   en: {
-    fallbackTitle: "Dare",
-    accept: "Take the dare",
+    fallbackTitle: "Duel",
+    accept: "Accept the duel",
     about: "About the game",
     pitch: (game: string) => `Beat this mark in ${game}. It's free, right in your browser.`,
     description: (mark: string, game: string) => `${mark} in ${game}. Can you beat it? Play free in your browser.`,

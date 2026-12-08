@@ -173,7 +173,7 @@ export function GameShell({ slug }: { slug: string }) {
   const [showLoader, setShowLoader] = useState(true);
   const { regions, announce, afterFocus } = useAnnouncer();
   const [score, setScore] = useState(0);
-  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null; dare: Promise<DareOutcome> | null; rival: DareView | null } | null>(null);
+  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null; dare: Promise<DareOutcome> | null; rival: DareView | null; spotlight: boolean } | null>(null);
   const progressState = useProgress();
   const [highScore, setHighScore] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -427,6 +427,7 @@ export function GameShell({ slug }: { slug: string }) {
                 });
                 let isRecord: boolean;
                 let note: string;
+                let spotlight: boolean;
                 const text = COPY[locale];
                 const meta = getGame(slug, locale);
                 const word = meta?.levelWord ?? "fase";
@@ -447,6 +448,7 @@ export function GameShell({ slug }: { slug: string }) {
                           : best > r.stars
                             ? text.keptStars(word, best)
                             : "";
+                  spotlight = (r.won && saved.previous.stars === 0) || isRecord || r.stars >= 3;
                   setHighScore(saved.record.highScore);
                 } else {
                   const saved = recordGameResult(slug, r);
@@ -456,6 +458,7 @@ export function GameShell({ slug }: { slug: string }) {
                       ? text.previousRecord(saved.previousBest)
                       : text.firstRecord
                     : text.recordStands(saved.record.highScore);
+                  spotlight = saved.isRecord || r.stars >= 3;
                   setHighScore(saved.record.highScore);
                   instanceRef.current?.setHighScore(saved.record.highScore);
                 }
@@ -464,7 +467,7 @@ export function GameShell({ slug }: { slug: string }) {
                 });
                 sendToBoard({ ticket: run?.ticket ?? null, result: r });
                 scheduleCloudCopy();
-                setResult({ result: r, isRecord, note, mission: run?.mission ?? null, dare: requestDare(slug, run?.ticket ?? null, r), rival: run?.dare ?? null });
+                setResult({ result: r, isRecord, note, mission: run?.mission ?? null, dare: requestDare(slug, run?.ticket ?? null, r), rival: run?.dare ?? null, spotlight });
                 const levelText = r.level ? text.levelPrefix(word, r.level.index + 1, r.level.title) : "";
                 announce(r.won ? text.announceWin(levelText, r.score, r.stars, isRecord) : text.announceLose(levelText, r.score));
                 setStage("result");
@@ -839,6 +842,7 @@ export function GameShell({ slug }: { slug: string }) {
               mission={result.mission}
               dare={result.dare}
               rival={result.rival}
+              spotlight={result.spotlight}
               onJoin={joinBoard}
               onRestart={restart}
               onNext={

@@ -11,8 +11,8 @@ const WORD = localized<Record<LevelWord, string>>({
 });
 
 const CARD = localized({
-  "pt-BR": { kicker: (nickname: string | null) => (nickname ? `Desafio de ${nickname}` : "Desafio"), question: "Consegue bater?" },
-  en: { kicker: (nickname: string | null) => (nickname ? `Dare from ${nickname}` : "Dare"), question: "Can you beat it?" },
+  "pt-BR": { kicker: (nickname: string | null) => (nickname ? `Duelo com ${nickname}` : "Duelo"), question: "Consegue bater?" },
+  en: { kicker: (nickname: string | null) => (nickname ? `Duel with ${nickname}` : "Duel"), question: "Can you beat it?" },
 });
 
 export type DarePlace = { index: number; label: string };

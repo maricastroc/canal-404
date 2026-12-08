@@ -347,7 +347,7 @@ export const RACE_COPY = localized<RaceCopy>({
     puddle: { slow: "Poça! Perdeu embalo", boost: "Splash! A banheira deslizou" },
     potholeBounce: "Boing! Quicou no buraco",
     ghost: "Seu melhor",
-    dareGhost: "Desafio",
+    dareGhost: "Duelo",
   },
   en: {
     you: "You",
@@ -559,6 +559,6 @@ export const RACE_COPY = localized<RaceCopy>({
     puddle: { slow: "Puddle! Lost speed", boost: "Splash! The tub slid" },
     potholeBounce: "Boing! Bounced off the pothole",
     ghost: "Your best",
-    dareGhost: "Dare",
+    dareGhost: "Duel",
   },
 });
