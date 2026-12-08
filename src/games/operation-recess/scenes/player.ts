@@ -16,6 +16,8 @@ export type HeroFx = {
 };
 
 const SLASH_SCALE = 1.06;
+const REACT = { wait: 200, ms: 260, rise: 130 };
+const BREATH = { ms: 1800, amp: 0.018, settle: 3400, settleMs: 520, deg: 2.2 };
 const SOLE = 8;
 
 export class Hero {
@@ -43,6 +45,9 @@ export class Hero {
   private runClock = 0;
   private locked: Pose | null = null;
   private reduced: boolean;
+  private calmFrom = -1;
+  private cueAt: { at: number; hop: number } | null = null;
+  private reactUntil = 0;
 
   constructor(
     private scene: Phaser.Scene,
@@ -81,6 +86,23 @@ export class Hero {
     this.setPose("hurt");
     if (this.reduced) return;
     this.scene.tweens.add({ targets: this.sprite, angle: { from: -12, to: 12 }, duration: 160, yoyo: true, repeat: 5, onComplete: () => this.sprite.setAngle(0) });
+  }
+
+  cue(t: number, hop: number) {
+    this.cueAt = { at: t + REACT.wait, hop };
+  }
+
+  private react(t: number, hop: number) {
+    this.reactUntil = t + REACT.ms;
+    if (this.reduced) return;
+    this.scene.tweens.add({ targets: this, hop, duration: REACT.rise, yoyo: true, ease: "Quad.easeOut" });
+  }
+
+  private stopReact() {
+    this.reactUntil = 0;
+    if (this.locked) return;
+    this.scene.tweens.killTweensOf(this);
+    this.hop = 0;
   }
 
   get grounded() {
@@ -236,6 +258,12 @@ export class Hero {
         this.jumping = false;
       }
     }
+    if (this.cueAt && t >= this.cueAt.at) {
+      const hop = this.cueAt.hop;
+      this.cueAt = null;
+      if (ground && dir === 0 && !this.locked && !this.attacking(t) && t >= this.stunUntil && t - this.jumpAt > BUFFER_MS) this.react(t, hop);
+    }
+    if (t < this.reactUntil && (dir !== 0 || !ground || this.attacking(t))) this.stopReact();
     b.setGravityY(b.velocity.y > 0 ? GRAVITY * (FALL_MULT - 1) : 0);
     if (b.velocity.y >= 0 && b.maxVelocity.y !== MAX_FALL) b.maxVelocity.y = MAX_FALL;
 
@@ -262,6 +290,7 @@ export class Hero {
     else if (since < ATTACK.windup + ATTACK.active * 0.6) this.setPose("attack-b");
     else if (since < ATTACK.windup + ATTACK.active + 70) this.setPose("attack-c");
     else if (!ground) this.setPose(this.body.velocity.y < 0 ? "jump" : "fall");
+    else if (t < this.reactUntil) this.setPose("cheer");
     else if (Math.abs(this.body.velocity.x) > 50) {
       this.runClock += dt * Math.abs(this.body.velocity.x);
       const frame = RUN_FRAMES[Math.floor(this.runClock / 52) % 4];
@@ -276,10 +305,31 @@ export class Hero {
     }
   }
 
+  private breathe(t: number) {
+    const calm = this.pose === "idle" && this.grounded && !this.locked && !this.reduced;
+    if (!calm) {
+      if (this.calmFrom >= 0) {
+        this.calmFrom = -1;
+        this.sprite.setAngle(0);
+        if (!this.scene.tweens.isTweening(this.sprite)) this.sprite.setScale(this.sc);
+      }
+      return;
+    }
+    if (this.calmFrom < 0) this.calmFrom = t;
+    if (this.scene.tweens.isTweening(this.sprite)) return;
+    const since = t - this.calmFrom;
+    const k = 0.5 - 0.5 * Math.cos((since / BREATH.ms) * Math.PI * 2);
+    this.sprite.setScale(this.sc * (1 - BREATH.amp * 0.3 * k), this.sc * (1 + BREATH.amp * k));
+    const into = since - BREATH.settle;
+    const p = into < 0 ? 1 : (into % BREATH.settle) / BREATH.settleMs;
+    this.sprite.setAngle(p < 1 ? -this.facing * BREATH.deg * Math.sin(Math.PI * p) : 0);
+  }
+
   sync(t: number, invulnUntil: number) {
     const b = this.body;
     this.sprite.setPosition(b.center.x, b.bottom + 2 + this.sole - this.hop);
     this.skin();
+    this.breathe(t);
     this.slash.setPosition(b.center.x + this.facing * 104 * this.k, b.center.y + 4 - (this.k - 1) * 50);
     if (t < invulnUntil && !this.locked) this.sprite.setAlpha(Math.floor(t / 70) % 2 ? 0.35 : 1);
     else this.sprite.setAlpha(1);

@@ -19,6 +19,8 @@ type Pad = { action: PadAction; bg: Phaser.GameObjects.Graphics; icon: Phaser.Ga
 const BAR_W = 520;
 const TRACK = { w: 440, h: 52, x0: -186, len: 344, y: 26, bar: 12 };
 const CARD_H = 156;
+const GHOST = 0xffe1ec;
+const GHOST_MS = { delay: 140, drain: 360, shake: 6, settle: 160 };
 const D = 3;
 const BANNER_HIGH = 0.22;
 const ROW = { h: 40, card: 166, count: 76, gap: 7, margin: 8, top: 7, track: 64, trackMax: 340, heart: 16, heartGap: 1.2, score: 17 };
@@ -80,6 +82,9 @@ export class RecessHud {
   private progressK = 0;
   private progressMarks: ProgressMark[] = [];
   private bossHp: [number, number] = [1, 1];
+  private bossGhost = 1;
+  private bossMarks: number[] = [];
+  private ghostTween?: Phaser.Tweens.Tween;
   private bossOn = false;
   private topOn = true;
 
@@ -266,16 +271,7 @@ export class RecessHud {
     const w = c.trackW - 22 * D;
     const x0 = c.trackX + 11 * D;
     const y = 23 * D;
-    const [hp, max] = this.bossHp;
-    const k = Phaser.Math.Clamp(hp / max, 0, 1);
-    g.fillStyle(HEX.plum950, 1);
-    fillRound(g, x0, y, w, 10 * D, 5 * D);
-    if (k > 0) {
-      g.fillStyle(k > 0.5 ? HEX.bubblegum : HEX.tomato, 1);
-      fillRound(g, x0, y, Math.max(10 * D, w * k), 10 * D, 5 * D);
-    }
-    g.lineStyle(1.4 * D, 0x0d0a18, 1);
-    g.strokeRoundedRect(x0, y, w, 10 * D, 5 * D);
+    this.bossMeter(g, x0, y, w, 10 * D, 1.4 * D);
   }
 
   private applyTopVisibility() {
@@ -512,20 +508,55 @@ export class RecessHud {
     this.applyTopVisibility();
   }
 
-  setBoss(hp: number, max: number) {
-    this.bossHp = [hp, max];
+  private bossMeter(g: Phaser.GameObjects.Graphics, x0: number, y: number, w: number, h: number, line: number) {
+    const [hp, max] = this.bossHp;
+    const k = Phaser.Math.Clamp(hp / max, 0, 1);
+    const ghost = Phaser.Math.Clamp(Math.max(this.bossGhost, k), 0, 1);
+    g.fillStyle(HEX.plum950, 1);
+    fillRound(g, x0, y, w, h, h / 2);
+    if (ghost > k) {
+      g.fillStyle(GHOST, 0.95);
+      fillRound(g, x0, y, Math.max(h, w * ghost), h, h / 2);
+    }
+    if (k > 0) {
+      g.fillStyle(k > 0.5 ? HEX.bubblegum : HEX.tomato, 1);
+      fillRound(g, x0, y, Math.max(h, w * k), h, h / 2);
+    }
+    g.lineStyle(line, 0x0d0a18, 0.6);
+    for (const m of this.bossMarks) {
+      const mx = x0 + (w * m) / max;
+      g.lineBetween(mx, y + line, mx, y + h - line);
+    }
+    g.lineStyle(line, 0x0d0a18, 1);
+    g.strokeRoundedRect(x0, y, w, h, h / 2);
+  }
+
+  private drawBoss() {
     this.drawCompactBoss();
     const g = this.bossBar;
     g.clear();
-    g.fillStyle(HEX.plum950, 1);
-    fillRound(g, -BAR_W / 2, 56, BAR_W, 22, 11);
+    this.bossMeter(g, -BAR_W / 2, 56, BAR_W, 22, 3);
+  }
+
+  setBossMarks(marks: number[]) {
+    this.bossMarks = marks;
+    this.drawBoss();
+  }
+
+  setBoss(hp: number, max: number) {
+    const before = this.bossHp[0] / this.bossHp[1];
+    this.bossHp = [hp, max];
     const k = Phaser.Math.Clamp(hp / max, 0, 1);
-    if (k > 0) {
-      g.fillStyle(k > 0.5 ? HEX.bubblegum : HEX.tomato, 1);
-      fillRound(g, -BAR_W / 2, 56, Math.max(22, BAR_W * k), 22, 11);
-    }
-    g.lineStyle(3, 0x0d0a18, 1);
-    g.strokeRoundedRect(-BAR_W / 2, 56, BAR_W, 22, 11);
+    this.ghostTween?.stop();
+    if (k < before && !this.reduced) {
+      this.bossGhost = Math.max(this.bossGhost, before);
+      this.ghostTween = this.scene.tweens.add({ targets: this, bossGhost: k, delay: GHOST_MS.delay, duration: GHOST_MS.drain, ease: "Quad.easeIn", onUpdate: () => this.drawBoss() });
+      for (const [bar, shake] of [[this.bossBar, GHOST_MS.shake], [this.compact.bossBar, GHOST_MS.shake * D]] as const) {
+        this.scene.tweens.killTweensOf(bar);
+        this.scene.tweens.add({ targets: bar, x: { from: shake, to: 0 }, duration: GHOST_MS.settle, ease: "Quad.easeOut" });
+      }
+    } else this.bossGhost = k;
+    this.drawBoss();
   }
 
   flash(text: string, color = CSS.sun, hold = 1000, sub = "", high = false, tone: HeadlineTone = "alert") {

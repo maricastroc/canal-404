@@ -15,7 +15,7 @@ export type StageApi = {
   reduced: boolean;
   words: RecessCopy["words"];
   barks: RecessCopy["barks"];
-  sfx: (name: RecessSfx, volume?: number) => void;
+  sfx: (name: RecessSfx, volume?: number, tone?: number) => void;
   warn: (x: number, y: number, ms: number) => Phaser.GameObjects.Text;
   word: (text: string, x: number, y: number, color: string, size?: number) => void;
   burst: (x: number, y: number, count: number, tex?: string) => void;
@@ -47,6 +47,7 @@ const TURN_SLACK = 24;
 const FACE_POSES = new Set(["walk-a", "walk-b", "point", "cross"]);
 const HEAD_TOP: Record<string, number> = { common: 3, guard: 14, runner: 3 };
 const STYLE_ART: Record<EnemyStyle, string> = { patrol: "common", mixed: "common", guard: "guard", rush: "runner" };
+const VOICE: Record<string, number> = { common: 1, guard: 0.84, runner: 1.22, shield: 0.94 };
 const SAY_EVERY = 3200;
 const CALM = new Set(["patrol", "wait", "watch", "lost", "home"]);
 const LOST_MS = 900;
@@ -67,6 +68,18 @@ const COMMON_TOUCHY = new Set(["alert", "chase", "windup", "attack", "aim", "das
 const SHIELD_TOUCHY = new Set(["guard", "windup", "bash", "rush"]);
 const STRIKING = new Set(["windup", "attack", "aim", "dash", "bash", "fine", "rush"]);
 const STRIKE_DEPTH = 0.9;
+const LAUNCH = { x: 260, y: 220, spin: 380, rise: 300, ms: 700, knockout: 1.35 };
+const SLIDE = { x: 360, hop: 50, lie: 84, ms: 620, dust: 90, fade: 520 };
+const TOPPLE = { lean: 88, shift: 40, ms: 380, rest: 420 };
+const DROP = { up: 150, out: 120, ms: 560, spin: 540, lie: 18, rest: 700 };
+const FIZZLE = { mouth: 70, y: 150, ms: 420, tone: 0.62 };
+const TEMPER: Record<string, { ms: number; amp: number; bounce?: number }> = {
+  common: { ms: 1900, amp: 0.014 },
+  guard: { ms: 2600, amp: 0.022 },
+  runner: { ms: 520, amp: 0.006, bounce: 4 },
+  whistle: { ms: 2100, amp: 0.013 },
+  shield: { ms: 2300, amp: 0.012 },
+};
 let slot = 0;
 const turns = new WeakMap<readonly string[], number>();
 
@@ -110,6 +123,8 @@ export abstract class Enemy {
   frozen = false;
   knockedOut = false;
   protected striding = false;
+  protected voice = 1;
+  private calm = false;
 
   constructor(
     protected api: StageApi,
@@ -360,9 +375,47 @@ export abstract class Enemy {
       scene.tweens.add({ targets: this.sprite, alpha: 0, duration: 400, onComplete: () => this.destroy() });
       return;
     }
-    scene.tweens.add({ targets: this.sprite, x: this.sprite.x + dir * 260, duration: 700, ease: "Quad.easeOut" });
-    scene.tweens.add({ targets: this.sprite, y: this.sprite.y - 220, duration: 300, ease: "Quad.easeOut", yoyo: true });
-    scene.tweens.add({ targets: this.sprite, angle: dir * 380, alpha: 0, delay: 150, duration: 550, onComplete: () => this.destroy() });
+    scene.tweens.killTweensOf(this.sprite);
+    this.sprite.setScale(MON_SCALE);
+    this.parting(dir);
+    if (this.art === "runner") this.slideAway(dir);
+    else if (this.art === "guard") this.topple(dir);
+    else this.launch(dir);
+  }
+
+  protected parting(dir: number) {
+    void dir;
+  }
+
+  private launch(dir: number) {
+    const scene = this.api.scene;
+    const k = this.knockedOut ? LAUNCH.knockout : 1;
+    scene.tweens.add({ targets: this.sprite, x: this.sprite.x + dir * LAUNCH.x * k, duration: LAUNCH.ms, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: this.sprite, y: this.sprite.y - LAUNCH.y * k, duration: LAUNCH.rise, ease: "Quad.easeOut", yoyo: true });
+    scene.tweens.add({ targets: this.sprite, angle: dir * LAUNCH.spin * k, alpha: 0, delay: 150, duration: LAUNCH.ms - 150, onComplete: () => this.destroy() });
+  }
+
+  private slideAway(dir: number) {
+    const scene = this.api.scene;
+    const k = this.knockedOut ? LAUNCH.knockout : 1;
+    const feet = this.sprite.y;
+    scene.tweens.add({ targets: this.sprite, x: this.sprite.x + dir * SLIDE.x * k, duration: SLIDE.ms, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: this.sprite, y: feet - SLIDE.hop * k, duration: SLIDE.ms / 4, ease: "Quad.easeOut", yoyo: true });
+    scene.tweens.add({ targets: this.sprite, angle: dir * SLIDE.lie, duration: SLIDE.ms / 3, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: this.sprite, alpha: 0, delay: SLIDE.fade, duration: 300, onComplete: () => this.destroy() });
+    for (let i = 1; i <= 4; i += 1) scene.time.delayedCall(i * SLIDE.dust, () => this.sprite.active && this.api.dust(this.sprite.x, feet, dir));
+  }
+
+  private topple(dir: number) {
+    const scene = this.api.scene;
+    const x = this.sprite.x;
+    scene.tweens.add({ targets: this.sprite, x: x + dir * TOPPLE.shift, angle: dir * TOPPLE.lean, duration: TOPPLE.ms, ease: "Quad.easeIn", onComplete: () => {
+      if (!this.sprite.active) return;
+      this.api.sfx("land", 0.7, 0.8);
+      this.api.impact(this.sprite.x, 0.35);
+      for (const side of [-1, 1]) this.api.dust(this.sprite.x + dir * 90 + side * 50, this.feet, side);
+      scene.tweens.add({ targets: this.sprite, alpha: 0, delay: TOPPLE.rest, duration: 300, onComplete: () => this.destroy() });
+    } });
   }
 
   crush(dir: number) {
@@ -521,7 +574,7 @@ export abstract class Enemy {
     }
     const b = this.body;
     const bob = this.striding && !this.api.reduced ? Math.abs(Math.sin((this.walkClock / STRIDE.px) * Math.PI)) * STRIDE.bob : 0;
-    this.sprite.setPosition(b.center.x, b.bottom + 2 - this.lift - bob);
+    this.sprite.setPosition(b.center.x, b.bottom + 2 - this.lift - bob - this.breathe());
     const floor = this.grounded ? b.bottom : this.api.surface(b.center.x, b.bottom - 6);
     if (floor === null) this.shadow.setVisible(false);
     else {
@@ -547,6 +600,24 @@ export abstract class Enemy {
       this.sprite.setFlipX(false);
     } else this.sprite.setFlipX(this.facing < 0);
     this.syncFace();
+  }
+
+  private breathe() {
+    const calm = !this.api.reduced && !this.striding && !this.frozen && !this.flashing && !this.hidden && this.grounded && this.t >= this.hurtUntil && this.t >= this.telegraphUntil && this.state !== "dazed" && !STRIKING.has(this.state);
+    const busy = this.api.scene.tweens.isTweening(this.sprite);
+    if (!calm) {
+      if (this.calm && !busy) this.sprite.setScale(MON_SCALE);
+      this.calm = false;
+      return 0;
+    }
+    this.calm = true;
+    const temper = TEMPER[this.art] ?? TEMPER.common;
+    const phase = (this.t + this.order * 397) / temper.ms;
+    if (!busy) {
+      const k = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+      this.sprite.setScale(MON_SCALE * (1 - temper.amp * 0.3 * k), MON_SCALE * (1 + temper.amp * k));
+    }
+    return temper.bounce ? Math.abs(Math.sin(phase * Math.PI)) * temper.bounce : 0;
   }
 
   private syncFace() {
@@ -604,6 +675,7 @@ export class CommonMonitor extends Enemy {
   ) {
     super(api, "common", x, feet, 2, STYLE_ART[style]);
     this.tune = COMMON[style];
+    this.voice = VOICE[STYLE_ART[style]] ?? 1;
     this.guardUp = style === "guard";
     this.state = style === "guard" ? "wait" : "patrol";
     this.mood = "watch";
@@ -742,7 +814,7 @@ export class CommonMonitor extends Enemy {
     this.body.setVelocityX(0);
     this.tex("windup");
     this.telegraph(ms);
-    this.api.sfx("shout", 0.7);
+    this.api.sfx("shout", 0.7, this.voice);
     this.alarm?.destroy();
     this.alarm = this.api.warn(this.x, this.headTop - 30, ms);
   }
@@ -753,7 +825,7 @@ export class CommonMonitor extends Enemy {
     this.body.setVelocityX(0);
     this.tex("point");
     this.telegraph(DASH.aim);
-    this.api.sfx("shout", 0.8);
+    this.api.sfx("shout", 0.8, this.voice);
     this.alarm = this.api.warn(this.x, this.headTop - 30, DASH.aim);
     this.api.dust(this.x - this.facing * 30, this.feet, -this.facing);
   }
@@ -796,7 +868,7 @@ export class CommonMonitor extends Enemy {
             this.tex("point");
           } else this.state = "chase";
           this.notice(t, this.style !== "rush");
-          this.api.sfx("shout", 0.5);
+          this.api.sfx("shout", 0.5, this.voice);
           return;
         }
         if (t < this.turnedAt + 400) {
@@ -827,7 +899,7 @@ export class CommonMonitor extends Enemy {
         if (near) {
           this.state = "chase";
           this.mood = null;
-          this.api.sfx("shout", 0.5);
+          this.api.sfx("shout", 0.5, this.voice);
         }
         return;
       }
@@ -1032,6 +1104,13 @@ export class WhistleMonitor extends Enemy {
 
 
 
+  protected parting() {
+    const scene = this.api.scene;
+    this.api.sfx("whistle", 0.4, FIZZLE.tone);
+    const wave = scene.add.image(this.x + this.facing * FIZZLE.mouth, this.feet - FIZZLE.y, "wave").setDepth(this.sprite.depth + 0.01).setScale(0.6).setFlipX(this.facing < 0);
+    scene.tweens.add({ targets: wave, x: wave.x + this.facing * 40, scale: 0, alpha: 0, duration: FIZZLE.ms, ease: "Quad.easeIn", onComplete: () => wave.destroy() });
+  }
+
   protected onHurt(dir: number, t: number) {
     this.api.sfx("whistle", 0.35);
     this.api.word(this.api.words.whistleHurt, this.x, this.body.top - 40, CSS.screen, 34);
@@ -1164,6 +1243,7 @@ export class ShieldMonitor extends Enemy {
     super(api, "shield", x, feet, 3);
     this.knockback = { x: 240, y: 200 };
     this.mirrored = true;
+    this.voice = VOICE.shield;
     this.state = "advance";
     this.mood = "watch";
     if (orders) this.plate = api.scene.add.image(x, feet, "order-pare").setScale(PLATE.scale).setVisible(false);
@@ -1321,6 +1401,17 @@ export class ShieldMonitor extends Enemy {
     return "advance";
   }
 
+  protected parting(dir: number) {
+    const scene = this.api.scene;
+    const sign = scene.add.image(this.x + this.facing * PLATE.x * 0.6, this.feet - DROP.up, "order-pare").setDepth(this.sprite.depth + 0.01).setScale(PLATE.scale * 0.6);
+    const rest = this.feet - sign.displayHeight * 0.42;
+    scene.tweens.add({ targets: sign, x: sign.x + dir * DROP.out, angle: dir * (DROP.spin + DROP.lie), duration: DROP.ms, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: sign, y: rest, duration: DROP.ms, ease: "Bounce.easeOut", onComplete: () => {
+      this.api.sfx("block", 0.45, 0.8);
+      scene.tweens.add({ targets: sign, alpha: 0, delay: DROP.rest, duration: 300, onComplete: () => sign.destroy() });
+    } });
+  }
+
   protected shift(ms: number) {
     if (this.turnAt) this.turnAt += ms;
     this.orderReady += ms;
@@ -1417,7 +1508,7 @@ export class ShieldMonitor extends Enemy {
           this.body.setVelocityX(0);
           this.tex("block");
           this.telegraph(520);
-          this.api.sfx("shout", 0.7);
+          this.api.sfx("shout", 0.7, this.voice);
           this.alarm = this.api.warn(this.x, this.body.top - 70, 520);
           this.api.dust(this.x - this.facing * 40, this.feet, -this.facing);
           this.api.scene.time.delayedCall(220, () => !this.dead && this.api.dust(this.x - this.facing * 40, this.feet, -this.facing));

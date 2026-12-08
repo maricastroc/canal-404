@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { ArrowBigUp, ArrowLeft, ArrowRight, Bell, ChevronLeft, ChevronRight, Flag, Heart, Sword, TriangleAlert, Waves } from "lucide";
+import { ArrowBigUp, ArrowLeft, ArrowRight, Bell, ChevronLeft, ChevronRight, Flag, Heart, Star, Sword, TriangleAlert, Waves } from "lucide";
 import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { localizeArt, reportFailedLoads } from "../../kit/load";
@@ -169,6 +169,7 @@ const PROPS: [key: string, width: number, height: number][] = [
   ["poster-quiet", 140, 180],
   ["poster-run", 140, 180],
   ["clock", 100, 100],
+  ["clock-library", 100, 100],
   ["fountain", 120, 150],
   ["bin", 100, 116],
   ["boxes", 170, 160],
@@ -254,6 +255,7 @@ export class BootScene extends Phaser.Scene {
       { key: "mark-alert", icon: TriangleAlert, size: 88, color: CSS.ink, strokeWidth: 2.6 },
       { key: "mark-shot", icon: Waves, size: 88, color: CSS.ink, strokeWidth: 2.6 },
       { key: "mark-open", icon: Sword, size: 88, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "star", icon: Star, size: 44, color: CSS.ink, fill: CSS.sun, strokeWidth: 2.4 },
     ]);
     reportFailedLoads(this, ctx.onError);
   }

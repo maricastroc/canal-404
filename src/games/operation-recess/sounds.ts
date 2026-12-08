@@ -73,6 +73,19 @@ export const RECESS_SFX = {
       { kind: "tone", wave: "pulse", from: 1319, duration: 0.12, delay: 0.06, gain: 0.07 },
     ],
   },
+  album: {
+    layers: [
+      { kind: "tone", wave: "pulse", from: 988, duration: 0.06, gain: 0.07 },
+      { kind: "tone", wave: "pulse", from: 1319, duration: 0.06, delay: 0.06, gain: 0.07 },
+      { kind: "tone", wave: "pulse", from: 1760, duration: 0.16, delay: 0.12, gain: 0.07 },
+    ],
+  },
+  enough: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 2900, to: 2500, duration: 0.07, gain: 0.07 },
+      { kind: "tone", wave: "sine", from: 2900, to: 2200, duration: 0.09, delay: 0.1, gain: 0.07 },
+    ],
+  },
   heal: {
     layers: [
       { kind: "tone", wave: "triangle", from: 523, duration: 0.08, gain: 0.08 },

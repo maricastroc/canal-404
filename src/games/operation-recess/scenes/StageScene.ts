@@ -68,6 +68,8 @@ const STATUE_MARGIN = 260;
 const STATUE_SEEN = 60;
 const VARY = new Set<RecessSfx>(["hit", "bossHit", "boing", "squash", "block", "step", "whistle", "pop", "land", "swing", "shout", "lunge", "ko"]);
 const PITCH_SPREAD = 0.14;
+const KNOCKOUT_BELL = 1.3;
+const CHEER_HOP = { sticker: 12, knockout: 12, snack: 6 };
 const BEYOND = { w: 1600, color: HEX.ink };
 const HARD_LANDING = 330;
 const SAY_GAP = 700;
@@ -273,7 +275,7 @@ export class StageScene extends Phaser.Scene {
       reduced,
       words: this.copy.words,
       barks: this.copy.barks,
-      sfx: (name, volume) => this.sfx(name, volume),
+      sfx: (name, volume, tone) => this.sfx(name, volume, 0, tone),
       warn: (x, y, ms) => this.warn(x, y, ms),
       word: (text, x, y, color, size) => this.word(text, x, y, color, size),
       burst: (x, y, n, tex) => this.burst(x, y, n, tex),
@@ -623,13 +625,13 @@ export class StageScene extends Phaser.Scene {
     this.music.hold();
   }
 
-  private sfx(name: RecessSfx, volume = 1, throttleMs = 0) {
+  private sfx(name: RecessSfx, volume = 1, throttleMs = 0, tone = 1) {
     if (throttleMs) {
       const last = this.lastSound.get(name) ?? -10000;
       if (this.time.now - last < throttleMs) return;
       this.lastSound.set(name, this.time.now);
     }
-    const pitch = VARY.has(name) ? 1 + (Math.random() - 0.5) * PITCH_SPREAD : 1;
+    const pitch = (VARY.has(name) ? 1 + (Math.random() - 0.5) * PITCH_SPREAD : 1) * tone;
     this.ctx.audio.play(RECESS_SFX[name], { volume: Phaser.Math.Clamp(volume, 0.05, 1.2), pitch });
   }
 
@@ -1287,6 +1289,7 @@ export class StageScene extends Phaser.Scene {
     g.lineStyle(6, HEX.ink, 1);
     g.strokeRect(this.arena.left - 40, 60, 40, FLOOR_Y - 60);
     this.hud.showBoss(true);
+    this.hud.setBossMarks(this.boss!.marks);
     this.hud.setBoss(this.boss!.hp, this.boss!.maxHp);
     const seen = Boolean(this.registry.get("bossSeen"));
     this.registry.set("bossSeen", true);
@@ -1583,14 +1586,17 @@ export class StageScene extends Phaser.Scene {
         this.hearts = Math.min(HEARTS, this.hearts + 1);
         this.hud.setHearts(this.hearts, "gained");
         this.sfx("heal", 0.9);
+        this.hero.cue(t, CHEER_HOP.snack);
         this.word(this.copy.words.snack, it.img.x, it.img.y - 50, CSS.lime, 40);
         this.announce(this.copy.say.snack);
       } else {
         this.stickers += 1;
         this.addScore(SCORE.sticker);
-        this.sfx("coin", 0.8);
+        const fresh = Boolean(it.sticker && this.collect(it.sticker));
+        this.sfx(fresh ? "album" : "coin", 0.8);
         this.words.score(`+${SCORE.sticker}`, it.img.x, it.img.y - 40, CSS.sun);
-        if (it.sticker && this.collect(it.sticker)) {
+        if (it.sticker && fresh) {
+          this.hero.cue(t, CHEER_HOP.sticker);
           this.word(this.copy.words.newSticker, it.img.x, it.img.y - 96, CSS.bubblegum, 40);
           this.toAlbum(it.sticker, it.img.x, it.img.y);
           this.announce(this.copy.say.newSticker(STICKER_NAMES[this.ctx.locale][it.sticker], this.album.stickers.length, STICKER_IDS.length));
@@ -1899,12 +1905,16 @@ export class StageScene extends Phaser.Scene {
     const py = Phaser.Math.Clamp(this.hero.body.center.y - 24, top + 40, bottom - 50);
     this.hitStopUntil = this.time.now + (knockout ? HIT_STOP_MS * 2.4 : kill ? HIT_STOP_MS * 1.6 : HIT_STOP_MS);
     this.sfx(boss ? "bossHit" : "hit", 0.9);
+    if (knockout) this.sfx("bell", 0.55, 0, KNOCKOUT_BELL);
     if (kill && !boss) this.time.delayedCall(60, () => this.sfx("ko", knockout ? 1 : 0.8));
     this.pow(px, py, knockout ? 1.1 : kill ? 0.9 : 0.68);
     this.burst(px, py, knockout ? 9 : kill ? 6 : 3);
     const word = knockout ? this.copy.words.knockout : (Phaser.Utils.Array.GetRandom(this.copy.words.hits) as string);
     if (!(boss && kill)) this.word(word, x + side * 24, top - 34, knockout ? "#ff9b3d" : CSS.sun, knockout ? 62 : kill ? 54 : 44);
-    if (knockout) this.announce(this.copy.say.knockout);
+    if (knockout) {
+      this.announce(this.copy.say.knockout);
+      this.hero.cue(this.t, CHEER_HOP.knockout);
+    }
     if (!this.ctx.reducedMotion) this.cameras.main.shake(knockout ? 150 : kill ? 110 : 70, knockout ? 0.008 : kill ? 0.006 : 0.003);
   }
 
