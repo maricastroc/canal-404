@@ -614,45 +614,46 @@ export function trolleyRamp(scene: Phaser.Scene, course: Course) {
   };
   const back = top(BACK_LANE);
   const front = top(0);
+  const y0 = heightAt(road, rp.x0);
+  const y1 = heightAt(road, rp.x1 + 2);
+  const ground = (x: number) => y0 + ((y1 - y0) * (x - rp.x0)) / (rp.x1 - rp.x0);
+  const side = [...front, v(rp.x1, y1)];
+  g.fillStyle(0x000000, 0.2);
+  g.fillPoints([v(rp.x0 - 10, y0 + 2), v(rp.x1 + 80, y1 + 2), v(rp.x1 + 80, y1 + 12), v(rp.x0 - 10, y0 + 10)], true);
   g.fillStyle(HEX.ink, 1);
-  g.fillPoints([...back.map((p) => v(p.x, p.y - 5)), v(rp.x1 + 5, rp.lipY + BACK_LANE - 5), v(rp.x1 + 5, rp.lipY), ...front.slice().reverse()], true);
+  g.fillPoints([...back.map((p) => v(p.x, p.y - 5)), v(rp.x1 + 5, rp.lipY + BACK_LANE - 5), v(rp.x1 + 5, y1 + 4), v(rp.x0 - 4, y0 + 4), ...front.slice().reverse()], true);
   g.fillStyle(0xc9d1dc, 1);
   g.fillPoints([...back, ...front.slice().reverse()], true);
+  g.fillStyle(0xaeb7c6, 1);
+  g.fillPoints(side, true);
   g.lineStyle(3, HEX.steelDeep, 0.9);
   for (let k = 1; k < 7; k += 1) g.strokePoints(top((BACK_LANE * k) / 7), false);
   for (let x = rp.x0 + 22; x < rp.x1; x += 22) {
     g.beginPath();
     g.moveTo(x, heightAt(road, x) + BACK_LANE);
-    g.lineTo(x, heightAt(road, x));
+    g.lineTo(x, ground(x));
     g.strokePath();
+  }
+  for (let k = 1; k < 5; k += 1) {
+    const pts = side.slice(0, -1).map((p) => v(p.x, p.y + (ground(p.x) - p.y) * (k / 5))).filter((p) => p.y > heightAt(road, p.x) + 4);
+    if (pts.length > 1) g.strokePoints(pts, false);
   }
   const bag = front.map((p) => v(p.x, p.y + 1));
-  g.fillStyle(HEX.ink, 1);
-  g.fillPoints([...bag.map((p) => v(p.x, p.y - 4)), ...bag.slice().reverse().map((p) => v(p.x, p.y - 34))], true);
   g.fillStyle(HEX.tomato, 1);
-  g.fillPoints([...bag, ...bag.slice().reverse().map((p) => v(p.x, p.y - 30))], true);
-  g.lineStyle(5, HEX.tomatoDeep, 1);
-  for (let x = rp.x0 + 14; x < rp.x1 - 6; x += 26) {
-    g.beginPath();
-    g.moveTo(x, heightAt(road, x) - 2);
-    g.lineTo(x, heightAt(road, x) - 28);
-    g.strokePath();
-  }
-  g.lineStyle(4, HEX.sunPale, 0.7);
-  g.strokePoints(bag.map((p) => v(p.x, p.y - 15)), false);
+  g.fillPoints([...bag, ...bag.slice().reverse().map((p) => v(p.x, Math.min(p.y + 16, ground(p.x))))], true);
   g.lineStyle(6, HEX.ink, 1);
   g.strokePoints(back, false);
   g.strokePoints(front, false);
-  g.strokePoints(bag.map((p) => v(p.x, p.y - 32)), false);
   g.beginPath();
   g.moveTo(rp.x1, rp.lipY + BACK_LANE);
-  g.lineTo(rp.x1, rp.lipY);
+  g.lineTo(rp.x1, y1);
+  g.lineTo(rp.x0, y0);
   g.strokePath();
   for (const lane of [0, BACK_LANE]) {
     g.fillStyle(HEX.ink, 1);
-    g.fillCircle(rp.x1 - 8, rp.lipY + lane - 16, 18);
+    g.fillCircle(rp.x1 + 10, y1 + lane * 0.35 - 14, 16);
     g.fillStyle(HEX.steel, 1);
-    g.fillCircle(rp.x1 - 8, rp.lipY + lane - 16, 9);
+    g.fillCircle(rp.x1 + 10, y1 + lane * 0.35 - 14, 8);
   }
   return g;
 }
