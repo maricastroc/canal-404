@@ -67,6 +67,7 @@ export type Director = {
   mood(who: FolkKey, mood: Mood): void;
   action(name: string): Promise<void>;
   goto(area: AreaId, spawn: string): void;
+  look(who: FolkKey | null): void;
 };
 
 export type MainStep = { text: string; area: AreaId | null; done: boolean; goal?: string };
@@ -147,7 +148,9 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const L = d.text.lines.intro;
     await d.say("narrator", L.arrive);
     await d.say("deco", L.wow, "surprised");
+    d.look("bigodes");
     await d.say("deco", L.where);
+    d.look(null);
     d.objective();
   },
 
