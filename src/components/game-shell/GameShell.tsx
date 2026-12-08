@@ -24,6 +24,8 @@ import { useMissionToday } from "@/lib/missions/hooks";
 import { announceAchievements } from "@/lib/missions/seen";
 import { missionText } from "@/lib/missions/text";
 import type { MissionView } from "@/lib/missions/types";
+import { dareParam, fetchDare, requestDare } from "@/lib/dares/client";
+import type { DareGrant, DareView } from "@/lib/dares/dare";
 import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { countFinish, countStart } from "@/lib/metrics/client";
@@ -171,7 +173,7 @@ export function GameShell({ slug }: { slug: string }) {
   const [showLoader, setShowLoader] = useState(true);
   const { regions, announce, afterFocus } = useAnnouncer();
   const [score, setScore] = useState(0);
-  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null } | null>(null);
+  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null; dare: Promise<DareGrant | null> | null } | null>(null);
   const progressState = useProgress();
   const [highScore, setHighScore] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -197,6 +199,25 @@ export function GameShell({ slug }: { slug: string }) {
         ? copy.missionNoSignal
         : null;
   const [missionRun, setMissionRun] = useState<MissionView | null>(null);
+  const requestedDare = useSyncExternalStore(noopSubscribe, dareParam, () => "");
+  const [dare, setDare] = useState<DareView | null>(null);
+  const [skippedDare, setSkippedDare] = useState(false);
+  const activeDare = !activeMission && !skippedDare && dare?.id === requestedDare && dare.game === slug ? dare : null;
+  useEffect(() => {
+    if (!requestedDare) return;
+    let live = true;
+    void fetchDare(requestedDare).then((next) => {
+      if (live) setDare(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [requestedDare]);
+  const skipDare = useCallback(() => {
+    play("click");
+    setSkippedDare(true);
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [play]);
   const skipMission = useCallback(() => {
     play("click");
     setSkippedMission(true);
@@ -443,7 +464,7 @@ export function GameShell({ slug }: { slug: string }) {
                 });
                 sendToBoard({ ticket: run?.ticket ?? null, result: r });
                 scheduleCloudCopy();
-                setResult({ result: r, isRecord, note, mission: run?.mission ?? null });
+                setResult({ result: r, isRecord, note, mission: run?.mission ?? null, dare: requestDare(slug, run?.ticket ?? null, r) });
                 const levelText = r.level ? text.levelPrefix(word, r.level.index + 1, r.level.title) : "";
                 announce(r.won ? text.announceWin(levelText, r.score, r.stars, isRecord) : text.announceLose(levelText, r.score));
                 setStage("result");
@@ -659,6 +680,11 @@ export function GameShell({ slug }: { slug: string }) {
     setStage("intro");
   };
 
+  const startDare = () => {
+    const index = activeDare?.level && game.levels ? game.levels.findIndex((l) => l.id === activeDare.level) : -1;
+    start(index >= 0 ? index : undefined);
+  };
+
   const startMission = () => {
     const index = activeMission?.level && game.levels ? game.levels.findIndex((l) => l.id === activeMission.level) : -1;
     start(index >= 0 ? index : undefined);
@@ -780,6 +806,9 @@ export function GameShell({ slug }: { slug: string }) {
               onStartMission={startMission}
               onSkipMission={skipMission}
               missionNotice={missionNotice}
+              dare={activeDare}
+              onStartDare={startDare}
+              onSkipDare={skipDare}
             />
           )}
           {stage === "paused" && (
@@ -804,6 +833,7 @@ export function GameShell({ slug }: { slug: string }) {
               recordNote={result.note}
               board={board}
               mission={result.mission}
+              dare={result.dare}
               onJoin={joinBoard}
               onRestart={restart}
               onNext={

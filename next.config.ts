@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/dares/**": ["./public/og/dare/**/*"],
+  },
   experimental: {
     turbopackChunking: { minChunkSize: 20000 },
     globalNotFound: true,

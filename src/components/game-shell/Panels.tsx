@@ -27,9 +27,11 @@ import { scrollMotion } from "@/lib/device";
 import { useFlatScreen, useNarrowScreen, useTouchScreen } from "@/lib/device";
 import type { JoinOutcome } from "@/lib/competition/client";
 import { missionOverridesStars } from "@/lib/missions/goals";
+import { dareable, dareMark, darePath, type DareGrant, type DareView } from "@/lib/dares/dare";
 import type { MissionState, MissionView } from "@/lib/missions/types";
 import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
+import { DareBrief } from "./DareBrief";
 import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
 
@@ -77,6 +79,8 @@ const COPY = localized({
     cancel: "Cancelar",
     startMission: "Começar missão",
     skipMission: "Jogar sem missão",
+    acceptDare: "Aceitar desafio",
+    skipDare: "Jogar sem desafio",
     continueAdventure: "Continuar aventura",
     newAdventure: "Nova aventura",
     startAdventure: "Começar aventura",
@@ -119,6 +123,8 @@ const COPY = localized({
     linkCopied: "Link copiado!",
     shareWhere: (word: LevelWord, n: number, title: string) => `, ${word} ${n} (${title})`,
     shareStars: (game: string, stars: number, where: string) => `Tirei ${countOf(stars, ["estrela", "estrelas"], "pt-BR")} em ${game}${where}.`,
+    shareDare: (mark: string, game: string, where: string) => `Fiz ${mark} em ${game}${where}. Consegue bater?`,
+    dare: "Desafiar alguém",
     sharePoints: (game: string, score: number, where: string) => `Fiz ${countOf(score, ["ponto", "pontos"], "pt-BR")} em ${game}${where}.`,
     errorLabel: "Erro no jogo",
     lost: "Sinal perdido",
@@ -154,6 +160,8 @@ const COPY = localized({
     cancel: "Cancel",
     startMission: "Start mission",
     skipMission: "Play without the mission",
+    acceptDare: "Take the dare",
+    skipDare: "Play without the dare",
     continueAdventure: "Continue adventure",
     newAdventure: "New adventure",
     startAdventure: "Start adventure",
@@ -196,6 +204,8 @@ const COPY = localized({
     linkCopied: "Link copied!",
     shareWhere: (word: LevelWord, n: number, title: string) => `, ${LEVEL[word]} ${n} (${title})`,
     shareStars: (game: string, stars: number, where: string) => `I got ${countOf(stars, ["star", "stars"], "en")} in ${game}${where}.`,
+    shareDare: (mark: string, game: string, where: string) => `I got ${mark} in ${game}${where}. Can you beat it?`,
+    dare: "Dare someone",
     sharePoints: (game: string, score: number, where: string) => `I scored ${countOf(score, ["point", "points"], "en")} in ${game}${where}.`,
     errorLabel: "Game error",
     lost: "Signal lost",
@@ -615,6 +625,9 @@ export function IntroPanel({
   missionNotice = null,
   onStartMission,
   onSkipMission,
+  dare = null,
+  onStartDare,
+  onSkipDare,
 }: {
   game: GameMeta;
   highScore: number;
@@ -632,9 +645,12 @@ export function IntroPanel({
   missionNotice?: string | null;
   onStartMission?: () => void;
   onSkipMission?: () => void;
+  dare?: DareView | null;
+  onStartDare?: () => void;
+  onSkipDare?: () => void;
 }) {
   const playRef = useAutoFocus<HTMLButtonElement>();
-  const hasMission = Boolean(mission);
+  const hasMission = Boolean(mission) || Boolean(dare);
   useEffect(() => {
     if (missionPending) return;
     const id = window.setTimeout(() => {
@@ -652,16 +668,16 @@ export function IntroPanel({
   const Cast = GAME_CAST[game.slug];
   const totalStars = levels ? levels.stars.reduce((a, b) => a + b, 0) : 0;
   const suggested = levels ? Math.min(levels.suggested, levels.unlocked) : 0;
-  const picking = !mission && !missionPending && leveled && Boolean(game.levels && levels);
+  const picking = !mission && !dare && !missionPending && leveled && Boolean(game.levels && levels);
   const narrow = useNarrowScreen();
-  const adventure = narrow && progress && !mission && !missionPending && !picking ? progress : null;
+  const adventure = narrow && progress && !mission && !dare && !missionPending && !picking ? progress : null;
   const sectioned = picking || Boolean(adventure);
   const confirmRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (confirming) confirmRef.current?.scrollIntoView({ block: "nearest", behavior: scrollMotion() });
   }, [confirming]);
   const begin = game.resumable && onNew ? (resume ? () => onPlay() : onNew) : () => onPlay(leveled ? suggested : undefined);
-  const howFirst = narrow && !picking && !adventure && !mission && !missionPending && !(game.resumable && onNew);
+  const howFirst = narrow && !picking && !adventure && !mission && !dare && !missionPending && !(game.resumable && onNew);
   const recordText = copy.record(highScore > 0 ? formatNumber(highScore, locale) : "—");
   const helpAction: BarAction = {
     key: "help",
@@ -680,7 +696,13 @@ export function IntroPanel({
           { key: "skip", label: copy.skipMission, tone: "cream", onClick: onSkipMission },
           helpAction,
         ]
-      : game.resumable && onNew
+      : dare
+        ? [
+            { key: "dare", label: copy.acceptDare, icon: playIcon, tone: "sun", size: "lg", onClick: onStartDare, buttonRef: playRef },
+            { key: "skip", label: copy.skipDare, tone: "cream", onClick: onSkipDare },
+            helpAction,
+          ]
+        : game.resumable && onNew
         ? resume
           ? [
               { key: "play", label: copy.continueAdventure, icon: playIcon, tone: "sun", size: "lg", onClick: () => onPlay(), buttonRef: playRef },
@@ -731,6 +753,7 @@ export function IntroPanel({
           </p>
         ) : null}
         {mission ? <MissionBrief view={mission.view} state={mission.state} /> : null}
+        {dare && !mission ? <DareBrief game={game} dare={dare} /> : null}
         {missionPending ? (
           <p role="status" className="mt-4 animate-pulse rounded-xl border-[3px] border-ink bg-plum-800 px-3 py-3 font-display uppercase tracking-wider text-sun">
             {copy.tuning}
@@ -745,7 +768,7 @@ export function IntroPanel({
             <HowToPlay game={game} />
           </div>
         ) : null}
-        {challenges && challenges.goals.length > 0 && !picking && !adventure && !mission && !missionPending ? <ChallengeList challenges={challenges} /> : null}
+        {challenges && challenges.goals.length > 0 && !picking && !adventure && !mission && !dare && !missionPending ? <ChallengeList challenges={challenges} /> : null}
         {adventure && !showHelp ? (
           <div className="mt-5 shorter:mt-3">
             <PickHeader title={copy.adventure} meta={recordText} />
@@ -1012,11 +1035,21 @@ export function PausePanel({
   );
 }
 
-function ShareResult({ game, result }: { game: GameMeta; result: GameResult }) {
+function ShareResult({ game, result, dare }: { game: GameMeta; result: GameResult; dare: Promise<DareGrant | null> | null }) {
   const locale = useLocale();
   const copy = COPY[locale];
   const { play } = useSound();
   const [copied, setCopied] = useState(false);
+  const [grant, setGrant] = useState<DareGrant | null>(null);
+  useEffect(() => {
+    let live = true;
+    void dare?.then((next) => {
+      if (live) setGrant(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [dare]);
   useEffect(() => {
     if (!copied) return;
     const id = window.setTimeout(() => setCopied(false), 2400);
@@ -1025,8 +1058,14 @@ function ShareResult({ game, result }: { game: GameMeta; result: GameResult }) {
   const share = async () => {
     play("click");
     const where = result.level ? copy.shareWhere(game.levelWord ?? "fase", result.level.index + 1, result.level.title) : "";
-    const text = result.stars > 0 ? copy.shareStars(game.title, result.stars, where) : copy.sharePoints(game.title, result.score, where);
-    const url = `${SITE_URL}${localePath(locale, `/games/${game.slug}`)}?utm_source=share`;
+    const slug = game.slug;
+    const daring = grant && dareable(slug) ? { ...grant, game: slug } : null;
+    const text = daring
+      ? copy.shareDare(dareMark(daring.game, daring.rank, locale), game.title, where)
+      : result.stars > 0
+        ? copy.shareStars(game.title, result.stars, where)
+        : copy.sharePoints(game.title, result.score, where);
+    const url = daring ? `${SITE_URL}${localePath(locale, darePath(daring.id))}` : `${SITE_URL}${localePath(locale, `/games/${game.slug}`)}?utm_source=share`;
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: game.title, text, url });
@@ -1045,7 +1084,7 @@ function ShareResult({ game, result }: { game: GameMeta; result: GameResult }) {
   return (
     <>
       <button type="button" onClick={share} className={TERTIARY}>
-        {copied ? <CheckIcon className="size-4" /> : <ShareIcon className="size-4" />} {copied ? copy.linkCopied : copy.share}
+        {copied ? <CheckIcon className="size-4" /> : <ShareIcon className="size-4" />} {copied ? copy.linkCopied : grant ? copy.dare : copy.share}
       </button>
       <span role="status" className="sr-only">
         {copied ? copy.linkCopied : ""}
@@ -1061,6 +1100,7 @@ export function ResultPanel({
   recordNote,
   board,
   mission = null,
+  dare = null,
   onJoin,
   onRestart,
   onNext,
@@ -1073,6 +1113,7 @@ export function ResultPanel({
   recordNote: string;
   board?: BoardState | null;
   mission?: MissionView | null;
+  dare?: Promise<DareGrant | null> | null;
   onJoin?: (nickname: string) => Promise<JoinOutcome>;
   onRestart: () => void;
   onNext?: () => void;
@@ -1123,7 +1164,7 @@ export function ResultPanel({
       actions={resultActions}
       loose={docked}
       links={[
-        <ShareResult key="share" game={game} result={result} />,
+        <ShareResult key="share" game={game} result={result} dare={dare} />,
         ...(onLevels
           ? [
               <button key="levels" type="button" onClick={onLevels} className={TERTIARY}>
