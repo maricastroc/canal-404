@@ -91,8 +91,6 @@ Public audience numbers (visitors, players, matches) come from the channel's own
 
 The site can be installed on a phone's home screen as a web app, with no store involved: a manifest per language, a service worker that only shows a "Sem sinal" screen when a page can't load, and an install guide reachable from the phone menu ([decision 0019](docs/decisions/0019-installable-app.md)). The service worker registers in production builds only, so test it with `npm run build` and `npm run start`.
 
-Sharing a result creates a dare: a `/dare/<id>` link whose preview shows the mark to beat, judged by the board rules and opening the game at the dare's level ([decision 0020](docs/decisions/0020-dare-links.md)). The preview backgrounds live in `public/og/dare/` and come from the same `npm run og` run.
-
 Share images live in `public/og/`. After changing a cover, logo or the room, regenerate them with the dev server running:
 
 ```bash

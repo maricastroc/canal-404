@@ -53,9 +53,7 @@ export type MatchSetup = { character?: string };
 
 export type LevelRecord = { stars: number; score: number };
 
-export type DareStart = { replay: GameReplay; name: string | null };
-
-export type StartOptions = { level?: number; next?: boolean; fresh?: boolean; setup?: MatchSetup; checkpoints?: boolean; records?: LevelRecord[]; dare?: DareStart };
+export type StartOptions = { level?: number; next?: boolean; fresh?: boolean; setup?: MatchSetup; checkpoints?: boolean; records?: LevelRecord[] };
 
 export type GameEvent =
   | { type: "score"; score: number }
