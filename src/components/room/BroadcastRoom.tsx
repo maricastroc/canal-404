@@ -483,7 +483,7 @@ export function BroadcastRoom() {
     if (!schedule.hydrated || !missionSettled || tuned.current) return;
     tuned.current = true;
     const best = !onAir && progress.visits > 1 && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
-    const start = onAir && onAir.state !== "completed" ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug);
+    const start = onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug);
     setChannel(start);
     setLastRegular(start);
     markSeen(start);
