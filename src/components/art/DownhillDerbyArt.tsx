@@ -188,7 +188,7 @@ const KNOT: Pt = { x: 74, y: -84 };
 
 const NOSE_CLIP = "M-120 -170 L78 -170 L78 -89 L103 -62 L130 -62 L130 10 L-120 10 Z";
 
-function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail, knot = false, ink = 1 }: RacerProps) {
+export function Racer({ who, x, y, s, angle = 0, face = "normal", arm = "steer", body, crouch = false, lift = 0, lean = 0, spin = 0, reach = 0, lite = false, rail, knot = false, ink = 1 }: RacerProps) {
   const rig = RIGS[who];
   const fit = FIT[who];
   const k = fit.cart;
@@ -403,7 +403,7 @@ function Star({ x, y, r, fill = P.sun, line = 1.6, rotate = 0 }: { x: number; y:
   return <path d={`M${pts.join(" L")} Z`} transform={`translate(${x} ${y}) rotate(${rotate})`} fill={fill} stroke={P.ink} strokeWidth={line} strokeLinejoin="round" />;
 }
 
-function Puff({ x, y, r, opacity = 0.9 }: { x: number; y: number; r: number; opacity?: number }) {
+export function Puff({ x, y, r, opacity = 0.9 }: { x: number; y: number; r: number; opacity?: number }) {
   return (
     <g opacity={opacity}>
       <circle cx={x} cy={y} r={r} fill="#efe6d2" stroke={P.ink} strokeWidth={r * 0.14} />

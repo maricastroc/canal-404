@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { Locale } from "@/i18n/locales";
 import { formatNumber, ordinal } from "@/i18n/format";
+import { formatTime } from "../time";
 import type { RaceCopy } from "../copy";
 import { H, W } from "../layout";
 import { keyArrows } from "../../kit/keyArrows";
@@ -79,13 +80,7 @@ const SHOW_Y = 16;
 const SHOW_W = 320;
 const SHOW_H = 58;
 
-export function formatTime(seconds: number, locale: Locale) {
-  if (!Number.isFinite(seconds)) return "--:--";
-  const m = Math.floor(seconds / 60);
-  const s = seconds - m * 60;
-  const sec = formatNumber(s, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, minimumIntegerDigits: 2 });
-  return `${m}:${sec}`;
-}
+export { formatTime };
 
 export function formatSeconds(seconds: number, locale: Locale, digits = 1) {
   return formatNumber(seconds, locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });

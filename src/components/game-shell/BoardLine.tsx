@@ -2,6 +2,7 @@
 
 import Link from "@/i18n/Link";
 import { motion, useReducedMotion } from "motion/react";
+import { Garland } from "@/components/keepsake/Garland";
 import { DoneIcon, KeyIcon, OfflineIcon, TrophyIcon } from "@/components/art/Icons";
 import { NicknameForm } from "@/components/competition/NicknameForm";
 import { Mascot404 } from "@/components/mascot/Mascot404";
@@ -33,6 +34,7 @@ type Line = { headline?: string; text?: string; you?: Mark; rival?: Rival; href?
 const COPY = localized({
   "pt-BR": {
     label: { fase: "Placar da fase", arena: "Placar da arena", pista: "Placar da pista", etapa: "Placar da etapa", música: "Placar da música", game: "Placar do jogo" },
+    festiveLabel: "Placar de Natal",
     here: { fase: "desta fase", arena: "desta arena", pista: "desta pista", etapa: "desta etapa", música: "desta música", game: "deste jogo" },
     queued: "Placar fora do ar. Guardamos o resultado e enviamos quando o sinal voltar.",
     rejectedTitle: "O placar não aceitou",
@@ -86,6 +88,7 @@ const COPY = localized({
   },
   en: {
     label: { fase: "Level board", arena: "Arena board", pista: "Track board", etapa: "Stage board", música: "Song board", game: "Game board" },
+    festiveLabel: "Christmas board",
     here: { fase: "for this level", arena: "for this arena", pista: "for this track", etapa: "for this stage", música: "for this song", game: "for this game" },
     queued: "The board is off the air. We saved your result and will send it when the signal comes back.",
     rejectedTitle: "The board didn't accept it",
@@ -274,10 +277,11 @@ function Standings({ you, rival }: { you?: Mark; rival?: Rival }) {
   );
 }
 
-export function BoardLine({ game, state, onJoin }: { game: GameMeta; state: BoardState; onJoin: (nickname: string) => Promise<JoinOutcome> }) {
+export function BoardLine({ game, state, onJoin, festive = false }: { game: GameMeta; state: BoardState; onJoin: (nickname: string) => Promise<JoinOutcome>; festive?: boolean }) {
   const copy = useCopy(COPY);
   const locale = useLocale();
-  const label = boardLabel(game, locale);
+  const reduced = useReducedMotion();
+  const label = festive ? copy.festiveLabel : boardLabel(game, locale);
   const finishers = finishersOf(game);
   const sectionRef = useRevealWhen<HTMLElement>(boardImproved(state));
   const line =
@@ -294,8 +298,9 @@ export function BoardLine({ game, state, onJoin }: { game: GameMeta; state: Boar
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.5 }}
-      className="on-dark mt-3 rounded-xl border-[3px] border-ink bg-plum-900 p-3 text-cream shadow-[var(--shadow-ink-sm)] scanlines"
+      className={`on-dark relative mt-3 overflow-hidden rounded-xl border-[3px] border-ink bg-plum-900 p-3 text-cream shadow-[var(--shadow-ink-sm)] scanlines ${festive ? "pt-9" : ""}`}
     >
+      {festive ? <Garland count={11} size={16} sag={5} mode={boardImproved(state) && !reduced ? "flash" : "lit"} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-md border-2 border-ink bg-sun px-1.5 font-display text-xs uppercase leading-5 tracking-wider text-ink">{label}</span>
         {line?.live ? (

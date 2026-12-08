@@ -116,6 +116,7 @@ export type RaceCopy = {
   garage: {
     title: string;
     track: (n: number, name: string) => string;
+    special: (name: string) => string;
     go: string;
     traits: Record<CartId, string>;
     bars: readonly [string, string, string, string];
@@ -343,6 +344,7 @@ export const RACE_COPY = localized<RaceCopy>({
     garage: {
       title: "Garagem",
       track: (n, name) => `Pista ${n}: ${name}`,
+      special: (name) => `Especial de Natal · ${name}`,
       go: "Correr!",
       traits: {
         deco: "É o mais rápido nas descidas longas, mas demora mais para dar mortais.",
@@ -574,6 +576,7 @@ export const RACE_COPY = localized<RaceCopy>({
     garage: {
       title: "Garage",
       track: (n, name) => `Track ${n}: ${name}`,
+      special: (name) => `Christmas special · ${name}`,
       go: "Race!",
       traits: {
         deco: "The fastest on long slopes, but slower to pull off flips.",

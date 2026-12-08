@@ -1,3 +1,4 @@
+import type { LevelKeepsake } from "@/games/types";
 import { finite, isRecord, readVersioned, type Json, type MigrationSpec } from "@/lib/progress/migrate";
 import { CART_IDS, UNLOCKS, type CartId } from "./sim/carts";
 import type { CourseId } from "./sim/course";
@@ -19,9 +20,13 @@ export const FEATS: Readonly<Record<CourseId, readonly FeatId[]>> = {
   christmas: [],
 };
 
+export type CardRace = { time: number; place: number; cart: CartId; at: number };
+
+export type CardStatus = "new" | "updated" | "same";
+
 export type GoalBook = { feats: Partial<Record<CourseId, FeatId[]>>; champions: Partial<Record<CourseId, CartId[]>> };
 
-export type DerbySave = GoalBook & { cart: CartId; ghost: boolean; unlocked: CartId[]; reveal?: CartId; tracks: Partial<Record<CourseId, TrackRecord>>; wins: Partial<Record<CourseId, TrackWins>> };
+export type DerbySave = GoalBook & { cart: CartId; ghost: boolean; unlocked: CartId[]; reveal?: CartId; tracks: Partial<Record<CourseId, TrackRecord>>; wins: Partial<Record<CourseId, TrackWins>>; christmasCard?: CardRace };
 
 export function emptySave(): DerbySave {
   return { cart: "deco", ghost: false, unlocked: [], tracks: {}, wins: {}, feats: {}, champions: {} };
@@ -33,6 +38,15 @@ function normalizeRecord(value: unknown): TrackRecord | null {
   if (time <= 0) return null;
   const splits = Array.isArray(value.splits) ? value.splits.map((v) => finite(v, Number.NaN)) : [];
   return { time, show: Math.max(0, Math.round(finite(value.show, 0))), splits };
+}
+
+function normalizeCard(value: unknown): CardRace | null {
+  if (!isRecord(value)) return null;
+  const time = finite(value.time, 0);
+  const place = finite(value.place, 0);
+  const cart = CART_IDS.find((c) => c === value.cart);
+  if (time <= 0 || !Number.isInteger(place) || place < 1 || place > 4 || !cart) return null;
+  return { time, place, cart, at: Math.max(0, finite(value.at, 0)) };
 }
 
 function normalizeWins(value: unknown): TrackWins | null {
@@ -78,6 +92,8 @@ function normalizeSave(value: Json): DerbySave {
       if (carts.length > 0) save.champions[course] = carts;
     }
   }
+  const card = normalizeCard(value.christmasCard);
+  if (card) save.christmasCard = card;
   if (!isUnlocked(save, save.cart)) save.cart = "deco";
   return save;
 }
@@ -118,6 +134,24 @@ export function isMaster(save: DerbySave) {
 export function addWin(save: DerbySave, course: CourseId, cart: CartId) {
   const wins = (save.wins[course] ??= {});
   wins[cart] = (wins[cart] ?? 0) + 1;
+}
+
+export function betterCard(next: CardRace, current: CardRace | undefined) {
+  if (!current) return true;
+  if (next.place !== current.place) return next.place < current.place;
+  return next.time < current.time;
+}
+
+export function settleCard(save: DerbySave, race: CardRace): CardStatus {
+  const current = save.christmasCard;
+  if (!betterCard(race, current)) return "same";
+  save.christmasCard = race;
+  return current ? "updated" : "new";
+}
+
+export function christmasKeepsake(save: DerbySave): LevelKeepsake {
+  const card = save.christmasCard;
+  return { id: "christmas-card", card: card ? { who: card.cart, place: card.place, time: card.time } : null, pending: !card && Boolean(save.tracks.christmas) };
 }
 
 export function updateSave(change: (save: DerbySave) => void) {

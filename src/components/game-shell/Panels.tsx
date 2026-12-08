@@ -15,7 +15,9 @@ import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import { InkButton, InkLink } from "@/components/ui/Primitives";
 import type { GameMeta } from "@/games/registry";
-import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, ResultFact, StageGuide, ResultGoal, ResultStanding } from "@/games/types";
+import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, ResultFact, StageGuide, ResultGoal, ResultStanding } from "@/games/types";
+import { KeepsakeStrip } from "@/components/keepsake/KeepsakeStrip";
+import { UnlockMoment } from "@/components/keepsake/UnlockMoment";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber, ordinal } from "@/i18n/format";
@@ -249,7 +251,7 @@ export function OverlayFrame({
   );
 }
 
-export type LevelProgress = { stars: number[]; special: boolean[]; hidden: boolean[]; unlocked: number; suggested: number };
+export type LevelProgress = { stars: number[]; special: boolean[]; unlocked: number; suggested: number };
 
 function CountUp({ value, delay = 0 }: { value: number; delay?: number }) {
   const locale = useLocale();
@@ -613,6 +615,7 @@ export function IntroPanel({
   levelGoals = null,
   progress = null,
   milestone = null,
+  keepsakes = null,
   challenges = null,
   showHelp,
   onToggleHelp,
@@ -630,6 +633,7 @@ export function IntroPanel({
   levelGoals?: LevelGoal[][] | null;
   progress?: IntroProgress | null;
   milestone?: IntroMilestone | null;
+  keepsakes?: Partial<Record<string, LevelKeepsake>> | null;
   challenges?: IntroChallenges | null;
   showHelp: boolean;
   onToggleHelp: () => void;
@@ -787,34 +791,44 @@ export function IntroPanel({
             <PickHeader title={copy.chooseLevel(word)} meta={copy.starsTotal(totalStars, campaignCount * 3)} />
             <ol className="mt-3 grid gap-x-2.5 gap-y-3 pt-1 sm:grid-cols-2 lg:grid-cols-3">
               {game.levels.map((level, i) => {
-                if (levels.hidden[i]) return null;
                 const special = levels.special[i];
                 const locked = !special && i > levels.unlocked;
                 const done = !locked && levels.stars[i] > 0;
                 const current = !locked && i === suggested;
+                const keepsake = locked ? null : (keepsakes?.[level.id] ?? null);
+                const card = (
+                  <PickCard
+                    badge={locked ? <LockIcon className="size-5" /> : special ? <GiftIcon className="size-5" /> : i + 1}
+                    title={level.title}
+                    text={locked ? copy.locked(word) : level.goal}
+                    tag={special ? copy.special : copy.upNext}
+                    special={special}
+                    current={current}
+                    locked={locked}
+                    done={done}
+                    goals={locked ? undefined : levelGoals?.[i]}
+                    goalDone={copy.goalDone}
+                    footer={
+                      locked ? null : (
+                        <>
+                          <MiniStars count={levels.stars[i]} />
+                          {done ? null : <span className="font-display text-[11px] uppercase tracking-wider text-ink-soft">{copy.noStars}</span>}
+                        </>
+                      )
+                    }
+                    onClick={() => onPlay(i)}
+                  />
+                );
                 return (
-                  <li key={level.id} className="relative">
-                    <PickCard
-                      badge={locked ? <LockIcon className="size-5" /> : special ? <GiftIcon className="size-5" /> : i + 1}
-                      title={level.title}
-                      text={locked ? copy.locked(word) : level.goal}
-                      tag={special ? copy.special : copy.upNext}
-                      special={special}
-                      current={current}
-                      locked={locked}
-                      done={done}
-                      goals={locked ? undefined : levelGoals?.[i]}
-                      goalDone={copy.goalDone}
-                      footer={
-                        locked ? null : (
-                          <>
-                            <MiniStars count={levels.stars[i]} />
-                            {done ? null : <span className="font-display text-[11px] uppercase tracking-wider text-ink-soft">{copy.noStars}</span>}
-                          </>
-                        )
-                      }
-                      onClick={() => onPlay(i)}
-                    />
+                  <li key={level.id} className={keepsake ? "flex flex-col gap-2" : "relative"}>
+                    {keepsake ? (
+                      <>
+                        <div className="relative flex-1">{card}</div>
+                        <KeepsakeStrip keepsake={keepsake} />
+                      </>
+                    ) : (
+                      card
+                    )}
                   </li>
                 );
               })}
@@ -1170,7 +1184,7 @@ export function ResultPanel({
   const text = result.copy?.text ?? (result.won ? game.copy?.winText : game.copy?.loseText) ?? "";
   const showScore = result.won || result.score !== 0;
   const boardLeft = !mission && !showScore && !recordNote && !result.standings?.length && !result.facts?.length && !result.goals?.length;
-  const boardLine = board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} /> : null;
+  const boardLine = board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} festive={Boolean(result.keepsake)} /> : null;
   return (
     <OverlayFrame label={result.won ? copy.winLabel(title) : copy.loseLabel(title)} className="max-w-2xl p-5 sm:p-7 wideshort:max-w-5xl wideshort:p-5">
       {isRecord && (
@@ -1222,6 +1236,7 @@ export function ResultPanel({
           </div>
         </div>
         <div className="wideshort:mt-4">
+          {result.keepsake && !mission ? <UnlockMoment keepsake={result.keepsake} delay={result.won ? 0.75 : 0.25} /> : null}
           {result.standings?.length ? <Standings rows={result.standings} label={copy.standings} /> : null}
           {result.facts?.length ? <Facts facts={result.facts} label={copy.facts} /> : null}
           {result.goals?.length ? <Goals goals={result.goals} label={result.goalsTitle ?? copy.goals} done={copy.goalDone} fresh={copy.goalNew} /> : null}

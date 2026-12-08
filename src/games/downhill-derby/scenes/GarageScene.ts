@@ -14,6 +14,7 @@ import { H, W } from "./hud";
 import { keyArrows } from "../../kit/keyArrows";
 import { CSS, HEX } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
+import { CAMPAIGN_COURSES } from "../sim/score";
 
 export type GarageHost = {
   locale: Locale;
@@ -172,7 +173,7 @@ export class GarageScene extends Phaser.Scene {
     const body = (size: number, color = CSS.ink) => ({ fontFamily: this.host.fonts.body, fontSize: `${size}px`, color, fontStyle: "700" });
     this.drawBackdrop();
     this.add.text(W / 2, TITLE_Y, this.copy.garage.title.toUpperCase(), display(96, CSS.paper, 16)).setOrigin(0.5);
-    const track = this.add.text(W / 2, TRACK_Y, this.copy.garage.track(d.index + 1, this.copy.courses[d.course]), body(32)).setOrigin(0.5);
+    const track = this.add.text(W / 2, TRACK_Y, this.trackLabel(d), body(32)).setOrigin(0.5);
     const pill = this.add.graphics();
     pill.fillStyle(HEX.ink, 1);
     pill.fillRoundedRect(W / 2 - track.width / 2 - 30, TRACK_Y - 32, track.width + 60, 64, 32);
@@ -216,6 +217,11 @@ export class GarageScene extends Phaser.Scene {
     this.startReveal();
   }
 
+  private trackLabel(d: GarageData) {
+    const name = this.copy.courses[d.course];
+    return CAMPAIGN_COURSES.includes(d.course) ? this.copy.garage.track(d.index + 1, name) : this.copy.garage.special(name);
+  }
+
   private createTall() {
     const f = this.frame;
     const u = f.unit;
@@ -246,7 +252,7 @@ export class GarageScene extends Phaser.Scene {
     const top = f.safe.top + 10 * u;
     const title = this.add.text(f.width / 2, top + 22 * u * k, this.copy.garage.title.toUpperCase(), display(60, CSS.paper, 12)).setOrigin(0.5);
     title.setScale(Math.min((34 * u * k) / 60, w / Math.max(1, title.width)));
-    const track = this.add.text(f.width / 2, top + 60 * u * k, this.copy.garage.track(d.index + 1, this.copy.courses[d.course]), body(30)).setOrigin(0.5).setDepth(1);
+    const track = this.add.text(f.width / 2, top + 60 * u * k, this.trackLabel(d), body(30)).setOrigin(0.5).setDepth(1);
     track.setScale(Math.min((14 * u * k) / 30, (w - 40 * u) / Math.max(1, track.width)));
     const pw = track.width * track.scaleX + 32 * u;
     const ph = 30 * u * k;

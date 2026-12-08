@@ -947,6 +947,114 @@ body {
   }
 }
 
+@keyframes card-bulb-on {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes card-twinkle {
+  0%,
+  100% {
+    opacity: 0.14;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes card-sparkle {
+  0%,
+  100% {
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.1) rotate(20deg);
+  }
+}
+
+@keyframes card-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes card-in {
+  0% {
+    transform: translateY(40%) scale(0.3) rotate(-14deg);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-3%) scale(1.03) rotate(-1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-1.5deg);
+  }
+}
+
+@keyframes garland-flash {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 0.95;
+  }
+}
+
+.card-reveal .card-bulb {
+  animation: card-bulb-on 0.3s ease-out both;
+  animation-delay: calc(0.35s + var(--i) * 45ms);
+}
+
+.card-live .card-glow {
+  animation: card-twinkle 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.37s);
+}
+
+.card-live .card-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: card-sparkle 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.45s);
+}
+
+.card-live .card-santa {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: card-sway 2.8s ease-in-out infinite;
+}
+
+.card-enter {
+  animation: card-in 0.55s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+
+.garland-glow {
+  opacity: 0.3;
+}
+
+.garland-light-up .garland-bulb {
+  animation: card-bulb-on 0.2s ease-out both;
+  animation-delay: calc(var(--start, 0.15s) + var(--i) * 60ms);
+}
+
+.garland-chase .garland-glow {
+  animation: card-twinkle 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.2s);
+}
+
+.garland-flash .garland-glow {
+  animation: garland-flash 0.9s ease-out 2;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

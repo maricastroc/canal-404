@@ -11,7 +11,7 @@ import { usePressSound, useSound } from "@/lib/audio/hooks";
 import { useTouchScreen } from "@/lib/device";
 import { GAME_LOADERS } from "@/games/loaders";
 import { getGame, type GameMeta } from "@/games/registry";
-import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LoadStage, StageGuide, StartOptions } from "@/games/types";
+import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, LoadStage, StageGuide, StartOptions } from "@/games/types";
 import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber } from "@/i18n/format";
@@ -167,6 +167,7 @@ export function GameShell({ slug }: { slug: string }) {
   const [introProgress, setIntroProgress] = useState<IntroProgress | null>(null);
   const [levelGoals, setLevelGoals] = useState<LevelGoal[][] | null>(null);
   const [milestone, setMilestone] = useState<IntroMilestone | null>(null);
+  const [keepsakes, setKeepsakes] = useState<Partial<Record<string, LevelKeepsake>> | null>(null);
   const [challenges, setChallenges] = useState<IntroChallenges | null>(null);
   const [stageGuide, setStageGuide] = useState<StageGuide | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -217,7 +218,7 @@ export function GameShell({ slug }: { slug: string }) {
   const deviceTips = touchScreen ? game.touchTips : game.keyTips;
   const tip = pickTip(hydrated ? tipSeed : 0, game.tips && deviceTips ? [...game.tips, ...deviceTips] : game.tips, locale);
   const levelRecords = progressState.games[slug]?.levels;
-  const levelProgress = computeLevelProgress(game.levels, hydrated ? levelRecords : undefined, undefined, game.unlockOnFinish);
+  const levelProgress = computeLevelProgress(game.levels, hydrated ? levelRecords : undefined, game.unlockOnFinish);
 
   const sendToBoard = useCallback(
     (pending: PendingRun, joined = false) => {
@@ -294,6 +295,7 @@ export function GameShell({ slug }: { slug: string }) {
         setIntroProgress(instanceRef.current?.progress?.() ?? null);
         setLevelGoals(instanceRef.current?.levelGoals?.() ?? null);
         setMilestone(instanceRef.current?.milestone?.() ?? null);
+        setKeepsakes(instanceRef.current?.keepsakes?.() ?? null);
         setChallenges(instanceRef.current?.challenges?.() ?? null);
         setStage("intro");
         window.setTimeout(() => !cancelled && setShowLoader(false), reduced ? 0 : 320);
@@ -447,7 +449,7 @@ export function GameShell({ slug }: { slug: string }) {
                   instanceRef.current?.setHighScore(saved.record.highScore);
                 }
                 r.achievements?.forEach((id) => {
-                  if (ACHIEVEMENTS.some((a) => a.id === id)) unlockAchievement(id as AchievementId);
+                  if (ACHIEVEMENTS.some((a) => a.id === id)) unlockAchievement(id as AchievementId, id === r.keepsake?.achievement);
                 });
                 sendToBoard({ ticket: run?.ticket ?? null, result: r });
                 scheduleCloudCopy();
@@ -664,6 +666,7 @@ export function GameShell({ slug }: { slug: string }) {
     setShowAlbum(false);
     setLevelGoals(instanceRef.current?.levelGoals?.() ?? null);
     setMilestone(instanceRef.current?.milestone?.() ?? null);
+    setKeepsakes(instanceRef.current?.keepsakes?.() ?? null);
     setStage("intro");
   };
 
@@ -778,6 +781,7 @@ export function GameShell({ slug }: { slug: string }) {
               levelGoals={levelGoals}
               progress={introProgress}
               milestone={milestone}
+              keepsakes={keepsakes}
               challenges={challenges}
               showHelp={showHelp}
               onToggleHelp={() => setShowHelp((v) => !v)}

@@ -5,6 +5,7 @@ import { DownloadIcon, LockIcon } from "@/components/art/Icons";
 import { InkButton } from "@/components/ui/Primitives";
 import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
+import { embeddedFonts } from "@/lib/art/exportPng";
 import { useSound } from "@/lib/audio/hooks";
 import { P } from "@/lib/palette";
 import { POSTER_SHADOW, type PosterText } from "./posterArt";
@@ -36,45 +37,6 @@ const COPY = localized({
 function family(variable: string, fallback: string) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
   return value ? `${value}, ${fallback}` : fallback;
-}
-
-function blobToDataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
-
-async function embeddedFonts(variables: string[]) {
-  const names = new Map<string, string>();
-  for (const variable of variables) {
-    const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
-    if (value) names.set(value.split(",")[0].trim().replace(/['"]/g, ""), `${variable}:${value}`);
-  }
-  const faces: string[] = [];
-  for (const sheet of Array.from(document.styleSheets)) {
-    let rules: CSSRuleList;
-    try {
-      rules = sheet.cssRules;
-    } catch {
-      continue;
-    }
-    for (const rule of Array.from(rules)) {
-      if (!(rule instanceof CSSFontFaceRule)) continue;
-      if (!names.has(rule.style.getPropertyValue("font-family").trim().replace(/['"]/g, ""))) continue;
-      const match = /url\(["']?([^"')]+)["']?\)/.exec(rule.style.getPropertyValue("src"));
-      if (!match) continue;
-      const url = new URL(match[1], sheet.href ?? document.baseURI).href;
-      const data = await fetch(url)
-        .then((r) => r.blob())
-        .then(blobToDataUrl)
-        .catch(() => null);
-      if (data) faces.push(rule.cssText.replace(match[0], `url("${data}")`));
-    }
-  }
-  return `<style>svg{${[...names.values()].join(";")}}${faces.join("")}</style>`;
 }
 
 let sharedFonts: Promise<string> | null = null;

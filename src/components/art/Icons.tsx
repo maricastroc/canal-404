@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   CassetteTape,
   Check,
+  Copy,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
@@ -110,6 +111,7 @@ export const TimerIcon = make(Timer);
 export const TapeIcon = make(CassetteTape);
 export const DoneIcon = make(CircleCheckBig);
 export const CheckIcon = make(Check);
+export const CopyIcon = make(Copy);
 export const ShareIcon = make(Share2);
 export const LevelsIcon = make(LayoutGrid);
 export const ChevronLeftIcon = make(ChevronLeft);
