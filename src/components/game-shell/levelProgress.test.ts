@@ -21,4 +21,10 @@ describe("level unlocking", () => {
     expect(progress?.suggested).toBe(2);
     expect(computeLevelProgress(levels, { x: { stars: 0, done: true } }, true)?.unlocked).toBe(0);
   });
+
+  it("suggests the level a link names when the player can open it", () => {
+    expect(computeLevelProgress(levels, undefined, false, "x")?.suggested).toBe(3);
+    expect(computeLevelProgress(levels, undefined, false, "c")?.suggested).toBe(0);
+    expect(computeLevelProgress(levels, undefined, false, "nope")?.suggested).toBe(0);
+  });
 });

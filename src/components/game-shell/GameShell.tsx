@@ -128,6 +128,10 @@ function missionParam() {
   return isDayKey(day) ? day : "";
 }
 
+function levelParam() {
+  return new URLSearchParams(window.location.search).get("level") ?? "";
+}
+
 function submitLabel(outcome: SubmitOutcome) {
   if (outcome.kind === "accepted") {
     if (!outcome.response.run.eligible) return "ineligible" as const;
@@ -181,6 +185,7 @@ export function GameShell({ slug }: { slug: string }) {
   const [attempt, setAttempt] = useState(0);
   const runRef = useRef<{ level: string; attempt: number; startedAt: number; ticket: Promise<TicketGrant | null> | null; mission: MissionView | null } | null>(null);
   const requestedMission = useSyncExternalStore(noopSubscribe, missionParam, () => "");
+  const linkedLevel = useSyncExternalStore(noopSubscribe, levelParam, () => "");
   const upright = game.orientation === "upright";
   const sideways = useSyncExternalStore(upright ? subscribeSideways : noopSubscribe, upright ? phoneSideways : never, never);
   const railGame = Boolean(game.sidewaysRail);
@@ -219,7 +224,7 @@ export function GameShell({ slug }: { slug: string }) {
   const deviceTips = touchScreen ? game.touchTips : game.keyTips;
   const tip = pickTip(hydrated ? tipSeed : 0, game.tips && deviceTips ? [...game.tips, ...deviceTips] : game.tips, locale);
   const levelRecords = progressState.games[slug]?.levels;
-  const levelProgress = computeLevelProgress(game.levels, hydrated ? levelRecords : undefined, game.unlockOnFinish);
+  const levelProgress = computeLevelProgress(game.levels, hydrated ? levelRecords : undefined, game.unlockOnFinish, linkedLevel);
 
   const sendToBoard = useCallback(
     (pending: PendingRun, joined = false) => {
