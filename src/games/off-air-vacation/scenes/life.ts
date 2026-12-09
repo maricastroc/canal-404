@@ -364,12 +364,13 @@ export type ResidentDef = {
   sound?: [ResortSfx, number, number];
   name: string;
   lift?: number;
+  shadow?: boolean;
 };
 
 export function resident(b: Builder, def: ResidentDef) {
   const scene = b.world;
   const scale = def.scale ?? 0.5;
-  const shadow = scene.add.image(def.x, def.y + 2, "blob").setDisplaySize(170 * scale, 34 * scale + 10).setAlpha(0.4).setDepth(def.y - 1);
+  if (def.shadow !== false) scene.add.image(def.x, def.y + 2, "blob").setDisplaySize(170 * scale, 34 * scale + 10).setAlpha(0.4).setDepth(def.y - 1);
   const img = scene.add.image(def.x, def.y - (def.lift ?? 0), def.frames[0]).setOrigin(0.5, 1).setScale(scale).setFlipX(Boolean(def.flip)).setDepth(def.y);
   if (def.block) b.circleBlock(def.x, def.y - 4, def.block);
   let i = Math.floor(Math.random() * def.lines.length);
@@ -404,7 +405,6 @@ export function resident(b: Builder, def: ResidentDef) {
       else scene.tweens.add({ targets: old, alpha: 0, duration: 200, onComplete: () => old.destroy() });
     }
   });
-  void shadow;
   return img;
 }
 

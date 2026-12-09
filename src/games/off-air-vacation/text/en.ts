@@ -347,6 +347,7 @@ export const TEXT: VacationText = {
     cavucaGreet: ["This way! No. That way.", "I've mapped this tree three times already."],
     mumbles: ["...just five more years...", "zzz... canal 404... zzz", "...don't change the channel...", "...nobody press the button..."],
     onAir: "ON AIR",
+    kioskSign: ["BACK IN", "5 MINUTES"],
   },
   poster: (title: string) => `${title}. This one's already in your journal.`,
   lines: {

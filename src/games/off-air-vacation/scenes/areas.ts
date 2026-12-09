@@ -386,7 +386,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("armchair", 2070, 1040, { origin: [0.5, 1], rect: [-100, -44, 200, 44], react: "bounce" });
     b.prop("side-table", 1880, 1048, { origin: [0.5, 1], circle: 32, react: "jingle" });
     b.resident({ frames: ["bunny-a", "bunny-b"], x: 418, y: 884, lift: 42, scale: 0.9, name: b.text.scenery.bunny, lines: b.text.scenery.bunnyLines, sound: ["tick", 0.4, 1.3], r: 220 });
-    b.resident({ frames: ["penguin-a", "penguin-b"], x: 2142, y: 548, scale: 0.78, name: b.text.scenery.penguin, lines: b.text.scenery.penguinLines, sound: ["blipSoft", 0.4, 1.4], r: 240, block: 26 });
+    b.resident({ frames: ["penguin-a", "penguin-b"], x: 2056, y: 528, scale: 0.78, name: b.text.scenery.penguin, lines: b.text.scenery.penguinLines, sound: ["blipSoft", 0.4, 1.4], r: 240, block: 26 });
     const pendulum = b.g(2.0167).setPosition(1640, 178);
     pendulum.lineStyle(3, HEX.ink, 1).lineBetween(0, 0, 0, 10);
     pendulum.fillStyle(HEX.sun, 1).fillRoundedRect(-14, 8, 28, 30, 4);
@@ -724,16 +724,33 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.critter({ frames: ["butterfly-a", "butterfly-b"], x: 2620, y: 1300, bounds: [2420, 1100, 2760, 1480], mode: "flutter", react: "fly", r: 170, scale: 0.55, depth: 4800, speed: 70, sound: ["flutter", 0.4, 1], away: [5000, 9000] });
     b.critter({ frames: ["butterfly-a", "butterfly-b"], x: 300, y: 950, bounds: [120, 860, 620, 1100], mode: "flutter", react: "fly", r: 170, scale: 0.5, depth: 4800, speed: 60, sound: ["flutter", 0.4, 1.2], away: [5000, 9000] });
     b.prop("lounge-b", 2400, 1730, { origin: [0.5, 1], rect: [-92, -54, 184, 54] });
+    const tub = { x: 1713, y: 1460 };
     b.resident({
-      frames: ["coaxo-a", "coaxo-b"],
-      x: 2400,
-      y: 1731,
-      lift: 46,
-      scale: 0.62,
+      frames: ["coaxo-soak-a", "coaxo-soak-b"],
+      x: tub.x,
+      y: tub.y,
+      scale: 0.8,
+      shadow: false,
       name: b.text.scenery.coaxo,
       lines: b.text.scenery.coaxoLines,
       sound: ["croak", 0.8, 1],
       r: 280,
+    });
+    const soak = b.g(tub.y + 1);
+    b.onUpdate((t) => {
+      const k = b.reduced ? 0 : Math.sin(t / 700);
+      soak.clear();
+      soak.lineStyle(4, HEX.white, 0.85).strokeEllipse(tub.x, tub.y, 98 + k * 4, 18 + k);
+      soak.lineStyle(3, HEX.white, 0.45).strokeEllipse(tub.x, tub.y + 3, 126 + k * 6, 26 + k * 2);
+      if (b.reduced) return;
+      const p = (t % 4200) / 4200;
+      for (let i = 0; i < 3; i += 1) {
+        const q = p / 0.45 - i * 0.22;
+        if (q < 0 || q > 1) continue;
+        const a = 1 - q * 0.7;
+        soak.lineStyle(2.5, HEX.ink, a).fillStyle(0xd9f5ff, a);
+        soak.fillCircle(tub.x + 44 + i * 5, tub.y - 6 - q * 44, 3 + i).strokeCircle(tub.x + 44 + i * 5, tub.y - 6 - q * 44, 3 + i);
+      }
     });
     b.surface((x, y) => {
       if (x > 880 && x < 1600 && y > 1150 && y < 1570 && !(x > 920 && x < 1563 && y > 1190 && y < 1532)) {
@@ -1612,10 +1629,45 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       radio.setAngle(0);
       station.thaw();
     });
+    const backSign = b.world.add.container(1862, 668).setDepth(931.5);
+    const signFrame = b.world.add.graphics();
+    signFrame.lineStyle(3, HEX.ink, 1).lineBetween(-34, -14, 0, -30).lineBetween(34, -14, 0, -30);
+    signFrame.fillStyle(HEX.ink, 1).fillCircle(0, -31, 5).fillRoundedRect(-56, -16, 112, 52, 9);
+    signFrame.fillStyle(HEX.paper, 1).fillRoundedRect(-52, -12, 104, 44, 6);
+    const signLines = b.text.scenery.kioskSign.map((line, i) => b.world.add.text(0, -1 + i * 20, line, { fontFamily: b.fonts.display, fontSize: "15px", color: i ? CSS.ink : CSS.tomato, padding: { x: 2, y: 2 } }).setOrigin(0.5));
+    backSign.add([signFrame, ...signLines]);
+    let signTurning = false;
+    b.onUpdate((t) => {
+      if (!signTurning) backSign.setAngle(b.reduced ? 0 : Math.sin(t / 1300) * 3);
+    });
+    const turnSign = () =>
+      new Promise<void>((r) => {
+        if (b.reduced) return r();
+        signTurning = true;
+        backSign.setAngle(0);
+        b.world.tweens.addCounter({
+          from: 0,
+          to: Math.PI * 4,
+          duration: 1100,
+          ease: "Cubic.easeOut",
+          onUpdate: (tw) => {
+            const c = Math.cos(tw.getValue() ?? 0);
+            backSign.setScale(c, 1);
+            for (const line of signLines) line.setVisible(c > 0);
+          },
+          onComplete: () => {
+            backSign.setScale(1);
+            for (const line of signLines) line.setVisible(true);
+            signTurning = false;
+            r();
+          },
+        });
+      });
     b.act("kioskBell", async () => {
       b.fx.sfx("bell", 0.6, 1.4);
       b.fx.word(b.text.scenery.kioskBell, 1960, 640, CSS.sunPale);
-      await b.fx.wait(400);
+      await b.fx.wait(300);
+      await turnSign();
     });
     b.prop("poster-surf", 1752, 800, { origin: [0.5, 0.5], scale: 0.42, depth: 931 });
     const boards = [
@@ -1711,7 +1763,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "shells", x: 900, y: 1350, r: 90, verb: b.text.verbs.listen, script: "shells" });
     b.prop("shells", 2050, 1260, { origin: [0.5, 1], depth: "floor" });
     b.prop("sandcastle", 1100, 1280, { origin: [0.5, 1], rect: [-90, -50, 180, 50] });
-    b.prop("bucket", 1228, 1336, { origin: [0.5, 1], circle: 18, react: "wobble" });
+    b.prop("bucket", 1244, 1432, { origin: [0.5, 1], circle: 18, react: "wobble" });
     b.prop("beach-towel", 1580, 1372, { origin: [0.5, 0.5], depth: "floor" });
     b.kickable("beachball", 2080, 1390, (x, y) => y < dryFrom(x));
     b.act("crabPop", async () => {
@@ -2022,7 +2074,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("stump", 720, 1010, { origin: [0.5, 1], rect: [-66, -40, 132, 40] });
     b.npc("psiu", 720, 952, { scale: 0.8, depth: 1011, noShadow: true });
     b.greet("psiu", b.text.scenery.psiuGreet, 240);
-    const cav = b.npc("cavuca", 1980, 1160, { scale: 0.78, notice: 220 });
+    const lap = { x: 300, y: 1340, rx: 150, ry: 46 };
+    const cav = b.npc("cavuca", lap.x + Math.cos(1.2) * lap.rx, lap.y + Math.sin(1.2) * lap.ry, { scale: 0.78, notice: 220 });
     if (cav) {
       let ang = 1.2;
       let stepAt = 0;
@@ -2033,8 +2086,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         const h = b.hero();
         if (h && Math.hypot(h.x - cav.x, (h.y - cav.y) * 1.3) < 220) return;
         ang += dt * 0.22;
-        const nx = 1980 + Math.cos(ang) * 140;
-        const ny = 1118 + Math.sin(ang) * 46;
+        const nx = lap.x + Math.cos(ang) * lap.rx;
+        const ny = lap.y + Math.sin(ang) * lap.ry;
         cav.sprite.setFlipX(-Math.sin(ang) < 0);
         cav.moveTo(nx, ny);
         if (t > stepAt) {
@@ -2043,11 +2096,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
           cav.walkFrame(foot ? "walk-b" : "walk-a", t);
         }
       });
-      b.spot({ id: "cavuca", x: 1980, y: 1160, r: 170, verb: b.text.verbs.talk, script: "cavuca", at: () => [cav.x, cav.y + 50] });
+      b.spot({ id: "cavuca", x: lap.x, y: lap.y + lap.ry, r: 170, verb: b.text.verbs.talk, script: "cavuca", at: () => [cav.x, cav.y + 50] });
       b.greet("cavuca", b.text.scenery.cavucaGreet, 300);
     }
     const peeks: [number, number][] = [
-      [356, 1330],
+      [160, 1480],
       [782, 1640],
       [1680, 1590],
       [2100, 1680],
