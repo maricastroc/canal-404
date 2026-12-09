@@ -1060,7 +1060,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const route: [number, number][] = [
       [380, 1592],
       [690, 1600],
-      [780, 1665],
+      [700, 1708],
+      [850, 1708],
+      [940, 1665],
       [1900, 1665],
       [1884, 1500],
     ];

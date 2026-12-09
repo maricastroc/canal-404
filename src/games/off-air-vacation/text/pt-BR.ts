@@ -605,7 +605,7 @@ export const TEXT = {
     },
     kiosk: {
       ask: "Fechado para almoço desde 2004. No balcão: um cardápio, um radinho e uma sineta.",
-      options: ["Ler o cardápio", "Ligar o radinho", "Tocar a sineta"],
+      options: ["Ler o cardápio", "Mexer na sintonia", "Tocar a sineta"],
       menu: "Picolé de chuvisco. Água de coco safra 2004. Especial da casa: Sanduíche Fora do Ar, servido sem sinal.",
       radio: ["'...Canal 404, a sua... (chiado) ...sempre no ar...'", "'...previsão para hoje: ondas às 4:04. Como ontem. Como amanhã...'", "'...alguém aí? Aqui é a sala de... (chiado) ...câmbio...' Depois, só chiado."],
       bell: "Ninguém aparece. Uma plaquinha gira sozinha: 'VOLTO EM 5 MINUTOS'. A tinta é de 2004.",
