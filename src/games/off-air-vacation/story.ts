@@ -54,6 +54,7 @@ export type Director = {
   take(item: Item): void;
   flag(name: string): boolean;
   set(name: string): void;
+  unset(name: string): void;
   poster(id: PosterId): Promise<void>;
   token(id: TokenId): Promise<void>;
   secret(id: SecretId): Promise<void>;
@@ -766,8 +767,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   kiosk: async (d) => {
     const L = d.text.lines.kiosk;
     const P = d.text.lines.pause;
-    const radio = canPause(d, "radio");
-    const pick = await d.ask("narrator", L.ask, radio ? [...L.options, P.radioOption] : L.options);
+    const on = !d.flag("radioOff");
+    const options = [L.menuOption, on ? L.offOption : L.onOption, L.bellOption];
+    if (on && canPause(d, "radio")) options.push(P.radioOption);
+    const pick = await d.ask("narrator", L.ask, options);
     if (pick === 3) {
       await pauseGag(d, "radio", [["narrator", P.radio]], [["narrator", P.radioPlay]]);
       return;
@@ -776,8 +779,15 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       await d.say("narrator", L.menu);
       return;
     }
+    if (pick === 1 && on) {
+      d.set("radioOff");
+      await d.action("radioOff");
+      await d.say("narrator", L.off);
+      return;
+    }
     if (pick === 1) {
-      await d.action("radioTune");
+      d.unset("radioOff");
+      await d.action("radioOn");
       await d.say("narrator", repeatLine(d.s, "radio", L.radio));
       await bump(d, "radio");
       return;

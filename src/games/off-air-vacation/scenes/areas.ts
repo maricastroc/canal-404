@@ -100,7 +100,7 @@ export type Builder = {
   onUpdate(fn: (t: number, dt: number) => void): void;
   ambient(sounds: [ResortSfx, number][], min: number, max: number): void;
   bed(def: BedDef): void;
-  radio(x: number, y: number): { freeze(): void; thaw(): void; tune(ms: number): void };
+  radio(x: number, y: number): { power(on: boolean): void; freeze(): void; thaw(): void; tune(ms: number): void };
   kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean, onWater?: (sendBack: (ms: number) => void) => void): void;
   near(x: number, y: number, r: number, opts: NearOpts): void;
   critter(def: CritterDef): Phaser.GameObjects.Image;
@@ -2289,7 +2289,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     const radio = b.prop("radio", 2100, 742, { origin: [0.5, 1], depth: 931, scale: 0.9 });
     const station = b.radio(2100, 900);
-    b.act("radioTune", async () => {
+    b.act("radioOff", () => {
+      station.power(false);
+      b.fx.sfx("tick", 0.8, 0.7);
+    });
+    b.act("radioOn", async () => {
+      station.power(true);
       station.tune(900);
       b.fx.sfx("bars", 0.35, 1.4);
       for (let i = 0; i < 6; i += 1) {

@@ -135,6 +135,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private stepSide = 1;
   private music = new WorldMusic();
   private completing = false;
+  private over = false;
   fx = {
     vhs: (mode: VhsMode, ms: number) => {
       this.hud.vhsOn(true, mode);
@@ -214,6 +215,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.speakLabel = undefined;
     this.music = new WorldMusic();
     this.completing = false;
+    this.over = false;
     this.openHighUntil = 0;
   }
 
@@ -507,8 +509,10 @@ export class WorldScene extends Phaser.Scene implements Builder {
   }
 
   radio(x: number, y: number) {
-    if (this.mode === "play") this.music.play(RADIO_JINGLE, MUSIC_LEVEL.radio, { x, y });
+    const on = () => this.music.play(RADIO_JINGLE, MUSIC_LEVEL.radio, { x, y });
+    if (this.mode === "play" && !this.s.flags.radioOff) on();
     return {
+      power: (live: boolean) => (live ? on() : this.music.stop()),
       freeze: () => this.music.freeze(),
       thaw: () => this.music.thaw(),
       tune: (ms: number) => this.music.drop(this.time.now, ms),
@@ -650,7 +654,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   }
 
   private sfx(name: ResortSfx, volume = 1, pitch = 1) {
-    if (this.mode === "attract") return;
+    if (this.mode === "attract" || this.over) return;
     this.ctx.audio.play(RESORT_SFX[name], { volume: Phaser.Math.Clamp(volume, 0.05, 1.2), pitch });
   }
 
@@ -1053,6 +1057,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
       flag: (n) => Boolean(this.s.flags[n]),
       set: (n) => {
         this.s.flags[n] = true;
+        this.refresh();
+        this.save();
+      },
+      unset: (n) => {
+        delete this.s.flags[n];
         this.refresh();
         this.save();
       },
@@ -2009,6 +2018,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       saveState(this.s);
     }
     const result = this.resortRecord();
+    this.over = true;
     this.ctx.onEvent({ type: "score", score: result.score });
     this.ctx.onEvent({ type: "finished", result });
   }
