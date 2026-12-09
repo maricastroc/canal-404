@@ -15,6 +15,7 @@ import { InstallGuide, InstallInvite, RestoreOffer } from "./InstallApp";
 import { ToastStack } from "./ToastStack";
 import { isDesktopApp } from "@/lib/platform";
 import { watchDevice } from "@/lib/input-device";
+import { watchPadNavigation } from "@/lib/pad-nav";
 
 const GAME_PAGE = /^\/(?:en\/|pt-BR\/)?(?:games|play)\/[^/]+/;
 
@@ -40,6 +41,7 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
 
   useEffect(() => {
     watchDevice();
+    watchPadNavigation();
   }, []);
 
   useEffect(() => {

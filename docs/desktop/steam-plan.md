@@ -61,7 +61,9 @@ Round 1 (2026-12-09), on `feat/gamepad`:
 - Ladeira Abaixo, Madrugada and Operação: Recreio are playable with a controller, and their prompts switch to controller buttons while it is the last device: Ladeira keycap, coach, tips, garage footer; Madrugada notebook buttons, wait tip, view chip, ending; Recreio teaching chips. The how-to shows controller controls first when the controller was used last.
 - Not touched: Férias Fora do Ar (in a polish round), the other five games, and the site panels (pause, result, nickname, recovery code). The pause panel closes with Start or B through a synthetic Escape.
 
-Recalibrated estimate for the rest, in work days: Rua Sem Saída 1, Ao Vivo no 404 1–1.5 (timing), Férias 1.5–2, Guerra de Lanche 2–3, Guerra do Pijama 2–3, Laboratório 2–3, site navigation and text entry 5–8, real-controller QA 3–5. Total 18–27 days, down from 22–35 for everything.
+Round 2 (2026-12-09), on `feat/pad-navigation`: `src/lib/pad-nav.ts` drives the whole site with a controller whenever the game stage does not have focus. The d-pad moves focus to the nearest focusable element in that direction inside the top-most open dialog (or the page), with hold-to-repeat; A clicks, B and Start send Escape (close, resume from pause), the right stick scrolls the panel. `html[data-pad]` shows the focus ring after programmatic focus. The game stage is marked `data-pad-stage`, so the navigator and the games never act on the same press, and the synthetic Escape the three games used in the pause is gone. Checked with a simulated controller only: home menu, catalog, intro panel and how-to, garage, race, pause, result and the next track, with no mouse or keyboard. Still missing: text entry (nickname, recovery code), which waits for the Steam floating keyboard in Phase 3 or an in-app picker.
+
+Recalibrated estimate for the rest, in work days: Rua Sem Saída 1, Ao Vivo no 404 1–1.5 (timing), Férias 1.5–2, Guerra de Lanche 2–3, Guerra do Pijama 2–3, Laboratório 2–3, text entry 2–3, real-controller QA 3–5. Total 15–22 days after round 2, down from 22–35 for everything.
 
 ## Coming Soon page
 

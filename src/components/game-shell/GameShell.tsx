@@ -761,6 +761,7 @@ export function GameShell({ slug }: { slug: string }) {
       <div className="relative min-h-0 min-w-0 flex-1">
         <div
           ref={stageRef}
+          data-pad-stage=""
           tabIndex={0}
           inert={stage !== "playing"}
           role="application"

@@ -172,10 +172,7 @@ function mount(ctx: GameHostContext): GameInstance {
   const onPad = (edges: PadEdge[]) => {
     for (const { button, down } of edges) {
       if (!down) continue;
-      if (paused) {
-        if (button === "start" || button === "east") window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
-        continue;
-      }
+      if (paused) continue;
       if (!stageFocused(ctx.keyboardTarget)) continue;
       if (button === "start") {
         ctx.onEvent({ type: "pause-request" });
