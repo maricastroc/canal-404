@@ -719,7 +719,7 @@ export const KARAOKE_CUES: TapeCue[] = [
     sound: "victory",
     mascot: {
       expression: "wink",
-      line: localized({ "pt-BR": ["No ensaio deu 10.", "Foi a antena que desafinou."], en: ["I got a 10 in rehearsal.", "It was the antenna that went off-key."] }),
+      line: localized({ "pt-BR": ["No ensaio deu 10.", "Foi a antena que desafinou."], en: ["I got a 10 in rehearsal.", "That was the antenna going off-key."] }),
     },
   },
 ];

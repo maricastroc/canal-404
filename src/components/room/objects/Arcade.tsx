@@ -17,7 +17,7 @@ const COPY = localized({
     coinOk: "FICHA OK!",
     insertCoin: "INSIRA FICHA",
     memory: (n: number) => `${n} JOGOS NA MEMÓRIA`,
-    hint: (n: number) => `Os ${n} jogos do canal moram dentro do fliperama. Insere uma ficha!`,
+    hint: (n: number) => `Escolhe entre os ${n} jogos do Canal 404!`,
     label: "Todos os jogos: abrir o catálogo no fliperama",
   },
   en: {
@@ -27,7 +27,7 @@ const COPY = localized({
     coinOk: "COIN OK!",
     insertCoin: "INSERT COIN",
     memory: (n: number) => `${n} GAMES IN MEMORY`,
-    hint: (n: number) => `All ${n} of the channel's games live inside the arcade cabinet. Insert a coin!`,
+    hint: (n: number) => `Pick from all ${n} Canal 404 games!`,
     label: "All the games: open the catalog in the arcade cabinet",
   },
 });
