@@ -878,10 +878,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("hedge", 400, 1958, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
     b.prop("hibiscus", 1000, 1958, { origin: [0.5, 1], rect: [-120, -60, 240, 60], react: "rustle" });
     b.prop("hibiscus", 2700, 1000, { origin: [0.5, 1], rect: [-80, -40, 160, 40], scale: 0.65, react: "rustle" });
-    const poolLento = b.npc("lento", 2300, 1800, { scale: 0.8, show: (st) => Boolean(st.flags.ended), frames: s.flags.gotKey ? { normal: "walk-a-nokey", look: "walk-b-nokey", talk: "talk-nokey", happy: "happy-nokey", surprised: "happy-nokey" } : { normal: "walk-a", look: "walk-b", talk: "talk", happy: "talk", surprised: "talk" } });
+    const poolLento = b.npc("lento", 2020, 1690, { scale: 0.8, show: (st) => Boolean(st.flags.ended), frames: s.flags.gotKey ? { normal: "walk-a-nokey", look: "walk-b-nokey", talk: "talk-nokey", happy: "happy-nokey", surprised: "happy-nokey" } : { normal: "walk-a", look: "walk-b", talk: "talk", happy: "talk", surprised: "talk" } });
     b.act("lentoKeyless", () => poolLento?.setFrames({ normal: "walk-a-nokey", look: "walk-b-nokey", talk: "talk-nokey", happy: "happy-nokey", surprised: "happy-nokey" }));
-    b.spot({ id: "lento", x: 2300, y: 1840, r: 160, verb: b.text.verbs.talk, script: "lento", show: (st) => Boolean(st.flags.ended) });
-    b.circleBlock(2300, 1794, 40, (st) => Boolean(st.flags.ended));
+    b.spot({ id: "lento", x: 2020, y: 1730, r: 160, verb: b.text.verbs.talk, script: "lento", show: (st) => Boolean(st.flags.ended), aside: 130 });
+    b.circleBlock(2020, 1684, 40, (st) => Boolean(st.flags.ended));
     b.spot({ id: "marola", x: 790, y: 1570, r: 180, verb: b.text.verbs.talk, script: "marola" });
     b.spot({ id: "flamingo", x: 1420, y: 1610, r: 150, verb: (st) => (st.items.includes("net") && !st.flags.gotWhistle ? b.text.verbs.useNet : st.flags.gotWhistle && pausable(st, "flamingo") ? b.text.verbs.pause : b.text.verbs.examine), script: "flamingo", hint: "item", hit: () => flamingo.getBounds(), mark: () => [flamingo.x + 50, flamingo.y - 130] });
     b.spot({ id: "net", x: 2710, y: 1340, r: 120, verb: b.text.verbs.take, script: "net", show: (st) => !st.items.includes("net") && !st.flags.gotWhistle, hint: "item" });
@@ -1406,7 +1406,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "poster", x: 1615, y: 620, r: 110, verb: b.text.verbs.examine, script: "poster:tilt", hint: "item", hit: () => posterTilt.getBounds() });
     b.spot({ id: "records", x: 300, y: 600, r: 90, verb: b.text.verbs.read, script: "records", hit: () => records.getBounds() });
     b.spot({ id: "posterPijama", x: 776, y: 594, r: 80, verb: b.text.verbs.examine, script: "posterPijama", hit: () => posterPijama.getBounds() });
-    b.spot({ id: "placar", x: 1330, y: 1060, r: 160, verb: b.text.verbs.talk, script: "placar" });
+    b.spot({ id: "placar", x: 1330, y: 1060, r: 160, verb: b.text.verbs.talk, script: "placar", aside: 110 });
     b.exit(880, 1216, 240, 40, "pool", "arcade");
     b.frame([0, 0, 2000, 660], [0, 560, 2000, 360]);
     b.prop("doormat", 1000, 1252, { origin: [0.5, 1], depth: "floor", scale: 0.8 });
@@ -1703,7 +1703,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.bark("marisa", b.text.scenery.marisaChips, null);
       if (marisa && !b.reduced) b.world.tweens.add({ targets: marisa.sprite, y: marisa.y - 26, duration: 140, yoyo: true, repeat: 1, ease: "Quad.easeOut" });
     };
-    b.near(1530, 1090, 120, { cooldown: 6000, enter: (t) => void guard(t) });
+    b.near(1530, 1090, 120, {
+      cooldown: 6000,
+      enter: (t) => {
+        if (!b.hero()?.busy) void guard(t);
+      },
+    });
     b.act("marisaGuard", () => guard(b.world.time.now));
     const clique = b.npc("clique", 880, 830, { scale: 0.82 });
     b.circleBlock(880, 824, 34);
@@ -1806,10 +1811,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       sound: ["blipSoft", 0.5, 1.7],
       r: 280,
     });
-    const lento = b.npc("lento", 2500, 1330, { scale: 0.8, show: (st) => Boolean(st.flags.whistleReturned && !st.flags.ended), frames: s.flags.gotKey ? { normal: "walk-a-nokey", look: "walk-b-nokey", talk: "talk-nokey", happy: "happy-nokey", surprised: "happy-nokey" } : undefined });
+    const walk = { y: 1270, from: 1300, to: 2480 };
+    const lento = b.npc("lento", 2400, walk.y, { scale: 0.8, show: (st) => Boolean(st.flags.whistleReturned && !st.flags.ended), frames: s.flags.gotKey ? { normal: "walk-a-nokey", look: "walk-b-nokey", talk: "talk-nokey", happy: "happy-nokey", surprised: "happy-nokey" } : undefined });
     if (lento) {
       b.vars.lento = lento;
-      let lx = 2500;
+      let lx = 2400;
       let ld = -1;
       b.blocker((x, y) => Math.hypot(x - lento.x, (y - lento.y) * 1.4) < 56);
       b.onUpdate((t, dt) => {
@@ -1817,15 +1823,15 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         const h = b.hero();
         if (h && Math.hypot(h.x - lento.x, h.y - lento.y) < 140) return;
         lx += ld * 9 * dt;
-        if (lx < 500) ld = 1;
-        if (lx > 2600) ld = -1;
-        lento.moveTo(lx, 1330);
+        if (lx < walk.from) ld = 1;
+        if (lx > walk.to) ld = -1;
+        lento.moveTo(lx, walk.y);
         lento.sprite.setFlipX(ld > 0);
         lento.walkFrame(`${Math.floor(t / 700) % 2 ? "walk-a" : "walk-b"}${b.s.flags.gotKey ? "-nokey" : ""}`, t);
       });
-      b.spot({ id: "lento", x: 2500, y: 1380, r: 170, verb: b.text.verbs.talk, script: "lento", show: (st) => Boolean(st.flags.whistleReturned && !st.flags.ended), at: () => [lento.x, lento.y + 50] });
+      b.spot({ id: "lento", x: 2400, y: walk.y + 50, r: 170, verb: b.text.verbs.talk, script: "lento", show: (st) => Boolean(st.flags.whistleReturned && !st.flags.ended), at: () => [lento.x, lento.y + 50], aside: 130 });
     }
-    b.spot({ id: "marisa", x: 1420, y: 1090, r: 170, verb: b.text.verbs.talk, script: "marisa" });
+    b.spot({ id: "marisa", x: 1420, y: 1090, r: 170, verb: b.text.verbs.talk, script: "marisa", aside: 110 });
     b.spot({ id: "shore", x: 1250, y: 680, r: 190, verb: (st) => (st.items.includes("remote") && !st.flags.gotOrder && !st.flags.seaPaused ? b.text.verbs.pauseSea : b.text.verbs.examine), script: "shore", show: (st) => !(st.flags.seaPaused && !st.flags.gotOrder) });
     b.spot({ id: "bottle", x: 1250, y: 560, r: 130, verb: b.text.verbs.take, script: "bottle", show: (st) => Boolean(st.flags.seaPaused && !st.flags.gotOrder), hint: "item" });
     b.spot({ id: "shell", x: 650, y: 900, r: 110, verb: b.text.verbs.examine, script: "shellToken", hint: "secret" });
@@ -1835,7 +1841,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "sandcastle", x: 1100, y: 1320, r: 130, verb: b.text.verbs.examine, script: "sandcastle", aside: 145 });
     b.spot({ id: "pierEnd", x: 2400, y: 260, r: 160, verb: b.text.verbs.look, script: "pierEnd", hit: () => island.getBounds() });
     b.spot({ id: "surf", x: 2670, y: 1000, r: 130, verb: b.text.verbs.examine, script: "surf" });
-    b.spot({ id: "clique", x: 880, y: 890, r: 160, verb: b.text.verbs.talk, script: "clique" });
+    b.spot({ id: "clique", x: 880, y: 890, r: 160, verb: b.text.verbs.talk, script: "clique", aside: 110 });
     b.spot({ id: "chips", x: 1530, y: 1100, r: 100, verb: b.text.verbs.examine, script: "chips" });
     b.greet("lento", b.text.scenery.lentoBeachGreet, 260);
     b.exit(0, 1130, 30, 180, "pool", "east");
@@ -2096,7 +2102,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
           cav.walkFrame(foot ? "walk-b" : "walk-a", t);
         }
       });
-      b.spot({ id: "cavuca", x: lap.x, y: lap.y + lap.ry, r: 170, verb: b.text.verbs.talk, script: "cavuca", at: () => [cav.x, cav.y + 50] });
+      b.spot({ id: "cavuca", x: lap.x, y: lap.y + lap.ry, r: 170, verb: b.text.verbs.talk, script: "cavuca", at: () => [cav.x, cav.y + 50], aside: 110 });
       b.greet("cavuca", b.text.scenery.cavucaGreet, 300);
     }
     const peeks: [number, number][] = [
