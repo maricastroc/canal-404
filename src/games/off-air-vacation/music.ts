@@ -216,9 +216,13 @@ export class WorldMusic {
     }
   }
 
-  destroy() {
+  stop() {
     this.loop = null;
     this.cut();
+  }
+
+  destroy() {
+    this.stop();
   }
 
   private cut(fade = 0.25) {
