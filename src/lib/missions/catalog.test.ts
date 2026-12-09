@@ -37,6 +37,8 @@ const LAB_PROOFS: Record<string, PlacedPart[]> = {
   "lab-juice-fast": [{ type: "fan", x: 220, y: 580, rot: 0 }],
   "lab-juice-fan-and-ramp": [...SOLUTIONS.juice, { type: "ramp", x: 280, y: 560, rot: 6 }],
   "lab-remote-three-parts": [...SOLUTIONS.remote, { type: "ramp", x: 1260, y: 480, rot: 1 }],
+  "lab-strike-every-part": [...SOLUTIONS.strike, { type: "ramp", x: 860, y: 640, rot: 4 }],
+  "lab-chain-every-part": [...SOLUTIONS.chain, { type: "ramp", x: 1040, y: 300, rot: 0 }],
 };
 
 function labClaim(level: string, parts: PlacedPart[]): RunClaim {
@@ -64,6 +66,7 @@ const LUNCH_PROOFS: Record<string, RunClaim> = {
   "food-two-stars": lunch({ hits: 48, hitPoints: 7800, comboPoints: 1600, throws: 60 }),
   "food-lunch-lady": lunch({ lunchLadyHits: 0 }),
   "food-right-on-time": lunch({ interrupts: 12, interruptPoints: 2400 }),
+  "food-steady-hand": lunch({ throws: 38 }),
 };
 
 function streetClaim(level: string, launches: Launch[]): RunClaim {
@@ -78,6 +81,10 @@ const STREET_PROOFS: Record<string, Launch[]> = {
   "street-bath-plumber": STREET["surprise-bath"],
   "street-path-three": STREET["blocked-path"],
   "street-giant-two": STREET["grand-mess"],
+  "street-grand-gadgets": [
+    { at: 30, angle: 7104, power: 1000, ammo: "duck" },
+    { at: 383, angle: 1135, power: 535, ammo: "tire" },
+  ],
 };
 
 const RIVALS = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS, christmas: CHRISTMAS_RIVALS };
@@ -113,6 +120,9 @@ const RECESS_PROOFS: Record<string, RunClaim> = {
   "recess-yard-stickers": recess("yard", { kills: 6, killPoints: 750, stickers: 4, extras: 2, hits: 2, hearts: 4, timeMs: 34_000 }),
   "recess-yard-monitors": { won: true, score: 2060, stars: 3, stats: { kills: 9, killPoints: 1150, stickers: 0, extras: 1, hits: 3, hearts: 4, resumed: 0, boss: 0, timeMs: 20_500 } },
   "recess-office-boss": recess("office", { kills: 6, killPoints: 800, stickers: 1, hits: 3, hearts: 3, boss: 1, timeMs: 150_000 }),
+  "recess-corridor-dash": recess("corridor", { kills: 6, killPoints: 600, timeMs: 23_500 }),
+  "recess-library-tiptoe": recess("library", { kills: 1, killPoints: 100, hits: 2, hearts: 3, timeMs: 41_000 }),
+  "recess-office-express": recess("office", { kills: 6, killPoints: 800, hits: 3, hearts: 3, boss: 1, timeMs: 58_000 }),
 };
 
 function pajama(won: boolean, score: number, stars: number, stats: Record<string, number>): RunClaim {
@@ -125,6 +135,7 @@ const PAJAMA_PROOFS: Record<string, RunClaim> = {
   "pajama-living-full-energy": pajama(true, 4300, 3, { hits: 27, kos: 1, throws: 101, hp: 7, damageTaken: 8, place: 1, timeMs: 90_967, kid: 0 }),
   "pajama-yard-lia": pajama(true, 4350, 2, { hits: 26, kos: 2, throws: 84, hp: 5, damageTaken: 10, place: 1, timeMs: 76_167, kid: 0 }),
   "pajama-attic-nico": pajama(true, 3050, 2, { hits: 16, kos: 1, throws: 61, hp: 4, damageTaken: 10, place: 1, timeMs: 68_733, kid: 1 }),
+  "pajama-bedroom-sharp": pajama(true, 5300, 3, { hits: 33, kos: 2, throws: 50, hp: 10, damageTaken: 4, place: 1, timeMs: 81_900, kid: 1 }),
 };
 
 function evidenceOf(mission: MissionDef, claim: RunClaim) {
@@ -177,7 +188,7 @@ describe("mission catalog", () => {
   });
 
   it("never counts a Recreio run that came back from a bell", () => {
-    for (const mission of CATALOG.filter((m) => m.game === "operation-recess")) {
+    for (const mission of LIVE.filter((m) => m.game === "operation-recess")) {
       const proof = proofOf(mission);
       const resumed = { ...proof, score: proof.score - (proof.stats.hearts as number) * 100, stats: { ...proof.stats, resumed: 1 } };
       expect(checkGoal(mission.goal, evidenceOf(mission, resumed)), mission.key).toMatchObject({ passed: false, condition: { stat: "resumed" } });

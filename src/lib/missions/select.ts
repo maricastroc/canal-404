@@ -48,8 +48,12 @@ export function missionSeed(day: string) {
   return hash(`seed:${day}`) & 0x7fffffff;
 }
 
-function entriesOf(catalog: readonly MissionDef[], game: string) {
-  return catalog.filter((m) => m.game === game && !m.retired).sort((a, b) => a.key.localeCompare(b.key));
+function onAir(mission: MissionDef, day: string) {
+  return !mission.retired && (!mission.from || mission.from <= day) && (!mission.until || day < mission.until);
+}
+
+function entriesOf(catalog: readonly MissionDef[], game: string, day: string) {
+  return catalog.filter((m) => m.game === game && onAir(m, day)).sort((a, b) => a.key.localeCompare(b.key));
 }
 
 function bagAt(entries: readonly MissionDef[], namespace: string, turn: number): MissionDef[] {
@@ -92,12 +96,12 @@ export function scheduledMission(day: string, catalog: readonly MissionDef[] = C
   if (rotation.from === null || live.length < 3) {
     const n = dayNumber(day);
     const game = live[mod(n, live.length)];
-    return bagAt(entriesOf(catalog, game), game, Math.floor(n / live.length));
+    return bagAt(entriesOf(catalog, game, day), game, Math.floor(n / live.length));
   }
   const offset = dayNumber(day) - dayNumber(rotation.from);
   const block = Math.floor(offset / live.length);
   const game = blockOrder(rotations, index, block, catalog)[mod(offset, live.length)];
-  return bagAt(entriesOf(catalog, game), `${game}@${rotation.from}`, block);
+  return bagAt(entriesOf(catalog, game, day), `${game}@${rotation.from}`, block);
 }
 
 export function pickMission(day: string, avoidKey: string | null = null, catalog: readonly MissionDef[] = CATALOG): MissionDef {

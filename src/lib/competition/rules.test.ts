@@ -315,7 +315,7 @@ describe("Guerra de Lanche", () => {
   });
 
   it("hands the mission evidence from the checked stats", () => {
-    expect(ok(judgeRun("food-fight", null, lunch())).evidence).toEqual({ won: 1, score: 7600, bestStreak: 9, hitsTaken: 1, lunchLadyHits: 0, interrupts: 5 });
+    expect(ok(judgeRun("food-fight", null, lunch())).evidence).toEqual({ won: 1, score: 7600, bestStreak: 9, hitsTaken: 1, lunchLadyHits: 0, interrupts: 5, misses: 14 });
   });
 
   it("accepts a real bot round and rejects what its limits cannot produce", () => {
@@ -382,7 +382,7 @@ describe("Operação: Recreio", () => {
 
   it("reports bumps, the bell and what was left behind as mission evidence", () => {
     const v = ok(judgeRun("operation-recess", "yard", recess("yard", { kills: 9, killPoints: 4 * 100 + 5 * 150, stickers: 4, hits: 0 })));
-    expect(v.evidence).toEqual({ bumps: 0, resumed: 0, stickersLeft: 0, monitorsLeft: 0, won: 1, score: v.score });
+    expect(v.evidence).toEqual({ bumps: 0, resumed: 0, timeMs: 95_000, stickersLeft: 0, monitorsLeft: 0, won: 1, score: v.score });
     const left = ok(judgeRun("operation-recess", "corridor", recess("corridor")));
     expect(left.evidence).toMatchObject({ bumps: 1, stickersLeft: 2, monitorsLeft: 3 });
   });
@@ -455,7 +455,7 @@ describe("Guerra do Pijama", () => {
 
   it("reports pillows taken, knockouts, energy and the kid as mission evidence", () => {
     const v = ok(judgeRun("pajama-war", "living", pajama()));
-    expect(v.evidence).toEqual({ damageTaken: 2, kos: 1, hp: 8, kid: 1, won: 1, score: v.score });
+    expect(v.evidence).toEqual({ damageTaken: 2, kos: 1, hp: 8, kid: 1, timeMs: 52_000, misses: 16, won: 1, score: v.score });
   });
 });
 

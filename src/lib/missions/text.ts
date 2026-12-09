@@ -6,7 +6,7 @@ type MissionText = { title: string; objective: string };
 const EN: Record<string, MissionText> = {
   "derby-arlindo-fast": {
     title: "Express hill",
-    objective: "Get down Mr. Arlindo's Hill in 40 seconds or less. Crouch on the slopes and land straight to keep your speed.",
+    objective: "Get down Mr. Arlindo's Hill in 40 seconds or less in Déco's cart. Crouch on the slopes and land straight to keep your speed.",
   },
   "derby-arlindo-gnome": {
     title: "Gnome without a scratch",
@@ -26,7 +26,7 @@ const EN: Record<string, MissionText> = {
   },
   "derby-arraia-fast": {
     title: "Festival express",
-    objective: "Get down June Festival Night in 40 seconds or less. Land straight on the bleacher steps to keep your speed.",
+    objective: "Get down June Festival Night in 40 seconds or less in Bruno's cart. Land straight on the bleacher steps to keep your speed.",
   },
   "derby-arraia-landings": {
     title: "Picture-perfect landings",
@@ -147,6 +147,38 @@ const EN: Record<string, MissionText> = {
   "pajama-attic-nico": {
     title: "The thrower in the Attic",
     objective: "Win in the Attic playing as Bruno. He throws fast, but he's the slowest runner between the blanket forts.",
+  },
+  "lab-strike-every-part": {
+    title: "Strike with everything",
+    objective: "In “Strike!”, knock down the pins using the fan and both ramps. The ball has to go through all three.",
+  },
+  "lab-chain-every-part": {
+    title: "Truly the everything machine",
+    objective: "In “The everything machine”, press the button using all 4 parts in the box. The ball has to go through every one.",
+  },
+  "food-steady-hand": {
+    title: "Steady hand",
+    objective: "Make it to the bell with at least 5,000 points, missing no more than 8 throws.",
+  },
+  "street-grand-gadgets": {
+    title: "Gadgets in action",
+    objective: "In “The big mess”, knock down the Giant Gnome and the other gnomes while setting off at least 2 gadgets.",
+  },
+  "recess-corridor-dash": {
+    title: "Lightning hallway",
+    objective: "Get through the Forbidden hallway in 25 seconds or less, from the start to the end of the level.",
+  },
+  "recess-library-tiptoe": {
+    title: "On tiptoe",
+    objective: "Reach the end of the Guarded library knocking down at most 1 of the 8 monitors. Dodge the rest.",
+  },
+  "recess-office-express": {
+    title: "Express to the office",
+    objective: "Beat the Inspector of Silence in 60 seconds or less, counting from the start of the Road to the office.",
+  },
+  "pajama-bedroom-sharp": {
+    title: "Pillow sharpshooter",
+    objective: "Win the war in the Bedroom missing no more than 18 pillow throws.",
   },
 };
 
