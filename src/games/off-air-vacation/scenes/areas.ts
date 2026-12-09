@@ -6,7 +6,7 @@ import type { Mood } from "../story";
 import type { VacationText } from "../text/pt-BR";
 import type { Fonts } from "../../kit/ui";
 import { liveTag, type VhsMode } from "../ui/hud";
-import { splashAt, type CritterDef, type ResidentDef } from "./life";
+import { routine, splashAt, type CritterDef, type ResidentDef } from "./life";
 import type { Npc, NpcOpts } from "./npc";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -372,26 +372,28 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const elevatorArt = b.prop("elevator", 1960, 432, { origin: [0.5, 1], depth: "wall" });
     const posterClub = b.prop("poster-club", 2262, 200, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1200, 660, 1100, 520, 0xffd36b, 0.2, 0.4);
-    b.npc("bigodes", 1200, 522, { scale: 0.95, depth: 520, follow: true });
+    const bigodes = b.npc("bigodes", 1200, 522, { scale: 0.95, depth: 520, follow: true });
     b.greet("bigodes", () => (b.s.flags.shades ? [b.text.scenery.bigodesShades, ...b.text.scenery.bigodesGreet] : b.text.scenery.bigodesGreet), 360);
     b.prop("counter", 1200, 650, { origin: [0.5, 1], depth: 650, rect: [-380, -112, 760, 112] });
     const bell = b.prop("desk-bell", 1360, 470, { origin: [0.5, 1], depth: 651 });
     const guestBook = b.prop("guest-book", 1060, 472, { origin: [0.5, 1], depth: 651, scale: 0.9 });
-    b.act("bookFlip", async () => {
-      b.fx.sfx("tick", 0.5, 1.4);
+    const flipBook = async (volume = 0.5) => {
+      b.fx.sfx("tick", volume, 1.4);
       if (b.reduced) return;
       await new Promise<void>((r) => b.world.tweens.add({ targets: guestBook, scaleX: 0.25, duration: 120, yoyo: true, repeat: 1, ease: "Sine.easeInOut", onComplete: () => r() }));
       guestBook.setScale(0.9);
-    });
-    b.act("elevatorShake", async () => {
-      b.fx.sfx(b.s.flags.ended ? "bell" : "kick", 0.5, b.s.flags.ended ? 1.2 : 0.6);
+    };
+    b.act("bookFlip", () => flipBook());
+    const shakeElevator = async (volume = 0.5) => {
+      b.fx.sfx(b.s.flags.ended ? "bell" : "kick", volume, b.s.flags.ended ? 1.2 : 0.6);
       if (b.reduced) return;
       for (let i = 0; i < 6; i += 1) {
         elevatorArt.setX(1960 + (i % 2 ? 3 : -3));
         await b.fx.wait(50);
       }
       elevatorArt.setX(1960);
-    });
+    };
+    b.act("elevatorShake", () => shakeElevator());
     b.act("bellRing", async () => {
       b.fx.word(b.text.scenery.ding, 1360, 400, CSS.sunPale);
       if (!b.reduced) {
@@ -422,8 +424,60 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       floorShadow(b, x, y, w, h);
     b.prop("armchair", 2070, 1040, { origin: [0.5, 1], rect: [-100, -44, 200, 44], react: "bounce" });
     b.prop("side-table", 1880, 1048, { origin: [0.5, 1], circle: 32, react: "jingle" });
-    b.resident({ frames: ["bunny-a", "bunny-b"], x: 418, y: 884, lift: 42, scale: 0.9, name: b.text.scenery.bunny, lines: b.text.scenery.bunnyLines, sound: ["tick", 0.4, 1.3], r: 220 });
-    b.resident({ frames: ["penguin-a", "penguin-b"], x: 2056, y: 528, scale: 0.78, name: b.text.scenery.penguin, lines: b.text.scenery.penguinLines, sound: ["blipSoft", 0.4, 1.4], r: 240, block: 26 });
+    b.resident({
+      frames: ["bunny-a", "bunny-b"],
+      x: 418,
+      y: 884,
+      lift: 42,
+      scale: 0.9,
+      name: b.text.scenery.bunny,
+      lines: b.text.scenery.bunnyLines,
+      sound: ["tick", 0.4, 1.3],
+      r: 220,
+      fidget: { every: [15000, 28000], frames: ["bunny-b", "bunny-b", "bunny-a", "bunny-b", "bunny-b"], step: 260, sound: ["tick", 0.3, 1.2] },
+    });
+    const callButton = b.g(2.05).setPosition(2112, 300);
+    const paintCall = (on: boolean) => {
+      callButton.clear();
+      callButton.fillStyle(HEX.ink, 1).fillRoundedRect(-17, -30, 34, 60, 8);
+      callButton.fillStyle(HEX.steel, 1).fillRoundedRect(-13, -26, 26, 52, 6);
+      callButton.fillStyle(HEX.ink, 1).fillCircle(0, -8, 9).fillCircle(0, 12, 9);
+      callButton.fillStyle(on ? HEX.sunPale : HEX.tomato, 1).fillCircle(0, -8, 6.5);
+      callButton.fillStyle(HEX.steelDeep, 1).fillCircle(0, 12, 6.5);
+    };
+    paintCall(false);
+    const callGlow = b.glow(2112, 292, 64, 64, HEX.sunPale, 0, 2.051);
+    let callAt = -Infinity;
+    const callElevator = () => {
+      callAt = b.world.time.now;
+      paintCall(true);
+      callGlow.setAlpha(0.8);
+      b.fx.sfx("tick", 0.4, 1.5);
+      b.world.time.delayedCall(1150, () => {
+        b.fx.word(b.text.scenery.ding, 1960, 70, CSS.sunPale);
+        b.fx.sfx("bell", 0.35, 1.25);
+      });
+      b.world.time.delayedCall(1700, () => void shakeElevator(0.35));
+      b.world.time.delayedCall(2000, () => {
+        if (!b.reduced) b.world.tweens.add({ targets: penguin, y: 528 - 12, duration: 140, yoyo: true, ease: "Quad.easeOut" });
+      });
+      b.world.time.delayedCall(2200, () => {
+        paintCall(false);
+        callGlow.setAlpha(0);
+      });
+    };
+    const penguin = b.resident({
+      frames: ["penguin-a", "penguin-b"],
+      x: 2056,
+      y: 528,
+      scale: 0.78,
+      name: b.text.scenery.penguin,
+      lines: b.text.scenery.penguinLines,
+      sound: ["blipSoft", 0.4, 1.4],
+      r: 240,
+      block: 26,
+      fidget: { every: [18000, 28000], frames: ["penguin-b", "penguin-b", "penguin-b", "penguin-a"], step: 300, run: callElevator },
+    });
     const pendulum = b.g(2.0167).setPosition(1640, 178);
     pendulum.lineStyle(3, HEX.ink, 1).lineBetween(0, 0, 0, 10);
     pendulum.fillStyle(HEX.sun, 1).fillRoundedRect(-14, 8, 28, 30, 4);
@@ -439,9 +493,19 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.act("thaw:clock", () => {
       clockFrozen = false;
     });
+    routine(b, [20000, 34000], () => [1200, 420], (t) => {
+      if (!bigodes || bigodes.busy) return;
+      if (clockFrozen) {
+        bigodes.playSeq(["blink", "blink", "blink", "blink", "blink", "blink", "normal"], 420, t);
+        return;
+      }
+      bigodes.playSeq(["gaze-l", "gaze-l", "gaze-l", "normal"], 380, t);
+      b.world.time.delayedCall(380, () => void flipBook(0.35));
+    });
     const floors = b.g(2.0434);
     b.onUpdate((t) => {
-      const k = b.reduced ? 2 : [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(t / 700) % 8];
+      const since = t - callAt;
+      const k = since < 2200 ? Math.max(0, 4 - Math.floor(since / 230)) : b.reduced ? 2 : [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(t / 700) % 8];
       floors.clear();
       for (let i = 0; i < 5; i += 1) floors.fillStyle(i === k ? HEX.sun : HEX.inkSoft, 1).fillCircle(1916 + i * 22, 127, 6);
       floors.fillStyle(HEX.sun, 0.35).fillCircle(1916 + k * 22, 127, 11);
@@ -742,7 +806,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
     });
     b.prop("lifeguard-chair", 790, 1500, { origin: [0.5, 1], rect: [-90, -44, 180, 44], shadow: 150, occlude: [0.95, 0.4, 0.4] });
-    b.npc("marola", 790, 1292, {
+    const marola = b.npc("marola", 790, 1292, {
       scale: 0.78,
       depth: 1501,
       noShadow: true,
@@ -931,15 +995,29 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "towel", x: 960, y: 1850, r: 100, verb: b.text.verbs.examine, script: "towel", aside: 150 });
     b.spot({ id: "enterHotel", x: 1200, y: 830, r: 120, verb: b.text.verbs.enter, script: "enterHotel" });
     b.spot({ id: "enterArcade", x: 2250, y: 830, r: 120, verb: b.text.verbs.enter, script: "enterArcade" });
-    b.act("flamingoLook", async () => {
+    const lookFlamingo = async (volume = 0.7) => {
       const base = b.s.flags.gotWhistle ? "flamingo-empty" : "flamingo";
       b.vars.flamingoBusy = true;
       flamingo.setTexture(`${base}-look`).setAngle(0);
-      b.fx.sfx("blip", 0.7, 0.6);
+      b.fx.sfx("blip", volume, 0.6);
       if (!b.reduced) b.world.tweens.add({ targets: flamingo, scaleX: { from: 0.8, to: 0.9 }, scaleY: { from: 1.02, to: 0.9 }, duration: 260, ease: "Back.easeOut" });
       await b.fx.wait(1400);
       flamingo.setTexture(base);
       b.vars.flamingoBusy = false;
+    };
+    b.act("flamingoLook", () => lookFlamingo());
+    routine(b, [22000, 34000], () => [790, 1220], (t) => {
+      if (!marola || marola.busy) return;
+      if (!b.s.flags.whistleReturned) {
+        marola.playSeq(["sad", "sad", "sad", "normal"], 420, t);
+        return;
+      }
+      marola.playSeq(["look-w", "talk-w", "talk-w", "look-w"], 260, t);
+      b.world.time.delayedCall(300, () => {
+        b.fx.sfx("whistle", 0.35, 1.1);
+        b.fx.word(b.text.scenery.flamingoToot, marola.x + 50, marola.topY - 10);
+      });
+      if (!b.vars.flamingoBusy) b.world.time.delayedCall(750, () => void lookFlamingo(0.4));
     });
     b.act("freeze:flamingo", () => {
       b.vars.flamingoBusy = true;
@@ -1193,6 +1271,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       posterPijama.setAngle(0);
     });
     const placar = b.npc("placar", 1330, 1000, { scale: 0.78 });
+    routine(b, [22000, 36000], () => [1330, 900], (t) => {
+      if (!placar || placar.busy) return;
+      placar.playSeq(["look", "look", "look", "look", "happy", "normal"], 300, t);
+      for (let i = 0; i < 3; i += 1) b.world.time.delayedCall(250 + i * 230, () => b.fx.sfx("tick", 0.3, 1.6 + i * 0.12));
+      b.world.time.delayedCall(1250, () => b.fx.sfx("kick", 0.25, 1.1));
+    });
     b.circleBlock(1330, 994, 34);
     b.greet("placar", b.text.scenery.placarGreet, 300);
     b.act("stamp", async () => {
@@ -1414,8 +1498,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
       puckG.fillStyle(HEX.ink, 1).fillCircle(puck.x, puck.y, 9);
     });
-    b.act("hockeyStuck", async () => {
-      b.fx.sfx("kick", 0.6, 1.2);
+    const hitPuck = async (volume = 0.6) => {
+      b.fx.sfx("kick", volume, 1.2);
       for (let i = 0; i < 6 && !b.reduced; i += 1) {
         puck.x = i % 2 ? 3 : -3;
         await b.fx.wait(60);
@@ -1425,7 +1509,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(260);
       b.fx.sfx("tick", 0.6, 0.6);
       await new Promise<void>((r) => b.world.tweens.add({ targets: puck, y: -126, gum: 0, duration: b.reduced ? 10 : 140, ease: "Back.easeIn", onComplete: () => r() }));
-    });
+    };
+    b.act("hockeyStuck", () => hitPuck());
     b.resident({
       frames: ["girino-a", "girino-b"],
       x: 1066,
@@ -1436,6 +1521,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       sound: ["croak", 0.7, 1.5],
       r: 240,
       block: 30,
+      fidget: { every: [18000, 30000], frames: ["girino-b", "girino-a", "girino-b", "girino-a"], step: 200, run: () => void hitPuck(0.35) },
     });
     b.spot({ id: "hockey", x: 1000, y: 1010, r: 140, verb: b.text.verbs.play, script: "hockey" });
     for (const x of [248, 448, 648]) b.prop("stool", x, 636, { origin: [0.5, 1], circle: 18, react: "spin" });
