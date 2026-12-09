@@ -2,8 +2,7 @@ import type { PersonalBest, Run } from "@/generated/prisma/client";
 import type { GameStats } from "@/games/types";
 import type { BestView, BoardEntry, Leader, Standing } from "@/lib/competition/types";
 import { isFinishersBoard, metricValues, type GameSlug, type Metric, type RankKey } from "@/lib/competition/boards";
-import { isCart } from "@/games/downhill-derby/sim/carts";
-import { KIDS } from "@/games/pajama-war/config";
+import { VARIANTS } from "@/lib/competition/variants";
 import type { Db, Tx } from "./db";
 
 export type { BestView, BoardEntry, Leader, Standing };
@@ -19,11 +18,6 @@ type Metrics = readonly Pick<Metric, "lowerIsBetter">[];
 export function bestView(game: GameSlug, row: BestRow, metrics?: Metrics): BestView {
   return { score: row.score, stars: row.stars, metrics: metricValues(game, rankOf(row), metrics), achievedAt: row.achievedAt.toISOString() };
 }
-
-const VARIANTS: Partial<Record<GameSlug, { key: string; read: (value: string) => string | undefined }>> = {
-  "downhill-derby": { key: "cart", read: (value) => (isCart(value) ? value : undefined) },
-  "pajama-war": { key: "kid", read: (value) => KIDS[Number(value)] },
-};
 
 async function runVariants(db: Db | Tx, game: GameSlug, runIds: string[]) {
   const variants = new Map<string, string>();

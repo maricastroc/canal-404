@@ -4,7 +4,7 @@ import { RACE_COPY } from "./copy";
 import { DEFAULT_CAMERA, InputState } from "./input";
 import { firstWin, settleGoals, trackGoals } from "./goals";
 import { goalOf, raceResult } from "./result";
-import { addWin, christmasKeepsake, isMaster, isUnlocked, loadSave, MASTER_TOTAL, masterCount, settleCard, updateSave, writeSave } from "./save";
+import { addWin, christmasKeepsake, isMaster, isUnlocked, loadSave, MASTER_TOTAL, masterCount, settleCard, updateSave, wonWith, writeSave } from "./save";
 import { BootScene } from "./scenes/BootScene";
 import { CourseArtScene, releaseCourseArt } from "./scenes/CourseArtScene";
 import { measureFrame } from "./scenes/frame";
@@ -87,6 +87,7 @@ function mount(ctx: GameHostContext): GameInstance {
       win: (id, rider) => {
         updateSave((save) => addWin(save, id, rider));
       },
+      won: (id, rider) => wonWith(loadSave(), id, rider),
     },
     onBeat: (id, rival) => {
       const target = CART_IDS.find((c) => UNLOCKS[c]?.course === id && UNLOCKS[c]?.beat === rival);

@@ -3,7 +3,7 @@ type Props = Record<string, Value>;
 
 export type TelemetryEvent =
   | { name: "game_start"; game: string; level: string; attempt: number; fresh: boolean }
-  | { name: "game_finish"; game: string; level: string; attempt: number; won: boolean; score: number; stars: number; seconds: number }
+  | { name: "game_finish"; game: string; level: string; attempt: number; won: boolean; score: number; stars: number; seconds: number; variant?: string }
   | { name: "game_abandon"; game: string; level: string; attempt: number; seconds: number; paused: boolean }
   | { name: "game_load_error"; game: string; message: string }
   | { name: "return_visit"; days: number; played: boolean }

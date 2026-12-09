@@ -18,6 +18,7 @@ import { countOf, formatNumber } from "@/i18n/format";
 import { connect, getCompetition, holdUntilJoined, join, pendingCount, requestTicket, submitResult, type SubmitOutcome, type TicketGrant } from "@/lib/competition/client";
 import { scheduleCloudCopy } from "@/lib/competition/cloud-copy";
 import { useCloudCopyOnLeave } from "@/lib/competition/hooks";
+import { resultVariant } from "@/lib/competition/variants";
 import { isDayKey } from "@/lib/missions/calendar";
 import { loadMission } from "@/lib/missions/client";
 import { useMissionToday } from "@/lib/missions/hooks";
@@ -398,6 +399,7 @@ export function GameShell({ slug }: { slug: string }) {
                 const run = runRef.current;
                 runRef.current = null;
                 countFinish(run?.ticket ?? null);
+                const variant = resultVariant(slug, r);
                 track({
                   name: "game_finish",
                   game: slug,
@@ -407,6 +409,7 @@ export function GameShell({ slug }: { slug: string }) {
                   score: r.score,
                   stars: r.stars,
                   seconds: run ? (performance.now() - run.startedAt) / 1000 : 0,
+                  ...(variant ? { variant } : {}),
                 });
                 let isRecord: boolean;
                 let note: string;
