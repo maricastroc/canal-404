@@ -948,7 +948,6 @@ export class StageScene extends Phaser.Scene {
   private onGamepad(edges: PadEdge[]) {
     for (const { button, down } of edges) {
       if (this.scene.isPaused()) {
-        if (down && (button === "start" || button === "east")) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
         if (!down && (button === "left" || button === "right")) this.pad[button] = false;
         if (!down && button === "south") this.pad.jump = false;
         continue;
