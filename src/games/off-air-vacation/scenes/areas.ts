@@ -1066,6 +1066,79 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(300);
     });
     b.prop("hedge", 200, 890, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
+    const spr = { x: 430, y: 752, rx: 150, ry: 66 };
+    const sprinkler = b.prop("sprinkler", spr.x, spr.y, { origin: [0.5, 0.92], circle: 16, react: "wobble" });
+    const lawnWet = b.g(0.34);
+    const spray = b.g(4900);
+    let onUntil = 0;
+    let spin = 0;
+    let soaked = 0;
+    let tickAt = 0;
+    let splashNext = 0;
+    const sprinklerOn = (ms: number) => {
+      const now = b.world.time.now;
+      if (now < onUntil) {
+        onUntil = Math.max(onUntil, now + ms);
+        return;
+      }
+      onUntil = now + ms;
+      b.fx.sfx("ripple", 0.45, 1.5);
+      if (!b.reduced) b.world.tweens.add({ targets: sprinkler, angle: { from: -6, to: 6 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => sprinkler.setAngle(0) });
+    };
+    b.near(spr.x, spr.y, 340, { cooldown: 9000, minSpeed: 520, enter: () => sprinklerOn(7000) });
+    routine(b, [24000, 38000], () => [spr.x, spr.y - 60], () => sprinklerOn(6500));
+    b.act("sprinklerOn", async () => {
+      sprinklerOn(7000);
+      await b.fx.wait(600);
+    });
+    const bow = [HEX.tomato, HEX.tangerine, HEX.sun, HEX.lime, HEX.sky, HEX.plum500];
+    b.onUpdate((t, dt) => {
+      const on = t < onUntil;
+      soaked = Phaser.Math.Clamp(soaked + (on ? dt * 0.6 : -dt * 0.06), 0, 1);
+      lawnWet.clear();
+      if (soaked > 0) {
+        lawnWet.fillStyle(0x2f7a3e, 0.32 * soaked).fillEllipse(spr.x, spr.y, spr.rx * 2, spr.ry * 2);
+        lawnWet.fillStyle(0x2f7a3e, 0.2 * soaked).fillEllipse(spr.x, spr.y, spr.rx * 1.3, spr.ry * 1.3);
+      }
+      spray.clear();
+      if (!on) return;
+      const seen = b.world.cameras.main.worldView.contains(spr.x, spr.y - 40);
+      if (!b.reduced) spin += dt * 2.4;
+      const nx = spr.x + 26 * Math.cos(spin);
+      const ny = spr.y - 58;
+      const lx = spr.x + Math.cos(spin) * spr.rx;
+      const ly = spr.y + Math.sin(spin) * spr.ry;
+      for (let i = 1; i <= 16; i += 1) {
+        const k = i / 16;
+        const jx = nx + (lx - nx) * k;
+        const jy = ny + (ly - ny) * k - Math.sin(k * Math.PI) * 70;
+        spray.fillStyle(i % 3 ? HEX.skyPale : HEX.white, 0.85).fillCircle(jx, jy, 5 - k * 2.5);
+      }
+      for (let i = 0; i < 14; i += 1) {
+        const a = spin - 0.9 + (i / 14) * 1.8 + Math.sin(t / 90 + i) * 0.05;
+        const d = 0.55 + ((i * 37 + Math.floor(t / 60)) % 40) / 100;
+        spray.fillStyle(HEX.skyPale, 0.7).fillCircle(spr.x + Math.cos(a) * spr.rx * d, spr.y + Math.sin(a) * spr.ry * d - 8, 2.5);
+      }
+      if (!b.reduced) {
+        bow.forEach((c, i) => {
+          spray.lineStyle(6, c, 0.22);
+          spray.beginPath();
+          spray.arc(spr.x, spr.y - 30, 118 + i * 6, Math.PI * 1.12, Math.PI * 1.88);
+          spray.strokePath();
+        });
+      }
+      if (seen && t > tickAt) {
+        tickAt = t + 170;
+        b.fx.sfx("tick", 0.16, 2.1);
+      }
+      const h = b.hero();
+      if (!h || ((h.x - spr.x) / spr.rx) ** 2 + ((h.y - spr.y) / spr.ry) ** 2 > 1.1) return;
+      b.vars.wetUntil = t + 4500;
+      if (t > splashNext) {
+        splashNext = t + 420;
+        splashAt(b, h.x, h.y - 6, 0.45);
+      }
+    });
     for (const [x, y, flip] of [
       [300, 430, false],
       [2700, 770, true],
@@ -1212,6 +1285,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.spot({ id: "poster", x: 2346, y: 1340, r: 120, verb: b.text.verbs.examine, script: "poster:summer", hint: "item", hit: () => posterSummer.getBounds() });
     b.spot({ id: "signpost", x: 560, y: 1190, r: 110, verb: b.text.verbs.read, script: "signpost" });
+    b.spot({ id: "sprinkler", x: 430, y: 800, r: 110, verb: b.text.verbs.examine, script: "sprinkler", aside: 120 });
     b.spot({ id: "duck", x: 1860, y: 1250, r: 110, verb: b.text.verbs.examine, script: "duck", hit: () => duck.getBounds() });
     b.exit(1105, 720, 190, 70, "lobby", "door");
     b.exit(2140, 720, 220, 70, "arcade", "door");

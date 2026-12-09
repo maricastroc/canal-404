@@ -55,6 +55,7 @@ export const TEXT: VacationText = {
     lounger: "Lounge chair",
     bench: "Bench",
     stump: "Stump",
+    sprinkler: "Sprinkler",
     suitcases: "Suitcases",
     tv: "TV",
     flamingo: "Flamingo",
@@ -434,6 +435,7 @@ export const TEXT: VacationText = {
     frameSunset: "'The resort's first sunset, 1998.' You straighten the picture. It tilts again on its own.",
     frameTv: "A painting of a TV. For a moment, it seems to be on. The caption says: 'Antenna opening, 1999'.",
     sofa: "Pineapple cushions. They sink in a suspiciously comfy way.",
+    sprinkler: "A sprinkler from 2004. It has watered the lawn on the same schedule ever since, rain or shine.",
     door404: {
       open: "Mr. Lento's key fits. Click.",
       locked: "Room 404. Locked. The little sign says: DO NOT DISTURB.",
