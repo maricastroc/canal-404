@@ -20,5 +20,6 @@ The owner decided to prepare a Steam release of the whole channel (room, nine ga
 - Production is reached only by builds staged with `CANAL404_API_ORIGIN` set; without it the app plays with the board off. CI artifacts have no API.
 - A change to a judged module makes desktop players of that game unranked until Steam updates the app. Listing the old fingerprint in `judge-compat.ts` keeps them ranked when the change is proven not to alter judging.
 - The minimum supported desktop version (`/api/status`) and recorded request fixtures per shipped build are still to do; both are needed before the first external build.
+- The desktop export clears the web build in `.next` even with its own `distDir`, so a job that needs both runs `desktop:web` first and `build` after.
 - The Windows exe is unsigned; macOS distribution would need a Developer ID and notarization.
 - The renderer can no longer load Umami: desktop analytics, if any, will need their own decision and disclosure.

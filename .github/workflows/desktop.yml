@@ -55,8 +55,8 @@ jobs:
       - run: npm run db:deploy
       - run: npx playwright install-deps chromium
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: npm run build
       - run: npm run desktop:web
+      - run: npm run build
       - run: npm run desktop:main
       - run: npm run desktop:stage
         env:
