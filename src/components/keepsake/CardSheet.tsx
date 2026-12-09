@@ -52,7 +52,7 @@ const COPY = localized({
     save: "Save image",
     download: "Download image",
     copy: "Copy image",
-    preparing: "Getting it ready…",
+    preparing: "Getting ready…",
     shared: "Done!",
     saved: "Saved!",
     copied: "Copied!",
@@ -70,7 +70,7 @@ const COPY = localized({
 
 type Action = "share" | "save" | "copy";
 
-const BUTTON = "press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-[3px] border-ink px-4 font-display text-base uppercase tracking-wide text-ink shadow-[var(--shadow-ink)] disabled:cursor-wait disabled:opacity-70";
+const BUTTON = "press inline-flex min-h-12 items-center whitespace-nowrap justify-center gap-2 rounded-xl border-[3px] border-ink px-4 font-display text-base uppercase tracking-wide text-ink shadow-[var(--shadow-ink)] disabled:cursor-wait disabled:opacity-70";
 
 function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -234,7 +234,7 @@ export function CardSheet({ card, onClose }: { card: ChristmasCardData; onClose:
   const buttons = (
     <div className={`mt-4 grid w-full gap-2.5 ${actions.length > 1 ? "grid-cols-2" : "grid-cols-1"} sm:flex sm:flex-wrap`}>
       {actions.map((action) => (
-        <button key={action.key} type="button" onClick={() => run(action.key)} className={`${BUTTON} ${action.tone} max-[380px]:px-2 max-[380px]:text-sm`}>
+        <button key={action.key} type="button" onClick={() => run(action.key)} className={`${BUTTON} ${action.tone} max-[440px]:gap-1.5 max-[440px]:px-2.5 max-[440px]:tracking-normal max-[380px]:text-sm max-[350px]:[&>svg]:hidden`}>
           {done === action.key ? <CheckIcon className="size-5" /> : action.icon}
           {done === action.key ? action.doneLabel : blob || action.key === "share" ? action.label : copy.preparing}
         </button>
