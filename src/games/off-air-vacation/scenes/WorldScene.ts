@@ -1856,7 +1856,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       },
       achievements,
       copy: { ...(done ? T.complete : off ? T.off : T.on) },
-      summary: T.summary(fmt(this.s.time), sc.posters, sc.secrets),
+      summary: T.summary(fmt(this.s.time), sc.posters, sc.tokens, sc.secrets),
       alt: T.alt,
       restartLabel: T.restart,
       featured: this.s.ending ?? "on",

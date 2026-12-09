@@ -1,6 +1,6 @@
 import type { IntroChallenges, ResultGoal, ResultMark } from "@/games/types";
 import { localized } from "@/i18n/copy";
-import { countOf, formatNumber, ordinal } from "@/i18n/format";
+import { countOf, formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { NEED, readChallenges, type Challenge, type ChallengeBook, type FeatId } from "./challenges";
 import { RIVAL_KINDS, type MenuId, type RivalKind } from "./config";
@@ -197,11 +197,11 @@ export const COPY = localized({
       napkinsLeft: "Guardanapos sobrando",
       spotless: "Roupa limpinha",
       scolding: "Bronca da tia",
-      won: { title: "Sinal!", text: "O sinal tocou! A cantina sobreviveu a mais uma guerra de comida." },
-      lost: { title: "Melecado!", text: "Acabaram os guardanapos. Fica pra próxima!" },
+      won: { title: "Fim da guerra!", text: "O sinal tocou! A cantina sobreviveu a mais uma guerra de comida." },
+      lost: { title: "Acabaram os guardanapos!", text: "A bagunça foi grande demais desta vez. Bora tentar de novo?" },
       summary: (hits: number, bestStreak: number, confiscated: number) =>
-        `${hits} ${hits === 1 ? "acerto" : "acertos"}. Melhor sequência: ${bestStreak}.${confiscated ? ` ${confiscated} ${confiscated === 1 ? "lanche confiscado" : "lanches confiscados"}.` : ""}`,
-      starHint: (missing: number, star: number) => `Faltaram ${formatNumber(missing, "pt-BR")} pontos para a ${star}ª estrela.`,
+        [`Acertos: ${formatNumber(hits, "pt-BR")}`, `Melhor sequência: ${formatNumber(bestStreak, "pt-BR")}`, ...(confiscated ? [`Lanches confiscados: ${formatNumber(confiscated, "pt-BR")}`] : [])].join(" · "),
+      starHint: (missing: number, star: number) => `${missing === 1 ? "Faltou" : "Faltaram"} ${countOf(missing, ["ponto", "pontos"], "pt-BR")} para conquistar a ${star === 2 ? "segunda" : "terceira"} estrela.`,
     },
     challenges: {
       title: "Desafios da cantina",
@@ -406,10 +406,10 @@ export const COPY = localized({
       spotless: "Spotless",
       scolding: "Lunch lady's scolding",
       won: { title: "Saved by the bell!", text: "The bell rang! The cafeteria survived another food fight." },
-      lost: { title: "Splat!", text: "Out of napkins. Better luck next time!" },
+      lost: { title: "Out of napkins!", text: "Things got too messy this time. Want another go?" },
       summary: (hits: number, bestStreak: number, confiscated: number) =>
-        `${countOf(hits, ["hit", "hits"], "en")}. Best streak: ${formatNumber(bestStreak, "en")}.${confiscated ? ` ${countOf(confiscated, ["snack", "snacks"], "en")} confiscated.` : ""}`,
-      starHint: (missing: number, star: number) => `${formatNumber(missing, "en")} points short of the ${ordinal(star, "en")} star.`,
+        [`Hits: ${formatNumber(hits, "en")}`, `Best streak: ${formatNumber(bestStreak, "en")}`, ...(confiscated ? [`Snacks confiscated: ${formatNumber(confiscated, "en")}`] : [])].join(" · "),
+      starHint: (missing: number, star: number) => `${countOf(missing, ["point", "points"], "en")} short of the ${star === 2 ? "second" : "third"} star.`,
     },
     challenges: {
       title: "Cafeteria challenges",

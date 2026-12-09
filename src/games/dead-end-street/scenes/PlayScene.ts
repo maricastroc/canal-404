@@ -1725,7 +1725,7 @@ export class PlayScene extends Phaser.Scene {
     if (won) this.records[this.phaseIndex] = { stars: Math.max(previous.stars, stars), score: Math.max(previous.score, score) };
     this.registry.set("records", this.records.map((r) => ({ ...r })));
     const text = this.copy.summary;
-    const summary = [text.launches(tally.stats.launches), text.targets(tally.stats.targets, this.phaseDef.targets.length), text.campaign(totalStars, PHASES.length * 3)].join(" ");
+    const summary = [text.launches(tally.stats.launches), text.targets(tally.stats.targets, this.phaseDef.targets.length), text.campaign(totalStars, PHASES.length * 3)].join(" · ");
     const par = this.phaseDef.par;
     const result: GameResult = {
       won,
@@ -1735,7 +1735,7 @@ export class PlayScene extends Phaser.Scene {
       copy: finale
         ? { title: this.copy.result.finaleTitle, text: this.copy.result.finaleText }
         : won
-          ? { title: this.copy.result.winTitle, text: this.copy.result.winText(phaseText.title) }
+          ? { title: this.copy.result.winTitle, text: this.copy.result.winText[this.phaseDef.id] }
           : { title: this.copy.result.loseTitle, text: this.copy.result.loseText },
       breakdown: [
         { label: this.copy.breakdown.targets, value: tally.targetScore },

@@ -35,7 +35,7 @@ type Judge = {
 type TextStyle = Phaser.Types.GameObjects.Text.TextStyle;
 export type JuryStyles = { name: (size: number) => TextStyle; grade: TextStyle; shh: TextOpts };
 
-const ORDER: JuryId[] = ["inspector", "arlindo", "lunch"];
+export const JURY_ORDER: JuryId[] = ["inspector", "arlindo", "lunch"];
 const BIAS: Record<JuryId, number> = { inspector: -1, arlindo: 0, lunch: 1 };
 const ART: Record<JuryId, Partial<Record<JuryFace, string>>> = {
   inspector: { neutral: "jury-inspector-neutral", angry: "jury-inspector-angry", shock: "jury-inspector-shock", frown: "jury-inspector-frown", nod: "jury-inspector-nod" },
@@ -53,7 +53,7 @@ export function plateBase(points: number, max: number) {
 }
 
 export function plateGrades(base: number) {
-  return ORDER.map((id) => Math.max(0, Math.min(10, base + BIAS[id])));
+  return JURY_ORDER.map((id) => Math.max(0, Math.min(10, base + BIAS[id])));
 }
 
 function between(a: number, b: number) {
@@ -82,7 +82,7 @@ export class Jury {
     const plateY = J.deskTop + ((phone ? 90 : 97) - DESK_LIP) * s;
     const nameSize = Math.round((phone ? PHONE_NAME : landscape ? 24 : 26) * s);
     const labels: Phaser.GameObjects.Text[] = [];
-    ORDER.forEach((id, i) => {
+    JURY_ORDER.forEach((id, i) => {
       const art = JURY_ART[id];
       const img = scene.add.image(0, 0, ART[id].neutral!).setOrigin(art.originX, art.crop / art.h).setScale(art.scale / 2);
       img.setCrop(0, 0, art.w * 2, art.crop * 2);
@@ -165,7 +165,7 @@ export class Jury {
     if (Math.random() < 0.35) picks.push("lunch");
     const free = picks.filter((id) => (this.judges.get(id)?.busyUntil ?? 0) < now);
     if (free.length === 0) {
-      const idle = ORDER.filter((id) => (this.judges.get(id)?.busyUntil ?? 0) < now);
+      const idle = JURY_ORDER.filter((id) => (this.judges.get(id)?.busyUntil ?? 0) < now);
       if (idle.length > 0) free.push(idle.includes("arlindo") ? "arlindo" : idle[0]);
     }
     for (const id of free) {
@@ -199,7 +199,7 @@ export class Jury {
 
   plates(base: number, ms: number, gap = 0) {
     const grades = plateGrades(base);
-    return ORDER.map((id, i) => {
+    return JURY_ORDER.map((id, i) => {
       const grade = grades[i];
       this.say(id, { ...this.verdictOf(id, grade, ms), strong: true, plate: { grade, ms } }, gap > 0 ? i * gap : PLATE_STAGGER[id]);
       return grade;

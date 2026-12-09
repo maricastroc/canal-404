@@ -156,7 +156,7 @@ const TEXT = gameText({
       touchTips: ["Errou por pouco? Os botões de ÂNGULO e FORÇA corrigem de um em um.", "O tiro só sai quando você toca em LANÇAR. Dá para mirar com calma.", "VER TUDO mostra o quintal inteiro, até com o elástico puxado."],
       controlsSummary: "Rua Sem Saída. Setas ajustam ângulo e força, 1 a 4 trocam a munição, espaço lança, Esc pausa.",
       copy: {
-        winTitle: "Fase completa!",
+        winTitle: "Fase concluída!",
         winText: "O quintal do Seu Arlindo está cada vez mais bagunçado.",
         loseTitle: "Acabou a munição!",
         loseText: "Os enfeites do Seu Arlindo sobreviveram. Por enquanto.",
@@ -272,10 +272,10 @@ const TEXT = gameText({
       ],
       controlsSummary: "Guerra de Lanche. 1 a 5 lançam um lanche na mesa com esse número, segure seta para baixo para abaixar e recarregar, seta para cima pega o pudim no ar quando o anel fica verde, Esc pausa.",
       copy: {
-        winTitle: "Sinal!",
+        winTitle: "Fim da guerra!",
         winText: "O sinal tocou! A cantina sobreviveu a mais uma guerra de comida.",
-        loseTitle: "Melecado!",
-        loseText: "Acabaram os guardanapos. Fica pra próxima!",
+        loseTitle: "Acabaram os guardanapos!",
+        loseText: "A bagunça foi grande demais desta vez. Bora tentar de novo?",
       },
     },
     "pajama-war": {
@@ -328,9 +328,9 @@ const TEXT = gameText({
       ],
       controlsSummary: "Guerra do Pijama. WASD ou setas andam, o mouse mira, clique ou espaço joga o travesseiro, Esc pausa.",
       copy: {
-        winTitle: "Você ganhou!",
+        winTitle: "Você venceu!",
         winText: "Último de pé! Mais uma partida?",
-        loseTitle: "Fora da guerra!",
+        loseTitle: "Fora da batalha!",
         loseText: "Mais uma partida?",
       },
     },
@@ -383,9 +383,9 @@ const TEXT = gameText({
       controlsSummary: "Operação: Recreio. Setas andam, espaço pula, X ou J ataca, Esc pausa.",
       copy: {
         winTitle: "Recreio liberado!",
-        winText: "O Inspetor dançou e o pátio é da criançada de novo!",
+        winText: "O Inspetor dançou! O recreio é da criançada de novo.",
         loseTitle: "Pego no flagra!",
-        loseText: "Os monitores te levaram pra sala. Bora de novo?",
+        loseText: "Os monitores te pegaram! Bora tentar de novo?",
       },
     },
     "off-air-vacation": {
@@ -599,8 +599,8 @@ const TEXT = gameText({
       copy: {
         winTitle: "Que apresentação!",
         winText: "O júri levantou as placas e a plateia pediu bis.",
-        loseTitle: "Intervalo!",
-        loseText: "A plateia foi embora e o canal cortou para os comerciais.",
+        loseTitle: "Intervalo comercial!",
+        loseText: "A plateia foi embora, e o Canal 404 precisou interromper o show.",
       },
     },
   },
@@ -771,8 +771,8 @@ const TEXT = gameText({
       copy: {
         winTitle: "Saved by the bell!",
         winText: "The bell rang! The cafeteria survived another food fight.",
-        loseTitle: "Splat!",
-        loseText: "Out of napkins. Better luck next time!",
+        loseTitle: "Out of napkins!",
+        loseText: "Things got too messy this time. Want another go?",
       },
     },
     "pajama-war": {
@@ -825,7 +825,7 @@ const TEXT = gameText({
       ],
       controlsSummary: "Pajama War. WASD or arrows move, the mouse aims, click or space throws a pillow, Esc pauses.",
       copy: {
-        winTitle: "You won!",
+        winTitle: "You win!",
         winText: "Last one standing! Another round?",
         loseTitle: "Knocked out!",
         loseText: "Another round?",
@@ -880,9 +880,9 @@ const TEXT = gameText({
       controlsSummary: "Operation: Recess. Arrows move, space jumps, X or J attacks, Esc pauses.",
       copy: {
         winTitle: "Recess is back!",
-        winText: "The Inspector is done for and the schoolyard belongs to the kids again!",
+        winText: "The Inspector is done for! Recess belongs to the kids again.",
         loseTitle: "Caught red-handed!",
-        loseText: "The monitors sent you to the office. Try again?",
+        loseText: "The monitors got you! Want another go?",
       },
     },
     "off-air-vacation": {
@@ -1097,7 +1097,7 @@ const TEXT = gameText({
         winTitle: "What a show!",
         winText: "The jury raised their paddles and the crowd asked for an encore.",
         loseTitle: "Commercial break!",
-        loseText: "The crowd walked out and the channel cut to commercials.",
+        loseText: "The crowd walked out, and Canal 404 had to cut the show short.",
       },
     },
   },

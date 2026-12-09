@@ -1,5 +1,6 @@
 import type { ResultGoal, ResultMark } from "@/games/types";
 import { localized } from "@/i18n/copy";
+import { formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { NEED, type Challenge, type FeatId } from "./challenges";
 import { KID_INFO, KIDS, type KidId } from "./config";
@@ -17,26 +18,24 @@ export type ResultContext = {
 export const COPY = localized({
   "pt-BR": {
     result: {
-      firstWin: ["O quarto ficou pequeno pra você! A guerra continua na sala.", "Nem o sofá segurou essa vitória! Próxima parada: quintal.", "O quintal é seu! A guerra sobe pro sótão.", "Você dominou a guerra de travesseiros!"],
-      replayNextOpen: ["O quarto é seu de novo. A sala ainda está esperando.", "A sala é sua outra vez. O quintal ainda está esperando.", "O quintal é seu outra vez. O sótão ainda está esperando."],
-      replayDone: ["O quarto continua sendo seu. Que tal uma revanche no sótão?", "Nem o sofá, nem as poltronas. A sala é sua de novo!", "O quintal continua sendo seu. Que tal uma revanche no sótão?", "Nenhuma cabaninha te segurou. O sótão é seu de novo!"],
+      firstWin: ["O quarto é seu! A próxima batalha acontece na sala.", "Você conquistou a sala! Agora a guerra vai pro quintal.", "O quintal é seu! Falta só a batalha no sótão.", "Do quarto ao sótão, ninguém ficou de pé contra você!"],
+      replayNextOpen: ["Mais uma vitória no quarto! A próxima batalha é na sala.", "A sala é sua de novo! O próximo desafio está no quintal.", "Mais uma vitória no quintal! Falta conquistar o sótão."],
+      replayDone: ["Ninguém conseguiu tirar você do quarto!", "Nem o sofá, nem as poltronas salvaram seus adversários!", "Mais uma batalha vencida ao ar livre!", "Nem as cabaninhas salvaram seus adversários!"],
       arenaShout: ["O quarto é seu!", "A sala é sua!", "O quintal é seu!", "O sótão é seu!"],
-      losePlace: ["ficou com o quarto", "ficou com a sala", "ficou com o quintal", "ficou com o sótão"],
-      loseFallback: "ficou de pé no final",
       lastStanding: "Último de pé!",
       lastStandingAgain: "Último de pé! Mais uma partida?",
-      champion: (kid: KidId): string => (kid === "mila" ? "Campeã do pijama!" : "Campeão do pijama!"),
-      won: "Você ganhou!",
-      almost: "Quase!",
-      second: (name: string, place: string) => `${name} ${place}. Revanche?`,
-      out: "Fora da guerra!",
-      firstOut: (kid: KidId) => `Você foi ${kid === "mila" ? "a primeira" : "o primeiro"} a cair. Mais uma partida?`,
+      champion: (kid: KidId): string => (kid === "mila" ? "Campeã da Guerra do Pijama!" : "Campeão da Guerra do Pijama!"),
+      won: "Você venceu!",
+      almost: "Quase lá!",
+      second: (kid: KidId) => `Desta vez, ${kid === "mila" ? "a" : "o"} ${KID_INFO[kid].name} venceu a batalha. Bora pra revanche?`,
+      out: "Fora da batalha!",
+      firstOut: "Você caiu primeiro desta vez. Que tal mais uma partida?",
     },
     score: {
       hits: (n: number) => `Acertos (${n})`,
       kos: (n: number) => `Nocautes (${n})`,
       win: "Último de pé",
-      hp: (n: number) => `Energia que sobrou (${n})`,
+      hp: (n: number) => `Corações restantes (${formatNumber(n / 2, "pt-BR")})`,
       second: "2º lugar",
     },
     arena: {
@@ -109,9 +108,9 @@ export const COPY = localized({
       kidWins: (name: string) => `${name.toUpperCase()} VENCEU!`,
       again: "Mais uma partida?",
       lost: "Você saiu da guerra.",
-      summary: (time: string, throws: number, hits: number, extra: string | null) => `Tempo ${time} · Travesseiros ${throws} · Acertos ${hits}${extra === null ? "" : ` · ${extra}`}`,
-      mechanicCount: { ricochet: (n: number) => `Ricochetes ${n}`, special: (n: number) => `Travesseirões ${n}`, fort: (n: number) => `Cabaninhas de pé ${n}` },
-      starHint: (stars: number): string => (stars === 1 ? "Termine com 4 de energia ou mais para 2 estrelas, e com 7 para 3." : "Termine com 7 de energia ou mais para 3 estrelas."),
+      summary: (time: string, throws: number, hits: number, extra: string | null) => `Tempo: ${time} · Arremessos: ${throws} · Acertos: ${hits}${extra === null ? "" : ` · ${extra}`}`,
+      mechanicCount: { ricochet: (n: number) => `Acertos de ricochete: ${n}`, special: (n: number) => `Travesseirões pegos: ${n}`, fort: (n: number) => `Cabaninhas de pé: ${n}` },
+      starHint: (stars: number): string => (stars === 1 ? "Termine a batalha com pelo menos 2 corações para conquistar 2 estrelas ou 3 corações e meio para conquistar 3." : "Termine a batalha com pelo menos 3 corações e meio para conquistar 3 estrelas."),
       alt: "Trocar personagem",
     },
     select: {
@@ -160,26 +159,24 @@ export const COPY = localized({
   },
   en: {
     result: {
-      firstWin: ["The bedroom got too small for you! The war moves to the living room.", "Not even the sofa could stop you! Next stop: the backyard.", "The backyard is yours! The war moves up to the attic.", "You ruled the pillow war!"],
-      replayNextOpen: ["The bedroom is yours again. The living room is still waiting.", "The living room is yours again. The backyard is still waiting.", "The backyard is yours again. The attic is still waiting."],
-      replayDone: ["The bedroom is still yours. How about a rematch in the attic?", "Not the sofa, not the armchairs. The living room is yours again!", "The backyard is still yours. How about a rematch in the attic?", "No fort could stop you. The attic is yours again!"],
+      firstWin: ["The bedroom is yours! The next battle is in the living room.", "The living room is yours! Now the war moves to the backyard.", "The backyard is yours! Only the attic battle is left.", "From the bedroom to the attic, nobody could stand up to you!"],
+      replayNextOpen: ["Another win in the bedroom! The next battle is in the living room.", "The living room is yours again! The next challenge is in the backyard.", "Another win in the backyard! The attic is still up for grabs."],
+      replayDone: ["Nobody could kick you out of the bedroom!", "Not the sofa, not the armchairs: nothing saved them!", "Another battle won in the great outdoors!", "Not even the forts could save them!"],
       arenaShout: ["The bedroom is yours!", "The living room is yours!", "The backyard is yours!", "The attic is yours!"],
-      losePlace: ["took the bedroom", "took the living room", "took the backyard", "took the attic"],
-      loseFallback: "was the last one standing",
       lastStanding: "Last one standing!",
       lastStandingAgain: "Last one standing! Another round?",
-      champion: () => "Pajama champion!",
-      won: "You won!",
+      champion: () => "Pajama War champion!",
+      won: "You win!",
       almost: "So close!",
-      second: (name: string, place: string) => `${name} ${place}. Rematch?`,
+      second: (kid: KidId) => `${KID_INFO[kid].name} won the battle this time. Rematch?`,
       out: "Knocked out!",
-      firstOut: () => "You were the first one out. Another round?",
+      firstOut: "You went down first this time. Another round?",
     },
     score: {
       hits: (n: number) => `Hits (${n})`,
       kos: (n: number) => `Knockouts (${n})`,
       win: "Last one standing",
-      hp: (n: number) => `Energy left (${n})`,
+      hp: (n: number) => `Hearts left (${formatNumber(n / 2, "en")})`,
       second: "2nd place",
     },
     arena: {
@@ -252,9 +249,9 @@ export const COPY = localized({
       kidWins: (name: string) => `${name.toUpperCase()} WINS!`,
       again: "Another round?",
       lost: "You're out of the war.",
-      summary: (time: string, throws: number, hits: number, extra: string | null) => `Time ${time} · Pillows ${throws} · Hits ${hits}${extra === null ? "" : ` · ${extra}`}`,
-      mechanicCount: { ricochet: (n: number) => `Bounce shots ${n}`, special: (n: number) => `Giant pillows ${n}`, fort: (n: number) => `Forts standing ${n}` },
-      starHint: (stars: number) => (stars === 1 ? "Finish with 4 or more energy for 2 stars, and 7 for 3." : "Finish with 7 or more energy for 3 stars."),
+      summary: (time: string, throws: number, hits: number, extra: string | null) => `Time: ${time} · Throws: ${throws} · Hits: ${hits}${extra === null ? "" : ` · ${extra}`}`,
+      mechanicCount: { ricochet: (n: number) => `Bounce-shot hits: ${n}`, special: (n: number) => `Giant pillows grabbed: ${n}`, fort: (n: number) => `Forts standing: ${n}` },
+      starHint: (stars: number) => (stars === 1 ? "Finish the battle with at least 2 hearts to earn 2 stars, or 3½ hearts to earn 3." : "Finish the battle with at least 3½ hearts to earn 3 stars."),
       alt: "Change character",
     },
     select: {
@@ -322,11 +319,8 @@ export function resultCopy(c: ResultContext, locale: Locale) {
     else text = t.replayDone[c.arena] ?? t.lastStandingAgain;
     return { title: first && last ? t.champion(c.kid) : t.won, text };
   }
-  if (c.place === 2 && c.winner) {
-    const name = KID_INFO[c.winner].name;
-    return { title: t.almost, text: t.second(name, t.losePlace[c.arena] ?? t.loseFallback) };
-  }
-  return { title: t.out, text: t.firstOut(c.kid) };
+  if (c.place === 2 && c.winner) return { title: t.almost, text: t.second(c.winner) };
+  return { title: t.out, text: t.firstOut };
 }
 
 function kidMark(kid: KidId, c: Challenge): ResultMark {
