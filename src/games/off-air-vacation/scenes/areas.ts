@@ -7,7 +7,7 @@ import type { VacationText } from "../text/pt-BR";
 import type { Fonts } from "../../kit/ui";
 import { liveTag, type VhsMode } from "../ui/hud";
 import { pinUi } from "../ui/journal";
-import { residentPlay, routine, splashAt, type CritterDef, type ResidentDef } from "./life";
+import { residentPlay, residentSay, routine, splashAt, type CritterDef, type ResidentDef } from "./life";
 import type { Npc, NpcOpts } from "./npc";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -57,6 +57,16 @@ export type SpotDef = {
   hit?: () => { x: number; y: number; width: number; height: number };
   aside?: number;
 };
+export type SeatDef = {
+  id: string;
+  x: number;
+  y: number;
+  lift: number;
+  stand: [number, number];
+  r?: number;
+  script?: string;
+  rest?: () => void;
+};
 export type BedDef = {
   sound: ResortSfx;
   vol: number;
@@ -80,6 +90,7 @@ export type Builder = {
   prop(key: string, x: number, y: number, opts?: PropOpts): Phaser.GameObjects.Image;
   npc(id: FolkKey, x: number, y: number, opts?: NpcOpts & { show?: Show; mood?: Mood; frames?: NpcOpts["frames"]; noShadow?: boolean }): Npc | null;
   spot(def: SpotDef): void;
+  seat(def: SeatDef): void;
   exit(x: number, y: number, w: number, h: number, to: AreaId, spawn: string, show?: Show): void;
   spawn(name: string, x: number, y: number, dir: Dir, facing?: number): void;
   block(x: number, y: number, w: number, h: number, show?: Show): void;
@@ -425,7 +436,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       floorShadow(b, x, y, w, h);
     b.prop("armchair", 2070, 1040, { origin: [0.5, 1], rect: [-100, -44, 200, 44], react: "bounce" });
     b.prop("side-table", 1880, 1048, { origin: [0.5, 1], circle: 32, react: "jingle" });
-    b.resident({
+    const bunny = b.resident({
       frames: ["bunny-a", "bunny-b"],
       x: 418,
       y: 884,
@@ -613,7 +624,19 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "clock", x: 1640, y: 500, r: 120, verb: (st) => (pausable(st, "clock") ? b.text.verbs.pause : b.text.verbs.examine), script: "clock", hit: () => clockArt.getBounds() });
     b.spot({ id: "elevator", x: 1960, y: 500, r: 130, verb: b.text.verbs.examine, script: "elevator", hit: () => elevatorArt.getBounds() });
     b.spot({ id: "poster", x: 2262, y: 500, r: 130, verb: b.text.verbs.examine, script: "poster:club", hint: "item", hit: () => posterClub.getBounds() });
-    b.spot({ id: "sofa", x: 520, y: 930, r: 160, verb: b.text.verbs.examine, script: "sofa" });
+    b.seat({
+      id: "sofa",
+      x: 610,
+      y: 884,
+      lift: 34,
+      stand: [610, 950],
+      r: 160,
+      script: "sofa",
+      rest: () => {
+        residentPlay(bunny, ["bunny-b", "bunny-b", "bunny-b", "bunny-b", "bunny-b", "bunny-a"], 400);
+        residentSay(bunny, b.text.scenery.bunnySeat);
+      },
+    });
     b.spot({ id: "suitcases", x: 1660, y: 870, r: 140, verb: b.text.verbs.examine, script: "suitcases" });
     b.spot({ id: "tv", x: 1880, y: 760, r: 140, verb: (st) => (pausable(st, "tv") && !st.flags.ended ? b.text.verbs.pause : b.text.verbs.examine), script: "tvLobby" });
     b.exit(1050, 1210, 300, 60, "pool", "hotel");
@@ -819,7 +842,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("lounge-a", 960, 1800, { origin: [0.5, 1], rect: [-92, -54, 184, 54], react: "bounce" });
     const towel = b.prop("towel", 960, 1768, { origin: [0.5, 1], depth: 1801, scale: 0.8 });
     b.prop("lounge-b", 1260, 1810, { origin: [0.5, 1], rect: [-92, -54, 184, 54], react: "bounce" });
-    b.prop("lounge-a", 1860, 1800, { origin: [0.5, 1], flip: true, rect: [-92, -54, 184, 54], react: "bounce" });
+    b.prop("lounge-a", 1860, 1800, { origin: [0.5, 1], rect: [-92, -54, 184, 54], react: "bounce" });
     const inPool = (x: number, y: number) => x > 884 && x < 1600 && y > 1164 && y < 1560 && !(x > 1640 && y < 1520);
     b.kickable("beachball", 1500, 1680, inPool, (sendBack) => {
       b.world.time.delayedCall(450, () => {
@@ -841,6 +864,17 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.critter({ frames: ["butterfly-a", "butterfly-b"], x: 300, y: 950, bounds: [120, 860, 620, 1100], mode: "flutter", react: "fly", r: 170, scale: 0.5, depth: 4800, speed: 60, sound: ["flutter", 0.4, 1.2], away: [5000, 9000] });
     b.prop("lounge-b", 2400, 1730, { origin: [0.5, 1], rect: [-92, -54, 184, 54] });
     const tub = { x: 1713, y: 1460 };
+    b.seat({
+      id: "lounger",
+      x: 1812,
+      y: 1802,
+      lift: 22,
+      stand: [1812, 1852],
+      rest: () => {
+        residentPlay(coaxo, ["coaxo-soak-b", "coaxo-soak-a", "coaxo-soak-b", "coaxo-soak-a"], 160);
+        residentSay(coaxo, b.text.scenery.coaxoSeat);
+      },
+    });
     const coaxo = b.resident({
       frames: ["coaxo-soak-a", "coaxo-soak-b"],
       x: tub.x,
@@ -1652,7 +1686,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await hitPuck();
       tiltReact(false);
     });
-    b.resident({
+    const girino = b.resident({
       frames: ["girino-a", "girino-b"],
       x: 1066,
       y: 818,
@@ -1663,6 +1697,18 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       r: 240,
       block: 30,
       fidget: { every: [18000, 30000], frames: ["girino-b", "girino-a", "girino-b", "girino-a"], step: 200, run: () => void hitPuck(0.35) },
+    });
+    b.seat({
+      id: "bench",
+      x: 830,
+      y: 1142,
+      lift: 18,
+      stand: [830, 1196],
+      rest: () => {
+        residentPlay(girino, ["girino-b", "girino-a", "girino-b", "girino-a"], 200);
+        residentSay(girino, b.text.scenery.girinoSeat);
+        void hitPuck(0.4);
+      },
     });
     b.spot({ id: "hockey", x: 1000, y: 1010, r: 140, verb: b.text.verbs.play, script: "hockey" });
     for (const x of [248, 448, 648]) b.prop("stool", x, 636, { origin: [0.5, 1], circle: 18, react: "spin" });
@@ -1686,11 +1732,11 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       [248, 636, 60, 14],
       [448, 636, 60, 14],
       [648, 636, 60, 14],
-      [300, 1150, 260, 30],
+      [760, 1140, 260, 30],
       [1860, 1196, 130, 24],
     ] as [number, number, number, number][])
       floorShadow(b, x, y, w, h);
-    b.prop("bench", 300, 1150, { origin: [0.5, 1], rect: [-120, -30, 240, 30] });
+    b.prop("bench", 760, 1140, { origin: [0.5, 1], rect: [-120, -30, 240, 30] });
     b.prop("coin-machine", 1860, 1196, { origin: [0.5, 1], rect: [-52, -30, 104, 30], react: "jingle" });
     const beams = [0xff7ad9, 0x5cf0ff, 0xffe39a].map((c) => b.glow(1000, 800, 340, 170, c, 0.16, 0.6));
     const marquees = [190, 390, 590, 1000, 1220, 1410].map((x) => b.glow(x, 236, 190, 70, 0xffffff, 0, 532));
@@ -2596,6 +2642,15 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("log", 2390, 1580, { origin: [0.5, 1], rect: [-110, -50, 220, 50] });
     b.prop("stump", 720, 1010, { origin: [0.5, 1], rect: [-66, -40, 132, 40] });
     b.npc("psiu", 720, 952, { scale: 0.8, depth: 1011, noShadow: true });
+    b.prop("stump", 560, 1036, { origin: [0.5, 1], scale: 0.62, rect: [-40, -26, 80, 26] });
+    b.seat({
+      id: "stump",
+      x: 548,
+      y: 1040,
+      lift: 32,
+      stand: [548, 1104],
+      rest: () => b.bark("psiu", b.text.scenery.psiuSeat),
+    });
     b.greet("psiu", b.text.scenery.psiuGreet, 240);
     const lap = { x: 300, y: 1340, rx: 150, ry: 46 };
     const cav = b.npc("cavuca", lap.x + Math.cos(1.2) * lap.rx, lap.y + Math.sin(1.2) * lap.ry, { scale: 0.78, notice: 220 });

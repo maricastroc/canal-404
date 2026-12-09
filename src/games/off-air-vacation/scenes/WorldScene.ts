@@ -15,7 +15,7 @@ import { Journal, pinUi, type Tab } from "../ui/journal";
 import { PhoneJournal } from "../ui/phoneJournal";
 import { cartoonText, fitText } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
-import { AREAS, POOL, type BedDef, type Builder, type NearOpts, type PropOpts, type React, type Show, type SpotDef, type Surface } from "./areas";
+import { AREAS, POOL, type BedDef, type Builder, type NearOpts, type PropOpts, type React, type SeatDef, type Show, type SpotDef, type Surface } from "./areas";
 import { critter, dustAt, footprint, resident, splashAt, tread, type CritterDef, type ResidentDef } from "./life";
 import { barkBubble, Npc, type NpcOpts } from "./npc";
 import { currentFrame, watchFrame } from "./frame";
@@ -100,6 +100,9 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private busy = false;
   private leaving = false;
   private nearest: SpotDef | null = null;
+  private seats = new Map<string, SeatDef>();
+  private seated: { def: SeatDef; at: number; rested: boolean } | null = null;
+  private standSpot: SpotDef | null = null;
   private target: { x: number; y: number; spot: SpotDef | null; since: number; lastD: number; path: [number, number][] } | null = null;
   private pendingGoto: [AreaId, string] | null = null;
   private saveAt = 0;
@@ -172,6 +175,9 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.spawns = {};
     this.props = [];
     this.spots = [];
+    this.seats = new Map();
+    this.seated = null;
+    this.standSpot = null;
     this.npcs = new Map();
     this.residents = [];
     this.staged = new Map();
@@ -463,6 +469,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.spots.push(def);
   }
 
+  seat(def: SeatDef) {
+    this.seats.set(`seat:${def.id}`, def);
+    this.spots.push({ id: def.id, x: def.stand[0], y: def.stand[1], r: def.r ?? 130, verb: this.text.verbs.sit, script: `seat:${def.id}` });
+  }
+
   exit(x: number, y: number, w: number, h: number, to: AreaId, spawn: string, show?: Show) {
     this.exits.push({ x, y, w, h, to, spawn, show });
   }
@@ -646,8 +657,9 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private save() {
     if (this.mode === "attract") return;
     if (this.player) {
-      this.s.x = Math.round(this.player.x);
-      this.s.y = Math.round(this.player.y);
+      const [sx, sy] = this.seated?.def.stand ?? [this.player.x, this.player.y];
+      this.s.x = Math.round(sx);
+      this.s.y = Math.round(sy);
       this.s.dir = this.player.dir;
       this.s.facing = this.player.facing;
     }
@@ -928,17 +940,59 @@ export class WorldScene extends Phaser.Scene implements Builder {
   }
 
   private canRide() {
-    return this.mode === "play" && Boolean(this.s.flags.bike) && RIDE_AREAS.includes(this.area);
+    return this.mode === "play" && !this.seated && Boolean(this.s.flags.bike) && RIDE_AREAS.includes(this.area);
+  }
+
+  private async sitDown(seat: SeatDef) {
+    const p = this.player;
+    if (!p || this.busy) return;
+    this.busy = true;
+    this.target = null;
+    this.hud.showPrompt(0, 0, null);
+    this.hud.releaseStick();
+    if (Math.hypot(p.x - seat.stand[0], p.y - seat.stand[1]) > 12) await this.autoWalk(seat.stand[0], seat.stand[1]);
+    this.seated = { def: seat, at: this.time.now, rested: false };
+    p.ride(false);
+    p.stop();
+    p.x = seat.x;
+    p.y = seat.y;
+    p.dir = "s";
+    p.facing = 1;
+    p.sit(true, seat.lift);
+    p.update(this.time.now, 0, 0, 0, () => false);
+    this.sfx("creak", 0.35, 1.3);
+    this.busy = false;
+    if (seat.script) void this.runScript(seat.script);
+  }
+
+  private standUp() {
+    const s = this.seated;
+    const p = this.player;
+    if (!s || !p) return;
+    this.seated = null;
+    p.sit(false);
+    p.x = s.def.stand[0];
+    p.y = s.def.stand[1];
+    p.ride(this.canRide());
+    p.sync(this.time.now);
+  }
+
+  private standPrompt(p: Player) {
+    this.standSpot ??= { id: "standUp", x: 0, y: 0, verb: this.text.verbs.standUp, script: "", at: () => [p.x, p.y] };
+    return this.standSpot;
   }
 
   private interact() {
     if (!this.nearest || this.busy || !this.player) return;
+    if (this.seated && this.nearest === this.standSpot) return this.standUp();
     void this.useSpot(this.nearest);
   }
 
   private async useSpot(sp: SpotDef) {
     const p = this.player;
     if (!p || this.busy) return;
+    const seat = this.seats.get(sp.script);
+    if (seat) return this.sitDown(seat);
     const [sx, sy] = sp.at ? sp.at() : [sp.x, sp.y];
     const aside = sp.aside ?? 0;
     if (aside && p.y > sy - 70 && Math.abs(p.x - sx) < aside) {
@@ -1918,6 +1972,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         mx = this.hud.touch.x;
         my = this.hud.touch.y;
       }
+      if (this.seated && (mx || my || this.target)) this.standUp();
       if (mx || my) this.target = null;
       if (this.target) {
         const tg = this.target;
@@ -1973,6 +2028,12 @@ export class WorldScene extends Phaser.Scene implements Builder {
       const arriving = this.target !== null && Math.hypot(this.target.x - p.x, this.target.y - p.y) < 320;
       p.update(time, dt, mx, my, this.blocked, free && !arriving);
     }
+    const st = this.seated;
+    if (st && (this.busy || this.dialog.open)) st.at = time;
+    else if (st && !st.rested && time - st.at > 3000) {
+      st.rested = true;
+      st.def.rest?.();
+    }
     for (const kb of this.kicks) this.updateKick(kb, p, time, dt);
     this.updateCamera(dt);
     if (this.hud instanceof ResortHud) {
@@ -2001,6 +2062,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       }
       if (sp.hint) this.updateHint(sp, sx, sy, d, time);
     }
+    if (this.seated && !best?.priority) best = this.standPrompt(p);
     this.nearest = free ? best : null;
     if (this.nearest) {
       const sp = this.nearest;
@@ -2017,7 +2079,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
           if (!n.sprite.visible || n.sprite.alpha < 0.5) continue;
           if (Math.abs(n.x - p.x) < 230 && above > n.topY - 30 && above < n.y) covers = true;
         }
-        this.hud.showPrompt(p.x, covers || this.thought ? p.y + 52 : above, text);
+        this.hud.showPrompt(p.x, covers || this.thought || this.seated ? p.y + 52 : above, text);
       }
       const fx = npc ? npc.x : sx;
       const fy = npc ? npc.y + 4 : sy;
@@ -2030,7 +2092,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         f.fillEllipse(fx, fy, w, w * 0.3);
         f.lineStyle(4, HEX.white, 0.55 + k * 0.3);
         f.strokeEllipse(fx, fy, w + k * 10, (w + k * 10) * 0.3);
-        f.setVisible(true);
+        f.setVisible(sp !== this.standSpot);
       }
     } else {
       this.hud.showPrompt(0, 0, null);

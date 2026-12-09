@@ -31,6 +31,7 @@ export class Player {
   private pose = "idle-f";
   private cheering = false;
   private sitting = false;
+  private lift = 0;
   private boost = 0;
   private shades = false;
   riding = false;
@@ -82,8 +83,10 @@ export class Player {
     this.cheering = on;
   }
 
-  sit(on: boolean) {
+  sit(on: boolean, lift = 0) {
     this.sitting = on;
+    this.lift = on ? lift : 0;
+    this.pose = "";
   }
 
   stop() {
@@ -165,12 +168,12 @@ export class Player {
     const hop = this.pose.startsWith("walk") && !this.reduced ? Math.abs(Math.sin((this.clock / 92) * Math.PI)) * 3 : 0;
     const jump = this.cheering && !this.reduced ? Math.abs(Math.sin(time / 180)) * 26 : 0;
     this.sprite
-      .setPosition(this.x, this.y - hop - jump)
+      .setPosition(this.x, this.y - hop - jump - this.lift)
       .setScale(BASE, BASE * breathe)
       .setAngle(this.reduced ? 0 : this.lean)
       .setDepth(this.y);
     const wide = this.riding ? (this.dir === "s" ? 200 : 96) : 110;
-    this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 1).setScale((wide / 128) * (1 - jump / 120), (30 / 128) * (1 - jump / 120));
+    this.shadow.setVisible(!this.sitting).setPosition(this.x, this.y + 2).setDepth(this.y - 1).setScale((wide / 128) * (1 - jump / 120), (30 / 128) * (1 - jump / 120));
   }
 
   get moving() {

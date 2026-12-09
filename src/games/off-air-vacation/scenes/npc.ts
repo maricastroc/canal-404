@@ -11,7 +11,7 @@ const NO_TURN = new Set(["tilt", "mascot", "lento"]);
 
 const BARK_K = 28 / BALLOON_FONT;
 
-export function barkBubble(scene: Phaser.Scene, text: string, font: string, reduced: boolean, thought: { side: -1 | 0 | 1 } | null = null) {
+export function barkBubble(scene: Phaser.Scene, text: string, font: string, reduced: boolean, thought: { side: -1 | 0 | 1 } | null = null, room: [number, number, number] | null = null) {
   const t = scene.add.text(0, 0, text, { fontFamily: font, fontSize: "28px", fontStyle: "700", color: CSS.ink, align: "center", wordWrap: { width: 380 }, padding: { x: 2, y: 4 } }).setOrigin(0.5, 1);
   const w = t.width + 40;
   const h = t.height + 22;
@@ -22,8 +22,13 @@ export function barkBubble(scene: Phaser.Scene, text: string, font: string, redu
     thoughtBalloon(g, left, -h - 30, w, h, { x: 0, y: 0 }, { k: BARK_K });
     t.setPosition(left + w / 2, -41);
   } else {
-    speechBalloon(g, -w / 2, -h, w, h, { x: 0, y: 18 }, { k: BARK_K });
-    t.setY(-11);
+    let shift = 0;
+    if (room) {
+      const [at, lo, hi] = room;
+      shift = Phaser.Math.Clamp(Math.max(0, lo - (at - w / 2)) + Math.min(0, hi - (at + w / 2)), 44 - w / 2, w / 2 - 44);
+    }
+    speechBalloon(g, -w / 2 + shift, -h, w, h, { x: 0, y: 18 }, { k: BARK_K });
+    t.setPosition(shift, -11);
   }
   const box = scene.add.container(0, 0, [g, t]).setDepth(5860);
   if (!reduced) {

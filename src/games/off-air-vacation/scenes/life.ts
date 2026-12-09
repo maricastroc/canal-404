@@ -368,10 +368,14 @@ export type ResidentDef = {
   fidget?: { every: [number, number]; frames: string[]; step: number; sound?: [ResortSfx, number, number]; run?: () => void };
 };
 
-const plays = new WeakMap<Phaser.GameObjects.Image, (frames: string[], step: number) => void>();
+const handles = new WeakMap<Phaser.GameObjects.Image, { play: (frames: string[], step: number) => void; say: (text: string) => void }>();
 
 export function residentPlay(img: Phaser.GameObjects.Image, frames: string[], step: number) {
-  plays.get(img)?.(frames, step);
+  handles.get(img)?.play(frames, step);
+}
+
+export function residentSay(img: Phaser.GameObjects.Image, text: string) {
+  handles.get(img)?.say(text);
 }
 
 export function routine(b: Builder, every: [number, number], at: () => [number, number], run: (t: number) => void) {
@@ -406,7 +410,17 @@ export function resident(b: Builder, def: ResidentDef) {
     playAt = b.world.time.now;
     playing = { frames, step };
   };
-  plays.set(img, play);
+  const say = (text: string) => {
+    bubble?.destroy();
+    const view = scene.cameras.main.worldView;
+    bubble = barkBubble(scene, text, b.fonts.round ?? b.fonts.body, b.reduced, null, [def.x, view.x + 16, view.right - 16]);
+    bubble.setPosition(def.x, img.y - img.displayHeight - 20);
+    bubbleUntil = scene.time.now + 2400 + text.length * 25;
+    talkUntil = scene.time.now + 900;
+    if (def.sound) b.fx.sfx(def.sound[0], def.sound[1], def.sound[2]);
+    b.announce(`${def.name}: ${text}`);
+  };
+  handles.set(img, { play, say });
   const fidget = def.fidget;
   if (fidget)
     routine(b, fidget.every, () => [def.x, def.y - 40], () => {
@@ -418,14 +432,7 @@ export function resident(b: Builder, def: ResidentDef) {
     cooldown: 20000,
     enter: () => {
       i = (i + 1) % def.lines.length;
-      const text = def.lines[i];
-      bubble?.destroy();
-      bubble = barkBubble(scene, text, b.fonts.round ?? b.fonts.body, b.reduced);
-      bubble.setPosition(def.x, img.y - img.displayHeight - 20);
-      bubbleUntil = scene.time.now + 2400 + text.length * 25;
-      talkUntil = scene.time.now + 900;
-      if (def.sound) b.fx.sfx(def.sound[0], def.sound[1], def.sound[2]);
-      b.announce(`${def.name}: ${text}`);
+      say(def.lines[i]);
     },
   });
   b.onUpdate((t) => {
