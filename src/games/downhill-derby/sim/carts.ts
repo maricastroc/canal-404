@@ -8,6 +8,7 @@ export function isCart(value: unknown): value is CartId {
 
 export type CartRules = {
   crashTime: number;
+  crashLoss: number;
   drag: number;
   rolling: number;
   pop: number;
@@ -24,6 +25,7 @@ export type CartRules = {
 
 export const NEUTRAL_RULES: Readonly<CartRules> = Object.freeze({
   crashTime: 1,
+  crashLoss: 1,
   drag: 1,
   rolling: 1,
   pop: 1,
@@ -40,7 +42,7 @@ export const NEUTRAL_RULES: Readonly<CartRules> = Object.freeze({
 
 export const CART_RULES: Readonly<Record<CartId, Readonly<CartRules>>> = Object.freeze({
   deco: Object.freeze({ ...NEUTRAL_RULES, drag: 0.95, spin: 0.7 }),
-  bruno: Object.freeze({ ...NEUTRAL_RULES, rolling: 1.2, perfectTol: 10, rightSelf: 120, crashTime: 0.6, jumpLine: true }),
+  bruno: Object.freeze({ ...NEUTRAL_RULES, rolling: 1.2, perfectTol: 10, rightSelf: 120, crashTime: 0.6, crashLoss: 0.3, jumpLine: true }),
   lina: Object.freeze({ ...NEUTRAL_RULES, drag: 1.08, floor: 600, fanPush: 200, hitLoss: 0.6 }),
   mila: Object.freeze({ ...NEUTRAL_RULES, drag: 1.05, rolling: 0.6, pop: 1.08, perfectTol: -6, spin: 1.5, puddle: 300, bumpy: true, hitLoss: 1.3 }),
 });

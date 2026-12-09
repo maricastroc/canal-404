@@ -1288,7 +1288,7 @@ export class RaceScene extends Phaser.Scene {
         if (e.reason === "barrier") this.hud.tip(c.tips.barrier);
         else if (e.reason === "loop") this.hud.tip(this.tipFor("loop"));
         else this.alignTip();
-        this.hud.flashSpeed(Math.min(-1, s.crashFrom * this.bridge.params.crashKeep - speedBefore));
+        this.hud.flashSpeed(Math.min(-1, s.crashFrom * (1 - (1 - this.bridge.params.crashKeep) * s.rules.crashLoss) - speedBefore));
         if (!this.bridge.reducedMotion) this.cam.shake = 0.22;
         this.hitStop(0.09);
         break;
@@ -1296,6 +1296,7 @@ export class RaceScene extends Phaser.Scene {
         this.sfx(DOWNHILL_SFX.recover);
         this.cart.react("recover");
         this.fx.impact(s.x, s.y, 0.4);
+        if (s.rules.crashLoss < 1) this.hud.tag("saved", c.crashSaved, CSS.mint);
         break;
       case "puddle":
         if (e.on) {

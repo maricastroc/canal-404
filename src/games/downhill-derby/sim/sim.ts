@@ -905,7 +905,7 @@ export class DownhillSim {
     const p = this.params;
     const u = 1 - this.crashLeft / this.crashTotal;
     const fade = u * 1.6 < 1 ? u * 1.6 : 1;
-    this.v = this.crashFrom * (1 - (1 - p.crashKeep) * fade);
+    this.v = this.crashFrom * (1 - (1 - p.crashKeep) * this.rules.crashLoss * fade);
     if (this.v < 60) this.v = 60;
     this.moveAlong(this.v * DT, 1, false);
     if (this.mode !== "crash") return;
