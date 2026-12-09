@@ -1802,13 +1802,15 @@ export class RaceScene extends Phaser.Scene {
       const crashU = crashing ? Math.min(0.99, Math.max(0.01, (t.head - r.crashStart) / (DEFAULT_PARAMS.crashTime * RIVAL_RULES[r.id].crashTime * STEP_HZ))) : 0;
       const near = Math.abs(fx - x) < 1500;
       const crowded = Math.abs(fx - x) < 240 && Math.abs(fy + r.lane - y) < 220;
-      r.alpha += ((crowded ? 0.7 : near ? 1 : 0.55) - r.alpha) * damp(4, dt);
+      const closing = this.closeFrom !== null;
+      r.alpha += ((closing ? 0 : crowded ? 0.7 : near ? 1 : 0.55) - r.alpha) * damp(closing ? 6 : 4, dt);
       r.view.setAlpha(r.alpha);
+      r.view.setVisible(r.alpha > 0.02);
       r.view.update(
         { x: fx, y: fy + r.lane, angle: fa, speed: this.world.sample(t, "speed"), crouch: (flags & FRAME_CROUCH) !== 0, charge: 0, air: (flags & FRAME_AIR) !== 0, spin: 0, accel: 0, bigAir: false, brace: false, paddling: (flags & FRAME_PADDLE) !== 0, distance: fx, crash: crashU, time: this.elapsed, countdown: this.phase === "countdown" },
         dt,
       );
-      if (near) labels.push({ r, x: fx, y: fy + r.lane - 205 });
+      if (near && !closing) labels.push({ r, x: fx, y: fy + r.lane - 205 });
       else r.label.setAlpha(0);
     });
     labels.sort((p, q) => p.x - q.x);

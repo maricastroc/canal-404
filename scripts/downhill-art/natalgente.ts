@@ -122,7 +122,7 @@ function vovoPanetone(frame: "a" | "b") {
 function petTree() {
   const W = 420;
   const H = 760;
-  let o = `<rect x="${W / 2 - 22}" y="${H - 70}" width="44" height="70" fill="${P.woodDeep}" ${ink(4)}/><rect x="${W / 2 - 80}" y="${H - 30}" width="160" height="30" rx="6" fill="${RED}" ${ink(4)}/>`;
+  let o = `<rect x="${W / 2 - 26}" y="${H - 130}" width="52" height="130" fill="${P.woodDeep}" ${ink(4)}/><rect x="${W / 2 - 80}" y="${H - 30}" width="160" height="30" rx="6" fill="${RED}" ${ink(4)}/>`;
   const rows = 12;
   for (let r = 0; r < rows; r += 1) {
     const t = (r + 1) / rows;
