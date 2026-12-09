@@ -19,7 +19,7 @@ type Badge = { letter: Phaser.GameObjects.Text; gap: Phaser.GameObjects.Text };
 
 const F = 64;
 const ROW = { top: 8, h: 42, gap: 6, sub: 21, margin: 8, place: 84, time: 100 };
-const DOCK = { margin: 8, pad: 8, text: 15, gap: 8 };
+const DOCK = { margin: 8, padY: 8, padX: 20, text: 15, gap: 8 };
 const LEAVE = 0.08;
 const HINT_STEP = 3.6;
 const SPLIT_MIN = 7;
@@ -141,7 +141,7 @@ export class PhoneHud implements RaceHud {
     const dock = { ...display(CSS.ink), align: "center", lineSpacing: 4 };
     this.hintText = keyArrows(this.add(scene.add.text(0, 0, "", dock).setOrigin(0.5, 0.5)));
     this.tipText = keyArrows(this.add(scene.add.text(0, 0, "", dock).setOrigin(0.5, 0.5).setAlpha(0)));
-    this.measure = this.add(scene.add.text(0, 0, "Ág\nÁg", dock).setVisible(false));
+    this.measure = this.add(scene.add.text(0, 0, "Ág", dock).setVisible(false));
     this.countText = this.add(scene.add.text(0, 0, "", { fontFamily: fonts.display, fontSize: "170px", color: CSS.sun, stroke: CSS.ink, strokeThickness: 20 }).setOrigin(0.5));
     this.countText.setVisible(false);
     this.layout(frame);
@@ -215,7 +215,7 @@ export class PhoneHud implements RaceHud {
     this.showTotal.setScale(s(11.5)).setData("base", s(11.5));
     this.showSeq.setScale(s(10.5));
     this.showTrick.setScale(s(10.5));
-    this.dockMin = this.measure.height * s(DOCK.text) + DOCK.pad * 2 * u;
+    this.dockMin = this.measure.height * s(DOCK.text) + DOCK.padY * 2 * u;
     this.fitDockText(this.hintText, this.hintText.text);
     this.fitDockText(this.tipText, this.tipText.text);
     this.countText.setScale(s(84) / (170 / F)).setData("base", s(84) / (170 / F));
@@ -246,7 +246,7 @@ export class PhoneHud implements RaceHud {
   }
 
   private fitDockText(text: Phaser.GameObjects.Text, content: string) {
-    const inner = this.frame.view.w - (DOCK.margin * 2 + DOCK.pad * 2 + 8) * this.u;
+    const inner = this.frame.view.w - (DOCK.margin * 2 + DOCK.padX * 2) * this.u;
     text.setText(content.toLocaleUpperCase(this.locale));
     for (const f of [1, 0.93, 0.86]) {
       const scale = this.s(DOCK.text) * f;
@@ -547,18 +547,21 @@ export class PhoneHud implements RaceHud {
     const bg = this.dockBg;
     bg.clear();
     const textH = box.height * box.scaleY;
-    const target = alpha > 0.01 ? Math.max(this.dockMin, textH + DOCK.pad * 2 * u) : 0;
+    const target = alpha > 0.01 ? Math.max(this.dockMin, textH + DOCK.padY * 2 * u) : 0;
     this.dockH += (target - this.dockH) * Math.min(1, dt * 12);
     const lineupInset = this.lineup ? (this.lineupH + 10 * u) * this.lineupAlpha : 0;
     const dockInset = alpha > 0.01 ? (target + DOCK.gap * u) * alpha : 0;
     this.inset = Math.max(lineupInset, dockInset);
     if (alpha <= 0.01) return;
     const h = target;
-    const w = f.view.w - DOCK.margin * 2 * u;
-    const x = DOCK.margin * u;
+    const w = Math.min(f.view.w - DOCK.margin * 2 * u, box.width * box.scaleX + DOCK.padX * 2 * u);
+    const x = (f.view.w - w) / 2;
     const y = f.view.h - DOCK.margin * u - h;
+    const r = h > this.dockMin * 1.3 ? 18 * u : h / 2;
     box.setPosition(f.view.w / 2, y + h / 2 + 1 * u);
-    plate(bg, x, y, w, h, { tier: "chip", k: plateScale(u), radius: Math.min(h / 2, 14 * u), fill: HEX.sun, fade: alpha });
+    plate(bg, x, y, w, h, { tier: "chip", k: plateScale(u), radius: r, fill: HEX.sun, fade: alpha });
+    bg.fillStyle(0xffffff, 0.42 * alpha);
+    fillRound(bg, x + Math.max(r * 0.7, 10 * u), y + 4 * u, w - Math.max(r * 0.7, 10 * u) * 2, 4 * u, 2 * u);
   }
 
   showMeter(dt: number, m: ShowMeter) {
