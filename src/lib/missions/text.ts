@@ -180,6 +180,30 @@ const EN: Record<string, MissionText> = {
     title: "Pillow sharpshooter",
     objective: "Win the war in the Bedroom missing no more than 18 pillow throws.",
   },
+  "talent-recess-silence": {
+    title: "Quiet on set",
+    objective: "In the Commercial Break Jingle, win at least one star without a single stray tap.",
+  },
+  "talent-signoff-hold": {
+    title: "Hold that note",
+    objective: "In Sign-Off, win at least one star letting go of no more than 5 long notes too early.",
+  },
+  "talent-street-streak": {
+    title: "Between the beats",
+    objective: "In Dead End Street (Theme), hit 200 notes in a row. Tap the note, not the beat.",
+  },
+  "talent-static-signal": {
+    title: "Weak signal",
+    objective: "In The Static Ballad, win at least one star missing no more than 3 notes, even when the signal fails.",
+  },
+  "bedtime-hallway-cuckoo": {
+    title: "In time with the cuckoo",
+    objective: "In the hallway, reach the stairs without a single board creaking outside the cuckoo's song.",
+  },
+  "bedtime-return-silent": {
+    title: "Not a peep on the way back",
+    objective: "On the way back, reach the bedroom without waking anyone and without a creak outside the cuckoo. Extra moves are fine.",
+  },
 };
 
 export function missionText(mission: { key: string; version: number; title: string; objective: string }, locale: Locale): MissionText {

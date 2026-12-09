@@ -122,7 +122,7 @@ export async function judgeMission(db: Db, ticket: Ticket, verdict: Extract<Verd
   const base = { day: row.id, title: snapshot.title, ranked: snapshot.ranked, measure, rank: measure ? measuredRank(measure, verdict.evidence, verdict.rank) : verdict.rank };
   if (!acceptsResults(row.id, now) || missionDay(new Date(ticket.issuedAt)) !== row.id) return { ...base, status: "late", shortfall: null };
   const check = checkGoal(snapshot.goal, verdict.evidence);
-  if (check.passed) return { ...base, status: "completed", shortfall: null };
+  if (check.passed) return { ...base, status: verdict.eligible ? "completed" : "missed", shortfall: null };
   return { ...base, status: "missed", shortfall: { condition: check.condition, actual: check.actual } };
 }
 
