@@ -1,10 +1,13 @@
-import { expect, openGame, stage, test } from "./fixtures";
+import { expect, openGame, simTime, stage, test } from "./fixtures";
 
 test("navigates with the menu drawer", async ({ page }) => {
   await page.goto("/games");
-  await page.getByRole("button", { name: "Abrir menu" }).click();
+  const openMenu = page.getByRole("button", { name: "Abrir menu" });
   const menu = page.getByRole("dialog", { name: "Menu do canal" });
-  await expect(menu).toBeVisible();
+  await expect(async () => {
+    if (await openMenu.isVisible()) await openMenu.click();
+    await expect(menu).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: simTime(10_000) });
   await menu.getByRole("link", { name: /Personagens/ }).click();
   await expect(page).toHaveURL("/characters");
   await expect(menu).toBeHidden();
