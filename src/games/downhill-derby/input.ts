@@ -13,12 +13,6 @@ export class InputState {
   private right = new Set<Source>();
   private spacePressed = 0;
   lastActivity = 0;
-  device: Source = "key";
-
-  private mark(on: boolean, source: Source) {
-    if (on) this.device = source;
-    this.lastActivity += 1;
-  }
 
   setSpace(on: boolean, source: Source) {
     const was = this.space.size > 0;
@@ -26,25 +20,25 @@ export class InputState {
     else this.space.delete(source);
     const now = this.space.size > 0;
     if (!was && now) this.spacePressed += 1;
-    this.mark(on, source);
+    this.lastActivity += 1;
   }
 
   setDown(on: boolean, source: Source) {
     if (on) this.down.add(source);
     else this.down.delete(source);
-    this.mark(on, source);
+    this.lastActivity += 1;
   }
 
   setLeft(on: boolean, source: Source) {
     if (on) this.left.add(source);
     else this.left.delete(source);
-    this.mark(on, source);
+    this.lastActivity += 1;
   }
 
   setRight(on: boolean, source: Source) {
     if (on) this.right.add(source);
     else this.right.delete(source);
-    this.mark(on, source);
+    this.lastActivity += 1;
   }
 
   get downHeld() {

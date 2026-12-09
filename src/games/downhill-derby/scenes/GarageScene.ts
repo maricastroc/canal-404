@@ -15,6 +15,7 @@ import { keyArrows } from "../../kit/keyArrows";
 import { CSS, HEX } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
 import { CAMPAIGN_COURSES } from "../sim/score";
+import { currentDevice, subscribeDevice } from "@/lib/input-device";
 
 export type GarageHost = {
   locale: Locale;
@@ -201,7 +202,18 @@ export class GarageScene extends Phaser.Scene {
     if (!d.attract) {
       this.row = this.makeGhostRow({ h: 60, title: 24, lead: 20, icon: 34, pad: 18, gap: 14, track: 34, line: 5, drop: 3, max: 760 }, W / 2, ROW_Y, 14, 22, 12);
       const touch = coarsePointer();
-      keyArrows(this.add.text(W / 2, HINT.y, touch ? this.copy.garage.touch : this.copy.garage.keys, body(HINT.size, CSS.paper)).setOrigin(0.5).setDepth(6));
+      const keys = this.add.text(W / 2, HINT.y, touch ? this.copy.garage.touch : this.copy.garage.keys, body(HINT.size, CSS.paper)).setOrigin(0.5).setDepth(6);
+      keyArrows(keys);
+      const pad = this.add.text(W / 2, HINT.y, this.copy.garage.pad, body(HINT.size, CSS.paper)).setOrigin(0.5).setDepth(6);
+      const show = () => {
+        const onPad = currentDevice() === "pad";
+        keys.setVisible(!onPad);
+        pad.setVisible(onPad);
+      };
+      show();
+      const stop = subscribeDevice(show);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+      this.events.once(Phaser.Scenes.Events.DESTROY, stop);
     }
     const goW = Math.max(GO_MIN_W, this.row?.box.w ?? 0);
     this.goBox = { x: W / 2 - goW / 2, y: GO_Y, w: goW, h: GO_H };

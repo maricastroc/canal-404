@@ -1,3 +1,5 @@
+import { noteDevice } from "@/lib/input-device";
+
 export type PadButton = "south" | "east" | "west" | "north" | "lb" | "rb" | "lt" | "rt" | "select" | "start" | "up" | "down" | "left" | "right";
 
 export type PadEdge = { button: PadButton; down: boolean };
@@ -79,6 +81,19 @@ export class PadPoller {
     for (const button of next) if (!this.held.has(button)) edges.push({ button, down: true });
     for (const button of this.held) if (!next.has(button)) edges.push({ button, down: false });
     this.held = next;
+    if (edges.some((edge) => edge.down)) noteDevice("pad");
     if (edges.length) this.onEdges(edges);
   }
+}
+
+export const PAD_FACE: Readonly<Record<"south" | "east" | "west" | "north", { label: string; fill: number }>> = {
+  south: { label: "A", fill: 0x5cc66a },
+  east: { label: "B", fill: 0xef4f43 },
+  west: { label: "X", fill: 0x4f8ff0 },
+  north: { label: "Y", fill: 0xffc83d },
+};
+
+export function stageFocused(target: HTMLElement) {
+  const active = typeof document === "undefined" ? null : document.activeElement;
+  return active !== null && (active === target || target.contains(active));
 }

@@ -16,7 +16,7 @@ import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
 import { CAMPAIGN_COURSES, MASTER_COURSES, RACE_COURSES } from "./sim/score";
 import { loadRivals, type RivalDef } from "./sim/tapes";
 import { destroyGame } from "../kit/game";
-import { PadPoller, type PadButton, type PadEdge } from "../kit/gamepad";
+import { PadPoller, stageFocused, type PadButton, type PadEdge } from "../kit/gamepad";
 import { shedUploadedImages } from "../kit/textures";
 
 const GARAGE_PAD: Partial<Record<PadButton, string>> = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", south: "Enter", north: "KeyG" };
@@ -260,6 +260,7 @@ function mount(ctx: GameHostContext): GameInstance {
         if (down && (button === "start" || button === "east")) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
         continue;
       }
+      if (down && !stageFocused(ctx.keyboardTarget)) continue;
       if (down && button === "start") {
         ctx.onEvent({ type: "pause-request" });
         continue;

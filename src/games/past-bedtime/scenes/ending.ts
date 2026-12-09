@@ -5,6 +5,7 @@ import { artKey } from "./art";
 import { BRUNO_TAPE_HANDS } from "./artManifest";
 import type { Layout } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
+import { currentDevice } from "@/lib/input-device";
 
 export const DECO_KEY = "pb-ending-deco";
 export const DECO_URL = "/assets/dead-end-street/deco-worried.svg";
@@ -207,7 +208,7 @@ export function playEnding(scene: Phaser.Scene, layout: Layout, fonts: Fonts, co
   enter(bruno, 3500, 0.6);
   const titleSize = Math.max(26, Math.min(layout.W, layout.H) * 0.06);
   const title = scene.add.text(layout.W / 2, bottom + (layout.H - bottom) * 0.4, copy.ending.end.toUpperCase(), { fontFamily: fonts.display, fontSize: `${Math.round(titleSize)}px`, color: CSS.sunPale, stroke: CSS.ink, strokeThickness: Math.max(4, titleSize * 0.14), padding: { x: 6, y: 6 } }).setOrigin(0.5);
-  const hint = scene.add.text(layout.W / 2, title.y + titleSize * 0.95, opts.touch ? copy.ending.tap : copy.ending.key, { fontFamily: round, fontStyle: "600", fontSize: `${Math.round(Math.max(12, titleSize * 0.38))}px`, color: "#d9ccff", padding: { x: 2, y: 2 } }).setOrigin(0.5);
+  const hint = scene.add.text(layout.W / 2, title.y + titleSize * 0.95, opts.touch ? copy.ending.tap : currentDevice() === "pad" ? copy.ending.pad : copy.ending.key, { fontFamily: round, fontStyle: "600", fontSize: `${Math.round(Math.max(12, titleSize * 0.38))}px`, color: "#d9ccff", padding: { x: 2, y: 2 } }).setOrigin(0.5);
   const tail = scene.add.container(0, 0, [title, hint]);
   root.add(tail);
   enter(tail, 4200, 1);

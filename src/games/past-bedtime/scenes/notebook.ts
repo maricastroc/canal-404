@@ -7,6 +7,8 @@ import type { Action } from "../sim/types";
 import { iconKey, STAR_ORIGIN_Y, STAR_SPAN, type NightIcon } from "./icons";
 import { wobble, type Layout } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
+import { PAD_FACE } from "../../kit/gamepad";
+import { currentDevice, subscribeDevice } from "@/lib/input-device";
 
 const PENCIL = "#2f2944";
 export const PENCIL_SOFT = "#665e83";
@@ -290,6 +292,26 @@ export class Notebook implements NotebookView {
   private par = 0;
   private tabs: Phaser.GameObjects.Container[] = [];
   private buttons: Phaser.GameObjects.Container[] = [];
+  private shownIds: ButtonId[] = [];
+  private deviceWatch: (() => void) | null = null;
+
+  private watchDevice() {
+    if (this.deviceWatch || !this.opts.keys) return;
+    let last = currentDevice();
+    this.deviceWatch = subscribeDevice(() => {
+      const next = currentDevice();
+      if ((next === "pad") === (last === "pad")) return;
+      last = next;
+      if (this.buttons.length) this.buildButtons(this.shownIds);
+    });
+    this.scene.events.once("shutdown", () => this.unwatchDevice());
+    this.scene.events.once("destroy", () => this.unwatchDevice());
+  }
+
+  private unwatchDevice() {
+    this.deviceWatch?.();
+    this.deviceWatch = null;
+  }
   private buttonBoxes = new Map<ButtonId, { root: Phaser.GameObjects.Container; w: number; h: number }>();
   private focusRings: Phaser.GameObjects.Container[] = [];
   private stampObjects: Phaser.GameObjects.GameObject[] = [];
@@ -687,6 +709,19 @@ export class Notebook implements NotebookView {
     this.focusRings = [];
   }
 
+  private padcap(face: (typeof PAD_FACE)[keyof typeof PAD_FACE], bw: number) {
+    const t = this.scene.add.text(0, 0, face.label, { fontFamily: this.round, fontStyle: "700", fontSize: "18px", color: PENCIL, padding: { x: 2, y: 2 } }).setOrigin(0.5);
+    centerGlyphs(t);
+    const g = this.scene.add.graphics();
+    g.fillStyle(HEX.ink, 0.55);
+    g.fillCircle(1, 3, 15);
+    g.fillStyle(face.fill, 1);
+    g.fillCircle(0, 0, 15);
+    g.lineStyle(2, HEX.ink, 0.85);
+    g.strokeCircle(0, 0, 15);
+    return this.scene.add.container(bw - 15 - 14, 1, [g, t]);
+  }
+
   private keycap(label: string, bw: number) {
     const t = this.scene.add.text(0, 0, label, { fontFamily: this.round, fontStyle: "700", fontSize: "18px", color: PENCIL_SOFT, padding: { x: 2, y: 2 } }).setOrigin(0.5);
     centerGlyphs(t);
@@ -749,6 +784,8 @@ export class Notebook implements NotebookView {
   }
 
   private buildButtons(ids: ButtonId[]) {
+    this.shownIds = ids;
+    this.watchDevice();
     for (const b of this.buttons) b.destroy();
     this.buttons = [];
     this.buttonBoxes.clear();
@@ -817,8 +854,9 @@ export class Notebook implements NotebookView {
         t.setOrigin(0, 0.5).setX(left + iconSize + iconGap);
         parts.push(this.scene.add.image(left + iconSize / 2, bh / 2 + 1 - glyphOffset(t), iconKey(icon)).setDisplaySize(iconSize, iconSize));
       }
-      const key = !this.opts.keys ? null : id === "wait" ? this.copy.keys.wait : id === "undo" || id === "undoCaught" ? this.copy.keys.undo : null;
-      if (key) parts.push(this.keycap(key, bw));
+      const role = !this.opts.keys ? null : id === "wait" ? "wait" : id === "undo" || id === "undoCaught" ? "undo" : null;
+      if (role && currentDevice() === "pad") parts.push(this.padcap(role === "wait" ? PAD_FACE.south : PAD_FACE.east, bw));
+      else if (role) parts.push(this.keycap(this.copy.keys[role], bw));
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = sp.x + col * (bw + gap);

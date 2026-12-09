@@ -1,6 +1,8 @@
 import * as Phaser from "phaser";
 import { reportFailedLoads } from "../../kit/load";
 import { coarsePointer, isTouchPointer } from "../../kit/touch";
+import { PAD_FACE } from "../../kit/gamepad";
+import { currentDevice } from "@/lib/input-device";
 import type { GameHostContext } from "@/games/types";
 import { getAudio } from "@/lib/audio/engine";
 import type { SoundRecipe } from "@/lib/audio/types";
@@ -232,7 +234,7 @@ export class RaceScene extends Phaser.Scene {
   private chargeCap!: Phaser.GameObjects.Container;
   private capText!: Phaser.GameObjects.Text;
   private capG!: Phaser.GameObjects.Graphics;
-  private capLabel = "";
+  private capLabel: "keys" | "pad" | "" = "";
   private chargeButton!: Phaser.GameObjects.Container;
   private ghostLabel!: Phaser.GameObjects.Text;
   private flightTip = false;
@@ -341,7 +343,7 @@ export class RaceScene extends Phaser.Scene {
     this.capText = this.add.text(0, 2, "", { fontFamily: this.bridge.fonts.display, fontSize: "22px", color: CSS.ink }).setOrigin(0.5);
     this.capG = this.add.graphics();
     this.chargeCap = this.add.container(0, 0, [this.capG, this.capText]);
-    this.drawCap(this.copy.coach.space);
+    this.drawCap("keys");
     const buttonG = this.add.graphics();
     buttonG.fillStyle(HEX.sun, 1).fillCircle(0, 0, 16);
     buttonG.lineStyle(3, HEX.ink, 1).strokeCircle(0, 0, 16);
@@ -382,12 +384,28 @@ export class RaceScene extends Phaser.Scene {
     this.restartRace();
   }
 
-  private drawCap(label: string) {
-    this.capLabel = label;
-    this.capText.setText(label);
+  private tipFor(key: "align" | "awnings" | "loop" | "jumpLine") {
+    const tips = this.copy.tips;
+    if (this.touchActive) return tips[`${key}Touch`];
+    return currentDevice() === "pad" ? tips[`${key}Pad`] : tips[key];
+  }
+
+  private drawCap(mode: "keys" | "pad") {
+    this.capLabel = mode;
+    const capG = this.capG.clear();
+    if (mode === "pad") {
+      const face = PAD_FACE.south;
+      this.capText.setText(face.label);
+      capG.fillStyle(HEX.ink, 1).fillCircle(3, 5, 21);
+      capG.fillStyle(face.fill, 1).fillCircle(0, 0, 21);
+      capG.fillStyle(0xffffff, 0.4).fillEllipse(-3, -10, 20, 7);
+      capG.lineStyle(4, HEX.ink, 1).strokeCircle(0, 0, 21);
+      this.chargeCap.setX(30 + 12 + 21);
+      return;
+    }
+    this.capText.setText(this.copy.coach.space);
     const capW = Math.max(42, Math.ceil(this.capText.width) + 30);
     const capH = 42;
-    const capG = this.capG.clear();
     capG.fillStyle(HEX.ink, 1).fillRoundedRect(-capW / 2 + 3, -capH / 2 + 5, capW, capH, 11);
     capG.fillStyle(HEX.paper, 1).fillRoundedRect(-capW / 2, -capH / 2, capW, capH, 11);
     capG.fillStyle(0xffffff, 0.5).fillRoundedRect(-capW / 2 + 7, -capH / 2 + 5, capW - 14, 4, 2);
@@ -1098,7 +1116,7 @@ export class RaceScene extends Phaser.Scene {
     this.hud.tag("bounce", text, "#ffb08a");
     if (this.awningTips < 2) {
       this.awningTips += 1;
-      this.hud.tip(this.touchActive ? this.copy.tips.awningsTouch : this.copy.tips.awnings);
+      this.hud.tip(this.tipFor("awnings"));
     }
   }
 
@@ -1156,7 +1174,7 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private alignTip() {
-    this.hud.tip(this.touchActive ? this.copy.tips.alignTouch : this.copy.tips.align);
+    this.hud.tip(this.tipFor("align"));
   }
 
   private toScreen(x: number, y: number) {
@@ -1242,7 +1260,7 @@ export class RaceScene extends Phaser.Scene {
         this.shout("crash", c.crash, { priority: 4, color: "#ff7a4a", size: 66, sub: c.crashReason[e.reason], life: 1.7 });
         this.tease();
         if (e.reason === "barrier") this.hud.tip(c.tips.barrier);
-        else if (e.reason === "loop") this.hud.tip(this.touchActive ? c.tips.loopTouch : c.tips.loop);
+        else if (e.reason === "loop") this.hud.tip(this.tipFor("loop"));
         else this.alignTip();
         this.hud.flashSpeed(Math.min(-1, s.crashFrom * this.bridge.params.crashKeep - speedBefore));
         if (!this.bridge.reducedMotion) this.cam.shake = 0.22;
@@ -1839,7 +1857,7 @@ export class RaceScene extends Phaser.Scene {
       g.arc(cx, cy, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, r), false);
       g.strokePath();
       if (r >= 1) {
-        const label = this.bridge.input.device === "pad" ? "A" : this.copy.coach.space;
+        const label = currentDevice() === "pad" ? "pad" : "keys";
         if (label !== this.capLabel) this.drawCap(label);
         this.chargeCap.setVisible(!this.touchActive);
         this.chargeButton.setVisible(this.touchActive);
@@ -1849,7 +1867,7 @@ export class RaceScene extends Phaser.Scene {
     if (sim.rules.jumpLine && sim.mode === "ground" && sim.crouch && !sim.finished && this.phase === "race") {
       if (!this.jumpLineTip) {
         this.jumpLineTip = true;
-        this.hud.tip(this.touchActive ? this.copy.tips.jumpLineTouch : this.copy.tips.jumpLine, 3.4);
+        this.hud.tip(this.tipFor("jumpLine"), 3.4);
       }
       const path: number[] = [];
       const hit = sim.predictPop(300, path, 6);
@@ -2015,7 +2033,7 @@ export class RaceScene extends Phaser.Scene {
     const top = tall ? (this.phoneHud?.hudBottom ?? 0) + 150 * s : 260;
     const sx = Phaser.Math.Clamp(p.x - 10 * this.cam.zoom, 170 * s, this.vw - 170 * s);
     const sy = Phaser.Math.Clamp(p.y - 280 * this.cam.zoom - 70 * s, top, this.vh - 120 * s);
-    this.coachView.update(dt, shown, sx, sy, s, touch);
+    this.coachView.update(dt, shown, sx, sy, s, touch ? "touch" : currentDevice() === "pad" ? "pad" : "keys");
   }
 
   private floorNear(x: number, near: number) {
