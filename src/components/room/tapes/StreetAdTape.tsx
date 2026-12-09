@@ -310,7 +310,7 @@ function StreetAdScreen() {
 
 export const streetAdCues: TapeCue[] = [
   { at: BOING_AT, sound: "boing" },
-  { at: CALL_AT, mascot: { expression: "excited", line: localized({ "pt-BR": "Nem precisa pedir pra mãe. É só clicar em Jogar agora!", en: "No need to ask your mom. Just click Play now!" }) } },
+  { at: CALL_AT, mascot: { expression: "excited", line: localized({ "pt-BR": "E o melhor: nem precisa pedir pra sua mãe comprar. É só apertar JOGAR AGORA!", en: "And the best part: no need to ask your mom to buy it. Just hit PLAY NOW!" }) } },
 ];
 
 export const streetAdTape: TapeProgram = { Screen: StreetAdScreen, loop: AD_LOOP, cues: streetAdCues };

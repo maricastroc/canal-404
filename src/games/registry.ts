@@ -110,7 +110,7 @@ const TEXT = gameText({
   "pt-BR": {
     "dead-end-street": {
       title: "Rua Sem Saída",
-      tagline: "Engenhocas, física e muita confusão no quintal do vizinho.",
+      tagline: "Uma engenhoca de elástico contra o quintal do vizinho.",
       description: "Déco e Lina transformaram um carrinho de rolimã numa máquina de lançar objetos. O alvo? Os enfeites do quintal do Seu Arlindo! Acerte os lançamentos, faça a maior bagunça possível e guarde munição para ganhar todas as estrelas.",
       tags: ["Ação", "Física", "Engenhocas"],
       objective: "Nove fases no quintal do Seu Arlindo, em três atos. Escolha a munição, observe o quintal e use caixas, baldes, cordas e as engenhocas do vizinho a seu favor.",
@@ -156,7 +156,7 @@ const TEXT = gameText({
       touchTips: ["Errou por pouco? Os botões de ÂNGULO e FORÇA corrigem de um em um.", "O tiro só sai quando você toca em LANÇAR. Dá para mirar com calma.", "VER TUDO mostra o quintal inteiro, até com o elástico puxado."],
       controlsSummary: "Rua Sem Saída. Setas ajustam ângulo e força, 1 a 4 trocam a munição, espaço lança, Esc pausa.",
       copy: {
-        winTitle: "Fase completa!",
+        winTitle: "Fase concluída!",
         winText: "O quintal do Seu Arlindo está cada vez mais bagunçado.",
         loseTitle: "Acabou a munição!",
         loseText: "Os enfeites do Seu Arlindo sobreviveram. Por enquanto.",
@@ -272,10 +272,10 @@ const TEXT = gameText({
       ],
       controlsSummary: "Guerra de Lanche. 1 a 5 lançam um lanche na mesa com esse número, segure seta para baixo para abaixar e recarregar, seta para cima pega o pudim no ar quando o anel fica verde, Esc pausa.",
       copy: {
-        winTitle: "Sinal!",
+        winTitle: "Fim da guerra!",
         winText: "O sinal tocou! A cantina sobreviveu a mais uma guerra de comida.",
-        loseTitle: "Melecado!",
-        loseText: "Acabaram os guardanapos. Fica pra próxima!",
+        loseTitle: "Acabaram os guardanapos!",
+        loseText: "A bagunça foi grande demais desta vez. Bora tentar de novo?",
       },
     },
     "pajama-war": {
@@ -328,9 +328,9 @@ const TEXT = gameText({
       ],
       controlsSummary: "Guerra do Pijama. WASD ou setas andam, o mouse mira, clique ou espaço joga o travesseiro, Esc pausa.",
       copy: {
-        winTitle: "Você ganhou!",
+        winTitle: "Você venceu!",
         winText: "Último de pé! Mais uma partida?",
-        loseTitle: "Fora da guerra!",
+        loseTitle: "Fora da batalha!",
         loseText: "Mais uma partida?",
       },
     },
@@ -383,9 +383,9 @@ const TEXT = gameText({
       controlsSummary: "Operação: Recreio. Setas andam, espaço pula, X ou J ataca, Esc pausa.",
       copy: {
         winTitle: "Recreio liberado!",
-        winText: "O Inspetor dançou e o pátio é da criançada de novo!",
+        winText: "O Inspetor dançou! O recreio é da criançada de novo.",
         loseTitle: "Pego no flagra!",
-        loseText: "Os monitores te levaram pra sala. Bora de novo?",
+        loseText: "Os monitores te pegaram! Bora tentar de novo?",
       },
     },
     "off-air-vacation": {
@@ -504,7 +504,7 @@ const TEXT = gameText({
     },
     "past-bedtime": {
       title: "Madrugada",
-      tagline: "Três da manhã. Todo mundo dormindo. E uma missão secreta!",
+      tagline: "Três da manhã. Atravesse a casa sem acordar ninguém.",
       description: "O Déco duvidou que alguém tivesse coragem de gravar a Sessão Chiado, que só passa de madrugada no Canal 404. O Bruno aceitou o desafio! Agora, ele precisa atravessar a casa sem acordar ninguém, chegar ao videocassete e voltar para a cama sem ser descoberto. A cada jogada, os moradores da casa também se movimentam. Observe, planeje seus passos e escolha o momento certo para avançar.",
       tags: ["Puzzle", "Furtividade", "Por turnos"],
       objective: "Ajude o Bruno a completar sua missão em dez etapas: sair do quarto, atravessar a casa, gravar a Sessão Chiado e voltar para a cama sem ser descoberto. Conclua cada etapa dentro da meta de jogadas para conquistar três estrelas.",
@@ -562,7 +562,7 @@ const TEXT = gameText({
     },
     "talent-show": {
       title: "Ao Vivo no 404",
-      tagline: "A banda da turma toca ao vivo no show de calouros do canal.",
+      tagline: "A banda da turma no show de calouros. Toque no ritmo e convença o júri.",
       description: "O Déco inscreveu a turma no show de calouros do Canal 404 sem perguntar a ninguém. A Lina montou os instrumentos com o que achou em casa: um balde, um teclado de brinquedo, uma lata de achocolatado e o gravador da Mila. Agora a banda tem três rodadas para convencer o júri: o Inspetor do Silêncio, o Seu Arlindo e a tia da cantina. Toque no ritmo, segure as notas, repita de ouvido e não deixe a plateia ir embora.",
       tags: ["Música", "Ritmo", "Um botão"],
       objective: "São seis músicas, três rodadas e uma plateia difícil de agradar! Cada apresentação traz um desafio diferente. Acerte as notas, conquiste estrelas e chegue à grande final.",
@@ -599,15 +599,15 @@ const TEXT = gameText({
       copy: {
         winTitle: "Que apresentação!",
         winText: "O júri levantou as placas e a plateia pediu bis.",
-        loseTitle: "Intervalo!",
-        loseText: "A plateia foi embora e o canal cortou para os comerciais.",
+        loseTitle: "Intervalo comercial!",
+        loseText: "A plateia foi embora, e o Canal 404 precisou interromper o show.",
       },
     },
   },
   en: {
     "dead-end-street": {
       title: "Dead End Street",
-      tagline: "Gadgets, physics and plenty of chaos in the neighbor's yard.",
+      tagline: "A rubber-band contraption versus the yard next door.",
       description: "Déco and Lina turned a soapbox cart into a machine that launches things. The target? Mr. Arlindo's yard ornaments! Nail your launches, make the biggest mess you can and save ammo to earn every star.",
       tags: ["Action", "Physics", "Gadgets"],
       objective: "Nine levels in Mr. Arlindo's yard, in three acts. Pick your ammo, read the yard and turn crates, buckets, ropes and the neighbor's own gadgets against him.",
@@ -771,8 +771,8 @@ const TEXT = gameText({
       copy: {
         winTitle: "Saved by the bell!",
         winText: "The bell rang! The cafeteria survived another food fight.",
-        loseTitle: "Splat!",
-        loseText: "Out of napkins. Better luck next time!",
+        loseTitle: "Out of napkins!",
+        loseText: "Things got too messy this time. Want another go?",
       },
     },
     "pajama-war": {
@@ -825,7 +825,7 @@ const TEXT = gameText({
       ],
       controlsSummary: "Pajama War. WASD or arrows move, the mouse aims, click or space throws a pillow, Esc pauses.",
       copy: {
-        winTitle: "You won!",
+        winTitle: "You win!",
         winText: "Last one standing! Another round?",
         loseTitle: "Knocked out!",
         loseText: "Another round?",
@@ -880,9 +880,9 @@ const TEXT = gameText({
       controlsSummary: "Operation: Recess. Arrows move, space jumps, X or J attacks, Esc pauses.",
       copy: {
         winTitle: "Recess is back!",
-        winText: "The Inspector is done for and the schoolyard belongs to the kids again!",
+        winText: "The Inspector is done for! Recess belongs to the kids again.",
         loseTitle: "Caught red-handed!",
-        loseText: "The monitors sent you to the office. Try again?",
+        loseText: "The monitors got you! Want another go?",
       },
     },
     "off-air-vacation": {
@@ -1001,7 +1001,7 @@ const TEXT = gameText({
     },
     "past-bedtime": {
       title: "Past Bedtime",
-      tagline: "Three in the morning. Everyone asleep. And a secret mission!",
+      tagline: "Three in the morning. Cross the house without waking anyone.",
       description: "Déco doubted anyone would dare tape the Static Show, which only airs in the middle of the night on Canal 404. Bruno took the dare! Now he has to cross the house without waking anyone, reach the VCR and get back to bed without getting caught. With every move, the rest of the house moves too. Watch, plan your steps and pick the right moment to go.",
       tags: ["Puzzle", "Stealth", "Turn-based"],
       objective: "Help Bruno complete his mission in ten stages: sneak out of the bedroom, cross the house, tape the Static Show and get back to bed without getting caught. Finish each stage within the move target to earn three stars.",
@@ -1059,7 +1059,7 @@ const TEXT = gameText({
     },
     "talent-show": {
       title: "Live on 404",
-      tagline: "The kids' band plays live on the channel's talent show.",
+      tagline: "The kids' band at the talent show. Keep the beat, win the judges.",
       description: "Déco signed the gang up for Canal 404's talent show without asking anyone. Lina built the instruments from whatever she found at home: a bucket, a toy keyboard, a chocolate milk can and Mila's tape recorder. Now the band has three rounds to win over the jury: the Silence Inspector, Mr. Arlindo and the lunch lady. Play on the beat, hold the notes, repeat by ear and don't let the crowd leave.",
       tags: ["Music", "Rhythm", "One button"],
       objective: "Six songs, three rounds and a crowd that's hard to please! Every performance brings a new challenge. Hit the notes, earn stars and make it to the grand final.",
@@ -1097,7 +1097,7 @@ const TEXT = gameText({
         winTitle: "What a show!",
         winText: "The jury raised their paddles and the crowd asked for an encore.",
         loseTitle: "Commercial break!",
-        loseText: "The crowd walked out and the channel cut to commercials.",
+        loseText: "The crowd walked out, and Canal 404 had to cut the show short.",
       },
     },
   },

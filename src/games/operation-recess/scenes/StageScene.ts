@@ -1061,7 +1061,7 @@ export class StageScene extends Phaser.Scene {
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
       copy: { title: lose.loseTitle, text: [byBoss ? (cp ? lose.loseBossFromBell : lose.loseBossText) : cp ? lose.loseFromBell : lose.loseText, this.blameLine()].filter(Boolean).join(" ") },
       ...(cp ? { restartLabel: lose.restartFromBell, alt: lose.restartFromStart, altIcon: "restart" as const } : {}),
-      summary: `${lose.loseSummary(this.kills, this.stickers)} ${lose.album(this.album.stickers.length, STICKER_IDS.length)}`,
+      summary: `${lose.loseSummary(this.kills, this.stickers)} · ${lose.album(this.album.stickers.length, STICKER_IDS.length)}`,
     };
     this.time.delayedCall(1500, () => this.ctx.onEvent({ type: "finished", result }));
   }
@@ -1136,8 +1136,8 @@ export class StageScene extends Phaser.Scene {
       replay: this.trace.toReplay(),
       achievements,
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
-      copy: last ? { title: this.copy.result.finalTitle, text: `${this.copy.result.finalText} ${this.copy.result.campaign(this.campaignStars(stars), LEVELS.length * 3)}` } : { title: this.copy.result.passedTitle, text: this.copy.result.passedText(this.text.win) },
-      summary: `${this.copy.result.winSummary(this.kills, this.hits)} ${this.copy.result.album(this.album.stickers.length, STICKER_IDS.length)}`,
+      copy: last ? { title: this.copy.result.finalTitle, text: this.copy.result.finalText } : { title: this.copy.result.passedTitle, text: this.text.win },
+      summary: [this.copy.result.winSummary(this.kills, this.hits), this.copy.result.album(this.album.stickers.length, STICKER_IDS.length), ...(last ? [this.copy.result.campaign(this.campaignStars(stars), LEVELS.length * 3)] : [])].join(" · "),
       ...(starHint ? { starHint } : {}),
     };
     if (last) {

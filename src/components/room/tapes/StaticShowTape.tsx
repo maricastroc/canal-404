@@ -193,8 +193,8 @@ export const staticShowTape: TapeProgram = {
       mascot: {
         expression: "wink",
         line: localized({
-          "pt-BR": ["Ih. O Bruno gravou por cima do jogo do pai.", "Melhor ninguém contar isso pro pai do Bruno."],
-          en: ["Uh-oh. Bruno taped over his dad's game.", "Better not tell Bruno's dad about this."],
+          "pt-BR": ["Ih. O Bruno gravou por cima do jogo do pai.", "Melhor o pai do Bruno não descobrir isso."],
+          en: ["Uh-oh. Bruno taped over his dad's game.", "Better hope Bruno's dad never finds out."],
         }),
       },
     },

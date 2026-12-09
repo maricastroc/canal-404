@@ -6,7 +6,7 @@ import type { Mood } from "../story";
 import type { VacationText } from "../text/pt-BR";
 import type { Fonts } from "../../kit/ui";
 import { liveTag, type VhsMode } from "../ui/hud";
-import { splashAt, type CritterDef, type ResidentDef } from "./life";
+import { residentPlay, routine, splashAt, type CritterDef, type ResidentDef } from "./life";
 import type { Npc, NpcOpts } from "./npc";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -89,7 +89,7 @@ export type Builder = {
   ambient(sounds: [ResortSfx, number][], min: number, max: number): void;
   bed(def: BedDef): void;
   radio(x: number, y: number): { freeze(): void; thaw(): void; tune(ms: number): void };
-  kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean): void;
+  kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean, onWater?: (sendBack: (ms: number) => void) => void): void;
   near(x: number, y: number, r: number, opts: NearOpts): void;
   critter(def: CritterDef): Phaser.GameObjects.Image;
   resident(def: ResidentDef): Phaser.GameObjects.Image;
@@ -372,26 +372,28 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const elevatorArt = b.prop("elevator", 1960, 432, { origin: [0.5, 1], depth: "wall" });
     const posterClub = b.prop("poster-club", 2262, 200, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1200, 660, 1100, 520, 0xffd36b, 0.2, 0.4);
-    b.npc("bigodes", 1200, 522, { scale: 0.95, depth: 520, follow: true });
+    const bigodes = b.npc("bigodes", 1200, 522, { scale: 0.95, depth: 520, follow: true });
     b.greet("bigodes", () => (b.s.flags.shades ? [b.text.scenery.bigodesShades, ...b.text.scenery.bigodesGreet] : b.text.scenery.bigodesGreet), 360);
     b.prop("counter", 1200, 650, { origin: [0.5, 1], depth: 650, rect: [-380, -112, 760, 112] });
     const bell = b.prop("desk-bell", 1360, 470, { origin: [0.5, 1], depth: 651 });
     const guestBook = b.prop("guest-book", 1060, 472, { origin: [0.5, 1], depth: 651, scale: 0.9 });
-    b.act("bookFlip", async () => {
-      b.fx.sfx("tick", 0.5, 1.4);
+    const flipBook = async (volume = 0.5) => {
+      b.fx.sfx("tick", volume, 1.4);
       if (b.reduced) return;
       await new Promise<void>((r) => b.world.tweens.add({ targets: guestBook, scaleX: 0.25, duration: 120, yoyo: true, repeat: 1, ease: "Sine.easeInOut", onComplete: () => r() }));
       guestBook.setScale(0.9);
-    });
-    b.act("elevatorShake", async () => {
-      b.fx.sfx(b.s.flags.ended ? "bell" : "kick", 0.5, b.s.flags.ended ? 1.2 : 0.6);
+    };
+    b.act("bookFlip", () => flipBook());
+    const shakeElevator = async (volume = 0.5) => {
+      b.fx.sfx(b.s.flags.ended ? "bell" : "kick", volume, b.s.flags.ended ? 1.2 : 0.6);
       if (b.reduced) return;
       for (let i = 0; i < 6; i += 1) {
         elevatorArt.setX(1960 + (i % 2 ? 3 : -3));
         await b.fx.wait(50);
       }
       elevatorArt.setX(1960);
-    });
+    };
+    b.act("elevatorShake", () => shakeElevator());
     b.act("bellRing", async () => {
       b.fx.word(b.text.scenery.ding, 1360, 400, CSS.sunPale);
       if (!b.reduced) {
@@ -422,8 +424,60 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       floorShadow(b, x, y, w, h);
     b.prop("armchair", 2070, 1040, { origin: [0.5, 1], rect: [-100, -44, 200, 44], react: "bounce" });
     b.prop("side-table", 1880, 1048, { origin: [0.5, 1], circle: 32, react: "jingle" });
-    b.resident({ frames: ["bunny-a", "bunny-b"], x: 418, y: 884, lift: 42, scale: 0.9, name: b.text.scenery.bunny, lines: b.text.scenery.bunnyLines, sound: ["tick", 0.4, 1.3], r: 220 });
-    b.resident({ frames: ["penguin-a", "penguin-b"], x: 2056, y: 528, scale: 0.78, name: b.text.scenery.penguin, lines: b.text.scenery.penguinLines, sound: ["blipSoft", 0.4, 1.4], r: 240, block: 26 });
+    b.resident({
+      frames: ["bunny-a", "bunny-b"],
+      x: 418,
+      y: 884,
+      lift: 42,
+      scale: 0.9,
+      name: b.text.scenery.bunny,
+      lines: b.text.scenery.bunnyLines,
+      sound: ["tick", 0.4, 1.3],
+      r: 220,
+      fidget: { every: [15000, 28000], frames: ["bunny-b", "bunny-b", "bunny-a", "bunny-b", "bunny-b"], step: 260, sound: ["tick", 0.3, 1.2] },
+    });
+    const callButton = b.g(2.05).setPosition(2112, 300);
+    const paintCall = (on: boolean) => {
+      callButton.clear();
+      callButton.fillStyle(HEX.ink, 1).fillRoundedRect(-17, -30, 34, 60, 8);
+      callButton.fillStyle(HEX.steel, 1).fillRoundedRect(-13, -26, 26, 52, 6);
+      callButton.fillStyle(HEX.ink, 1).fillCircle(0, -8, 9).fillCircle(0, 12, 9);
+      callButton.fillStyle(on ? HEX.sunPale : HEX.tomato, 1).fillCircle(0, -8, 6.5);
+      callButton.fillStyle(HEX.steelDeep, 1).fillCircle(0, 12, 6.5);
+    };
+    paintCall(false);
+    const callGlow = b.glow(2112, 292, 64, 64, HEX.sunPale, 0, 2.051);
+    let callAt = -Infinity;
+    const callElevator = () => {
+      callAt = b.world.time.now;
+      paintCall(true);
+      callGlow.setAlpha(0.8);
+      b.fx.sfx("tick", 0.4, 1.5);
+      b.world.time.delayedCall(1150, () => {
+        b.fx.word(b.text.scenery.ding, 1960, 70, CSS.sunPale);
+        b.fx.sfx("bell", 0.35, 1.25);
+      });
+      b.world.time.delayedCall(1700, () => void shakeElevator(0.35));
+      b.world.time.delayedCall(2000, () => {
+        if (!b.reduced) b.world.tweens.add({ targets: penguin, y: 528 - 12, duration: 140, yoyo: true, ease: "Quad.easeOut" });
+      });
+      b.world.time.delayedCall(2200, () => {
+        paintCall(false);
+        callGlow.setAlpha(0);
+      });
+    };
+    const penguin = b.resident({
+      frames: ["penguin-a", "penguin-b"],
+      x: 2056,
+      y: 528,
+      scale: 0.78,
+      name: b.text.scenery.penguin,
+      lines: b.text.scenery.penguinLines,
+      sound: ["blipSoft", 0.4, 1.4],
+      r: 240,
+      block: 26,
+      fidget: { every: [18000, 28000], frames: ["penguin-b", "penguin-b", "penguin-b", "penguin-a"], step: 300, run: callElevator },
+    });
     const pendulum = b.g(2.0167).setPosition(1640, 178);
     pendulum.lineStyle(3, HEX.ink, 1).lineBetween(0, 0, 0, 10);
     pendulum.fillStyle(HEX.sun, 1).fillRoundedRect(-14, 8, 28, 30, 4);
@@ -439,9 +493,19 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.act("thaw:clock", () => {
       clockFrozen = false;
     });
+    routine(b, [20000, 34000], () => [1200, 420], (t) => {
+      if (!bigodes || bigodes.busy) return;
+      if (clockFrozen) {
+        bigodes.playSeq(["blink", "blink", "blink", "blink", "blink", "blink", "normal"], 420, t);
+        return;
+      }
+      bigodes.playSeq(["gaze-l", "gaze-l", "gaze-l", "normal"], 380, t);
+      b.world.time.delayedCall(380, () => void flipBook(0.35));
+    });
     const floors = b.g(2.0434);
     b.onUpdate((t) => {
-      const k = b.reduced ? 2 : [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(t / 700) % 8];
+      const since = t - callAt;
+      const k = since < 2200 ? Math.max(0, 4 - Math.floor(since / 230)) : b.reduced ? 2 : [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(t / 700) % 8];
       floors.clear();
       for (let i = 0; i < 5; i += 1) floors.fillStyle(i === k ? HEX.sun : HEX.inkSoft, 1).fillCircle(1916 + i * 22, 127, 6);
       floors.fillStyle(HEX.sun, 0.35).fillCircle(1916 + k * 22, 127, 11);
@@ -742,7 +806,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
     });
     b.prop("lifeguard-chair", 790, 1500, { origin: [0.5, 1], rect: [-90, -44, 180, 44], shadow: 150, occlude: [0.95, 0.4, 0.4] });
-    b.npc("marola", 790, 1292, {
+    const marola = b.npc("marola", 790, 1292, {
       scale: 0.78,
       depth: 1501,
       noShadow: true,
@@ -756,13 +820,27 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("lounge-b", 1260, 1810, { origin: [0.5, 1], rect: [-92, -54, 184, 54], react: "bounce" });
     b.prop("lounge-a", 1860, 1800, { origin: [0.5, 1], flip: true, rect: [-92, -54, 184, 54], react: "bounce" });
     const inPool = (x: number, y: number) => x > 884 && x < 1600 && y > 1164 && y < 1560 && !(x > 1640 && y < 1520);
-    b.kickable("beachball", 1500, 1680, inPool);
+    b.kickable("beachball", 1500, 1680, inPool, (sendBack) => {
+      b.world.time.delayedCall(450, () => {
+        if (!marola) return;
+        const now = b.world.time.now;
+        if (!b.s.flags.whistleReturned) {
+          marola.playSeq(["sad", "sad", "sad", "sad", "normal"], 350, now);
+          b.bark("marola", b.text.scenery.marolaFrown);
+          return;
+        }
+        marola.playSeq(["talk-w", "talk-w", "talk-w", "look-w"], 260, now);
+        b.fx.sfx("whistle", 0.6, 1);
+        b.bark("marola", b.text.scenery.marolaBall, null);
+        sendBack(2600);
+      });
+    });
     for (let i = 0; i < 3; i += 1) b.critter({ frames: ["fish-a", "fish-b"], x: 1050 + i * 180, y: 1260 + (i % 2) * 140, bounds: [970, 1220, 1510, 1500], mode: "swim", react: "dive", r: 300, scale: 0.42, depth: 1.52, alpha: 0.72, speed: 46, sound: ["plop", 0.15, 1.6], away: [4000, 7000] });
     b.critter({ frames: ["butterfly-a", "butterfly-b"], x: 2620, y: 1300, bounds: [2420, 1100, 2760, 1480], mode: "flutter", react: "fly", r: 170, scale: 0.55, depth: 4800, speed: 70, sound: ["flutter", 0.4, 1], away: [5000, 9000] });
     b.critter({ frames: ["butterfly-a", "butterfly-b"], x: 300, y: 950, bounds: [120, 860, 620, 1100], mode: "flutter", react: "fly", r: 170, scale: 0.5, depth: 4800, speed: 60, sound: ["flutter", 0.4, 1.2], away: [5000, 9000] });
     b.prop("lounge-b", 2400, 1730, { origin: [0.5, 1], rect: [-92, -54, 184, 54] });
     const tub = { x: 1713, y: 1460 };
-    b.resident({
+    const coaxo = b.resident({
       frames: ["coaxo-soak-a", "coaxo-soak-b"],
       x: tub.x,
       y: tub.y,
@@ -809,7 +887,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.greet("capi", b.text.scenery.capiGreet, 340);
     let shakeAt = 4000;
     b.onUpdate((t) => {
-      if (!capi || capi.busy || t < shakeAt) return;
+      if (!capi || capi.busy || !capi.sprite.visible || t < shakeAt) return;
       shakeAt = t + 7000 + Math.random() * 5000;
       capi.playSeq(["shake-a", "shake-b", "shake-a", "shake-b", "shake-a", "happy"], 160, t);
     });
@@ -821,6 +899,121 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         await b.fx.wait(200);
       }
       b.fx.sfx("pick", 0.7);
+    });
+    const walker = b.world.add.image(380, 1592, "capi-walk-a").setOrigin(0.5, 1).setScale(0.72).setDepth(1560).setVisible(false);
+    const walkerShadow = b.world.add.image(380, 1594, "blob").setDisplaySize(110, 28).setAlpha(0.4).setVisible(false);
+    const route: [number, number][] = [
+      [380, 1592],
+      [690, 1600],
+      [780, 1665],
+      [1900, 1665],
+      [1884, 1500],
+    ];
+    const glassG = b.g(tub.y + 2);
+    let level = 0;
+    let glassOn = false;
+    const paintGlass = () => {
+      glassG.clear();
+      if (!glassOn) return;
+      const x = tub.x + 70;
+      const y = tub.y - 4;
+      glassG.fillStyle(HEX.ink, 1).fillPoints([{ x: x - 15, y: y - 40 }, { x: x + 15, y: y - 40 }, { x: x + 11, y: y + 2 }, { x: x - 11, y: y + 2 }], true);
+      glassG.fillStyle(HEX.white, 1).fillPoints([{ x: x - 11, y: y - 37 }, { x: x + 11, y: y - 37 }, { x: x + 8, y: y - 1 }, { x: x - 8, y: y - 1 }], true);
+      if (level > 0) {
+        const top = y - 3 - 28 * level;
+        const w = 7 + 3 * level;
+        glassG.fillStyle(HEX.tangerine, 1).fillPoints([{ x: x - w, y: top }, { x: x + w, y: top }, { x: x + 7, y: y - 3 }, { x: x - 7, y: y - 3 }], true);
+      }
+      glassG.lineStyle(7, HEX.ink, 1).lineBetween(x + 4, y - 38, x + 10, y - 56);
+      glassG.lineStyle(3, HEX.bubblegum, 1).lineBetween(x + 4, y - 38, x + 10, y - 56);
+    };
+    const seen = (x: number, y: number) => b.world.cameras.main.worldView.contains(x, y);
+    const sip = () => {
+      if (!glassOn) return;
+      level = Math.max(0, level - 0.34);
+      paintGlass();
+      residentPlay(coaxo, ["coaxo-soak-b", "coaxo-soak-a", "coaxo-soak-b", "coaxo-soak-a"], 150);
+      if (!seen(tub.x, tub.y - 40)) return;
+      b.fx.sfx("plop", 0.25, 1.5);
+      b.fx.word(b.text.scenery.coaxoSip, tub.x + 60, tub.y - 90);
+    };
+    let trip: { to: number; back: boolean; wait: number } | null = null;
+    b.vars.capiAway = false;
+    b.blocker((x, y) => walker.visible && Math.hypot(x - walker.x, (y - walker.y) * 1.4) < 46);
+    const deliver = (t: number) => {
+      if (!trip || !capi) return;
+      trip.wait = t + 1800;
+      trip.back = true;
+      trip.to = route.length - 2;
+      walker.setFlipX(true).setTexture("capi-walk-a");
+      b.bark("capi", b.text.scenery.capiServe);
+      b.world.time.delayedCall(800, () => {
+        glassOn = true;
+        level = 1;
+        paintGlass();
+        walker.setTexture("capi-back-a");
+        b.fx.sfx("pick", 0.45, 1.1);
+        residentPlay(coaxo, ["coaxo-soak-b", "coaxo-soak-a", "coaxo-soak-b"], 180);
+      });
+      for (let i = 1; i <= 3; i += 1) b.world.time.delayedCall(800 + i * 3400, sip);
+      b.world.time.delayedCall(800 + 4 * 3400 + 2500, () => {
+        b.world.tweens.add({
+          targets: glassG,
+          alpha: 0,
+          duration: b.reduced ? 10 : 400,
+          onComplete: () => {
+            glassOn = false;
+            paintGlass();
+            glassG.setAlpha(1);
+          },
+        });
+      });
+    };
+    const home = () => {
+      trip = null;
+      b.vars.capiAway = false;
+      walker.setVisible(false);
+      walkerShadow.setVisible(false);
+      if (!capi) return;
+      capi.moveTo(route[0][0], route[0][1]);
+      capi.sprite.setVisible(true);
+      capi.playSeq(["happy", "happy", "happy", "normal"], 300, b.world.time.now);
+    };
+    routine(b, [40000, 56000], () => [380, 1480], () => {
+      if (!capi || capi.busy || trip || glassOn) return;
+      trip = { to: 1, back: false, wait: 0 };
+      b.vars.capiAway = true;
+      capi.sprite.setVisible(false);
+      walker.setPosition(route[0][0], route[0][1]).setDepth(1560).setFlipX(false).setTexture("capi-walk-a").setVisible(true);
+      b.fx.sfx("pick", 0.35, 1.3);
+    });
+    b.onUpdate((t, dt) => {
+      if (!trip || !capi) return;
+      const h = b.hero();
+      if (!h || h.busy || t < trip.wait) return;
+      if (Math.hypot(h.x - walker.x, (h.y - walker.y) * 1.4) < 96) {
+        walker.setTexture(trip.back ? "capi-back-a" : "capi-walk-a");
+        return;
+      }
+      const [tx, ty] = route[trip.to];
+      const dx = tx - walker.x;
+      const dy = ty - walker.y;
+      const d = Math.hypot(dx, dy);
+      const step = 170 * dt;
+      if (d > step) {
+        walker.setPosition(walker.x + (dx / d) * step, walker.y + (dy / d) * step);
+        if (Math.abs(dx) > 1) walker.setFlipX(dx < 0);
+        walker.setTexture(`capi-${trip.back ? "back" : "walk"}-${Math.floor(t / 230) % 2 ? "a" : "b"}`);
+      } else {
+        walker.setPosition(tx, ty);
+        if (!trip.back && trip.to === route.length - 1) deliver(t);
+        else if (trip.back && trip.to === 0) return home();
+        else trip.to += trip.back ? -1 : 1;
+      }
+      const out = walker.x > 650;
+      walker.setDepth(out ? walker.y : 1560);
+      walkerShadow.setVisible(out).setPosition(walker.x, walker.y + 2).setDepth(walker.y - 1);
+      capi.moveTo(walker.x, walker.y);
     });
     b.prop("shed", 2480, 1300, { origin: [0.5, 1], rect: [-160, -110, 320, 110], occlude: [0.96, 0.3, 0.46] });
     const posterSummer = b.prop("poster-summer", 2346, 1140, { origin: [0.5, 0.5], scale: 0.4, depth: 1301 });
@@ -925,21 +1118,35 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "lounge", x: 1260, y: 1850, r: 120, verb: b.text.verbs.examine, script: "loungeToken", hint: "secret" });
     b.spot({ id: "bike", x: 810, y: 1660, r: 130, verb: b.text.verbs.examine, script: "bike", show: (st) => !st.flags.whistleReturned });
     b.spot({ id: "bikeFree", x: 810, y: 1660, r: 130, verb: b.text.verbs.take, script: "bike", show: (st) => Boolean(st.flags.whistleReturned && !st.flags.bike), hint: "item" });
-    b.spot({ id: "capi", x: 380, y: 1800, r: 170, verb: b.text.verbs.talk, script: "capi" });
+    b.spot({ id: "capi", x: 380, y: 1800, r: 170, verb: b.text.verbs.talk, script: "capi", show: () => !b.vars.capiAway });
     b.spot({ id: "juiceMenu", x: 170, y: 1800, r: 90, verb: b.text.verbs.read, script: "juiceMenu" });
     b.spot({ id: "poolSign", x: 1240, y: 1610, r: 110, verb: b.text.verbs.read, script: "poolSign" });
     b.spot({ id: "towel", x: 960, y: 1850, r: 100, verb: b.text.verbs.examine, script: "towel", aside: 150 });
     b.spot({ id: "enterHotel", x: 1200, y: 830, r: 120, verb: b.text.verbs.enter, script: "enterHotel" });
     b.spot({ id: "enterArcade", x: 2250, y: 830, r: 120, verb: b.text.verbs.enter, script: "enterArcade" });
-    b.act("flamingoLook", async () => {
+    const lookFlamingo = async (volume = 0.7) => {
       const base = b.s.flags.gotWhistle ? "flamingo-empty" : "flamingo";
       b.vars.flamingoBusy = true;
       flamingo.setTexture(`${base}-look`).setAngle(0);
-      b.fx.sfx("blip", 0.7, 0.6);
+      b.fx.sfx("blip", volume, 0.6);
       if (!b.reduced) b.world.tweens.add({ targets: flamingo, scaleX: { from: 0.8, to: 0.9 }, scaleY: { from: 1.02, to: 0.9 }, duration: 260, ease: "Back.easeOut" });
       await b.fx.wait(1400);
       flamingo.setTexture(base);
       b.vars.flamingoBusy = false;
+    };
+    b.act("flamingoLook", () => lookFlamingo());
+    routine(b, [22000, 34000], () => [790, 1220], (t) => {
+      if (!marola || marola.busy) return;
+      if (!b.s.flags.whistleReturned) {
+        marola.playSeq(["sad", "sad", "sad", "normal"], 420, t);
+        return;
+      }
+      marola.playSeq(["look-w", "talk-w", "talk-w", "look-w"], 260, t);
+      b.world.time.delayedCall(300, () => {
+        b.fx.sfx("whistle", 0.35, 1.1);
+        b.fx.word(b.text.scenery.flamingoToot, marola.x + 50, marola.topY - 10);
+      });
+      if (!b.vars.flamingoBusy) b.world.time.delayedCall(750, () => void lookFlamingo(0.4));
     });
     b.act("freeze:flamingo", () => {
       b.vars.flamingoBusy = true;
@@ -1193,6 +1400,12 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       posterPijama.setAngle(0);
     });
     const placar = b.npc("placar", 1330, 1000, { scale: 0.78 });
+    routine(b, [22000, 36000], () => [1330, 900], (t) => {
+      if (!placar || placar.busy) return;
+      placar.playSeq(["look", "look", "look", "look", "happy", "normal"], 300, t);
+      for (let i = 0; i < 3; i += 1) b.world.time.delayedCall(250 + i * 230, () => b.fx.sfx("tick", 0.3, 1.6 + i * 0.12));
+      b.world.time.delayedCall(1250, () => b.fx.sfx("kick", 0.25, 1.1));
+    });
     b.circleBlock(1330, 994, 34);
     b.greet("placar", b.text.scenery.placarGreet, 300);
     b.act("stamp", async () => {
@@ -1284,7 +1497,14 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "claw", x: 1410, y: 610, r: 100, verb: b.text.verbs.play, script: "claw", show: (st) => !prizeWaiting(st), hit: () => clawArt.getBounds() });
     b.spot({ id: "clawPrize", x: 1410, y: 610, r: 100, verb: b.text.verbs.pause, script: "claw", show: prizeWaiting, hint: "secret", mark: () => [1410, 196], hit: () => clawArt.getBounds() });
     b.block(110, 470, 1880, 70);
-    b.npc("tilt", 1000, 548, { scale: 0.95, depth: 548, bob: 0.008 });
+    const tilt = b.npc("tilt", 1000, 548, { scale: 0.95, depth: 548, bob: 0.008 });
+    const tiltReact = (won: boolean) => {
+      if (!tilt) return;
+      tilt.playSeq(won ? ["surprised", "surprised", "happy", "happy", "happy", "happy", "normal"] : ["surprised", "surprised", "sad", "sad", "sad", "sad", "normal"], 280, b.world.time.now);
+      b.fx.sfx(won ? "arcadeBoop" : "arcadeBeep", 0.4, won ? 1.3 : 0.7);
+      if (won) b.fx.word(b.text.scenery.tiltCheer, tilt.x, tilt.topY - 16);
+      if (!b.reduced) b.world.tweens.add({ targets: tilt.sprite, angle: { from: -3, to: 3 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => tilt.sprite.setAngle(0) });
+    };
     b.greet("tilt", b.s.flags.tiltWon ? b.text.scenery.tiltGreetWon : b.text.scenery.tiltGreet, 280);
     const tiltGlow = b.glow(1000, 600, 320, 120, 0x7dffb2, 0.25, 0.6);
     b.onUpdate((t) => tiltGlow.setAlpha(b.reduced || b.s.flags.tiltWon ? 0.25 : 0.22 + Math.max(0, Math.sin(t / 380)) * 0.3));
@@ -1396,6 +1616,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         });
       }
       pin.busy = false;
+      tiltReact(true);
     });
     b.spot({ id: "pinball", x: 500, y: 950, r: 130, verb: b.text.verbs.play, script: "pinball" });
     const hockeyArt = b.prop("air-hockey", 1000, 960, { origin: [0.5, 1], rect: [-140, -70, 280, 70], react: "jingle" });
@@ -1414,8 +1635,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
       puckG.fillStyle(HEX.ink, 1).fillCircle(puck.x, puck.y, 9);
     });
-    b.act("hockeyStuck", async () => {
-      b.fx.sfx("kick", 0.6, 1.2);
+    const hitPuck = async (volume = 0.6) => {
+      b.fx.sfx("kick", volume, 1.2);
       for (let i = 0; i < 6 && !b.reduced; i += 1) {
         puck.x = i % 2 ? 3 : -3;
         await b.fx.wait(60);
@@ -1425,6 +1646,10 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(260);
       b.fx.sfx("tick", 0.6, 0.6);
       await new Promise<void>((r) => b.world.tweens.add({ targets: puck, y: -126, gum: 0, duration: b.reduced ? 10 : 140, ease: "Back.easeIn", onComplete: () => r() }));
+    };
+    b.act("hockeyStuck", async () => {
+      await hitPuck();
+      tiltReact(false);
     });
     b.resident({
       frames: ["girino-a", "girino-b"],
@@ -1436,6 +1661,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       sound: ["croak", 0.7, 1.5],
       r: 240,
       block: 30,
+      fidget: { every: [18000, 30000], frames: ["girino-b", "girino-a", "girino-b", "girino-a"], step: 200, run: () => void hitPuck(0.35) },
     });
     b.spot({ id: "hockey", x: 1000, y: 1010, r: 140, verb: b.text.verbs.play, script: "hockey" });
     for (const x of [248, 448, 648]) b.prop("stool", x, 636, { origin: [0.5, 1], circle: 18, react: "spin" });

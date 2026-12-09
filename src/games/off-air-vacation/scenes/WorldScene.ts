@@ -33,7 +33,7 @@ type Rect = { x: number; y: number; w: number; h: number; show?: Show };
 type Circle = { x: number; y: number; r: number; show?: Show };
 type Exit = Rect & { to: AreaId; spawn: string };
 type PropRec = { img: Phaser.GameObjects.Image; opts: PropOpts; key: string; shadow?: Phaser.GameObjects.Image };
-type Kick = { img: Phaser.GameObjects.Image; vx: number; vy: number; next: number; home: [number, number]; water?: (x: number, y: number) => boolean; floating: number };
+type Kick = { img: Phaser.GameObjects.Image; vx: number; vy: number; next: number; home: [number, number]; water?: (x: number, y: number) => boolean; floating: number; hop?: boolean; onWater?: (sendBack: (ms: number) => void) => void };
 type Near = NearOpts & { x: number; y: number; r: number; inside: boolean; next: number };
 type Reactive = { img: Phaser.GameObjects.Image; kind: React; r: number; band: [number, number]; inside: boolean; next: number; sx: number; sy: number; angle: number };
 
@@ -509,9 +509,9 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.beds.push({ def, next: 600 + Math.random() * def.every[0] });
   }
 
-  kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean) {
+  kickable(key: string, x: number, y: number, water?: (x: number, y: number) => boolean, onWater?: (sendBack: (ms: number) => void) => void) {
     const img = this.add.image(x, y, key).setOrigin(0.5, 0.85).setDepth(y);
-    this.kicks.push({ img, vx: 0, vy: 0, next: 0, home: [x, y], water, floating: 0 });
+    this.kicks.push({ img, vx: 0, vy: 0, next: 0, home: [x, y], water, floating: 0, onWater });
   }
 
   near(x: number, y: number, r: number, opts: NearOpts) {
@@ -1856,7 +1856,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       },
       achievements,
       copy: { ...(done ? T.complete : off ? T.off : T.on) },
-      summary: T.summary(fmt(this.s.time), sc.posters, sc.secrets),
+      summary: T.summary(fmt(this.s.time), sc.posters, sc.tokens, sc.secrets),
       alt: T.alt,
       restartLabel: T.restart,
       featured: this.s.ending ?? "on",
@@ -2284,6 +2284,30 @@ export class WorldScene extends Phaser.Scene implements Builder {
       kb.vx *= Math.exp(-dt * 0.6);
       if (time > kb.floating) {
         kb.floating = 0;
+        kb.vx = 0;
+        kb.vy = 0;
+        if (kb.hop && !this.reduced) {
+          kb.hop = false;
+          kb.next = time + 900;
+          const [sx, sy] = [img.x, img.y];
+          const [hx, hy] = kb.home;
+          splashAt(this, sx, sy, 0.6);
+          this.sfx("kick", 0.4, 1.3);
+          img.setDepth(hy);
+          this.tweens.addCounter({
+            from: 0,
+            to: 1,
+            duration: 760,
+            ease: "Sine.easeInOut",
+            onUpdate: (tw) => {
+              const k = tw.getValue() ?? 0;
+              img.setPosition(sx + (hx - sx) * k, sy + (hy - sy) * k - Math.sin(k * Math.PI) * 170).setAngle(img.angle + 9);
+            },
+            onComplete: () => this.sfx("kick", 0.3, 1.5),
+          });
+          return;
+        }
+        kb.hop = false;
         img.setAlpha(0).setPosition(kb.home[0], kb.home[1]).setDepth(kb.home[1]);
         this.tweens.add({ targets: img, alpha: 1, duration: this.reduced ? 10 : 400 });
       }
@@ -2314,6 +2338,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
         splashAt(this, nx, ny, 1);
         this.sfx("splash", 0.6);
         this.word(this.text.world.splash, nx, ny - 80, "#9fd4ff");
+        kb.onWater?.((ms) => {
+          if (!kb.floating) return;
+          kb.floating = Math.min(kb.floating, this.time.now + ms);
+          kb.hop = true;
+        });
         return;
       }
       if (this.blocked(nx, ny)) {

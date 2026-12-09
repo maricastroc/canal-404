@@ -283,7 +283,7 @@ function CartoonTapeScreen() {
 }
 
 export const cartoonCues: TapeCue[] = [
-  { at: SNEEZE_AT, sound: "static", mascot: { expression: "surprised", line: localized({ "pt-BR": "Eu juro que não tava doente.", en: "I swear I wasn't sick." }) } },
+  { at: SNEEZE_AT, sound: "static", mascot: { expression: "surprised", line: localized({ "pt-BR": "Eu não tava doente, tá?", en: "I wasn't sick, okay?" }) } },
 ];
 
 export const cartoonTape: TapeProgram = { Screen: CartoonTapeScreen, loop: CARTOON_LOOP, cues: cartoonCues };

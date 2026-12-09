@@ -749,7 +749,7 @@ export class PhoneNotebook implements NotebookView {
     this.restoreDeck();
   }
 
-  showWin(turns: number, par: number, stars: number) {
+  showWin(turns: number, par: number, stars: number, isLast: boolean) {
     this.clearStamp();
     this.mode = "won";
     this.tip = null;
@@ -759,7 +759,7 @@ export class PhoneNotebook implements NotebookView {
     this.fitCard(this.hud.note.h);
     this.paintCard(0xd8f5c9);
     const { w, h } = this.cardBox;
-    const title = this.text(0, 0, this.copy.wonTitle, this.band ? 17 : 19, "#23794b", "display").setOrigin(this.band ? 0.5 : 0, 0.5);
+    const title = this.text(0, 0, isLast ? this.copy.wonTitle : this.copy.stageTitle, this.band ? 17 : 19, "#23794b", "display").setOrigin(this.band ? 0.5 : 0, 0.5);
     const moves = this.text(0, 0, this.copy.wonMoves(turns, par), this.band ? 13.5 : 14.5, PENCIL).setOrigin(this.band ? 0.5 : 0, 0.5);
     const r = this.px(this.band ? 11 : 12);
     if (this.band) {

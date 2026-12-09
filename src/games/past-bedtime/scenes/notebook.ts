@@ -617,7 +617,7 @@ export class Notebook implements NotebookView {
     this.mode = "won";
     this.renderCard(false);
     const sp = this.spots.win;
-    const title = this.onLine(sp.x, sp.line, this.copy.wonTitle, 36, "#23794b", undefined, "display");
+    const title = this.onLine(sp.x, sp.line, isLast ? this.copy.wonTitle : this.copy.stageTitle, 36, "#23794b", undefined, "display");
     const starY = lineY(sp.line + 2) - 20;
     const earned = [0, 1, 2].map((i) => starIcon(this.scene, sp.x + 34 + i * 72, starY, 28, i < stars).setVisible(false));
     this.container.add(earned);

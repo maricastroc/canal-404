@@ -365,7 +365,30 @@ export type ResidentDef = {
   name: string;
   lift?: number;
   shadow?: boolean;
+  fidget?: { every: [number, number]; frames: string[]; step: number; sound?: [ResortSfx, number, number]; run?: () => void };
 };
+
+const plays = new WeakMap<Phaser.GameObjects.Image, (frames: string[], step: number) => void>();
+
+export function residentPlay(img: Phaser.GameObjects.Image, frames: string[], step: number) {
+  plays.get(img)?.(frames, step);
+}
+
+export function routine(b: Builder, every: [number, number], at: () => [number, number], run: (t: number) => void) {
+  let next = 0;
+  b.onUpdate((t) => {
+    if (!next) next = t + every[0] * (0.4 + Math.random() * 0.6);
+    if (t < next) return;
+    const h = b.hero();
+    const [x, y] = at();
+    if (!h || h.busy || !b.world.cameras.main.worldView.contains(x, y)) {
+      next = t + 1500;
+      return;
+    }
+    next = t + every[0] + Math.random() * (every[1] - every[0]);
+    run(t);
+  });
+}
 
 export function resident(b: Builder, def: ResidentDef) {
   const scene = b.world;
@@ -377,6 +400,20 @@ export function resident(b: Builder, def: ResidentDef) {
   let bubble: Phaser.GameObjects.Container | null = null;
   let bubbleUntil = 0;
   let talkUntil = 0;
+  let playAt = -1;
+  let playing: { frames: string[]; step: number } | null = null;
+  const play = (frames: string[], step: number) => {
+    playAt = b.world.time.now;
+    playing = { frames, step };
+  };
+  plays.set(img, play);
+  const fidget = def.fidget;
+  if (fidget)
+    routine(b, fidget.every, () => [def.x, def.y - 40], () => {
+      play(fidget.frames, fidget.step);
+      if (fidget.sound) b.fx.sfx(fidget.sound[0], fidget.sound[1], fidget.sound[2]);
+      fidget.run?.();
+    });
   b.near(def.x, def.y, def.r ?? 260, {
     cooldown: 20000,
     enter: () => {
@@ -395,7 +432,9 @@ export function resident(b: Builder, def: ResidentDef) {
     const h = b.hero();
     if (h && Math.abs(h.x - def.x) < 420 && Math.abs(h.y - def.y) < 300) img.setFlipX(def.flip ? h.x > def.x : h.x < def.x);
     const talking = t < talkUntil;
-    img.setTexture(talking && Math.floor(t / 140) % 2 ? def.frames[1] : def.frames[0]);
+    const step = playing && playAt >= 0 ? Math.floor((t - playAt) / playing.step) : -1;
+    if (playing && !talking && step >= 0 && step < playing.frames.length) img.setTexture(playing.frames[step]);
+    else img.setTexture(talking && Math.floor(t / 140) % 2 ? def.frames[1] : def.frames[0]);
     const breathe = b.reduced ? 1 : 1 + Math.sin(t / 420 + def.x) * 0.02;
     img.setScale(scale * (2 - breathe), scale * breathe);
     if (bubble && t > bubbleUntil) {

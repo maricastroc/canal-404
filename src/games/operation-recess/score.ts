@@ -7,16 +7,16 @@ export type StarRun = { won: boolean; hits: number; kills: number; monitors: num
 
 const HINT = localized({
   "pt-BR": {
-    missing: (left: number) => (left === 1 ? "Faltou 1 monitor" : `Faltaram ${left} monitores`),
-    allMonitors: (missing: string, monitors: number) => `${missing}. Derrube todos os ${monitors} da fase para a 3ª estrela.`,
-    fewHits: (hits: number) => `Você perdeu ${hits} corações. Perca no máximo ${STAR_MAX_HITS} para a 3ª estrela.`,
-    both: (monitors: number) => `Para as outras 2 estrelas: perca no máximo ${STAR_MAX_HITS} corações e derrube os ${monitors} monitores.`,
+    missing: (left: number) => (left === 1 ? "Faltou derrotar 1 monitor" : `Faltaram ${left} monitores`),
+    allMonitors: (missing: string, monitors: number) => `${missing}! Derrote todos os ${monitors} monitores da fase para conquistar a terceira estrela.`,
+    fewHits: (hits: number) => `Você perdeu ${hits} corações. Perca no máximo ${STAR_MAX_HITS} para conquistar a terceira estrela.`,
+    both: (monitors: number) => `Cada objetivo vale uma estrela: termine a fase perdendo no máximo ${STAR_MAX_HITS} corações e derrote todos os ${monitors} monitores.`,
   },
   en: {
     missing: (left: number) => (left === 1 ? "You missed 1 monitor" : `You missed ${left} monitors`),
-    allMonitors: (missing: string, monitors: number) => `${missing}. Take down all ${monitors} in the level for the 3rd star.`,
-    fewHits: (hits: number) => `You took ${hits} hits. Take ${STAR_MAX_HITS} or fewer for the 3rd star.`,
-    both: (monitors: number) => `For the other 2 stars: take ${STAR_MAX_HITS} hits or fewer and take down all ${monitors} monitors.`,
+    allMonitors: (missing: string, monitors: number) => `${missing}! Defeat all ${monitors} monitors in the level to earn the third star.`,
+    fewHits: (hits: number) => `You lost ${hits} hearts. Lose ${STAR_MAX_HITS} or fewer to earn the third star.`,
+    both: (monitors: number) => `Each goal is worth a star: finish the level losing ${STAR_MAX_HITS} hearts or fewer, and defeat all ${monitors} monitors.`,
   },
 });
 
