@@ -121,8 +121,7 @@ function loopSign(b: Builder, course: Course, copy: RaceCopy) {
   const w = label.width + 40;
   const h = label.height + 28;
   g.fillStyle(HEX.ink, 1);
-  g.fillRect(x - 60, y - 250, 14, 256);
-  g.fillRect(x + 46, y - 250, 14, 256);
+  for (const lx of [x - 60, x + 46]) g.fillRect(lx, y - 250, 14, b.backY(lx + 7) + 6 - (y - 250));
   g.fillRoundedRect(x - w / 2 - 6, y - 250 - h / 2 - 6, w + 12, h + 12, 10);
   g.fillStyle(HEX.bubblegum, 1);
   g.fillRoundedRect(x - w / 2, y - 250 - h / 2, w, h, 8);
