@@ -2235,7 +2235,7 @@ export class LabScene extends Phaser.Scene {
       level: { index: this.levelIndex, id: level.id, title: this.text.title, total: LEVELS.length },
       copy: { title: this.text.result ?? r.title, text: this.text.win },
       summary: r.summary(used),
-      ...(stars < 3 ? { starHint: r.starHint(level.par) } : {}),
+      ...(stars < 3 ? { starHint: stars === 1 ? r.starHintTwo(level.par) : r.starHint(level.par) } : {}),
     };
     let sent = false;
     const finish = () => {

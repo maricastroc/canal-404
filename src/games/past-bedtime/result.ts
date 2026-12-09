@@ -14,17 +14,19 @@ const COPY = localized({
     part: "Etapa concluída",
     bonus: "Bônus de jogadas",
     again: "Refazer a etapa",
-    hinted: "A dica deixa esta etapa com no máximo 2 estrelas. Sem espiar o caderno, a terceira volta.",
-    second: (n: number) => `Chegue em até ${n} jogadas para a segunda estrela.`,
-    third: (n: number) => `Chegue em ${n} jogadas para a terceira estrela.`,
+    summary: (turns: number, par: number) => `Jogadas: ${turns} · Meta para 3 estrelas: ${par} jogadas`,
+    hinted: "Nesta tentativa, você podia conquistar até 2 estrelas porque consultou o caderno. Para conquistar a terceira, conclua a etapa sem usar dicas.",
+    second: (n: number) => `Conclua a etapa em até ${n} jogadas para conquistar a segunda estrela.`,
+    third: (n: number, hinted: boolean) => `Conclua a etapa em até ${n} jogadas${hinted ? ", sem consultar o caderno," : ""} para conquistar a terceira estrela.`,
   },
   en: {
     part: "Stage done",
     bonus: "Move bonus",
     again: "Replay stage",
-    hinted: "The hint keeps this stage at 2 stars at most. Without peeking at the notebook, the third one comes back.",
-    second: (n: number) => `Make it in ${n} moves or fewer for the second star.`,
-    third: (n: number) => `Make it in ${n} moves for the third star.`,
+    summary: (turns: number, par: number) => `Moves: ${turns} · Target for 3 stars: ${par} moves`,
+    hinted: "This time you could earn 2 stars at most because you checked the notebook. To earn the third, clear the stage without hints.",
+    second: (n: number) => `Clear the stage in ${n} moves or fewer to earn the second star.`,
+    third: (n: number, hinted: boolean) => `Clear the stage in ${n} moves or fewer${hinted ? ", without checking the notebook," : ""} to earn the third star.`,
   },
 });
 
@@ -32,7 +34,7 @@ function starHint(report: WinReport, locale: Locale) {
   const copy = COPY[locale];
   if (report.stars >= 3) return undefined;
   if (report.turns > report.par + STAR_SLACK) return copy.second(report.par + STAR_SLACK);
-  if (report.turns > report.par) return copy.third(report.par);
+  if (report.turns > report.par) return copy.third(report.par, report.hints > 0);
   return report.hints > 0 ? copy.hinted : undefined;
 }
 
@@ -55,8 +57,8 @@ export function partResult(report: WinReport, locale: Locale): GameResult {
     stats: { turns: report.turns, hints: report.hints, wakes: report.wakes, creaks: report.creaks, covered: report.covered },
     replay: { kind: REPLAY_KIND, version: 1, moves: report.moves },
     level: { index: report.index, id: report.level, title: night.levels[report.level]?.title ?? report.level, total: LEVELS.length },
-    copy: { title: night.wonTitle, text: night.lines.brunoWin[report.level] ?? night.notes.won },
-    summary: night.wonMoves(report.turns, report.par),
+    copy: { title: report.index === LEVELS.length - 1 ? night.wonTitle : night.stageTitle, text: night.lines.brunoWin[report.level] ?? night.notes.won },
+    summary: copy.summary(report.turns, report.par),
     starHint: starHint(report, locale),
     restartLabel: copy.again,
     achievements,

@@ -99,6 +99,7 @@ export type RaceCopy = {
     arrival: (ordinal: string) => string;
     show: string;
     headline: { win: string; close: string; second: string; third: string; fourth: string };
+    time: (time: string) => string;
     record: (time: string) => string;
     newRecord: string;
     again: string;
@@ -327,18 +328,19 @@ export const RACE_COPY = localized<RaceCopy>({
       place: (ordinal) => `${ordinal} lugar`,
       arrival: (ordinal) => `Chegada em ${ordinal} lugar`,
       show: "Pontos da corrida",
-      headline: { win: "Ninguém segurou você!", close: "Quase!", second: "Dá pra buscar!", third: "Terceiro, mas inteiro!", fourth: "Quarto. Próxima é sua!" },
-      record: (time) => `Recorde: ${time}`,
+      headline: { win: "Ninguém conseguiu acompanhar você!", close: "Foi por muito pouco! A vitória estava logo ali.", second: "Mandou bem! Agora só falta o topo do pódio.", third: "Lugar garantido no pódio!", fourth: "Não foi desta vez. Bora pra próxima corrida?" },
+      time: (time) => `Tempo de corrida: ${time}`,
+      record: (time) => `Melhor tempo: ${time}`,
       facts: { perfect: "Pousos perfeitos", crashes: "Capotadas", combo: "Melhor combo", hits: "Trombadas" },
       goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", jetFlip: "Dar um mortal no cano estourado", stands: "Pousar reto em toda a arquibancada" },
       allCarts: "Vencer com os 4 carrinhos",
-      master: { text: "Agora você é Mestre das Ladeiras!", hint: "A flâmula dourada vai com você em todas as corridas." },
-      newRecord: "Novo recorde da pista!",
+      master: { text: "Você conquistou o título de Mestre das Ladeiras!", hint: "A flâmula dourada vai acompanhar você em todas as corridas!" },
+      newRecord: "Novo recorde!",
       again: "Correr de novo",
       alt: "Trocar carrinho",
-      unlocked: (cart) => `A ${cart} já está te esperando na garagem!`,
-      wonBy: { deco: (s) => `Deixou o Déco ${s} s para trás!`, lina: (s) => `Deixou a Lina ${s} s para trás!`, bruno: (s) => `Deixou o Bruno ${s} s para trás!`, mila: (s) => `Deixou a Mila ${s} s para trás!` },
-      behind: { deco: (s) => `Faltaram ${s} s para passar o Déco`, lina: (s) => `Faltaram ${s} s para passar a Lina`, bruno: (s) => `Faltaram ${s} s para passar o Bruno`, mila: (s) => `Faltaram ${s} s para passar a Mila` },
+      unlocked: (cart) => `Novo carrinho desbloqueado: ${cart}! Ele já está na garagem.`,
+      wonBy: { deco: (s) => `Você terminou ${s} s à frente do Déco!`, lina: (s) => `Você terminou ${s} s à frente da Lina!`, bruno: (s) => `Você terminou ${s} s à frente do Bruno!`, mila: (s) => `Você terminou ${s} s à frente da Mila!` },
+      behind: { deco: (s) => `Faltaram ${s} s para alcançar o Déco.`, lina: (s) => `Faltaram ${s} s para alcançar a Lina.`, bruno: (s) => `Faltaram ${s} s para alcançar o Bruno.`, mila: (s) => `Faltaram ${s} s para alcançar a Mila.` },
       firstRun: "Primeira descida é reconhecimento. Na próxima corrida, os rivais vêm no seu ritmo.",
     },
     garage: {
@@ -559,18 +561,19 @@ export const RACE_COPY = localized<RaceCopy>({
       place: (ordinal) => `${ordinal} place`,
       arrival: (ordinal) => `Finished ${ordinal}`,
       show: "Race points",
-      headline: { win: "Nobody could stop you!", close: "So close!", second: "You can catch them!", third: "Third, but in one piece!", fourth: "Fourth. Next one's yours!" },
-      record: (time) => `Best: ${time}`,
-      newRecord: "New track record!",
+      headline: { win: "Nobody could keep up with you!", close: "That was close! The win was right there.", second: "Nice run! Only the top step is left.", third: "You made the podium!", fourth: "Not this time. Ready for another race?" },
+      time: (time) => `Race time: ${time}`,
+      record: (time) => `Best time: ${time}`,
+      newRecord: "New record!",
       facts: { perfect: "Perfect landings", crashes: "Crashes", combo: "Best combo", hits: "Bumps" },
       goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", jetFlip: "Flip out of the burst pipe", stands: "Land straight down the whole bleachers" },
       allCarts: "Win with all 4 carts",
-      master: { text: "You're a Hill Master now!", hint: "The golden pennant rides with you in every race." },
+      master: { text: "You've earned the title of Hill Master!", hint: "The golden pennant will ride with you in every race!" },
       again: "Race again",
       alt: "Change cart",
-      unlocked: (cart) => `${cart} is waiting for you in the garage!`,
-      wonBy: { deco: (s) => `Left Déco ${s} s behind!`, lina: (s) => `Left Lina ${s} s behind!`, bruno: (s) => `Left Bruno ${s} s behind!`, mila: (s) => `Left Mila ${s} s behind!` },
-      behind: { deco: (s) => `${s} s short of passing Déco`, lina: (s) => `${s} s short of passing Lina`, bruno: (s) => `${s} s short of passing Bruno`, mila: (s) => `${s} s short of passing Mila` },
+      unlocked: (cart) => `New cart unlocked: ${cart}! It's waiting in the garage.`,
+      wonBy: { deco: (s) => `You finished ${s} s ahead of Déco!`, lina: (s) => `You finished ${s} s ahead of Lina!`, bruno: (s) => `You finished ${s} s ahead of Bruno!`, mila: (s) => `You finished ${s} s ahead of Mila!` },
+      behind: { deco: (s) => `${s} s short of catching Déco.`, lina: (s) => `${s} s short of catching Lina.`, bruno: (s) => `${s} s short of catching Bruno.`, mila: (s) => `${s} s short of catching Mila.` },
       firstRun: "The first run is a scouting run. Next race, the rivals come at your pace.",
     },
     garage: {

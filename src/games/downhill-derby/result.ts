@@ -40,7 +40,7 @@ export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | nul
   const headline = crown.fresh ? r.master.text : f.place === 1 ? r.headline.win : f.place === 2 ? (gap < 0.5 ? r.headline.close : r.headline.second) : f.place === 3 ? r.headline.third : r.headline.fourth;
   const previous = f.previous;
   const time = formatTime(f.time, locale);
-  const summary = !previous ? time : f.time < previous.time ? `${time} · ${r.newRecord}` : `${time} · ${r.record(formatTime(previous.time, locale))}`;
+  const summary = !previous ? r.time(time) : f.time < previous.time ? `${r.time(time)} · ${r.newRecord}` : `${r.time(time)} · ${r.record(formatTime(previous.time, locale))}`;
   const achievements: string[] = [];
   if (f.place === 1) achievements.push("downhill-win");
   if (f.stats.secret) achievements.push("downhill-gnome");
