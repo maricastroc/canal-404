@@ -141,6 +141,19 @@ export const DOWNHILL_SFX = {
       { kind: "noise", duration: 0.09, gain: 0.06, filter: { type: "bandpass", from: 1100, to: 600, q: 1.5 } },
     ],
   },
+  rocket: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 700, to: 2300, duration: 0.5, gain: 0.035, attack: 0.04, glide: "exp" },
+      { kind: "noise", duration: 0.5, gain: 0.04, attack: 0.05, filter: { type: "bandpass", from: 2600, to: 5200, q: 1.2 } },
+    ],
+  },
+  burst: {
+    layers: [
+      { kind: "noise", duration: 0.32, gain: 0.13, filter: { type: "lowpass", from: 1600, to: 180 } },
+      { kind: "tone", wave: "sine", from: 120, to: 48, duration: 0.3, gain: 0.12, glide: "exp" },
+      { kind: "noise", duration: 0.55, delay: 0.12, gain: 0.04, attack: 0.08, filter: { type: "highpass", from: 5200, q: 0.8 } },
+    ],
+  },
 } satisfies Record<string, SoundRecipe>;
 
 export function boing(combo: number): SoundRecipe {

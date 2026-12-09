@@ -110,6 +110,7 @@ export class Ambient {
   private lit = 0;
   private finishMascot: Phaser.GameObjects.Image | null = null;
   private finishBase = 0;
+  private stage = { right: 0, roof: 0 };
   private call: { root: Phaser.GameObjects.Container; w: number; h: number; win: boolean; scale: number; life: number } | null = null;
   private readonly trackId: string;
   private finishJump = 0;
@@ -955,6 +956,7 @@ export class Ambient {
       update: (_dt, t) => players.forEach((p, i) => p.setTexture(BAND_KEYS[i][Math.floor(t * 4 + i * 0.7) % 2])),
     });
     this.finishBase = spot.deck + 2;
+    this.stage = { right: spot.right, roof: spot.roof };
     this.finishMascot = this.add(s.add.image(spot.host, this.finishBase, "mascot-cheer").setOrigin(0.5, 1).setScale(0.46));
     this.finishMascot.setDepth(-6.44);
   }
@@ -1650,6 +1652,15 @@ export class Ambient {
       },
     });
     place(0, -Infinity);
+  }
+
+  get stageHost() {
+    const m = this.finishMascot;
+    return m && this.trackId === "arraia" ? { x: m.x, top: this.finishBase - m.displayHeight, base: this.finishBase, right: this.stage.right, roof: this.stage.roof } : null;
+  }
+
+  hostHop() {
+    this.finishJump = 1.1;
   }
 
   finishLine(call: string, win: boolean) {

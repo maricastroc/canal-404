@@ -518,7 +518,7 @@ export function stageSpot(b: Builder, course: Course) {
   const w = STAGE_ART.w * k;
   const y = b.floorY(x0, x0 + w) + 6;
   const deck = y - (STAGE_ART.h - STAGE_ART.deck) * k;
-  return { band: STAGE_ART.band.map((sx) => x0 + sx * k), host: x0 + STAGE_ART.host * k, deck };
+  return { band: STAGE_ART.band.map((sx) => x0 + sx * k), host: x0 + STAGE_ART.host * k, deck, right: x0 + w, roof: y - STAGE_ART.h * k };
 }
 
 export function bonfireSpots(course: Course) {

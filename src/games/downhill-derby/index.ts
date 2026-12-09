@@ -98,6 +98,7 @@ function mount(ctx: GameHostContext): GameInstance {
       unlockedNow = target;
     },
     onShow: (points) => ctx.onEvent({ type: "score", score: points }),
+    announce: (message) => ctx.onEvent({ type: "announce", message }),
     onFinish: (finish: RaceFinish) => {
       const save = loadSave();
       const goals = settleGoals(save, finish.course, finish.cart, finish.stats, finish.place);
