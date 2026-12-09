@@ -49,8 +49,8 @@ async function shoot(path, name, ready, scale = 1) {
 }
 
 const LOCALES = [
-  { prefix: "", folder: "", pizza: "Abrir a caixa de pizza", greeting: "Ei! Você voltou!" },
-  { prefix: "/en", folder: "en/", pizza: "Open the pizza box", greeting: "Hey! You're back!" },
+  { prefix: "", folder: "", pizza: "Abrir a caixa de pizza", greeting: "Oi, de novo!" },
+  { prefix: "/en", folder: "en/", pizza: "Open the pizza box", greeting: "Hi again!" },
 ];
 
 for (const { prefix, folder, pizza, greeting } of LOCALES) {

@@ -7,17 +7,18 @@ import { localized } from "@/i18n/copy";
 
 const COPY = localized({
   "pt-BR": {
-    wake: "Hã?! Eu não tava dormindo. Tava... economizando tela.",
-    sleep: "Zzz... (o 404 entrou em modo de descanso de tela)",
+    wake: "Hã?! Eu não tava dormindo. Tava economizando tela.",
+    sleep: "Zzz...",
   },
   en: {
-    wake: "Huh?! I wasn't sleeping. I was... saving my screen.",
-    sleep: "Zzz... (404 went into screensaver mode)",
+    wake: "Huh?! I wasn't sleeping. I was saving my screen.",
+    sleep: "Zzz...",
   },
 });
 
 export type MascotLine = {
   text: string;
+  spoken?: string;
   expression?: MascotExpression;
   duration?: number;
   announce?: boolean;
@@ -54,7 +55,7 @@ export function useMascotDirector(idleAfter = 26000) {
     setLine(next);
     setLineKey((k) => k + 1);
     setExpression(next.expression ?? "happy");
-    if (next.announce !== false) setAnnouncement(next.text);
+    if (next.announce !== false) setAnnouncement(next.spoken ?? next.text);
     const duration = next.duration ?? 5200;
     if (duration > 0) {
       timer.current = setTimeout(() => {
