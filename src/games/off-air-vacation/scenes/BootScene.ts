@@ -62,7 +62,7 @@ const FOLK_FRAMES: Record<string, string[]> = {
   psiu: ["normal", "look", "talk", "happy", "sad"],
   lento: ["walk-a", "walk-b", "talk", "walk-a-nokey", "walk-b-nokey", "talk-nokey", "happy-nokey"],
   mascot: ["sleep", "surprised", "excited", "happy"],
-  capi: ["normal", "look", "talk", "happy", "surprised", "shake-a", "shake-b", "blink"],
+  capi: ["normal", "look", "talk", "happy", "surprised", "shake-a", "shake-b", "blink", "walk-a", "walk-b", "back-a", "back-b"],
   clique: ["normal", "look", "talk", "happy", "sad", "surprised", "shoot", "blink"],
   cavuca: ["walk-a", "walk-b", "look", "talk", "happy", "surprised"],
   chiado: ["normal", "look", "happy", "surprised", "blink"],
