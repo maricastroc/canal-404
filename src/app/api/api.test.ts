@@ -220,7 +220,7 @@ describe.skipIf(!hasTestDb)("competition API", () => {
     const quick = labClaim("juice", [{ type: "fan", x: 220, y: 580, rot: 0 }]);
     const sent = await submit(apiRequest("/api/runs", { method: "POST", body: { ticket: issued.ticket, result: quick }, cookie }));
     expect(sent.status).toBe(201);
-    expect((await body(sent)).mission).toMatchObject({ day, status: "completed", firstTime: true, best: { position: 1, total: 1, metrics: [1, 98] } });
+    expect((await body(sent)).mission).toMatchObject({ day, status: "completed", firstTime: true, best: { position: 1, total: 1, metrics: [98, 1, 98] } });
     const today = await body<MissionTodayResponse>(await missionTodayGet(apiRequest("/api/missions/today", { cookie })));
     expect(today).toMatchObject({ completions: 1, leader: { you: true }, you: { state: "completed", attempts: 1, progress: { days: 1, streak: 1 }, championDays: 0, achievements: [{ id: "mission-first", day }] } });
     const history = await body<MissionHistoryResponse>(await missionHistoryGet(apiRequest("/api/missions/history?limit=5", { cookie })));

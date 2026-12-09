@@ -129,7 +129,7 @@ export function YourCard({ data, joined }: { data: MissionTodayResponse; joined:
           </p>
           {you.best ? (
             <p className="copy mt-2 rounded-lg border-2 border-ink bg-sun px-2 py-1.5 font-semibold">
-              {formatMissionBest(data.mission.game, you.best.metrics, locale)} · {formatPlace(you.best.position, you.best.total, locale)}
+              {formatMissionBest(data.mission, you.best.metrics, locale)} · {formatPlace(you.best.position, you.best.total, locale)}
             </p>
           ) : null}
           <dl className="mt-3 grid grid-cols-2 gap-2 text-center">

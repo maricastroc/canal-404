@@ -6,6 +6,7 @@ import { KID_INFO, KIDS, kidOf, type KidId } from "@/games/pajama-war/config";
 import { LEVELS, starsFor } from "@/games/bad-ideas-lab/levels";
 import type { GameSlug } from "@/lib/competition/boards";
 import { machineSeconds, raceSeconds } from "@/lib/competition/format";
+import { measureNote, type Measure } from "./measure";
 
 export type GoalStat =
   | "parts"
@@ -466,7 +467,7 @@ const NOTES = localized({
   },
 });
 
-export function missionNotes(mission: { game: GameSlug; level?: string | null; goal: readonly Condition[]; setup?: { character?: string } }, locale: Locale) {
+export function missionNotes(mission: { game: GameSlug; level?: string | null; goal: readonly Condition[]; measure?: Measure; setup?: { character?: string } }, locale: Locale) {
   const notes: string[] = [];
   const text = NOTES[locale];
   const parts = mission.game === "bad-ideas-lab" ? mission.goal.find((c) => c.stat === "parts" && c.op === "min") : undefined;
@@ -483,5 +484,6 @@ export function missionNotes(mission: { game: GameSlug; level?: string | null; g
     const index = forced ? KIDS.indexOf(forced) : -1;
     if (index >= 0) notes.push(text.kid(kidName(index, locale)));
   }
+  if (mission.measure) notes.push(measureNote(mission.measure, locale));
   return notes;
 }

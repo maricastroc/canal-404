@@ -1,10 +1,11 @@
 import { z } from "zod";
 import type { DailyChallenge, Player, Run } from "@/generated/prisma/client";
 import type { GameStats } from "@/games/types";
-import { isGameSlug, type GameSlug, type Verdict } from "@/lib/competition/rules";
+import { isGameSlug, type GameSlug, type RankKey, type Verdict } from "@/lib/competition/rules";
 import { CHAMPION_MIN_PLAYERS, earnedOnCompletion, isMissionAchievement, type MissionAchievementId } from "@/lib/missions/achievements";
 import { acceptsResults, addDays, dayEnd, missionDay, MISSION_GRACE_MS } from "@/lib/missions/calendar";
 import { checkGoal, isCondition, type Condition } from "@/lib/missions/goals";
+import { measuredRank, MEASURE_STATS, missionMetrics, type Measure, type Measured } from "@/lib/missions/measure";
 import { missionSeed, pickMission } from "@/lib/missions/select";
 import type {
   MissionBest,
@@ -30,6 +31,7 @@ const snapshotSchema = z.object({
   objective: z.string().min(1).max(240),
   goal: z.array(z.custom<Condition>(isCondition)).min(1).max(8),
   ranked: z.boolean(),
+  measure: z.enum(MEASURE_STATS).optional(),
   setup: z
     .object({ character: z.string().regex(/^[a-z-]{1,24}$/).optional() })
     .strict()
@@ -62,6 +64,7 @@ export function viewOf(row: DailyChallenge): MissionView {
     objective: snapshot.objective,
     goal: snapshot.goal,
     ranked: snapshot.ranked,
+    ...(snapshot.measure ? { measure: snapshot.measure } : {}),
     ...(snapshot.setup ? { setup: snapshot.setup } : {}),
     endsAt: new Date(end).toISOString(),
     closesAt: new Date(end + MISSION_GRACE_MS).toISOString(),
@@ -73,7 +76,14 @@ export async function ensureChallenge(db: Db | Tx, day: string): Promise<DailyCh
   if (found) return found;
   const yesterday = await db.dailyChallenge.findUnique({ where: { id: addDays(day, -1) }, select: { key: true } });
   const def = pickMission(day, yesterday?.key ?? null);
-  const variant: Snapshot = { title: def.title, objective: def.objective, goal: def.goal, ranked: def.ranked, ...(def.setup ? { setup: def.setup } : {}) };
+  const variant: Snapshot = {
+    title: def.title,
+    objective: def.objective,
+    goal: def.goal,
+    ranked: def.ranked,
+    ...(def.measure ? { measure: def.measure } : {}),
+    ...(def.setup ? { setup: def.setup } : {}),
+  };
   await db.dailyChallenge.createMany({
     data: [{ id: day, key: def.key, game: def.game, level: def.level ?? "-", seed: missionSeed(day), variant, rulesVersion: def.version }],
     skipDuplicates: true,
@@ -97,6 +107,8 @@ export type MissionJudgement = {
   day: string;
   title: string;
   ranked: boolean;
+  measure: Measure | null;
+  rank: RankKey;
   status: MissionOutcome["status"];
   shortfall: MissionOutcome["shortfall"];
 };
@@ -106,7 +118,8 @@ export async function judgeMission(db: Db, ticket: Ticket, verdict: Extract<Verd
   const row = await db.dailyChallenge.findUnique({ where: { id: ticket.mission } });
   if (!row || !missionFits(row, ticket.game, ticket.level)) return null;
   const snapshot = snapshotOf(row);
-  const base = { day: row.id, title: snapshot.title, ranked: snapshot.ranked };
+  const measure = snapshot.measure ?? null;
+  const base = { day: row.id, title: snapshot.title, ranked: snapshot.ranked, measure, rank: measure ? measuredRank(measure, verdict.evidence, verdict.rank) : verdict.rank };
   if (!acceptsResults(row.id, now) || missionDay(new Date(ticket.issuedAt)) !== row.id) return { ...base, status: "late", shortfall: null };
   const check = checkGoal(snapshot.goal, verdict.evidence);
   if (check.passed) return { ...base, status: "completed", shortfall: null };
@@ -126,8 +139,12 @@ function parseFlag(flags: string[]) {
   return { day, status } as const;
 }
 
-async function missionBestOf(db: Db | Tx, game: GameSlug, day: string, playerId: string): Promise<MissionBest | null> {
-  const place = await standing(db, game, missionBoard(day), playerId);
+function boardMetrics(mission: Measured) {
+  return missionMetrics(mission, "pt-BR");
+}
+
+async function missionBestOf(db: Db | Tx, mission: Measured, day: string, playerId: string): Promise<MissionBest | null> {
+  const place = await standing(db, mission.game, missionBoard(day), playerId, boardMetrics(mission));
   return place ? { score: place.best.score, metrics: place.best.metrics, position: place.position, total: place.total, achievedAt: place.best.achievedAt } : null;
 }
 
@@ -171,10 +188,12 @@ export async function recordMission(
     );
   }
   if (passed && judgement.ranked) {
-    const { improved } = await upsertBest(tx, { playerId: player.id, board: missionBoard(day), game: ticket.game, run, stats, now });
+    const [rank1, rank2, rank3] = judgement.rank;
+    const { improved } = await upsertBest(tx, { playerId: player.id, board: missionBoard(day), game: ticket.game, run: { ...run, rank1, rank2, rank3 }, stats, now });
     outcome.improved = improved;
   }
-  if (judgement.ranked) outcome.best = await missionBestOf(tx, ticket.game, day, player.id);
+  const measured: Measured = { game: ticket.game, ...(judgement.measure ? { measure: judgement.measure } : {}) };
+  if (judgement.ranked) outcome.best = await missionBestOf(tx, measured, day, player.id);
   return outcome;
 }
 
@@ -188,7 +207,7 @@ export async function storedMissionOutcome(db: Db, run: Run): Promise<MissionOut
   const [, , , stat, actual] = flag.split(":");
   const condition = parsed.status === "missed" ? view.goal.find((c) => c.stat === stat) : undefined;
   const entry = parsed.status === "late" ? null : await db.challengeEntry.findUnique({ where: { playerId_challengeId: { playerId: run.playerId, challengeId: parsed.day } } });
-  const best = view.ranked && parsed.status !== "late" ? await missionBestOf(db, view.game, parsed.day, run.playerId) : null;
+  const best = view.ranked && parsed.status !== "late" ? await missionBestOf(db, view, parsed.day, run.playerId) : null;
   const unlocked =
     parsed.status === "completed"
       ? await db.playerAchievement.findMany({ where: { playerId: run.playerId, runId: run.id, achievement: { not: "mission-champion" } }, select: { achievement: true } })
@@ -319,9 +338,9 @@ export async function missionToday(db: Db, player: Player | null, now: Date): Pr
   const board = missionBoard(mission.day);
   const [completions, leader, entry, best, progress, achievements, championDays, recent] = await Promise.all([
     db.challengeEntry.count({ where: { challengeId: mission.day, completedAt: { not: null }, player: { status: "active" } } }),
-    mission.ranked ? leaderOf(db, mission.game, board, player?.id ?? null) : null,
+    mission.ranked ? leaderOf(db, mission.game, board, player?.id ?? null, boardMetrics(mission)) : null,
     player ? db.challengeEntry.findUnique({ where: { playerId_challengeId: { playerId: player.id, challengeId: mission.day } } }) : null,
-    player && mission.ranked ? missionBestOf(db, mission.game, mission.day, player.id) : null,
+    player && mission.ranked ? missionBestOf(db, mission, mission.day, player.id) : null,
     player ? progressOf(db, player.id, mission.day) : null,
     player ? achievementsOf(db, player.id) : [],
     player ? db.challengeEntry.count({ where: { playerId: player.id, finalPosition: 1, finalTotal: { gte: CHAMPION_MIN_PLAYERS } } }) : 0,
@@ -348,8 +367,8 @@ export async function missionBoardPage(db: Db, player: Player | null, options: {
   const mission = viewOf(row);
   const board = missionBoard(day);
   const [top, mine, previous, next] = await Promise.all([
-    mission.ranked ? topOfBoard(db, mission.game, board, BOARD_PAGE, player?.id ?? null, (options.page - 1) * BOARD_PAGE) : { entries: [], total: 0 },
-    player && mission.ranked ? standing(db, mission.game, board, player.id) : null,
+    mission.ranked ? topOfBoard(db, mission.game, board, BOARD_PAGE, player?.id ?? null, (options.page - 1) * BOARD_PAGE, boardMetrics(mission)) : { entries: [], total: 0 },
+    player && mission.ranked ? standing(db, mission.game, board, player.id, boardMetrics(mission)) : null,
     db.dailyChallenge.findFirst({ where: { id: { lt: day } }, orderBy: { id: "desc" }, select: { id: true } }),
     db.dailyChallenge.findFirst({ where: { id: { gt: day, lte: today } }, orderBy: { id: "asc" }, select: { id: true } }),
   ]);
@@ -396,7 +415,7 @@ export async function missionHistory(db: Db, player: Player, options: { before: 
     const board = missionBoard(row.challengeId);
     const pb = bests.find((b) => b.board === board);
     const place = places.find((p) => p.board === board);
-    const best = pb && place ? { ...bestView(mission.game, pb), position: Number(place.position), total: Number(place.total) } : null;
+    const best = pb && place ? { ...bestView(mission.game, pb, boardMetrics(mission)), position: Number(place.position), total: Number(place.total) } : null;
     return { mission, you: youOf(row, best ? { score: best.score, metrics: best.metrics, position: best.position, total: best.total, achievedAt: best.achievedAt } : null) };
   });
   return { entries, next: rows.length > options.limit ? page[page.length - 1].challengeId : null };
