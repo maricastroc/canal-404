@@ -51,6 +51,8 @@ const COPY = localized({
     ],
     replayed: "O canal remonta sua máquina e confere o tempo e as peças que a bolinha tocou. Assim o placar fica justo.",
     replayedRace: "O canal refaz a sua descida comando por comando e confere o tempo, as capotadas e o show. Assim o placar fica justo.",
+    replayedTaps: "O canal refaz a sua apresentação toque por toque, com a mesma partitura do jogo. Assim o placar fica justo.",
+    replayedMoves: "O canal refaz as suas jogadas com as mesmas regras da casa e confere quem acordou e cada rangido. Assim o placar fica justo.",
     checked: "As partidas são verificadas para manter o placar justo.",
   },
   en: {
@@ -92,6 +94,8 @@ const COPY = localized({
     ],
     replayed: "The channel rebuilds your machine and checks the time and the parts the ball touched. That keeps the board fair.",
     replayedRace: "The channel replays your run input by input and checks the time, the crashes and the show. That keeps the board fair.",
+    replayedTaps: "The channel replays your performance tap by tap against the game's own chart. That keeps the board fair.",
+    replayedMoves: "The channel replays your moves with the house's own rules and checks who woke up and every creak. That keeps the board fair.",
     checked: "Runs are checked to keep the board fair.",
   },
 });
@@ -226,7 +230,16 @@ function Seals({ unlocked, championDays }: { unlocked: string[]; championDays: n
 export function MissionRules({ mission }: { mission: MissionView }) {
   const copy = useCopy(COPY);
   const locale = useLocale();
-  const verification = mission.game === "bad-ideas-lab" ? copy.replayed : mission.game === "downhill-derby" ? copy.replayedRace : copy.checked;
+  const verification =
+    mission.game === "bad-ideas-lab"
+      ? copy.replayed
+      : mission.game === "downhill-derby"
+        ? copy.replayedRace
+        : mission.game === "talent-show"
+          ? copy.replayedTaps
+          : mission.game === "past-bedtime"
+            ? copy.replayedMoves
+            : copy.checked;
   const notes = missionNotes(mission, locale);
   return (
     <section aria-labelledby="mission-rules-title" className="relative -rotate-1 rounded-2xl border-[3px] border-ink bg-paper p-4 pt-5 text-ink shadow-[var(--shadow-ink)]">

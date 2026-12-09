@@ -40,7 +40,15 @@ export type GoalStat =
   | "loops"
   | "show"
   | "timeMs"
-  | "misses";
+  | "misses"
+  | "perfect"
+  | "missedNotes"
+  | "dropped"
+  | "noise"
+  | "turns"
+  | "wakes"
+  | "creaks"
+  | "hints";
 
 export type Condition = { stat: GoalStat; op: "min" | "max"; value: number };
 
@@ -81,6 +89,14 @@ export const GOAL_STATS: readonly GoalStat[] = [
   "show",
   "timeMs",
   "misses",
+  "perfect",
+  "missedNotes",
+  "dropped",
+  "noise",
+  "turns",
+  "wakes",
+  "creaks",
+  "hints",
 ];
 
 export function isCondition(value: unknown): value is Condition {
@@ -157,6 +173,7 @@ const LOST = localized<{ games: Partial<Record<GameSlug, string>>; other: string
       "food-fight": "os guardanapos acabaram antes do sinal",
       "operation-recess": "os corações do Bruno acabaram antes do fim da fase",
       "pajama-war": "sua energia acabou antes do fim da guerra",
+      "talent-show": "a música terminou sem nenhuma estrela",
     },
     other: "a partida não terminou",
   },
@@ -166,6 +183,7 @@ const LOST = localized<{ games: Partial<Record<GameSlug, string>>; other: string
       "food-fight": "you ran out of napkins before the bell",
       "operation-recess": "Bruno ran out of hearts before the end of the level",
       "pajama-war": "you ran out of energy before the end of the war",
+      "talent-show": "the song ended without a single star",
     },
     other: "the run didn't finish",
   },
@@ -251,6 +269,22 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return `você levou ${raceSeconds(actual, "pt-BR")}`;
       case "misses":
         return `você errou ${pt(actual, "arremesso", "arremessos")}`;
+      case "perfect":
+        return `você acertou ${pt(actual, "nota", "notas")} na mosca`;
+      case "missedNotes":
+        return `você perdeu ${pt(actual, "nota", "notas")}`;
+      case "dropped":
+        return actual === 1 ? "você soltou 1 nota comprida antes da hora" : `você soltou ${actual} notas compridas antes da hora`;
+      case "noise":
+        return `você tocou ${pt(actual, "vez", "vezes")} fora de hora`;
+      case "turns":
+        return `você usou ${pt(actual, "jogada", "jogadas")}`;
+      case "wakes":
+        return actual === 1 ? "alguém acordou 1 vez" : `alguém acordou ${actual} vezes`;
+      case "creaks":
+        return actual === 1 ? "uma tábua rangeu fora do cuco" : `as tábuas rangeram ${actual} vezes fora do cuco`;
+      case "hints":
+        return "você pediu dica nesta partida";
     }
   },
   en: (stat, actual, game) => {
@@ -319,6 +353,22 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return `you took ${raceSeconds(actual, "en")}`;
       case "misses":
         return `you missed ${en(actual, "throw", "throws")}`;
+      case "perfect":
+        return `you hit ${en(actual, "bullseye note", "bullseye notes")}`;
+      case "missedNotes":
+        return `you missed ${en(actual, "note", "notes")}`;
+      case "dropped":
+        return `you let go of ${en(actual, "long note", "long notes")} too early`;
+      case "noise":
+        return `you played ${en(actual, "stray tap", "stray taps")}`;
+      case "turns":
+        return `you used ${en(actual, "move", "moves")}`;
+      case "wakes":
+        return `someone woke up ${en(actual, "time", "times")}`;
+      case "creaks":
+        return `the floor creaked ${en(actual, "time", "times")} outside the cuckoo`;
+      case "hints":
+        return "you asked for a hint in this run";
     }
   },
 });
@@ -376,6 +426,22 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return op === "max" ? `a missão pede até ${raceSeconds(value, "pt-BR")}` : null;
       case "misses":
         return op === "max" ? `a missão aceita errar ${bound(op, value, "arremesso", "arremessos")}` : null;
+      case "perfect":
+        return op === "min" ? `a missão pede ${pt(value, "nota", "notas")} na mosca` : null;
+      case "missedNotes":
+        return op === "max" ? `a missão aceita perder ${bound(op, value, "nota", "notas", "nenhuma")}` : null;
+      case "dropped":
+        return op === "max" ? `a missão aceita soltar antes da hora ${bound(op, value, "nota", "notas", "nenhuma")}` : null;
+      case "noise":
+        return op === "max" && value === 0 ? "na missão não pode tocar fora de hora nenhuma vez" : null;
+      case "turns":
+        return op === "max" ? `a missão pede até ${pt(value, "jogada", "jogadas")}` : null;
+      case "wakes":
+        return op === "max" && value === 0 ? "na missão ninguém pode acordar" : null;
+      case "creaks":
+        return op === "max" && value === 0 ? "na missão nenhuma tábua pode ranger fora do cuco" : null;
+      case "hints":
+        return op === "max" && value === 0 ? "na missão a partida só vale sem pedir dica" : null;
       default:
         return null;
     }
@@ -432,6 +498,22 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return op === "max" ? `the mission asks for ${raceSeconds(value, "en")} or less` : null;
       case "misses":
         return op === "max" ? `the mission allows ${boundEn(op, value, "missed throw", "missed throws")}` : null;
+      case "perfect":
+        return op === "min" ? `the mission asks for ${en(value, "bullseye note", "bullseye notes")}` : null;
+      case "missedNotes":
+        return op === "max" ? `the mission allows ${boundEn(op, value, "missed note", "missed notes")}` : null;
+      case "dropped":
+        return op === "max" ? `the mission allows ${boundEn(op, value, "early release", "early releases")}` : null;
+      case "noise":
+        return op === "max" && value === 0 ? "the mission doesn't allow a single stray tap" : null;
+      case "turns":
+        return op === "max" ? `the mission asks for ${en(value, "move", "moves")} or fewer` : null;
+      case "wakes":
+        return op === "max" && value === 0 ? "in the mission nobody can wake up" : null;
+      case "creaks":
+        return op === "max" && value === 0 ? "in the mission no board can creak outside the cuckoo" : null;
+      case "hints":
+        return op === "max" && value === 0 ? "the mission only counts runs without hints" : null;
       default:
         return null;
     }
@@ -476,6 +558,7 @@ const NOTES = localized({
     derby: "Na missão, a posição na corrida não conta: vale só a meta. Use o carrinho que quiser.",
     derbyCart: (name: string) => `Na missão, a posição na corrida não conta: vale só a meta. Você corre com ${name}. Seu carrinho favorito continua o mesmo fora dela.`,
     kid: (name: string) => `Nesta missão, você joga com ${name}. Sua criança favorita continua a mesma fora dela.`,
+    bedtime: "Na missão, a partida só vale sem pedir dica. Desfazer jogadas pode.",
   },
   en: {
     parts: (parts: number, stars: number) =>
@@ -484,6 +567,7 @@ const NOTES = localized({
     derby: "In the mission, your place in the race doesn't count: only the goal does. Pick any cart you like.",
     derbyCart: (name: string) => `In the mission, your place in the race doesn't count: only the goal does. You race with ${name}. Your favorite cart stays the same outside of it.`,
     kid: (name: string) => `In this mission, you play as ${name}. Your favorite kid stays the same outside of it.`,
+    bedtime: "In the mission, a run only counts without hints. Undoing moves is fine.",
   },
 });
 
@@ -497,6 +581,7 @@ export function missionNotes(mission: { game: GameSlug; level?: string | null; g
     if (stars < 3) notes.push(text.parts(parts.value, stars));
   }
   if (mission.game === "operation-recess") notes.push(text.recess);
+  if (mission.game === "past-bedtime") notes.push(text.bedtime);
   const kid = mission.setup?.character;
   if (mission.game === "downhill-derby") notes.push(isCart(kid) ? text.derbyCart(CART_TEXT[locale].carts[kid].rider) : text.derby);
   if (mission.game === "pajama-war" && kid) {

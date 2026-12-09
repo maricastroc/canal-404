@@ -524,6 +524,7 @@ const pastBedtime: GameRule = {
       { won: true, score: partScore(t.par, t.turns), stars: partStars(t.par, t.turns, hints), rank: [-t.turns, -t.wakes, -t.creaks], minElapsedMs: t.turns * MIN_TURN_MS },
       hints > 0 ? "hinted" : undefined,
       { verification: "replayed", flags },
+      { turns: t.turns, wakes: t.wakes, creaks: t.creaks, hints },
     );
   },
 };
@@ -558,6 +559,7 @@ const talentShow: GameRule = {
       { won, score, stars: verdict.stars, rank: [score, verdict.counts.perfect, -verdict.counts.noise], minElapsedMs: verdict.cutAt ?? compiled.endMs },
       ineligible,
       { verification: "replayed", flags },
+      { perfect: stats.perfect, missedNotes: stats.miss, dropped: stats.dropped, noise: stats.noise, bestStreak: stats.streak },
     );
   },
 };

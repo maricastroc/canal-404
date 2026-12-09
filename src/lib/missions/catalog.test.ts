@@ -19,6 +19,11 @@ import { RIVALS as CHRISTMAS_RIVALS } from "@/games/downhill-derby/sim/rivals-ch
 import { RIVALS as FEIRA_RIVALS } from "@/games/downhill-derby/sim/rivals-feira";
 import { RACE_SLOTS, slotDef } from "@/games/downhill-derby/sim/score";
 import { SOLUTIONS as STREET } from "@/games/dead-end-street/solutions";
+import { replayNight } from "@/games/past-bedtime/sim/judge";
+import { partScore, partStars } from "@/games/past-bedtime/sim/score";
+import { replay as replayTalent, runScore, runStats, type TapLog } from "@/games/talent-show/sim/judge";
+import type { SongId } from "@/games/talent-show/song/notation";
+import { compiledSong } from "@/games/talent-show/song/songs";
 import { hasLevel, judgeRun, type RunClaim } from "@/lib/competition/rules";
 import { CATALOG, MISSION_GAMES, type MissionDef } from "./catalog";
 import { checkGoal, isCondition } from "./goals";
@@ -138,6 +143,27 @@ const PAJAMA_PROOFS: Record<string, RunClaim> = {
   "pajama-bedroom-sharp": pajama(true, 5300, 3, { hits: 33, kos: 2, throws: 50, hp: 10, damageTaken: 4, place: 1, timeMs: 81_900, kid: 1 }),
 };
 
+function talentClaim(song: SongId): RunClaim {
+  const notes = compiledSong(song).notes;
+  const taps = notes.map((n, i) => Math.round(n.at + (((i * 37) % 41) - 18)));
+  const ups = notes.map((n, i) => (n.kind === "hold" ? Math.round(n.end - 20) : taps[i] + 40));
+  const log: TapLog = { kind: "talent-taps", version: 2, song, offset: 0, assist: false, taps, ups };
+  const verdict = replayTalent(compiledSong(song), log)!;
+  return { won: verdict.stars > 0, score: runScore(verdict), stars: verdict.stars, stats: runStats(verdict), replay: log };
+}
+
+const NIGHT_PROOFS: Record<string, string> = {
+  "bedtime-hallway-cuckoo": "rrrwwrrwrwwrrrrr",
+  "bedtime-return-silent": "udulrllllwwluuwdlluudwddwwlldll",
+};
+
+function nightClaim(level: string, moves: string): RunClaim {
+  const replay = replayNight(level, moves);
+  if (!replay.ok) throw new Error(replay.problem);
+  const t = replay.tally;
+  return { won: true, score: partScore(t.par, t.turns), stars: partStars(t.par, t.turns, 0), stats: { turns: t.turns, hints: 0, wakes: t.wakes, creaks: t.creaks, covered: t.covered }, replay: { kind: "bedtime-moves", version: 1, moves } };
+}
+
 function evidenceOf(mission: MissionDef, claim: RunClaim) {
   const verdict = judgeRun(mission.game, mission.level, claim);
   if (!verdict.ok) throw new Error(`${mission.key}: ${verdict.reason} (${verdict.detail})`);
@@ -153,6 +179,8 @@ function proofOf(mission: MissionDef) {
   }
   if (mission.game === "pajama-war") return PAJAMA_PROOFS[mission.key];
   if (mission.game === "downhill-derby") return derbyClaim(mission.key);
+  if (mission.game === "talent-show") return talentClaim(mission.level as SongId);
+  if (mission.game === "past-bedtime") return nightClaim(mission.level!, NIGHT_PROOFS[mission.key]);
   return LUNCH_PROOFS[mission.key];
 }
 
@@ -176,6 +204,7 @@ describe("mission catalog", () => {
       const claim = proofOf(mission);
       expect(claim, `proof for ${mission.key}`).toBeDefined();
       expect(checkGoal(mission.goal, evidenceOf(mission, claim)), mission.key).toEqual({ passed: true });
+      expect(judgeRun(mission.game, mission.level, claim), mission.key).toMatchObject({ eligible: true });
     }
   });
 
