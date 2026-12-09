@@ -607,7 +607,7 @@ export const TEXT: VacationText = {
     },
     kiosk: {
       ask: "Closed for lunch since 2004. On the counter: a menu, a little radio and a bell.",
-      options: ["Read the menu", "Turn on the radio", "Ring the bell"],
+      options: ["Read the menu", "Tune the radio", "Ring the bell"],
       menu: "Static popsicle. Coconut water, vintage 2004. House special: the Off-Air Sandwich, served with no signal.",
       radio: ["'...Canal 404, your... (static) ...always on the air...'", "'...today's forecast: waves at 4:04. Like yesterday. Like tomorrow...'", "'...anyone there? This is the... (static) ...room... over...' Then, just static."],
       bell: "Nobody comes. A little sign flips over on its own: 'BACK IN 5 MINUTES'. The paint is from 2004.",

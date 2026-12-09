@@ -34,6 +34,7 @@ type Circle = { x: number; y: number; r: number; show?: Show };
 type Exit = Rect & { to: AreaId; spawn: string };
 type PropRec = { img: Phaser.GameObjects.Image; opts: PropOpts; key: string; shadow?: Phaser.GameObjects.Image };
 const WET_MARK = 0x33618a;
+const WALL_SHOT = { x: 1000, y: 300, w: 1120 };
 type Kick = { img: Phaser.GameObjects.Image; vx: number; vy: number; next: number; home: [number, number]; water?: (x: number, y: number) => boolean; floating: number; hop?: boolean; onWater?: (sendBack: (ms: number) => void) => void };
 type Near = NearOpts & { x: number; y: number; r: number; inside: boolean; next: number };
 type Reactive = { img: Phaser.GameObjects.Image; kind: React; r: number; band: [number, number]; inside: boolean; next: number; sx: number; sy: number; angle: number };
@@ -123,6 +124,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private stopWatch: (() => void) | null = null;
   private talkFocus: Npc | null = null;
   private lookAt: FolkKey | null = null;
+  private shot: { x: number; y: number; w: number } | null = null;
   private zoomGoal = 1;
   private openHighUntil = 0;
   private areaActions = new Map<string, () => Promise<void> | void>();
@@ -208,6 +210,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.stopWatch = null;
     this.talkFocus = null;
     this.lookAt = null;
+    this.shot = null;
     this.speakLabel = undefined;
     this.music = new WorldMusic();
     this.completing = false;
@@ -1234,6 +1237,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.vars.talking = null;
       this.talkFocus = null;
       this.lookAt = null;
+      this.shot = null;
       if (this.dialog.open) this.dialog.close();
       this.busy = false;
       this.refresh();
@@ -1388,6 +1392,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
         return;
       }
       case "monitorsOn": {
+        this.shot = WALL_SHOT;
         this.sfx("bars", 0.7);
         this.vars.feedsLive = true;
         this.buildFeeds();
@@ -1401,6 +1406,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       case "psiuIn": {
         const n = new Npc(this, "psiu", 700, 960, { scale: 0.8 }, this.reduced, true);
         this.npcs.set("psiu", n);
+        this.shot = { x: n.x, y: (n.topY + n.y) / 2, w: 460 };
         n.sprite.setAlpha(0);
         this.tweens.add({ targets: n.sprite, alpha: 1, duration: this.reduced ? 10 : 600 });
         this.sfx("blipSoft", 0.6);
@@ -1443,12 +1449,14 @@ export class WorldScene extends Phaser.Scene implements Builder {
         return;
       }
       case "endOn": {
+        this.shot = WALL_SHOT;
         this.sfx("win", 1);
         const feeds = this.vars.feeds as Phaser.GameObjects.Container[] | undefined;
         feeds?.forEach((f) => (f.getData("live") as Phaser.GameObjects.Text | undefined)?.setText(this.text.world.live));
         const msg = cartoonText(this, 1000, 160, this.text.world.liveTitle, { size: 44, color: CSS.tomato, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(3);
         if (!this.reduced) this.tweens.add({ targets: msg, scale: { from: 0.6, to: 1 }, duration: 300, ease: "Back.easeOut" });
         await this.wait(1200);
+        this.tweens.add({ targets: msg, alpha: 0, duration: this.reduced ? 10 : 400, onComplete: () => msg.destroy() });
         return;
       }
       case "party": {
@@ -1506,11 +1514,21 @@ export class WorldScene extends Phaser.Scene implements Builder {
           await thaw;
           return;
         }
+        if (name.startsWith("shot:")) {
+          const id = name.slice(5);
+          const p = this.player;
+          const n = this.npcs.get(id as FolkKey);
+          if (id === "deco" && p) this.shot = { x: p.x, y: (p.top + p.y) / 2, w: 480 };
+          else if (n) this.shot = { x: n.x, y: (n.topY + n.y) / 2, w: 460 };
+          await this.wait(this.reduced ? 0 : 450);
+          return;
+        }
         if (name.startsWith("feed:")) {
           const id = name.slice(5);
           const feeds = (this.vars.feeds as Phaser.GameObjects.Container[] | undefined) ?? [];
           const f = feeds.find((x) => x.getData("id") === id);
           if (f) {
+            this.shot = { x: f.x, y: f.y, w: 400 };
             this.sfx("blip", 0.6);
             if (!this.reduced) this.tweens.add({ targets: f, scale: { from: 1.12, to: 1 }, duration: 260, ease: "Back.easeOut" });
           }
@@ -2236,8 +2254,14 @@ export class WorldScene extends Phaser.Scene implements Builder {
         fy = (p.y + npc.y) / 2 - 150;
       }
     }
+    const shot = this.shot;
+    if (shot) {
+      zoom = Phaser.Math.Clamp(this.cameras.main.width / shot.w, base * 0.6, base * 2.5);
+      fx = shot.x;
+      fy = shot.y;
+    }
     let frame: (typeof this.frames)[number] | null = null;
-    for (const f of this.frames) {
+    for (const f of shot ? [] : this.frames) {
       const [zx, zy, zw, zh] = f.zone;
       if (p.x >= zx && p.x <= zx + zw && p.y >= zy && p.y <= zy + zh) {
         frame = f;
@@ -2262,7 +2286,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     let tx = fx - vw / 2;
     let ty = fy - vh / 2 + cover / 2;
     const near = this.nearest;
-    if (near && !this.dialog.open) {
+    if (near && !shot && !this.dialog.open) {
       const npc = this.npcs.get(near.id as FolkKey);
       const [, sy] = near.at ? near.at() : [near.x, near.y];
       const top = npc ? npc.topY - 64 - npc.barkHeight - 60 : sy - 230;

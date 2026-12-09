@@ -1089,6 +1089,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.say("psiu", L.psiu, "talk");
     d.discover("twist");
     await d.say("psiu", L.choice, "happy");
+    await d.action("shot:deco");
     const pick = await d.ask("deco", L.ask, L.options);
     d.s.ending = pick === 0 ? "off" : "on";
     d.s.flags.resultPending = true;
@@ -1097,12 +1098,16 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       await d.action("endOff");
       await d.say("narrator", L.nothing);
       await d.action("lightsBack");
+      await d.action("feed:bigodes");
       await d.say("bigodes", L.normal, "happy");
+      await d.action("shot:psiu");
       await d.say("psiu", L.vacation, "happy");
     } else {
       await d.say("narrator", L.drawer);
       await d.action("endOn");
+      await d.action("feed:tilt");
       await d.say("tilt", L.continue, "happy");
+      await d.action("feed:marisa");
       await d.say("marisa", L.like, "happy");
     }
     await d.action("party");
