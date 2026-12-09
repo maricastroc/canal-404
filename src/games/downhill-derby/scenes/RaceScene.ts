@@ -11,7 +11,7 @@ import { RACE_COPY, type RaceCopy } from "../copy";
 import type { CameraTuning, InputState } from "../input";
 import type { TrackRecord } from "../save";
 import { DEFAULT_PARAMS, cloneParams, type Params } from "../sim/params";
-import { placeOf, RACE_SLOTS, slotDef } from "../sim/score";
+import { CAMPAIGN_COURSES, placeOf, RACE_SLOTS, slotDef } from "../sim/score";
 import { FORM_RUNS, formPace, pickFitas } from "../sim/pick";
 import { FRAME_AIR, FRAME_CRASH, FRAME_CROUCH, FRAME_PADDLE, InputRecorder, simulateLog, timeAtX, type RunFrames } from "../sim/replay";
 import { RaceWorld, type WorldEvent } from "../sim/race";
@@ -47,6 +47,8 @@ import { ARLINDO_FILES, SAMPLE_RES } from "./sample";
 import { LANE_OFFSETS, LANES, buildTerrain, zonesOf, type Chunk, type LipView, type ObstacleView, type SignView } from "./terrain";
 import { RivalVoice } from "./voice";
 import { CSS, HEX } from "@/games/kit/colors";
+import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
+import { FIREWORK_COLORS, Fireworks } from "./fireworks";
 
 export type Ghost = { frames: RunFrames; time: number };
 
@@ -81,6 +83,7 @@ export type SceneBridge = {
   onBeat: (course: CourseId, rival: CartId) => void;
   onShow: (points: number) => void;
   onFinish: (finish: RaceFinish) => void;
+  announce: (message: string) => void;
 };
 
 export const COURSE_FILES: Record<CourseId, [string, string, number?][]> = {
@@ -113,6 +116,11 @@ const PACE: Record<Slot, number> = { lina: -1.2, bruno: 0.8, mila: -0.3 };
 const RECORD_PACE = 1;
 const FINISH_PULL = 0.92;
 const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4, arraia: 2.2, christmas: 2.4 };
+const FINALE_COURSE = CAMPAIGN_COURSES[CAMPAIGN_COURSES.length - 1];
+const FINALE = { rockets: [900, 1250, 1600], closeUp: 2000, closeMs: 1400, host: 3400, hostHold: 1250, line: 4700, lineHold: 1800, result: 6600, skip: 1000 };
+const CLOSE = { top: 150, maxZoom: 2.3, tallView: 700, room: 190, head: 250, side: 300, gap: 34 };
+const LINE_FONT = { full: 40, tall: 14 };
+const ROCKETS = [{ x: 0.2, y: 0.34 }, { x: 0.75, y: 0.12 }, { x: 0.5, y: 0.46 }];
 
 function tierOf(speed: number) {
   let t = 0;
@@ -203,6 +211,15 @@ export class RaceScene extends Phaser.Scene {
   private finishZoom = Infinity;
   private readonly edged = new Set<CartId>();
   private finished: RaceFinish | null = null;
+  private finaleT = -1;
+  private finaleBeat = 0;
+  private finaleBeats: { at: number; run: () => void }[] = [];
+  private finaleBoxes: Phaser.GameObjects.Container[] = [];
+  private closeFrom: { x: number; y: number; zoom: number } | null = null;
+  private closeTo = { x: 0, y: 0, zoom: 1 };
+  private closeAt = { x: 0, y: 0 };
+  private closeK = 0;
+  private fireworks!: Fireworks;
   private music!: RaceMusic;
   private shownShow = 0;
   private freeze = 0;
@@ -355,6 +372,7 @@ export class RaceScene extends Phaser.Scene {
     this.spinKey.setDepth(9.1).setVisible(false);
     this.worldLayer.add(this.spinKey);
     this.fx = new WorldFx(this, this.worldLayer);
+    this.fireworks = new Fireworks(this, this.worldLayer, -7.5, () => this.sfx(DOWNHILL_SFX.burst, 0.9));
     this.coachView = new CoachView(this, this.hudLayer, this.copy.coach, this.bridge.fonts);
     this.touchActive = coarsePointer();
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.pointerDown(p));
@@ -365,6 +383,7 @@ export class RaceScene extends Phaser.Scene {
     this.hum = new EngineHum();
     this.events.on(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.removeAllListeners();
+      this.fireworks.destroy();
       this.music.destroy();
       this.hum.destroy();
     });
@@ -865,6 +884,7 @@ export class RaceScene extends Phaser.Scene {
     this.finishT = -1;
     this.finishZoom = Infinity;
     this.finished = null;
+    this.stopFinale();
     this.shownShow = 0;
     this.bridge.onShow(0);
     this.acc = 0;
@@ -921,6 +941,10 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private pointerDown(p: Phaser.Input.Pointer) {
+    if (this.finaleT >= FINALE.skip) {
+      this.skipFinale();
+      return;
+    }
     if (isTouchPointer(p) && !this.touchActive) {
       this.touchActive = true;
       this.hud.setTouch(true);
@@ -1043,6 +1067,7 @@ export class RaceScene extends Phaser.Scene {
       this.goT -= dt;
       if (this.goT <= 0) this.hud.countdown(null);
     }
+    if (this.finaleT >= 0) this.tickFinale(dt);
     if (this.finishT > 0) {
       this.finishT -= dt;
       if (this.finishT <= 0 && this.finished) this.bridge.onFinish(this.finished);
@@ -1502,7 +1527,8 @@ export class RaceScene extends Phaser.Scene {
     }
     const place = placeOf(time, this.rivals.map((r) => this.rivalTime(r)));
     this.ambient.finishLine(this.copy.finishCalls[this.track.id][place === 1 ? "win" : "lose"], place === 1);
-    this.music.finale(place);
+    const finale = this.track.id === FINALE_COURSE && place === 1;
+    this.music.finale(place, finale);
     this.hum.stop();
     if (place === 1) this.bridge.records.win(this.track.id, this.player);
     const list = this.standings();
@@ -1530,7 +1556,166 @@ export class RaceScene extends Phaser.Scene {
       picks: RACE_SLOTS.map((slot) => this.rivals.find((r) => r.slot === slot)?.fita ?? -1),
       previous: stored,
     };
-    this.finishT = FINISH_HOLD[this.track.id];
+    this.finishT = finale ? FINALE.result / 1000 : FINISH_HOLD[this.track.id];
+    if (finale) this.startFinale(list);
+  }
+
+  private finaleReply(list: { who: CartId; time: number; you: boolean }[]) {
+    const c = this.copy.finale;
+    const st = this.sim.stats;
+    if (st.crashes === 0 && st.hits === 0) return c.flawless;
+    const second = list[1];
+    if (second && second.time - this.sim.finishTime < 0.5) return c.close;
+    return c.kid[this.player];
+  }
+
+  private startFinale(list: { who: CartId; time: number; you: boolean }[]) {
+    const reply = this.finaleReply(list);
+    const host = this.copy.finale.host[this.player];
+    this.bridge.input.discardEdges();
+    this.finaleT = 0;
+    this.finaleBeat = 0;
+    this.finaleBeats = [
+      { at: FINALE.closeUp, run: () => (this.closeFrom = { x: this.cam.x, y: this.cam.y, zoom: this.cam.zoom }) },
+      ...FINALE.rockets.map((at, i) => ({ at, run: () => this.launchRocket(i) })),
+      { at: FINALE.host, run: () => this.hostLine(host) },
+      { at: FINALE.line, run: () => this.kidLine(reply) },
+    ].sort((a, b) => a.at - b.at);
+  }
+
+  private tickFinale(dt: number) {
+    this.finaleT += dt * 1000;
+    while (this.finaleBeat < this.finaleBeats.length && this.finaleT >= this.finaleBeats[this.finaleBeat].at) {
+      this.finaleBeats[this.finaleBeat].run();
+      this.finaleBeat += 1;
+    }
+    if (this.finaleT >= FINALE.skip && this.bridge.input.sample().jump) this.skipFinale();
+  }
+
+  private skipFinale() {
+    this.finaleT = -1;
+    this.finaleBeats = [];
+    if (this.finishT > 0) this.finishT = 0.001;
+  }
+
+  private stopFinale() {
+    this.finaleT = -1;
+    this.finaleBeats = [];
+    this.closeFrom = null;
+    this.closeK = 0;
+    for (const box of this.finaleBoxes) box.destroy();
+    this.finaleBoxes = [];
+    this.fireworks?.clear();
+  }
+
+  private closeTarget(x: number, y: number) {
+    const tall = this.frame.kind === "tall";
+    const host = this.ambient.stageHost;
+    const top = tall ? (this.phoneHud?.hudBottom ?? 0) : CLOSE.top;
+    const pad = tall ? 20 * this.frame.unit : 60;
+    const max = tall ? this.vw / CLOSE.tallView : CLOSE.maxZoom;
+    const low = y + 80;
+    const fit = (left: number, right: number, high: number) => {
+      const zoom = Math.min(max, (this.vw - pad * 2) / (right - left), (this.vh - top - pad) / (low - high));
+      return { x: (left + right) / 2, y: low + pad / zoom - this.vh / (2 * zoom), zoom };
+    };
+    const side = tall ? 0 : CLOSE.side;
+    const kidTop = y - CLOSE.head - (tall ? CLOSE.room : 50);
+    const solo = fit(x - 260, Math.max(x + 260, x + 40 + side), kidTop);
+    if (!host) return solo;
+    const pair = fit(Math.min(x - 230, host.x - 170), Math.max(x + 230, x + 40 + side, host.x + 170), Math.min(kidTop, host.top - (tall ? CLOSE.room : 50)));
+    return pair.zoom >= solo.zoom * 0.6 ? pair : solo;
+  }
+
+  private closeCamera(dt: number, x: number, y: number) {
+    const from = this.closeFrom!;
+    this.closeK = this.bridge.reducedMotion ? 1 : Math.min(1, this.closeK + dt / (FINALE.closeMs / 1000));
+    const e = 0.5 - 0.5 * Math.cos(Math.PI * this.closeK);
+    const to = this.closeTarget(x, y);
+    this.closeTo = to;
+    this.closeAt = { x, y };
+    this.cam.x = from.x + (to.x - from.x) * e;
+    this.cam.y = from.y + (to.y - from.y) * e;
+    this.cam.zoom = from.zoom + (to.zoom - from.zoom) * e;
+    this.cam.shake = 0;
+    if (dt > 0) {
+      this.cam.dipVel += (-this.cam.dip * 120 - this.cam.dipVel * 13) * dt;
+      this.cam.dip += this.cam.dipVel * dt;
+    }
+    this.applyCamera();
+  }
+
+  private closeView() {
+    const to = this.closeFrom ? this.closeTo : this.closeTarget(this.sim.x, this.sim.y);
+    const top = this.frame.kind === "tall" ? (this.phoneHud?.hudBottom ?? 0) : CLOSE.top;
+    const w = this.vw / to.zoom;
+    const h = this.vh / to.zoom;
+    return { left: to.x - w / 2, right: to.x + w / 2, top: to.y - h / 2 + top / to.zoom, bottom: to.y + h / 2, zoom: to.zoom, w };
+  }
+
+  private liveView() {
+    const z = this.cam.zoom;
+    const top = this.frame.kind === "tall" ? (this.phoneHud?.hudBottom ?? 0) : CLOSE.top;
+    const w = this.vw / z;
+    const h = this.vh / z;
+    return { left: this.cam.x - w / 2, right: this.cam.x + w / 2, top: this.cam.y - h / 2 + top / z, bottom: this.cam.y + h / 2, zoom: z, w };
+  }
+
+  private launchRocket(i: number) {
+    const view = this.liveView();
+    const spot = ROCKETS[i % ROCKETS.length];
+    const host = this.ambient.stageHost;
+    const radius = Math.min(220, view.w * 0.14);
+    const left = Math.max(view.left + radius, host ? host.right + radius * 0.8 : view.left + radius);
+    const right = Math.max(left, view.right - radius);
+    const tx = left + (right - left) * spot.x;
+    const ty = view.top + radius * 0.5 + (view.bottom - view.top) * 0.25 * spot.y;
+    const from = { x: tx - 60 + i * 50, y: host ? host.base + 120 : this.sim.y - 120 };
+    this.fireworks.launch(from.x, from.y, tx, ty, FIREWORK_COLORS[i % FIREWORK_COLORS.length], radius, this.bridge.reducedMotion);
+    if (!this.bridge.reducedMotion) this.sfx(DOWNHILL_SFX.rocket, 0.7);
+  }
+
+  private hostLine(line: string) {
+    const host = this.ambient.stageHost;
+    this.ambient.hostHop();
+    this.bridge.announce(`404: ${line.replace(/\n/g, " ")}`);
+    const view = this.closeView();
+    const at = host ? { x: host.x + 30, y: host.top + 30 } : { x: view.left + view.w * 0.25, y: view.top };
+    this.finaleBalloon(line, at.x, at.y, FINALE.hostHold);
+  }
+
+  private kidLine(line: string) {
+    this.bridge.announce(line.replace(/\n/g, " "));
+    const at = this.closeFrom ? this.closeAt : { x: this.sim.x, y: this.sim.y };
+    this.finaleBalloon(line, at.x + 40, at.y - CLOSE.head + 40, FINALE.lineHold);
+  }
+
+  private finaleBalloon(line: string, ax: number, ay: number, hold: number) {
+    const view = this.closeView();
+    const tall = this.frame.kind === "tall";
+    const k = (tall ? LINE_FONT.tall * this.frame.unit : LINE_FONT.full) / BALLOON_FONT / view.zoom;
+    const label = cartoonText(this, 0, 0, line, { size: BALLOON_FONT, color: CSS.ink, font: this.bridge.fonts.display, stroke: 0, shadow: false, align: "center" }).setOrigin(0.5);
+    const bw = label.width + 44;
+    const bh = label.height + 24;
+    const tail = 30;
+    const pad = 16 / view.zoom;
+    const besideX = ax + (CLOSE.gap / view.zoom + (bw / 2 + tail) * k);
+    const fits = besideX - (bw / 2) * k >= view.left + pad && besideX + (bw / 2) * k <= view.right - pad;
+    const cx = fits ? besideX : Phaser.Math.Clamp(ax, view.left + pad + (bw / 2) * k, view.right - pad - (bw / 2) * k);
+    const cy = fits ? Math.max(view.top + pad + (bh / 2) * k, ay - (bh / 2) * k) : Math.max(view.top + pad + (bh / 2) * k, ay - 10 - (bh / 2 + tail) * k);
+    const g = this.add.graphics();
+    speechBalloon(g, -bw / 2, -bh / 2, bw, bh, { x: (ax - cx) / k, y: (ay - cy) / k });
+    const box = this.add.container(cx, cy, [g, label]).setDepth(20);
+    this.worldLayer.add(box);
+    this.finaleBoxes.push(box);
+    if (this.bridge.reducedMotion) {
+      box.setScale(k);
+      this.tweens.add({ targets: box, alpha: 0, delay: hold, duration: 220, onComplete: () => box.destroy() });
+      return;
+    }
+    box.setScale(k * 0.5).setAlpha(0);
+    this.tweens.add({ targets: box, scale: k, alpha: 1, duration: 200, ease: "Back.easeOut" });
+    this.tweens.add({ targets: box, alpha: 0, y: cy - 12 / view.zoom, delay: hold, duration: 240, onComplete: () => box.destroy() });
   }
 
   private frameAt(frames: RunFrames, step: number, alpha: number) {
@@ -1680,6 +1865,7 @@ export class RaceScene extends Phaser.Scene {
       o.view.alpha = Math.max(0, o.view.alpha - dt * 0.6);
     }
     this.fx.update(dt);
+    this.fireworks.update(dt, this.elapsed);
     this.ambient.step = this.sim.step;
     this.ambient.lead = this.phase !== "countdown" ? Math.max(...this.world.rivals.map((t) => this.world.sample(t, "x"))) : -Infinity;
     this.ambient.racers = [x, ...this.world.rivals.map((t) => this.world.sample(t, "x"))];
@@ -2065,6 +2251,10 @@ export class RaceScene extends Phaser.Scene {
     const tune = this.bridge.camera;
     const air = sim.mode === "air";
     if (dt > 0) this.camSpeed += (sim.speed - this.camSpeed) * damp(air ? 0.6 : 1.4, dt);
+    if (this.closeFrom) {
+      this.closeCamera(dt, x, y);
+      return;
+    }
     if (this.frame.kind === "tall") {
       this.updatePortraitCamera(dt, x, y, land);
       return;

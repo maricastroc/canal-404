@@ -399,6 +399,18 @@ const FINALE = {
     ["B4 . D5 . G5 - - . F#5 . G5 . A5 - - .", "G5 - - - - - - - . . . . . . . ."],
     ["G2 . G3 . C3 . C3 . D2 . D3 . D2 . D3 .", "G2 - - - - - - - . . . . . . . ."],
   ),
+  champion: stingTrack("downhill", STATION, {
+    bpm: 146,
+    lead: ["D5 . . F#5 . . A5 . C6 - - B5 . A5 . .", "G5 . . A5 . . B5 . D6 - - B5 . G5 . .", "A5 . . C#6 . . E6 . G6 . F#6 . E6 . C#6 .", "D6 - - - - - - - - - - - . . . ."],
+    bass: ["D2 . . A2 . . D3 . D2 . . A2 . . C3 .", "G2 . . D3 . . G3 . G2 . . D3 . . B2 .", "A2 . . E3 . . A3 . A2 . . E3 . . C#3 .", "D2 - - - - - - - - - - - . . . ."],
+    pad: ["F#4 - - - - - - - - - - - - - - -", "B4 - - - - - - - - - - - - - - -", "C#5 - - - - - - - G4 - - - - - - -", "F#4 - - - - - - - - - - - . . . ."],
+    vibrato: 4,
+    drums: {
+      kick: ["x..xx...x..xx...", "x..xx...x..xx...", "x..xx...x..xx...", "x..............."],
+      snare: ["..x...x...x...x.", "..x...x...x...x.", "..x...x...x.xxxx", "x..............."],
+      hat: ["x.xxx.xxx.xxx.xx", "x.xxx.xxx.xxx.xx", "x.xxx.xxx.xxx...", "................"],
+    },
+  }),
   lose: sting(
     112,
     ["B4 - - . A#4 - - . A4 - - . G#4 - - -", "G4 - - - - - - - - - . . . . . ."],
@@ -430,10 +442,10 @@ export class RaceMusic {
     if (this.course) this.player.loop(RACE[this.course], LOOP_LEVEL);
   }
 
-  finale(place: number) {
+  finale(place: number, champion = false) {
     this.course = null;
     this.held = false;
-    this.player.play(place === 1 ? FINALE.win : place <= 3 ? FINALE.podium : FINALE.lose);
+    this.player.play(champion ? FINALE.champion : place === 1 ? FINALE.win : place <= 3 ? FINALE.podium : FINALE.lose);
   }
 
   stop() {

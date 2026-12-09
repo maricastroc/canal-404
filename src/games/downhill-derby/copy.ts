@@ -62,6 +62,7 @@ export type RaceCopy = {
   fieldSign: string;
   finishSigns: Record<CourseId, string>;
   finishCalls: Record<CourseId, { win: string; lose: string }>;
+  finale: { host: Record<CartId, string>; flawless: string; close: string; kid: Record<CartId, string> };
   manhole: string;
   jet: string;
   dusty: string;
@@ -208,6 +209,12 @@ export const RACE_COPY = localized<RaceCopy>({
       antena: { win: "GOLAÇO!", lose: "NA TRAVE!" },
       arraia: { win: "ANARRIÊ!", lose: "OLHA A CHUVA!" },
       christmas: { win: "PRESENTÃO!", lose: "GANHOU MEIA DE NOVO!" },
+    },
+    finale: {
+      host: { deco: "E o Rei do Milho é…\no Déco!", bruno: "E o Rei do Milho é…\no Bruno!", lina: "E a Rainha do Milho é…\na Lina!", mila: "E a Rainha do Milho é…\na Mila!" },
+      flawless: "Nem encostei\nnuma bandeirinha!",
+      close: "Ganhei por um\ngrão de milho!",
+      kid: { deco: "Coroa? Eu vim\npela pamonha.", lina: "A turbina também\nquer coroa.", bruno: "Conforme o plano.\nAté a coroa.", mila: "Eu sabia que a banheira\nera aerodinâmica." },
     },
     manhole: "Bueiro!",
     jet: "CANO ESTOURADO!",
@@ -446,6 +453,12 @@ export const RACE_COPY = localized<RaceCopy>({
       antena: { win: "WHAT A GOAL!", lose: "OFF THE POST!" },
       arraia: { win: "SWING YOUR PARTNER!", lose: "HERE COMES THE RAIN!" },
       christmas: { win: "BEST GIFT EVER!", lose: "SOCKS AGAIN!" },
+    },
+    finale: {
+      host: { deco: "And the Corn King is…\nDéco!", bruno: "And the Corn King is…\nBruno!", lina: "And the Corn Queen is…\nLina!", mila: "And the Corn Queen is…\nMila!" },
+      flawless: "Didn't even brush\na paper flag!",
+      close: "Won by a\ncorn kernel!",
+      kid: { deco: "A crown? I came\nfor the corn cake.", lina: "The turbine wants\na crown too.", bruno: "Right on plan.\nCrown included.", mila: "I knew the bathtub\nwas aerodynamic." },
     },
     manhole: "Manhole!",
     jet: "BURST PIPE!",
