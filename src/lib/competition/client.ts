@@ -1,6 +1,9 @@
 import type { GameResult } from "@/games/types";
 import { isRecord, readVersioned, type MigrationSpec } from "@/lib/progress/migrate";
 import type { ApiErrorBody, CompetitionStatus, LeaderboardResponse, PublicPlayer, SubmitResponse, TicketResponse } from "./types";
+import { isDesktopApp } from "@/lib/platform";
+import { isGameSlug } from "./boards";
+import { judgeOf } from "./judge";
 
 export type CompetitionState = { status: CompetitionStatus | "checking"; player: PublicPlayer | null };
 
@@ -24,6 +27,7 @@ const OUTBOX_TTL_MS = 11 * 60 * 60 * 1000;
 let state: CompetitionState = { status: "checking", player: null };
 let checkedAt = 0;
 let outdatedBuild = false;
+const outdatedGames = new Set<string>();
 let inflight: Promise<CompetitionState> | null = null;
 const listeners = new Set<() => void>();
 const SERVER_STATE: CompetitionState = { status: "checking", player: null };
@@ -104,9 +108,14 @@ export type TicketGrant = { token: string; mission: string | null };
 export async function requestTicket(game: string, level: string | null, mission: string | null = null): Promise<TicketGrant | null> {
   const current = await connect();
   if (current.status !== "online") return null;
-  const response = await apiCall<TicketResponse>("/api/runs/tickets", { method: "POST", body: mission ? { game, level, mission } : { game, level } });
+  const judge = isDesktopApp() && isGameSlug(game) ? judgeOf(game) : null;
+  const body = { game, level, ...(mission ? { mission } : {}), ...(judge ? { judge } : {}) };
+  const response = await apiCall<TicketResponse>("/api/runs/tickets", { method: "POST", body });
   if (!response.ok) {
-    if (response.error?.code === "outdated") outdatedBuild = true;
+    if (response.error?.code === "outdated") {
+      if (judge) outdatedGames.add(game);
+      else outdatedBuild = true;
+    }
     if (response.status === 0 || response.status >= 500) emit({ ...state, status: "offline" });
     return null;
   }
@@ -204,10 +213,11 @@ export async function flushOutbox() {
   return sent;
 }
 
-export async function submitResult(ticket: Promise<TicketGrant | null> | null, result: GameResult): Promise<SubmitOutcome> {
+export async function submitResult(ticket: Promise<TicketGrant | null> | null, result: GameResult, game?: string): Promise<SubmitOutcome> {
   const claim = claimOf(result);
   const token = ticket ? ((await ticket)?.token ?? null) : null;
-  if (!claim || !token) return { kind: "unranked", why: state.status === "unconfigured" ? "unconfigured" : outdatedBuild ? "outdated" : "no-ticket" };
+  const outdated = outdatedBuild || (game !== undefined && outdatedGames.has(game));
+  if (!claim || !token) return { kind: "unranked", why: state.status === "unconfigured" ? "unconfigured" : outdated ? "outdated" : "no-ticket" };
   if (!state.player) return { kind: "not-joined" };
   const outcome = await send(token, claim);
   if (outcome !== "network") return outcome;

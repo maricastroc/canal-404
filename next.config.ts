@@ -1,19 +1,8 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  experimental: {
-    turbopackChunking: { minChunkSize: 20000 },
-    globalNotFound: true,
-  },
-  turbopack: {
-    root: process.cwd(),
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
+const desktop = process.env.CANAL404_TARGET === "desktop";
+
+const webRouting: Pick<NextConfig, "redirects" | "rewrites"> = {
   async redirects() {
     return [
       { source: "/pt-BR", destination: "/", permanent: true },
@@ -30,6 +19,27 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
+};
+
+const WEB_ONLY = ["web.tsx", "web.ts"];
+const PAGES = ["tsx", "ts", "jsx", "js"];
+
+const nextConfig: NextConfig = {
+  pageExtensions: desktop ? PAGES : [...WEB_ONLY, ...PAGES],
+  experimental: {
+    turbopackChunking: { minChunkSize: 20000 },
+    globalNotFound: true,
+  },
+  turbopack: {
+    root: process.cwd(),
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+  ...(desktop ? { output: "export", trailingSlash: true, distDir: ".next-desktop" } : webRouting),
 };
 
 export default nextConfig;

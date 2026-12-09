@@ -16,6 +16,7 @@ import { missionText } from "@/lib/missions/text";
 import type { MissionState, MissionView } from "@/lib/missions/types";
 import { useRevealWhen } from "@/lib/reveal";
 import { boardImproved, type BoardState } from "./BoardLine";
+import { isDesktopApp } from "@/lib/platform";
 
 type Line = { tone: "done" | "miss" | "wait" | "off"; headline: string; text: string; stamp?: boolean };
 
@@ -52,6 +53,7 @@ const COPY = localized({
     noTicket: "O canal estava fora do ar quando a partida começou. Esta tentativa não conta para a missão.",
     outdatedTitle: "Jogo atualizado",
     outdated: "Esta página ficou com a versão anterior do jogo. Recarregue a página e tente a missão de novo.",
+    outdatedApp: "Este app ficou com a versão anterior do jogo. Atualize o app e tente a missão de novo.",
     label: "Missão 404 do dia",
     short: "Missão 404",
     newAchievements: "Novas conquistas",
@@ -92,6 +94,7 @@ const COPY = localized({
     noTicket: "The channel was off the air when the run started. This attempt doesn't count for the mission.",
     outdatedTitle: "Game updated",
     outdated: "This page still has the previous version of the game. Reload it and try the mission again.",
+    outdatedApp: "This app still has the previous version of the game. Update it and try the mission again.",
     label: "Mission 404 of the Day",
     short: "Mission 404",
     newAchievements: "New achievements",
@@ -131,7 +134,7 @@ export function describeMission(view: MissionView, board: BoardState | null, loc
     case "unranked":
       if (outcome.why === "expired") return { tone: "off", headline: copy.expiredTitle, text: copy.expired };
       if (outcome.why === "limited") return { tone: "off", headline: copy.limitedTitle, text: serverMessage(outcome.error, copy.limited, locale) };
-      if (outcome.why === "outdated") return { tone: "off", headline: copy.outdatedTitle, text: copy.outdated };
+      if (outcome.why === "outdated") return { tone: "off", headline: copy.outdatedTitle, text: isDesktopApp() ? copy.outdatedApp : copy.outdated };
       return { tone: "off", headline: copy.noSignalTitle, text: copy.noTicket };
   }
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { track } from "@/lib/telemetry";
+import { isDesktopApp } from "@/lib/platform";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -37,7 +38,7 @@ let snapshot = SERVER_STATE;
 const listeners = new Set<() => void>();
 
 function standalone() {
-  return window.matchMedia(STANDALONE).matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return isDesktopApp() || window.matchMedia(STANDALONE).matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 function refresh() {

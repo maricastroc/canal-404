@@ -16,7 +16,10 @@ import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
 import { CAMPAIGN_COURSES, MASTER_COURSES, RACE_COURSES } from "./sim/score";
 import { loadRivals, type RivalDef } from "./sim/tapes";
 import { destroyGame } from "../kit/game";
+import { PadPoller, type PadButton, type PadEdge } from "../kit/gamepad";
 import { shedUploadedImages } from "../kit/textures";
+
+const GARAGE_PAD: Partial<Record<PadButton, string>> = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", south: "Enter", north: "KeyG" };
 
 const RACE_KEYS = new Set(["Space", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "KeyS", "KeyA", "KeyD", "KeyW"]);
 
@@ -38,6 +41,7 @@ function mount(ctx: GameHostContext): GameInstance {
   let unlockedNow: CartId | null = null;
   let token = 0;
   let destroyed = false;
+  let paused = false;
 
   const course = () => RACE_COURSES[level];
 
@@ -250,6 +254,31 @@ function mount(ctx: GameHostContext): GameInstance {
     input.releaseAll();
     raceScene()?.releaseInput();
   };
+  const onPad = (edges: PadEdge[]) => {
+    for (const { button, down } of edges) {
+      if (paused) {
+        if (down && (button === "start" || button === "east")) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
+        continue;
+      }
+      if (down && button === "start") {
+        ctx.onEvent({ type: "pause-request" });
+        continue;
+      }
+      const shed = garageScene();
+      if (shed && game.scene.isActive("garage")) {
+        const code = GARAGE_PAD[button];
+        if (down && code) shed.key(code);
+        continue;
+      }
+      if (!racing()) continue;
+      if (button === "south" || button === "rt") input.setSpace(down, "pad");
+      else if (button === "east" || button === "down" || button === "lt") input.setDown(down, "pad");
+      else if (button === "left") input.setLeft(down, "pad");
+      else if (button === "right") input.setRight(down, "pad");
+    }
+  };
+  const pad = new PadPoller(onPad);
+  pad.start();
   const target = ctx.keyboardTarget;
   target.addEventListener("keydown", keydown);
   target.addEventListener("keyup", keyup);
@@ -281,10 +310,12 @@ function mount(ctx: GameHostContext): GameInstance {
       else garage();
     },
     pause() {
+      paused = true;
       blur();
       for (const key of ["garage", "race"]) if (game.scene.isActive(key)) game.scene.pause(key);
     },
     resume() {
+      paused = false;
       input.releaseAll();
       resumeAll();
     },
@@ -312,6 +343,7 @@ function mount(ctx: GameHostContext): GameInstance {
     },
     destroy() {
       destroyed = true;
+      pad.stop();
       target.removeEventListener("keydown", keydown);
       target.removeEventListener("keyup", keyup);
       window.removeEventListener("blur", blur);

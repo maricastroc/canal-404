@@ -1,6 +1,7 @@
 import type { PlacedPart } from "@/games/bad-ideas-lab/geometry";
 import { attemptBonus } from "@/games/bad-ideas-lab/levels";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { judgeOf } from "@/lib/competition/judge";
 import type { CloudCopy } from "@/lib/competition/recovery";
 import type { ApiErrorBody, LeaderboardResponse, PublicPlayer } from "@/lib/competition/types";
 import { closeDb, type Db } from "@/server/db";
@@ -8,20 +9,20 @@ import { LIMITS } from "@/server/rate-limit";
 import { missionDay } from "@/lib/missions/calendar";
 import type { MissionHistoryResponse, MissionTodayResponse } from "@/lib/missions/types";
 import { apiRequest, cookieFrom, hasTestDb, labClaim, resetDb, scheduleMission, testDb, ticketFor } from "@/server/testing";
-import { GET as cleanupGet } from "./cron/cleanup/route";
-import { GET as boardGet } from "./leaderboards/route";
-import { GET as missionHistoryGet } from "./missions/history/route";
-import { GET as missionTodayGet } from "./missions/today/route";
-import { GET as copyGet, PUT as copyPut } from "./players/me/copy/route";
-import { POST as recoveryPost } from "./players/me/recovery/route";
-import { DELETE as meDelete, GET as meGet, PATCH as mePatch } from "./players/me/route";
-import { POST as recoverPost } from "./players/recover/route";
-import { POST as join } from "./players/route";
-import { GET as metricsGet, POST as metricsPost } from "./metrics/route";
-import { DELETE as ownerDelete, GET as ownerGet, POST as ownerPost } from "./metrics/owner/route";
-import { POST as submit } from "./runs/route";
-import { POST as ticket } from "./runs/tickets/route";
-import { GET as status } from "./status/route";
+import { GET as cleanupGet } from "./cron/cleanup/route.web";
+import { GET as boardGet } from "./leaderboards/route.web";
+import { GET as missionHistoryGet } from "./missions/history/route.web";
+import { GET as missionTodayGet } from "./missions/today/route.web";
+import { GET as copyGet, PUT as copyPut } from "./players/me/copy/route.web";
+import { POST as recoveryPost } from "./players/me/recovery/route.web";
+import { DELETE as meDelete, GET as meGet, PATCH as mePatch } from "./players/me/route.web";
+import { POST as recoverPost } from "./players/recover/route.web";
+import { POST as join } from "./players/route.web";
+import { GET as metricsGet, POST as metricsPost } from "./metrics/route.web";
+import { DELETE as ownerDelete, GET as ownerGet, POST as ownerPost } from "./metrics/owner/route.web";
+import { POST as submit } from "./runs/route.web";
+import { POST as ticket } from "./runs/tickets/route.web";
+import { GET as status } from "./status/route.web";
 
 const JUICE: PlacedPart[] = [{ type: "fan", x: 160, y: 580, rot: 0 }];
 const QUICK_JUICE: PlacedPart[] = [{ type: "fan", x: 220, y: 580, rot: 0 }];
@@ -186,6 +187,16 @@ describe.skipIf(!hasTestDb)("competition API", () => {
     expect((await ticket(apiRequest("/api/runs/tickets", { method: "POST", body: { game: "bad-ideas-lab", level: "attic" } }))).status).toBe(400);
     const issued = await ticketAs(undefined, "bad-ideas-lab", "pixel");
     expect(issued).toEqual({ ticket: expect.any(String), seed: expect.any(Number), expiresAt: expect.any(String), mission: null });
+  });
+
+  it("answers outdated only for the game whose judge changed since the app build", async () => {
+    const ask = (game: string, level: string, judge?: string) => ticket(apiRequest("/api/runs/tickets", { method: "POST", body: { game, level, ...(judge ? { judge } : {}) } }));
+    const stale = await ask("bad-ideas-lab", "pixel", "000000000000");
+    expect(stale.status).toBe(409);
+    expect(await body(stale)).toMatchObject({ error: { code: "outdated", game: "bad-ideas-lab" } });
+    expect((await ask("bad-ideas-lab", "pixel", judgeOf("bad-ideas-lab")!)).status).toBe(201);
+    expect((await ask("bad-ideas-lab", "pixel")).status).toBe(201);
+    expect((await ask("bad-ideas-lab", "pixel", "not-a-judge")).status).toBe(400);
   });
 
   it("stamps the mission on tickets only for today's game and level", async () => {

@@ -9,6 +9,7 @@ import { MAX_OFFSET, TAPS_MAX } from "@/games/talent-show/sim/judge";
 import { SONG_ORDER } from "@/games/talent-show/song/songs";
 import { TRACE_MAX, TRACE_TIME_MAX } from "@/games/operation-recess/trace";
 import { isSyncableKey, SNAPSHOT_MAX_BYTES, SNAPSHOT_MAX_KEYS } from "@/lib/competition/recovery";
+import { JUDGE_PATTERN } from "@/lib/competition/judge";
 import { GAME_SLUGS } from "@/lib/competition/rules";
 import { isDayKey } from "@/lib/missions/calendar";
 
@@ -135,6 +136,7 @@ export const ticketSchema = z
     game: z.enum(GAME_SLUGS),
     level: z.string().regex(/^[a-z0-9-]{1,32}$/).nullable().optional(),
     mission: dayKey.nullable().optional(),
+    judge: z.string().regex(JUDGE_PATTERN).optional(),
   })
   .strict();
 

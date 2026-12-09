@@ -1,0 +1,9 @@
+{
+  "name": "canal-404-desktop",
+  "productName": "Canal 404",
+  "version": "0.1.0",
+  "description": "Canal 404",
+  "author": "Canal 404",
+  "private": true,
+  "main": "main.js"
+}

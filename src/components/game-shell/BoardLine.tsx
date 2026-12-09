@@ -18,6 +18,7 @@ import { serverMessage } from "@/lib/competition/errors";
 import { recordsHref } from "@/lib/competition/links";
 import { boardNickname } from "@/lib/competition/nickname";
 import { useRevealWhen } from "@/lib/reveal";
+import { isDesktopApp } from "@/lib/platform";
 
 export type BoardState = { phase: "sending" } | { phase: "join"; waiting: number } | { phase: "done"; outcome: SubmitOutcome; joined?: boolean };
 
@@ -44,6 +45,7 @@ const COPY = localized({
     noTicket: "O placar estava fora do ar quando a partida começou. Este resultado ficou só no seu progresso.",
     outdatedTitle: "O jogo foi atualizado",
     outdated: "Esta página ficou com a versão anterior. Recarregue a página para jogar a nova e voltar ao placar.",
+    outdatedApp: "Este app ficou com a versão anterior deste jogo. Atualize o app para voltar ao placar; seu progresso continua salvo.",
     practice: "Este foi só o aquecimento! A fase de treino não vale pontos no placar global.",
     resumed: "Partidas retomadas do sino não entram no placar. Jogue a fase inteira para competir.",
     hinted: "Partidas com dica não entram no placar. Jogue a etapa de novo sem espiar o caderno para competir.",
@@ -98,6 +100,7 @@ const COPY = localized({
     noTicket: "The board was off the air when the run started. This result only went into your progress.",
     outdatedTitle: "The game was updated",
     outdated: "This page still has the previous version. Reload it to play the new one and get back on the board.",
+    outdatedApp: "This app still has the previous version of this game. Update the app to get back on the board; your progress stays saved.",
     practice: "That was just the warm-up! The practice level doesn't count on the global board.",
     resumed: "Runs resumed from a bell don't go on the board. Play the whole level to compete.",
     hinted: "Runs with a hint don't go on the board. Play the stage again without peeking to compete.",
@@ -170,7 +173,7 @@ export function describeBoard(game: GameMeta, outcome: SubmitOutcome, locale: Lo
       if (outcome.why === "unconfigured") return null;
       if (outcome.why === "expired") return { text: copy.expired };
       if (outcome.why === "limited") return { text: serverMessage(outcome.error, copy.limited, locale) };
-      if (outcome.why === "outdated") return { headline: copy.outdatedTitle, text: copy.outdated };
+      if (outcome.why === "outdated") return { headline: copy.outdatedTitle, text: isDesktopApp() ? copy.outdatedApp : copy.outdated };
       return { text: copy.noTicket, offline: true };
     case "accepted": {
       const { run, board } = outcome.response;

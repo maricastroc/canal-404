@@ -1,0 +1,25 @@
+# 0023: Desktop app for Steam
+
+## Context
+
+The owner decided to prepare a Steam release of the whole channel (room, nine games, missions, collectibles, boards), in parallel with polishing and with no date ([plan](../desktop/steam-plan.md)). The web version stays the main product and must not change because of the desktop one. The board backend authenticates players with an `httpOnly`, `SameSite=Lax`, `Path=/api` cookie and refuses requests from other origins ([0003](0003-competition-backend.md)), and it judges runs with the games' own simulation code ([0004](0004-result-validation.md)). A desktop build is updated by Steam, on the player's machine, later than the web deploy.
+
+## Decision
+
+- **Electron with the static export.** `CANAL404_TARGET=desktop` turns on `output: "export"`, `trailingSlash` and a separate `distDir` (`.next-desktop`); the web keeps its redirects and rewrites. Electron bundles Chromium, so WebGL and audio behave like the desktop Chrome the games are tested on. The app serves the export from a privileged `app://canal404` scheme and emulates the web rewrite (paths without a locale are `pt-BR`).
+- **Web-only routes by extension.** API route handlers are named `route.web.ts`. The web build lists `web.ts`/`web.tsx` in `pageExtensions`; the desktop build does not, so the export never sees them. `robots.ts` and `sitemap.ts` keep their names (metadata files ignore `pageExtensions`) and are `force-static`, which they already were in practice. A new API route must use the `route.web.ts` name.
+- **The main process is the only way out.** The page has no network: a request filter cancels every http, https and websocket request, and the CSP allows `connect-src 'self' blob: data:`. Calls to `/api/*` reach the main process, which forwards only the method and path pairs in `desktop/src/api-rules.ts`, with allowed query keys, a value pattern and body limits, to one configured origin. The server needs no change: those requests carry no `Origin` and no `Sec-Fetch-Site`, so `sameOrigin()` accepts them.
+- **The cookie never reaches the page.** The proxy keeps `c404_player` in memory and on disk encrypted with `safeStorage`; it accepts only that cookie and only a well-formed token, and forgets it on `Max-Age=0`.
+- **Narrow bridge.** The preload exposes `window.canal404Desktop` (`platform`, `os`, `info()`, `quit()`, `toggleFullscreen()`). Each IPC channel checks the main frame, the `app://canal404` origin, the owning window and that no argument was sent. `src/lib/platform.ts` is the one place web code asks whether it runs in the app; the app counts as installed (no PWA invite, offers the progress restore) and registers no service worker.
+- **Hardened window and package.** `contextIsolation`, `sandbox`, no `nodeIntegration`, permissions limited to fullscreen, navigation and new windows leave the app only as https in the system browser. Electron fuses disable RunAsNode, `NODE_OPTIONS` and inspect arguments, enable asar integrity and load the app only from asar. macOS builds are re-signed ad hoc after the fuses, or Apple Silicon kills them.
+- **Per-game judge fingerprint.** `scripts/judge-fingerprints.ts` hashes, per game, the source files the server judge imports from `src/games` and everything they import (type-only imports excluded, line endings normalized). The table is generated into `src/generated/judge-fingerprints.ts` on install, before `dev` and `build`, and before the desktop export. The desktop app sends its game's fingerprint with the ticket request. The server answers `outdated` for that game only when the fingerprint differs from its own and is not listed in `src/lib/competition/judge-compat.ts`; the other games stay ranked, the game still plays and saves locally. The web sends no fingerprint and behaves as before.
+- **Checks.** `desktop/e2e` runs the packaged-style app with Playwright's Electron driver: shell, bridge, network block, proxy allow-list, all nine games loading, and, with a local API, joining, the private cookie, the per-game `outdated`, keepalive sends and the recovery code on a second profile. CI runs it on Linux with a database and on Windows without one, and packages the Windows zip as an artifact.
+
+## Consequences
+
+- Production is reached only by builds staged with `CANAL404_API_ORIGIN` set; without it the app plays with the board off. CI artifacts have no API.
+- A change to a judged module makes desktop players of that game unranked until Steam updates the app. Listing the old fingerprint in `judge-compat.ts` keeps them ranked when the change is proven not to alter judging.
+- The minimum supported desktop version (`/api/status`) and recorded request fixtures per shipped build are still to do; both are needed before the first external build.
+- The desktop export clears the web build in `.next` even with its own `distDir`, so a job that needs both runs `desktop:web` first and `build` after.
+- The Windows exe is unsigned; macOS distribution would need a Developer ID and notarization.
+- The renderer can no longer load Umami: desktop analytics, if any, will need their own decision and disclosure.
