@@ -300,6 +300,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.say("narrator", d.text.lines.frameTv);
   },
 
+  sprinkler: async (d) => {
+    await d.action("sprinklerOn");
+    await d.say("narrator", d.text.lines.sprinkler);
+  },
   sofa: async (d) => {
     await d.action("sofaSink");
     await d.say("narrator", d.text.lines.sofa);

@@ -53,6 +53,7 @@ export const TEXT = {
     lounger: "Espreguiçadeira",
     bench: "Banco",
     stump: "Toco",
+    sprinkler: "Regador",
     suitcases: "Malas",
     tv: "TV",
     flamingo: "Flamingo",
@@ -432,6 +433,7 @@ export const TEXT = {
     frameSunset: "'Primeiro pôr do sol do resort, 1998.' Você endireita o quadro. Ele entorta de novo sozinho.",
     frameTv: "Um quadro com uma TV pintada. Por um instante, ela parece ligada. Na legenda: 'Inauguração da antena, 1999'.",
     sofa: "Almofadas de abacaxi. Afundam de um jeito suspeitamente confortável.",
+    sprinkler: "Um regador de 2004. Molha a grama no mesmo horário desde então, faça chuva ou faça sol.",
     door404: {
       open: "A chave do Seu Lento serve. Clic.",
       locked: "Quarto 404. Trancado. A plaquinha diz: NÃO PERTURBE.",

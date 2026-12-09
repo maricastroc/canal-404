@@ -33,6 +33,7 @@ type Rect = { x: number; y: number; w: number; h: number; show?: Show };
 type Circle = { x: number; y: number; r: number; show?: Show };
 type Exit = Rect & { to: AreaId; spawn: string };
 type PropRec = { img: Phaser.GameObjects.Image; opts: PropOpts; key: string; shadow?: Phaser.GameObjects.Image };
+const WET_MARK = 0x33618a;
 type Kick = { img: Phaser.GameObjects.Image; vx: number; vy: number; next: number; home: [number, number]; water?: (x: number, y: number) => boolean; floating: number; hop?: boolean; onWater?: (sendBack: (ms: number) => void) => void };
 type Near = NearOpts & { x: number; y: number; r: number; inside: boolean; next: number };
 type Reactive = { img: Phaser.GameObjects.Image; kind: React; r: number; band: [number, number]; inside: boolean; next: number; sx: number; sy: number; angle: number };
@@ -2370,6 +2371,11 @@ export class WorldScene extends Phaser.Scene implements Builder {
       if (surf) break;
     }
     const kind = surf?.kind ?? (this.area === "beach" ? "sand" : this.area === "station" || this.area === "lobby" || this.area === "room404" || this.area === "arcade" ? "wood" : "grass");
+    const wet = kind !== "sand" && kind !== "water" && this.time.now < Number(this.vars.wetUntil ?? 0);
+    if (wet) {
+      if (p.riding) tread(this, p.x, p.y, p.dir, undefined, WET_MARK);
+      else footprint(this, p.x, p.y, p.facing, p.dir, this.stepSide, undefined, WET_MARK);
+    }
     if (p.riding) {
       this.roll(p, kind, surf);
       return;
