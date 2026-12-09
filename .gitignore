@@ -58,3 +58,11 @@ AGENTS.md
 # local notes
 /CLAUDE.md
 /ROADMAP.md
+
+# desktop app
+/.next-desktop/
+/desktop/app/main.js
+/desktop/app/*.js
+/desktop/app/web/
+/desktop/release/
+/desktop/app/desktop-config.json

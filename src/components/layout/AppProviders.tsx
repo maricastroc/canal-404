@@ -13,6 +13,7 @@ import { markReturning, watchInstall } from "@/lib/install";
 import { reportError, track } from "@/lib/telemetry";
 import { InstallGuide, InstallInvite, RestoreOffer } from "./InstallApp";
 import { ToastStack } from "./ToastStack";
+import { isDesktopApp } from "@/lib/platform";
 
 const GAME_PAGE = /^\/(?:en\/|pt-BR\/)?(?:games|play)\/[^/]+/;
 
@@ -37,7 +38,7 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
   }, [pathname]);
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production" || isDesktopApp() || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
   }, []);
 

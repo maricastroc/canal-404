@@ -230,6 +230,9 @@ export class RaceScene extends Phaser.Scene {
   private spinKeyIcon!: Phaser.GameObjects.Image;
   private chargeKey!: Phaser.GameObjects.Container;
   private chargeCap!: Phaser.GameObjects.Container;
+  private capText!: Phaser.GameObjects.Text;
+  private capG!: Phaser.GameObjects.Graphics;
+  private capLabel = "";
   private chargeButton!: Phaser.GameObjects.Container;
   private ghostLabel!: Phaser.GameObjects.Text;
   private flightTip = false;
@@ -335,15 +338,10 @@ export class RaceScene extends Phaser.Scene {
     this.overlay = this.add.graphics();
     this.overlay.setDepth(9);
     this.worldLayer.add(this.overlay);
-    const capText = this.add.text(0, 2, this.copy.coach.space, { fontFamily: this.bridge.fonts.display, fontSize: "22px", color: CSS.ink }).setOrigin(0.5);
-    const capW = Math.ceil(capText.width) + 30;
-    const capH = 42;
-    const capG = this.add.graphics();
-    capG.fillStyle(HEX.ink, 1).fillRoundedRect(-capW / 2 + 3, -capH / 2 + 5, capW, capH, 11);
-    capG.fillStyle(HEX.paper, 1).fillRoundedRect(-capW / 2, -capH / 2, capW, capH, 11);
-    capG.fillStyle(0xffffff, 0.5).fillRoundedRect(-capW / 2 + 7, -capH / 2 + 5, capW - 14, 4, 2);
-    capG.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-capW / 2, -capH / 2, capW, capH, 11);
-    this.chargeCap = this.add.container(30 + 12 + capW / 2, 0, [capG, capText]);
+    this.capText = this.add.text(0, 2, "", { fontFamily: this.bridge.fonts.display, fontSize: "22px", color: CSS.ink }).setOrigin(0.5);
+    this.capG = this.add.graphics();
+    this.chargeCap = this.add.container(0, 0, [this.capG, this.capText]);
+    this.drawCap(this.copy.coach.space);
     const buttonG = this.add.graphics();
     buttonG.fillStyle(HEX.sun, 1).fillCircle(0, 0, 16);
     buttonG.lineStyle(3, HEX.ink, 1).strokeCircle(0, 0, 16);
@@ -382,6 +380,19 @@ export class RaceScene extends Phaser.Scene {
     });
     watchFrame(this, (frame) => this.applyFrame(frame));
     this.restartRace();
+  }
+
+  private drawCap(label: string) {
+    this.capLabel = label;
+    this.capText.setText(label);
+    const capW = Math.max(42, Math.ceil(this.capText.width) + 30);
+    const capH = 42;
+    const capG = this.capG.clear();
+    capG.fillStyle(HEX.ink, 1).fillRoundedRect(-capW / 2 + 3, -capH / 2 + 5, capW, capH, 11);
+    capG.fillStyle(HEX.paper, 1).fillRoundedRect(-capW / 2, -capH / 2, capW, capH, 11);
+    capG.fillStyle(0xffffff, 0.5).fillRoundedRect(-capW / 2 + 7, -capH / 2 + 5, capW - 14, 4, 2);
+    capG.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-capW / 2, -capH / 2, capW, capH, 11);
+    this.chargeCap.setX(30 + 12 + capW / 2);
   }
 
   private buildHud() {
@@ -1828,6 +1839,8 @@ export class RaceScene extends Phaser.Scene {
       g.arc(cx, cy, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, r), false);
       g.strokePath();
       if (r >= 1) {
+        const label = this.bridge.input.device === "pad" ? "A" : this.copy.coach.space;
+        if (label !== this.capLabel) this.drawCap(label);
         this.chargeCap.setVisible(!this.touchActive);
         this.chargeButton.setVisible(this.touchActive);
         this.chargeKey.setPosition(cx, cy).setVisible(true);

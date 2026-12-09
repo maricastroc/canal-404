@@ -1,0 +1,51 @@
+{
+  "appId": "dev.canal404.desktop",
+  "productName": "Canal 404",
+  "copyright": "Canal 404",
+  "directories": {
+    "app": "desktop/app",
+    "output": "desktop/release",
+    "buildResources": "desktop/build"
+  },
+  "files": [
+    "**/*",
+    "!**/*.map",
+    "!**/node_modules/**"
+  ],
+  "asar": true,
+  "electronFuses": {
+    "runAsNode": false,
+    "enableCookieEncryption": true,
+    "enableNodeOptionsEnvironmentVariable": false,
+    "enableNodeCliInspectArguments": false,
+    "enableEmbeddedAsarIntegrityValidation": true,
+    "onlyLoadAppFromAsar": true,
+    "grantFileProtocolExtraPrivileges": false,
+    "resetAdHocDarwinSignature": true
+  },
+  "mac": {
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "arm64"
+        ]
+      }
+    ],
+    "category": "public.app-category.games",
+    "identity": null
+  },
+  "win": {
+    "target": [
+      {
+        "target": "zip",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "signAndEditExecutable": false
+  },
+  "npmRebuild": false,
+  "nodeGypRebuild": false
+}
