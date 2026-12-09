@@ -338,6 +338,56 @@ function garland(b: Builder, from: [number, number], to: [number, number], sag: 
   void bulbs;
 }
 
+function followShadow(b: Builder, img: Phaser.GameObjects.Image, scale: number) {
+  const blob = b.world.add.image(img.x, img.y + 2, "blob").setDisplaySize(170 * scale, 34 * scale + 10).setAlpha(0.4).setDepth(img.y - 1);
+  b.onUpdate(() => blob.setPosition(img.x, img.y + 2));
+  return blob;
+}
+
+function walkLap(b: Builder, cav: Npc, lap: { x: number; y: number; rx: number; ry: number }, start: number, greet: string[]) {
+  let ang = start;
+  let stepAt = 0;
+  let foot = 0;
+  b.blocker((x, y) => Math.hypot(x - cav.x, (y - cav.y) * 1.4) < 52);
+  b.onUpdate((t, dt) => {
+    if (b.vars.talking === "cavuca" || !cav.idle) return;
+    const h = b.hero();
+    if (h && Math.hypot(h.x - cav.x, (h.y - cav.y) * 1.3) < 220) return;
+    ang += dt * 0.22;
+    const nx = lap.x + Math.cos(ang) * lap.rx;
+    const ny = lap.y + Math.sin(ang) * lap.ry;
+    cav.sprite.setFlipX(-Math.sin(ang) < 0);
+    cav.moveTo(nx, ny);
+    if (t > stepAt) {
+      stepAt = t + 340;
+      foot = 1 - foot;
+      cav.walkFrame(foot ? "walk-b" : "walk-a", t);
+    }
+  });
+  b.spot({ id: "cavuca", x: lap.x, y: lap.y + lap.ry, r: 170, verb: b.text.verbs.talk, script: "cavuca", at: () => [cav.x, cav.y + 50], aside: 110 });
+  b.greet("cavuca", greet, 300);
+}
+
+function tweenArc(b: Builder, obj: Phaser.GameObjects.Graphics, x: number, y: number, ms: number) {
+  const [sx, sy] = [obj.x, obj.y];
+  if (b.reduced) {
+    obj.setPosition(x, y);
+    return Promise.resolve();
+  }
+  return new Promise<void>((r) =>
+    b.world.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: ms,
+      onUpdate: (tw) => {
+        const k = tw.getValue() ?? 0;
+        obj.setPosition(sx + (x - sx) * k, sy + (y - sy) * k - Math.sin(k * Math.PI) * 60);
+      },
+      onComplete: () => r(),
+    }),
+  );
+}
+
 export const AREAS: Record<AreaId, (b: Builder) => void> = {
   lobby(b) {
     const s = b.s;
@@ -382,6 +432,26 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("key-rack", 1420, 220, { origin: [0.5, 0.5], depth: "wall" });
     const clockArt = b.prop("clock", 1640, 166, { origin: [0.5, 0.5], depth: "wall" });
     const elevatorArt = b.prop("elevator", 1960, 432, { origin: [0.5, 1], depth: "wall" });
+    const door = { open: 0 };
+    const insideG = s.flags.ended ? b.g(2.0433) : null;
+    const doorsG = s.flags.ended ? b.g(2.0435) : null;
+    const paintDoors = () => {
+      if (!doorsG || !insideG) return;
+      const w = 100 * (1 - door.open);
+      insideG.clear();
+      if (door.open > 0) {
+        insideG.fillStyle(HEX.plum900, 1).fillRect(1860, 152, 200, 262);
+        insideG.fillStyle(HEX.sunPale, 0.22).fillRect(1868, 160, 184, 16);
+      }
+      doorsG.clear();
+      for (const left of [1860, 2060 - w]) {
+        if (w < 1) continue;
+        doorsG.fillStyle(0xc9d4e4, 1).fillRect(left, 152, w, 262);
+        doorsG.lineStyle(4, HEX.ink, 1).strokeRect(left, 152, w, 262);
+        if (w > 20) doorsG.lineStyle(3, HEX.white, 0.55).lineBetween(left + 12, 168, left + 12, 398);
+      }
+    };
+    paintDoors();
     const posterClub = b.prop("poster-club", 2262, 200, { origin: [0.5, 0.5], depth: "wall" });
     b.glow(1200, 660, 1100, 520, 0xffd36b, 0.2, 0.4);
     const bigodes = b.npc("bigodes", 1200, 522, { scale: 0.95, depth: 520, follow: true });
@@ -401,9 +471,13 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       if (b.reduced) return;
       for (let i = 0; i < 6; i += 1) {
         elevatorArt.setX(1960 + (i % 2 ? 3 : -3));
+        doorsG?.setX(i % 2 ? 3 : -3);
+        insideG?.setX(i % 2 ? 3 : -3);
         await b.fx.wait(50);
       }
       elevatorArt.setX(1960);
+      doorsG?.setX(0);
+      insideG?.setX(0);
     };
     b.act("elevatorShake", () => shakeElevator());
     b.act("bellRing", async () => {
@@ -461,6 +535,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const callGlow = b.glow(2112, 292, 64, 64, HEX.sunPale, 0, 2.051);
     let callAt = -Infinity;
     const callElevator = () => {
+      if (b.s.flags.ended) return void ride();
       callAt = b.world.time.now;
       paintCall(true);
       callGlow.setAlpha(0.8);
@@ -488,8 +563,53 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       sound: ["blipSoft", 0.4, 1.4],
       r: 240,
       block: 26,
+      shadow: false,
       fidget: { every: [18000, 28000], frames: ["penguin-b", "penguin-b", "penguin-b", "penguin-a"], step: 300, run: callElevator },
     });
+    const penguinShadow = followShadow(b, penguin, 0.78);
+    const tweenTo = (target: object, props: Record<string, number>, ms: number, update?: () => void) =>
+      new Promise<void>((r) => {
+        if (b.reduced) {
+          Object.assign(target, props);
+          update?.();
+          r();
+          return;
+        }
+        b.world.tweens.add({ targets: target, ...props, duration: ms, ease: "Sine.easeInOut", onUpdate: update, onComplete: () => r() });
+      });
+    let riding = false;
+    const ride = async () => {
+      if (riding || !doorsG) return;
+      riding = true;
+      const doors = (to: number) => tweenTo(door, { open: to }, 380, paintDoors);
+      callAt = b.world.time.now;
+      paintCall(true);
+      callGlow.setAlpha(0.8);
+      b.fx.sfx("tick", 0.4, 1.5);
+      await b.fx.wait(800);
+      b.fx.word(b.text.scenery.ding, 1960, 70, CSS.sunPale);
+      b.fx.sfx("bell", 0.35, 1.25);
+      paintCall(false);
+      callGlow.setAlpha(0);
+      await doors(1);
+      residentPlay(penguin, ["penguin-a", "penguin-b", "penguin-a", "penguin-b"], 180);
+      await tweenTo(penguin, { x: 1960, y: 420 }, 700);
+      penguin.setDepth(2.0434);
+      penguinShadow.setVisible(false);
+      await doors(0);
+      await b.fx.wait(350);
+      await shakeElevator(0.35);
+      b.fx.word(b.text.scenery.ding, 1960, 70, CSS.sunPale);
+      b.fx.sfx("bell", 0.35, 1.25);
+      await b.fx.wait(250);
+      await doors(1);
+      penguin.setDepth(528);
+      penguinShadow.setVisible(true);
+      await tweenTo(penguin, { x: 2056, y: 528 }, 700);
+      residentSay(penguin, b.text.scenery.penguinRide);
+      await doors(0);
+      riding = false;
+    };
     const pendulum = b.g(2.0167).setPosition(1640, 178);
     pendulum.lineStyle(3, HEX.ink, 1).lineBetween(0, 0, 0, 10);
     pendulum.fillStyle(HEX.sun, 1).fillRoundedRect(-14, 8, 28, 30, 4);
@@ -1212,6 +1332,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     }
     b.prop("hibiscus", 1817, 880, { origin: [0.5, 1], rect: [-40, -50, 80, 50], scale: 0.5, react: "rustle" });
     b.prop("hibiscus", 2620, 1440, { origin: [0.5, 1], rect: [-120, -60, 240, 60], react: "rustle" });
+    const bushLap = { x: 2600, y: 1452, rx: 180, ry: 62 };
+    const poolCavuca = b.npc("cavuca", bushLap.x + bushLap.rx, bushLap.y, { scale: 0.78, notice: 220, show: (st) => Boolean(st.flags.ended) });
+    if (poolCavuca) walkLap(b, poolCavuca, bushLap, 0, b.text.scenery.cavucaPoolGreet);
     b.prop("hedge", 2620, 1958, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
     b.prop("hedge", 400, 1958, { origin: [0.5, 1], rect: [-140, -60, 280, 60], react: "rustle" });
     b.prop("hibiscus", 1000, 1958, { origin: [0.5, 1], rect: [-120, -60, 240, 60], react: "rustle" });
@@ -1811,7 +1934,28 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     ] as [number, number, number, number][])
       floorShadow(b, x, y, w, h);
     b.prop("bench", 760, 1140, { origin: [0.5, 1], rect: [-120, -30, 240, 30] });
-    b.prop("coin-machine", 1860, 1196, { origin: [0.5, 1], rect: [-52, -30, 104, 30], react: "jingle" });
+    const coinMachine = b.prop("coin-machine", 1860, 1196, { origin: [0.5, 1], rect: [-52, -30, 104, 30], react: "jingle" });
+    b.act("coinToken", async () => {
+      b.fx.sfx("arcadeBeep", 0.5, 0.8);
+      if (!b.reduced) b.world.tweens.add({ targets: coinMachine, angle: { from: -3, to: 3 }, duration: 60, yoyo: true, repeat: 3, onComplete: () => coinMachine.setAngle(0) });
+      await b.fx.wait(300);
+      const coin = b.world.add.graphics().setPosition(1860, 1120).setDepth(1230);
+      coin.fillStyle(HEX.ink, 1).fillCircle(0, 0, 13);
+      coin.fillStyle(0xc08b4e, 1).fillCircle(0, 0, 10);
+      coin.lineStyle(2.5, 0x8a5a2b, 1).strokeCircle(0, 0, 6);
+      b.fx.sfx("pick", 0.6, 0.7);
+      await tweenArc(b, coin, 1800, 1226, 420);
+      b.fx.sfx("tick", 0.6, 0.9);
+      if (!b.reduced) b.world.tweens.add({ targets: coin, scaleX: { from: 1, to: 0.15 }, duration: 120, yoyo: true, repeat: 3 });
+      await b.fx.wait(400);
+      if (placar) {
+        placar.playSeq(["look", "look", "happy", "normal"], 260, b.world.time.now);
+        b.bark("placar", b.text.scenery.placarToken);
+      }
+      b.fx.sfx("tick", 0.7, 0.6);
+      b.world.time.delayedCall(2400, () => (b.reduced ? coin.destroy() : b.world.tweens.add({ targets: coin, alpha: 0, duration: 300, onComplete: () => coin.destroy() })));
+    });
+    b.spot({ id: "coinMachine", x: 1760, y: 1214, r: 110, verb: b.text.verbs.examine, script: "coinMachine", hit: () => coinMachine.getBounds() });
     const beams = [0xff7ad9, 0x5cf0ff, 0xffe39a].map((c) => b.glow(1000, 800, 340, 170, c, 0.16, 0.6));
     const marquees = [190, 390, 590, 1000, 1220, 1410].map((x) => b.glow(x, 236, 190, 70, 0xffffff, 0, 532));
     b.onUpdate((t) => {
@@ -2125,6 +2269,22 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(500);
     });
     b.prop("kiosk", 1960, 930, { origin: [0.5, 1], rect: [-262, -170, 524, 170], shadow: 560, occlude: [0.96, 0.32, 0.46] });
+    const polaroid = b.world.add.container(2152, 736).setDepth(930.6).setAngle(7).setVisible(false);
+    const polaroidG = b.world.add.graphics();
+    polaroidG.fillStyle(HEX.white, 1).fillRect(-24, -28, 48, 56);
+    polaroidG.lineStyle(3, HEX.ink, 1).strokeRect(-24, -28, 48, 56);
+    polaroidG.fillStyle(HEX.skyPale, 1).fillRect(-19, -23, 38, 34);
+    polaroidG.fillStyle(HEX.sky, 1).fillRect(-19, -6, 38, 17);
+    polaroidG.lineStyle(3, HEX.white, 1).beginPath();
+    for (let k = 0; k <= 8; k += 1) polaroidG.lineTo(-19 + k * 4.75, -8 + Math.sin(k * 0.9) * 3 - (k > 3 && k < 7 ? 5 : 0));
+    polaroidG.strokePath();
+    polaroidG.lineStyle(2, HEX.ink, 0.6).strokeRect(-19, -23, 38, 34);
+    polaroidG.fillStyle(HEX.sunPale, 0.85).fillRect(-10, -33, 20, 9);
+    polaroid.add(polaroidG);
+    b.onUpdate((t) => {
+      polaroid.setVisible(Boolean(b.s.flags.photoDone));
+      if (!b.reduced) polaroid.setAngle(7 + Math.sin(t / 650) * 2.5);
+    });
     const radio = b.prop("radio", 2100, 742, { origin: [0.5, 1], depth: 931, scale: 0.9 });
     const station = b.radio(2100, 900);
     b.act("radioTune", async () => {
@@ -2383,7 +2543,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     for (let i = 0; i < 3; i += 1) {
       b.critter({ frames: ["gull-sit", "gull-peck"], flyFrames: ["gull-a", "gull-b"], rest: "gull-sit", x: 2350 + i * 50, y: 420 + i * 120, bounds: [2340, 330, 2460, 720], mode: "walk", react: "fly", r: 220, scale: 0.5, speed: 25, sound: ["gull", 0.45, 1 + i * 0.1], away: [7000, 11000], faceLeft: false });
     }
-    b.resident({
+    const siri = b.resident({
       frames: ["siri-a", "siri-b"],
       x: 1720,
       y: 1430,
@@ -2393,7 +2553,19 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       lines: b.text.scenery.siriLines,
       sound: ["blipSoft", 0.5, 1.7],
       r: 280,
+      shadow: false,
+      fidget: {
+        every: [14000, 24000],
+        frames: ["siri-a", "siri-b", "siri-a", "siri-b", "siri-a", "siri-b", "siri-a", "siri-b", "siri-a", "siri-b"],
+        step: 150,
+        run: () => {
+          if (b.reduced) return;
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          b.world.tweens.add({ targets: siri, x: 1720 + dir * 54, duration: 700, ease: "Sine.easeInOut", yoyo: true, hold: 120 });
+        },
+      },
     });
+    followShadow(b, siri, 0.62);
     const walk = { y: 1270, from: 1300, to: 2480 };
     const lento = b.npc("lento", 2400, walk.y, { scale: 0.8, show: (st) => Boolean(st.flags.whistleReturned && !st.flags.ended), frames: s.flags.gotKey ? { normal: "walk-a-nokey", look: "walk-b-nokey", talk: "talk-nokey", happy: "happy-nokey", surprised: "happy-nokey" } : undefined });
     if (lento) {
@@ -2608,6 +2780,23 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       b.world.tweens.add({ targets: leaf, y: leaf.y + 260, x: leaf.x + (Math.random() - 0.5) * 140, angle: leaf.angle + 220, alpha: { from: 1, to: 0 }, duration: 3200, ease: "Sine.easeIn", onComplete: () => leaf.destroy() });
     });
     const treehouse = b.prop("treehouse", 2480, 980, { origin: [0.5, 1], occlude: [0.98, 0.12, 0.4] });
+    for (const [x, y, w, h, a, seed] of [
+      [2392, 752, 50, 40, -7, 1],
+      [2568, 750, 44, 46, 6, 2],
+    ] as [number, number, number, number, number, number][]) {
+      const map = b.world.add.graphics().setPosition(x, y).setAngle(a).setDepth(980.6);
+      map.fillStyle(HEX.ink, 1).fillRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4);
+      map.fillStyle(HEX.cream, 1).fillRect(-w / 2, -h / 2, w, h);
+      map.lineStyle(2, HEX.woodDeep, 0.9);
+      for (let k = 0; k < 6; k += 1) {
+        const px = -w / 2 + 6 + k * ((w - 12) / 5);
+        const py = Math.sin(k * 1.3 + seed) * (h / 4);
+        map.lineBetween(px, py, px + 3, py + 1);
+      }
+      map.lineStyle(3, HEX.tomato, 1).lineBetween(w / 2 - 14, -h / 2 + 7, w / 2 - 6, -h / 2 + 15).lineBetween(w / 2 - 6, -h / 2 + 7, w / 2 - 14, -h / 2 + 15);
+      map.fillStyle(HEX.ink, 1).fillCircle(0, -h / 2 + 2, 4.5);
+      map.fillStyle(seed === 1 ? HEX.sun : HEX.sky, 1).fillCircle(0, -h / 2 + 2, 3);
+    }
     const treeTv = b.world.add.rectangle(2480, 767, 44, 44, 0x9df0dc, 0).setDepth(980.5);
     b.act("treeTv", async () => {
       b.fx.sfx("bars", 0.2, 1.3);
@@ -2620,24 +2809,30 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.block(2390, 950, 50, 30);
     b.block(2530, 950, 50, 30);
     b.prop("ruin-arch", 1650, 1062, { origin: [0.5, 1] });
-    const ghost = b.world.add.image(1720, 760, "ghost").setDepth(1061).setAlpha(0);
+    const car = { x: 1916, y: 1122 };
+    const ghostCar = b.prop("ghost-car", car.x, car.y, { origin: [0.5, 0.86], scale: 0.78, angle: -17, rect: [-80, -30, 160, 30], react: "jingle" });
+    b.prop("fern", car.x - 70, car.y + 14, { origin: [0.5, 1], scale: 0.55, depth: car.y + 20 });
+    b.prop("fern", car.x + 74, car.y + 10, { origin: [0.5, 1], scale: 0.45, flip: true, depth: car.y + 16 });
+    const ghost = b.world.add.image(car.x - 6, car.y - 40, "ghost").setDepth(car.y - 1).setAlpha(0);
     let ghostAt = 7000;
-    const peek = (x: number) => {
+    const peek = () => {
       b.world.tweens.killTweensOf(ghost);
-      ghost.setPosition(x, 800).setAlpha(0.9);
-      b.world.tweens.add({ targets: ghost, y: 700, duration: 700, yoyo: true, hold: 900, ease: "Sine.easeOut", onComplete: () => ghost.setAlpha(0) });
+      ghost.setPosition(car.x - 6, car.y - 40).setAlpha(0.9);
+      b.world.tweens.add({ targets: ghost, y: car.y - 140, duration: 700, yoyo: true, hold: 900, ease: "Sine.easeOut", onComplete: () => ghost.setAlpha(0) });
+      if (!b.reduced) b.world.tweens.add({ targets: ghostCar, angle: { from: -19, to: -15 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => ghostCar.setAngle(-17) });
     };
     b.onUpdate((t) => {
       if (b.reduced || t < ghostAt) return;
       ghostAt = t + 11000 + Math.random() * 8000;
-      peek(1560 + Math.random() * 200);
+      peek();
     });
     b.act("ghostPeek", async () => {
       b.fx.sfx("bars", 0.2, 0.6);
-      if (!b.reduced) peek(1560);
+      if (!b.reduced) peek();
       ghostAt = b.world.time.now + 9000;
       await b.fx.wait(700);
     });
+    b.spot({ id: "ghostCar", x: car.x, y: car.y + 50, r: 110, verb: b.text.verbs.examine, script: "ghostCar", hit: () => ghostCar.getBounds() });
     b.block(1474, 1036, 34, 26);
     b.block(1794, 1036, 34, 26);
     b.prop("placard", 1500, 1160, { origin: [0.5, 1], circle: 16 });
@@ -2691,6 +2886,37 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       }
       await b.fx.wait(700);
     });
+    const deck = b.g(0.43);
+    const ring = (rx: number, ry: number, from: number, to: number, cy = 1432) =>
+      Array.from({ length: 33 }, (_, i) => {
+        const a = from + ((to - from) * i) / 32;
+        return { x: 1460 + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+      });
+    const gapA = 0.25;
+    const gapB = 0.95;
+    deck.fillStyle(HEX.ink, 0.22).fillPoints([{ x: 1460, y: 1444 }, ...ring(158, 54, gapB, gapA + Math.PI * 2, 1444)], true);
+    deck.fillStyle(HEX.ink, 1).fillPoints([{ x: 1460, y: 1432 }, ...ring(156, 52, gapB, gapA + Math.PI * 2)], true);
+    deck.fillStyle(HEX.wood, 1).fillPoints([{ x: 1460, y: 1432 }, ...ring(151, 48, gapB + 0.02, gapA + Math.PI * 2 - 0.02)], true);
+    deck.lineStyle(3, HEX.woodDeep, 0.8);
+    for (let k = 0; k < 12; k += 1) {
+      const a = gapB + 0.2 + k * 0.42;
+      if (a > gapA + Math.PI * 2 - 0.1) break;
+      deck.lineBetween(1460 + Math.cos(a) * 30, 1432 + Math.sin(a) * 10, 1460 + Math.cos(a) * 148, 1432 + Math.sin(a) * 47);
+    }
+    const rim = ring(151, 48, gapB + 0.02, gapA + Math.PI * 2 - 0.02);
+    for (let k = 0; k < rim.length - 1; k += 1) {
+      deck.lineStyle(9, k % 4 < 2 ? HEX.tomato : HEX.paper, 1).lineBetween(rim[k].x, rim[k].y, rim[k + 1].x, rim[k + 1].y);
+    }
+    rim.forEach((p, k) => {
+      if (k % 4 !== 1) return;
+      deck.fillStyle(HEX.ink, 1).fillCircle(p.x, p.y - 2, 5);
+      deck.fillStyle(k % 12 === 5 ? HEX.inkSoft : HEX.sunPale, 1).fillCircle(p.x, p.y - 2, 3.2);
+    });
+    deck.lineStyle(3, HEX.ink, 0.7).lineBetween(1520, 1404, 1556, 1420).lineBetween(1556, 1420, 1570, 1415);
+    const plank = b.world.add.graphics().setPosition(1648, 1470).setAngle(24).setDepth(0.44);
+    plank.fillStyle(HEX.ink, 1).fillRoundedRect(-44, -9, 88, 18, 4);
+    plank.fillStyle(HEX.wood, 1).fillRoundedRect(-40, -6, 80, 12, 3);
+    plank.fillStyle(HEX.tomato, 1).fillRect(26, -6, 14, 12);
     const horse = b.prop("carousel-horse", 1460, 1420, { origin: [0.5, 1], rect: [-50, -24, 100, 24] });
     b.act("horseRide", async () => {
       b.fx.sfx("bell", 0.35, 1.8);
@@ -2727,30 +2953,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.greet("psiu", b.text.scenery.psiuGreet, 240);
     const lap = { x: 300, y: 1340, rx: 150, ry: 46 };
-    const cav = b.npc("cavuca", lap.x + Math.cos(1.2) * lap.rx, lap.y + Math.sin(1.2) * lap.ry, { scale: 0.78, notice: 220 });
-    if (cav) {
-      let ang = 1.2;
-      let stepAt = 0;
-      let foot = 0;
-      b.blocker((x, y) => Math.hypot(x - cav.x, (y - cav.y) * 1.4) < 52);
-      b.onUpdate((t, dt) => {
-        if (b.vars.talking === "cavuca" || !cav.idle) return;
-        const h = b.hero();
-        if (h && Math.hypot(h.x - cav.x, (h.y - cav.y) * 1.3) < 220) return;
-        ang += dt * 0.22;
-        const nx = lap.x + Math.cos(ang) * lap.rx;
-        const ny = lap.y + Math.sin(ang) * lap.ry;
-        cav.sprite.setFlipX(-Math.sin(ang) < 0);
-        cav.moveTo(nx, ny);
-        if (t > stepAt) {
-          stepAt = t + 340;
-          foot = 1 - foot;
-          cav.walkFrame(foot ? "walk-b" : "walk-a", t);
-        }
-      });
-      b.spot({ id: "cavuca", x: lap.x, y: lap.y + lap.ry, r: 170, verb: b.text.verbs.talk, script: "cavuca", at: () => [cav.x, cav.y + 50], aside: 110 });
-      b.greet("cavuca", b.text.scenery.cavucaGreet, 300);
-    }
+    const cav = b.npc("cavuca", lap.x + Math.cos(1.2) * lap.rx, lap.y + Math.sin(1.2) * lap.ry, { scale: 0.78, notice: 220, show: (st) => !st.flags.ended });
+    if (cav) walkLap(b, cav, lap, 1.2, b.text.scenery.cavucaGreet);
     const peeks: [number, number][] = [
       [160, 1480],
       [782, 1640],
