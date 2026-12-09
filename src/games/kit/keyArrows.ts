@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide";
 import { loadIcons } from "./icons";
+import { keepSourceImages } from "./textures";
 
 const ARROWS = { "←": ArrowLeft, "→": ArrowRight, "↑": ArrowUp, "↓": ArrowDown } as const;
 
@@ -13,6 +14,7 @@ const TEXTURE = 96;
 const ICON_EM = 1.15;
 
 export function loadKeyArrows(scene: Phaser.Scene) {
+  keepSourceImages(Object.values(KEYS));
   const glyphs = (Object.keys(ARROWS) as Glyph[]).filter((glyph) => !scene.textures.exists(KEYS[glyph]));
   if (glyphs.length) loadIcons(scene, glyphs.map((glyph) => ({ key: KEYS[glyph], icon: ARROWS[glyph], size: TEXTURE, color: "#ffffff", strokeWidth: 2.8 })));
 }
