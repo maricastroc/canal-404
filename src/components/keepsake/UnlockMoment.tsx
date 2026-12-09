@@ -1,7 +1,8 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { P } from "@/lib/palette";
 import { BaubleBadge } from "@/components/art/Badges";
 import { GiftIcon } from "@/components/art/Icons";
 import type { ResultKeepsake } from "@/games/types";
@@ -16,6 +17,8 @@ import { Garland } from "./Garland";
 import { KEEPSAKE_SFX } from "./sounds";
 import { useCardSheet } from "./useCardSheet";
 
+const DISC = P.sunPale;
+
 const OPEN = "press inline-flex min-h-11 items-center gap-2 rounded-xl border-[3px] border-ink bg-sun px-4 font-display text-base uppercase tracking-wide text-ink shadow-[var(--shadow-ink-sm)]";
 
 export function UnlockMoment({ keepsake, delay }: { keepsake: ResultKeepsake; delay: number }) {
@@ -26,6 +29,7 @@ export function UnlockMoment({ keepsake, delay }: { keepsake: ResultKeepsake; de
   const competition = useCompetition();
   const sheet = useCardSheet();
   const button = useRef<HTMLButtonElement>(null);
+  const clip = `unlock-head-${useId().replace(/[^a-z0-9]/gi, "")}`;
   const { status } = keepsake;
   const card = cardData(keepsake.card, locale, competition.player?.nickname);
   const tier = tierOf(card.place);
@@ -72,17 +76,27 @@ export function UnlockMoment({ keepsake, delay }: { keepsake: ResultKeepsake; de
       </motion.div>
       <motion.div
         aria-hidden
-        className="absolute right-[-6px] top-12 size-[72px]"
+        className="absolute right-2.5 top-12 size-16"
         initial={reduced ? false : { x: 90 }}
         animate={{ x: 0 }}
         transition={{ delay: t(0.45), type: "spring", stiffness: 300, damping: 18 }}
       >
-        <svg viewBox="0 0 72 72" className="absolute inset-0 size-full">
-          <image href={head(first)} width={72} height={72} />
-          <motion.image href={head(second)} width={72} height={72} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: t(1.05), duration: 0.2 }} />
+        <svg viewBox="0 0 80 80" className="absolute inset-0 size-full overflow-visible">
+          <defs>
+            <clipPath id={clip}>
+              <circle cx={40} cy={38} r={30.5} />
+            </clipPath>
+          </defs>
+          <circle cx={43} cy={42} r={34} className="fill-ink" />
+          <circle cx={40} cy={38} r={32} fill={DISC} />
+          <g clipPath={`url(#${clip})`}>
+            <image href={head(first)} x={4} y={11} width={66} height={67} />
+            <motion.image href={head(second)} x={4} y={11} width={66} height={67} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: t(1.05), duration: 0.2 }} />
+          </g>
+          <circle cx={40} cy={38} r={32} fill="none" strokeWidth={3.5} className="stroke-ink" />
         </svg>
       </motion.div>
-      <div className="ml-16 mr-14 min-w-0">
+      <div className="ml-16 mr-[72px] min-w-0">
         <motion.span
           className={`inline-block rounded-md border-2 border-ink px-2 font-display text-[11px] uppercase leading-5 tracking-wider text-ink ${fresh ? "bg-sun" : "bg-mint"}`}
           initial={reduced ? false : { scale: 0.2, rotate: -12, opacity: 0 }}
