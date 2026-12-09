@@ -345,6 +345,7 @@ export const TEXT = {
     cavucaGreet: ["Por aqui! Não. Por ali.", "Já mapeei esta árvore três vezes."],
     mumbles: ["...só mais cinco anos...", "zzz... canal 404... zzz", "...não troca de canal...", "...ninguém aperta o botão..."],
     onAir: "NO AR",
+    kioskSign: ["VOLTO EM", "5 MINUTOS"],
   },
   poster: (title: string) => `${title}. Esse já está no seu diário.`,
   lines: {

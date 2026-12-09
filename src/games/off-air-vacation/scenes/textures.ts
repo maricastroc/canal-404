@@ -393,6 +393,14 @@ export function makeTextures(scene: Phaser.Scene) {
   gfx("penguin-b", 150, 164, (g) => penguin(g, true));
   gfx("coaxo-a", 124, 116, (g) => frogBody(g, 2, 2, true, false));
   gfx("coaxo-b", 124, 116, (g) => frogBody(g, 2, 2, true, true));
+  const soaking = (g: Phaser.GameObjects.Graphics, open: boolean) => {
+    frogBody(g, 2, 8, true, open);
+    g.fillStyle(HEX.ink, 1).fillRoundedRect(34, 8, 56, 22, 9);
+    g.fillStyle(HEX.white, 1).fillRoundedRect(38, 12, 48, 14, 6);
+    g.fillStyle(HEX.sky, 1).fillRect(38, 17, 48, 4);
+  };
+  gfx("coaxo-soak-a", 124, 76, (g) => soaking(g, false));
+  gfx("coaxo-soak-b", 124, 76, (g) => soaking(g, true));
   const headband = (g: Phaser.GameObjects.Graphics) => {
     g.fillStyle(HEX.ink, 1);
     g.fillRoundedRect(14, 47, 96, 14, 6);
