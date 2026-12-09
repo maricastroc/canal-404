@@ -1,10 +1,15 @@
 import * as Phaser from "phaser";
 
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+const kept = new Set<string>();
+
+export function keepSourceImages(keys: string[]) {
+  for (const key of keys) kept.add(key);
+}
 
 export function shedUploadedImages(game: Phaser.Game, onRestore: () => void) {
   game.textures.on(Phaser.Textures.Events.ADD, (key: string, texture: Phaser.Textures.Texture) => {
-    if (key.startsWith("__")) return;
+    if (key.startsWith("__") || kept.has(key)) return;
     for (const source of texture.source) {
       const image = source.image;
       if (!source.glTexture || !(image instanceof HTMLImageElement)) continue;
