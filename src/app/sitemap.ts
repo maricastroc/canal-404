@@ -3,6 +3,8 @@ import { GAMES } from "@/games/registry";
 import { LOCALES, localePath } from "@/i18n/locales";
 import { SITE_URL } from "@/lib/site";
 
+export const dynamic = "force-static";
+
 const SECTIONS = ["/", "/games", "/mission", "/records", "/characters", "/extras", "/about", "/audience"];
 
 function alternates(path: string) {

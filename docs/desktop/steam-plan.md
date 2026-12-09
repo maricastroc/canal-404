@@ -1,6 +1,6 @@
 # Steam preparation plan
 
-Status: preparation started 2026-12-09, no release date. Phase 0 (proof of concept) is done on `feat/desktop-poc`; see [poc-report.md](poc-report.md). Every later phase needs the owner's go-ahead. No payment is made without explicit authorization.
+Status: preparation started 2026-12-09, no release date. Phase 0 (proof of concept) is done, see [poc-report.md](poc-report.md). Phase 1 (foundation) was approved on 2026-12-09 and its decisions are in [0023](../decisions/0023-desktop-app.md). Every later phase needs the owner's go-ahead. No payment is made without explicit authorization.
 
 ## Principles
 
@@ -34,10 +34,10 @@ The server judges runs with the games' own code: it imports simulation, judge, t
 
 Strategy, so web and Steam never need to ship at the same time:
 
-1. **Judge fingerprint per game.** A build script hashes the transitive source of the modules the server imports for each game and writes a generated table. Client and server both embed it. The client sends its fingerprint with the ticket request.
+1. **Judge fingerprint per game** (done in Phase 1). A build script hashes the transitive source of the modules the server imports for each game and writes a generated table. Client and server both embed it. The desktop client sends its fingerprint with the ticket request; the web sends none.
 2. **Per-game decision on the ticket.** Same fingerprint: judge normally. A fingerprint listed as compatible for that game (a change proven not to alter judging, by replaying stored bot runs): judge normally. Anything else: answer `outdated` for that game only. The client plays on, saves progress locally and shows "atualize o app para entrar no placar desta pista"; other games stay ranked.
-3. **Additive API.** Never remove or rename request or response fields. Old request shapes stay accepted, like save migrations. Each shipped desktop build records its request fixtures; CI replays them against the current schemas (API security and judging are in the essential-tests list).
-4. **Supported range.** `/api/status` returns the minimum and latest desktop versions. Below the minimum the app keeps playing unranked and shows an update notice; Steam updates the app on its next start.
+3. **Additive API.** Never remove or rename request or response fields. Old request shapes stay accepted, like save migrations. From the first external build on, each shipped desktop build records its request fixtures and CI replays them against the current schemas (API security and judging are in the essential-tests list).
+4. **Supported range** (before the first external build). `/api/status` returns the minimum and latest desktop versions. Below the minimum the app keeps playing unranked and shows an update notice; Steam updates the app on its next start.
 5. **Release habit, not obligation.** CI uploads a Steam beta build on every merge that changes a fingerprint, which shortens the unranked window. Keeping old judges alive on the server is possible for a single game when a change is large, but it is not the default.
 
 ## Phases
@@ -45,7 +45,7 @@ Strategy, so web and Steam never need to ship at the same time:
 | Phase | Content | Can start | Gate |
 | --- | --- | --- | --- |
 | 0. Proof of concept | Electron + export + restricted proxy + security + Ladeira controller | Done | Owner approves the report |
-| 1. Foundation | Replace the POC build trick with a permanent route exclusion; Windows CI build and smoke; judge fingerprints and per-game `outdated`; platform module; decision record; merge to `main` with the web build unchanged | After approval | Web build identical, desktop smoke green on Windows CI, compatibility checks in place |
+| 1. Foundation | Permanent route exclusion (`route.web.ts`); Windows CI build and smoke; judge fingerprints and per-game `outdated`; platform module; decision record; merge to `main` with the web build unchanged | In progress | Web build identical, desktop smoke green on Windows CI, compatibility checks in place |
 | 2. Controller | Kit action map and glyph system; games not under polish first; shell spatial navigation; text entry for nickname and recovery code | After approval, in parallel with polish | Each game: playable start to finish with a controller only, no keyboard glyph while the controller is active |
 | 3. Steam integration | Steamworks account, app fee, `steamworks.js`, overlay on Windows, the 37 achievements, Steam keyboard, private beta branch uploaded by CI | Needs payment authorization | Private beta build installs and runs through Steam on Windows |
 | 4. Store materials | Texts PT/EN, tags, privacy policy, content survey now; capsules, screenshots and trailer when the identity gate is met | Texts now | Assets taken from the current Windows build |

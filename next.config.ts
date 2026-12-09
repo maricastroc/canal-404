@@ -21,7 +21,11 @@ const webRouting: Pick<NextConfig, "redirects" | "rewrites"> = {
   },
 };
 
+const WEB_ONLY = ["web.tsx", "web.ts"];
+const PAGES = ["tsx", "ts", "jsx", "js"];
+
 const nextConfig: NextConfig = {
+  pageExtensions: desktop ? PAGES : [...WEB_ONLY, ...PAGES],
   experimental: {
     turbopackChunking: { minChunkSize: 20000 },
     globalNotFound: true,

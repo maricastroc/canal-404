@@ -1,5 +1,6 @@
 import { hasLevel, RULES } from "@/lib/competition/rules";
-import { addressKey, assertWritable, HttpError, json, OUTDATED_MESSAGE, readJson } from "@/server/http";
+import { judgeAccepts } from "@/lib/competition/judge";
+import { addressKey, APP_OUTDATED_MESSAGE, assertWritable, HttpError, json, OUTDATED_MESSAGE, readJson } from "@/server/http";
 import { currentPlayer } from "@/server/identity";
 import { LIMITS, enforce } from "@/server/rate-limit";
 import { missionFits, startMission, todayChallenge } from "@/server/missions";
@@ -18,6 +19,7 @@ export const POST = competitionRoute(async ({ request, db, secret, now }) => {
     if (level === null && RULES[parsed.data.game].levels) throw new HttpError("outdated", OUTDATED_MESSAGE);
     throw new HttpError("bad_request", "Essa fase não existe no canal.");
   }
+  if (!judgeAccepts(parsed.data.game, parsed.data.judge)) throw new HttpError("outdated", APP_OUTDATED_MESSAGE, { game: parsed.data.game });
   await enforce(db, LIMITS.ticket, addressKey(request, secret), now);
   const player = await currentPlayer(db, request, now);
   const today = parsed.data.mission ? await todayChallenge(db, now) : null;

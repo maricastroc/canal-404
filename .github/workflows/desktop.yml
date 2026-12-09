@@ -1,0 +1,102 @@
+name: Desktop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "next.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/judge-fingerprints.ts"
+      - "src/lib/platform.ts"
+      - "src/lib/competition/**"
+      - "src/app/**"
+      - "src/games/kit/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  linux:
+    name: Desktop app with the board (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: canal404
+          POSTGRES_PASSWORD: canal404
+          POSTGRES_DB: canal404_desktop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U canal404"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://canal404:canal404@localhost:5432/canal404_desktop
+      COMPETITION_SECRET: ci-only-desktop-secret-not-used-anywhere-else
+      CANAL404_E2E_API: http://localhost:4499
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:deploy
+      - run: npx playwright install-deps chromium
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run build
+      - run: npm run desktop:web
+      - run: npm run desktop:main
+      - run: npm run desktop:stage
+        env:
+          CANAL404_API_ORIGIN: ""
+      - run: xvfb-run --auto-servernum npx playwright test -c desktop/playwright.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: desktop-report-linux
+          path: playwright-report-desktop
+          retention-days: 7
+
+  windows:
+    name: Desktop app package (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop:web
+      - run: npm run desktop:main
+      - run: npm run desktop:stage
+        env:
+          CANAL404_API_ORIGIN: ""
+      - run: npx playwright test -c desktop/playwright.config.ts
+      - run: npx electron-builder --config desktop/electron-builder.json --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: canal-404-windows
+          path: desktop/release/*.zip
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: desktop-report-windows
+          path: playwright-report-desktop
+          retention-days: 7

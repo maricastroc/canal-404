@@ -235,7 +235,7 @@ export function GameShell({ slug }: { slug: string }) {
         return;
       }
       setBoard({ phase: "sending" });
-      void submitResult(pending.ticket, pending.result).then((outcome) => {
+      void submitResult(pending.ticket, pending.result, slug).then((outcome) => {
         if (boardSeqRef.current !== seq) return;
         track({ name: "board_submit", game: slug, outcome: submitLabel(outcome) });
         if (outcome.kind === "not-joined") {

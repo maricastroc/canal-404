@@ -66,3 +66,4 @@ AGENTS.md
 /desktop/app/web/
 /desktop/release/
 /desktop/app/desktop-config.json
+/playwright-report-desktop/

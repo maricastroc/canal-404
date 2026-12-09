@@ -39,6 +39,8 @@ const STATUS: Record<ErrorCode, number> = {
 
 export const OUTDATED_MESSAGE = "O jogo foi atualizado enquanto esta página estava aberta. Recarregue a página para jogar a versão nova.";
 
+export const APP_OUTDATED_MESSAGE = "Este jogo mudou desde a sua versão do app. Atualize o app para voltar ao placar dele.";
+
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export function json(data: unknown, init: { status?: number; headers?: Record<string, string> } = {}) {

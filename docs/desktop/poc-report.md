@@ -52,15 +52,15 @@ Packaged macOS app: starts, reads its packaged config, and reaches the API throu
 
 - The Windows build (`Canal 404-0.1.0-win.zip`, 160 MB) was never executed. Its exe keeps the default Electron icon and metadata, because editing it from macOS needs Wine; Phase 1 moves the Windows build to a Windows CI runner.
 - No real controller, no Steam Deck, no Steam overlay, no Steamworks.
-- `keepalive` requests through the custom scheme (metrics and cloud copy on page hide) were not tested on page unload.
+- `keepalive` requests through the custom scheme were not tested in Phase 0; the Phase 1 e2e sends one through the proxy.
 - A real ranked run submitted from gameplay; only the ticket and the judge's rejection of a forged run were exercised through the proxy.
 - Ladeira prompts outside the charge keycap (coach arrows, garage footer, tips, how-to) still show keyboard glyphs; the shell panels have no controller navigation (pause resumes through a synthetic Escape).
 
-## Temporary choices to replace in Phase 1
+## Temporary choices (resolved in Phase 1)
 
-- `desktop/scripts/build-web.ts` renames `src/app/api`, `robots.ts` and `sitemap.ts` during the export. It restores them in a `finally`, but a permanent route exclusion (for example a page-extension convention) is needed before merging.
+- `desktop/scripts/build-web.ts` renamed `src/app/api`, `robots.ts` and `sitemap.ts` during the export. Phase 1 replaced this with `route.web.ts` handlers and static metadata files ([0023](../decisions/0023-desktop-app.md)).
 - `CANAL404_USER_DATA` is a development hook, ignored in packaged builds.
-- The packaged config points at the local API used in the test.
+- The packaged config pointed at the local API used in the test. Builds now have no API unless `CANAL404_API_ORIGIN` is set when staging.
 
 ## Controller estimate, recalibrated
 

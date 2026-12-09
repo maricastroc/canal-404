@@ -43,8 +43,7 @@
           "x64"
         ]
       }
-    ],
-    "signAndEditExecutable": false
+    ]
   },
   "npmRebuild": false,
   "nodeGypRebuild": false
