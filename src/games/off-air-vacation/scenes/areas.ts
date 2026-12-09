@@ -167,6 +167,43 @@ function band(g: Phaser.GameObjects.Graphics, points: [number, number][], width:
   return pts;
 }
 
+function crest(g: Phaser.GameObjects.Graphics, pts: [number, number][], h: number, a: number) {
+  const face = h * 3;
+  const strip = (dy0: number, dy1: number, color: number, alpha: number) => {
+    g.fillStyle(color, alpha);
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1] + dy0);
+    for (const [x, y] of pts) g.lineTo(x, y + dy0);
+    for (let i = pts.length - 1; i >= 0; i -= 1) g.lineTo(pts[i][0], pts[i][1] + dy1);
+    g.closePath();
+    g.fillPath();
+  };
+  strip(-h * 1.4, 0, 0x8fe3ff, 0.85 * a);
+  strip(0, face, 0x1e5f9e, 0.95 * a);
+  strip(face * 0.35, face, HEX.skyDeep, 0.95 * a);
+  for (const [w, c] of [
+    [h * 1.2 + 7, HEX.ink],
+    [h * 1.2, HEX.white],
+  ] as [number, number][]) {
+    g.lineStyle(w, c, a);
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (const [x, y] of pts) g.lineTo(x, y);
+    g.strokePath();
+  }
+  for (let i = 1; i < pts.length; i += 4) {
+    const [x, y] = pts[i];
+    const r = h * 0.9;
+    g.lineStyle(Math.max(2.5, h * 0.22), HEX.ink, a).fillStyle(HEX.white, a);
+    g.beginPath();
+    g.arc(x, y - r * 0.2, r, Math.PI * 0.95, Math.PI * 2.15, false);
+    g.closePath();
+    g.fillPath();
+    g.strokePath();
+    g.fillStyle(0x1e5f9e, a).fillCircle(x + r * 0.35, y + r * 0.1, r * 0.42);
+  }
+}
+
 type Pt = { x: number; y: number };
 
 export function polyDistance(pts: Pt[], x: number, y: number) {
@@ -1602,10 +1639,13 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.prop("pier", 2400, 770, { origin: [0.5, 1], depth: 0.35 });
     b.prop("bottle", 1250, 540, { origin: [0.5, 1], depth: 541, show: (st) => Boolean(st.flags.seaPaused && !st.flags.gotOrder) });
     const waveSign = b.prop("wave-sign", 1050, 720, { origin: [0.5, 1], circle: 18, react: "wobble" });
-    b.act("waveSplash", async () => {
-      b.fx.sfx("wave", 0.5, 1.2);
+    const splashSign = (volume = 0.5) => {
+      b.fx.sfx("wave", volume, 1.2);
       if (!b.vars.seaPaused) splashAt(b, 1050, 650, 1.1);
       if (!b.reduced) b.world.tweens.add({ targets: waveSign, angle: 5, duration: 120, yoyo: true, repeat: 1, onComplete: () => waveSign.setAngle(0) });
+    };
+    b.act("waveSplash", async () => {
+      splashSign();
       await b.fx.wait(500);
     });
     b.prop("kiosk", 1960, 930, { origin: [0.5, 1], rect: [-262, -170, 524, 170], shadow: 560, occlude: [0.96, 0.32, 0.46] });
@@ -1717,12 +1757,70 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       const fl = b.glow(x, y, 160, 160, 0xffffff, 0.95, 5900);
       b.world.tweens.add({ targets: fl, alpha: 0, scale: 1.6, duration: b.reduced ? 10 : 380, onComplete: () => fl.destroy() });
     };
-    let shotAt = 6000;
-    b.onUpdate((t) => {
-      if (!clique || clique.busy || t < shotAt || b.s.flags.photoDone) return;
-      shotAt = t + 9000 + Math.random() * 5000;
-      clique.playSeq(["shoot", "shoot", "shoot", "sad", "sad", "sad", "normal"], 260, t);
+    const swell = { on: false, p: 0, fade: 1, broke: false, ph: 0, next: 0, posed: false };
+    const swellTop = 220;
+    const swellG = b.g(0.13);
+    const cliqueLate = () => {
+      if (!clique || clique.busy) return;
+      if (b.s.flags.photoDone || swell.posed) {
+        clique.setMood("happy", 1400, b.world.time.now);
+        return;
+      }
+      clique.playSeq(["shoot", "shoot", "shoot", "sad", "sad", "sad", "normal"], 260, b.world.time.now);
       b.world.time.delayedCall(560, () => flashAt(clique.x + 40, clique.topY + 50));
+    };
+    const breakSwell = () => {
+      const now = b.world.time.now;
+      const h = b.hero();
+      splashSign(h ? 0.5 * Phaser.Math.Clamp(1 - (h.y - 640) / 1100, 0.35, 1) : 0.4);
+      const view = b.world.cameras.main.worldView;
+      for (let x = Math.max(80, view.x + 80); x < Math.min(2920, view.right - 40); x += 260) splashAt(b, x + Math.random() * 60, waterline(x, now) + 6, 0.9);
+      if (h && h.y < waterline(h.x, now) + 70) {
+        splashAt(b, h.x, h.y - 4, 0.8);
+        b.fx.sfx("ripple", 0.5, 1);
+      }
+      b.world.time.delayedCall(b.reduced ? 0 : 120, cliqueLate);
+    };
+    const startSwell = (p: number) => {
+      Object.assign(swell, { on: true, p, fade: 1, broke: false, ph: b.world.time.now / 500 });
+    };
+    b.onUpdate((t, dt) => {
+      const still = Boolean(b.vars.seaPaused || b.vars.seaFrozen);
+      if (!swell.next) swell.next = t + 9000 + Math.random() * 5000;
+      if (!swell.on) {
+        const view = b.world.cameras.main.worldView;
+        if (still || t < swell.next || b.hero()?.busy || view.y > 560 || view.bottom < 640) return;
+        swell.next = t + 30000 + Math.random() * 15000;
+        if (b.reduced) breakSwell();
+        else startSwell(0);
+        return;
+      }
+      if (b.vars.seaPaused && swell.p > 0.55 && !swell.broke) swell.on = false;
+      if (still) return;
+      swell.ph += dt * 2;
+      if (!swell.broke) {
+        swell.p = b.reduced ? 1 : Math.min(1, swell.p + dt / 2.4);
+        if (swell.p >= 1) {
+          swell.broke = true;
+          breakSwell();
+        }
+        return;
+      }
+      swell.fade -= dt / 0.45;
+      if (swell.fade <= 0) {
+        swell.on = false;
+        swell.next = Math.max(swell.next, t + 30000 + Math.random() * 15000);
+      }
+    });
+    b.onUpdate((t) => {
+      swellG.clear();
+      if (!swell.on) return;
+      const e = swell.p * swell.p;
+      const y0 = swellTop + (600 + tideAt(t) * 40 - 6 - swellTop) * e;
+      const view = b.world.cameras.main.worldView;
+      const pts: [number, number][] = [];
+      for (let x = Math.max(-40, Math.floor((view.x - 60) / 30) * 30); x <= Math.min(3040, view.right + 60); x += 30) pts.push([x, y0 + Math.sin(x / 160 + swell.ph) * 10 + Math.sin(x / 47) * 3]);
+      if (pts.length > 1) crest(swellG, pts, 8 + 18 * e, Math.max(0, swell.fade));
     });
     b.act("cliqueTry", async () => {
       if (!clique) return;
@@ -1735,6 +1833,8 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.act("cliquePhoto", async () => {
       if (!clique) return;
+      swell.posed = true;
+      if (!swell.on || swell.broke) startSwell(0.75);
       b.vars.seaFrozen = true;
       b.fx.sfx("pause", 1);
       const vhs = b.vars.seaPaused ? b.fx.wait(2200) : b.fx.vhs("pause", 2200);
@@ -1750,8 +1850,15 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       const card = b.world.add.container(clique.x + 120, clique.topY - 60).setDepth(5900);
       const frame = b.world.add.rectangle(0, 0, 150, 170, HEX.white).setStrokeStyle(6, HEX.ink);
       const pic = b.world.add.tileSprite(0, -14, 126, 110, "sea-tile");
+      const snapshot = b.world.add.graphics();
+      crest(
+        snapshot,
+        Array.from({ length: 22 }, (_, i) => [-63 + i * 6, -24 + Math.sin(i * 0.7) * 3] as [number, number]),
+        6,
+        1,
+      );
       const txt = b.world.add.text(0, 62, "4:04", { fontFamily: b.fonts.display, fontSize: "24px", color: CSS.ink }).setOrigin(0.5);
-      card.add([frame, pic, txt]);
+      card.add([frame, pic, snapshot, txt]);
       card.setAngle(-8);
       if (!b.reduced) {
         card.setScale(0.2);
