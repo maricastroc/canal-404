@@ -1983,6 +1983,59 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         foam.lineBetween(a.x + (c.x - a.x) * k - 10, a.y + (c.y - a.y) * k, a.x + (c.x - a.x) * k + 10, a.y + (c.y - a.y) * k);
       }
     });
+    const bed = trail.filter((p) => p.x <= 1790);
+    const track = bed.map((p, i) => {
+      const a = bed[Math.max(0, i - 1)];
+      const c = bed[Math.min(bed.length - 1, i + 1)];
+      const len = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+      return new Phaser.Math.Vector2(p.x + ((c.y - a.y) / len) * 24, p.y - ((c.x - a.x) / len) * 24);
+    });
+    const along = [0];
+    for (let i = 1; i < track.length; i += 1) along.push(along[i - 1] + Phaser.Math.Distance.BetweenPoints(track[i - 1], track[i]));
+    const span = along[along.length - 1];
+    const overgrown = [0.22, 0.52, 0.79].map((f) => [f * span, f * span + 60] as [number, number]);
+    const buried = (d: number) => overgrown.some(([a, c]) => d > a && d < c);
+    const fadeOf = (d: number) => Math.max(0, Math.min(1, d / 60, (span - d) / 160 + 0.25));
+    const trackAt = (d: number) => {
+      let i = 1;
+      while (i < track.length - 1 && along[i] < d) i += 1;
+      const a = track[i - 1];
+      const c = track[i];
+      const k = (d - along[i - 1]) / (along[i] - along[i - 1] || 1);
+      const len = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+      return { x: a.x + (c.x - a.x) * k, y: a.y + (c.y - a.y) * k, nx: -(c.y - a.y) / len, ny: ((c.x - a.x) / len) * 0.8 };
+    };
+    const rails = b.g(0.22);
+    for (let d = 14; d < span - 10; d += 30) {
+      if (buried(d)) continue;
+      const { x, y, nx, ny } = trackAt(d);
+      const a = fadeOf(d);
+      rails.lineStyle(18, HEX.ink, 0.9 * a).lineBetween(x - nx * 36, y - ny * 36, x + nx * 36, y + ny * 36);
+      rails.lineStyle(11, HEX.woodDeep, a).lineBetween(x - nx * 33, y - ny * 33, x + nx * 33, y + ny * 33);
+    }
+    for (const side of [-1, 1])
+      for (const [w, c] of [
+        [13, HEX.ink],
+        [6, 0xc9d4e4],
+      ] as [number, number][])
+        for (let d = 0; d < span - 6; d += 6) {
+          if (buried(d) || buried(d + 6)) continue;
+          const p = trackAt(d);
+          const q = trackAt(d + 6);
+          rails.lineStyle(w, c, fadeOf(d)).lineBetween(p.x + p.nx * 21 * side, p.y + p.ny * 21 * side, q.x + q.nx * 21 * side, q.y + q.ny * 21 * side);
+        }
+    const weeds = b.g(0.23);
+    for (const [a, c] of overgrown)
+      for (const d of [a + 6, (a + c) / 2, c - 6]) {
+        const { x, y } = trackAt(d);
+        for (let k = 0; k < 6; k += 1) {
+          const bx = x - 30 + k * 12 + Math.sin(d + k) * 4;
+          const lean = (k - 2.5) * 4;
+          const tall = 16 + ((k * 7 + Math.round(d)) % 3) * 6;
+          weeds.lineStyle(6, HEX.ink, 1).lineBetween(bx, y + 10, bx + lean, y + 10 - tall);
+          weeds.lineStyle(3, HEX.leaf, 1).lineBetween(bx, y + 10, bx + lean, y + 10 - tall);
+        }
+      }
     const onBridge = (x: number, y: number) => x > 850 && x < 1330 && y > 985 && y < 1070;
     const wet = (x: number, y: number) => polyDistance(stream, x, y).d < 52;
     b.blocker((x, y) => !onBridge(x, y) && polyDistance(stream, x, y).d < 74);
@@ -1990,6 +2043,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       if (onBridge(x, y)) return { kind: "wood" };
       const w = polyDistance(stream, x, y);
       if (w.d < 112) return { kind: "grass", splash: Math.random() < 0.6 ? [w.x + (x - w.x) * 0.25, w.y + (y - w.y) * 0.25] : undefined };
+      if (polyDistance(track, x, y).d < 34) return { kind: "wood" };
       if (polyDistance(trail, x, y).d < 70) return { kind: "dirt", color: 0xc9a173 };
       return null;
     });
