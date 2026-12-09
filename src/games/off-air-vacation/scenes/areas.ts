@@ -3168,9 +3168,60 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       [1660, 780, 240, 30],
       [1000, 920, 100, 20],
       [1560, 990, 180, 28],
+      [170, 1012, 190, 24],
+      [1730, 1012, 130, 22],
+      [1850, 1030, 130, 22],
     ] as [number, number, number, number][])
       floorShadow(b, x, y, w, h);
     b.prop("tape-crate", 1560, 990, { origin: [0.5, 1], rect: [-78, -30, 156, 30], react: "jingle" });
+    for (const [x, y, w] of [
+      [1352, 552, 0.92],
+      [1398, 556, 0.84],
+    ] as [number, number, number][])
+      b.prop("mug", x, y, { origin: [0.5, 1], depth: 770.9, scale: w, angle: x > 1380 ? 7 : -3 });
+    const board = b.prop("corkboard", 170, 1012, { origin: [0.5, 1], rect: [-90, -26, 180, 26] });
+    const sheet = b.world.add.container(160, 860).setDepth(1012.1).setAngle(-2);
+    sheet.add(b.world.add.text(0, -53, b.text.scenery.boardHeader, { fontFamily: b.fonts.display, fontSize: "17px", color: CSS.paper }).setOrigin(0.5));
+    const sheetG = b.world.add.graphics();
+    sheet.add(sheetG);
+    ["07:00", "12:00", "16:04", "20:00"].forEach((time, i) => {
+      const y = -28 + i * 19;
+      sheet.add(b.world.add.text(-58, y, time, { fontFamily: b.fonts.display, fontSize: "14px", color: CSS.ink }).setOrigin(0, 0.5));
+      sheetG.lineStyle(2.5, HEX.inkSoft, 0.8).beginPath();
+      for (let k = 0; k <= 8; k += 1) sheetG.lineTo(-6 + k * 7, y + Math.sin(k * 1.7 + i) * 2.5);
+      sheetG.strokePath();
+    });
+    sheet.add(b.world.add.text(-58, 51, `04:04 ${b.text.world.offAir}`, { fontFamily: b.fonts.display, fontSize: "14px", color: CSS.tomato }).setOrigin(0, 0.5));
+    const tapeColors = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky, HEX.bubblegum, HEX.lime];
+    const tapes: Phaser.GameObjects.Graphics[] = [];
+    let ci = 0;
+    for (const [x, y, n] of [
+      [1724, 1012, 4],
+      [1846, 1030, 3],
+    ] as [number, number, number][]) {
+      for (let i = 0; i < n; i += 1) {
+        const g = b.world.add.graphics().setPosition(x + (i % 2 ? 5 : -4), y - i * 25).setAngle(i % 2 ? 3 : -2).setDepth(y + i * 0.01);
+        g.fillStyle(HEX.plum800, 1).fillRoundedRect(-56, -25, 112, 25, 4);
+        g.lineStyle(4, HEX.ink, 1).strokeRoundedRect(-56, -25, 112, 25, 4);
+        g.fillStyle(HEX.paper, 1).fillRect(-44, -20, 70, 15);
+        g.fillStyle(tapeColors[ci % tapeColors.length], 1).fillRect(-44, -20, 8, 15);
+        g.lineStyle(2, HEX.ink, 0.75).beginPath();
+        for (let k = 0; k <= 7; k += 1) g.lineTo(-32 + k * 7, -12 + Math.sin(k * 1.9 + ci) * 2);
+        g.strokePath();
+        g.fillStyle(HEX.ink, 1).fillRect(32, -17, 16, 9);
+        tapes.push(g);
+        ci += 1;
+      }
+    }
+    b.block(1660, 976, 250, 54);
+    b.act("tapesJingle", async () => {
+      b.fx.sfx("tick", 0.5, 1.2);
+      if (b.reduced) return;
+      tapes.forEach((g, i) => b.world.tweens.add({ targets: g, x: g.x + (i % 2 ? 2 : -2), duration: 60, yoyo: true, repeat: 2, delay: i * 25 }));
+      await b.fx.wait(300);
+    });
+    b.spot({ id: "board", x: 170, y: 1050, r: 110, verb: b.text.verbs.read, script: "stationBoard", hit: () => board.getBounds() });
+    b.spot({ id: "tapes", x: 1786, y: 1052, r: 110, verb: b.text.verbs.examine, script: "stationTapes" });
     b.arrow(960, 1030, 90);
     b.spawn("door", 960, 990, "k");
     b.ambient(
@@ -3206,7 +3257,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const onAir = b.prop("on-air", 900, 196, { origin: [0.5, 0.5], depth: 2.02 });
     const onAirWord = b.world.add.text(900, 200, b.text.scenery.onAir, { fontFamily: b.fonts.display, fontSize: "52px", color: "#a4506c" }).setOrigin(0.5).setDepth(2.03);
     b.prop("room-shelf", 1680, 330, { origin: [0.5, 1], depth: "wall" });
-    b.prop("rug-room", 960, 966, { origin: [0.5, 0.5], depth: "floor", scale: 0.9 });
+    b.prop("rug-room", 930, 972, { origin: [0.5, 0.5], depth: "floor", scale: 0.9, angle: -6 });
     const slippers = b.prop("slippers", 556, 906, { origin: [0.5, 0.5], depth: "floor" });
     b.onUpdate((t) => {
       if (b.reduced) return;
@@ -3238,22 +3289,23 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       const s = Math.sin(stand.rotation);
       for (const o of onStand) o.img.setPosition(stand.x + (o.x - stand.x) * c - (o.y - stand.y) * s, stand.y + (o.x - stand.x) * s + (o.y - stand.y) * c).setRotation(stand.rotation);
     });
-    b.prop("fan-stand", 1490, 806, { origin: [0.5, 1], rect: [-46, -22, 92, 22] });
+    const fan = { x: 1262, y: 968 };
+    b.prop("fan-stand", fan.x, fan.y, { origin: [0.5, 1], rect: [-46, -22, 92, 22] });
     const blades = b.world.add.image(0, 0, "fan-blades");
-    const fanHead = b.world.add.container(1490, 632, [b.world.add.image(0, 0, "fan-back"), blades, b.world.add.image(0, 0, "fan-cage")]).setDepth(806.5);
+    const fanHead = b.world.add.container(fan.x, fan.y - 174, [b.world.add.image(0, 0, "fan-back"), blades, b.world.add.image(0, 0, "fan-cage")]).setDepth(fan.y + 0.5);
     let fanSpin = 1;
     if (!b.reduced) {
-      b.world.tweens.add({ targets: fanHead, scaleX: 0.8, x: 1484, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      b.world.tweens.add({ targets: fanHead, scaleX: 0.8, x: fan.x - 6, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       b.onUpdate((_t, dt) => blades.setAngle(blades.angle + dt * 600 * fanSpin));
     }
-    const breeze = b.g(806.6);
+    const breeze = b.g(fan.y + 0.6);
     b.onUpdate((t) => {
       breeze.clear();
       if (b.reduced) return;
       for (let i = 0; i < 3; i += 1) {
         const p = (t / (1400 / fanSpin) + i / 3) % 1;
-        const x0 = 1420 - p * 170;
-        const y0 = 600 + i * 26;
+        const x0 = fan.x - 70 - p * 170;
+        const y0 = fan.y - 206 + i * 26;
         breeze.lineStyle(3, HEX.white, (1 - p) * 0.7);
         breeze.beginPath();
         breeze.moveTo(x0, y0);
@@ -3268,19 +3320,21 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       await b.fx.wait(1400);
       fanSpin = 1;
     });
-    b.prop("tv-room", 1680, 800, { origin: [0.5, 1], rect: [-110, -70, 220, 70] });
-    const tv = b.world.add.tileSprite(1680 - 120 + 50, 800 - 250 + 48, 112, 94, "static").setOrigin(0, 0).setDepth(801).setAlpha(0.9);
+    const tvAt = { x: 1650, y: 922 };
+    b.prop("tv-room", tvAt.x, tvAt.y, { origin: [0.5, 1], rect: [-110, -70, 220, 70] });
+    const tv = b.world.add.tileSprite(tvAt.x - 70, tvAt.y - 202, 112, 94, "static").setOrigin(0, 0).setDepth(tvAt.y + 1).setAlpha(0.9);
     b.onUpdate(() => tv.setTilePosition(Math.random() * 200, Math.random() * 200));
-    const tvBars = b.g(801.5).setVisible(false);
-    [HEX.paper, HEX.sun, HEX.mint, HEX.lime, HEX.bubblegum, HEX.tomato, HEX.sky].forEach((c, i) => tvBars.fillStyle(c, 1).fillRect(1610 + i * 16, 598, 16, 94));
+    const tvBars = b.g(tvAt.y + 1.5).setVisible(false);
+    [HEX.paper, HEX.sun, HEX.mint, HEX.lime, HEX.bubblegum, HEX.tomato, HEX.sky].forEach((c, i) => tvBars.fillStyle(c, 1).fillRect(tvAt.x - 70 + i * 16, tvAt.y - 202, 16, 94));
     b.act("tvBars", async () => {
       b.fx.sfx("bars", 0.35, 1);
       tvBars.setVisible(true);
       await b.fx.wait(b.reduced ? 400 : 700);
       tvBars.setVisible(false);
+      if (sleeper?.sprite.visible && b.npcOf("mascot") === sleeper) b.bark("mascot", b.text.scenery.tvMumble, "snore");
     });
-    b.prop("luggage-room", 230, 860, { origin: [0.5, 1], rect: [-96, -70, 192, 70], react: "jingle" });
-    b.kickable("beachball", 1580, 990);
+    b.prop("luggage-room", 380, 1006, { origin: [0.5, 1], rect: [-96, -60, 192, 60], react: "jingle", angle: -7 });
+    b.kickable("beachball", 1790, 860);
     const sleeper = b.npc("mascot", 700, 640, { scale: 0.48, depth: 841, noShadow: true, frames: { normal: "sleep", look: "sleep", talk: "sleep" } });
     let flickUntil = 0;
     b.onUpdate((t) => {
@@ -3296,6 +3350,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.vars.zz = zz;
     const mumbles = b.text.scenery.mumbles;
     let mumble = 0;
+    let lean = 0;
     b.near(700, 900, 320, {
       cooldown: 14000,
       minSpeed: 120,
@@ -3305,7 +3360,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
         mumble = (mumble + 1) % mumbles.length;
         b.bark("mascot", mumbles[mumble], "snore");
         if (!b.reduced) {
-          b.world.tweens.add({ targets: m.sprite, angle: { from: -3, to: 3 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => m.sprite.setAngle(0) });
+          b.world.tweens.add({ targets: m.sprite, angle: { from: lean - 3, to: lean + 3 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => m.sprite.setAngle(lean) });
           flickUntil = t + 420;
         }
         zz.setAlpha(0);
@@ -3317,22 +3372,44 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     });
     b.onUpdate((t) => {
       const k = (t % 1800) / 1800;
-      zz.setPosition(760 + Math.sin(k * 6) * 10, 560 - k * 80).setAlpha(sleeper?.sprite.visible ? 1 - k : 0).setScale(0.6 + k * 0.8);
+      const gust = fanSpin > 1 ? 1.7 : 1;
+      zz.setPosition(760 + Math.sin(k * 6) * 10 * gust, 560 - k * 80 * gust).setAlpha(sleeper?.sprite.visible ? 1 - k : 0).setScale((0.6 + k * 0.8) * gust);
+    });
+    let still = 0;
+    let turnAt = 0;
+    b.onUpdate((t) => {
+      const h = b.hero();
+      if (!sleeper || !sleeper.sprite.visible || b.npcOf("mascot") !== sleeper || !h || h.busy || h.speed > 15 || Math.hypot(h.x - 760, (h.y - 880) * 1.2) > 330) {
+        still = 0;
+        return;
+      }
+      still = still || t;
+      if (t - still < 1600 || t < turnAt) return;
+      turnAt = t + 12000;
+      still = 0;
+      lean = lean ? 0 : Math.random() < 0.5 ? -10 : 10;
+      sleeper.sprite.setFlipX(lean > 0);
+      if (b.reduced) sleeper.sprite.setAngle(lean);
+      else b.world.tweens.add({ targets: sleeper.sprite, angle: lean, duration: 320, ease: "Back.easeOut" });
+      b.fx.sfx("rustle", 0.4, 0.8);
+      mumble = (mumble + 1) % mumbles.length;
+      b.bark("mascot", mumbles[mumble], "snore");
+      zz.setAlpha(0);
     });
     b.spot({ id: "mascot", x: 760, y: 900, r: 200, verb: b.text.verbs.talk, script: "mascot" });
     b.spot({ id: "cartridge", x: 1340, y: 860, r: 120, verb: b.text.verbs.take, script: "cartridge", show: (st) => !st.items.includes("cartridge"), hint: "secret" });
-    b.spot({ id: "tv", x: 1680, y: 860, r: 120, verb: b.text.verbs.examine, script: "tv404" });
+    b.spot({ id: "tv", x: tvAt.x, y: tvAt.y + 58, r: 120, verb: b.text.verbs.examine, script: "tv404" });
     b.spot({ id: "minibar", x: 500, y: 830, r: 110, verb: b.text.verbs.examine, script: "minibar" });
-    b.spot({ id: "fan", x: 1490, y: 860, r: 90, verb: b.text.verbs.examine, script: "fan", aside: 110 });
+    b.spot({ id: "fan", x: fan.x, y: fan.y + 54, r: 90, verb: b.text.verbs.examine, script: "fan", aside: 110 });
     b.exit(840, 1040, 240, 40, "lobby", "door404");
     b.glow(960, 1080, 460, 140, 0xfff1c0, 0.35, 0.45);
     for (const [x, y, w, h] of [
       [900, 840, 600, 54],
       [1340, 800, 170, 26],
       [500, 774, 140, 24],
-      [230, 860, 240, 32],
-      [1680, 800, 240, 30],
-      [1490, 806, 110, 20],
+      [380, 1006, 240, 32],
+      [tvAt.x, tvAt.y, 240, 30],
+      [fan.x, fan.y, 110, 20],
       [92, 772, 90, 18],
     ] as [number, number, number, number][])
       floorShadow(b, x, y, w, h);

@@ -87,7 +87,7 @@ nightstand palm-b palm pier pinball placard plant-small plant-tall pool poster-c
 rock-b room-floor room-wall rug-lobby ruin-arch sand sandcastle shed shell-big shells signpost sofa station-floor station-wall station-window statue-404 stone
 stool stump suitcases guest-book radio flamingo-look flamingo-empty-look chips records poster-pijama surf-a surf-b surf-c tape-deck telescope ticket-booth towel tree-a tree-b tree-c treehouse tv-lobby umbrella-a umbrella-b waterfall-tile wave-sign
 room-frieze room-wainscot room-hooks room-shelf on-air on-air-lit lamp-bedside fan-stand fan-back fan-blades fan-cage minibar slippers
-tv-room rug-room luggage-room frame-night armchair side-table beach-towel bucket flowerbed bench coin-machine tape-crate tree-d`
+tv-room rug-room luggage-room frame-night armchair side-table beach-towel bucket flowerbed bench coin-machine tape-crate tree-d corkboard`
   .split(/\s+/)
   .filter(Boolean);
 
