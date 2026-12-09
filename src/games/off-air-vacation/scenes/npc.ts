@@ -246,7 +246,7 @@ export class Npc {
       } else if (this.lookUntil && time > this.lookUntil) {
         this.lookUntil = 0;
         this.sprite.setTexture(this.key(this.mood));
-        if (!this.opts.flip) this.sprite.setFlipX(false);
+        if (!this.opts.flip && this.id !== "mascot") this.sprite.setFlipX(false);
       }
     }
     this.tail(time, playerX);

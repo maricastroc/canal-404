@@ -1025,6 +1025,13 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.action("mugPuff");
     await d.say("narrator", d.text.lines.mug);
   },
+  stationBoard: async (d) => {
+    await d.say("narrator", d.text.lines.stationBoard);
+  },
+  stationTapes: async (d) => {
+    await d.action("tapesJingle");
+    await d.say("narrator", d.text.lines.stationTapes);
+  },
   tape: async (d) => {
     const L = d.text.lines.tape;
     await d.action("tapeRoll");

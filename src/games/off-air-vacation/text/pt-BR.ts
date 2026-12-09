@@ -111,6 +111,8 @@ export const TEXT = {
     cartridge: "Cartucho",
     minibar: "Frigobar",
     fan: "Ventilador",
+    board: "Grade de programação",
+    tapes: "Fitas",
   },
   found: {
     clock: "O relógio da recepção parou às 4:04.",
@@ -317,6 +319,8 @@ export const TEXT = {
     coaxoSeat: "Espreguiçadeira é bom. Banheira é melhor.",
     girinoSeat: "Torcida! Finalmente. Olha essa tacada.",
     psiuSeat: "...psiu. Daqui dá pra ouvir a cachoeira.",
+    boardHeader: "DEZ 2004",
+    tvMumble: "...deixa no 404...",
     marolaGreet: ["Olho na borda, recruta!", "Sempre alerta!"],
     marolaShades: "Belos óculos, recruta!",
     lentoPoolGreet: ["Cheguei... quase."],
@@ -680,6 +684,8 @@ export const TEXT = {
     monitors: "Cada tela mostra um canto do resort, ao vivo. Na tela três, o Sr. Bigodes boceja.",
     calendar: "Dezembro de 2004. Alguém circulou o dia 4 e escreveu: 'último dia?'",
     mug: "Uma caneca de café de 2004. Ainda quente. Esse lugar tem regras próprias.",
+    stationBoard: "A grade de dezembro de 2004: Bom dia, 404; Desenho do meio-dia; Ondas ao vivo às 16:04; Filme da noite. Todo dia termina igual: 4:04, FORA DO AR.",
+    stationTapes: "Fitas com etiqueta escrita à mão: REPRISE DA REPRISE, PLANTÃO DA PISCINA, CLIPE CLUBE, FITA DE TESTE. Todas rebobinadas.",
     tape: {
       label: "Um gravador cheio de fitas. A etiqueta da última diz: 'PROGRAMAÇÃO DE FÉRIAS — REPETIR PARA SEMPRE'.",
       deco: "Para sempre é bastante tempo.",

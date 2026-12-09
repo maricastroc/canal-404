@@ -1628,6 +1628,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       cont.setData("face", face);
       cont.setData("noise", noise);
       cont.setData("base", k);
+      this.feedExtras(id, cont);
       if (!idle) {
         if (!this.reduced) cont.setAlpha(0);
         this.tweens.add({ targets: cont, alpha: 1, duration: 200, delay: i * 120 });
@@ -1636,6 +1637,65 @@ export class WorldScene extends Phaser.Scene implements Builder {
     });
     this.vars.feeds = feeds;
     if (idle) this.idleFeeds(feeds);
+  }
+
+  private feedExtras(id: string, cont: Phaser.GameObjects.Container) {
+    const face = cont.getData("face") as Phaser.GameObjects.Image;
+    const noise = cont.getData("noise") as Phaser.GameObjects.TileSprite;
+    const quiet = () => Boolean(this.vars.feedsLive);
+    if (id === "marola") {
+      const float = this.add.image(-80, 62, this.s.flags.gotWhistle ? "flamingo-empty" : "flamingo");
+      float.setScale(86 / float.width);
+      cont.addAt(float, cont.getIndex(face));
+      if (!this.reduced) this.onUpdate((t) => float.setPosition(Math.sin(t / 2800) * 96, 62 + Math.sin(t / 650) * 2).setFlipX(Math.cos(t / 2800) > 0));
+    }
+    if (id === "marisa") {
+      const sea = this.add.graphics();
+      cont.addAt(sea, cont.getIndex(face) + 1);
+      let next = 7000;
+      let start = -1;
+      this.onUpdate((t) => {
+        sea.clear();
+        if (quiet() || this.reduced) return;
+        if (start < 0 && t > next) start = t;
+        if (start < 0) return;
+        const k = (t - start) / 2600;
+        if (k >= 1) {
+          start = -1;
+          next = t + 15000 + Math.random() * 8000;
+          return;
+        }
+        const top = 84 - Math.sin(k * Math.PI) * 62;
+        const crest = Array.from({ length: 26 }, (_, i) => ({ x: -146 + i * 11.7, y: top + Math.sin(i * 0.9 + t / 140) * 4 }));
+        sea.fillStyle(HEX.sky, 0.95).fillPoints([{ x: -146, y: 84 }, ...crest, { x: 146, y: 84 }], true);
+        sea.lineStyle(6, HEX.white, 0.95).strokePoints(crest);
+      });
+    }
+    if (id !== "psiu") return;
+    if (this.s.flags.fallPaused) {
+      const osd = this.add.container(-132, 56);
+      const bars = this.add.graphics();
+      bars.fillStyle(HEX.paper, 1).fillRect(0, -9, 6, 18).fillRect(10, -9, 6, 18);
+      bars.lineStyle(3, HEX.ink, 1).strokeRect(0, -9, 6, 18).strokeRect(10, -9, 6, 18);
+      const word = this.add.text(24, 0, this.text.hud.pause, { fontFamily: this.ctx.fonts.display, fontSize: "20px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 5 }).setOrigin(0, 0.5);
+      osd.add([bars, word]);
+      cont.addAt(osd, cont.getIndex(noise));
+      this.onUpdate((t) => osd.setAlpha(quiet() ? 0 : this.reduced || Math.floor(t / 700) % 2 ? 1 : 0.4));
+    }
+    const chi = this.add.image(102, 84, "chiado-look").setOrigin(0.5, 1).setAlpha(0);
+    chi.setScale(78 / chi.height);
+    cont.addAt(chi, cont.getIndex(face) + 1);
+    let peekAt = 9000;
+    this.onUpdate((t) => {
+      if (quiet() || t < peekAt) return;
+      peekAt = t + 14000 + Math.random() * 9000;
+      noise.setAlpha(0.6).setTilePosition(Math.random() * 200, Math.random() * 200);
+      this.tweens.add({ targets: noise, alpha: 0, duration: this.reduced ? 10 : 220 });
+      this.sfx("bars", 0.12, 1.9);
+      chi.setTexture("chiado-look").setAlpha(1);
+      this.time.delayedCall(1400, () => chi.setTexture("chiado-happy"));
+      this.time.delayedCall(2600, () => (this.reduced ? chi.setAlpha(0) : this.tweens.add({ targets: chi, alpha: 0, duration: 260 })));
+    });
   }
 
   private idleFeeds(feeds: Phaser.GameObjects.Container[]) {

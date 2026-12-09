@@ -113,6 +113,8 @@ export const TEXT: VacationText = {
     cartridge: "Cartridge",
     minibar: "Minibar",
     fan: "Fan",
+    board: "Program schedule",
+    tapes: "Tapes",
   },
   found: {
     clock: "The lobby clock stopped at 4:04.",
@@ -319,6 +321,8 @@ export const TEXT: VacationText = {
     coaxoSeat: "A lounger is nice. A tub is nicer.",
     girinoSeat: "A crowd! At last. Watch this shot.",
     psiuSeat: "...psst. You can hear the waterfall from here.",
+    boardHeader: "DEC 2004",
+    tvMumble: "...leave it on 404...",
     marolaGreet: ["Eyes on the edge, recruit!", "Always alert!"],
     marolaShades: "Nice shades, recruit!",
     lentoPoolGreet: ["I'm here... almost."],
@@ -682,6 +686,8 @@ export const TEXT: VacationText = {
     monitors: "Each screen shows a corner of the resort, live. On screen three, Mr. Bigodes yawns.",
     calendar: "December 2004. Someone circled the 4th and wrote: 'last day?'",
     mug: "A coffee mug from 2004. Still warm. This place has its own rules.",
+    stationBoard: "The December 2004 schedule: Good Morning, 404; Noon Cartoons; Waves, Live at 16:04; Night Movie. Every day ends the same: 4:04, OFF AIR.",
+    stationTapes: "Tapes with handwritten labels: RERUN OF THE RERUN, POOL BULLETIN, CLIP CLUB, TEST TAPE. All rewound.",
     tape: {
       label: "A tape deck full of tapes. The label on the last one says: 'VACATION SCHEDULE — REPEAT FOREVER'.",
       deco: "Forever is a long time.",
