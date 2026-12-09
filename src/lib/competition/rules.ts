@@ -327,7 +327,7 @@ const foodFight: GameRule = {
       { won, score, stars, rank: [score, -s.hitsTaken, s.bestStreak], minElapsedMs: s.timeMs },
       score > 0 ? undefined : "no_points",
       undefined,
-      { bestStreak: s.bestStreak, hitsTaken: s.hitsTaken, lunchLadyHits: s.lunchLadyHits, interrupts: s.interrupts },
+      { bestStreak: s.bestStreak, hitsTaken: s.hitsTaken, lunchLadyHits: s.lunchLadyHits, interrupts: s.interrupts, misses: s.throws - s.hits - s.lunchLadyHits },
     );
   },
 };
@@ -392,6 +392,7 @@ const operationRecess: GameRule = {
     return settle(claim, { won, score, stars, rank: [score, -s.hits, -s.timeMs], minElapsedMs: s.timeMs }, ineligible, undefined, {
       bumps: s.hits,
       resumed: s.resumed,
+      timeMs: s.timeMs,
       stickersLeft: stickers - s.stickers,
       monitorsLeft: Math.max(0, def.enemies.length - s.kills),
     });
@@ -438,6 +439,8 @@ const pajamaWar: GameRule = {
       kos: s.kos,
       hp: s.hp,
       kid: s.kid,
+      timeMs: s.timeMs,
+      misses: s.throws - s.hits,
     });
   },
 };

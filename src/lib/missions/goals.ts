@@ -38,7 +38,9 @@ export type GoalStat =
   | "gnome"
   | "pigeons"
   | "loops"
-  | "show";
+  | "show"
+  | "timeMs"
+  | "misses";
 
 export type Condition = { stat: GoalStat; op: "min" | "max"; value: number };
 
@@ -77,6 +79,8 @@ export const GOAL_STATS: readonly GoalStat[] = [
   "pigeons",
   "loops",
   "show",
+  "timeMs",
+  "misses",
 ];
 
 export function isCondition(value: unknown): value is Condition {
@@ -243,6 +247,10 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return "você não fechou o looping";
       case "show":
         return `você fez ${pt(actual, "ponto", "pontos")} de show`;
+      case "timeMs":
+        return `você levou ${raceSeconds(actual, "pt-BR")}`;
+      case "misses":
+        return `você errou ${pt(actual, "arremesso", "arremessos")}`;
     }
   },
   en: (stat, actual, game) => {
@@ -307,6 +315,10 @@ const ACTUAL = localized<(stat: GoalStat, actual: number, game: GameSlug) => str
         return "you didn't make it round the loop";
       case "show":
         return `you scored ${en(actual, "show point", "show points")}`;
+      case "timeMs":
+        return `you took ${raceSeconds(actual, "en")}`;
+      case "misses":
+        return `you missed ${en(actual, "throw", "throws")}`;
     }
   },
 });
@@ -360,6 +372,10 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return `a missão pede ${cartName(value, "pt-BR")}`;
       case "show":
         return op === "min" ? `a missão pede ${pt(value, "ponto", "pontos")}` : null;
+      case "timeMs":
+        return op === "max" ? `a missão pede até ${raceSeconds(value, "pt-BR")}` : null;
+      case "misses":
+        return op === "max" ? `a missão aceita errar ${bound(op, value, "arremesso", "arremessos")}` : null;
       default:
         return null;
     }
@@ -412,6 +428,10 @@ const TARGET = localized<(condition: Condition) => string | null>({
         return `the mission asks for ${cartName(value, "en")}`;
       case "show":
         return op === "min" ? `the mission asks for ${en(value, "point", "points")}` : null;
+      case "timeMs":
+        return op === "max" ? `the mission asks for ${raceSeconds(value, "en")} or less` : null;
+      case "misses":
+        return op === "max" ? `the mission allows ${boundEn(op, value, "missed throw", "missed throws")}` : null;
       default:
         return null;
     }

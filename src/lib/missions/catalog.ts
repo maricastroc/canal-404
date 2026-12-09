@@ -16,7 +16,11 @@ export type MissionDef = {
   measure?: Measure;
   setup?: MatchSetup;
   retired?: boolean;
+  from?: string;
+  until?: string;
 };
+
+export const SECOND_GRID = "2026-12-11";
 
 export { MISSION_GAMES, type MissionGame };
 
@@ -51,6 +55,7 @@ export const CATALOG: readonly MissionDef[] = [
     objective: "Toque o sino de “A pior ideia de todas” usando no máximo 2 peças.",
     goal: [{ stat: "parts", op: "max", value: 2 }],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "lab-pixel-two-ramps",
@@ -122,6 +127,7 @@ export const CATALOG: readonly MissionDef[] = [
     objective: "Acerte 8 colegas seguidos. Errar, bater na bandeja ou ser atingido por um pudim zera a sequência.",
     goal: [{ stat: "bestStreak", op: "min", value: 8 }],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "food-spotless",
@@ -136,6 +142,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "score", op: "min", value: 5000 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "food-two-stars",
@@ -149,6 +156,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "score", op: "min", value: 9500 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "food-lunch-lady",
@@ -237,6 +245,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "launches", op: "max", value: 1 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "street-bath-plumber",
@@ -263,6 +272,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "launches", op: "max", value: 3 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "street-giant-two",
@@ -276,6 +286,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "launches", op: "max", value: 2 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "recess-corridor-spotless",
@@ -290,6 +301,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "bumps", op: "max", value: 0 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "recess-yard-stickers",
@@ -304,6 +316,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "stickersLeft", op: "max", value: 0 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "recess-yard-monitors",
@@ -318,6 +331,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "monitorsLeft", op: "max", value: 0 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "recess-office-boss",
@@ -332,6 +346,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "bumps", op: "max", value: 3 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "pajama-bedroom-few-pillows",
@@ -345,6 +360,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "damageTaken", op: "max", value: 4 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "pajama-living-double-ko",
@@ -358,6 +374,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "kos", op: "min", value: 2 },
     ],
     ranked: true,
+    measure: "timeMs",
   },
   {
     key: "pajama-living-full-energy",
@@ -371,6 +388,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "hp", op: "min", value: 7 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "pajama-yard-lia",
@@ -385,6 +403,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "kid", op: "max", value: 0 },
     ],
     ranked: true,
+    measure: "timeMs",
     setup: { character: "deco" },
   },
   {
@@ -400,17 +419,23 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "kid", op: "max", value: 1 },
     ],
     ranked: true,
+    measure: "timeMs",
     setup: { character: "bruno" },
   },
   {
     key: "derby-arlindo-fast",
-    version: 1,
+    version: 2,
     game: "downhill-derby",
     level: "arlindo",
     title: "Ladeira expressa",
-    objective: "Desça a Ladeira do Seu Arlindo em até 40 segundos. Agache nas descidas e pouse reto para não perder embalo.",
-    goal: [{ stat: "raceMs", op: "max", value: 40_000 }],
+    objective: "Desça a Ladeira do Seu Arlindo em até 40 segundos com o carrinho do Déco. Agache nas descidas e pouse reto para não perder embalo.",
+    goal: [
+      { stat: "raceMs", op: "max", value: 40_000 },
+      { stat: "cart", op: "min", value: 0 },
+      { stat: "cart", op: "max", value: 0 },
+    ],
     ranked: true,
+    setup: { character: "deco" },
   },
   {
     key: "derby-arlindo-gnome",
@@ -424,6 +449,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "crashes", op: "max", value: 0 },
     ],
     ranked: true,
+    until: SECOND_GRID,
   },
   {
     key: "derby-feira-pigeons",
@@ -465,13 +491,18 @@ export const CATALOG: readonly MissionDef[] = [
   },
   {
     key: "derby-arraia-fast",
-    version: 1,
+    version: 2,
     game: "downhill-derby",
     level: "arraia",
     title: "Arraiá expresso",
-    objective: "Desça a Noite de Arraiá em até 40 segundos. Pouse reto nos degraus da arquibancada para não perder embalo.",
-    goal: [{ stat: "raceMs", op: "max", value: 40_000 }],
+    objective: "Desça a Noite de Arraiá em até 40 segundos com o carrinho do Bruno. Pouse reto nos degraus da arquibancada para não perder embalo.",
+    goal: [
+      { stat: "raceMs", op: "max", value: 40_000 },
+      { stat: "cart", op: "min", value: 1 },
+      { stat: "cart", op: "max", value: 1 },
+    ],
     ranked: true,
+    setup: { character: "bruno" },
   },
   {
     key: "derby-arraia-landings",
@@ -489,6 +520,129 @@ export const CATALOG: readonly MissionDef[] = [
     ranked: true,
     measure: "crooked",
     setup: { character: "deco" },
+  },
+  {
+    key: "lab-strike-every-part",
+    version: 1,
+    game: "bad-ideas-lab",
+    level: "strike",
+    title: "Strike com tudo",
+    objective: "Em “Strike!”, derrube os pinos usando o ventilador e as duas rampas. A bolinha tem que passar pelas três.",
+    goal: [
+      { stat: "parts", op: "min", value: 3 },
+      { stat: "untouched", op: "max", value: 0 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+    measure: "steps",
+  },
+  {
+    key: "lab-chain-every-part",
+    version: 1,
+    game: "bad-ideas-lab",
+    level: "chain",
+    title: "A máquina de tudo, de verdade",
+    objective: "Em “A máquina de tudo”, aperte o botão usando as 4 peças da caixa. A bolinha tem que passar por todas.",
+    goal: [
+      { stat: "parts", op: "min", value: 4 },
+      { stat: "untouched", op: "max", value: 0 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+    measure: "steps",
+  },
+  {
+    key: "food-steady-hand",
+    version: 1,
+    game: "food-fight",
+    level: null,
+    title: "Mão firme",
+    objective: "Chegue ao sinal com pelo menos 5.000 pontos errando no máximo 8 arremessos.",
+    goal: [
+      { stat: "won", op: "min", value: 1 },
+      { stat: "score", op: "min", value: 5000 },
+      { stat: "misses", op: "max", value: 8 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+    measure: "misses",
+  },
+  {
+    key: "street-grand-gadgets",
+    version: 1,
+    game: "dead-end-street",
+    level: "grand-mess",
+    title: "Engenhocas em ação",
+    objective: "Em “Bagunça completa”, derrube o Gnomão e os outros gnomos fazendo pelo menos 2 engenhocas dispararem.",
+    goal: [
+      { stat: "won", op: "min", value: 1 },
+      { stat: "gadgets", op: "min", value: 2 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+  },
+  {
+    key: "recess-corridor-dash",
+    version: 1,
+    game: "operation-recess",
+    level: "corridor",
+    title: "Corredor relâmpago",
+    objective: "Atravesse o Corredor proibido em até 25 segundos, do começo ao fim da fase.",
+    goal: [
+      { stat: "won", op: "min", value: 1 },
+      { stat: "resumed", op: "max", value: 0 },
+      { stat: "timeMs", op: "max", value: 25_000 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+    measure: "timeMs",
+  },
+  {
+    key: "recess-library-tiptoe",
+    version: 1,
+    game: "operation-recess",
+    level: "library",
+    title: "Na ponta do pé",
+    objective: "Chegue ao fim da Biblioteca vigiada derrubando no máximo 1 dos 8 monitores. Os outros, só desviando.",
+    goal: [
+      { stat: "won", op: "min", value: 1 },
+      { stat: "resumed", op: "max", value: 0 },
+      { stat: "monitorsLeft", op: "min", value: 7 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+    measure: "timeMs",
+  },
+  {
+    key: "recess-office-express",
+    version: 1,
+    game: "operation-recess",
+    level: "office",
+    title: "Direção expressa",
+    objective: "Vença o Inspetor do Silêncio em até 60 segundos, contando do começo do Caminho da direção.",
+    goal: [
+      { stat: "won", op: "min", value: 1 },
+      { stat: "resumed", op: "max", value: 0 },
+      { stat: "timeMs", op: "max", value: 60_000 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+    measure: "timeMs",
+  },
+  {
+    key: "pajama-bedroom-sharp",
+    version: 1,
+    game: "pajama-war",
+    level: "bedroom",
+    title: "Travesseiro certeiro",
+    objective: "Vença a guerra no Quarto errando no máximo 18 arremessos de travesseiro.",
+    goal: [
+      { stat: "won", op: "min", value: 1 },
+      { stat: "misses", op: "max", value: 18 },
+    ],
+    from: SECOND_GRID,
+    ranked: true,
+    measure: "misses",
   },
 ];
 

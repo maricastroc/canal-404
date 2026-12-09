@@ -9,6 +9,8 @@ const MEASURES = {
   show: { unit: "points", lowerIsBetter: false },
   knocks: { unit: "count", lowerIsBetter: true },
   crooked: { unit: "count", lowerIsBetter: true },
+  timeMs: { unit: "racetime", lowerIsBetter: true },
+  misses: { unit: "count", lowerIsBetter: true },
 } as const satisfies Partial<Record<GoalStat, Pick<Metric, "unit" | "lowerIsBetter">>>;
 
 export type Measure = keyof typeof MEASURES;
@@ -28,6 +30,8 @@ const MEASURE_TEXT = localized<Record<Measure, MeasureText>>({
     show: { label: "Show", note: "No placar do dia, fica na frente quem fizer mais show. O tempo só desempata." },
     knocks: { label: "Trombadas", noun: ["trombada", "trombadas"], note: "No placar do dia, fica na frente quem trombar em menos coisas. O tempo só desempata." },
     crooked: { label: "Pousos tortos", noun: ["pouso torto", "pousos tortos"], note: "No placar do dia, fica na frente quem pousar torto menos vezes. O tempo só desempata." },
+    timeMs: { label: "Tempo", note: "No placar do dia, fica na frente quem terminar mais rápido." },
+    misses: { label: "Erros", noun: ["arremesso perdido", "arremessos perdidos"], note: "No placar do dia, fica na frente quem errar menos arremessos." },
   },
   en: {
     steps: { label: "Ball time", note: "On the daily board, the fastest machine comes first, even if it uses more parts." },
@@ -39,6 +43,8 @@ const MEASURE_TEXT = localized<Record<Measure, MeasureText>>({
     show: { label: "Show", note: "On the daily board, whoever scores the most show points comes first. Time only breaks ties." },
     knocks: { label: "Bumps", noun: ["bump", "bumps"], note: "On the daily board, whoever bumps into the fewest things comes first. Time only breaks ties." },
     crooked: { label: "Crooked landings", noun: ["crooked landing", "crooked landings"], note: "On the daily board, whoever lands crooked the fewest times comes first. Time only breaks ties." },
+    timeMs: { label: "Time", note: "On the daily board, the fastest finish comes first." },
+    misses: { label: "Misses", noun: ["missed throw", "missed throws"], note: "On the daily board, whoever misses the fewest throws comes first." },
   },
 });
 
