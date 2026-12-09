@@ -120,6 +120,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private talkFocus: Npc | null = null;
   private lookAt: FolkKey | null = null;
   private zoomGoal = 1;
+  private openHighUntil = 0;
   private areaActions = new Map<string, () => Promise<void> | void>();
   private greets: { who: FolkKey; lines: string[] | (() => string[]); r: number; inside: boolean; next: number; i: number }[] = [];
   private nears: Near[] = [];
@@ -203,6 +204,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     this.speakLabel = undefined;
     this.music = new WorldMusic();
     this.completing = false;
+    this.openHighUntil = 0;
   }
 
   preload() {
@@ -245,7 +247,8 @@ export class WorldScene extends Phaser.Scene implements Builder {
       const [sx, sy] = this.spawns.attract ?? [this.w / 2, this.h / 2];
       this.cameras.main.centerOn(sx, sy - 200);
     } else {
-      if (!this.s.visited.includes(this.area)) this.s.visited.push(this.area);
+      const firstVisit = !this.s.visited.includes(this.area);
+      if (firstVisit) this.s.visited.push(this.area);
       this.s.area = this.area;
       const sp = this.spawns[this.spawnName];
       const x = sp ? sp[0] : this.s.x;
@@ -259,8 +262,13 @@ export class WorldScene extends Phaser.Scene implements Builder {
       this.player.sync(0);
       this.unstick();
       this.snapCamera();
+      if (firstVisit && this.mode === "play" && this.vars.openHigh && !this.upright && !this.reduced) {
+        this.openHighUntil = this.time.now + 1400;
+        this.cam.y = 0;
+        this.cameras.main.setScroll(Math.round(this.cam.x), 0);
+      }
       this.save();
-      if (this.mode === "play") this.hud.flashArea(this.text.areas[this.area]);
+      if (this.mode === "play" && !this.openHighUntil) this.hud.flashArea(this.text.areas[this.area]);
       this.lastObjective = mainObjective(this.s, this.text).text;
       this.syncDeck(false);
       this.emitScore();
@@ -2362,7 +2370,10 @@ export class WorldScene extends Phaser.Scene implements Builder {
   private updateCamera(dt: number) {
     const p = this.player!;
     const cam = this.cameras.main;
-    const [tx, ty] = this.cameraTarget(p);
+    const [tx, target] = this.cameraTarget(p);
+    const holding = this.openHighUntil > 0 && this.time.now < this.openHighUntil && Math.hypot(p.vx, p.vy) < 5 && !this.busy;
+    if (!holding) this.openHighUntil = 0;
+    const ty = holding ? 0 : target;
     const k = this.reduced ? 1 : 1 - Math.exp(-dt * 5);
     if (!this.upright) {
       this.cam.x += (tx - this.cam.x) * k;

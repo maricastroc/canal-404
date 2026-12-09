@@ -1001,6 +1001,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.size(2000, 1250, 560, 1232);
     b.tiles("arcade-wall", 0, 0, 2000, 470, 0);
     b.tiles("arcade-carpet", 0, 470, 2000, 780, 0.2);
+    b.vars.openHigh = true;
     const w = b.g(0.5);
     w.lineStyle(6, HEX.ink, 1);
     w.lineBetween(0, 470, 2000, 470);
@@ -1437,9 +1438,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       block: 30,
     });
     b.spot({ id: "hockey", x: 1000, y: 1010, r: 140, verb: b.text.verbs.play, script: "hockey" });
-    b.prop("stool", 300, 760, { origin: [0.5, 1], circle: 18, react: "spin" });
-    b.prop("stool", 620, 790, { origin: [0.5, 1], circle: 18, react: "spin" });
-    b.prop("stool", 1300, 760, { origin: [0.5, 1], circle: 18, react: "spin" });
+    for (const x of [248, 448, 648]) b.prop("stool", x, 636, { origin: [0.5, 1], circle: 18, react: "spin" });
     b.spot({ id: "poster", x: 1615, y: 620, r: 110, verb: b.text.verbs.examine, script: "poster:tilt", hint: "item", hit: () => posterTilt.getBounds() });
     b.spot({ id: "records", x: 300, y: 600, r: 90, verb: b.text.verbs.read, script: "records", hit: () => records.getBounds() });
     b.spot({ id: "posterPijama", x: 776, y: 594, r: 80, verb: b.text.verbs.examine, script: "posterPijama", hit: () => posterPijama.getBounds() });
@@ -1457,9 +1456,9 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       [500, 900, 250, 30],
       [1000, 960, 310, 34],
       [1640, 1010, 450, 40],
-      [300, 760, 60, 14],
-      [620, 790, 60, 14],
-      [1300, 760, 60, 14],
+      [248, 636, 60, 14],
+      [448, 636, 60, 14],
+      [648, 636, 60, 14],
       [300, 1150, 260, 30],
       [1860, 1196, 130, 24],
     ] as [number, number, number, number][])
