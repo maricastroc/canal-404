@@ -83,6 +83,7 @@ const COPY = localized({
     newAdventure: "Nova aventura",
     startAdventure: "Começar aventura",
     playLevel: (word: LevelWord, n: number) => `Jogar ${word} ${n}`,
+    playSpecial: "Jogar especial",
     play: "Jogar",
     showLevels: (word: LevelWord) => `Ver ${word}s`,
     hideHelp: "Esconder instruções",
@@ -163,6 +164,7 @@ const COPY = localized({
     newAdventure: "New adventure",
     startAdventure: "Start adventure",
     playLevel: (word: LevelWord, n: number) => `Play ${LEVEL[word]} ${n}`,
+    playSpecial: "Play special",
     play: "Play",
     showLevels: (word: LevelWord) => `See ${LEVEL[word]}s`,
     hideHelp: "Hide instructions",
@@ -251,7 +253,7 @@ export function OverlayFrame({
   );
 }
 
-export type LevelProgress = { stars: number[]; special: boolean[]; unlocked: number; suggested: number };
+export type LevelProgress = { stars: number[]; special: boolean[]; unlocked: number; suggested: number; linked?: boolean };
 
 function CountUp({ value, delay = 0 }: { value: number; delay?: number }) {
   const locale = useLocale();
@@ -664,7 +666,7 @@ export function IntroPanel({
   const Cast = GAME_CAST[game.slug];
   const totalStars = levels ? levels.stars.reduce((a, b, i) => (levels.special[i] ? a : a + b), 0) : 0;
   const campaignCount = levels ? levels.special.filter((special) => !special).length : 0;
-  const suggested = levels ? Math.min(levels.suggested, levels.unlocked) : 0;
+  const suggested = levels ? (levels.special[levels.suggested] ? levels.suggested : Math.min(levels.suggested, levels.unlocked)) : 0;
   const picking = !mission && !missionPending && leveled && Boolean(game.levels && levels);
   const narrow = useNarrowScreen();
   const adventure = narrow && progress && !mission && !missionPending && !picking ? progress : null;
@@ -673,6 +675,13 @@ export function IntroPanel({
   useEffect(() => {
     if (confirming) confirmRef.current?.scrollIntoView({ block: "nearest", behavior: scrollMotion() });
   }, [confirming]);
+  const linkedRef = useRef<HTMLLIElement>(null);
+  const showLinked = picking && !showHelp && Boolean(levels?.linked);
+  useEffect(() => {
+    if (!showLinked) return;
+    const id = window.setTimeout(() => linkedRef.current?.scrollIntoView({ block: "center", behavior: scrollMotion() }), 350);
+    return () => window.clearTimeout(id);
+  }, [showLinked]);
   const begin = game.resumable && onNew ? (resume ? () => onPlay() : onNew) : () => onPlay(leveled ? suggested : undefined);
   const howFirst = narrow && !picking && !adventure && !mission && !missionPending && !(game.resumable && onNew);
   const recordText = copy.record(highScore > 0 ? formatNumber(highScore, locale) : "—");
@@ -702,7 +711,7 @@ export function IntroPanel({
             ]
           : [{ key: "play", label: copy.startAdventure, icon: playIcon, tone: "sun", size: "lg", onClick: onNew, buttonRef: playRef }, helpAction]
         : [
-            { key: "play", label: leveled ? copy.playLevel(word, suggested + 1) : copy.play, icon: playIcon, tone: "sun", size: "lg", onClick: () => onPlay(leveled ? suggested : undefined), buttonRef: playRef },
+            { key: "play", label: leveled ? (levels?.special[suggested] ? copy.playSpecial : copy.playLevel(word, suggested + 1)) : copy.play, icon: playIcon, tone: "sun", size: "lg", onClick: () => onPlay(leveled ? suggested : undefined), buttonRef: playRef },
             ...(howFirst ? [] : [helpAction]),
           ];
   const help = (
@@ -820,7 +829,7 @@ export function IntroPanel({
                   />
                 );
                 return (
-                  <li key={level.id} className={keepsake ? "flex flex-col gap-2" : "relative"}>
+                  <li key={level.id} ref={current && levels.linked ? linkedRef : undefined} className={keepsake ? "flex flex-col gap-2" : "relative"}>
                     {keepsake ? (
                       <>
                         <div className="relative flex-1">{card}</div>
