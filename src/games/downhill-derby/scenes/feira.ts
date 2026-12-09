@@ -241,8 +241,7 @@ function gate(b: Builder, x: number, text: string, color: number) {
   const g = b.add(c, b.scene.add.graphics());
   g.setDepth(-11);
   g.fillStyle(HEX.ink, 1);
-  g.fillRect(x - w / 2 + 10, y - 330, 14, 334);
-  g.fillRect(x + w / 2 - 24, y - 330, 14, 334);
+  for (const lx of [x - w / 2 + 10, x + w / 2 - 24]) g.fillRect(lx, y - 330, 14, b.backY(lx + 7) + 4 - (y - 330));
   g.fillRoundedRect(x - w / 2 - 6, y - 368, w + 12, 76, 14);
   g.fillStyle(color, 1);
   g.fillRoundedRect(x - w / 2, y - 362, w, 64, 10);
