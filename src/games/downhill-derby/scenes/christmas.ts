@@ -750,6 +750,26 @@ export function plazaSpots(course: Course) {
   return { faixa: f - 1150, table: f - 620, tree: f + 560, noel: f - 250, vovo: f - 960 };
 }
 
+export type TreeSpot = { star: { x: number; y: number }; bulbs: { x: number; y: number; color: number; row: number }[] };
+
+export const PLAZA_TREE = new WeakMap<Phaser.Scene, TreeSpot>();
+
+function treeSpot(cx: number, base: number): TreeSpot {
+  const top = base - 760 * TREE.scale;
+  const bulbs: TreeSpot["bulbs"] = [];
+  let n = 0;
+  for (let row = 2; row < 12; row += 1) {
+    const t = (row + 1) / 12;
+    const y = top + (90 + t * 570) * TREE.scale - 18;
+    const half = (24 + t * 170) * TREE.scale;
+    for (let k = 0; k < 4 + row; k += 1) {
+      const x = cx - half + ((k + 0.5) * half * 2) / (4 + row);
+      bulbs.push({ x, y: y + Math.sin(k * 1.9 + row) * 6, color: BULBS[(n += 1) % BULBS.length], row });
+    }
+  }
+  return { star: { x: cx, y: top + 50 * TREE.scale }, bulbs };
+}
+
 function finishPlaza(b: Builder, course: Course, copy: RaceCopy) {
   const at = plazaSpots(course);
   finishSign(b, FAIXA, at.faixa, copy.finishSigns.christmas);
@@ -762,20 +782,14 @@ function finishPlaza(b: Builder, course: Course, copy: RaceCopy) {
     r.img.setTint(HOUSE_TINT);
     const g = b.add(b.chunkFor(at.tree), b.scene.add.graphics());
     g.setDepth(-6.55).setBlendMode(Phaser.BlendModes.ADD);
-    const top = r.y - 760 * TREE.scale;
+    const spot = treeSpot(at.tree, r.y);
     g.fillStyle(0xfff2b0, 0.22);
-    g.fillCircle(at.tree, top + 50 * TREE.scale, 70);
-    let n = 0;
-    for (let row = 2; row < 12; row += 1) {
-      const t = (row + 1) / 12;
-      const y = top + (90 + t * 570) * TREE.scale - 18;
-      const half = (24 + t * 170) * TREE.scale;
-      for (let k = 0; k < 4 + row; k += 1) {
-        const x = at.tree - half + ((k + 0.5) * half * 2) / (4 + row);
-        g.fillStyle(BULBS[(n += 1) % BULBS.length], 0.4);
-        g.fillCircle(x, y + Math.sin(k * 1.9 + row) * 6, 7);
-      }
+    g.fillCircle(spot.star.x, spot.star.y, 70);
+    for (const bulb of spot.bulbs) {
+      g.fillStyle(bulb.color, 0.4);
+      g.fillCircle(bulb.x, bulb.y, 7);
     }
+    PLAZA_TREE.set(b.scene, spot);
   }
   b.taken.push([course.finish - PLAZA.before, course.finish + PLAZA.after]);
 }

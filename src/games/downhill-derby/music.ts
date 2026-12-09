@@ -411,6 +411,28 @@ const FINALE = {
       hat: ["x.xxx.xxx.xxx.xx", "x.xxx.xxx.xxx.xx", "x.xxx.xxx.xxx...", "................"],
     },
   }),
+  carol: ((): Track => {
+    const base = stingTrack("downhill", STATION, {
+      bpm: 152,
+      lead: ["D5 . G5 . B5 . D6 . E6 . D6 . B5 . G5 .", "C6 . . . E6 . . . D6 . C6 . B5 . A5 .", "B5 . D6 . G6 - - . F#6 . E6 . D6 . A5 .", "G6 - - - - - - - - - - - . . . ."],
+      bass: ["G2 . D3 . G2 . D3 . E2 . B2 . E2 . B2 .", "C3 . G2 . C3 . G2 . D3 . A2 . D3 . A2 .", "G2 . D3 . E2 . B2 . C3 . G2 . D3 . F#2 .", "G2 - - - - - - - - - - - . . . ."],
+      pad: ["B4 - - - - - - - G4 - - - - - - -", "E5 - - - - - - - F#4 - - - - - - -", "D5 - - - - - - - C5 - - - - - - -", "B4 - - - - - - - - - - - . . . ."],
+      vibrato: 5,
+      drums: {
+        kick: ["x.......x.......", "x.......x.......", "x.......x...x.x.", "x..............."],
+        snare: ["....x.......x...", "....x.......x...", "....x.......x.xx", "x..............."],
+        hat: ["..x...x...x...x.", "..x...x...x...x.", "..x...x...x...x.", "................"],
+      },
+    });
+    return {
+      ...base,
+      bells: [
+        { kind: "glock", gain: 0.05, notes: ["D6 . G6 . B6 . D7 . E7 . D7 . B6 . G6 .", "C7 . . . E7 . . . D7 . C7 . B6 . A6 .", "B6 . D7 . G7 - - . F#7 . E7 . D7 . A6 .", "G6 . B6 . D7 . G7 - - - - - . . . ."].join(" ") },
+        { kind: "chime", gain: 0.08, notes: ["G5 - - - - - - - - - - - - - - -", ". . . . . . . . . . . . . . . .", ". . . . . . . . . . . . . . . .", "G6 - - - - - - - - - - - - - - -"].join(" ") },
+      ],
+      drums: { ...base.drums, jingle: ["x.o.x.o.x.o.x.o.", "x.o.x.o.x.o.x.o.", "x.oox.o.x.oox.o.", "x..............."].join("") },
+    };
+  })(),
   lose: sting(
     112,
     ["B4 - - . A#4 - - . A4 - - . G#4 - - -", "G4 - - - - - - - - - . . . . . ."],
@@ -442,10 +464,10 @@ export class RaceMusic {
     if (this.course) this.player.loop(RACE[this.course], LOOP_LEVEL);
   }
 
-  finale(place: number, champion = false) {
+  finale(place: number, champion: CourseId | null = null) {
     this.course = null;
     this.held = false;
-    this.player.play(champion ? FINALE.champion : place === 1 ? FINALE.win : place <= 3 ? FINALE.podium : FINALE.lose);
+    this.player.play(champion === "christmas" ? FINALE.carol : champion ? FINALE.champion : place === 1 ? FINALE.win : place <= 3 ? FINALE.podium : FINALE.lose);
   }
 
   stop() {
