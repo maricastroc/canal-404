@@ -790,9 +790,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
   },
   pierEnd: async (d) => {
     const L = d.text.lines.pierEnd;
-    await d.action("lighthouseLook");
+    await d.action("telescopeOn");
     await d.say("narrator", L.look);
     await d.say("deco", L.deco, "surprised");
+    await d.action("telescopeOff");
   },
   surf: async (d) => {
     await d.action("surfWobble");

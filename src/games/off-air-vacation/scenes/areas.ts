@@ -6,6 +6,7 @@ import type { Mood } from "../story";
 import type { VacationText } from "../text/pt-BR";
 import type { Fonts } from "../../kit/ui";
 import { liveTag, type VhsMode } from "../ui/hud";
+import { pinUi } from "../ui/journal";
 import { residentPlay, routine, splashAt, type CritterDef, type ResidentDef } from "./life";
 import type { Npc, NpcOpts } from "./npc";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -1725,17 +1726,146 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       const flash = (s: number) => c >= s && c < s + 4 * 360 && (c - s) % 360 < 180;
       return flash(0) || flash(2640);
     };
-    let lampBoost = 0;
     b.onUpdate((t) => {
       const on = beacon(t);
-      lamp.setAlpha(on ? 0.75 + lampBoost * 0.5 : 0);
+      lamp.setAlpha(on ? 0.75 : 0);
       lampCore.setAlpha(on ? 1 : 0);
-      lamp.setDisplaySize(on ? 110 + lampBoost * 160 : 80, on ? 110 + lampBoost * 160 : 80);
+      lamp.setDisplaySize(on ? 110 : 80, on ? 110 : 80);
     });
-    b.act("lighthouseLook", async () => {
-      lampBoost = 0.35;
-      await b.fx.wait(2200);
-      lampBoost = 0;
+    let view: { root: Phaser.GameObjects.Container; mask: Phaser.GameObjects.Graphics; lamp: Phaser.GameObjects.Graphics; at: number; lit: boolean; x: number; y: number; r: number } | null = null;
+    const closeView = () => {
+      const v = view;
+      if (!v) return;
+      view = null;
+      const done = () => {
+        v.root.destroy();
+        v.mask.destroy();
+      };
+      if (b.reduced) done();
+      else b.world.tweens.add({ targets: v.root, alpha: 0, duration: 220, onComplete: done });
+    };
+    b.world.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view?.mask.destroy());
+    const openView = () => {
+      const sw = b.world.scale.gameSize.width;
+      const sh = b.world.scale.gameSize.height;
+      const tall = Boolean(b.world.cameras.getCamera("ui"));
+      const u = tall ? sw / 390 : 1;
+      const r = tall ? Math.min(sw * 0.29, sh * 0.16) : Math.min(sw * 0.2, sh * 0.33);
+      const cx = sw / 2;
+      const cy = sh * (tall ? 0.4 : 0.42);
+      const d = r * 0.62;
+      const x0 = cx - d - r;
+      const w = 2 * (d + r);
+      const y0 = cy - r;
+      const dim = b.world.add.rectangle(0, 0, sw, sh, HEX.ink, 0.94).setOrigin(0, 0);
+      const art = b.world.add.graphics();
+      art.fillGradientStyle(HEX.sky, HEX.sky, HEX.skyPale, HEX.skyPale, 1).fillRect(x0, y0, w, r * 1.3);
+      const cloud = (x: number, y: number, k: number) => {
+        const puffs: [number, number, number][] = [
+          [0, 0, 0.16],
+          [0.17, -0.06, 0.2],
+          [0.36, 0, 0.15],
+        ];
+        art.fillStyle(HEX.ink, 1);
+        for (const [px, py, pr] of puffs) art.fillCircle(x + px * r * k, y + py * r * k, pr * r * k + 4 * u);
+        art.fillStyle(HEX.white, 1);
+        for (const [px, py, pr] of puffs) art.fillCircle(x + px * r * k, y + py * r * k, pr * r * k);
+      };
+      cloud(x0 + w * 0.1, y0 + r * 0.5, 1);
+      cloud(x0 + w * 0.42, y0 + r * 0.3, 0.6);
+      const sea = cy + r * 0.5;
+      const hx = cx + d * 0.7;
+      art.fillStyle(HEX.ink, 1).fillEllipse(hx, sea, r * 2.6 + 10 * u, r * 0.9 + 10 * u);
+      art.fillStyle(HEX.leaf, 1).fillEllipse(hx, sea, r * 2.6, r * 0.9);
+      art.fillStyle(HEX.lime, 1).fillEllipse(hx - r * 0.5, sea - r * 0.3, r * 0.5, r * 0.08);
+      const lx = cx + d * 0.85;
+      const base = sea - r * 0.3;
+      const top = base - r * 0.52;
+      const bw = r * 0.16;
+      const tw = r * 0.1;
+      const lw = 5 * u;
+      const tower = [
+        { x: lx - bw, y: base },
+        { x: lx + bw, y: base },
+        { x: lx + tw, y: top },
+        { x: lx - tw, y: top },
+      ];
+      art.fillStyle(HEX.white, 1).fillPoints(tower, true);
+      for (const k of [0.25, 0.6]) {
+        const ya = base - (base - top) * k;
+        const yb = ya - r * 0.09;
+        const wa = bw - (bw - tw) * k;
+        const wb = bw - (bw - tw) * (k + r * 0.09 / (base - top));
+        art.fillStyle(HEX.tomato, 1).fillPoints([{ x: lx - wa, y: ya }, { x: lx + wa, y: ya }, { x: lx + wb, y: yb }, { x: lx - wb, y: yb }], true);
+      }
+      art.lineStyle(lw, HEX.ink, 1).strokePoints(tower, true);
+      art.fillStyle(HEX.ink, 1).fillRoundedRect(lx - tw * 1.5, top - lw, tw * 3, lw * 2.2, lw);
+      const ry = top - r * 0.17;
+      art.fillStyle(HEX.ink, 1).fillRect(lx - tw * 0.95, ry - lw * 0.5, tw * 1.9, r * 0.17 + lw);
+      const roof = [
+        { x: lx - tw * 1.3, y: ry },
+        { x: lx + tw * 1.3, y: ry },
+        { x: lx, y: ry - r * 0.15 },
+      ];
+      art.fillStyle(HEX.tomato, 1).fillPoints(roof, true);
+      art.lineStyle(lw, HEX.ink, 1).strokePoints(roof, true);
+      art.fillStyle(HEX.skyDeep, 1).fillRect(x0, sea, w, y0 + 2 * r - sea);
+      art.lineStyle(lw, HEX.ink, 1).lineBetween(x0, sea, x0 + w, sea);
+      art.lineStyle(4 * u, HEX.white, 0.55);
+      for (let i = 0; i < 7; i += 1) {
+        const wx = x0 + w * (0.08 + i * 0.14);
+        const wy = sea + r * (0.16 + (i % 3) * 0.13);
+        art.beginPath().arc(wx, wy, r * 0.07, Math.PI * 1.15, Math.PI * 1.85).strokePath();
+      }
+      const lampG = b.world.add.graphics();
+      const inner = b.world.add.container(0, 0, [art, lampG]);
+      const mask = b.world.make.graphics({}, false);
+      mask.fillStyle(0xffffff, 1).fillCircle(cx - d, cy, r).fillCircle(cx + d, cy, r);
+      mask.setScrollFactor(0);
+      inner.setMask(mask.createGeometryMask());
+      const rim = b.world.add.graphics();
+      const a = Math.acos(d / r);
+      for (const [ox, from, to] of [
+        [cx - d, a, Math.PI * 2 - a],
+        [cx + d, Math.PI + a, Math.PI * 3 - a],
+      ]) {
+        rim.lineStyle(r * 0.14, HEX.ink, 0.35).beginPath().arc(ox, cy, r * 0.93, from, to).strokePath();
+        rim.lineStyle(7 * u, HEX.ink, 1).beginPath().arc(ox, cy, r, from, to).strokePath();
+      }
+      const root = b.world.add.container(0, 0, [dim, inner, rim]).setDepth(8500);
+      pinUi(root);
+      if (!b.reduced) {
+        root.setAlpha(0);
+        b.world.tweens.add({ targets: root, alpha: 1, duration: 260 });
+      }
+      view = { root, mask, lamp: lampG, at: b.world.time.now, lit: false, x: lx, y: ry + r * 0.085, r };
+    };
+    b.onUpdate((t) => {
+      const v = view;
+      if (!v) return;
+      const on = beacon(t - v.at + 6300);
+      const g = v.lamp;
+      g.clear();
+      g.fillStyle(on ? HEX.sunPale : HEX.inkSoft, 1).fillRect(v.x - v.r * 0.085, v.y - v.r * 0.075, v.r * 0.17, v.r * 0.15);
+      if (on) {
+        g.fillStyle(HEX.sun, 0.22).fillTriangle(v.x, v.y, v.x - v.r * 1.6, v.y - v.r * 0.3, v.x - v.r * 1.6, v.y + v.r * 0.2);
+        g.fillStyle(HEX.sun, 0.22).fillTriangle(v.x, v.y, v.x + v.r * 1.6, v.y - v.r * 0.3, v.x + v.r * 1.6, v.y + v.r * 0.2);
+        g.fillStyle(HEX.sunPale, 0.35).fillCircle(v.x, v.y, v.r * 0.32);
+        g.fillStyle(HEX.white, 1).fillCircle(v.x, v.y, v.r * 0.07);
+      }
+      if (on && !v.lit) b.fx.sfx("blipSoft", 0.3, 1.7);
+      v.lit = on;
+    });
+    b.act("telescopeOn", async () => {
+      b.fx.sfx("pick", 0.6, 0.8);
+      await b.fx.wait(220);
+      b.fx.sfx("tick", 0.6, 0.6);
+      openView();
+      await b.fx.wait(b.reduced ? 100 : 500);
+    });
+    b.act("telescopeOff", async () => {
+      closeView();
+      await b.fx.wait(b.reduced ? 10 : 240);
     });
     const sea = b.world.add.tileSprite(0, 160, 3000, 480, "sea-tile").setOrigin(0, 0).setDepth(0.1);
     const clouds = [
@@ -1862,6 +1992,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       return { kind: "sand", gone: (fx, fy) => fy < waterline(fx, b.world.time.now) + 14 };
     });
     b.prop("pier", 2400, 770, { origin: [0.5, 1], depth: 0.35 });
+    b.prop("telescope", 2402, 268, { origin: [0.5, 1], circle: 18, shadow: 60, react: "wobble" });
     b.prop("bottle", 1250, 540, { origin: [0.5, 1], depth: 541, show: (st) => Boolean(st.flags.seaPaused && !st.flags.gotOrder) });
     const waveSign = b.prop("wave-sign", 1050, 720, { origin: [0.5, 1], circle: 18, react: "wobble" });
     const splashSign = (volume = 0.5) => {
@@ -2171,7 +2302,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     b.spot({ id: "poster", x: 1752, y: 990, r: 110, verb: b.text.verbs.examine, script: "poster:surf", hint: "item" });
     b.spot({ id: "waveSign", x: 1050, y: 760, r: 110, verb: b.text.verbs.read, script: "waveSign" });
     b.spot({ id: "sandcastle", x: 1100, y: 1320, r: 130, verb: b.text.verbs.examine, script: "sandcastle", aside: 145 });
-    b.spot({ id: "pierEnd", x: 2400, y: 260, r: 160, verb: b.text.verbs.look, script: "pierEnd", hit: () => island.getBounds() });
+    b.spot({ id: "pierEnd", x: 2400, y: 330, r: 160, verb: b.text.verbs.look, script: "pierEnd", hit: () => island.getBounds() });
     b.spot({ id: "surf", x: 2670, y: 1000, r: 130, verb: b.text.verbs.examine, script: "surf" });
     b.spot({ id: "clique", x: 880, y: 890, r: 160, verb: b.text.verbs.talk, script: "clique", aside: 110 });
     b.spot({ id: "chips", x: 1530, y: 1100, r: 100, verb: b.text.verbs.examine, script: "chips" });

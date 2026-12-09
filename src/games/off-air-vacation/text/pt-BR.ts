@@ -84,7 +84,7 @@ export const TEXT = {
     kiosk: "Quiosque",
     waveSign: "Placa",
     sandcastle: "Castelo de areia",
-    pierEnd: "Farol",
+    pierEnd: "Luneta",
     surf: "Pranchas",
     chips: "Batatinhas",
     fall: "Cachoeira",
@@ -592,7 +592,7 @@ export const TEXT = {
     waveSign: "ONDAS TODO DIA ÀS 4:04. Você olha em volta. Parece que são 4:04 agora.",
     sandcastle: ["Um caranguejo sai do castelo, olha pra você e fecha a porta.", "O castelo está ocupado. Tem até campainha.", "Ninguém sabe quem fez esse castelo. O caranguejo sabe, mas não conta."],
     pierEnd: {
-      look: "Do fim do píer dá pra ver o farol. A luz pisca no ritmo de um sinal de TV.",
+      look: "Tem uma moeda de 2004 presa na luneta. Pelas lentes, o farol pisca no ritmo de um sinal de TV.",
       deco: "Quatro piscadas... uma pausa... quatro de novo.",
     },
     surf: "Você esbarra numa prancha e todas balançam como dominó. Ninguém surfa há anos, mas elas continuam enceradas.",

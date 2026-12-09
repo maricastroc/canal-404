@@ -86,7 +86,7 @@ export const TEXT: VacationText = {
     kiosk: "Kiosk",
     waveSign: "Sign",
     sandcastle: "Sandcastle",
-    pierEnd: "Lighthouse",
+    pierEnd: "Binoculars",
     surf: "Surfboards",
     chips: "Chips",
     fall: "Waterfall",
@@ -594,7 +594,7 @@ export const TEXT: VacationText = {
     waveSign: "WAVES DAILY AT 4:04. You look around. It feels like it's 4:04 right now.",
     sandcastle: ["A crab comes out of the castle, looks at you and shuts the door.", "The castle is occupied. It even has a doorbell.", "Nobody knows who built this castle. The crab knows, but it won't tell."],
     pierEnd: {
-      look: "From the end of the pier you can see the lighthouse. Its light blinks to the beat of a TV signal.",
+      look: "A 2004 coin is still stuck in the binoculars. Through the lenses, the lighthouse blinks to the beat of a TV signal.",
       deco: "Four blinks... a pause... four again.",
     },
     surf: "You bump one board and they all wobble like dominoes. Nobody has surfed in years, but they're still waxed.",
