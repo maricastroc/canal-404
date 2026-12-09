@@ -7,7 +7,7 @@ import type { GameHostContext } from "@/games/types";
 import { getAudio } from "@/lib/audio/engine";
 import type { SoundRecipe } from "@/lib/audio/types";
 import type { Locale } from "@/i18n/locales";
-import { RACE_COPY, type RaceCopy } from "../copy";
+import { RACE_COPY, type FinaleCourse, type RaceCopy } from "../copy";
 import type { CameraTuning, InputState } from "../input";
 import type { TrackRecord } from "../save";
 import { DEFAULT_PARAMS, cloneParams, type Params } from "../sim/params";
@@ -38,7 +38,7 @@ import { portraitClamp, portraitSnap, portraitTarget, type PortraitHost } from "
 import { Ambient } from "./ambient";
 import { ANTENA_FILES } from "./antena";
 import { ARRAIA_FILES, NIGHT } from "./arraia";
-import { CHRISTMAS_FILES, XMAS_BG } from "./christmas";
+import { CHRISTMAS_FILES, PLAZA_TREE, XMAS_BG } from "./christmas";
 import { BACKDROP } from "./campinho";
 import { paintSky, paintSun, SKIES } from "./sky";
 import { FEIRA_FILES } from "./feira";
@@ -49,6 +49,7 @@ import { RivalVoice } from "./voice";
 import { CSS, HEX } from "@/games/kit/colors";
 import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
 import { FIREWORK_COLORS, Fireworks } from "./fireworks";
+import { TreeLights } from "./treeLights";
 
 export type Ghost = { frames: RunFrames; time: number };
 
@@ -118,8 +119,10 @@ const NEW_CART_PACE = 3;
 const FINISH_PULL = 0.92;
 const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4, arraia: 2.2, christmas: 2.4 };
 const FINALE_COURSE = CAMPAIGN_COURSES[CAMPAIGN_COURSES.length - 1];
+const isFinale = (id: CourseId): id is FinaleCourse => id === FINALE_COURSE || id === "christmas";
+const XMAS_FINALE = { wide: 700, wideMs: 1200, tree: 1500, closeUp: 3000, host: 4300, line: 5600, result: 7500 };
 const FINALE = { rockets: [900, 1250, 1600], closeUp: 2000, closeMs: 1400, host: 3400, hostHold: 1250, line: 4700, lineHold: 1800, result: 6600, skip: 1000 };
-const CLOSE = { top: 150, maxZoom: 2.3, tallView: 700, room: 190, head: 250, side: 300, gap: 34 };
+const CLOSE = { top: 150, maxZoom: 2.3, tallView: 700, room: 190, head: 250, side: 300, gap: 34, back: 265 };
 const LINE_FONT = { full: 40, tall: 14 };
 const ROCKETS = [{ x: 0.2, y: 0.34 }, { x: 0.75, y: 0.12 }, { x: 0.5, y: 0.46 }];
 
@@ -220,7 +223,9 @@ export class RaceScene extends Phaser.Scene {
   private closeTo = { x: 0, y: 0, zoom: 1 };
   private closeAt = { x: 0, y: 0 };
   private closeK = 0;
+  private wide = false;
   private fireworks!: Fireworks;
+  private treeLights!: TreeLights;
   private music!: RaceMusic;
   private shownShow = 0;
   private freeze = 0;
@@ -374,6 +379,7 @@ export class RaceScene extends Phaser.Scene {
     this.worldLayer.add(this.spinKey);
     this.fx = new WorldFx(this, this.worldLayer);
     this.fireworks = new Fireworks(this, this.worldLayer, -7.5, () => this.sfx(DOWNHILL_SFX.burst, 0.9));
+    this.treeLights = new TreeLights(this, this.worldLayer, -6.5, () => this.sfx(DOWNHILL_SFX.star, 0.9));
     this.coachView = new CoachView(this, this.hudLayer, this.copy.coach, this.bridge.fonts);
     this.touchActive = coarsePointer();
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.pointerDown(p));
@@ -385,6 +391,7 @@ export class RaceScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.removeAllListeners();
       this.fireworks.destroy();
+      this.treeLights.destroy();
       this.music.destroy();
       this.hum.destroy();
     });
@@ -1529,7 +1536,7 @@ export class RaceScene extends Phaser.Scene {
     }
     const place = placeOf(time, this.rivals.map((r) => this.rivalTime(r)));
     this.ambient.finishLine(this.copy.finishCalls[this.track.id][place === 1 ? "win" : "lose"], place === 1);
-    const finale = this.track.id === FINALE_COURSE && place === 1;
+    const finale = place === 1 && isFinale(this.track.id) ? this.track.id : null;
     this.music.finale(place, finale);
     this.hum.stop();
     if (place === 1) this.bridge.records.win(this.track.id, this.player);
@@ -1558,12 +1565,12 @@ export class RaceScene extends Phaser.Scene {
       picks: RACE_SLOTS.map((slot) => this.rivals.find((r) => r.slot === slot)?.fita ?? -1),
       previous: stored,
     };
-    this.finishT = finale ? FINALE.result / 1000 : FINISH_HOLD[this.track.id];
-    if (finale) this.startFinale(list);
+    this.finishT = finale ? (finale === "christmas" ? XMAS_FINALE.result : FINALE.result) / 1000 : FINISH_HOLD[this.track.id];
+    if (finale) this.startFinale(finale, list);
   }
 
-  private finaleReply(list: { who: CartId; time: number; you: boolean }[]) {
-    const c = this.copy.finale;
+  private finaleReply(course: FinaleCourse, list: { who: CartId; time: number; you: boolean }[]) {
+    const c = this.copy.finale[course];
     const st = this.sim.stats;
     if (st.crashes === 0 && st.hits === 0) return c.flawless;
     const second = list[1];
@@ -1571,17 +1578,24 @@ export class RaceScene extends Phaser.Scene {
     return c.kid[this.player];
   }
 
-  private startFinale(list: { who: CartId; time: number; you: boolean }[]) {
-    const reply = this.finaleReply(list);
-    const host = this.copy.finale.host[this.player];
+  private startFinale(course: FinaleCourse, list: { who: CartId; time: number; you: boolean }[]) {
+    const reply = this.finaleReply(course, list);
+    const host = this.copy.finale[course].host[this.player];
     this.bridge.input.discardEdges();
     this.finaleT = 0;
     this.finaleBeat = 0;
+    const shot = (wide: boolean) => () => {
+      this.closeFrom = { x: this.cam.x, y: this.cam.y, zoom: this.cam.zoom };
+      this.closeK = 0;
+      this.wide = wide;
+    };
+    const xmas = course === "christmas";
+    const t = xmas ? XMAS_FINALE : FINALE;
     this.finaleBeats = [
-      { at: FINALE.closeUp, run: () => (this.closeFrom = { x: this.cam.x, y: this.cam.y, zoom: this.cam.zoom }) },
-      ...FINALE.rockets.map((at, i) => ({ at, run: () => this.launchRocket(i) })),
-      { at: FINALE.host, run: () => this.hostLine(host) },
-      { at: FINALE.line, run: () => this.kidLine(reply) },
+      { at: t.closeUp, run: shot(false) },
+      ...(xmas ? [{ at: XMAS_FINALE.wide, run: shot(true) }, { at: XMAS_FINALE.tree, run: () => this.lightTree() }] : FINALE.rockets.map((at, i) => ({ at, run: () => this.launchRocket(i) }))),
+      { at: t.host, run: () => this.hostLine(host) },
+      { at: t.line, run: () => this.kidLine(reply) },
     ].sort((a, b) => a.at - b.at);
   }
 
@@ -1605,9 +1619,11 @@ export class RaceScene extends Phaser.Scene {
     this.finaleBeats = [];
     this.closeFrom = null;
     this.closeK = 0;
+    this.wide = false;
     for (const box of this.finaleBoxes) box.destroy();
     this.finaleBoxes = [];
     this.fireworks?.clear();
+    this.treeLights?.clear();
   }
 
   private closeTarget(x: number, y: number) {
@@ -1623,15 +1639,18 @@ export class RaceScene extends Phaser.Scene {
     };
     const side = tall ? 0 : CLOSE.side;
     const kidTop = y - CLOSE.head - (tall ? CLOSE.room : 50);
+    const tree = this.track.id === "christmas" ? PLAZA_TREE.get(this) : undefined;
+    const clear = (shot: { x: number; y: number; zoom: number }) => (tree ? { ...shot, x: Math.max(shot.x, x - CLOSE.back + this.vw / (2 * shot.zoom)) } : shot);
     const solo = fit(x - 260, Math.max(x + 260, x + 40 + side), kidTop);
-    if (!host) return solo;
+    if (!host) return clear(solo);
+    if (tree && this.wide) return fit(Math.min(x - 260, host.x - 170), tree.star.x + 220, Math.min(kidTop, tree.star.y - 120));
     const pair = fit(Math.min(x - 230, host.x - 170), Math.max(x + 230, x + 40 + side, host.x + 170), Math.min(kidTop, host.top - (tall ? CLOSE.room : 50)));
-    return pair.zoom >= solo.zoom * 0.6 ? pair : solo;
+    return clear(pair.zoom >= solo.zoom * 0.6 ? pair : solo);
   }
 
   private closeCamera(dt: number, x: number, y: number) {
     const from = this.closeFrom!;
-    this.closeK = this.bridge.reducedMotion ? 1 : Math.min(1, this.closeK + dt / (FINALE.closeMs / 1000));
+    this.closeK = this.bridge.reducedMotion ? 1 : Math.min(1, this.closeK + dt / ((this.wide ? XMAS_FINALE.wideMs : FINALE.closeMs) / 1000));
     const e = 0.5 - 0.5 * Math.cos(Math.PI * this.closeK);
     const to = this.closeTarget(x, y);
     this.closeTo = to;
@@ -1663,6 +1682,11 @@ export class RaceScene extends Phaser.Scene {
     return { left: this.cam.x - w / 2, right: this.cam.x + w / 2, top: this.cam.y - h / 2 + top / z, bottom: this.cam.y + h / 2, zoom: z, w };
   }
 
+  private lightTree() {
+    const spot = PLAZA_TREE.get(this);
+    if (spot) this.treeLights.light(spot, this.bridge.reducedMotion);
+  }
+
   private launchRocket(i: number) {
     const view = this.liveView();
     const spot = ROCKETS[i % ROCKETS.length];
@@ -1689,10 +1713,10 @@ export class RaceScene extends Phaser.Scene {
   private kidLine(line: string) {
     this.bridge.announce(line.replace(/\n/g, " "));
     const at = this.closeFrom ? this.closeAt : { x: this.sim.x, y: this.sim.y };
-    this.finaleBalloon(line, at.x + 40, at.y - CLOSE.head + 40, FINALE.lineHold);
+    this.finaleBalloon(line, at.x + 40, at.y - CLOSE.head + 40, FINALE.lineHold, this.track.id !== "christmas");
   }
 
-  private finaleBalloon(line: string, ax: number, ay: number, hold: number) {
+  private finaleBalloon(line: string, ax: number, ay: number, hold: number, beside = true) {
     const view = this.closeView();
     const tall = this.frame.kind === "tall";
     const k = (tall ? LINE_FONT.tall * this.frame.unit : LINE_FONT.full) / BALLOON_FONT / view.zoom;
@@ -1702,7 +1726,7 @@ export class RaceScene extends Phaser.Scene {
     const tail = 30;
     const pad = 16 / view.zoom;
     const besideX = ax + (CLOSE.gap / view.zoom + (bw / 2 + tail) * k);
-    const fits = besideX - (bw / 2) * k >= view.left + pad && besideX + (bw / 2) * k <= view.right - pad;
+    const fits = beside && besideX - (bw / 2) * k >= view.left + pad && besideX + (bw / 2) * k <= view.right - pad;
     const cx = fits ? besideX : Phaser.Math.Clamp(ax, view.left + pad + (bw / 2) * k, view.right - pad - (bw / 2) * k);
     const cy = fits ? Math.max(view.top + pad + (bh / 2) * k, ay - (bh / 2) * k) : Math.max(view.top + pad + (bh / 2) * k, ay - 10 - (bh / 2 + tail) * k);
     const g = this.add.graphics();
@@ -1870,6 +1894,7 @@ export class RaceScene extends Phaser.Scene {
     }
     this.fx.update(dt);
     this.fireworks.update(dt, this.elapsed);
+    this.treeLights.update(dt, this.elapsed);
     this.ambient.step = this.sim.step;
     this.ambient.lead = this.phase !== "countdown" ? Math.max(...this.world.rivals.map((t) => this.world.sample(t, "x"))) : -Infinity;
     this.ambient.racers = [x, ...this.world.rivals.map((t) => this.world.sample(t, "x"))];

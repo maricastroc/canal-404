@@ -10,6 +10,8 @@ export type GhostState = "on" | "off" | "later";
 
 export type VoiceMoment = "pass" | "passed" | "crash" | "tease";
 
+export type FinaleCourse = Extract<CourseId, "arraia" | "christmas">;
+
 export type RaceCopy = {
   you: string;
   time: string;
@@ -63,7 +65,7 @@ export type RaceCopy = {
   fieldSign: string;
   finishSigns: Record<CourseId, string>;
   finishCalls: Record<CourseId, { win: string; lose: string }>;
-  finale: { host: Record<CartId, string>; flawless: string; close: string; kid: Record<CartId, string> };
+  finale: Record<FinaleCourse, { host: Record<CartId, string>; flawless: string; close: string; kid: Record<CartId, string> }>;
   manhole: string;
   jet: string;
   dusty: string;
@@ -213,10 +215,18 @@ export const RACE_COPY = localized<RaceCopy>({
       christmas: { win: "PRESENTÃO!", lose: "GANHOU MEIA DE NOVO!" },
     },
     finale: {
-      host: { deco: "E o Rei do Milho é…\no Déco!", bruno: "E o Rei do Milho é…\no Bruno!", lina: "E a Rainha do Milho é…\na Lina!", mila: "E a Rainha do Milho é…\na Mila!" },
-      flawless: "Nem encostei\nnuma bandeirinha!",
-      close: "Ganhei por um\ngrão de milho!",
-      kid: { deco: "Coroa? Eu vim\npela pamonha.", lina: "A turbina também\nquer coroa.", bruno: "Conforme o plano.\nAté a coroa.", mila: "Eu sabia que a banheira\nera aerodinâmica." },
+      arraia: {
+        host: { deco: "E o Rei do Milho é…\no Déco!", bruno: "E o Rei do Milho é…\no Bruno!", lina: "E a Rainha do Milho é…\na Lina!", mila: "E a Rainha do Milho é…\na Mila!" },
+        flawless: "Nem encostei\nnuma bandeirinha!",
+        close: "Ganhei por um\ngrão de milho!",
+        kid: { deco: "Coroa? Eu vim\npela pamonha.", lina: "A turbina também\nquer coroa.", bruno: "Conforme o plano.\nAté a coroa.", mila: "Eu sabia que a banheira\nera aerodinâmica." },
+      },
+      christmas: {
+        host: { deco: "E a estrela da rua\né… o Déco!", bruno: "E a estrela da rua\né… o Bruno!", lina: "E a estrela da rua\né… a Lina!", mila: "E a estrela da rua\né… a Mila!" },
+        flawless: "Nem encostei\nnum presente!",
+        close: "Ganhei por um\nfio de pisca-pisca!",
+        kid: { deco: "Esse é o presente\nque eu pedi!", lina: "A turbina também\nmerece presente.", bruno: "Tava na cartinha\npro Noel. Com gráfico.", mila: "A banheira foi\nbem-comportada." },
+      },
     },
     manhole: "Bueiro!",
     jet: "CANO ESTOURADO!",
@@ -458,10 +468,18 @@ export const RACE_COPY = localized<RaceCopy>({
       christmas: { win: "BEST GIFT EVER!", lose: "SOCKS AGAIN!" },
     },
     finale: {
-      host: { deco: "And the Corn King is…\nDéco!", bruno: "And the Corn King is…\nBruno!", lina: "And the Corn Queen is…\nLina!", mila: "And the Corn Queen is…\nMila!" },
-      flawless: "Didn't even brush\na paper flag!",
-      close: "Won by a\ncorn kernel!",
-      kid: { deco: "A crown? I came\nfor the corn cake.", lina: "The turbine wants\na crown too.", bruno: "Right on plan.\nCrown included.", mila: "I knew the bathtub\nwas aerodynamic." },
+      arraia: {
+        host: { deco: "And the Corn King is…\nDéco!", bruno: "And the Corn King is…\nBruno!", lina: "And the Corn Queen is…\nLina!", mila: "And the Corn Queen is…\nMila!" },
+        flawless: "Didn't even brush\na paper flag!",
+        close: "Won by a\ncorn kernel!",
+        kid: { deco: "A crown? I came\nfor the corn cake.", lina: "The turbine wants\na crown too.", bruno: "Right on plan.\nCrown included.", mila: "I knew the bathtub\nwas aerodynamic." },
+      },
+      christmas: {
+        host: { deco: "And the star of the street\nis… Déco!", bruno: "And the star of the street\nis… Bruno!", lina: "And the star of the street\nis… Lina!", mila: "And the star of the street\nis… Mila!" },
+        flawless: "Didn't touch\na single gift!",
+        close: "Won by one\nstring of lights!",
+        kid: { deco: "That's the gift\nI asked for!", lina: "The turbine deserves\na gift too.", bruno: "It was in my letter\nto Santa. With charts.", mila: "The bathtub was\nvery well-behaved." },
+      },
     },
     manhole: "Manhole!",
     jet: "BURST PIPE!",

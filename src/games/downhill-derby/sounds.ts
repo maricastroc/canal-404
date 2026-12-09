@@ -154,6 +154,14 @@ export const DOWNHILL_SFX = {
       { kind: "noise", duration: 0.55, delay: 0.12, gain: 0.04, attack: 0.08, filter: { type: "highpass", from: 5200, q: 0.8 } },
     ],
   },
+  star: {
+    layers: [
+      { kind: "tone", wave: "triangle", from: 1568, duration: 0.5, gain: 0.05 },
+      { kind: "tone", wave: "triangle", from: 2093, duration: 0.6, delay: 0.08, gain: 0.045 },
+      { kind: "tone", wave: "sine", from: 3136, duration: 0.8, delay: 0.16, gain: 0.035 },
+      { kind: "noise", duration: 0.6, gain: 0.03, attack: 0.05, filter: { type: "highpass", from: 6000, q: 0.8 } },
+    ],
+  },
 } satisfies Record<string, SoundRecipe>;
 
 export function boing(combo: number): SoundRecipe {

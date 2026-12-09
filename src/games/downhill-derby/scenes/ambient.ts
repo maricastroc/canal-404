@@ -1656,7 +1656,11 @@ export class Ambient {
 
   get stageHost() {
     const m = this.finishMascot;
-    return m && this.trackId === "arraia" ? { x: m.x, top: this.finishBase - m.displayHeight, base: this.finishBase, right: this.stage.right, roof: this.stage.roof } : null;
+    if (!m) return null;
+    const top = this.finishBase - m.displayHeight;
+    if (this.trackId === "arraia") return { x: m.x, top, base: this.finishBase, right: this.stage.right, roof: this.stage.roof };
+    if (this.trackId === "christmas") return { x: m.x, top, base: this.finishBase, right: m.x + m.displayWidth / 2, roof: top };
+    return null;
   }
 
   hostHop() {
