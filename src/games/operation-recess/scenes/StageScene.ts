@@ -31,6 +31,8 @@ import { Scenery } from "./scenery";
 import { buildWorld, cx, cy, type World } from "./world";
 import { CSS, HEX } from "@/games/kit/colors";
 import { PopWords } from "@/games/kit/fx";
+import { PadPoller, stageFocused, type PadEdge } from "../../kit/gamepad";
+import { currentDevice } from "@/lib/input-device";
 
 type Mode = "attract" | "play" | "ko" | "won";
 type Finisher = "sword" | "wave";
@@ -159,6 +161,7 @@ export class StageScene extends Phaser.Scene {
   private arrows = false;
   private upAt = -1e9;
   private downAt = -1e9;
+  private pad = { left: false, right: false, jump: false };
   private heldBefore = false;
   private press: JumpPress | null = null;
   private blamed = new Map<Blame, number>();
@@ -774,7 +777,8 @@ export class StageScene extends Phaser.Scene {
     this.lessonUntil = this.t + 9000;
     this.lessonPast = past;
     const tut = this.copy.tutorial;
-    if (lesson === "hold") this.announce(this.touchUi ? tut.holdTouchSay : tut.holdKeysSay);
+    const pad = !this.touchUi && currentDevice() === "pad";
+    if (lesson === "hold") this.announce(this.touchUi ? tut.holdTouchSay : pad ? tut.holdPadSay : tut.holdKeysSay);
     if (this.compact && this.touchUi) {
       const role = lesson === "walk" ? "move" : lesson === "attack" ? "attack" : "jump";
       this.deck.coach(role, lesson === "hold" ? tut.holdTouch : tut.coach[role]);
@@ -783,14 +787,14 @@ export class StageScene extends Phaser.Scene {
     }
     if (lesson === "walk") this.showChip(tut.walk, this.touchUi ? ["chip-pad-left", "chip-pad-right"] : ["chip-left", "chip-right"]);
     if (lesson === "jump" || lesson === "hold") {
-      const text = lesson === "jump" ? (this.touchUi ? tut.jumpTouch : tut.jumpKeys) : this.touchUi ? tut.holdTouch : tut.holdKeys;
+      const text = lesson === "jump" ? (this.touchUi ? tut.jumpTouch : pad ? tut.jumpPad : tut.jumpKeys) : this.touchUi ? tut.holdTouch : pad ? tut.holdPad : tut.holdKeys;
       this.showChip(text, this.touchUi ? ["chip-jump"] : []);
       this.hud.pulseJump(true);
       this.deck.pulseJump(true);
     }
     if (lesson === "attack") {
-      this.showChip(this.touchUi ? tut.attackTouch : this.arrows ? tut.attackArrows : tut.attackKeys, this.touchUi ? ["chip-attack"] : []);
-      this.announce(this.touchUi ? tut.attackTouchSay : this.arrows ? tut.attackArrowsSay : tut.attackKeysSay);
+      this.showChip(this.touchUi ? tut.attackTouch : pad ? tut.attackPad : this.arrows ? tut.attackArrows : tut.attackKeys, this.touchUi ? ["chip-attack"] : []);
+      this.announce(this.touchUi ? tut.attackTouchSay : pad ? tut.attackPadSay : this.arrows ? tut.attackArrowsSay : tut.attackKeysSay);
     }
   }
 
@@ -931,11 +935,38 @@ export class StageScene extends Phaser.Scene {
         this.attack();
       }
     }));
+    const poller = new PadPoller((edges) => this.onGamepad(edges));
+    poller.start();
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => poller.stop());
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (this.touchUi || !isTouchPointer(p)) return;
       this.touchUi = true;
       this.setControls(this.controlsOn);
     });
+  }
+
+  private onGamepad(edges: PadEdge[]) {
+    for (const { button, down } of edges) {
+      if (this.scene.isPaused()) {
+        if (down && (button === "start" || button === "east")) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
+        if (!down && (button === "left" || button === "right")) this.pad[button] = false;
+        if (!down && button === "south") this.pad.jump = false;
+        continue;
+      }
+      if (down && !stageFocused(this.ctx.keyboardTarget)) continue;
+      if (button === "start") {
+        if (down) this.ctx.onEvent({ type: "pause-request" });
+      } else if (button === "left" || button === "right") {
+        this.pad[button] = down;
+        if (down) this.arrows = true;
+      } else if (button === "south") {
+        this.pad.jump = down;
+        if (down) {
+          this.downAt = performance.now();
+          if (this.mode === "play") this.jump();
+        } else this.upAt = performance.now();
+      } else if ((button === "west" || button === "east") && down && this.mode === "play") this.attack();
+    }
   }
 
   private onPad(action: "left" | "right" | "jump" | "attack") {
@@ -1513,7 +1544,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private trackJump(time: number, delta: number) {
-    const held = this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump;
+    const held = this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump || this.pad.jump;
     const frameMs = Math.min(delta, FRAME_MAX_MS);
     const at = (stamp: number) => (stamp <= time && time - stamp <= frameMs ? stamp : time);
     if (held && !this.heldBefore) this.press = { now: time, frameMs, downAt: at(this.downAt), upAt: null };
@@ -1530,9 +1561,9 @@ export class StageScene extends Phaser.Scene {
     const playing = this.mode === "play";
     const input = playing
       ? {
-          left: this.keys.left.isDown || this.keys.a.isDown || this.hud.touch.left,
-          right: this.keys.right.isDown || this.keys.d.isDown || this.hud.touch.right,
-          jumpHeld: this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump,
+          left: this.keys.left.isDown || this.keys.a.isDown || this.hud.touch.left || this.pad.left,
+          right: this.keys.right.isDown || this.keys.d.isDown || this.hud.touch.right || this.pad.right,
+          jumpHeld: this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown || this.hud.touch.jump || this.pad.jump,
           press: this.press ?? undefined,
         }
       : { left: false, right: false, jumpHeld: false };

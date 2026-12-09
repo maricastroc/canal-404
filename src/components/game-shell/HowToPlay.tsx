@@ -10,6 +10,7 @@ import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { scrollMotion, useNarrowScreen, useTouchScreen } from "@/lib/device";
+import { useInputDevice } from "@/lib/input-device";
 
 type Step = 0 | 1 | 2;
 
@@ -36,10 +37,12 @@ export function HowToPlay({ game, guide }: { game: GameMeta; guide?: StageGuide 
   const touch = useTouchScreen();
   const narrow = useNarrowScreen();
   const Art = ART[game.slug];
-  const device = touch ? "touch" : "keys";
+  const last = useInputDevice();
   const controls = game.controls ?? [];
+  const device = last === "pad" && controls.some((c) => c.on === "pad") ? "pad" : touch ? "touch" : "keys";
+  const alternate = device === "keys" ? "touch" : "keys";
   const mine = controls.filter((c) => !c.on || c.on === device);
-  const other = controls.filter((c) => c.on && c.on !== device);
+  const other = controls.filter((c) => c.on === alternate);
   return (
     <div>
       {guide ? <StageGuideCard guide={guide} label={copy.stage} /> : null}
@@ -53,7 +56,7 @@ export function HowToPlay({ game, guide }: { game: GameMeta; guide?: StageGuide 
       {mine.length ? (
         <div className="mt-3">
           <ControlCards items={mine} />
-          {other.length ? <MoreControls label={touch ? copy.keys : copy.touch} items={other} /> : null}
+          {other.length ? <MoreControls label={alternate === "keys" ? copy.keys : copy.touch} items={other} /> : null}
         </div>
       ) : null}
     </div>

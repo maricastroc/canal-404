@@ -22,6 +22,7 @@ export type NightCopy = {
   speaker: string;
   names: { dad: string; grandma: string; dog: string; cat: string; bruno: string };
   view: { house: string; back: string };
+  viewPad: { house: string; back: string };
   touch: { house: string; back: string };
   status: { toss: (n: number) => string; sleepsIn: (n: number) => string; looking: (n: number) => string; sniffing: (n: number) => string; going: string; returning: string; knock: (n: number) => string; look: (n: number) => string; peek: (n: number) => string };
   legendTitle: string;
@@ -69,7 +70,7 @@ export type NightCopy = {
     hintWait: (turns: number) => string;
     noHint: string;
     undone: string;
-    waitNow: (keys: boolean) => string;
+    waitNow: (key: string | null) => string;
     undoLesson: string;
     undoLessonShort: string;
     undoInstead: string;
@@ -88,7 +89,7 @@ export type NightCopy = {
   wonWithHint: string;
   wonClose: (extra: number) => string;
   lastLevel: string;
-  ending: { label: string; night: string; morning: string; deco: string; bruno: string; end: string; tap: string; key: string };
+  ending: { label: string; night: string; morning: string; deco: string; bruno: string; end: string; tap: string; key: string; pad: string };
   lines: {
     dadSleep: string[];
     dadStir: string[];
@@ -245,6 +246,7 @@ export const NIGHT_COPY = localized<NightCopy>({
     speaker: "Bruno",
     names: { dad: "Pai", grandma: "Vó", dog: "Pipoca", cat: "Pixel", bruno: "Bruno" },
     view: { house: "Ver a casa toda (V)", back: "Voltar para o Bruno (V)" },
+    viewPad: { house: "Ver a casa toda (X)", back: "Voltar para o Bruno (X)" },
     touch: { house: "Ver a casa", back: "Voltar ao Bruno" },
     status: {
       toss: (n) => (n === 1 ? "vai virar!" : `vira em ${n}`),
@@ -320,7 +322,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       hintWait: (n) => (n === 1 ? "Dica: espere uma jogada aqui." : `Dica: espere ${n} jogadas aqui.`),
       noHint: "Sem saída por aqui. Melhor desfazer.",
       undone: "Risquei a última jogada.",
-      waitNow: (keys) => `Ainda não é hora de passar! ${keys ? "Aperte Esperar (Espaço)" : "Toque em Esperar"} para o relógio avançar sem mover o Bruno.`,
+      waitNow: (key) => `Ainda não é hora de passar! ${key ? `Aperte Esperar (${key})` : "Toque em Esperar"} para o relógio avançar sem mover o Bruno.`,
       undoLesson: "Pronto, voltei uma jogada! Desfazer não tira estrelas. Use quantas vezes quiser.",
       undoLessonShort: "Pronto, voltei uma jogada! Use quantas vezes quiser.",
       undoInstead: "Folha nova! Da próxima vez, Desfazer volta só a última jogada, sem perder estrelas.",
@@ -357,6 +359,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       end: "Fim da madrugada",
       tap: "Toque para continuar",
       key: "Enter para continuar",
+      pad: "Aperte A para continuar",
     },
     lines: {
       dadSleep: ["…pênalti… foi pênalti…", "…mais cinco minutinhos, chefe…", "…quem comeu o último pão de queijo…", "…rebobina a fita…", "…zzz… gooool…", "…tá na gaveta, amor…"],
@@ -527,6 +530,7 @@ export const NIGHT_COPY = localized<NightCopy>({
     speaker: "Bruno",
     names: { dad: "Dad", grandma: "Grandma", dog: "Pipoca", cat: "Pixel", bruno: "Bruno" },
     view: { house: "See the whole house (V)", back: "Back to Bruno (V)" },
+    viewPad: { house: "See the whole house (X)", back: "Back to Bruno (X)" },
     touch: { house: "See the house", back: "Back to Bruno" },
     status: {
       toss: (n) => (n === 1 ? "rolling over!" : `rolls in ${n}`),
@@ -602,7 +606,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       hintWait: (n) => (n === 1 ? "Hint: wait one move right here." : `Hint: wait ${n} moves right here.`),
       noHint: "No way out from here. Better undo.",
       undone: "Crossed out the last move.",
-      waitNow: (keys) => `Not time to cross yet! ${keys ? "Press Wait (Space)" : "Tap Wait"} so the clock moves on while Bruno stays put.`,
+      waitNow: (key) => `Not time to cross yet! ${key ? `Press Wait (${key})` : "Tap Wait"} so the clock moves on while Bruno stays put.`,
       undoLesson: "There, one move back! Undo never costs stars. Use it as often as you like.",
       undoLessonShort: "There, one move back! Use it as often as you like.",
       undoInstead: "Fresh page! Next time, Undo takes back just the last move, no stars lost.",
@@ -639,6 +643,7 @@ export const NIGHT_COPY = localized<NightCopy>({
       end: "Night over",
       tap: "Tap to continue",
       key: "Press Enter to continue",
+      pad: "Press A to continue",
     },
     lines: {
       dadSleep: ["…penalty… that was a penalty…", "…five more minutes, boss…", "…who ate the last cheese bread…", "…be kind, rewind…", "…zzz… gooool…", "…it's in the drawer, honey…"],

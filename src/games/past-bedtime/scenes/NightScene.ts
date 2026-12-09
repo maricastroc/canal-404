@@ -31,6 +31,8 @@ import { Notebook, snapshotLegend, type ButtonId, type FocusButton, type LegendI
 import type { NightUiScene } from "./NightUi";
 import { PhoneNotebook } from "./phoneNotebook";
 import { CSS, HEX } from "@/games/kit/colors";
+import { PAD_FACE } from "../../kit/gamepad";
+import { currentDevice, subscribeDevice } from "@/lib/input-device";
 
 export type WinReport = { level: string; index: number; turns: number; par: number; stars: number; hints: number; moves: string; wakes: number; creaks: number; covered: number };
 
@@ -208,6 +210,9 @@ export class NightScene extends Phaser.Scene {
     this.music = new StingPlayer("bedtime-finale");
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.music.destroy());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.music.destroy());
+    const unwatch = subscribeDevice(() => this.refreshViewChip());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, unwatch);
+    this.events.once(Phaser.Scenes.Events.DESTROY, unwatch);
     this.cameras.main.setBackgroundColor("#0d0a1c");
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.onPointerDown(p));
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => this.onPointerUp(p));
@@ -2082,7 +2087,8 @@ export class NightScene extends Phaser.Scene {
     if (!ahead) return null;
     const waited = step(this.sim, st, "wait");
     if (!waited || waited.state.status !== "playing") return null;
-    return { text: this.copy.notes.waitNow(!this.bridge.touch), kind: "info", tag: "tip", fleeting: true, repeat: "waitNow", focus: "wait" };
+    const key = this.bridge.touch ? null : currentDevice() === "pad" ? PAD_FACE.south.label : this.copy.keys.wait;
+    return { text: this.copy.notes.waitNow(key), kind: "info", tag: "tip", fleeting: true, repeat: "waitNow", focus: "wait" };
   }
 
   private waitPop() {
@@ -2448,7 +2454,7 @@ export class NightScene extends Phaser.Scene {
     const chip = this.viewChip;
     if (!chip) return;
     const L = this.layout;
-    const view = this.bridge.touch ? this.copy.touch : this.copy.view;
+    const view = this.bridge.touch ? this.copy.touch : currentDevice() === "pad" ? this.copy.viewPad : this.copy.view;
     const text = this.overviewOn ? view.back : view.house;
     chip.label.setText(text);
     chip.icon.setTexture(iconKey(this.overviewOn ? "undo" : "view")).setDisplaySize(chip.size, chip.size);

@@ -4,6 +4,9 @@ import type { Course } from "../sim/course";
 import type { Landing } from "../sim/sim";
 import type { TouchButton } from "./hud";
 import { CSS, HEX } from "@/games/kit/colors";
+import { PAD_FACE } from "../../kit/gamepad";
+
+export type CoachMode = "keys" | "touch" | "pad";
 
 export type CoachBeat = { kind: "hold" | "jump" | "spin"; pressed: boolean; ring: number; now: boolean; dir: -1 | 1 };
 
@@ -172,8 +175,13 @@ export class CoachView {
     this.box.destroy();
   }
 
-  private style(beat: CoachBeat, touch: boolean): Style {
-    if (touch) {
+  private style(beat: CoachBeat, mode: CoachMode): Style {
+    if (mode === "pad") {
+      if (beat.kind === "hold") return { w: 100, h: 100, round: true, fill: PAD_FACE.east.fill, icon: null, text: PAD_FACE.east.label };
+      if (beat.kind === "jump") return { w: 112, h: 112, round: true, fill: PAD_FACE.south.fill, icon: null, text: PAD_FACE.south.label };
+      return { w: 100, h: 88, round: false, fill: HEX.paper, icon: beat.dir < 0 ? "dd-ico-ccw" : "dd-ico-cw", text: null };
+    }
+    if (mode === "touch") {
       if (beat.kind === "hold") return { w: 104, h: 104, round: true, fill: HEX.mint, icon: "dd-ico-crouch", text: null };
       if (beat.kind === "jump") return { w: 116, h: 116, round: true, fill: HEX.sun, icon: "dd-ico-jump", text: null };
       return { w: 100, h: 88, round: false, fill: HEX.paper, icon: beat.dir < 0 ? "dd-ico-ccw" : "dd-ico-cw", text: null };
@@ -183,7 +191,7 @@ export class CoachView {
     return { w: 100, h: 88, round: false, fill: HEX.paper, icon: beat.dir < 0 ? "dd-ico-key-left" : "dd-ico-key-right", text: null };
   }
 
-  update(dt: number, beat: CoachBeat | null, x: number, y: number, scale: number, touch: boolean) {
+  update(dt: number, beat: CoachBeat | null, x: number, y: number, scale: number, mode: CoachMode) {
     this.clock += dt;
     if (!beat && this.last?.kind === "jump") this.alpha = 0;
     if (beat) this.last = beat;
@@ -193,7 +201,7 @@ export class CoachView {
       this.box.setVisible(false);
       return;
     }
-    const st = this.style(shown, touch);
+    const st = this.style(shown, mode);
     const pressed = shown.pressed;
     const hot = shown.kind === "jump" && shown.now;
     const pulse = pressed ? 1 : 1 + Math.sin(this.clock * (hot ? 22 : 9)) * (hot ? 0.07 : 0.045);

@@ -83,7 +83,7 @@ export type RaceCopy = {
   split: string;
   cobbles: string;
   paddle: string;
-  tips: { align: string; alignTouch: string; barrier: string; duck: string; hit: string; awnings: string; awningsTouch: string; loop: string; loopTouch: string; jumpLine: string; jumpLineTouch: string };
+  tips: { align: string; alignTouch: string; alignPad: string; barrier: string; duck: string; hit: string; awnings: string; awningsTouch: string; awningsPad: string; loop: string; loopTouch: string; loopPad: string; jumpLine: string; jumpLineTouch: string; jumpLinePad: string };
   signs: Record<SignKey, string>;
   start: string;
   finish: string;
@@ -128,6 +128,7 @@ export type RaceCopy = {
     ghostLead: string;
     ghostLater: string;
     keys: string;
+    pad: string;
     touch: string;
     fresh: { tag: string; announce: (cart: string, rider: string, trait: string) => string };
   };
@@ -265,15 +266,19 @@ export const RACE_COPY = localized<RaceCopy>({
     tips: {
       align: "No ar, gire com ← → até a silhueta do pouso ficar verde",
       alignTouch: "No ar, use os botões de girar até a silhueta do pouso ficar verde",
+      alignPad: "No ar, gire com o direcional até a silhueta do pouso ficar verde",
       barrier: "Barreira: agache antes e pule alto",
       duck: "Varal: agache para passar por baixo",
       hit: "Pule por cima para não perder embalo",
       awnings: "Aperte ESPAÇO bem quando o carrinho tocar o toldo",
       awningsTouch: "Toque PULAR bem quando o carrinho tocar o toldo",
+      awningsPad: "Aperte A bem quando o carrinho tocar o toldo",
       loop: "Segure ↓ na descida para chegar embalado no looping",
       loopTouch: "Segure AGACHAR na descida para chegar embalado no looping",
+      loopPad: "Segure B na descida para chegar embalado no looping",
       jumpLine: "Plano B: segure ↓ e a linha pontilhada mostra onde o pulo cai",
       jumpLineTouch: "Plano B: segure AGACHAR e a linha pontilhada mostra onde o pulo cai",
+      jumpLinePad: "Plano B: segure B para agachar e a linha pontilhada mostra onde o pulo cai",
     },
     signs: {
       crouch: "AGACHE NA DESCIDA",
@@ -362,6 +367,7 @@ export const RACE_COPY = localized<RaceCopy>({
       ghostLead: "Dispute contra seu recorde",
       ghostLater: "Disponível após sua primeira corrida",
       keys: "← → Trocar de carrinho · Enter ou Espaço: correr · G: mostrar/ocultar fantasma",
+      pad: "Direcional: trocar de carrinho · A: correr · Y: mostrar/ocultar fantasma",
       touch: "Toque num carrinho e depois em CORRER!",
       fresh: { tag: "NOVO!", announce: (cart, rider, trait) => `Carrinho novo na garagem: ${cart}, da ${rider}. ${trait}` },
     },
@@ -498,15 +504,19 @@ export const RACE_COPY = localized<RaceCopy>({
     tips: {
       align: "In the air, spin with ← → until the landing outline turns green",
       alignTouch: "In the air, use the spin buttons until the landing outline turns green",
+      alignPad: "In the air, spin with the d-pad until the landing outline turns green",
       barrier: "Barrier: crouch first, then jump high",
       duck: "Clothesline: crouch to pass under it",
       hit: "Jump over it to keep your speed",
       awnings: "Press SPACE right as the cart touches the awning",
       awningsTouch: "Tap JUMP right as the cart touches the awning",
+      awningsPad: "Press A right as the cart touches the awning",
       loop: "Hold ↓ on the way down to hit the loop at full speed",
       loopTouch: "Hold CROUCH on the way down to hit the loop at full speed",
+      loopPad: "Hold B on the way down to hit the loop at full speed",
       jumpLine: "Plan B: hold ↓ and the dotted line shows where the jump lands",
       jumpLineTouch: "Plan B: hold CROUCH and the dotted line shows where the jump lands",
+      jumpLinePad: "Plan B: hold B to crouch and the dotted line shows where the jump lands",
     },
     signs: {
       crouch: "CROUCH ON THE WAY DOWN",
@@ -595,6 +605,7 @@ export const RACE_COPY = localized<RaceCopy>({
       ghostLead: "Race against your record",
       ghostLater: "Available after your first race",
       keys: "← → Switch cart · Enter or Space: race · G: show/hide ghost",
+      pad: "D-pad: switch cart · A: race · Y: show/hide ghost",
       touch: "Tap a cart, then RACE!",
       fresh: { tag: "NEW!", announce: (cart, rider, trait) => `New cart in the garage: ${cart}, ${rider}'s ride. ${trait}` },
     },

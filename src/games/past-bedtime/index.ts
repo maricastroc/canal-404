@@ -8,6 +8,7 @@ import { NightUiScene } from "./scenes/NightUi";
 import { LEVELS } from "./sim/levels";
 import { destroyGame } from "../kit/game";
 import { coarsePointer } from "@/games/kit/touch";
+import { PadPoller, stageFocused, type PadButton, type PadEdge } from "../kit/gamepad";
 
 const KEYS: Record<string, Command> = {
   ArrowUp: "up",
@@ -30,6 +31,18 @@ const KEYS: Record<string, Command> = {
 };
 
 const ONCE = new Set<Command>(["undo", "restart", "hint", "view"]);
+
+const PAD: Partial<Record<PadButton, Command>> = {
+  up: "up",
+  right: "right",
+  down: "down",
+  left: "left",
+  south: "wait",
+  east: "undo",
+  north: "hint",
+  west: "view",
+  select: "restart",
+};
 
 const WIN_HOLD_MS = 1700;
 const ENDING_HOLD_MS = 9000;
@@ -156,6 +169,25 @@ function mount(ctx: GameHostContext): GameInstance {
     command(cmd);
   };
 
+  const onPad = (edges: PadEdge[]) => {
+    for (const { button, down } of edges) {
+      if (!down) continue;
+      if (paused) {
+        if (button === "start" || button === "east") window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
+        continue;
+      }
+      if (!stageFocused(ctx.keyboardTarget)) continue;
+      if (button === "start") {
+        ctx.onEvent({ type: "pause-request" });
+        continue;
+      }
+      const cmd = PAD[button];
+      if (cmd) command(cmd);
+    }
+  };
+  const pad = new PadPoller(onPad);
+  pad.start();
+
   const target = ctx.keyboardTarget;
   target.addEventListener("keydown", keydown);
 
@@ -215,6 +247,7 @@ function mount(ctx: GameHostContext): GameInstance {
     setHighScore() {},
     destroy() {
       clearWin();
+      pad.stop();
       target.removeEventListener("keydown", keydown);
       observer.disconnect();
       if (game) destroyGame(game);

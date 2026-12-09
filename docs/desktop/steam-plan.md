@@ -46,12 +46,22 @@ Strategy, so web and Steam never need to ship at the same time:
 | --- | --- | --- | --- |
 | 0. Proof of concept | Electron + export + restricted proxy + security + Ladeira controller | Done | Owner approves the report |
 | 1. Foundation | Permanent route exclusion (`route.web.ts`); Windows CI build and smoke; judge fingerprints and per-game `outdated`; platform module; decision record; merge to `main` with the web build unchanged | In progress | Web build identical, desktop smoke green on Windows CI, compatibility checks in place |
-| 2. Controller | Kit action map and glyph system; games not under polish first; shell spatial navigation; text entry for nickname and recovery code | After approval, in parallel with polish | Each game: playable start to finish with a controller only, no keyboard glyph while the controller is active |
+| 2. Controller | Kit action map and glyph system; games not under polish first; shell spatial navigation; text entry for nickname and recovery code | In progress (round 1 done) | Each game: playable start to finish with a controller only, no keyboard glyph while the controller is active |
 | 3. Steam integration | Steamworks account, app fee, `steamworks.js`, overlay on Windows, the 37 achievements, Steam keyboard, private beta branch uploaded by CI | Needs payment authorization | Private beta build installs and runs through Steam on Windows |
 | 4. Store materials | Texts PT/EN, tags, privacy policy, content survey now; capsules, screenshots and trailer when the identity gate is met | Texts now | Assets taken from the current Windows build |
 | 5. External beta | Testers on Windows with Steam keys or Playtest; soak and performance runs on the reference machine | After Phases 1–3 | Launch bar met |
 
 Phase 2 and the text part of Phase 4 do not depend on the current polishing. Visual store material depends only on the identity gate below, not on every art polish being finished.
+
+## Phase 2 progress
+
+Round 1 (2026-12-09), on `feat/gamepad`:
+
+- Shared layer: `src/lib/input-device.ts` tracks the last device (keys, touch or pad) for the canvas and the site; `src/games/kit/gamepad.ts` has the poller, the face-button labels and colours (A green, B red, X blue, Y yellow) and `stageFocused`, so a controller only reaches a game while its stage has focus, like the keyboard.
+- Ladeira Abaixo, Madrugada and Operação: Recreio are playable with a controller, and their prompts switch to controller buttons while it is the last device: Ladeira keycap, coach, tips, garage footer; Madrugada notebook buttons, wait tip, view chip, ending; Recreio teaching chips. The how-to shows controller controls first when the controller was used last.
+- Not touched: Férias Fora do Ar (in a polish round), the other five games, and the site panels (pause, result, nickname, recovery code). The pause panel closes with Start or B through a synthetic Escape.
+
+Recalibrated estimate for the rest, in work days: Rua Sem Saída 1, Ao Vivo no 404 1–1.5 (timing), Férias 1.5–2, Guerra de Lanche 2–3, Guerra do Pijama 2–3, Laboratório 2–3, site navigation and text entry 5–8, real-controller QA 3–5. Total 18–27 days, down from 22–35 for everything.
 
 ## Coming Soon page
 

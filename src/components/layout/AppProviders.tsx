@@ -14,6 +14,7 @@ import { reportError, track } from "@/lib/telemetry";
 import { InstallGuide, InstallInvite, RestoreOffer } from "./InstallApp";
 import { ToastStack } from "./ToastStack";
 import { isDesktopApp } from "@/lib/platform";
+import { watchDevice } from "@/lib/input-device";
 
 const GAME_PAGE = /^\/(?:en\/|pt-BR\/)?(?:games|play)\/[^/]+/;
 
@@ -36,6 +37,10 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
   useEffect(() => {
     if (!GAME_PAGE.test(pathname)) welcomeLater();
   }, [pathname]);
+
+  useEffect(() => {
+    watchDevice();
+  }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || isDesktopApp() || !("serviceWorker" in navigator)) return;
