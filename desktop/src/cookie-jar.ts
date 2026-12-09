@@ -8,6 +8,7 @@ export class CookieJar {
   private token: string | null = null;
 
   constructor(private readonly file: string) {
+    if (process.platform === "linux" && !safeStorage.isEncryptionAvailable()) safeStorage.setUsePlainTextEncryption(true);
     this.token = this.load();
   }
 
