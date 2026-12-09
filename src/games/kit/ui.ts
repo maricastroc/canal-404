@@ -355,9 +355,9 @@ export class Bubble {
     const { w, h, left, top, cx, cy } = this.layout(text, x, y, side);
     const g = this.gfx;
     g.clear();
-    speechBalloon(g, left, top, w, h, { x: 0, y: 0 }, { k: this.k });
-    this.text.setPosition(left + w / 2, top + h / 2);
     const s = this.baseScale;
+    speechBalloon(g, left, top, w, h, side === "right" ? { x: 0, y: 0 } : { x: (x - cx) / s, y: 0 }, { k: this.k });
+    this.text.setPosition(left + w / 2, top + h / 2);
     this.container.setPosition(cx, cy);
     this.scene.tweens.killTweensOf(this.container);
     this.container.setVisible(true).setAlpha(1).setScale(this.calm ? s : s * 0.4);
