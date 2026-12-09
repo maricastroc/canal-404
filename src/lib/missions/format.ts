@@ -1,11 +1,11 @@
 import { dateFormat, formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
-import { formatBest, ordinal } from "@/lib/competition/format";
-import type { GameSlug } from "@/lib/competition/boards";
+import { formatMetrics, ordinal } from "@/lib/competition/format";
 import { MISSION_TIME_ZONE } from "./calendar";
+import { missionMetrics, type Measured } from "./measure";
 
-export function formatMissionBest(game: GameSlug, metrics: number[], locale: Locale) {
-  return formatBest(game, metrics, locale);
+export function formatMissionBest(mission: Measured, metrics: number[], locale: Locale) {
+  return formatMetrics(missionMetrics(mission, locale), metrics, locale);
 }
 
 export function formatPlace(position: number, total: number, locale: Locale) {

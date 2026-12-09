@@ -34,7 +34,7 @@ export function ticketFor(game: GameSlug, level: string | null, playerId: string
 }
 
 function snapshotOf(def: NonNullable<ReturnType<typeof missionByKey>>) {
-  return { title: def.title, objective: def.objective, goal: def.goal, ranked: def.ranked, ...(def.setup ? { setup: def.setup } : {}) };
+  return { title: def.title, objective: def.objective, goal: def.goal, ranked: def.ranked, ...(def.measure ? { measure: def.measure } : {}), ...(def.setup ? { setup: def.setup } : {}) };
 }
 
 export async function scheduleMission(db: Db, day: string, key: string) {

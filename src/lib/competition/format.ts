@@ -40,11 +40,15 @@ export function formatMetricLong(metric: Metric, value: number, locale: Locale) 
   return `${formatNumber(value, locale)} ${value === 1 ? words[0] : words[1]}`;
 }
 
-export function formatBest(game: GameSlug, metrics: number[], locale: Locale, count = 2) {
-  return boardMeta(game, locale)
-    .metrics.slice(0, count)
+export function formatMetrics(list: readonly Metric[], metrics: number[], locale: Locale, count = 2) {
+  return list
+    .slice(0, count)
     .map((metric, i) => formatMetric(metric, metrics[i] ?? 0, locale))
     .join(" · ");
+}
+
+export function formatBest(game: GameSlug, metrics: number[], locale: Locale, count = 2) {
+  return formatMetrics(boardMeta(game, locale).metrics, metrics, locale, count);
 }
 
 export function ordinal(position: number, locale: Locale) {

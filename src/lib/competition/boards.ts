@@ -223,6 +223,6 @@ export function isGameSlug(value: unknown): value is GameSlug {
   return typeof value === "string" && (GAME_SLUGS as readonly string[]).includes(value);
 }
 
-export function metricValues(game: GameSlug, rank: RankKey) {
-  return BOARD_META[game].metrics.map((m, i) => (m.lowerIsBetter ? -rank[i] : rank[i]) || 0);
+export function metricValues(game: GameSlug, rank: RankKey, metrics: readonly Pick<Metric, "lowerIsBetter">[] = BOARD_META[game].metrics) {
+  return metrics.map((m, i) => (m.lowerIsBetter ? -rank[i] : rank[i]) || 0);
 }

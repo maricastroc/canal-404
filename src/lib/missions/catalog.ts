@@ -2,6 +2,7 @@ import type { MatchSetup } from "@/games/types";
 import type { GameSlug } from "@/lib/competition/boards";
 import { MISSION_GAMES, type MissionGame } from "./games";
 import type { Condition } from "./goals";
+import type { Measure } from "./measure";
 
 export type MissionDef = {
   key: string;
@@ -12,6 +13,7 @@ export type MissionDef = {
   objective: string;
   goal: Condition[];
   ranked: boolean;
+  measure?: Measure;
   setup?: MatchSetup;
   retired?: boolean;
 };
@@ -72,6 +74,7 @@ export const CATALOG: readonly MissionDef[] = [
     objective: "Acorde o Pixel rápido: a bolinha tem que tocar o sino em até 4,20 segundos.",
     goal: [{ stat: "steps", op: "max", value: 252 }],
     ranked: true,
+    measure: "steps",
   },
   {
     key: "lab-juice-fast",
@@ -82,6 +85,7 @@ export const CATALOG: readonly MissionDef[] = [
     objective: "Leve a laranja até o espremedor em até 1,80 segundo.",
     goal: [{ stat: "steps", op: "max", value: 108 }],
     ranked: true,
+    measure: "steps",
   },
   {
     key: "lab-juice-fan-and-ramp",
@@ -169,6 +173,7 @@ export const CATALOG: readonly MissionDef[] = [
     objective: "Acerte 12 colegas na hora H, quando o ! de quem vai jogar o pudim já ficou vermelho.",
     goal: [{ stat: "interrupts", op: "min", value: 12 }],
     ranked: true,
+    measure: "interrupts",
   },
   {
     key: "street-five-launches",
@@ -432,6 +437,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "knocks", op: "max", value: 1 },
     ],
     ranked: true,
+    measure: "knocks",
   },
   {
     key: "derby-antena-loop",
@@ -455,6 +461,7 @@ export const CATALOG: readonly MissionDef[] = [
     objective: "Faça pelo menos 12.000 pontos de show no Morro da Antena. No ar, segure o pulo para fazer pose e solte antes de pousar.",
     goal: [{ stat: "show", op: "min", value: 12_000 }],
     ranked: true,
+    measure: "show",
   },
   {
     key: "derby-arraia-fast",
@@ -480,6 +487,7 @@ export const CATALOG: readonly MissionDef[] = [
       { stat: "cart", op: "max", value: 0 },
     ],
     ranked: true,
+    measure: "crooked",
     setup: { character: "deco" },
   },
 ];

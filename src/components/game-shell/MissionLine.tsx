@@ -120,7 +120,7 @@ export function describeMission(view: MissionView, board: BoardState | null, loc
         const why = mission.shortfall ? describeShortfall({ passed: false, ...mission.shortfall }, view.game, locale) : copy.missed;
         return { tone: "miss", headline: copy.missedTitle, text: copy.retry(why) };
       }
-      const best = mission.best ? copy.best(formatMissionBest(view.game, mission.best.metrics, locale), formatPlace(mission.best.position, mission.best.total, locale)) : null;
+      const best = mission.best ? copy.best(formatMissionBest(view, mission.best.metrics, locale), formatPlace(mission.best.position, mission.best.total, locale)) : null;
       if (mission.firstTime) return { tone: "done", headline: copy.doneTitle, text: best ? `${best[0].toUpperCase()}${best.slice(1)}.` : copy.inReport, stamp: true };
       if (mission.improved) return { tone: "done", headline: copy.improvedTitle, text: copy.improved(best) };
       return { tone: "done", headline: copy.againTitle, text: copy.again(best) };

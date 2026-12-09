@@ -1,7 +1,7 @@
 import type { PersonalBest, Run } from "@/generated/prisma/client";
 import type { GameStats } from "@/games/types";
 import type { BestView, BoardEntry, Leader, Standing } from "@/lib/competition/types";
-import { isFinishersBoard, metricValues, type GameSlug, type RankKey } from "@/lib/competition/boards";
+import { isFinishersBoard, metricValues, type GameSlug, type Metric, type RankKey } from "@/lib/competition/boards";
 import { isCart } from "@/games/downhill-derby/sim/carts";
 import { KIDS } from "@/games/pajama-war/config";
 import type { Db, Tx } from "./db";
@@ -14,8 +14,10 @@ export function rankOf(row: Pick<PersonalBest, "rank1" | "rank2" | "rank3">): Ra
   return [row.rank1, row.rank2, row.rank3];
 }
 
-export function bestView(game: GameSlug, row: BestRow): BestView {
-  return { score: row.score, stars: row.stars, metrics: metricValues(game, rankOf(row)), achievedAt: row.achievedAt.toISOString() };
+type Metrics = readonly Pick<Metric, "lowerIsBetter">[];
+
+export function bestView(game: GameSlug, row: BestRow, metrics?: Metrics): BestView {
+  return { score: row.score, stars: row.stars, metrics: metricValues(game, rankOf(row), metrics), achievedAt: row.achievedAt.toISOString() };
 }
 
 const VARIANTS: Partial<Record<GameSlug, { key: string; read: (value: string) => string | undefined }>> = {
@@ -39,7 +41,7 @@ async function runVariants(db: Db | Tx, game: GameSlug, runIds: string[]) {
 const ORDER = [{ rank1: "desc" }, { rank2: "desc" }, { rank3: "desc" }, { achievedAt: "asc" }, { runId: "asc" }] as const;
 const LATEST_FIRST = [{ achievedAt: "desc" }, { runId: "asc" }] as const;
 
-export async function standing(db: Db | Tx, game: GameSlug, board: string, playerId: string): Promise<Standing | null> {
+export async function standing(db: Db | Tx, game: GameSlug, board: string, playerId: string, metrics?: Metrics): Promise<Standing | null> {
   const mine = await db.personalBest.findUnique({
     where: { playerId_board: { playerId, board } },
     include: { player: { select: { status: true } }, run: { select: { verification: true } } },
@@ -68,10 +70,18 @@ export async function standing(db: Db | Tx, game: GameSlug, board: string, playe
   ]);
   const total = visible + (mine.player.status === "active" ? 0 : 1);
   const variant = variants.get(mine.runId);
-  return { position: ahead + 1, total, best: bestView(game, mine), verified: mine.run.verification === "replayed", ...(variant ? { variant } : {}) };
+  return { position: ahead + 1, total, best: bestView(game, mine, metrics), verified: mine.run.verification === "replayed", ...(variant ? { variant } : {}) };
 }
 
-export async function topOfBoard(db: Db | Tx, game: GameSlug, board: string, limit: number, playerId: string | null, offset = 0): Promise<{ entries: BoardEntry[]; total: number }> {
+export async function topOfBoard(
+  db: Db | Tx,
+  game: GameSlug,
+  board: string,
+  limit: number,
+  playerId: string | null,
+  offset = 0,
+  metrics?: Metrics,
+): Promise<{ entries: BoardEntry[]; total: number }> {
   const [rows, total] = await Promise.all([
     db.personalBest.findMany({
       where: { board, player: { status: "active" } },
@@ -84,7 +94,7 @@ export async function topOfBoard(db: Db | Tx, game: GameSlug, board: string, lim
   ]);
   const variants = await runVariants(db, game, rows.map((row) => row.runId));
   const entries = rows.map((row, i) => ({
-    ...bestView(game, row),
+    ...bestView(game, row, metrics),
     position: offset + i + 1,
     nickname: row.player.nickname,
     tag: row.player.tag,
@@ -95,9 +105,9 @@ export async function topOfBoard(db: Db | Tx, game: GameSlug, board: string, lim
   return { entries, total };
 }
 
-export async function leaderOf(db: Db | Tx, game: GameSlug, board: string, playerId: string | null): Promise<Leader | null> {
+export async function leaderOf(db: Db | Tx, game: GameSlug, board: string, playerId: string | null, metrics?: Metrics): Promise<Leader | null> {
   if (isFinishersBoard(game)) return null;
-  const { entries } = await topOfBoard(db, game, board, 1, playerId);
+  const { entries } = await topOfBoard(db, game, board, 1, playerId, 0, metrics);
   const top = entries[0];
   return top ? { nickname: top.nickname, tag: top.tag, metrics: top.metrics, you: top.you } : null;
 }

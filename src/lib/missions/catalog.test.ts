@@ -172,6 +172,7 @@ describe("mission catalog", () => {
     for (const mission of LIVE) {
       const evidence = evidenceOf(mission, proofOf(mission));
       for (const condition of mission.goal) expect(evidence[condition.stat], `${mission.key}.${condition.stat}`).toEqual(expect.any(Number));
+      if (mission.measure) expect(evidence[mission.measure], `${mission.key} measure`).toEqual(expect.any(Number));
     }
   });
 

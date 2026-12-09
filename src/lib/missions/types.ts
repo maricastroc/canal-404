@@ -2,6 +2,7 @@ import type { MatchSetup } from "@/games/types";
 import type { GameSlug } from "@/lib/competition/boards";
 import type { MissionAchievementId } from "./achievements";
 import type { Condition } from "./goals";
+import type { Measure } from "./measure";
 
 export type MissionView = {
   day: string;
@@ -13,6 +14,7 @@ export type MissionView = {
   objective: string;
   goal: Condition[];
   ranked: boolean;
+  measure?: Measure;
   setup?: MatchSetup;
   endsAt: string;
   closesAt: string;

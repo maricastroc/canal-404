@@ -10,6 +10,7 @@ import { formatNumber, ordinal } from "@/i18n/format";
 import { useSound } from "@/lib/audio/hooks";
 import { fetchMissionBoard } from "@/lib/missions/client";
 import { dayName, dayStamp, formatMissionBest, formatPlace } from "@/lib/missions/format";
+import { missionMetrics } from "@/lib/missions/measure";
 import { missionText } from "@/lib/missions/text";
 import type { MissionBoardEntry, MissionBoardResponse } from "@/lib/missions/types";
 import { missionHref } from "./parts";
@@ -90,7 +91,7 @@ const COPY = localized({
   },
 });
 
-function Row({ entry, game }: { entry: Pick<MissionBoardEntry, "position" | "nickname" | "tag" | "you" | "metrics">; game: MissionBoardResponse["mission"]["game"] }) {
+function Row({ entry, mission }: { entry: Pick<MissionBoardEntry, "position" | "nickname" | "tag" | "you" | "metrics">; mission: MissionBoardResponse["mission"] }) {
   const copy = useCopy(COPY);
   const locale = useLocale();
   return (
@@ -108,7 +109,7 @@ function Row({ entry, game }: { entry: Pick<MissionBoardEntry, "position" | "nic
           {entry.you ? <span className="rounded border-2 border-ink bg-sun px-1 font-display text-[10px] uppercase leading-4 tracking-wider text-ink">{copy.you}</span> : null}
         </span>
       </td>
-      <td className="copy-sm whitespace-nowrap rounded-r-lg px-1 py-1.5 pr-2 text-right text-cream-2">{formatMissionBest(game, entry.metrics, locale)}</td>
+      <td className="copy-sm whitespace-nowrap rounded-r-lg px-1 py-1.5 pr-2 text-right text-cream-2">{formatMissionBest(mission, entry.metrics, locale)}</td>
     </tr>
   );
 }
@@ -265,13 +266,13 @@ export const MissionBoard = forwardRef<HTMLElement, Props>(function MissionBoard
                       {copy.nickname}
                     </th>
                     <th scope="col" className="px-1 pr-2 text-right font-normal">
-                      {copy.result}
+                      {view.mission.measure ? missionMetrics(view.mission, locale)[0].label : copy.result}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {view.entries.map((entry) => (
-                    <Row key={`${entry.position}-${entry.tag}`} entry={entry} game={view.mission.game} />
+                    <Row key={`${entry.position}-${entry.tag}`} entry={entry} mission={view.mission} />
                   ))}
                   {outside ? (
                     <>
@@ -280,7 +281,7 @@ export const MissionBoard = forwardRef<HTMLElement, Props>(function MissionBoard
                           <EllipsisIcon className="mx-auto size-5" />
                         </td>
                       </tr>
-                      <Row entry={{ position: outside.position, nickname: outside.nickname, tag: outside.tag, you: true, metrics: outside.metrics }} game={view.mission.game} />
+                      <Row entry={{ position: outside.position, nickname: outside.nickname, tag: outside.tag, you: true, metrics: outside.metrics }} mission={view.mission} />
                     </>
                   ) : null}
                 </tbody>

@@ -67,7 +67,7 @@ function Tape({ item, onBoard }: { item: MissionHistoryItem; onBoard: (day: stri
       <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:w-auto sm:flex-col sm:items-end sm:justify-center sm:text-right">
         <StateChip state={you.state} past />
         <p className="copy-sm text-cream-2">
-          {you.best ? `${formatMissionBest(mission.game, you.best.metrics, locale)} · ${formatPlace(you.best.position, you.best.total, locale)}` : you.attempts > 0 ? countOf(you.attempts, copy.tries, locale) : null}
+          {you.best ? `${formatMissionBest(mission, you.best.metrics, locale)} · ${formatPlace(you.best.position, you.best.total, locale)}` : you.attempts > 0 ? countOf(you.attempts, copy.tries, locale) : null}
           {mission.ranked ? (
             <>
               {you.best || you.attempts > 0 ? " · " : null}

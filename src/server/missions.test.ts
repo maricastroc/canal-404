@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { dayEnd, MISSION_GRACE_MS } from "@/lib/missions/calendar";
 import { missionByKey } from "@/lib/missions/catalog";
 import { pickMission } from "@/lib/missions/select";
-import { closesAt, ensureChallenge, missionBoard, missionToday, settleClosedDays, settleDay } from "./missions";
+import { closesAt, ensureChallenge, missionBoard, missionBoardPage, missionToday, settleClosedDays, settleDay } from "./missions";
 import { submitRun } from "./runs";
-import { hasTestDb, labClaim, makePlayer, resetDb, scheduleMission, testDb, ticketFor } from "./testing";
+import { hasTestDb, labClaim, lunchClaim, makePlayer, resetDb, scheduleMission, testDb, ticketFor } from "./testing";
 
 const DAY = "2026-11-04";
 const NOON = Date.UTC(2026, 10, 4, 15, 0, 0);
@@ -49,11 +49,25 @@ describe.skipIf(!hasTestDb)("daily missions", () => {
     await scheduleMission(db, DAY, "lab-pixel-fast");
     const { player } = await makePlayer(db);
     const outcome = await playLab(player, QUICK);
-    expect(outcome.mission).toMatchObject({ day: DAY, status: "completed", firstTime: true, shortfall: null, improved: true, best: { position: 1, total: 1, metrics: [1, 245] } });
+    expect(outcome.mission).toMatchObject({ day: DAY, status: "completed", firstTime: true, shortfall: null, improved: true, best: { position: 1, total: 1, metrics: [245, 1, 245] } });
     const entry = await db.challengeEntry.findUniqueOrThrow({ where: { playerId_challengeId: { playerId: player.id, challengeId: DAY } } });
     expect(entry).toMatchObject({ attempts: 1, completedRunId: outcome.run.id });
     expect(await db.run.findUniqueOrThrow({ where: { id: outcome.run.id } })).toMatchObject({ challengeId: DAY, flags: [`mission:${DAY}:completed`] });
     expect(outcome.board).toMatchObject({ id: "bad-ideas-lab/pixel/v1", improved: true });
+  });
+
+  it("orders a measured mission's board by its measure, before the game's own order", async () => {
+    await scheduleMission(db, DAY, "food-right-on-time");
+    const { player: ana } = await makePlayer(db, "Ana");
+    const { player: bia } = await makePlayer(db, "Bia");
+    const play = (player: typeof ana, interrupts: number, hitPoints: number) =>
+      submitRun(db, { player, ticket: ticketFor("food-fight", null, player.id, NOON, DAY).ticket, claim: lunchClaim({ interrupts, interruptPoints: interrupts * 200, hitPoints }), now: new Date(NOON + 120_000) });
+    const points = await play(ana, 12, 4800);
+    const timing = await play(bia, 14, 3600);
+    expect(points.run.score).toBeGreaterThan(timing.run.score);
+    expect(timing.mission).toMatchObject({ status: "completed", best: { position: 1, total: 2, metrics: [14, timing.run.score, 2] } });
+    const board = await missionBoardPage(db, ana, { day: DAY, page: 1 }, new Date(NOON + 300_000));
+    expect(board.entries.map((e) => e.nickname)).toEqual(["Bia", "Ana"]);
   });
 
   it("returns the same mission outcome when a result is sent twice, without counting it again", async () => {
