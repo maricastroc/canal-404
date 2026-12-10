@@ -1,8 +1,7 @@
 import type { GameResult } from "@/games/types";
 import { BOARD_META, isFinishersBoard, type GameSlug, type RankKey } from "./boards";
-import type { BoardEntry } from "./types";
 
-export type Stake = { place: number } | { empty: true };
+export type Stake = { empty: true };
 
 type Claim = Pick<GameResult, "won" | "score" | "stats" | "replay">;
 
@@ -32,22 +31,8 @@ export function projectedRank(game: GameSlug, level: string | null, result: Clai
   }
 }
 
-function rankOfEntry(game: GameSlug, metrics: number[]): RankKey {
-  const meta = BOARD_META[game].metrics;
-  const at = (i: number) => (meta[i] ? (meta[i].lowerIsBetter ? -(metrics[i] ?? 0) : (metrics[i] ?? 0)) : 0);
-  return [at(0), at(1), at(2)];
-}
-
-function atLeast(a: RankKey, b: RankKey) {
-  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] > b[i];
-  return true;
-}
-
-export function stakeOf(game: GameSlug, rank: RankKey, entries: Pick<BoardEntry, "metrics">[], total: number): Stake | null {
-  if (isFinishersBoard(game)) return null;
-  if (total === 0) return { empty: true };
-  const place = entries.filter((entry) => atLeast(rankOfEntry(game, entry.metrics), rank)).length + 1;
-  return place <= (total >= 10 ? 10 : 3) ? { place } : null;
+export function stakeOf(game: GameSlug, total: number): Stake | null {
+  return total === 0 && !isFinishersBoard(game) ? { empty: true } : null;
 }
 
 const KEY = "canal404:board-invite:v1";

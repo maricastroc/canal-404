@@ -246,7 +246,7 @@ export function GameShell({ slug }: { slug: string }) {
       if (!board || !rank || isFinishersBoard(board)) return;
       void fetchBoard(board, level, 10).then((data) => {
         if (!data || boardSeqRef.current !== seq) return;
-        const stake = stakeOf(board, rank, data.entries, data.total);
+        const stake = stakeOf(board, data.total);
         if (stake) setBoard((current) => (current?.phase === "join" ? { ...current, stake } : current));
       });
     },
