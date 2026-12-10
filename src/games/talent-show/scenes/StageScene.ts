@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { ArrowRight, Check, Ear, Heart, Music2, Play, Pointer, ThumbsDown, ThumbsUp, Volume2, VolumeX, X, type IconNode } from "lucide";
+import { ArrowRight, Check, Ear, Flower2, Heart, Music2, Play, Pointer, ThumbsDown, ThumbsUp, Volume2, VolumeX, X, type IconNode } from "lucide";
 import type { Locale } from "@/i18n/locales";
 import { loadIcons } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
@@ -57,6 +57,7 @@ type HostMood = "neutral" | "happy" | "excited" | "surprised" | "sad" | "static"
 type Pose = "ready" | "hit" | "finish";
 type KidFace = "normal" | "happy" | "wow" | "worried";
 type Gaze = "left" | "right" | "up";
+type Incident = "flicker" | "buzzer" | "flower" | "sign";
 type Kid = Exclude<BandMember, "404">;
 
 const BAND: Kid[] = ["deco", "lina", "bruno", "mila"];
@@ -135,6 +136,10 @@ const WORRY_MS = 1400;
 const BREATH = 0.012;
 const BREATH_MS = 900;
 const FLOAT_RISE = 110;
+const INCIDENTS_PER_SONG = 2;
+const INCIDENT_DELAY_MS = 1400;
+const FLOWER_MS = 1000;
+const SIGN_MS = 2800;
 const FLOAT_SHORT = 60;
 const CLOSE_TALK_MS = 1900;
 const CLOSE_FACE_MS = 2600;
@@ -328,6 +333,8 @@ export class StageScene extends Phaser.Scene {
   private echoChecked = new Set<number>();
   private hundredSaid = false;
   private recording!: StingPlayer;
+  private incidentAt = new Map<number, Incident>();
+  private props: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super("stage");
@@ -345,6 +352,7 @@ export class StageScene extends Phaser.Scene {
       { key: "icon-next", icon: ArrowRight, size: 64, color: CSS.ink, strokeWidth: 3.2 },
       { key: "icon-sound", icon: Volume2, size: 40, color: CSS.ink, strokeWidth: 2.6 },
       { key: "icon-sound-off", icon: VolumeX, size: 40, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "icon-flower", icon: Flower2, size: 96, color: CSS.ink, fill: CSS.bubblegum, strokeWidth: 2 },
       { key: "icon-heart", icon: Heart, size: 116, color: CSS.ink, fill: CSS.bubblegum, strokeWidth: 1.8 },
       { key: "icon-thumbs-up", icon: ThumbsUp, size: 116, color: CSS.ink, fill: CSS.sun, strokeWidth: 1.8 },
       { key: "icon-thumbs-down", icon: ThumbsDown, size: 116, color: CSS.ink, fill: CSS.tomato, strokeWidth: 1.8 },
@@ -1017,6 +1025,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private setSong(id: SongId) {
+    this.clearProps();
     this.songId = id;
     this.compiled = compiledSong(id);
     this.lastNoteEnd = this.compiled.notes.reduce((end, n) => Math.max(end, n.end), 0);
@@ -1347,6 +1356,7 @@ export class StageScene extends Phaser.Scene {
     this.talkNext = performance.now() + 6000 + Math.random() * 2000;
     this.jury.reset();
     this.stageLights.clear();
+    this.planIncidents();
     this.setKidFaces("normal");
     this.hostOverride = null;
   }
@@ -1509,6 +1519,120 @@ export class StageScene extends Phaser.Scene {
     const beat = this.beatPos(this.lastSongMs);
     if (verdict.stars >= 2) this.stageLights.cue("chase", beat, 8, verdict.stars >= 3 ? 4 : 2);
     if (verdict.stars >= 1) this.stageLights.cue("pulse", beat, 3);
+  }
+
+  private planIncidents() {
+    this.incidentAt.clear();
+    this.clearProps();
+    const signs = this.L.crowdSigns;
+    const pool: Incident[] = this.bridge.reducedMotion ? ["buzzer"] : ["flicker", "buzzer", "flower"];
+    if (signs) pool.push("sign");
+    const shuffle = <T>(list: T[]) => list.map((item) => ({ item, key: Math.random() })).sort((a, b) => a.key - b.key).map((e) => e.item);
+    const middle = shuffle(this.compiled.sections.map((_, i) => i).slice(1, -1));
+    shuffle(pool)
+      .slice(0, Math.min(INCIDENTS_PER_SONG, middle.length))
+      .forEach((incident, i) => this.incidentAt.set(middle[i], incident));
+  }
+
+  private clearProps() {
+    for (const prop of this.props) {
+      this.tweens.killTweensOf(prop);
+      prop.destroy();
+    }
+    this.props = [];
+  }
+
+  private incident(kind: Incident) {
+    if (this.mode !== "playing") return;
+    const shown = this.songNow();
+    if (this.listening(shown) || (this.compiled.signal[barAt(this.compiled, shown)] ?? "clear") !== "clear") return;
+    if (kind === "flicker") {
+      this.stageLights.stutter(900);
+      this.hostFlash("surprised", 900);
+    } else if (kind === "buzzer") this.buzz();
+    else if (kind === "flower") this.throwFlower();
+    else this.raiseSign();
+  }
+
+  private buzz() {
+    this.jury.oops();
+    this.studio?.buzz();
+    const spot = this.jury.buzzerSpot();
+    if (!spot) return;
+    const J = this.L.jury;
+    const text = cartoonText(this, spot.x + 60 * J.scale, J.deskTop - 270 * J.scale, this.copy.buzz, { size: Math.round(this.L.text.label * 1.9), color: CSS.tomato, font: this.bridge.fonts.display, stroke: 0.2 })
+      .setOrigin(0.5)
+      .setDepth(16)
+      .setRotation(-0.12);
+    this.props.push(text);
+    if (this.bridge.reducedMotion) {
+      this.time.delayedCall(900, () => text.setVisible(false));
+      return;
+    }
+    this.tweens.add({ targets: text, y: text.y - 34, scale: { from: 0.6, to: 1.1 }, alpha: { from: 1, to: 0 }, duration: 900, ease: "Cubic.easeOut" });
+  }
+
+  private leadSpot() {
+    const featured = this.featured();
+    return featured === "404" ? this.hostSpot : this.kids.get(featured)?.spot ?? null;
+  }
+
+  private throwFlower() {
+    const fans = this.crowd.fans.filter((f) => f.img.visible);
+    const spot = this.leadSpot();
+    if (fans.length === 0 || !spot) return;
+    const fan = fans[Math.floor(Math.random() * fans.length)];
+    const side = fan.img.x < spot.x ? -1 : 1;
+    const from = { x: fan.img.x, y: fan.y - fan.img.displayHeight * 0.8 };
+    const to = { x: spot.x + side * (80 + Math.random() * 40) * spot.scale, y: spot.y - 8 };
+    const peak = Math.min(from.y, to.y) - 220 * Math.max(0.6, spot.scale);
+    const size = 96 * Math.max(0.6, spot.scale);
+    const flower = this.add.image(from.x, from.y, "icon-flower").setDisplaySize(size, size).setDepth(12.5);
+    this.props.push(flower);
+    const path = { k: 0 };
+    this.tweens.add({
+      targets: path,
+      k: 1,
+      duration: FLOWER_MS,
+      ease: "Linear",
+      onUpdate: () => {
+        const k = path.k;
+        const x = from.x + (to.x - from.x) * k;
+        const y = (1 - k) * (1 - k) * from.y + 2 * (1 - k) * k * peak + k * k * to.y;
+        flower.setPosition(x, y).setRotation(k * Math.PI * 3 * side);
+      },
+      onComplete: () => {
+        flower.setDepth(8.6).setRotation(side * 0.5);
+        this.tweens.add({ targets: flower, y: to.y - 10, duration: 140, yoyo: true, ease: "Sine.easeOut" });
+        this.kidFlash(this.featured(), "happy", 1200);
+      },
+    });
+    this.crowdSay(performance.now(), this.copy.flowerLine(this.copy.band[this.featured()]));
+  }
+
+  private raiseSign() {
+    const fans = this.crowd.fans.filter((f) => f.img.visible && this.crowd.signRoom(f));
+    if (fans.length === 0) return;
+    const fan = fans[Math.floor(Math.random() * fans.length)];
+    const text = cartoonText(this, 0, 0, this.copy.nameSign(this.copy.band[this.featured()]), { size: this.L.text.label, color: CSS.ink, font: this.bridge.fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
+    const w = text.width + 28;
+    const h = text.height + 16;
+    const top = -fan.img.displayHeight * 0.95 - h;
+    const g = this.add.graphics();
+    g.lineStyle(8, HEX.ink, 1).lineBetween(0, top + h, 0, top + h + 40);
+    g.lineStyle(4, HEX.wood, 1).lineBetween(0, top + h, 0, top + h + 40);
+    plate(g, -w / 2, top, w, h, { tier: "chip", radius: 8, fill: HEX.cream });
+    text.setPosition(0, top + h / 2);
+    const sign = this.add.container(fan.img.x, fan.y, [g, text]).setDepth(fan.img.depth - 0.0004).setRotation(-0.06);
+    this.props.push(sign);
+    if (this.bridge.reducedMotion) {
+      this.time.delayedCall(SIGN_MS, () => sign.setVisible(false));
+      return;
+    }
+    sign.y = fan.y + h;
+    this.tweens.add({ targets: sign, y: fan.y, duration: 260, ease: "Back.easeOut" });
+    this.tweens.add({ targets: sign, rotation: 0.06, duration: 420, yoyo: true, repeat: 2, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: sign, y: fan.y + h, alpha: 0, delay: SIGN_MS, duration: 300, ease: "Cubic.easeIn", onComplete: () => sign.setVisible(false) });
   }
 
   private celebrate(stars: number) {
@@ -1736,6 +1860,11 @@ export class StageScene extends Phaser.Scene {
       const base = plateBase(s.points, s.max);
       this.jury.plates(base, 1800);
       this.glance("jury", GLANCE_JURY_MS);
+      const incident = this.incidentAt.get(i);
+      if (incident) {
+        this.incidentAt.delete(i);
+        this.time.delayedCall(INCIDENT_DELAY_MS, () => this.incident(incident));
+      }
       this.crowd.section(base, beatMsAt(this.compiled, shown));
       if (base >= 9) this.crowdSound("section", shown);
       const beat = this.beatPos(shown);
