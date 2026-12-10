@@ -8,13 +8,16 @@ import { MILA } from "../mila/model";
 
 export type BandKid = "deco" | "lina" | "bruno" | "mila";
 export type BandPose = "ready" | "hit" | "finish";
-export type BandFace = "normal" | "happy" | "wow";
+export type BandFace = "normal" | "happy" | "wow" | "worried";
+export type BandGaze = "left" | "right" | "up";
 export type BandLayer = "hair" | "body" | "head" | "front";
 
 export const BAND_KIDS: Record<BandKid, CharacterModel> = { deco: DECO, lina: LINA, bruno: BRUNO, mila: MILA };
 export const BAND_OUTFIT: Record<BandKid, string> = { deco: "everyday", lina: "everyday", bruno: "school", mila: "everyday" };
 export const LEAD_LINE = 0.78;
-export const BAND_FACES: Record<BandFace, Expression> = { normal: "neutral", happy: "happy", wow: "surprised" };
+export const BAND_FACES: Record<BandFace, Expression> = { normal: "neutral", happy: "happy", wow: "surprised", worried: "worried" };
+export const BAND_GAZE: Record<BandGaze, V> = { left: [-6, 1], right: [6, 1], up: [1, -6] };
+export const GAZE_FACES: readonly BandFace[] = ["normal"];
 export const BAND_LAYERS: Record<BandLayer, Layer[]> = { hair: ["hairBack"], body: ["legs", "torso"], head: ["head"], front: ["collar", "arms"] };
 
 const band = (id: string, body: Pick<Pose, "near" | "far" | "hold" | "items">): Pose => ({

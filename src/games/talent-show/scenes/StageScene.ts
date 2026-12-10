@@ -55,7 +55,8 @@ export type TalentBridge = {
 type Mode = "idle" | "bumper" | "intro" | "tutorial" | "countin" | "playing" | "paused" | "resuming" | "cut" | "results";
 type HostMood = "neutral" | "happy" | "excited" | "surprised" | "sad" | "static" | "wave";
 type Pose = "ready" | "hit" | "finish";
-type KidFace = "normal" | "happy" | "wow";
+type KidFace = "normal" | "happy" | "wow" | "worried";
+type Gaze = "left" | "right" | "up";
 type Kid = Exclude<BandMember, "404">;
 
 const BAND: Kid[] = ["deco", "lina", "bruno", "mila"];
@@ -126,6 +127,15 @@ const AD_JINGLE: Tune = [
 ];
 const BUMPER_CHEER = { mood: "cheer", shouts: 6, claps: 45, seconds: 1.8, whistles: 1, level: 0.6 } as const;
 const SKIP_AFTER_MS = 700;
+const GLANCE_LEAD_MS = 1300;
+const GLANCE_JURY_MS = 1600;
+const GLANCE_END_MS = 2600;
+const GLANCE_STAGGER_MS = 220;
+const WORRY_MS = 1400;
+const BREATH = 0.012;
+const BREATH_MS = 900;
+const FLOAT_RISE = 110;
+const FLOAT_SHORT = 60;
 const CLOSE_TALK_MS = 1900;
 const CLOSE_FACE_MS = 2600;
 const HOP_MS = 170;
@@ -156,7 +166,7 @@ function tintKid(view: KidView, tint: number) {
   for (const img of [view.hair, view.body, view.head, view.front]) img?.setTint(tint);
 }
 
-type KidView = { root: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; hair: Phaser.GameObjects.Image | null; lead: boolean; pose: Pose; poseUntil: number; face: KidFace; flash: KidFace; faceUntil: number; base: KidFace; spot: Spot; finish: boolean };
+type KidView = { root: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; hair: Phaser.GameObjects.Image | null; lead: boolean; pose: Pose; poseUntil: number; face: KidFace; flash: KidFace; faceUntil: number; base: KidFace; spot: Spot; finish: boolean; gaze: Gaze; gazeFrom: number; gazeUntil: number; faceKey: string; breath: number };
 
 const weight = (view: KidView) => (view.lead ? "-lead" : "");
 
@@ -166,8 +176,9 @@ function dressKid(id: Kid, view: KidView) {
   fitKid(view.body, `body-${id}-${view.pose}${tag}`);
   fitKid(view.head, `head-${id}-${view.face}${tag}`);
   fitKid(view.front, `front-${id}-${view.pose}${tag}`);
+  view.faceKey = view.face;
 }
-type Floater = { img: Phaser.GameObjects.Image; born: number; x: number; y: number; drift: number };
+type Floater = { img: Phaser.GameObjects.Image; born: number; x: number; y: number; drift: number; rise: number };
 type ListenSpan = { from: number; to: number; echo: boolean };
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -715,7 +726,12 @@ export class StageScene extends Phaser.Scene {
       this.host.setTexture(`host-${mood}`);
     }
     const grooving = this.featured() === "404" || (this.mode === "playing" && !this.bridge.reducedMotion && this.joined("404"));
-    if (!this.tweens.isTweening(this.host)) this.host.y = this.hostSpot.y - (grooving ? bob : 0);
+    if (!this.tweens.isTweening(this.host)) {
+      this.host.y = this.hostSpot.y - (grooving ? bob : 0);
+      const still = !live && !this.bridge.reducedMotion;
+      const base = this.hostSpot.scale / 2;
+      this.host.setScale(base, base * (still ? 1 + BREATH * Math.sin(now / BREATH_MS + 3) : 1));
+    }
   }
 
   private buildBand() {
@@ -726,9 +742,9 @@ export class StageScene extends Phaser.Scene {
       const head = layer(`head-${id}-normal`);
       const front = layer(`front-${id}-ready`);
       const root = this.add.container(0, 0, hair ? [hair, body, head, front] : [body, head, front]).setDepth(4);
-      this.kids.set(id, { root, body, head, front, hair, lead: false, pose: "ready", poseUntil: 0, face: "normal", flash: "wow", faceUntil: 0, base: "normal", spot: { x: 0, y: 0, scale: 1 }, finish: false });
+      this.kids.set(id, { root, body, head, front, hair, lead: false, pose: "ready", poseUntil: 0, face: "normal", flash: "wow", faceUntil: 0, base: "normal", spot: { x: 0, y: 0, scale: 1 }, finish: false, gaze: "right", gazeFrom: 0, gazeUntil: 0, faceKey: "normal", breath: BAND.indexOf(id) * 1.7 });
     });
-    for (let i = 0; i < 6; i += 1) this.floaters.push({ img: this.add.image(0, 0, "note-glyph").setDepth(9).setVisible(false), born: -Infinity, x: 0, y: 0, drift: 0 });
+    for (let i = 0; i < 6; i += 1) this.floaters.push({ img: this.add.image(0, 0, "note-glyph").setDepth(9).setVisible(false), born: -Infinity, x: 0, y: 0, drift: 0, rise: FLOAT_RISE });
   }
 
   private lookNow() {
@@ -1475,11 +1491,12 @@ export class StageScene extends Phaser.Scene {
     this.player?.stop(0.4);
     this.setMode("results");
     this.streak.setVisible(false);
-    this.setKidFaces(verdict.stars >= 2 ? "happy" : verdict.stars === 0 ? "wow" : "normal");
+    this.setKidFaces(verdict.stars >= 2 ? "happy" : verdict.stars === 0 ? "worried" : "normal");
     this.celebrate(verdict.stars);
     const base = plateBase(verdict.points, verdict.maxPoints);
     const gap = this.bridge.reducedMotion ? 0 : PLATE_GAP_MS;
     const grades = this.jury.plates(base, 4000, gap);
+    this.glance("jury", GLANCE_END_MS);
     this.player?.plates(grades, gap / 1000);
     this.applaud(verdict.stars);
     if (verdict.stars > 0) this.studio?.applause(0.9 + verdict.stars * 0.4);
@@ -1530,7 +1547,7 @@ export class StageScene extends Phaser.Scene {
     this.player?.sting(CUT_STING, 0.16);
     this.setMode("cut");
     this.streak.setVisible(false);
-    this.setKidFaces("wow");
+    this.setKidFaces("worried");
     this.jury.cut();
     this.stageLights.clear();
     this.adAt = performance.now() + AD_DELAY_MS;
@@ -1718,6 +1735,7 @@ export class StageScene extends Phaser.Scene {
       this.platesShown.add(i);
       const base = plateBase(s.points, s.max);
       this.jury.plates(base, 1800);
+      this.glance("jury", GLANCE_JURY_MS);
       this.crowd.section(base, beatMsAt(this.compiled, shown));
       if (base >= 9) this.crowdSound("section", shown);
       const beat = this.beatPos(shown);
@@ -1731,6 +1749,7 @@ export class StageScene extends Phaser.Scene {
       if (segment !== this.segment) {
         this.segment = segment;
         this.placeBand(true);
+        this.glance("lead", GLANCE_LEAD_MS);
         this.stageLights.cue("chase", this.beatPos(shown), 4);
         const source = this.compiled.song.segments[segment].source;
         if (source) this.say(copy.host.now(copy.songs[source].title), 1800);
@@ -1926,13 +1945,15 @@ export class StageScene extends Phaser.Scene {
       if (this.missRun === 3) this.crowdSound("groan", at);
       this.jury.miss(this.missRun);
       this.crowd.miss(this.missRun);
-      this.kidFlash(this.featured(), "wow", 600);
+      if (this.missRun >= 3) this.kidFlash(this.featured(), "worried", WORRY_MS);
+      else this.kidFlash(this.featured(), "wow", 600);
       this.hostFlash("surprised", 600);
     } else if (strength) {
       this.missRun = 0;
       this.jury.hit(mark, streak);
       this.crowd.hit(mark, streak, beatMsAt(this.compiled, at));
       if ((mark === "held" || (streak > 0 && streak % 8 === 0)) && streak >= 16) this.hostFlash("excited", 700);
+      if (hit && streak >= 10 && streak % 10 === 0) this.glance("lead", GLANCE_LEAD_MS);
       if (hit && streak > 0 && streak % 20 === 0) {
         this.stageLights.cue("chase", this.beatPos(at), 4);
         this.crowdSound(streak % 40 === 0 ? "roar" : "combo", at);
@@ -1952,12 +1973,28 @@ export class StageScene extends Phaser.Scene {
     const featured = this.featured();
     const spot = featured === "404" ? this.hostSpot : this.kids.get(featured)?.spot;
     if (!spot) return;
+    const first = Math.random() < 0.5 ? -1 : 1;
+    const faces = this.faceBoxes(featured);
+    const height = featured === "404" ? (HOST_BOX.feet - HOST_BOX.y) * spot.scale : FEET * spot.scale;
+    const tries = [first, -first].flatMap((side) => [
+      { side, rise: FLOAT_RISE, x: spot.x + side * (60 + Math.random() * 50) * spot.scale, y: spot.y - height * 0.55 },
+      { side, rise: FLOAT_RISE, x: spot.x + side * (110 + Math.random() * 40) * spot.scale, y: spot.y - height * 0.4 },
+      { side, rise: FLOAT_RISE, x: spot.x + side * (30 + Math.random() * 40) * spot.scale, y: spot.y - height * 1.04 },
+      { side, rise: FLOAT_RISE, x: spot.x + side * (80 + Math.random() * 40) * spot.scale, y: spot.y - height * 0.28 },
+      { side, rise: FLOAT_SHORT, x: spot.x + side * (80 + Math.random() * 30) * spot.scale, y: spot.y - height * 0.24 },
+    ]);
+    const pick = tries.find((t) => {
+      const drift = t.side * 50;
+      const path = { x: Math.min(t.x, t.x + drift) - 28, y: t.y - t.rise - 30, w: Math.abs(drift) + 56, h: t.rise + 60 };
+      return faces.every((box) => overlap(path, box) === 0);
+    });
+    if (!pick) return;
     const floater = this.floaters.reduce((a, b) => (a.born < b.born ? a : b));
-    const side = Math.random() < 0.5 ? -1 : 1;
     floater.born = performance.now();
-    floater.x = spot.x + side * (60 + Math.random() * 50) * spot.scale;
-    floater.y = spot.y - FEET * spot.scale * 0.55;
-    floater.drift = side * (20 + Math.random() * 30);
+    floater.x = pick.x;
+    floater.y = pick.y;
+    floater.drift = pick.side * (20 + Math.random() * 30);
+    floater.rise = pick.rise;
     floater.img.setTint(MEMBER_COLOR[featured]).setVisible(true);
   }
 
@@ -1971,7 +2008,7 @@ export class StageScene extends Phaser.Scene {
         f.img.setVisible(false);
         continue;
       }
-      f.img.setPosition(f.x + Math.sin(k * Math.PI * 2) * 10 + f.drift * k, f.y - k * 110).setAlpha(1 - k * k).setScale(0.75 + 0.25 * Math.min(1, k * 5));
+      f.img.setPosition(f.x + Math.sin(k * Math.PI * 2) * 10 + f.drift * k, f.y - k * f.rise).setAlpha(1 - k * k).setScale(0.75 + 0.25 * Math.min(1, k * 5));
     }
   }
 
@@ -2066,12 +2103,52 @@ export class StageScene extends Phaser.Scene {
       }
       const base: KidFace = moving && lead && streak >= 10 ? "happy" : view.base;
       const face = now < view.faceUntil ? view.flash : base;
-      if (face !== view.face) {
-        view.face = face;
-        fitKid(view.head, `head-${id}-${face}${weight(view)}`);
+      const glancing = !lead && face === "normal" && now >= view.gazeFrom && now < view.gazeUntil;
+      const key = glancing ? `${face}-${view.gaze}` : face;
+      view.face = face;
+      if (key !== view.faceKey) {
+        view.faceKey = key;
+        fitKid(view.head, `head-${id}-${key}${weight(view)}`);
       }
+      const still = !moving && !this.bridge.reducedMotion && !this.tweens.isTweening(view.root);
+      const breath = still ? 1 + BREATH * Math.sin(now / BREATH_MS + view.breath) : 1;
+      if (!this.tweens.isTweening(view.root)) view.root.setScale(view.spot.scale, view.spot.scale * breath);
     });
     if (this.mode === "playing" && this.compiled.calls.some((c) => Math.abs(c.at - shown) < 30)) this.kidHit("mila", 140);
+  }
+
+  private glance(target: "lead" | "jury", ms: number) {
+    const now = performance.now();
+    const featured = this.featured();
+    const leadSpot = featured === "404" ? this.hostSpot : this.kids.get(featured)?.spot;
+    const J = this.L.jury;
+    const juryX = (J.x0 + J.x1) / 2;
+    this.kids.forEach((view) => {
+      if (view.lead) return;
+      const headTop = view.spot.y - FEET * view.spot.scale;
+      if (target === "lead") {
+        if (!leadSpot) return;
+        view.gaze = leadSpot.x < view.spot.x ? "left" : "right";
+      } else view.gaze = J.deskBottom < headTop ? "up" : juryX < view.spot.x ? "left" : "right";
+      view.gazeFrom = now + Math.random() * GLANCE_STAGGER_MS;
+      view.gazeUntil = view.gazeFrom + ms;
+    });
+  }
+
+  private faceBoxes(skip: BandMember): Rect[] {
+    const out: Rect[] = [];
+    this.kids.forEach((view, id) => {
+      if (id === skip) return;
+      const s = view.spot.scale;
+      const top = view.spot.y - (FEET + 14) * s;
+      out.push({ x: view.spot.x - 95 * s, y: top, w: 190 * s, h: 250 * s });
+    });
+    const h = this.hostSpot;
+    const top = h.y - (HOST_BOX.feet - HOST_BOX.y) * h.scale;
+    if (skip !== "404") out.push({ x: h.x - 100 * h.scale, y: top, w: 200 * h.scale, h: 160 * h.scale });
+    const J = this.L.jury;
+    out.push({ x: J.x0, y: J.deskTop - 250 * J.scale, w: J.x1 - J.x0, h: 250 * J.scale + 20 });
+    return out;
   }
 
   private joined(id: BandMember) {
