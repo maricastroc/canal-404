@@ -2135,8 +2135,9 @@ export class LabScene extends Phaser.Scene {
     const lines = near ? s.nearLines : s.missLines;
     const line = bounced ? s.bounceSay : lines[(this.fails - 1) % lines.length];
     const showHint = !offGuide && this.fails === 2;
-    const lineText = offGuide ? s.offGuideSay : showHint ? s.psst(this.text.hint) : bounced ? line : `${line} ${reason}`;
-    this.say(lineText, showHint || offGuide ? 5200 : 2400);
+    const tip = !offGuide && !bounced && this.fails === 1 ? this.text.tip : undefined;
+    const lineText = offGuide ? s.offGuideSay : showHint ? s.psst(this.text.hint) : tip ? tip : bounced ? line : `${line} ${reason}`;
+    this.say(lineText, showHint || offGuide ? 5200 : tip ? 4200 : 2400);
     if (showHint) this.showBulb();
     const advice = offGuide ? s.offGuideAdvice : showHint ? s.hint(this.text.hint) : s.tryAgain;
     this.announce(s.failed(report, advice, this.fails === 1));

@@ -30,7 +30,7 @@ const LAYOUT: Record<string, Layout> = {
   toast: { target: 1830, pixel: 1690 },
   juice: { target: 1830, pixel: 1680, shelf: { x: 1300, y: 560 } },
   remote: { target: 1830, pixel: 1690, juice: 1540, shelf: { x: 1600, y: 560 } },
-  finale: { target: 1838, pixel: 1300, juice: 1462, tv: 1642, shelf: { x: 1300, y: 690 } },
+  finale: { target: 1838, pixel: 1300, juice: 1462, tv: 1642, shelf: { x: 450, y: 770 } },
   kibble: { target: 1830, bell: 1700, tv: 1560, juice: 1360, shelf: { x: 1770, y: 600 } },
   vinyl: { pet: 1120, tv: 1410, target: 1830, bell: 1712, juice: 1600, shelf: { x: 1790, y: 470 } },
   strike: { target: 262, bell: 348, juice: 402, pet: 1535, tv: 1808, shelf: { x: 1580, y: 520 } },

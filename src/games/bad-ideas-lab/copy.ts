@@ -94,12 +94,13 @@ export const COPY = localized({
         goal: "Faça a bolinha apertar o botão do controle.",
         story: "O controle tá do outro lado. A bolinha vai ter que voltar!",
         hint: "Use as duas esteiras com as setas para a esquerda, uma mais baixa que a outra.",
+        tip: "Eu pintei setinhas na esteira. Ela empurra pra onde elas apontam!",
         win: "A TV ligou! Peraí... isso é o Canal 404?",
       },
       finale: {
         title: "A pior ideia de todas",
         goal: "Faça a bolinha tocar o sino atrás do muro.",
-        story: "O sino tá atrás do muro. Vale usar tudo da caixa!",
+        story: "O sino tá escondido atrás do muro. Quero ouvir ele tocar!",
         hint: "Use a mola para passar por cima do muro. Depois, uma esteira leva a bolinha até o sino.",
         win: "DING! A máquina mais inútil do mundo funcionou. E eu já tenho ideias ainda piores.",
         result: "Fim do primeiro ato!",
@@ -468,12 +469,13 @@ export const COPY = localized({
         goal: "Make the ball press the button on the remote.",
         story: "The remote is on the other side. The ball has to go back!",
         hint: "Use both belts with the arrows pointing left, one lower than the other.",
+        tip: "I drew little arrows on the belt. It pushes where they point!",
         win: "The TV is on! Wait... is that Canal 404?",
       },
       finale: {
         title: "The worst idea of all",
         goal: "Make the ball ring the bell behind the wall.",
-        story: "The bell is behind the wall. Use anything in the box!",
+        story: "The bell is hiding behind the wall. I want to hear it ring!",
         hint: "Use the spring to get over the wall. Then a belt takes the ball to the bell.",
         win: "DING! The most useless machine in the world works. And I already have even worse ideas.",
         result: "End of act one!",
@@ -801,7 +803,7 @@ export const COPY = localized({
 
 export type LabCopy = (typeof COPY)[Locale];
 
-export type LevelText = { title: string; goal: string; story: string; hint: string; win: string; cheer?: string; result?: string };
+export type LevelText = { title: string; goal: string; story: string; hint: string; win: string; tip?: string; cheer?: string; result?: string };
 
 export function levelText(copy: LabCopy, id: string): LevelText {
   return copy.levels[id as keyof LabCopy["levels"]];
