@@ -5,7 +5,8 @@ import { solve } from "@/characters/canon/skeleton";
 import type { Layer, Pose } from "@/characters/canon/types";
 import { arm } from "@/characters/canon/poses";
 import { figureBounds } from "@/characters/canon/validate";
-import { BAND_FACES, BAND_KIDS, BAND_LAYERS, BAND_OUTFIT, BAND_POSES, LEAD_LINE, type BandKid } from "@/characters/sprites/talentShow";
+import { BAND_FACES, BAND_GAZE, BAND_KIDS, BAND_LAYERS, BAND_OUTFIT, BAND_POSES, GAZE_FACES, LEAD_LINE, type BandKid } from "@/characters/sprites/talentShow";
+import type { V } from "@/characters/canon/vec";
 
 export type BandSheet = Record<string, { svg: string; res: number }>;
 
@@ -27,9 +28,9 @@ function frameOf(kid: BandKid, full: Pose, part: "all" | "head" | "body" = "all"
   return [x0, y0, Math.ceil(b.x1 + MARGIN) - x0, Math.ceil(y1 + MARGIN) - y0];
 }
 
-function layer(kid: BandKid, pose: Pose, only: Layer[], frame: Frame, expression = BAND_FACES.normal, lead = false) {
+function layer(kid: BandKid, pose: Pose, only: Layer[], frame: Frame, expression = BAND_FACES.normal, lead = false, look?: V) {
   const [x, y, w, h] = frame;
-  const figure = <Figure model={BAND_KIDS[kid]} pose={pose} outfit={BAND_OUTFIT[kid]} expression={expression} only={only} />;
+  const figure = <Figure model={BAND_KIDS[kid]} pose={pose} outfit={BAND_OUTFIT[kid]} expression={expression} only={only} look={look} />;
   const body = toMarkup(lead ? weighInk(figure, LEAD_LINE) : figure);
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}">${body}</svg>\n`, res: lead ? RES.lead : RES.band };
 }
@@ -46,6 +47,7 @@ export function bandSheet(): BandSheet {
       }
       const headFrame = frameOf(kid, poses.ready, "head");
       for (const [face, expression] of Object.entries(BAND_FACES)) sheet[`head-${kid}-${face}${tag}`] = layer(kid, poses.ready, BAND_LAYERS.head, headFrame, expression, lead);
+      if (!lead) for (const face of GAZE_FACES) for (const [gaze, look] of Object.entries(BAND_GAZE)) sheet[`head-${kid}-${face}-${gaze}`] = layer(kid, poses.ready, BAND_LAYERS.head, headFrame, BAND_FACES[face], false, look);
       if (BAND_KIDS[kid].heads.front.drawBack) sheet[`hair-${kid}${tag}`] = layer(kid, poses.ready, BAND_LAYERS.hair, frameOf(kid, poses.ready, "head"), BAND_FACES.normal, lead);
     }
   }
