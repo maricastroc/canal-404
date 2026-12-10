@@ -116,6 +116,7 @@ const COPY = localized({
     replayLevel: "Refazer fase",
     playAgain: "Jogar de novo",
     nextLevel: (word: LevelWord) => `Próxima ${word}`,
+    firstLevel: (word: LevelWord) => `Começar pela ${word} 1`,
     catalog: "Ver catálogo",
     nextGame: "Próximo jogo",
     pickLevel: (word: LevelWord) => `Escolher ${word}`,
@@ -197,6 +198,7 @@ const COPY = localized({
     replayLevel: "Replay level",
     playAgain: "Play again",
     nextLevel: (word: LevelWord) => `Next ${LEVEL[word]}`,
+    firstLevel: (word: LevelWord) => `Start from ${LEVEL[word]} 1`,
     catalog: "See catalog",
     nextGame: "Next game",
     pickLevel: (word: LevelWord) => PICK[word],
@@ -697,11 +699,17 @@ export function IntroPanel({
   const introActions: BarAction[] = adventure
     ? [{ key: "play", label: game.resumable ? (resume ? copy.continueShort : copy.startShort) : copy.play, icon: playIcon, tone: "sun", size: "lg", onClick: begin, buttonRef: playRef }, helpAction]
     : mission
-      ? [
-          { key: "mission", label: copy.startMission, icon: <MissionIcon className="size-7 text-ink" />, tone: "sun", size: "lg", onClick: onStartMission, buttonRef: playRef },
-          { key: "skip", label: copy.skipMission, tone: "cream", onClick: onSkipMission },
-          helpAction,
-        ]
+      ? mission.state === "completed" && leveled
+        ? [
+            { key: "play", label: levels?.special[suggested] ? copy.playSpecial : copy.playLevel(word, suggested + 1), icon: playIcon, tone: "sun", size: "lg", onClick: () => onPlay(suggested), buttonRef: playRef },
+            { key: "mission", label: copy.retryMission, icon: <MissionIcon className="size-5 text-ink" />, tone: "cream", onClick: onStartMission },
+            helpAction,
+          ]
+        : [
+            { key: "mission", label: copy.startMission, icon: <MissionIcon className="size-7 text-ink" />, tone: "sun", size: "lg", onClick: onStartMission, buttonRef: playRef },
+            { key: "skip", label: copy.skipMission, tone: "cream", onClick: onSkipMission },
+            helpAction,
+          ]
       : game.resumable && onNew
         ? resume
           ? [
@@ -1104,6 +1112,7 @@ export function ResultPanel({
   onJoin,
   onRestart,
   onNext,
+  fromStart = false,
   onLevels,
   onAlt,
 }: {
@@ -1116,6 +1125,7 @@ export function ResultPanel({
   onJoin?: (nickname: string) => Promise<JoinOutcome>;
   onRestart: () => void;
   onNext?: () => void;
+  fromStart?: boolean;
   onLevels?: () => void;
   onAlt?: () => void;
 }) {
@@ -1147,7 +1157,7 @@ export function ResultPanel({
   const finale = Boolean(result.won && result.level && result.level.index + 1 >= result.level.total && !mission);
   const after = finale ? schedule.next([game.slug]) : null;
   const ahead = Boolean((onNext && !mission) || after);
-  const nextAction: BarAction = { key: "next", label: copy.nextLevel(word), icon: <PlayIcon className="size-5 text-ink" />, tone: onNext && !mission ? "sun" : "cream", onClick: onNext };
+  const nextAction: BarAction = { key: "next", label: fromStart ? copy.firstLevel(word) : copy.nextLevel(word), icon: <PlayIcon className="size-5 text-ink" />, tone: onNext && !mission ? "sun" : "cream", onClick: onNext };
   const resultActions: BarAction[] = [
     ...(onNext && !mission ? [{ ...nextAction, buttonRef: mainRef }] : []),
     ...(after ? [{ key: "next-game", label: copy.nextGame, icon: <PlayIcon className="size-5 text-ink" />, tone: "sun" as const, href: `/play/${after.game.slug}` }] : []),
