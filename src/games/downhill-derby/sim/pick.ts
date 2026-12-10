@@ -10,11 +10,11 @@ export const RIVAL_SPREAD = 0.4;
 const slowest = (time: number) => ({ deco: time, bruno: time, lina: time, mila: time });
 
 export const RIVAL_FLOOR: Readonly<Record<CourseId, Readonly<Record<CartId, number>>>> = {
-  arlindo: slowest(69.3),
-  feira: slowest(75.4),
-  antena: slowest(110.5),
-  arraia: slowest(58.6),
-  christmas: slowest(48.5),
+  arlindo: slowest(105.7),
+  feira: slowest(118.8),
+  antena: slowest(137.1),
+  arraia: slowest(105.4),
+  christmas: slowest(87.3),
 };
 
 export const LINA_TOP: Readonly<Record<CourseId, Readonly<Record<CartId, number>>>> = {
