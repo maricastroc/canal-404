@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { ArrowBigDown, Crosshair, Info, Lightbulb, Maximize2, Minimize2, Play, RotateCcw, RotateCw, Square, Star, Trash, Undo2, X } from "lucide";
+import { ArrowBigDown, Crosshair, Info, Lightbulb, Maximize2, Minimize2, Play, RotateCcwSquare, RotateCwSquare, Square, Star, Trash, Undo2, X } from "lucide";
 import type { IconSpec } from "../kit/icons";
 import { CSS } from "@/games/kit/colors";
 
@@ -10,8 +10,8 @@ const ICONS = {
   stop: { icon: Square, size: 36, strokeWidth: 2.7, fill: CSS.paper },
   trash: { icon: Trash, size: 38, strokeWidth: 2.5, fill: CSS.steel },
   hint: { icon: Lightbulb, size: 40, strokeWidth: 2.4, fill: CSS.sun },
-  rotate: { icon: RotateCw, size: 52, strokeWidth: 3.2 },
-  "rotate-back": { icon: RotateCcw, size: 52, strokeWidth: 3.2 },
+  rotate: { icon: RotateCwSquare, size: 52, strokeWidth: 3.2 },
+  "rotate-back": { icon: RotateCcwSquare, size: 52, strokeWidth: 3.2 },
   undo: { icon: Undo2, size: 40, strokeWidth: 2.8 },
   info: { icon: Info, size: 32, strokeWidth: 2.6, color: CSS.screen },
   overview: { icon: Maximize2, size: 36, strokeWidth: 2.8 },
