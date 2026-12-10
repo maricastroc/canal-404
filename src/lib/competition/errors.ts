@@ -25,7 +25,7 @@ const ERRORS_EN: Record<string, string> = {
   rate_limited: "Easy there! Too many tries in a row. Wait a little.",
   wrong_player: "This ticket belongs to someone else.",
   conflict: "Someone else already sent this result.",
-  not_joined: "Pick a nickname to join the board.",
+  not_joined: "To join the board, pick a nickname.",
   outdated: "The game was updated while this page was open. Reload the page to play the new version.",
 };
 

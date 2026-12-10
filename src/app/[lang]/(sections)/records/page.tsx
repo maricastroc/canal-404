@@ -13,7 +13,7 @@ const COPY = localized({
     },
     kicker: "Quadro dos campeões",
     title: "Fliperama de recordes",
-    lede: "Cada jogo tem sua própria regra. Jogue, escolha um apelido no fim da partida e tente tirar o primeiro lugar de alguém.",
+    lede: "Cada jogo tem sua própria regra. Para tentar tirar o primeiro lugar de alguém, jogue e entre no placar no fim da partida. Escolha um apelido.",
     loading: "Ligando o fliperama…",
   },
   en: {
@@ -23,7 +23,7 @@ const COPY = localized({
     },
     kicker: "Hall of champions",
     title: "Record arcade",
-    lede: "Every game has its own rule. Play, pick a nickname at the end of the run and try to take first place from someone.",
+    lede: "Every game has its own rule. To try to take first place from someone, play and join the board at the end of the run. Pick a nickname.",
     loading: "Switching on the arcade…",
   },
 });

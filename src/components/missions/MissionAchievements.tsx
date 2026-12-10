@@ -13,7 +13,7 @@ import { useMissionToday } from "@/lib/missions/hooks";
 const COPY = localized({
   "pt-BR": {
     unconfigured: "Os selos chegam quando o placar do canal estrear.",
-    notJoined: "Tire a carteirinha e cumpra a Missão 404 do Dia para ganhar selos.",
+    notJoined: "Para ganhar selos, cumpra a Missão 404 do Dia e entre no placar. Escolha um apelido no fim da partida.",
     offline: "Sem sinal do canal agora. Seus selos continuam guardados.",
     title: "Selos da Missão 404",
     intro: "Cumpra a Missão 404 do Dia e cole os selos na sua carteirinha.",
@@ -25,7 +25,7 @@ const COPY = localized({
   },
   en: {
     unconfigured: "Stamps arrive when the channel's board premieres.",
-    notJoined: "Get your membership card and complete the Mission 404 of the Day to earn stamps.",
+    notJoined: "To earn stamps, complete the Mission 404 of the Day and join the board. Pick a nickname at the end of the run.",
     offline: "No signal from the channel right now. Your stamps are still saved.",
     title: "Mission 404 stamps",
     intro: "Complete the Mission 404 of the Day and stick the stamps on your membership card.",

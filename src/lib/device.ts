@@ -28,6 +28,10 @@ function subscribeNarrow(onChange: () => void) {
   return () => media.removeEventListener("change", onChange);
 }
 
+export function isNarrowScreen() {
+  return typeof window !== "undefined" && window.matchMedia(NARROW).matches;
+}
+
 export function useNarrowScreen() {
   return useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
 }

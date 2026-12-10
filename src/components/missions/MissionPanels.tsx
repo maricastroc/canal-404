@@ -14,7 +14,7 @@ import type { MissionTodayResponse, MissionView, RecentDay } from "@/lib/mission
 const COPY = localized({
   "pt-BR": {
     title: "Seu boletim",
-    noCard: "Jogue a missão e escolha um apelido no fim da partida. Com ele, você entra no placar e começa o seu boletim.",
+    noCard: "Para a missão contar e começar seu boletim, entre no placar no fim da partida. Escolha um apelido.",
     hasCard: "Já tem carteirinha? Ela só vale no navegador em que foi tirada.",
     seeCard: "Ver minha carteirinha",
     tries: ["tentativa", "tentativas"] as [string, string],
@@ -57,7 +57,7 @@ const COPY = localized({
   },
   en: {
     title: "Your report card",
-    noCard: "Play the mission and pick a nickname at the end of the run. With it, you join the board and start your report card.",
+    noCard: "For the mission to count and your report card to start, join the board at the end of the run. Pick a nickname.",
     hasCard: "Already have a membership card? It only works in the browser where you got it.",
     seeCard: "See my membership card",
     tries: ["try", "tries"],

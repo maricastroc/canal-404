@@ -27,7 +27,7 @@ const COPY = localized({
     checkingTitle: "Conferindo a missão…",
     checking: "O canal está checando sua partida.",
     nicknameTitle: "Falta seu apelido",
-    nickname: "Escolha um apelido no placar abaixo para a missão contar.",
+    nickname: "Para a missão contar, entre no placar. Escolha um apelido.",
     outsideTitle: "Fora da missão",
     outside: "Esta partida não entrou na missão. Ela pode ter trocado enquanto você jogava.",
     lateTitle: "A missão já tinha mudado",
@@ -68,7 +68,7 @@ const COPY = localized({
     checkingTitle: "Checking the mission…",
     checking: "The channel is checking your run.",
     nicknameTitle: "Pick a nickname",
-    nickname: "Pick a nickname on the board below so the mission counts.",
+    nickname: "For the mission to count, join the board. Pick a nickname.",
     outsideTitle: "Not part of the mission",
     outside: "This run didn't count for the mission. It may have changed while you were playing.",
     lateTitle: "The mission had already changed",
@@ -109,7 +109,7 @@ export function describeMission(view: MissionView, board: BoardState | null, loc
   const copy = COPY[locale];
   if (!board) return { tone: "off", headline: copy.offTitle, text: copy.off };
   if (board.phase === "sending") return { tone: "wait", headline: copy.checkingTitle, text: copy.checking };
-  if (board.phase === "join") return { tone: "wait", headline: copy.nicknameTitle, text: copy.nickname };
+  if (board.phase === "join") return board.counts ? { tone: "wait", headline: copy.nicknameTitle, text: copy.nickname } : { tone: "miss", headline: copy.missedTitle, text: copy.retry(copy.missed) };
   const outcome = board.outcome;
   switch (outcome.kind) {
     case "accepted": {

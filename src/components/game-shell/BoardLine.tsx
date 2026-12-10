@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Garland } from "@/components/keepsake/Garland";
 import { DoneIcon, KeyIcon, OfflineIcon, TrophyIcon } from "@/components/art/Icons";
 import { NicknameForm } from "@/components/competition/NicknameForm";
+import { InkButton } from "@/components/ui/Primitives";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import type { GameMeta } from "@/games/registry";
 import { useCopy, useLocale } from "@/i18n/client";
@@ -17,10 +18,13 @@ import { BOARD_META, isFinishersBoard, isGameSlug, type GameSlug } from "@/lib/c
 import { serverMessage } from "@/lib/competition/errors";
 import { recordsHref } from "@/lib/competition/links";
 import { boardNickname } from "@/lib/competition/nickname";
-import { useRevealWhen } from "@/lib/reveal";
+import type { Stake } from "@/lib/competition/invite";
+import { reveal, useRevealWhen } from "@/lib/reveal";
 import { isDesktopApp } from "@/lib/platform";
 
-export type BoardState = { phase: "sending" } | { phase: "join"; waiting: number } | { phase: "done"; outcome: SubmitOutcome; joined?: boolean };
+export type BoardState = { phase: "sending" } | { phase: "join"; waiting: number; counts: boolean; nudge: boolean; stake?: Stake } | { phase: "done"; outcome: SubmitOutcome; joined?: boolean };
+
+const JOIN_ID = "board-join";
 
 export function boardImproved(state: BoardState | null) {
   return state?.phase === "done" && state.outcome.kind === "accepted" && Boolean(state.outcome.response.board?.improved);
@@ -74,7 +78,10 @@ const COPY = localized({
     sending: "Transmitindo seu resultado…",
     live: "Ao vivo",
     noSignal: "Sem sinal",
-    join: "Quer ver seu nome no placar? Escolha um apelido e este resultado entra na disputa.",
+    join: "Quer ver seu nome no placar, com este resultado na disputa? Escolha um apelido.",
+    invite: "Quer seu nome no placar? Escolha um apelido.",
+    stakePlace: (place: string) => `Com esse resultado, você ficaria em ${place}!`,
+    stakeEmpty: "Ninguém entrou neste placar ainda. Seu nome pode ser o primeiro.",
     waiting: (count: number) => (count === 1 ? "Mais 1 resultado seu está esperando o apelido e entra junto." : `Mais ${formatNumber(count, "pt-BR")} resultados seus estão esperando o apelido e entram juntos.`),
     joinButton: "Entrar no placar",
     arcade: "Ver o fliperama de recordes",
@@ -129,7 +136,10 @@ const COPY = localized({
     sending: "Broadcasting your result…",
     live: "Live",
     noSignal: "No signal",
-    join: "Want to see your name on the board? Pick a nickname and this result joins the race.",
+    join: "Want to see your name on the board, with this result in the race? Pick a nickname.",
+    invite: "Want your name on the board? Pick a nickname.",
+    stakePlace: (place: string) => `With this result, you'd be ${place}!`,
+    stakeEmpty: "Nobody is on this board yet. Your name could be the first.",
     waiting: (count: number) => (count === 1 ? "1 more of your results is waiting for the nickname and goes up with it." : `${formatNumber(count, "en")} more of your results are waiting for the nickname and go up with it.`),
     joinButton: "Join the board",
     arcade: "Visit the record arcade",
@@ -236,6 +246,41 @@ function levelOfBoard(id: string) {
   return level && level !== "all" ? level : null;
 }
 
+function stakeText(stake: Stake | undefined, copy: Copy, locale: Locale) {
+  if (!stake) return null;
+  return "empty" in stake ? copy.stakeEmpty : copy.stakePlace(ordinal(stake.place, locale));
+}
+
+export function BoardInvite({ game, state, onInvite }: { game: GameMeta; state: BoardState; onInvite?: () => void }) {
+  const copy = useCopy(COPY);
+  const locale = useLocale();
+  if (state.phase !== "join" || !state.counts || !state.nudge) return null;
+  const stake = stakeText(state.stake, copy, locale);
+  const finishers = finishersOf(game);
+  const go = () => {
+    onInvite?.();
+    const section = document.getElementById(JOIN_ID);
+    if (!section) return;
+    section.querySelector("input")?.focus({ preventScroll: true });
+    reveal(section.querySelector("form") ?? section);
+  };
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.6 }}
+      className="on-dark mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-[3px] border-ink bg-plum-900 px-3 py-2.5 text-cream shadow-[var(--shadow-ink-sm)]"
+    >
+      <p aria-live="polite" className={`min-w-0 flex-1 basis-56 text-pretty font-semibold leading-snug ${stake ? "text-sun" : "text-cream"}`}>
+        {stake ?? (finishers ? copy.finishersJoin : copy.invite)}
+      </p>
+      <InkButton tone="sun" size="sm" onClick={go} className="shrink-0">
+        {finishers ? copy.finishersJoinButton : copy.joinButton}
+      </InkButton>
+    </motion.div>
+  );
+}
+
 function RecordStamp() {
   const still = useReducedMotion();
   const copy = useCopy(COPY);
@@ -287,6 +332,8 @@ export function BoardLine({ game, state, onJoin, festive = false }: { game: Game
   const label = festive ? copy.festiveLabel : boardLabel(game, locale);
   const finishers = finishersOf(game);
   const sectionRef = useRevealWhen<HTMLElement>(boardImproved(state));
+  if (state.phase === "join" && !state.counts) return null;
+  const stake = state.phase === "join" ? stakeText(state.stake, copy, locale) : null;
   const line =
     state.phase === "sending"
       ? ({ text: copy.sending, live: true } satisfies Line)
@@ -297,6 +344,7 @@ export function BoardLine({ game, state, onJoin, festive = false }: { game: Game
   return (
     <motion.section
       ref={sectionRef}
+      id={state.phase === "join" ? JOIN_ID : undefined}
       aria-label={label}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -319,6 +367,7 @@ export function BoardLine({ game, state, onJoin, festive = false }: { game: Game
       </div>
       {state.phase === "join" ? (
         <>
+          {stake ? <p className="copy mt-1.5 font-bold text-sun">{stake}</p> : null}
           <p className="copy mt-1.5 font-semibold">{finishers ? copy.finishersJoin : copy.join}</p>
           {state.waiting > 0 ? <p className="copy-sm mt-1 text-cream-2">{copy.waiting(state.waiting)}</p> : null}
           <NicknameForm dark submitLabel={finishers ? copy.finishersJoinButton : copy.joinButton} onSubmit={onJoin} />

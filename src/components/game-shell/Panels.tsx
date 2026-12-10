@@ -30,7 +30,7 @@ import { useFlatScreen, useNarrowScreen, useTouchScreen } from "@/lib/device";
 import type { JoinOutcome } from "@/lib/competition/client";
 import { missionOverridesStars } from "@/lib/missions/goals";
 import type { MissionState, MissionView } from "@/lib/missions/types";
-import { BoardLine, type BoardState } from "./BoardLine";
+import { BoardInvite, BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
 import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
@@ -1110,6 +1110,7 @@ export function ResultPanel({
   board,
   mission = null,
   onJoin,
+  onInvite,
   onRestart,
   onNext,
   onSpecial,
@@ -1124,6 +1125,7 @@ export function ResultPanel({
   board?: BoardState | null;
   mission?: MissionView | null;
   onJoin?: (nickname: string) => Promise<JoinOutcome>;
+  onInvite?: () => void;
   onRestart: () => void;
   onNext?: () => void;
   onSpecial?: () => void;
@@ -1258,6 +1260,7 @@ export function ResultPanel({
           </div>
         </div>
         <div className="wideshort:mt-4">
+          {narrow && board && onJoin ? <BoardInvite game={game} state={board} onInvite={onInvite} /> : null}
           {result.keepsake && !mission ? <UnlockMoment keepsake={result.keepsake} delay={result.won ? 0.75 : 0.25} /> : null}
           {result.standings?.length ? <Standings rows={result.standings} label={copy.standings} /> : null}
           {result.facts?.length ? <Facts facts={result.facts} label={copy.facts} /> : null}
