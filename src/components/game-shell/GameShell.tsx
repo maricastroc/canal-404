@@ -236,11 +236,11 @@ export function GameShell({ slug }: { slug: string }) {
   const awaitJoin = useCallback(
     (pending: PendingRun, seq: number) => {
       pendingRef.current = pending;
-      joinFromRef.current = "form";
       const board = isGameSlug(slug) ? slug : null;
       const level = game.levels ? pending.level : null;
       const rank = board ? projectedRank(board, level, pending.result) : null;
       const invite = !rank ? "none" : isNarrowScreen() && takeInviteTurn() ? "top" : "form";
+      joinFromRef.current = invite === "top" ? "top" : "form";
       setBoard({ phase: "join", waiting: pendingCount(), counts: Boolean(rank), nudge: invite === "top" });
       track({ name: "board_submit", game: slug, outcome: "not_joined", invite });
       if (!board || !rank || isFinishersBoard(board)) return;
@@ -881,9 +881,6 @@ export function GameShell({ slug }: { slug: string }) {
               board={board}
               mission={result.mission}
               onJoin={joinBoard}
-              onInvite={() => {
-                joinFromRef.current = "top";
-              }}
               onRestart={restart}
               onNext={
                 result.fromStart !== null

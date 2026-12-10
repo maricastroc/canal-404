@@ -30,7 +30,7 @@ import { useFlatScreen, useNarrowScreen, useTouchScreen } from "@/lib/device";
 import type { JoinOutcome } from "@/lib/competition/client";
 import { missionOverridesStars } from "@/lib/missions/goals";
 import type { MissionState, MissionView } from "@/lib/missions/types";
-import { BoardInvite, BoardLine, type BoardState } from "./BoardLine";
+import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
 import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
@@ -1110,7 +1110,6 @@ export function ResultPanel({
   board,
   mission = null,
   onJoin,
-  onInvite,
   onRestart,
   onNext,
   onSpecial,
@@ -1125,7 +1124,6 @@ export function ResultPanel({
   board?: BoardState | null;
   mission?: MissionView | null;
   onJoin?: (nickname: string) => Promise<JoinOutcome>;
-  onInvite?: () => void;
   onRestart: () => void;
   onNext?: () => void;
   onSpecial?: () => void;
@@ -1208,7 +1206,10 @@ export function ResultPanel({
   const text = result.copy?.text ?? (result.won ? game.copy?.winText : game.copy?.loseText) ?? "";
   const showScore = result.won || result.score !== 0;
   const boardLeft = !mission && !showScore && !recordNote && !result.standings?.length && !result.facts?.length && !result.goals?.length;
-  const boardLine = board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} festive={Boolean(result.keepsake)} /> : null;
+  const nudged = narrow && board?.phase === "join" && board.nudge;
+  const [boardTop, setBoardTop] = useState(false);
+  if (nudged && !boardTop) setBoardTop(true);
+  const boardLine = board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} festive={Boolean(result.keepsake)} short={boardTop} /> : null;
   return (
     <OverlayFrame label={result.won ? copy.winLabel(title) : copy.loseLabel(title)} className="max-w-2xl p-5 sm:p-7 wideshort:max-w-5xl wideshort:p-5">
       {isRecord && (
@@ -1260,7 +1261,7 @@ export function ResultPanel({
           </div>
         </div>
         <div className="wideshort:mt-4">
-          {narrow && board && onJoin ? <BoardInvite game={game} state={board} onInvite={onInvite} /> : null}
+          {boardTop ? boardLine : null}
           {result.keepsake && !mission ? <UnlockMoment keepsake={result.keepsake} delay={result.won ? 0.75 : 0.25} /> : null}
           {result.standings?.length ? <Standings rows={result.standings} label={copy.standings} /> : null}
           {result.facts?.length ? <Facts facts={result.facts} label={copy.facts} /> : null}
@@ -1291,11 +1292,11 @@ export function ResultPanel({
             </dl>
           ) : null}
           {recordNote && <p className="copy-sm mt-2 text-ink-soft">{recordNote}</p>}
-          {boardLeft ? boardLine : null}
+          {boardLeft && !boardTop ? boardLine : null}
         </div>
         <div className="wideshort:mt-4 wideshort:[&>*:first-child]:mt-0">
           {mission ? <MissionLine view={mission} board={board ?? null} /> : null}
-          {boardLeft ? null : boardLine}
+          {boardLeft || boardTop ? null : boardLine}
           {!docked && !result.won ? (
             <>
               {confirmBox}
