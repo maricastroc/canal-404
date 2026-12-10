@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { BALLOON_FONT, speechBalloon } from "../../kit/ui";
 import type { CartId } from "../sim/carts";
 import { CSS } from "@/games/kit/colors";
+import { leanGraphics } from "./leanGraphics";
 
 type Bubble = { who: CartId; root: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; w: number; h: number; shift: number; age: number; box: Phaser.Geom.Rectangle };
 
@@ -109,6 +110,7 @@ export class RivalVoice {
     b.label.setX(x);
     b.g.clear();
     speechBalloon(b.g, x - b.w / 2, -TAIL - b.h, b.w, b.h, { x: 0, y: 0 }, { k: FONT / BALLOON_FONT });
+    leanGraphics(b.g);
   }
 
   private drop(who: CartId) {

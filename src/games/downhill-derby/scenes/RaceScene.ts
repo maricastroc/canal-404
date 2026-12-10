@@ -27,6 +27,7 @@ import { boing, DOWNHILL_SFX, PADDLE, poseSound, rollGrain, windGrain } from "..
 import { CartView } from "./cart";
 import { CoachPlan, CoachView, coachButton } from "./coach";
 import { WorldFx } from "./fx";
+import { LeanSweep, leanGraphics, leanTree } from "./leanGraphics";
 import { formatNumber } from "@/i18n/format";
 import { H, Hud, W, formatSeconds, type EdgeTag, type HudButton, type Marker, type Pin, type RaceHud, type StandingRow, type TouchButton } from "./hud";
 import { FULL_FRAME, type Frame, hudFrame } from "../layout";
@@ -126,6 +127,10 @@ const FINALE = { rockets: [900, 1250, 1600], closeUp: 2000, closeMs: 1400, host:
 const CLOSE = { top: 150, maxZoom: 2.3, tallView: 700, room: 190, head: 250, side: 300, gap: 34, back: 265 };
 const LINE_FONT = { full: 40, tall: 14 };
 const ROCKETS = [{ x: 0.2, y: 0.34 }, { x: 0.75, y: 0.12 }, { x: 0.5, y: 0.46 }];
+const QUALITY = { tiers: 2, window: 2000, warmup: 1, minFps: 45, busyMs: 9, hitch: 250, sweep: 90 };
+const CLOCK_STEPS = [4, 6, 6];
+const TRAIL_BY_TIER = [TRAIL, 16, 0];
+let sessionQuality = 0;
 
 function tierOf(speed: number) {
   let t = 0;
@@ -292,8 +297,24 @@ export class RaceScene extends Phaser.Scene {
   private crouchSteps = 0;
   private raceSteps = 0;
   private lastInput = IDLE;
+  private quality = 0;
   private fpsFrames = 0;
-  private fpsSeconds = 0;
+  private fpsMs = 0;
+  private tierFrames = 0;
+  private tierMs = 0;
+  private tierBusy = 0;
+  private stepAt = 0;
+  private busy = 0;
+  private frameCount = 0;
+  private readonly leanSweep = new LeanSweep();
+
+  get qualityTier() {
+    return this.quality;
+  }
+
+  fpsAverage() {
+    return this.fpsMs > 0 ? (this.fpsFrames * 1000) / this.fpsMs : 0;
+  }
 
   constructor() {
     super("race");
@@ -396,7 +417,17 @@ export class RaceScene extends Phaser.Scene {
     this.input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.pointerUp(p));
     this.music = new RaceMusic();
     this.hum = new EngineHum();
+    const preStep = () => {
+      this.stepAt = performance.now();
+    };
+    const postRender = () => {
+      this.busy = performance.now() - this.stepAt;
+    };
+    this.game.events.on(Phaser.Core.Events.PRE_STEP, preStep);
+    this.game.events.on(Phaser.Core.Events.POST_RENDER, postRender);
     this.events.on(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.PRE_STEP, preStep);
+      this.game.events.off(Phaser.Core.Events.POST_RENDER, postRender);
       this.input.removeAllListeners();
       this.fireworks.destroy();
       this.treeLights.destroy();
@@ -416,7 +447,32 @@ export class RaceScene extends Phaser.Scene {
       this.music.release();
     });
     watchFrame(this, (frame) => this.applyFrame(frame));
+    leanTree(this.children.list);
     this.restartRace();
+  }
+
+  private setQuality(tier: number) {
+    this.quality = Math.min(QUALITY.tiers, tier);
+    sessionQuality = Math.max(sessionQuality, this.quality);
+    this.fx.setTier(this.quality);
+    if (this.trail.length > TRAIL_BY_TIER[this.quality]) this.trail.splice(0, this.trail.length - TRAIL_BY_TIER[this.quality]);
+  }
+
+  private watchQuality(deltaMs: number) {
+    if (this.phase !== "race" || deltaMs <= 0 || deltaMs >= QUALITY.hitch) return;
+    this.fpsFrames += 1;
+    this.fpsMs += deltaMs;
+    if (this.quality >= QUALITY.tiers || this.raceTime < QUALITY.warmup || this.sim.finished || this.finaleT >= 0 || this.closeFrom) return;
+    this.tierFrames += 1;
+    this.tierMs += deltaMs;
+    this.tierBusy += this.busy;
+    if (this.tierMs < QUALITY.window) return;
+    const fps = (this.tierFrames * 1000) / this.tierMs;
+    const busy = this.tierBusy / this.tierFrames;
+    this.tierFrames = 0;
+    this.tierMs = 0;
+    this.tierBusy = 0;
+    if (fps < QUALITY.minFps && busy > QUALITY.busyMs) this.setQuality(this.quality + 1);
   }
 
   private tipFor(key: "align" | "awnings" | "loop" | "jumpLine") {
@@ -855,6 +911,12 @@ export class RaceScene extends Phaser.Scene {
 
   restartRace() {
     this.bounceMissPending = false;
+    this.fpsFrames = 0;
+    this.fpsMs = 0;
+    this.tierFrames = 0;
+    this.tierMs = 0;
+    this.tierBusy = 0;
+    this.setQuality(sessionQuality);
     this.music.stop();
     this.hum.start();
     this.pickRivals();
@@ -916,8 +978,6 @@ export class RaceScene extends Phaser.Scene {
     this.crouchSteps = 0;
     this.raceSteps = 0;
     this.lastInput = IDLE;
-    this.fpsFrames = 0;
-    this.fpsSeconds = 0;
     this.freeze = 0;
     this.camRush = 0;
     this.charged = false;
@@ -1069,10 +1129,9 @@ export class RaceScene extends Phaser.Scene {
   update(_time: number, deltaMs: number) {
     const dt = Math.min(deltaMs, 100) / 1000;
     this.elapsed += dt;
-    if (this.phase === "race" && deltaMs < 1000) {
-      this.fpsFrames += 1;
-      this.fpsSeconds += deltaMs / 1000;
-    }
+    this.watchQuality(deltaMs);
+    this.frameCount += 1;
+    if (this.frameCount % QUALITY.sweep === 0) this.leanSweep.sweep(this.children.list);
     if (this.phase === "countdown") this.tickCountdown(dt);
     else {
       if (this.freeze > 0) this.freeze -= dt;
@@ -1196,7 +1255,8 @@ export class RaceScene extends Phaser.Scene {
       tricks: sim?.stats.tricks ?? 0,
       inputs: minutes > 0 ? this.presses / minutes : 0,
       crouch: this.raceSteps > 0 ? (this.crouchSteps * 100) / this.raceSteps : 0,
-      fps: this.fpsSeconds > 0 ? this.fpsFrames / this.fpsSeconds : 0,
+      fps: this.fpsAverage(),
+      quality: this.quality,
     };
   }
 
@@ -1975,6 +2035,7 @@ export class RaceScene extends Phaser.Scene {
     }
     this.drawLips(x, speed);
     this.drawOverlay(x, y, land);
+    leanGraphics(this.overlay, false);
     if (sim.mode === "crash" && dt > 0 && crash > 0.55 && Math.random() < dt * 6) this.fx.stars(x + 20, y - 150);
     this.updateCamera(dt, x, y, land);
     this.updateHud(dt, x, y);
@@ -2077,10 +2138,12 @@ export class RaceScene extends Phaser.Scene {
   private drawTrail(dt: number, x: number, y: number, angle: number, speed: number) {
     const g = this.trailG;
     g.clear();
-    if (dt > 0 && this.phase === "race") {
+    const keep = TRAIL_BY_TIER[this.quality];
+    if (dt > 0 && this.phase === "race" && keep > 0) {
       this.trail.push({ x: x - Math.cos(angle) * 70 + Math.sin(angle) * 30, y: y - Math.sin(angle) * 70 - Math.cos(angle) * 30, a: Math.min(1, Math.max(0, (speed - 900) / 900)) });
-      if (this.trail.length > TRAIL) this.trail.shift();
+      if (this.trail.length > keep) this.trail.shift();
     }
+    if (keep === 0) this.trail.length = 0;
     if (this.trail.length < 2 || this.bridge.reducedMotion) return;
     const mult = this.sim.show.tricks > 0 ? this.sim.show.mult : 1;
     const color = mult >= 5 ? HEX.sun : mult >= 3 ? HEX.mint : 0xffffff;
@@ -2095,6 +2158,7 @@ export class RaceScene extends Phaser.Scene {
       g.moveTo(p.x, p.y);
       g.lineTo(q.x, q.y);
       g.strokePath();
+      if (this.quality > 0) continue;
       g.lineStyle(2 + k * 4, color, alpha * 0.8);
       g.beginPath();
       g.moveTo(p.x, p.y - 46);
@@ -2588,7 +2652,9 @@ export class RaceScene extends Phaser.Scene {
     const showHint = !this.coachPlan?.slow && this.phase !== "done" && time < (this.bridge.form.runs < 2 ? 14 : 6) && !(this.jumpedThisRun && time > 5);
     const pins = tall && this.phase === "race" && !sim.finished ? this.hazardPins(x) : undefined;
     stackEdges(edges, anchor.y);
-    this.hud.update(dt, { time, rows, speed, tier, trend: this.trend, markers, edges, finishX: this.track.finish, startX: this.track.start, reduced: this.bridge.reducedMotion, showHint, anchor, pins, started: this.phase !== "countdown" });
+    const clockSteps = CLOCK_STEPS[this.quality];
+    const clock = this.phase === "race" && !sim.finished ? Math.floor(sim.step / clockSteps) * clockSteps * DT : time;
+    this.hud.update(dt, { time: clock, rows, speed, tier, trend: this.trend, markers, edges, finishX: this.track.finish, startX: this.track.start, reduced: this.bridge.reducedMotion, showHint, anchor, pins, started: this.phase !== "countdown" });
     const sh = sim.show;
     this.hud.showMeter(dt, { total: sh.total, seq: sh.seq + (sim.posing ? sim.posePending : 0), mult: sh.mult, timer: sh.timer / 300, active: sh.tricks > 0 || sim.posing });
   }
