@@ -273,7 +273,7 @@ function Head({
       <ellipse cx="25" cy="100" rx="7" ry="16" fill={P.plum300} />
       <ellipse cx="178" cy="100" rx="15" ry="26" fill={P.plum500} stroke={P.ink} strokeWidth={S} />
       <ellipse cx="175" cy="100" rx="7" ry="16" fill={P.plum600} />
-      {hat && <SantaHat />}
+      {hat && <SantaHat wiggle={wiggle} fallen={expression === "dizzy"} />}
       {hat && <Antennae wiggle={wiggle} base={32} />}
     </g>
   );
@@ -299,22 +299,32 @@ function Antennae({ wiggle, base }: { wiggle: number; base: number }) {
   );
 }
 
-function SantaHat() {
+function SantaHat({ wiggle, fallen }: { wiggle: number; fallen: boolean }) {
   return (
-    <g transform="translate(140 31) rotate(11) scale(1.14)">
-      <path
-        d="M-28 -5 Q-25 -36 -3 -49 Q22 -62 42 -40 Q49 -31 49 -20 Q36 -33 19 -30 Q25 -18 26 -5 Z"
-        fill={P.tomato}
-        stroke={P.ink}
-        strokeWidth="4.4"
-        strokeLinejoin="round"
-      />
-      <path d="M19 -30 Q25 -18 26 -5 L11 -5 Q17 -16 19 -30 Z" fill={P.tomatoDeep} />
-      <path d="M-19 -14 Q-16 -30 -5 -39" fill="none" stroke={P.white} strokeWidth="3.5" strokeLinecap="round" opacity="0.55" />
-      <rect x="-35" y="-9" width="70" height="17" rx="8.5" fill={P.white} stroke={P.ink} strokeWidth="4" />
-      <path d="M-28 4 Q0 7 28 4" fill="none" stroke={P.cream3} strokeWidth="3" strokeLinecap="round" />
-      <circle cx="50" cy="-17" r="9.5" fill={P.white} stroke={P.ink} strokeWidth="4" />
-      <path d="M44 -11 Q50 -8 56 -13" fill="none" stroke={P.cream3} strokeWidth="3" strokeLinecap="round" />
+    <g
+      style={{
+        transform: fallen ? "translate(123px, 80px) rotate(-18deg) scale(1.14)" : "translate(140px, 31px) rotate(11deg) scale(1.14)",
+        transition: fallen ? "transform 380ms cubic-bezier(0.5, 1.7, 0.6, 1)" : "transform 520ms ease-in-out",
+      }}
+    >
+      <g
+        key={wiggle}
+        style={{ transformBox: "fill-box", transformOrigin: "18% 92%", animation: wiggle ? "hat-bounce 0.8s ease-out" : undefined }}
+      >
+        <path
+          d="M-28 -5 Q-25 -36 -3 -49 Q22 -62 42 -40 Q49 -31 49 -20 Q36 -33 19 -30 Q25 -18 26 -5 Z"
+          fill={P.tomato}
+          stroke={P.ink}
+          strokeWidth="4.4"
+          strokeLinejoin="round"
+        />
+        <path d="M19 -30 Q25 -18 26 -5 L11 -5 Q17 -16 19 -30 Z" fill={P.tomatoDeep} />
+        <path d="M-19 -14 Q-16 -30 -5 -39" fill="none" stroke={P.white} strokeWidth="3.5" strokeLinecap="round" opacity="0.55" />
+        <rect x="-35" y="-9" width="70" height="17" rx="8.5" fill={P.white} stroke={P.ink} strokeWidth="4" />
+        <path d="M-28 4 Q0 7 28 4" fill="none" stroke={P.cream3} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="50" cy="-17" r="9.5" fill={P.white} stroke={P.ink} strokeWidth="4" />
+        <path d="M44 -11 Q50 -8 56 -13" fill="none" stroke={P.cream3} strokeWidth="3" strokeLinecap="round" />
+      </g>
     </g>
   );
 }
