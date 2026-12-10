@@ -62,13 +62,17 @@ export function judge(compiled: CompiledSong, input: JudgeInput, until = Infinit
   const reach = notes.reduce((most, _, i) => Math.max(most, windowOf(i).near), windowsFor(input.assist).near);
   const firstAt = Math.min(notes[0]?.at ?? 0, compiled.calls[0]?.at ?? Infinity);
   const lastAt = notes[notes.length - 1]?.at ?? 0;
+  const freeUntil = (t: number) => {
+    const bar = compiled.barStart.findIndex((start, i) => i < compiled.bars && t >= start && t < compiled.barStart[i + 1]);
+    return bar >= 0 && compiled.free[bar] && notes.every((note, i) => Math.abs(t - note.at) > windowOf(i).near);
+  };
   const presses = input.taps
     .map((t, i) => {
       const up = input.ups[i];
       const release = up === null || up === undefined ? null : up - input.offset;
       return { t: t - input.offset, up: release !== null && release <= until ? release : null };
     })
-    .filter((p) => p.t <= until && p.t >= firstAt - reach && p.t <= lastAt + reach)
+    .filter((p) => p.t <= until && p.t >= firstAt - reach && p.t <= lastAt + reach && !freeUntil(p.t))
     .sort((a, b) => a.t - b.t);
   const taps = presses.map((p) => p.t);
 

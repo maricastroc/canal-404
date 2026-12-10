@@ -401,12 +401,66 @@ const MEDLEY: Song = {
   sections: [4, 9, 14, 21, 26, 34],
 };
 
-export const SONGS: Record<SongId, Song> = { theme: THEME, signoff: SIGNOFF, recess: RECESS, street: STREET, static: STATIC, medley: MEDLEY };
+const ENCORE_BPM = 132;
+const ENCORE_CALLS = [MILA_CALLS[0], MILA_CALLS[2]];
+const ENCORE_BASS_CALLS = [THEME_BASS[1], THEME_BASS[1], THEME_BASS[2], THEME_BASS[2]];
+
+const ENCORE: Song = {
+  id: "encore",
+  jam: true,
+  free: [25],
+  segments: [
+    { from: 0, bpm: ENCORE_BPM, featured: "deco", tap: "bucket", credit: "theme" },
+    { from: 5, bpm: ENCORE_BPM, featured: "lina", tap: "keys", credit: "signoff" },
+    { from: 9, bpm: ENCORE_BPM, featured: "mila", tap: "fridge", credit: "recess" },
+    { from: 13, bpm: ENCORE_BPM, featured: "bruno", tap: "shaker", credit: "street" },
+    { from: 17, bpm: ENCORE_BPM, featured: "404", tap: "antenna", credit: "static" },
+    { from: 21, bpm: ENCORE_BPM, featured: "deco", tap: "bucket", credit: "theme" },
+  ],
+  voices: [
+    { wave: "sine", gain: 0, guide: true, notes: bars(...times(REST, 9), ...ENCORE_CALLS.flatMap((call) => [call, call]), ...times(REST, 14)) },
+    {
+      wave: "pulse",
+      gain: 0.1,
+      notes: bars(REST, ...THEME_LEAD, ...times(REST, 4), ...THEME_LEAD.slice(4), ...THEME_LEAD.slice(0, 4), ...THEME_LEAD.slice(4), REST, "C6 - - - - - - - . . . . . . . ."),
+    },
+    {
+      wave: "triangle",
+      gain: 0.22,
+      notes: bars(THEME_BASS[0], ...THEME_BASS, ...ENCORE_BASS_CALLS, ...THEME_BASS.slice(4), ...THEME_BASS.slice(0, 4), ...THEME_BASS.slice(4), THEME_BASS[0], "C3 - - - - - - - . . . . . . . ."),
+    },
+  ],
+  drums: { gain: 0.5, kits: THEME_KITS, bars: "i" + "aaaa" + "aaaa" + "hhhh" + "bbbb" + "aaaa" + "cccc" + "b" + "e" },
+  chart: bars(
+    QUIET,
+    ...THEME_MELODY.slice(0, 4),
+    "x.x.x...o===x.x.",
+    "x.x.x...x.x.o==.",
+    "x.x.x.x.o===o===",
+    "o===o===o=====..",
+    ...ENCORE_CALLS.flatMap((call) => [onsets(call, "c"), onsets(call, "e")]),
+    ...offbeats("ABDE"),
+    "x...x...x...x...",
+    "x.x.x...x.x.x...",
+    "x...x...x.x.x...",
+    "x.x.x.x.x...x...",
+    ...THEME_MELODY_FULL.slice(4, 6),
+    THEME_MELODY[6],
+    THEME_MELODY[7],
+    QUIET,
+    "x...............",
+  ),
+  signal: "..................~#.......",
+  sections: [4, 8, 12, 16, 20, 24, 26],
+};
+
+export const SONGS: Record<SongId, Song> = { theme: THEME, signoff: SIGNOFF, recess: RECESS, street: STREET, static: STATIC, medley: MEDLEY, encore: ENCORE };
 
 export const ROUNDS: { id: RoundId; songs: SongId[] }[] = [
   { id: "heats", songs: ["theme", "signoff"] },
   { id: "semifinal", songs: ["recess", "street"] },
   { id: "final", songs: ["static", "medley"] },
+  { id: "encore", songs: ["encore"] },
 ];
 export const SONG_ORDER: SongId[] = ROUNDS.flatMap((r) => r.songs);
 

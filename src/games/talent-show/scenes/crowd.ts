@@ -30,6 +30,7 @@ const STYLES: Record<RoundId, Style> = {
   heats: { idle: 0.03, signs: 0, perfect: 0.15, groove: 0, ripple: 0.3 },
   semifinal: { idle: 0.05, signs: 0.04, perfect: 0.22, groove: 0.2, ripple: 0.4 },
   final: { idle: 0.08, signs: 0.09, perfect: 0.3, groove: 0.45, ripple: 0.5 },
+  encore: { idle: 0.12, signs: 0.12, perfect: 0.35, groove: 0.55, ripple: 0.6 },
 };
 
 const HEADS = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10];

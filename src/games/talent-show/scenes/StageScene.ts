@@ -63,7 +63,7 @@ type Kid = Exclude<BandMember, "404">;
 const BAND: Kid[] = ["deco", "lina", "bruno", "mila"];
 const MARK_COLOR: Record<Mark, string> = { perfect: CSS.sun, good: CSS.mint, near: CSS.cream, miss: CSS.tomato, held: CSS.sun, dropped: CSS.tomato, noise: CSS.tomato };
 const MARK_TINT: Record<Mark, number> = { perfect: HEX.sun, good: HEX.mint, near: HEX.cream, miss: HEX.tomato, held: HEX.sun, dropped: HEX.tomato, noise: HEX.tomato };
-const SONG_FACES: Record<SongId, readonly string[]> = { theme: ["head-deco-happy"], signoff: ["head-lina-happy"], recess: ["head-mila-happy"], street: ["head-bruno-happy"], static: ["host-happy"], medley: BAND.map((kid) => `head-${kid}-happy`) };
+const SONG_FACES: Record<SongId, readonly string[]> = { theme: ["head-deco-happy"], signoff: ["head-lina-happy"], recess: ["head-mila-happy"], street: ["head-bruno-happy"], static: ["host-happy"], medley: BAND.map((kid) => `head-${kid}-happy`), encore: BAND.map((kid) => `head-${kid}-happy`) };
 const CUT_STING = [69, 72, 76, 74, 72, 69];
 const CARD_MODES: Mode[] = ["intro", "tutorial"];
 const OFFSTAGE: Mode[] = ["idle", "bumper", "intro", "tutorial"];
@@ -91,7 +91,7 @@ const SNUG_COST = 1500;
 const TITLE_LEADING = 0.2;
 const SUB_TUCK = 0.12;
 const BOW_ORDER: BandMember[] = ["deco", "lina", "404", "bruno", "mila"];
-const FANFARE: Record<RoundId, Tune> = {
+const FANFARE: Record<Exclude<RoundId, "encore">, Tune> = {
   heats: [
     [72, 0, 0.14],
     [76, 0.14, 0.14],
@@ -119,6 +119,16 @@ const FANFARE: Record<RoundId, Tune> = {
     [79, 0.6, 1],
   ],
 };
+const ENCORE_FANFARE: Tune = [
+  [76, 0, 0.1],
+  [79, 0.1, 0.1],
+  [84, 0.2, 0.1],
+  [79, 0.3, 0.1],
+  [84, 0.4, 0.1],
+  [88, 0.5, 0.9],
+  [84, 0.5, 0.9],
+  [79, 0.5, 0.9],
+];
 const AD_JINGLE: Tune = [
   [76, 0, 0.1],
   [79, 0.12, 0.1],
@@ -128,6 +138,7 @@ const AD_JINGLE: Tune = [
 ];
 const BUMPER_CHEER = { mood: "cheer", shouts: 6, claps: 45, seconds: 1.8, whistles: 1, level: 0.6 } as const;
 const SKIP_AFTER_MS = 700;
+const MAIN_SONGS = ROUNDS.filter((round) => round.id !== "encore").reduce((sum, round) => sum + round.songs.length, 0);
 const GLANCE_LEAD_MS = 1300;
 const GLANCE_JURY_MS = 1600;
 const GLANCE_END_MS = 2600;
@@ -334,6 +345,7 @@ export class StageScene extends Phaser.Scene {
   private hundredSaid = false;
   private recording!: StingPlayer;
   private incidentAt = new Map<number, Incident>();
+  private jamBar = -1;
   private props: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
@@ -756,8 +768,9 @@ export class StageScene extends Phaser.Scene {
   }
 
   private lookNow() {
-    const source = this.compiled.song.segments[this.segment]?.source;
-    return source ? medleyLook(source) : SONG_LOOKS[this.songId];
+    const segment = this.compiled.song.segments[this.segment];
+    const source = segment?.source ?? segment?.credit;
+    return source ? medleyLook(source, SONG_LOOKS[this.songId]) : SONG_LOOKS[this.songId];
   }
 
   private placeBand(animate: boolean) {
@@ -792,8 +805,8 @@ export class StageScene extends Phaser.Scene {
     this.hostSpot = hostLead ? { x: performer.x, y: performer.y, scale: L.performer.scale * 1.18 } : { ...L.host };
     this.host.setDepth(hostLead ? 8 : 7);
     move(this.host, this.hostSpot, this.hostSpot.scale / 2);
-    const source = this.compiled.song.segments[this.segment].source ?? this.songId;
-    this.setNameTag(this.copy.songs[source].who);
+    const segment = this.compiled.song.segments[this.segment];
+    this.setNameTag(this.copy.songs[segment.source ?? segment.credit ?? this.songId].who);
   }
 
   private backlineSpot(id: Kid, featured: BandMember): Spot {
@@ -1088,7 +1101,7 @@ export class StageScene extends Phaser.Scene {
     const copy = this.copy;
     const song = copy.songs[this.songId];
     return {
-      kicker: copy.kicker(copy.rounds[roundOf(this.songId)], SONG_ORDER.indexOf(this.songId) + 1, SONG_ORDER.length),
+      kicker: copy.kicker(copy.rounds[roundOf(this.songId)], SONG_ORDER.indexOf(this.songId) + 1, MAIN_SONGS),
       title: song.title,
       lead: song.who,
       faces: SONG_FACES[this.songId],
@@ -1234,9 +1247,9 @@ export class StageScene extends Phaser.Scene {
     if (round && this.bridge.rounds.due(round.id)) {
       this.bridge.rounds.done(round.id);
       this.setMode("bumper");
-      this.bumper.show(this.copy.title, this.copy.rounds[round.id], this.copy.bumperSongs(SONG_ORDER.indexOf(id) + 1));
-      this.bridge.announce(`${this.copy.rounds[round.id]}. ${this.copy.bumperSongs(SONG_ORDER.indexOf(id) + 1)}`);
-      this.studio?.tune(FANFARE[round.id], 0.11);
+      this.bumper.show(this.copy.title, this.copy.rounds[round.id], this.copy.bumperSongs(SONG_ORDER.indexOf(id) + 1, round.songs.length));
+      this.bridge.announce(`${this.copy.rounds[round.id]}. ${this.copy.bumperSongs(SONG_ORDER.indexOf(id) + 1, round.songs.length)}`);
+      this.studio?.tune(round.id === "encore" ? ENCORE_FANFARE : FANFARE[round.id], 0.11);
       this.studio?.applause(0.15, BUMPER_CHEER);
       return;
     }
@@ -1357,6 +1370,7 @@ export class StageScene extends Phaser.Scene {
     this.jury.reset();
     this.stageLights.clear();
     this.planIncidents();
+    this.jamBar = -1;
     this.setKidFaces("normal");
     this.hostOverride = null;
   }
@@ -1448,7 +1462,16 @@ export class StageScene extends Phaser.Scene {
     const covered = claimed !== null && onBeat(this.compiled, claimed) && this.player.hitOnBeat(claimed);
     if (!covered) this.player.press(segment.tap, freq);
     this.pressAt = performance.now();
+    if (!claimed && this.compiled.free[this.barOf(raw)]) this.jamHit();
     this.kidHit(segment.featured);
+  }
+
+  private jamHit() {
+    const now = performance.now();
+    this.flash = { born: now, color: HEX.bubblegum };
+    this.sparks.push({ born: now, color: HEX.bubblegum, seed: (now % 1000) / 160, x: this.L.lane.hitX });
+    this.crowd.hit("perfect", 0, beatMsAt(this.compiled, this.lastSongMs));
+    this.floatNote();
   }
 
   private barOf(ms: number) {
@@ -1880,13 +1903,20 @@ export class StageScene extends Phaser.Scene {
         this.placeBand(true);
         this.glance("lead", GLANCE_LEAD_MS);
         this.stageLights.cue("chase", this.beatPos(shown), 4);
-        const source = this.compiled.song.segments[segment].source;
+        const { source, credit, featured } = this.compiled.song.segments[segment];
         if (source) this.say(copy.host.now(copy.songs[source].title), 1800);
+        else if (credit) this.say(featured === "404" ? copy.host.turnSelf : copy.host.turn(copy.band[featured]), 1500);
         if (segment > 0 && segment === this.compiled.song.segments.length - 1) {
           this.crowd.section(10, beatMsAt(this.compiled, shown));
           this.stageLights.cue("chase", this.beatPos(shown), 8, 2);
         }
       }
+    }
+    if (shown >= 0 && this.compiled.free[bar] && bar !== this.jamBar) {
+      this.jamBar = bar;
+      const featured = this.featured();
+      this.say(copy.host.jam(featured === "404" ? copy.band["404"] : copy.band[featured]), 1500);
+      this.crowd.section(10, beatMsAt(this.compiled, shown));
     }
     const signal = shown >= 0 ? this.compiled.signal[bar] ?? "clear" : "clear";
     if (this.lastSignal === "lost" && signal !== "lost") this.checkAntenna(bar - 1, verdict);
@@ -2282,7 +2312,7 @@ export class StageScene extends Phaser.Scene {
 
   private joined(id: BandMember) {
     const segments = this.compiled.song.segments;
-    if (segments.length < 2) return true;
+    if (segments.length < 2 || this.compiled.song.jam) return true;
     return segments.slice(0, this.segment).some((segment) => segment.featured === id);
   }
 
@@ -2340,6 +2370,20 @@ export class StageScene extends Phaser.Scene {
             const x = tx + text.width + 8 + TALLY_GAP / 2 + i * TALLY_GAP;
             if (x > left + 10 && x < x1 - 10) drawTally(g, x, tallyY, call ? "call" : "echo", call ? (item.at <= shown ? "done" : "waiting") : this.tallyOf(item));
           });
+        }
+      }
+      if (compiled.free[bar]) {
+        const start = xOfBeat(bar * 4);
+        drawRegion(g, x0, x1, laneY, r, HEX.bubblegum, 0.32, start);
+        const text = this.labels[label];
+        const floor = x0 < ringClear ? ringClear : x0 + 12;
+        if (text) {
+          text.setText(this.copy.freeBar).setColor(CSS.bubblegum).setOrigin(0, 0.5);
+          const tx = Math.max(floor, start + 12);
+          if (tx + text.width < x1 - 8) {
+            label += 1;
+            this.placeLabel(text, tx, tallyY);
+          }
         }
       }
       for (let beat = 0; beat < 4; beat += 1) {

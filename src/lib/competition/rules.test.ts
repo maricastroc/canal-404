@@ -652,7 +652,7 @@ describe("Ao Vivo no 404", () => {
     expect(judgeRun("talent-show", "theme", claimFor(log))).toMatchObject({ ok: false, reason: "bad_taps" });
     expect(judgeRun("talent-show", "static", { ...claimFor(log), replay: { ...log, taps: [...log.taps].reverse() } })).toMatchObject({ ok: false, reason: "bad_taps" });
     expect(judgeRun("talent-show", "static", { ...claimFor(log), replay: { ...log, offset: 400 } })).toMatchObject({ ok: false, reason: "bad_taps" });
-    expect(judgeRun("talent-show", "encore", claimFor(log))).toMatchObject({ ok: false, reason: "unknown_level" });
+    expect(judgeRun("talent-show", "karaoke", claimFor(log))).toMatchObject({ ok: false, reason: "unknown_level" });
   });
 
   it("counts a run cut to commercials as a loss that ends when the crowd left", () => {

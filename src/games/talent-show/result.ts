@@ -71,6 +71,12 @@ const COPY = localized({
         1: [remark("inspector", "Campeões. Barulhentos, mas campeões."), remark("arlindo", "Ganharam. Agora devolvam o meu balde.")],
         0: [remark("arlindo", "Quase levaram o show. Quase."), remark("lunch", "Respira, toma uma água e tenta de novo. A final espera.")],
       },
+      encore: {
+        3: [remark("lunch", "Bis com nota dez! Vou pendurar a foto na cantina."), remark("inspector", "Bis aprovado. Excepcionalmente.")],
+        2: [remark("arlindo", "Até o bis foi bom. Que coisa."), remark("lunch", "Pode tocar no meu aniversário!")],
+        1: [remark("inspector", "Bis concedido. O volume, não."), remark("arlindo", "Bis é bis. Mas podia ser melhor.")],
+        0: [remark("arlindo", "Nem todo bis dá certo, criança."), remark("lunch", "Respira e toca de novo. A plateia espera.")],
+      },
     } satisfies Remarks,
     hints: {
       0: "Alcance pelo menos 50% de precisão para conquistar a primeira estrela.",
@@ -133,6 +139,12 @@ const COPY = localized({
         2: [remark("arlindo", "Fine, fine. I admit it: you're champions."), remark("lunch", "All mixed together, like Monday's soup!")],
         1: [remark("inspector", "Champions. Noisy, but champions."), remark("arlindo", "You won. Now give me back my bucket.")],
         0: [remark("arlindo", "You almost stole the show. Almost."), remark("lunch", "Take a breath, drink some water and try again. The final will wait.")],
+      },
+      encore: {
+        3: [remark("lunch", "A ten-out-of-ten encore! I'm framing the photo in the cafeteria."), remark("inspector", "Encore approved. As an exception.")],
+        2: [remark("arlindo", "Even the encore was good. Who knew."), remark("lunch", "You can play at my birthday!")],
+        1: [remark("inspector", "Encore granted. The volume, not."), remark("arlindo", "An encore is an encore. Could be better, though.")],
+        0: [remark("arlindo", "Not every encore works out, kid."), remark("lunch", "Take a breath and play again. The crowd is waiting.")],
       },
     } satisfies Remarks,
     hints: {
