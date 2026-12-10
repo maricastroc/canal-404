@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import type { GameHostContext, GameResult } from "@/games/types";
 import { AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, FOOD_STAINS, H, INVULNERABLE_MS, LIVES, COOK, LUNCH_LADY, MENU_BOARD, MILA, OUR_TABLE, PHASES, RELOAD_MS, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind } from "../config";
 import { todayMenu, type DayMenu } from "../menu";
+import { puddingFlightScale } from "../newcomer";
 import { freshFeats, settleChallenges, type RoundFeats } from "../challenges";
 import { challengeGoals, COPY, type FoodFightCopy } from "../copy";
 import { LANDSCAPE_FRAME, SCENERY, frameFor, frameX, landscapeX, landscapeY, rowShift, walkScale, wallSplat, type Frame } from "../layout";
@@ -155,6 +156,7 @@ export class LunchScene extends Phaser.Scene {
   private slowScale = 1;
   private slowShot: Projectile | null = null;
   private catchLesson = false;
+  private flightScale = 1;
   private tables: Phaser.GameObjects.Image[] = [];
   private rowMasks = new Map<number, Phaser.GameObjects.Graphics>();
   private peels = new Map<number, Peel>();
@@ -822,6 +824,7 @@ export class LunchScene extends Phaser.Scene {
     this.feats = freshFeats();
     const save = loadSave();
     this.catchLesson = !this.registry.get("catchDone") && !save.catchDone && save.catchLessons < CATCH.lessonRounds;
+    this.flightScale = puddingFlightScale();
     this.hud.setStreak(0);
     this.updateScore();
     this.hud.setTimer(ROUND_MS, ROUND_MS, false);
@@ -1116,7 +1119,7 @@ export class LunchScene extends Phaser.Scene {
     const tut = this.tutorial === "duck" && r === this.tutorialRival;
     const lesson = this.tutorial === "catch" && r === this.tutorialRival;
     const phase = this.phaseAt(this.roundT);
-    const dur = (tut || lesson ? 1.5 : phase.flight) * (r.slot.row === "back" ? 1050 : 900);
+    const dur = (tut || lesson ? 1.5 : phase.flight * this.flightScale) * (r.slot.row === "back" ? 1050 : 900);
     const big = r.big;
     const img = this.add.image(from.x, from.y, "pudding").setDepth(14).setScale(r.scale * (big ? 1.25 : 0.95));
     const ring = this.add.image(from.x, from.y, "threat-ring").setDepth(13.9).setAlpha(0.9);

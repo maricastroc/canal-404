@@ -230,6 +230,8 @@ The first match starts with a short practice: a rival waits for the first snack 
 
 The round changes as it goes: after about 20 seconds some kids hide behind a lunch tray (wait until they lower it to throw), hitting a kid who is about to throw drops the pudding on his own head for a bonus, and around the middle of the round the rival tables start fighting each other for a few seconds (every hit counts double) until the lunch lady's whistle ends it. Incoming puddings have a red ring, and the lunch lady carries a "don't hit" marker.
 
+Until a player's first win (the `wins` count the progress save already keeps per game), puddings fly 25% slower. Newcomers mostly spot the pudding only once it is in the air, and the extra time lets them duck before it lands; the kids, events and score rules stay the same.
+
 ## Operação: Recreio (`operation-recess`)
 
 A side-scrolling action platformer. The school monitors cancelled recess, and Bruno grabs a cardboard sword to get it back. Arrows or A/D move, Space jumps (hold to jump higher) and J attacks; on touch screens there are left, right, jump and attack buttons. Movement uses coyote time and jump buffering, attacks have a short wind-up, an active slash window, a small lunge and a cooldown, and hits pause the action for a few frames.
