@@ -3,14 +3,14 @@ import { reportFailedLoads } from "../../kit/load";
 import { coarsePointer, isTouchPointer } from "../../kit/touch";
 import { PAD_FACE } from "../../kit/gamepad";
 import { currentDevice } from "@/lib/input-device";
-import type { GameHostContext } from "@/games/types";
+import type { GameHostContext, ResultTelemetry } from "@/games/types";
 import { getAudio } from "@/lib/audio/engine";
 import type { SoundRecipe } from "@/lib/audio/types";
 import type { Locale } from "@/i18n/locales";
 import { RACE_COPY, type FinaleCourse, type RaceCopy } from "../copy";
 import type { CameraTuning, InputState } from "../input";
 import type { TrackRecord } from "../save";
-import { DEFAULT_PARAMS, cloneParams, type Params } from "../sim/params";
+import { RIVAL_PARAMS, cloneParams, type Params } from "../sim/params";
 import { CAMPAIGN_COURSES, placeOf, RACE_SLOTS, slotDef } from "../sim/score";
 import { FORM_RUNS, formPace, pickFitas } from "../sim/pick";
 import { FRAME_AIR, FRAME_CRASH, FRAME_CROUCH, FRAME_PADDLE, InputRecorder, simulateLog, timeAtX, type RunFrames } from "../sim/replay";
@@ -65,6 +65,7 @@ export type RaceFinish = {
   tape: string;
   picks: number[];
   previous: TrackRecord | null;
+  insight: ResultTelemetry;
 };
 
 export type SceneBridge = {
@@ -112,10 +113,10 @@ const ZOOM_MIN_AIR = 0.55;
 const BIG_AIR = 1;
 const PERFECT_HOLD = 0.5;
 const EDGE_GAP = 64;
-const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 62, bruno: 99, mila: 82 }, feira: { lina: 67.5, bruno: 107.5, mila: 89 }, antena: { lina: 81.5, bruno: 130, mila: 108 }, arraia: { lina: 61.5, bruno: 98, mila: 81.5 }, christmas: { lina: 49, bruno: 78.5, mila: 65 } };
-const PACE: Record<Slot, number> = { lina: -1.2, bruno: 0.8, mila: -0.3 };
-const RECORD_PACE = 1;
-const NEW_CART_PACE = 3;
+const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 53.5, bruno: 63, mila: 58 }, feira: { lina: 61, bruno: 71, mila: 66 }, antena: { lina: 68.5, bruno: 81, mila: 74 }, arraia: { lina: 51, bruno: 65, mila: 60 }, christmas: { lina: 48, bruno: 56, mila: 51.5 } };
+const PACE: Record<Slot, number> = { lina: 1.005, bruno: 1.12, mila: 1.04 };
+const RECORD_PACE = 1.03;
+const NEW_CART_PACE = 1.07;
 const FINISH_PULL = 0.92;
 const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4, arraia: 2.2, christmas: 2.4 };
 const FINALE_COURSE = CAMPAIGN_COURSES[CAMPAIGN_COURSES.length - 1];
@@ -286,6 +287,13 @@ export class RaceScene extends Phaser.Scene {
   private hitInStep = false;
   private coachPlan: CoachPlan | null = null;
   private coachView!: CoachView;
+  private lastCrash: string | null = null;
+  private presses = 0;
+  private crouchSteps = 0;
+  private raceSteps = 0;
+  private lastInput = IDLE;
+  private fpsFrames = 0;
+  private fpsSeconds = 0;
 
   constructor() {
     super("race");
@@ -503,7 +511,7 @@ export class RaceScene extends Phaser.Scene {
     const key = `${def.id}:${def.slot ?? ""}:${index}`;
     let frames = this.rivalCache.get(key);
     if (!frames) {
-      frames = simulateLog(this.track, cloneParams(DEFAULT_PARAMS), decodeTape(def.fitas[index].tape), STEP_HZ * 2, STEP_HZ * 240, def.start, def.id, RIVAL_RULES[def.id]);
+      frames = simulateLog(this.track, cloneParams(RIVAL_PARAMS), decodeTape(def.fitas[index].tape), STEP_HZ * 2, STEP_HZ * 240, def.start, def.id, RIVAL_RULES[def.id]);
       this.rivalCache.set(key, frames);
     }
     return frames;
@@ -513,12 +521,12 @@ export class RaceScene extends Phaser.Scene {
     const id = this.track.id;
     const form = this.bridge.form;
     const record = form.recent.length > 0 ? null : this.bridge.records.load(this.track.id);
-    const pace = form.recent.length > 0 ? formPace(form.recent) : record ? record.time + (this.bridge.records.won(id, this.player) ? RECORD_PACE : NEW_CART_PACE) : null;
+    const pace = form.recent.length > 0 ? formPace(form.recent) : record ? record.time * (this.bridge.records.won(id, this.player) ? RECORD_PACE : NEW_CART_PACE) : null;
     const lina = this.rivals.find((r) => r.slot === "lina");
     const bruno = this.rivals.find((r) => r.slot === "bruno");
     const mila = this.rivals.find((r) => r.slot === "mila");
     if (!lina || !bruno || !mila) return;
-    const target = (slot: Slot) => (pace === null ? FIRST_RACE[id][slot] : pace + PACE[slot]);
+    const target = (slot: Slot) => (pace === null ? FIRST_RACE[id][slot] : pace * PACE[slot]);
     const picks = pickFitas(id, this.player, { lina: lina.def.fitas, bruno: bruno.def.fitas, mila: mila.def.fitas }, { lina: target("lina"), bruno: target("bruno"), mila: target("mila") });
     for (const r of this.rivals) {
       const index = picks[r.slot];
@@ -874,8 +882,8 @@ export class RaceScene extends Phaser.Scene {
     this.recorder = new InputRecorder();
     this.record = this.bridge.records.load(this.track.id);
     const form = this.bridge.form;
-    if (form.coach < 0) form.coach = this.track.id === "arlindo" && !this.record ? 2 : 0;
-    this.coachPlan = form.coach > 0 ? new CoachPlan(this.track, form.coach === 2) : null;
+    if (form.coach < 0) form.coach = this.record ? 0 : this.track.id === "arlindo" ? 2 : 1;
+    this.coachPlan = form.coach > 0 ? new CoachPlan(this.track, form.coach === 2 && this.track.id === "arlindo") : null;
     this.sectionMarks = [];
     this.nextSection = 0;
     while (this.nextSection < this.track.sections.length && this.track.sections[this.nextSection].x <= this.track.start) {
@@ -903,6 +911,13 @@ export class RaceScene extends Phaser.Scene {
     this.lastTier = 0;
     this.jumpedThisRun = false;
     this.spunThisFlight = false;
+    this.lastCrash = null;
+    this.presses = 0;
+    this.crouchSteps = 0;
+    this.raceSteps = 0;
+    this.lastInput = IDLE;
+    this.fpsFrames = 0;
+    this.fpsSeconds = 0;
     this.freeze = 0;
     this.camRush = 0;
     this.charged = false;
@@ -1054,6 +1069,10 @@ export class RaceScene extends Phaser.Scene {
   update(_time: number, deltaMs: number) {
     const dt = Math.min(deltaMs, 100) / 1000;
     this.elapsed += dt;
+    if (this.phase === "race" && deltaMs < 1000) {
+      this.fpsFrames += 1;
+      this.fpsSeconds += deltaMs / 1000;
+    }
     if (this.phase === "countdown") this.tickCountdown(dt);
     else {
       if (this.freeze > 0) this.freeze -= dt;
@@ -1112,7 +1131,10 @@ export class RaceScene extends Phaser.Scene {
   private stepOnce() {
     const sim = this.sim;
     const input = sim.finished ? IDLE : this.bridge.input.sample();
-    if (!sim.finished) this.recorder.record(sim.step + 1, input);
+    if (!sim.finished) {
+      this.recorder.record(sim.step + 1, input);
+      this.countInput(input);
+    }
     if (input.jump && sim.mode !== "crash") this.jumpedThisRun = true;
     if (input.spin !== 0 && sim.mode === "air") this.spunThisFlight = true;
     this.prev.x = sim.x;
@@ -1143,6 +1165,39 @@ export class RaceScene extends Phaser.Scene {
       this.shownShow = sim.stats.show;
       this.bridge.onShow(this.shownShow);
     }
+  }
+
+  private countInput(input: typeof IDLE) {
+    const last = this.lastInput;
+    if (input.jump) this.presses += 1;
+    if (input.crouch && !last.crouch) this.presses += 1;
+    if (input.spin !== 0 && input.spin !== last.spin) this.presses += 1;
+    if (input.crouch) this.crouchSteps += 1;
+    this.raceSteps += 1;
+    this.lastInput = input;
+  }
+
+  insight(): ResultTelemetry {
+    const sim = this.sim;
+    const done = this.phase === "done";
+    const length = this.track.finish - this.track.start;
+    const reach = done ? 100 : Math.round(Phaser.Math.Clamp(((sim?.x ?? this.track.start) - this.track.start) / length, 0, 1) * 100);
+    const minutes = this.raceSteps / STEP_HZ / 60;
+    return {
+      phase: done ? "finish" : this.phase,
+      variant: this.player,
+      race: this.bridge.form.runs + (done ? 0 : 1),
+      reach,
+      raceSeconds: this.raceSteps / STEP_HZ,
+      falls: sim?.stats.crashes ?? 0,
+      cause: this.lastCrash ?? "none",
+      hits: sim?.stats.hits ?? 0,
+      jumps: sim?.stats.pops ?? 0,
+      tricks: sim?.stats.tricks ?? 0,
+      inputs: minutes > 0 ? this.presses / minutes : 0,
+      crouch: this.raceSteps > 0 ? (this.crouchSteps * 100) / this.raceSteps : 0,
+      fps: this.fpsSeconds > 0 ? this.fpsFrames / this.fpsSeconds : 0,
+    };
   }
 
   private bounceMiss(text: string) {
@@ -1278,7 +1333,7 @@ export class RaceScene extends Phaser.Scene {
           this.cart.react("ok");
           this.fx.impact(s.x, s.y, strength + 0.3, 0xc9a77c);
           this.sfx(DOWNHILL_SFX.landOk, 0.9 + strength * 0.4);
-          this.hud.tag("ok", e.delta > this.bridge.params.okTol * 0.8 ? c.nearMiss : c.ok, "#ffb08a");
+          this.hud.tag("ok", e.posed ? c.poseDrop : e.delta > this.bridge.params.okTol * 0.8 ? c.nearMiss : c.ok, "#ffb08a");
           if (e.flips > 0) this.hud.tag("flip", c.flip(e.flips), "#f27aa8");
           if (this.alignLessons < 3) this.alignTip();
         }
@@ -1287,6 +1342,7 @@ export class RaceScene extends Phaser.Scene {
         break;
       }
       case "crash":
+        this.lastCrash = e.reason;
         this.sfx(DOWNHILL_SFX.crash);
         this.fx.debris(s.x, s.y, s.speed, [0xd9954f, 0xe8433a, 0x2c2640]);
         this.fx.impact(s.x, s.y, 1, 0xc9a77c);
@@ -1331,7 +1387,12 @@ export class RaceScene extends Phaser.Scene {
         }
         if (e.penalized) this.cart.react("hit");
         const heavy = kind === "barrier" || kind === "truck" || kind === "fence";
-        if (e.bounced) {
+        if (e.grazed) {
+          this.hud.tag("hit", c.grazed[kind as keyof RaceCopy["grazed"]] ?? c.grazed.barrier, "#ffb08a");
+          this.hud.flashSpeed(-speedBefore * e.loss);
+          this.cart.rough(0.5);
+          if (!this.bridge.reducedMotion) this.cam.shake = 0.1;
+        } else if (e.bounced) {
           this.hud.tag("hit", c.potholeBounce, CSS.mint);
           this.hud.flashSpeed(-speedBefore * e.loss);
         } else if (e.penalized && !heavy) {
@@ -1462,6 +1523,10 @@ export class RaceScene extends Phaser.Scene {
         break;
       case "wheelie":
         this.sfx(e.on ? DOWNHILL_SFX.wheelie : DOWNHILL_SFX.touch, e.on ? 1 : 0.7);
+        if (e.tipped) {
+          this.cart.rough(0.4);
+          this.hud.tag("ok", c.wheelieDrop, "#ffb08a");
+        }
         break;
       case "finish":
         this.finishRace();
@@ -1564,6 +1629,7 @@ export class RaceScene extends Phaser.Scene {
       tape: encodeTape(this.recorder.log),
       picks: RACE_SLOTS.map((slot) => this.rivals.find((r) => r.slot === slot)?.fita ?? -1),
       previous: stored,
+      insight: this.insight(),
     };
     this.finishT = finale ? (finale === "christmas" ? XMAS_FINALE.result : FINALE.result) / 1000 : FINISH_HOLD[this.track.id];
     if (finale) this.startFinale(finale, list);
@@ -1823,7 +1889,7 @@ export class RaceScene extends Phaser.Scene {
         r.crashStart = -1;
         r.view.react("recover");
       }
-      const crashU = crashing ? Math.min(0.99, Math.max(0.01, (t.head - r.crashStart) / (DEFAULT_PARAMS.crashTime * RIVAL_RULES[r.id].crashTime * STEP_HZ))) : 0;
+      const crashU = crashing ? Math.min(0.99, Math.max(0.01, (t.head - r.crashStart) / (RIVAL_PARAMS.crashTime * RIVAL_RULES[r.id].crashTime * STEP_HZ))) : 0;
       const near = Math.abs(fx - x) < 1500;
       const crowded = Math.abs(fx - x) < 240 && Math.abs(fy + r.lane - y) < 220;
       const closing = this.closeFrom !== null;
@@ -2113,7 +2179,7 @@ export class RaceScene extends Phaser.Scene {
     }
     const awning = !!land && this.track.surfaces[land.surface].kind === "awning";
     if (land && awning && this.phase === "race") {
-      const ready = land.steps <= 14;
+      const ready = land.steps <= p.rhythmPre;
       const r = 24 + Math.min(1, land.steps / 45) * 80;
       g.lineStyle(10, HEX.ink, 0.45);
       g.strokeCircle(land.x, land.y - 8, r);
@@ -2519,7 +2585,7 @@ export class RaceScene extends Phaser.Scene {
       else if (this.phase !== "countdown" && Number.isFinite(e.gap)) gap = `${e.gap < 0 ? "−" : "+"}${formatSeconds(Math.abs(e.gap), this.bridge.locale)} s`;
       return { name: e.name, color: e.color, you: e.you, gap, flash: e.flash, who: e.who };
     });
-    const showHint = !this.coachPlan && this.phase !== "done" && time < (this.bridge.form.runs < 2 ? 14 : 6) && !(this.jumpedThisRun && time > 5);
+    const showHint = !this.coachPlan?.slow && this.phase !== "done" && time < (this.bridge.form.runs < 2 ? 14 : 6) && !(this.jumpedThisRun && time > 5);
     const pins = tall && this.phase === "race" && !sim.finished ? this.hazardPins(x) : undefined;
     stackEdges(edges, anchor.y);
     this.hud.update(dt, { time, rows, speed, tier, trend: this.trend, markers, edges, finishX: this.track.finish, startX: this.track.start, reduced: this.bridge.reducedMotion, showHint, anchor, pins, started: this.phase !== "countdown" });

@@ -25,9 +25,21 @@ export type Params = {
   crashTime: number;
   crashKeep: number;
   hitLoss: number;
+  coyote: number;
+  rhythmPre: number;
+  level: number;
+  levelNear: number;
+  poseLand: number;
+  wheelieDrop: number;
+  catchUp: number;
+  catchShare: number;
+  loopFloor: number;
+  grace: number;
+  graze: number;
+  loopSeal: number;
 };
 
-export const DEFAULT_PARAMS: Readonly<Params> = Object.freeze({
+export const RIVAL_PARAMS: Readonly<Params> = Object.freeze({
   gravity: 2400,
   slopeGain: 1,
   drag: 24,
@@ -54,6 +66,46 @@ export const DEFAULT_PARAMS: Readonly<Params> = Object.freeze({
   crashTime: 1.1,
   crashKeep: 0.3,
   hitLoss: 0.22,
+  coyote: 14,
+  rhythmPre: 14,
+  level: 0,
+  levelNear: 0,
+  poseLand: 0,
+  wheelieDrop: 0,
+  catchUp: 0,
+  catchShare: 0,
+  loopFloor: 0,
+  grace: 0,
+  graze: 0,
+  loopSeal: 0,
+});
+
+export const DEFAULT_PARAMS: Readonly<Params> = Object.freeze({
+  ...RIVAL_PARAMS,
+  minSpeed: 480,
+  cobbleStand: 160,
+  cobbleCrouch: 40,
+  popBase: 520,
+  popCharge: 260,
+  chargeTime: 0.25,
+  perfectTol: 18,
+  okTol: 100,
+  okLoss: 0.12,
+  crashTime: 0.7,
+  crashKeep: 0.55,
+  hitLoss: 0.15,
+  coyote: 24,
+  rhythmPre: 26,
+  level: 120,
+  levelNear: 420,
+  poseLand: 1,
+  wheelieDrop: 1,
+  catchUp: 900,
+  catchShare: 0.85,
+  loopFloor: 1800,
+  grace: 2.5,
+  graze: 70,
+  loopSeal: 1,
 });
 
 export type ParamGroup = "physics" | "crouch" | "jump" | "spin" | "landing" | "crash";

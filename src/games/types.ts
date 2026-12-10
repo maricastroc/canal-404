@@ -35,7 +35,7 @@ export type ResultKeepsake = { id: "christmas-card"; status: KeepsakeStatus; ach
 
 export type LevelKeepsake = { id: "christmas-card"; card: KeepsakeCard | null; pending: boolean };
 
-export type ResultTelemetry = { cause?: string; causeHits?: number; reach?: number; bossHp?: number; bell?: boolean };
+export type ResultTelemetry = { cause?: string; causeHits?: number; reach?: number; bossHp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; raceSeconds?: number; race?: number; quality?: number; phase?: string; variant?: string };
 
 export type GameResult = {
   won: boolean;
@@ -115,6 +115,7 @@ export type GameInstance = {
   challenges?: () => IntroChallenges | null;
   stageGuide?: () => StageGuide | null;
   keepsakes?: () => Partial<Record<string, LevelKeepsake>> | null;
+  insight?: () => ResultTelemetry | null;
   setHighScore: (value: number) => void;
   destroy: () => void;
 };

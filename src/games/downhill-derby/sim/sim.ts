@@ -11,7 +11,6 @@ export const BODY_CROUCH = 80;
 const LIP_WINDOW = 80;
 const LIP_TAKEOFF = 30;
 const CLEAR_MARGIN = 200;
-const COYOTE_STEPS = 14;
 const PADDLE_ACCEL = 900;
 const START_PUSH = 320;
 const LAND_EPS = 3;
@@ -19,7 +18,6 @@ const FINISH_BRAKE = 900;
 const JUMP_RISE = 40;
 const FULL_BONUS_AIR = 0.8;
 const AIR_DRAG = 0.5;
-const RHYTHM_PRE = 14;
 const RHYTHM_GRACE = 30;
 const BOUNCE_KEEP = 0.5;
 const BOUNCE_MIN = 260;
@@ -31,6 +29,9 @@ const ASSIST_STEP = 0.03;
 const FLOCK_BONUS = 120;
 const STAIR_RATTLE = 1.6;
 const LOOP_BONUS = 160;
+const CATCH_TIME = 4;
+const LEVEL_LEAD = 0.3;
+const ROUGH_FROM = 45;
 const MANHOLE_DROP = 46;
 const JET_VX = 1250;
 const JET_APEX = 280;
@@ -82,10 +83,10 @@ export type ShowState = { total: number; seq: number; mult: number; tricks: numb
 export type SimEvent =
   | { type: "takeoff"; popped: boolean; lip: boolean; power: number }
   | { type: "pop"; lip: boolean; power: number }
-  | { type: "land"; quality: LandQuality; delta: number; flips: number; before: number; after: number; air: number; rise: number; surface: number }
+  | { type: "land"; quality: LandQuality; delta: number; flips: number; before: number; after: number; air: number; rise: number; surface: number; posed?: boolean }
   | { type: "crash"; reason: CrashReason; delta: number; speed: number }
   | { type: "recover" }
-  | { type: "hit"; index: number; kind: ObstacleKind; penalized: boolean; loss: number; bounced: boolean }
+  | { type: "hit"; index: number; kind: ObstacleKind; penalized: boolean; loss: number; bounced: boolean; grazed?: boolean }
   | { type: "puddle"; on: boolean; boost: boolean }
   | { type: "surface"; cobbles: boolean }
   | { type: "shortcut" }
@@ -99,7 +100,7 @@ export type SimEvent =
   | { type: "bank"; points: number; mult: number; total: number }
   | { type: "drop"; points: number }
   | { type: "pose"; level: number }
-  | { type: "wheelie"; on: boolean }
+  | { type: "wheelie"; on: boolean; tipped?: boolean }
   | { type: "finish"; time: number };
 
 export type SimStats = {
@@ -199,6 +200,9 @@ export class DownhillSim {
   crashLeft = 0;
   crashTotal = 1;
   crashFrom = 0;
+  catchTarget = 0;
+  catchLeft = 0;
+  graceLeft = 0;
   paddling = false;
   onCobbles = false;
   finished = false;
@@ -214,6 +218,7 @@ export class DownhillSim {
   private readonly manholeUsed: boolean[];
   loopIndex = -1;
   loopTheta = 0;
+  private loopEntry = 0;
   private loopC = 1;
   private loopS = 0;
   readonly stats: SimStats = { perfect: 0, ok: 0, crashes: 0, hits: 0, flips: 0, pops: 0, lipPops: 0, maxSpeed: 0, airTime: 0, shortcut: false, secret: false, bounces: 0, combo: 0, flock: false, loops: 0, jetFlip: false, show: 0, bestSeq: 0, tricks: 0, standsSlips: 0 };
@@ -251,6 +256,7 @@ export class DownhillSim {
 
   advance(input: SimInput) {
     this.step += 1;
+    if (this.graceLeft > 0 && this.mode !== "crash") this.graceLeft -= 1;
     const xPrev = this.x;
     const yPrev = this.y;
     const chargeBefore = this.charge;
@@ -258,7 +264,7 @@ export class DownhillSim {
     if (this.mode === "ground" && input.jump && !this.finished && this.loopIndex < 0) {
       this.pop(chargeBefore, false);
       popped = true;
-    } else if (this.mode === "air" && input.jump && !this.popped && !this.tumbling && this.airSteps <= COYOTE_STEPS && !this.finished) {
+    } else if (this.mode === "air" && input.jump && !this.popped && !this.tumbling && this.airSteps <= this.params.coyote && !this.finished) {
       this.pop(chargeBefore, true);
       popped = true;
     } else if (this.mode === "air" && input.jump && !this.tumbling && !this.finished) {
@@ -434,6 +440,11 @@ export class DownhillSim {
       this.fanning = true;
     }
     if (this.finished) a -= FINISH_BRAKE;
+    if (this.catchLeft > 0) {
+      this.catchLeft -= 1;
+      if (this.v < this.catchTarget && !this.finished) a += p.catchUp;
+      else this.catchLeft = 0;
+    }
     this.v += a * DT;
     this.paddling = false;
     if (this.finished) {
@@ -537,10 +548,17 @@ export class DownhillSim {
         this.spin += accel;
       } else {
         this.spin = 0;
-        if (this.rules.rightSelf > 0) {
+        let self = this.rules.rightSelf > p.level ? this.rules.rightSelf : p.level;
+        if (p.levelNear > self) {
+          const road = this.track.surfaces[0];
+          const gap = covers(road, this.x) ? heightAt(road, this.x) - this.y : Infinity;
+          const g = p.gravity;
+          if (gap < Infinity && (gap <= 0 || (-this.vy + Math.sqrt(this.vy * this.vy + 2 * g * gap)) / g < LEVEL_LEAD)) self = p.levelNear;
+        }
+        if (self > 0) {
           const road = this.track.surfaces[0];
           const diff = wrapAngle((covers(road, this.x) ? road.ang[segmentAt(road, this.x)] : 0) - this.angle);
-          const lim = this.rules.rightSelf * DEG * DT;
+          const lim = self * DEG * DT;
           this.angle += clamp(diff, -lim, lim);
         } else if (p.autoAlign > 0 && !this.posing) {
           const diff = wrapAngle(atan2(this.vy, this.vx) - this.angle);
@@ -631,6 +649,19 @@ export class DownhillSim {
       this.syncGround();
       return;
     }
+    const okTol = this.graceLeft > 0 ? 180 : p.okTol;
+    const roughLoss = p.okLoss * (delta > ROUGH_FROM ? delta / ROUGH_FROM : 1);
+    if (this.posing && p.poseLand > 0 && delta <= okTol) {
+      this.endPose(false);
+      this.dropSeq();
+      this.v = vt * (1 - roughLoss);
+      this.mode = "ground";
+      this.stats.ok += 1;
+      this.slip(x);
+      this.events.push({ type: "land", quality: "ok", delta, flips: 0, before, after: this.v, air: airTime, rise: this.rise, surface: surfaceIndex, posed: true });
+      this.syncGround();
+      return;
+    }
     if (this.posing) {
       this.endPose(false);
       this.crash("pose", vt, delta);
@@ -653,9 +684,9 @@ export class DownhillSim {
       this.landedAt = this.step;
       if (flips > 0) this.trick("flip", flipPoints(flips));
       this.trick("perfect", POINTS.perfect);
-    } else if (delta <= p.okTol) {
+    } else if (delta <= okTol) {
       const flips = Math.floor((Math.abs(this.spun) / DEG + 40) / 360);
-      this.v = vt * (1 - p.okLoss);
+      this.v = vt * (1 - roughLoss);
       this.mode = "ground";
       this.stats.ok += 1;
       this.slip(x);
@@ -680,7 +711,7 @@ export class DownhillSim {
     if (!loops || this.surface !== 0 || this.finished) return undefined;
     const road = this.track.surfaces[0];
     for (let i = 0; i < loops.length; i += 1) {
-      const entry = loops[i].x - 1;
+      const entry = this.params.loopSeal > 0 ? loops[i].x : loops[i].x - 1;
       if (this.loopUsed[i] || this.x >= entry || x1 < entry) continue;
       if (heightAt(road, entry) - y1 < 2 * loops[i].r) return entry;
     }
@@ -693,6 +724,8 @@ export class DownhillSim {
     for (let i = 0; i < loops.length; i += 1) {
       if (this.loopUsed[i] || xPrev >= loops[i].x || this.x < loops[i].x) continue;
       this.loopUsed[i] = true;
+      if (this.v < this.params.loopFloor) this.v = this.params.loopFloor;
+      this.loopEntry = this.v;
       this.loopIndex = i;
       this.loopTheta = 0;
       this.loopC = 1;
@@ -713,6 +746,7 @@ export class DownhillSim {
     this.v += (-g * this.loopS * p.slopeGain - k * this.v * this.v - p.rolling * this.rules.rolling) * DT;
     if (this.v <= 0 || (this.v * this.v) / r + g * this.loopC < 0) {
       const v = this.v > 0 ? this.v : 0;
+      this.armCatch(this.loopEntry);
       this.vx = v * this.loopC;
       this.vy = -v * this.loopS;
       this.loopIndex = -1;
@@ -777,7 +811,7 @@ export class DownhillSim {
       this.assist(this.lastAwning, 0, true);
       return;
     }
-    this.bounceBuffer = RHYTHM_PRE;
+    this.bounceBuffer = this.params.rhythmPre;
   }
 
   private bounce(surfaceIndex: number, x: number, delta: number) {
@@ -905,7 +939,14 @@ export class DownhillSim {
     if (zone && x >= zone.x0 && x <= zone.x1 + STANDS_LAND_REACH) this.stats.standsSlips += 1;
   }
 
+  private armCatch(speed: number) {
+    const target = speed * this.params.catchShare;
+    if (target > this.catchTarget || this.catchLeft <= 0) this.catchTarget = target;
+    this.catchLeft = 0;
+  }
+
   private crash(reason: CrashReason, speed: number, delta = 0) {
+    this.armCatch(this.speed > speed ? this.speed : speed);
     this.slip(this.x);
     this.mode = "crash";
     this.crashTotal = Math.max(1, Math.round(this.params.crashTime * this.rules.crashTime * STEP_HZ));
@@ -930,6 +971,8 @@ export class DownhillSim {
     if (this.crashLeft <= 0) {
       this.mode = "ground";
       if (this.v < p.minSpeed) this.v = p.minSpeed;
+      if (p.catchUp > 0 && this.catchTarget > this.v) this.catchLeft = Math.round(CATCH_TIME * STEP_HZ);
+      if (p.grace > 0) this.graceLeft = Math.round(p.grace * STEP_HZ);
       this.events.push({ type: "recover" });
     }
   }
@@ -980,8 +1023,10 @@ export class DownhillSim {
     }
     const penalized = this.mode !== "crash" && !this.tumbling && !this.finished;
     const bounced = penalized && o.kind === "pothole" && this.rules.bumpy && this.mode === "ground";
-    const loss = o.heavy ? 0 : this.params.hitLoss * this.rules.hitLoss * o.loss * (bounced ? POTHOLE_KEEP : 1);
-    this.events.push({ type: "hit", index, kind: o.kind, penalized, loss: penalized ? loss : 0, bounced });
+    const grazed = o.heavy && penalized && (this.graceLeft > 0 || (this.mode === "air" && o.high - h <= this.params.graze));
+    const heavy = o.heavy && !grazed;
+    const loss = heavy ? 0 : this.params.hitLoss * this.rules.hitLoss * o.loss * (bounced ? POTHOLE_KEEP : 1);
+    this.events.push(grazed ? { type: "hit", index, kind: o.kind, penalized, loss, bounced, grazed } : { type: "hit", index, kind: o.kind, penalized, loss: penalized ? loss : 0, bounced });
     if (!penalized) return;
     this.stats.hits += 1;
     if (o.kind === "crate") this.trick("crate", POINTS.crate, false);
@@ -990,9 +1035,10 @@ export class DownhillSim {
       this.hop(POTHOLE_POP);
       return;
     }
-    if (o.heavy) {
+    if (heavy) {
       const reason = o.kind === "truck" ? "truck" : o.kind === "fence" ? "fence" : "barrier";
       if (this.mode === "air") {
+        this.armCatch(this.speed);
         this.vx *= 0.35;
         this.tumbling = true;
         this.crashTotal = Math.max(1, Math.round(this.params.crashTime * this.rules.crashTime * STEP_HZ));
@@ -1153,6 +1199,11 @@ export class DownhillSim {
     if (p === 0) this.events.push({ type: "wheelie", on: true });
     this.wheelie = next;
     const nm = next < 0 ? -next : next;
+    if (nm > WHEELIE_MAX && this.params.wheelieDrop > 0) {
+      this.endWheelie(true);
+      this.v *= 1 - this.params.okLoss;
+      return false;
+    }
     if (nm > WHEELIE_MAX) {
       this.crash("wheelie", this.v, nm / DEG);
       return true;
@@ -1171,12 +1222,12 @@ export class DownhillSim {
     return true;
   }
 
-  private endWheelie() {
+  private endWheelie(tipped = false) {
     const was = this.wheelie !== 0;
     this.wheelie = 0;
     this.wheelieVel = 0;
     this.wheelieBand = 0;
     this.wheelieScored = false;
-    if (was) this.events.push({ type: "wheelie", on: false });
+    if (was) this.events.push(tipped ? { type: "wheelie", on: false, tipped } : { type: "wheelie", on: false });
   }
 }

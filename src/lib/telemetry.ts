@@ -1,10 +1,14 @@
+import type { ResultTelemetry } from "@/games/types";
+
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 
+export type RunDetails = { cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; race_s?: number; race?: number; quality?: number; phase?: string };
+
 export type TelemetryEvent =
   | { name: "game_start"; game: string; level: string; attempt: number; fresh: boolean }
-  | { name: "game_finish"; game: string; level: string; attempt: number; won: boolean; score: number; stars: number; seconds: number; variant?: string; cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean }
-  | { name: "game_abandon"; game: string; level: string; attempt: number; seconds: number; paused: boolean }
+  | ({ name: "game_finish"; game: string; level: string; attempt: number; won: boolean; score: number; stars: number; seconds: number; variant?: string; returned?: boolean } & RunDetails)
+  | ({ name: "game_abandon"; game: string; level: string; attempt: number; seconds: number; paused: boolean; variant?: string; hidden?: boolean } & RunDetails)
   | { name: "result_leave"; game: string; level: string; won: boolean; stars: number; seconds: number; via: "next" | "special" | "first" | "restart" | "alt" | "levels" | "away" | "close" }
   | { name: "game_load_error"; game: string; message: string }
   | { name: "return_visit"; days: number; played: boolean }
@@ -66,6 +70,28 @@ export function track(event: TelemetryEvent) {
   const { name, ...rest } = event;
   pending.push([name, clean(rest)]);
   if (pending.length === 1) flush();
+}
+
+export function runDetails(insight: ResultTelemetry | null | undefined): RunDetails {
+  if (!insight) return {};
+  return {
+    cause: insight.cause,
+    cause_hits: insight.causeHits,
+    reach: insight.reach,
+    boss_hp: insight.bossHp,
+    bell: insight.bell,
+    falls: insight.falls,
+    hits: insight.hits,
+    fps: insight.fps,
+    inputs: insight.inputs,
+    crouch: insight.crouch,
+    jumps: insight.jumps,
+    tricks: insight.tricks,
+    race_s: insight.raceSeconds,
+    race: insight.race,
+    quality: insight.quality,
+    phase: insight.phase,
+  };
 }
 
 export function errorMessage(error: unknown) {

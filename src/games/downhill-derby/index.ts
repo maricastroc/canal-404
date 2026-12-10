@@ -335,6 +335,12 @@ function mount(ctx: GameHostContext): GameInstance {
     keepsakes() {
       return { christmas: christmasKeepsake(loadSave()) };
     },
+    insight() {
+      const scene = raceScene();
+      if (scene && racing() && scene.matches(course(), cart)) return scene.insight();
+      const inGarage = game.scene.isActive("garage") || game.scene.isPaused("garage");
+      return { phase: inGarage ? "garage" : "loading", variant: cart, race: formFor(course(), cart).runs + 1, reach: 0 };
+    },
     milestone(): IntroMilestone {
       const save = loadSave();
       const copy = RACE_COPY[ctx.locale];

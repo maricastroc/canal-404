@@ -51,6 +51,7 @@ export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | nul
   const firstRun = !previous && f.place === RACERS;
   const hint = crown.fresh ? r.master.hint : unlocked ? r.unlocked(copy.carts[unlocked]) : firstRun ? r.firstRun : ahead ? r.behind[ahead.who](seconds) : behind ? r.wonBy[behind.who](seconds) : undefined;
   return {
+    telemetry: f.insight,
     won: stars > 0,
     score: raceScore(f.place, show),
     stars,

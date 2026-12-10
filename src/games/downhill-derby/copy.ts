@@ -38,6 +38,9 @@ export type RaceCopy = {
   crash: string;
   crashSaved: string;
   crashReason: Record<CrashReason, string>;
+  grazed: Record<"barrier" | "truck" | "fence", string>;
+  poseDrop: string;
+  wheelieDrop: string;
   lip: string;
   flip: (count: number) => string;
   shortcut: string;
@@ -151,9 +154,9 @@ export const RACE_COPY = localized<RaceCopy>({
     time: "Tempo",
     best: "Melhor",
     noBest: "Sem tempo ainda",
-    hint: "↓ agacha · ESPAÇO pula (segure no ar para fazer pose) · ← → giram no ar e empinam no chão",
-    hintTouch: "Segure AGACHAR · toque em PULAR sem soltar (segure no ar para fazer pose) · as setas giram no ar e empinam no chão",
-    hintSteps: ["Segure AGACHAR e toque em PULAR sem soltar", "No ar, segure PULAR para fazer pose", "As setas giram no ar e empinam no chão"],
+    hint: "↓ embala e carrega o pulo · ESPAÇO pula · ← → giram no ar",
+    hintTouch: "Segure AGACHAR para embalar · toque em PULAR sem soltar · as setas giram no ar",
+    hintSteps: ["Segure AGACHAR para embalar", "Sem soltar, toque em PULAR: o pulo sai mais alto", "No ar, as setas giram o carrinho"],
     tiers: ["Rolando", "Embalado", "Voando baixo", "Sem freio"],
     kmh: "km/h",
     passed: { deco: "Você passou o Déco!", lina: "Você passou a Lina!", bruno: "Você passou o Bruno!", mila: "Você passou a Mila!" },
@@ -171,6 +174,9 @@ export const RACE_COPY = localized<RaceCopy>({
     nearMiss: "Quase capotou!",
     crash: "CAPOTOU!",
     crashSaved: "O Plano B segurou o embalo!",
+    grazed: { barrier: "Raspou na barreira!", truck: "Raspou no caminhão!", fence: "Raspou na cerca!" },
+    poseDrop: "Pousou na pose: perdeu o show",
+    wheelieDrop: "Empinou demais!",
     crashReason: {
       upside: "Pousou de cabeça pra baixo",
       tilted: "O carrinho estava torto demais",
@@ -404,9 +410,9 @@ export const RACE_COPY = localized<RaceCopy>({
     time: "Time",
     best: "Best",
     noBest: "No time yet",
-    hint: "↓ crouches · SPACE jumps (hold in the air to strike a pose) · ← → spin in the air and pop wheelies on the ground",
-    hintTouch: "Hold CROUCH · tap JUMP without letting go (hold in the air to strike a pose) · the arrows spin in the air and pop wheelies on the ground",
-    hintSteps: ["Hold CROUCH and tap JUMP without letting go", "In the air, hold JUMP to strike a pose", "The arrows spin in the air and pop wheelies on the ground"],
+    hint: "↓ builds speed and charges the jump · SPACE jumps · ← → spin in the air",
+    hintTouch: "Hold CROUCH to build speed · tap JUMP without letting go · the arrows spin in the air",
+    hintSteps: ["Hold CROUCH to build speed", "Keep holding and tap JUMP: you jump higher", "In the air, the arrows spin the cart"],
     tiers: ["Rolling", "Picking up", "Flying low", "No brakes"],
     kmh: "km/h",
     passed: { deco: "You passed Déco!", lina: "You passed Lina!", bruno: "You passed Bruno!", mila: "You passed Mila!" },
@@ -424,6 +430,9 @@ export const RACE_COPY = localized<RaceCopy>({
     nearMiss: "Almost wiped out!",
     crash: "WIPEOUT!",
     crashSaved: "Plan B kept your speed!",
+    grazed: { barrier: "Scraped the barrier!", truck: "Scraped the truck!", fence: "Scraped the fence!" },
+    poseDrop: "Landed mid-pose: show lost",
+    wheelieDrop: "Wheelie too high!",
     crashReason: {
       upside: "Landed upside down",
       tilted: "The cart was tilted too far",
