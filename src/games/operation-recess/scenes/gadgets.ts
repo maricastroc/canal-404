@@ -119,6 +119,7 @@ export class Locker {
   private rattleFrom = 0;
   private hitUntil = 0;
   private fromAfar = false;
+  private harmless = false;
   private alarm: Phaser.GameObjects.Text | null = null;
   private stuff: Stuff[] = [];
 
@@ -252,11 +253,13 @@ export class Locker {
         if (!this.api.seen(this.x, LOCKER_SEEN)) return;
         if (this.demo && this.fromAfar && h.x > this.x - LOCKER_DEMO.far && h.x < this.x - LOCKER_DEMO.near) {
           this.demo = false;
+          this.harmless = true;
           this.rattle(t, LOCKER_DEMO.ms);
           return;
         }
         if (h.x > this.x - LOCKER_REACH && h.x < this.x - 70 && h.vx > 40 && h.grounded && Math.abs(h.feet - FLOOR_Y) < 10) {
           this.demo = false;
+          this.harmless = false;
           this.rattle(t, LOCKER_RATTLE_MS);
         }
         return;
@@ -292,7 +295,7 @@ export class Locker {
   }
 
   hitBox(t: number) {
-    if (this.state !== "open" || t > this.hitUntil) return null;
+    if (this.state !== "open" || t > this.hitUntil || this.harmless) return null;
     return new Phaser.Geom.Rectangle(this.hinge - 86, FLOOR_Y - 200, 86, 190);
   }
 
