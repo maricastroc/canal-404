@@ -209,7 +209,7 @@ export const COPY = localized({
       tripped: "Tropeçou na corda! Pule quando ela descer.",
       watcherWarned: "O vigia te viu se mexer, mas deixou passar. Da próxima vez ele apita: quando ele baixar o jornal, fique parado.",
       bumped: (n: number) => (n === 1 ? "Esbarrou no monitor! Resta 1 coração. Pule por cima ou espere o bote e acerte." : `Esbarrou no monitor! Restam ${n} corações. Pule por cima ou espere o bote e acerte.`),
-      bossCall: "O Inspetor chamou reforços! Devolva a onda dele com a espada para deixá-lo tonto.",
+      bossCall: "O Inspetor chamou reforço! Devolva a onda dele com a espada para deixá-lo tonto.",
       bossFinal: "Último aviso! Quando o Inspetor erguer a placa de PARE, fique parado até ela ficar verde. No verde, ataque.",
       bumpedBoss: (n: number) => (n === 1 ? "Esbarrou no Inspetor! Resta 1 coração. Só chegue perto quando ele ficar tonto, cansado ou preso." : `Esbarrou no Inspetor! Restam ${n} corações. Só chegue perto quando ele ficar tonto, cansado ou preso.`),
       newSticker: (name: string, n: number, total: number) => `Figurinha nova: ${name}! ${n} de ${total} no álbum.`,
