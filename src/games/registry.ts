@@ -41,6 +41,7 @@ export type GameMeta = {
   orientation: "upright" | "any";
   leanPhoneHeader?: boolean;
   phoneRestartInPause?: boolean;
+  touchRestartInPause?: boolean;
   sidewaysRail?: boolean;
   headerScore?: boolean;
   album?: boolean;
@@ -48,7 +49,7 @@ export type GameMeta = {
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "unlockOnFinish" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "unlockOnFinish" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "touchRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
 
 type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -80,7 +81,7 @@ const BASE = {
     levelIds: ["warm-up", "sharp-aim", "up-high", "domino", "surprise-bath", "blocked-path", "counterattack", "free-for-all", "grand-mess"],
     orientation: "any",
   },
-  "bad-ideas-lab": { category: "puzzle", status: "available", accent: "plum", cast: ["lina", "bruno"], levelIds: ["test", "pixel", "toast", "juice", "remote", "finale", "kibble", "vinyl", "strike", "chain"], orientation: "any" },
+  "bad-ideas-lab": { category: "puzzle", status: "available", accent: "plum", cast: ["lina", "bruno"], levelIds: ["test", "pixel", "toast", "juice", "remote", "finale", "kibble", "vinyl", "strike", "chain"], orientation: "any", touchRestartInPause: true },
   "past-bedtime": {
     category: "puzzle",
     status: "available",

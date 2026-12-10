@@ -261,8 +261,10 @@ export class LabScene extends Phaser.Scene {
     this.narrator = new Narrator(this.ctx.locale);
     this.levelIndex = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, LEVELS.length - 1);
     this.level = LEVELS[this.levelIndex];
-    const carried = this.registry.get(RUNS_KEY) as { level: string; runs: number } | undefined;
-    this.runs = carried?.level === this.level.id ? carried.runs : 0;
+    const carried = this.registry.get(RUNS_KEY) as { level: string; runs: number; fails?: number } | undefined;
+    const same = carried?.level === this.level.id;
+    this.runs = same ? carried.runs : 0;
+    this.fails = same ? (carried.fails ?? 0) : 0;
     this.text = levelText(this.copy, this.level.id);
     const level = this.level;
     this.landmarks = this.narrator.levelLandmarks(level);
@@ -360,6 +362,7 @@ export class LabScene extends Phaser.Scene {
     if (this.mode !== "attract") return;
     this.mode = "build";
     this.hud.setEnabled(true);
+    if (this.fails >= 2) this.setHintPulse(true);
     const level = this.level;
     const intro = this.narrator.describeLevel(this.sceneInfo(), this.levelIndex, LEVELS.length, this.inventoryText());
     const how = level.guide ? this.copy.scene.howGuided : this.copy.scene.howFree(this.keyRange());
@@ -615,6 +618,10 @@ export class LabScene extends Phaser.Scene {
     if (this.mode === "build" && this.level.guide && !this.pickedOnce) hud.highlightSlot(this.level.guide.type);
     hud.pulseHint(this.hintPulsing);
     hud.pulseRun(this.runPulsing);
+  }
+
+  private keepTally() {
+    this.registry.set(RUNS_KEY, { level: this.level.id, runs: this.runs, fails: this.fails });
   }
 
   private setHintPulse(on: boolean) {
@@ -1912,7 +1919,7 @@ export class LabScene extends Phaser.Scene {
     this.lina.setBase("watch");
     this.lina.set("watch");
     this.runs += 1;
-    this.registry.set(RUNS_KEY, { level: this.level.id, runs: this.runs });
+    this.keepTally();
     this.guideGfx?.setVisible(false);
     this.guideArrow?.setVisible(false);
     this.hud.setRunning(true);
@@ -2125,6 +2132,7 @@ export class LabScene extends Phaser.Scene {
     const report = bounced ? `${this.runReport("cancelled")} ${s.bounceReport(this.ball)}` : this.runReport(outcome);
     this.mode = "done";
     this.fails += 1;
+    this.keepTally();
     this.sfx("slide", 0.9);
     this.mood(out ? "cover" : near ? "close" : "oops", 2200);
     if (near) this.time.delayedCall(200, () => this.pulseClosest());
