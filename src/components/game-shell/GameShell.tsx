@@ -155,6 +155,7 @@ export function GameShell({ slug }: { slug: string }) {
   const pressSound = usePressSound();
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const shownRef = useRef<{ level: string; won: boolean; stars: number; at: number } | null>(null);
   const instanceRef = useRef<GameInstance | null>(null);
   const stageStateRef = useRef<Stage>("loading");
   const [stage, setStageState] = useState<Stage>("loading");
@@ -465,6 +466,7 @@ export function GameShell({ slug }: { slug: string }) {
                 const levelText = r.level ? (r.level.special ? `${r.level.title}: ` : text.levelPrefix(word, r.level.index + 1, r.level.title)) : "";
                 announce(r.won ? text.announceWin(levelText, r.score, r.stars, isRecord) : text.announceLose(levelText, r.score));
                 setStage("result");
+                shownRef.current = { level: r.level?.id ?? run?.level ?? "-", won: r.won, stars: r.stars, at: performance.now() };
                 break;
               }
               default:
@@ -571,6 +573,25 @@ export function GameShell({ slug }: { slug: string }) {
     });
   }, [slug]);
 
+  const leaveResult = useCallback(
+    (via: "next" | "restart" | "alt" | "levels" | "away" | "close") => {
+      const shown = shownRef.current;
+      if (!shown) return;
+      shownRef.current = null;
+      track({ name: "result_leave", game: slug, level: shown.level, won: shown.won, stars: shown.stars, seconds: (performance.now() - shown.at) / 1000, via });
+    },
+    [slug],
+  );
+
+  useEffect(() => {
+    const close = () => leaveResult("close");
+    window.addEventListener("pagehide", close);
+    return () => {
+      window.removeEventListener("pagehide", close);
+      leaveResult("away");
+    };
+  }, [leaveResult]);
+
   useEffect(() => {
     window.addEventListener("pagehide", abandonRun);
     return () => {
@@ -647,6 +668,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   const restart = () => {
+    leaveResult("restart");
     play("confirm");
     beginRun(lastLevelRef.current, false, recordGameStart(slug));
     setResult(null);
@@ -657,6 +679,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   const alt = () => {
+    leaveResult("alt");
     play("confirm");
     beginRun(lastLevelRef.current, false, recordGameStart(slug));
     setResult(null);
@@ -669,6 +692,7 @@ export function GameShell({ slug }: { slug: string }) {
   const canControl = stage === "playing" || stage === "paused";
 
   const chooseLevel = () => {
+    leaveResult("levels");
     abandonRun();
     setShowHelp(false);
     setShowAlbum(false);
@@ -829,7 +853,10 @@ export function GameShell({ slug }: { slug: string }) {
               onRestart={restart}
               onNext={
                 result.result.level && (result.result.won || game.unlockOnFinish) && result.result.level.index + 1 < result.result.level.total
-                  ? () => start(result.result.level!.index + 1, true)
+                  ? () => {
+                      leaveResult("next");
+                      start(result.result.level!.index + 1, true);
+                    }
                   : undefined
               }
               onAlt={result.result.alt && !result.mission?.setup?.character ? alt : undefined}
