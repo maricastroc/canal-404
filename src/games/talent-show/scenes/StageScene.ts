@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { ArrowRight, Check, Ear, Heart, Music2, Play, Pointer, ThumbsDown, ThumbsUp, Volume2, X, type IconNode } from "lucide";
+import { ArrowRight, Check, Ear, Heart, Music2, Play, Pointer, ThumbsDown, ThumbsUp, Volume2, VolumeX, X, type IconNode } from "lucide";
 import type { Locale } from "@/i18n/locales";
 import { loadIcons } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
@@ -22,7 +22,7 @@ import { AMP, FEET, HOST_BOX, KID_UNIT } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury, plateBase } from "./jury";
 import { medleyLook, SONG_LOOKS, StageLights, type LightMode } from "./lights";
-import { GRAY, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, hasRoom, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
+import { GRAY, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTailEnd, drawTally, drawTrack, ghostAlpha, hasRoom, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
 import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -326,6 +326,7 @@ export class StageScene extends Phaser.Scene {
       { key: "icon-play", icon: Play, size: 64, color: CSS.ink, fill: CSS.ink, strokeWidth: 2.4 },
       { key: "icon-next", icon: ArrowRight, size: 64, color: CSS.ink, strokeWidth: 3.2 },
       { key: "icon-sound", icon: Volume2, size: 40, color: CSS.ink, strokeWidth: 2.6 },
+      { key: "icon-sound-off", icon: VolumeX, size: 40, color: CSS.ink, strokeWidth: 2.6 },
       { key: "icon-heart", icon: Heart, size: 116, color: CSS.ink, fill: CSS.bubblegum, strokeWidth: 1.8 },
       { key: "icon-thumbs-up", icon: ThumbsUp, size: 116, color: CSS.ink, fill: CSS.sun, strokeWidth: 1.8 },
       { key: "icon-thumbs-down", icon: ThumbsDown, size: 116, color: CSS.ink, fill: CSS.tomato, strokeWidth: 1.8 },
@@ -1057,8 +1058,13 @@ export class StageScene extends Phaser.Scene {
       demo: DEMO_OF[this.songId],
       how: song.how,
       primary: { label: copy.begin, icon: "icon-play" },
-      footer: this.bridge.touch ? copy.soundNote : copy.soundNoteKeys,
+      ...this.soundFooter(),
     };
+  }
+
+  private soundFooter(): Pick<CardContent, "footer" | "footerIcon"> {
+    if (!getAudio().sfxOn) return { footer: this.copy.soundOff, footerIcon: "icon-sound-off" };
+    return { footer: this.bridge.touch ? this.copy.soundNote : this.copy.soundNoteKeys };
   }
 
   private tutorialContent(): CardContent {
@@ -1071,7 +1077,7 @@ export class StageScene extends Phaser.Scene {
       demo: "learn",
       how: copy.tapAnywhere(this.bridge.touch),
       primary: { label: copy.tutorialGo, icon: "icon-play" },
-      footer: this.bridge.touch ? copy.soundNote : copy.soundNoteKeys,
+      ...this.soundFooter(),
     };
   }
 
@@ -1450,6 +1456,7 @@ export class StageScene extends Phaser.Scene {
     const verdict = this.finish();
     this.player?.stop(0.4);
     this.setMode("results");
+    this.streak.setVisible(false);
     this.setKidFaces(verdict.stars >= 2 ? "happy" : verdict.stars === 0 ? "wow" : "normal");
     const base = plateBase(verdict.points, verdict.maxPoints);
     const gap = this.bridge.reducedMotion ? 0 : PLATE_GAP_MS;
@@ -1473,6 +1480,7 @@ export class StageScene extends Phaser.Scene {
     this.player?.stop(0.25);
     this.player?.sting(CUT_STING, 0.16);
     this.setMode("cut");
+    this.streak.setVisible(false);
     this.setKidFaces("wow");
     this.jury.cut();
     this.stageLights.clear();
@@ -2086,6 +2094,7 @@ export class StageScene extends Phaser.Scene {
     let progress = 0;
     let near = 0;
     const heads: (() => void)[] = [];
+    const holdEnds: { x: number; color: number }[] = [];
     for (let n = compiled.notes.length - 1; n >= 0; n -= 1) {
       const note = compiled.notes[n];
       const x = xOf(note.at);
@@ -2121,6 +2130,7 @@ export class StageScene extends Phaser.Scene {
           progress = Math.max(progress, (shown - note.at) / (note.end - note.at));
           if (xEnd > hitX) drawTail(g, hitX, xEnd, laneY, r, color, 0.95, left, right);
           heads.push(() => drawNote(g, this.noteIcons, hitX, laneY, r, color, 1, false));
+          if (xEnd >= hitX && xEnd <= right) holdEnds.push({ x: xEnd, color });
         } else if (tail === "dropped") {
           const release = verdict?.releases[note.index];
           const from = release !== null && release !== undefined ? xOf(release) : x;
@@ -2164,6 +2174,7 @@ export class StageScene extends Phaser.Scene {
     });
     drawRingBase(base, hitX, laneY, r, ring);
     drawRingFront(front, hitX, laneY, r, ring);
+    for (const end of holdEnds) drawTailEnd(front, end.x, laneY, r, end.color, 1, true);
     this.popIcons.begin();
     this.pops = this.pops.filter((p) => now - p.born < POP_MS);
     for (const p of this.pops) drawPop(front, this.popIcons, p.x, laneY, r, p.color, p.tint, p.strength, (now - p.born) / POP_MS, this.bridge.reducedMotion);

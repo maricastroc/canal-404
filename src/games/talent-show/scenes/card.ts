@@ -3,7 +3,7 @@ import { rectButton } from "@/games/kit/button";
 import { cartoonText, fitText, plate } from "@/games/kit/ui";
 import type { TalentCopy } from "../copy";
 import type { BandMember, SongId } from "../song/notation";
-import { IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawBurst, drawCall, drawEcho, drawNote, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTally, drawTrack, ghostAlpha, ribbon, type Spark } from "./lane";
+import { IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawBurst, drawCall, drawEcho, drawNote, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTailEnd, drawTally, drawTrack, ghostAlpha, ribbon, type Spark } from "./lane";
 import { CSS, HEX } from "@/games/kit/colors";
 import { portraitDisc } from "@/games/kit/dialog";
 import { ART_FILES } from "./artManifest";
@@ -251,6 +251,7 @@ class DemoLane {
       if (x > left + 4 && x < right - 4) drawBeatLine(g, x, laneY, r, spec.strongBeats === true || b % 4 === 0);
     }
     let holding = false;
+    const holdEnds: { x: number; color: number }[] = [];
     for (let k = -1; k <= 2; k += 1) {
       const base = loopStart + k * spec.loop;
       for (const item of spec.items) {
@@ -265,6 +266,7 @@ class DemoLane {
             holding = true;
             drawTail(g, hitX, xEnd, laneY, r, color, 0.9, left, right);
             drawNote(g, this.icons, hitX, laneY, r, color, 1, false);
+            if (xEnd <= right) holdEnds.push({ x: xEnd, color });
           } else if (at > beat) {
             drawTail(g, x, xEnd, laneY, r, color, 0.75 * edge(x), left, right);
             if (x < right) drawNote(g, this.icons, x, laneY, r, color, edge(x), false);
@@ -318,6 +320,7 @@ class DemoLane {
     this.ear.setVisible(listen).setPosition(hitX, laneY).setScale((r * 1.2) / 96);
     drawRingBase(f, hitX, laneY, r, ring);
     drawRingFront(f, hitX, laneY, r, ring);
+    for (const end of holdEnds) drawTailEnd(f, end.x, laneY, r, end.color, 1, true);
     if (flashK > 0) drawBurst(f, hitX, laneY, r, this.flash.color, 1 - flashK);
     this.sparks = this.sparks.filter((s) => now - s.born < 380);
     drawSparks(f, hitX, laneY, r, this.sparks, now, 380);

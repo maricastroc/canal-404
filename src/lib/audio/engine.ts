@@ -126,6 +126,7 @@ class AudioEngine {
     if (!this.ctx || !this.master || !this.noiseBuffer) return null;
     if (!this.stageBus) {
       this.stageBus = this.ctx.createGain();
+      this.stageBus.gain.value = this.sfxEnabled ? 1 : 0;
       this.stageBus.connect(this.master);
     }
     return { ctx: this.ctx, out: this.stageBus, noise: this.noiseBuffer, pulse: this.pulseWave };
@@ -134,6 +135,7 @@ class AudioEngine {
   setSfxEnabled(enabled: boolean) {
     if (this.sfxEnabled === enabled) return;
     this.sfxEnabled = enabled;
+    if (this.ctx && this.stageBus) this.stageBus.gain.setTargetAtTime(enabled ? 1 : 0, this.ctx.currentTime, 0.03);
     this.emit();
   }
 
