@@ -8,6 +8,12 @@ export const SITE_NAME = "CANAL 404";
 
 export const APP_NAME = "Canal 404";
 
+export const AUTHOR = {
+  name: "Mariana Castro",
+  linkedin: "https://www.linkedin.com/in/marianacastrorc/",
+  portfolio: "https://marianacastro.dev",
+} as const;
+
 export const THEME_COLOR = "#1f1839";
 
 export function manifestPath(locale: Locale) {

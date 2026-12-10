@@ -2,6 +2,8 @@ import { IntentLink } from "@/components/ui/IntentLink";
 import { Squiggle } from "@/components/art/Badges";
 import { localized } from "@/i18n/copy";
 import { getLocale } from "@/i18n/server";
+import { AUTHOR } from "@/lib/site";
+import { AuthorLink } from "./AuthorLink";
 import { NAV_COPY } from "./nav";
 
 const COPY = localized({
@@ -13,6 +15,7 @@ const COPY = localized({
     about: "Sobre o canal",
     audience: "Audiência",
     sign: "© 2004–SEMPRE · TRANSMITINDO DO PORÃO",
+    madeBy: "Criado por",
   },
   en: {
     tagline: "Canal 404 never actually aired on real TV. Even so, nobody has managed to take it off the air.",
@@ -22,6 +25,7 @@ const COPY = localized({
     about: "About the channel",
     audience: "Ratings",
     sign: "© 2004–FOREVER · BROADCASTING FROM THE BASEMENT",
+    madeBy: "Made by",
   },
 });
 
@@ -63,6 +67,12 @@ export async function SiteFooter() {
           </ul>
         </nav>
         <p className="font-display text-xs tracking-widest text-plum-300">{copy.sign}</p>
+        <p className="copy-sm text-cream-2">
+          {copy.madeBy}{" "}
+          <AuthorLink to="linkedin" from="footer" className="font-semibold text-cream decoration-sun hover:text-sun">
+            {AUTHOR.name}
+          </AuthorLink>
+        </p>
       </div>
     </footer>
   );
