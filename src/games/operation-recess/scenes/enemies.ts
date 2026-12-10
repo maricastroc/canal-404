@@ -1052,6 +1052,10 @@ export class CommonMonitor extends Enemy {
     return COMMON_TOUCHY.has(this.state);
   }
 
+  get dashing() {
+    return this.state === "dash";
+  }
+
   protected lean() {
     const base = super.lean();
     if (base === null) return null;

@@ -1,7 +1,7 @@
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 
-export type Blame = "monitor" | "wave" | "watcher" | "ball" | "locker" | "returns" | "light" | "pit" | "boss";
+export type Blame = "monitor" | "dash" | "wave" | "watcher" | "ball" | "locker" | "returns" | "light" | "pit" | "boss" | "bossCharge" | "bossWave" | "bossSlam";
 
 export const COPY = localized({
   "pt-BR": {
@@ -68,9 +68,10 @@ export const COPY = localized({
       sticker: "FIGURINHA! VAI PRO SEU ÁLBUM",
       guard: "BRAÇOS CRUZADOS? PULE NA CABEÇA OU ACERTE POR TRÁS!",
       stomp: "PULE NA CABEÇA DO MONITOR: ELE FICA TONTO!",
-      rush: "APONTOU? ELE VAI DISPARAR: PULE!",
+      rush: "APONTOU? VAI DISPARAR: SEGURE O PULO!",
       return: "ACERTE O APITO COM A ESPADA: ELE VOLTA!",
       brace: "BRAÇO ERGUIDO? DESVIE DO BOTE E ACERTE: NOCAUTE!",
+      bigwave: "ONDA GRANDE? SEGURE O PULO!",
     },
     hintSpeech: {
       locker: "Armário tremendo abre com tudo. Pare antes da porta ou feche com uma espadada.",
@@ -87,9 +88,10 @@ export const COPY = localized({
       sticker: "Figurinha à frente. Pegue para guardar no seu álbum, no alto da tela.",
       guard: "Monitor de braços cruzados. De frente, ele se defende e revida na hora. Pule na cabeça dele ou acerte por trás.",
       stomp: "Monitor à frente. Cair em cima da cabeça dele deixa ele tonto por um instante. Aí é só acertar.",
-      rush: "Monitor corredor. Quando ele apontar, vai disparar na sua direção. Pule por cima.",
+      rush: "Monitor corredor. Quando ele apontar, vai disparar na sua direção. Segure o pulo para passar por cima.",
       return: "Monitor do apito. Acerte a onda com a espada para ela voltar e acertar quem apitou.",
       brace: "Monitor de braço erguido se defende e vai dar o bote. Saia da frente ou pule, e acerte logo depois que ele avançar: ele cai na hora.",
+      bigwave: "Onda grande vindo. Segure o pulo para passar por cima dela.",
     },
     tutorial: {
       walk: "PARA ANDAR",
@@ -239,14 +241,18 @@ export const COPY = localized({
         const hits = n === 1 ? "1 acerto sofrido" : `${n} acertos sofridos`;
         return {
           monitor: `O que mais te atrapalhou: monitores (${hits}). Pule na cabeça deles para deixá-los tontos ou desvie do bote e ataque logo depois.`,
+          dash: `O que mais te atrapalhou: a disparada do monitor corredor (${hits}). Quando ele apontar, segure o pulo para passar por cima.`,
           wave: `O que mais te atrapalhou: ondas de apito (${hits}). Pule as baixas, fique no chão nas altas ou rebata com a espada.`,
-          watcher: `O que mais te atrapalhou: o vigia (${hits}). Quando ele baixar o jornal, fique parado até ele voltar a ler.`,
+          watcher: `O que mais te atrapalhou: o vigia (${hits}). Quando ele baixar o jornal, fique parado até ele voltar a ler. Se a onda vier, segure o pulo.`,
           ball: `O que mais te atrapalhou: bolas (${hits}). Pule por cima ou rebata com a espada.`,
           locker: `O que mais te atrapalhou: armários (${hits}). Espere a porta abrir ou feche com a espada enquanto o armário treme.`,
           returns: `O que mais te atrapalhou: a estante de devolução (${hits}). Espere a porta abrir ou feche com a espada enquanto a estante treme.`,
           light: `O que mais te atrapalhou: o holofote (${hits}). Saia da luz antes que ela fique vermelha.`,
           pit: `O que mais te atrapalhou: buracos (${n === 1 ? "1 queda" : `${n} quedas`}). Pule bem perto da beirada.`,
           boss: `O que mais te atrapalhou: o Inspetor (${hits}). Ataque só quando ele estiver tonto, cansado ou preso.`,
+          bossCharge: `O que mais te atrapalhou: a barrigada do Inspetor (${hits}). Quando ele bater o pé, espere ele vir deslizando e pule por cima.`,
+          bossWave: `O que mais te atrapalhou: a onda do apito do Inspetor (${hits}). Segure o pulo para passar por cima ou rebata com a espada quando ela chegar perto.`,
+          bossSlam: `O que mais te atrapalhou: a pancada de prancheta do Inspetor (${hits}). Quando ele erguer a prancheta, saia da frente dele.`,
         }[blame];
       },
     },
@@ -315,9 +321,10 @@ export const COPY = localized({
       sticker: "A STICKER! IT GOES IN YOUR ALBUM",
       guard: "ARMS CROSSED? JUMP ON HIS HEAD OR HIT FROM BEHIND!",
       stomp: "JUMP ON A MONITOR'S HEAD: HE GETS DIZZY!",
-      rush: "POINTING? HE'S ABOUT TO DASH: JUMP!",
+      rush: "POINTING? HE'LL DASH: HOLD JUMP!",
       return: "HIT THE WHISTLE WAVE: IT FLIES BACK!",
       brace: "ARM UP? DODGE THE LUNGE, THEN HIT: KNOCKOUT!",
+      bigwave: "BIG WAVE? HOLD JUMP!",
     },
     hintSpeech: {
       locker: "A shaking locker flies open. Stop before the door or slam it shut with your sword.",
@@ -334,9 +341,10 @@ export const COPY = localized({
       sticker: "Sticker ahead. Grab it to keep it in your album, at the top of the screen.",
       guard: "Monitor with crossed arms. From the front he blocks and strikes back right away. Jump on his head or hit him from behind.",
       stomp: "Monitor ahead. Landing on his head makes him dizzy for a moment. Then just hit him.",
-      rush: "Runner monitor. When he points, he dashes at you. Jump over him.",
+      rush: "Runner monitor. When he points, he dashes at you. Hold jump to clear him.",
       return: "Whistle monitor. Hit the wave with your sword and it flies back at whoever blew it.",
       brace: "A monitor with his arm up blocks your sword and is about to lunge. Step back or jump, then hit him right after the lunge and he goes down at once.",
+      bigwave: "Big wave coming. Hold jump to clear it.",
     },
     tutorial: {
       walk: "TO WALK",
@@ -486,14 +494,18 @@ export const COPY = localized({
         const hits = n === 1 ? "1 hit taken" : `${n} hits taken`;
         return {
           monitor: `What tripped you up most: monitors (${hits}). Jump on their heads to make them dizzy, or dodge the lunge and strike right after.`,
+          dash: `What tripped you up most: the runner's dash (${hits}). When he points, hold jump to clear him.`,
           wave: `What tripped you up most: whistle waves (${hits}). Jump the low ones, stay down for the high ones, or hit them back with your sword.`,
-          watcher: `What tripped you up most: the lookout (${hits}). When he lowers the paper, freeze until he goes back to reading.`,
+          watcher: `What tripped you up most: the lookout (${hits}). When he lowers the paper, freeze until he goes back to reading. If the wave comes, hold jump.`,
           ball: `What tripped you up most: balls (${hits}). Jump over them or hit them back with your sword.`,
           locker: `What tripped you up most: lockers (${hits}). Let the door fly open first, or slam it with your sword while the locker shakes.`,
           returns: `What tripped you up most: the returns shelf (${hits}). Let the door fly open first, or slam it with your sword while the shelf shakes.`,
           light: `What tripped you up most: the spotlight (${hits}). Get out of the light before it turns red.`,
           pit: `What tripped you up most: pits (${n === 1 ? "1 fall" : `${n} falls`}). Jump right at the edge.`,
           boss: `What tripped you up most: the Inspector (${hits}). Only attack when he's dizzy, tired or stuck.`,
+          bossCharge: `What tripped you up most: the Inspector's belly slide (${hits}). When he stomps, wait for the slide and jump over him.`,
+          bossWave: `What tripped you up most: the Inspector's whistle wave (${hits}). Hold jump to clear it, or hit it back with your sword when it gets close.`,
+          bossSlam: `What tripped you up most: the Inspector's clipboard slam (${hits}). When he raises the clipboard, get out of his way.`,
         }[blame];
       },
     },
