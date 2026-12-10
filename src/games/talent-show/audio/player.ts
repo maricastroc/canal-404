@@ -3,6 +3,7 @@ import { beatMsAt, STEPS_PER_BAR, timeOf, type BandMember, type ChartNote, type 
 import { agogo, antenna, bucket, click, crowd, fridge, hat, hiss, keysOn, kick, midiToFreq, note, shaker, snare, type Cheer, type Stage } from "./voices";
 
 const LOOKAHEAD = 0.2;
+const LATE_SHAKE = 0.03;
 const SIGNAL_CUTOFF: Record<Signal, number> = { clear: 5200, weak: 2000, lost: 1300 };
 const SIGNAL_HISS: Record<Signal, number> = { clear: 0, weak: 0.035, lost: 0.09 };
 const PLATE_TONES = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84];
@@ -70,6 +71,7 @@ export class SongPlayer {
   private t0 = 0;
   private held: (() => void) | null = null;
   private readonly shakes = new Map<number, Shake>();
+  private readonly hits = new Set<number>();
   private live = true;
   private from = 0;
   private readonly band: GainNode;
@@ -201,11 +203,12 @@ export class SongPlayer {
   private shake(index: number, time: number) {
     const { ctx } = this.stage;
     const gain = ctx.createGain();
-    gain.gain.value = this.live ? 1 : 0;
+    const on = this.live || this.hits.has(index);
+    gain.gain.value = on ? 1 : 0;
     gain.connect(this.sfx);
     shaker(this.stage, gain, time, 1);
     for (const [i, old] of this.shakes) if (old.at < ctx.currentTime - 1) this.shakes.delete(i);
-    this.shakes.set(index, { at: time, gain, on: this.live });
+    this.shakes.set(index, { at: time, gain, on });
     window.setTimeout(() => gain.disconnect(), (time - ctx.currentTime + 0.5) * 1000);
   }
 
@@ -213,8 +216,8 @@ export class SongPlayer {
     if (this.live === on) return;
     this.live = on;
     const now = this.stage.ctx.currentTime;
-    for (const s of this.shakes.values()) {
-      if (s.at <= now || s.on === on) continue;
+    for (const [index, s] of this.shakes) {
+      if (s.at <= now || s.on === on || this.hits.has(index)) continue;
       s.on = on;
       s.gain.gain.setValueAtTime(on ? 1 : 0, now);
     }
@@ -223,8 +226,10 @@ export class SongPlayer {
   hitOnBeat(note: ChartNote) {
     this.lift();
     this.setLive(true);
+    this.hits.add(note.index);
     const s = this.shakes.get(note.index);
-    return s ? s.on : note.at / 1000 >= this.from;
+    if (!s) return note.at / 1000 >= this.from;
+    return s.on || this.stage.ctx.currentTime - s.at > LATE_SHAKE;
   }
 
   missOnBeat() {
