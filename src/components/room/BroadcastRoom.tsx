@@ -412,6 +412,7 @@ export function BroadcastRoom() {
   const pokes = useRef<number[]>([]);
 
   const schedule = useSchedule();
+  const festive = schedule.hydrated && PLAYABLE.some((game) => seasonalLevel(game.levels) >= 0);
   const missionFeed = useMissionToday();
   const missionData = missionFeed.status === "ready" ? missionFeed.data : null;
   const missionOffset = missionFeed.offset;
@@ -1366,7 +1367,7 @@ export function BroadcastRoom() {
           className="[&>span]:!translate-y-0 [&>span]:!drop-shadow-none"
         >
           <span className="block h-full w-full" style={{ animation: "peek-bob 5s ease-in-out infinite", transformOrigin: "50% 91%" }}>
-            <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} className="h-full w-full" />
+            <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} hat={festive} className="h-full w-full" />
           </span>
         </RoomButton>
 
@@ -1654,14 +1655,14 @@ export function BroadcastRoom() {
       {dockTarget &&
         createPortal(
           <div className="pointer-events-none flex items-end gap-2.5" aria-hidden>
-            <div className="-mx-1 shrink-0 overflow-hidden px-1 pt-3">
+            <div className="-ml-1 -mr-2 shrink-0 overflow-hidden pl-1 pr-2 pt-3">
               <motion.div
                 initial={false}
                 animate={{ y: bubbleText ? "0%" : "112%" }}
                 transition={reduced ? { duration: 0 } : bubbleText ? { type: "spring", stiffness: 520, damping: 22 } : { duration: 0.22, ease: "easeIn" }}
                 className="w-16 drop-shadow-[2px_3px_0_#1d1830]"
               >
-                <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} className="w-full" />
+                <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} hat={festive} className="w-full" />
               </motion.div>
             </div>
             <AnimatePresence mode="wait">
