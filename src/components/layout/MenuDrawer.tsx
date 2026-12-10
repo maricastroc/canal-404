@@ -9,7 +9,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { isActive, NAV_COPY, navItems } from "./nav";
 import { NavIcon } from "./NavIcon";
 import { NavLink } from "./NavLink";
-import { VisitorCounter } from "./VisitorCounter";
+import { AudienceCounter } from "./AudienceCounter";
 
 type Props = { open: boolean; pathname: string; menuButton: RefObject<HTMLButtonElement | null>; onClose: () => void };
 
@@ -105,7 +105,7 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
             <InstallMenuItem onPick={onClose} className="mt-3 -rotate-1" />
             <LanguageSwitch variant="drawer" className="mt-3 rotate-1" />
             <div className="mt-5 flex justify-center">
-              <VisitorCounter />
+              <AudienceCounter />
             </div>
           </motion.div>
         </>
