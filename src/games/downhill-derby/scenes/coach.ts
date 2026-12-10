@@ -22,7 +22,7 @@ export type CoachInput = {
   perfectTol: number;
 };
 
-type Lip = { x: number; surface: number };
+type Lip = { x: number; surface: number; lead: number; charge: boolean };
 
 const LEAD = 0.9;
 const AIM = 40;
@@ -31,6 +31,11 @@ const HOLD_LEARNED = 0.7;
 const HOLD_REST = 0.5;
 const SLOW = 0.35;
 const SLOW_MAX = 6;
+const OBSTACLE_LEAD = 0.3;
+const OBSTACLE_NOW = 0.08;
+const CHARGE_HIGH = 60;
+const PAIR_GAP = 400;
+const JUMP_KINDS = new Set(["cone", "crate", "bin", "barrier", "stand", "melon", "orange"]);
 
 function wrap(a: number) {
   let d = a;
@@ -58,16 +63,23 @@ export class CoachPlan {
   private slowReal = 0;
   private flew = false;
   scale = 1;
+  readonly slow: boolean;
 
   constructor(track: Course, slowmo: boolean) {
     for (const mark of track.chalk) {
       if (mark.kind !== "jump") continue;
-      let best: Lip | null = null;
+      let best: { x: number; surface: number } | null = null;
       for (const lip of track.lips) {
         if (lip.surface !== mark.surface || lip.x < mark.x) continue;
         if (!best || lip.x < best.x) best = lip;
       }
-      if (best) this.lips.push({ x: best.x, surface: best.surface });
+      if (best) this.lips.push({ x: best.x, surface: best.surface, lead: 0, charge: false });
+    }
+    let last = -Infinity;
+    for (const o of track.obstacles) {
+      if (o.surface !== 0 || o.window || o.motion || o.roll || !JUMP_KINDS.has(o.kind) || o.x - last < PAIR_GAP) continue;
+      last = o.x;
+      this.lips.push({ x: o.x, surface: 0, lead: OBSTACLE_LEAD, charge: o.high >= CHARGE_HIGH });
     }
     this.lips.sort((a, b) => a.x - b.x);
     const holds = track.chalk.filter((m) => m.kind === "hold" && m.surface === 0).map((m) => m.x);
@@ -77,6 +89,7 @@ export class CoachPlan {
       this.hold = { x0: Math.min(...holds) - 500, x1: next ? next.x : last + 600 };
     }
     this.slowState = slowmo && this.lips.length ? "wait" : "off";
+    this.slow = this.slowState !== "off";
   }
 
   jumped() {
@@ -109,10 +122,11 @@ export class CoachPlan {
         this.done.add(i);
         continue;
       }
-      const tt = (d - AIM) / v;
+      const tt = lip.lead > 0 ? d / v - lip.lead : (d - AIM) / v;
       if (tt > LEAD) break;
       this.current = i;
-      return { kind: "jump", pressed: false, ring: Phaser.Math.Clamp(tt / LEAD, 0, 1), now: d <= WINDOW, dir: 1 };
+      if (lip.charge && !s.crouch && tt > OBSTACLE_NOW * 2) return { kind: "hold", pressed: false, ring: 0, now: false, dir: 1 };
+      return { kind: "jump", pressed: false, ring: Phaser.Math.Clamp(tt / LEAD, 0, 1), now: lip.lead > 0 ? tt <= OBSTACLE_NOW : d <= WINDOW, dir: 1 };
     }
     if (!this.hold || s.surface !== 0 || s.x < this.hold.x0 || s.x > this.hold.x1) return null;
     if (s.crouch) {

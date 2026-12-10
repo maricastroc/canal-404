@@ -31,7 +31,7 @@ import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { countFinish, countStart } from "@/lib/metrics/client";
 import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement, type StartFacts } from "@/lib/progress/store";
-import { isStaleChunkError, reportLoadError, track } from "@/lib/telemetry";
+import { isStaleChunkError, reportLoadError, runDetails, track } from "@/lib/telemetry";
 import { seasonalLevel } from "@/lib/seasons";
 import { computeLevelProgress } from "./levelProgress";
 import { LoadingScreen, pickTip } from "./LoadingScreen";
@@ -189,7 +189,7 @@ export function GameShell({ slug }: { slug: string }) {
   const progressState = useProgress();
   const [highScore, setHighScore] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  const runRef = useRef<{ level: string; attempt: number; startedAt: number; ticket: Promise<TicketGrant | null> | null; mission: MissionView | null } | null>(null);
+  const runRef = useRef<{ level: string; attempt: number; startedAt: number; ticket: Promise<TicketGrant | null> | null; mission: MissionView | null; hidden?: boolean } | null>(null);
   const requestedMission = useSyncExternalStore(noopSubscribe, missionParam, () => "");
   const linkedLevel = useSyncExternalStore(noopSubscribe, levelParam, () => "");
   const upright = game.orientation === "upright";
@@ -441,7 +441,8 @@ export function GameShell({ slug }: { slug: string }) {
                   stars: r.stars,
                   seconds: run ? (performance.now() - run.startedAt) / 1000 : 0,
                   ...(variant ? { variant } : {}),
-                  ...(insight ? { cause: insight.cause, cause_hits: insight.causeHits, reach: insight.reach, boss_hp: insight.bossHp, bell: insight.bell } : {}),
+                  ...(run?.hidden ? { returned: true } : {}),
+                  ...runDetails(insight),
                 });
                 let isRecord: boolean;
                 let note: string;
@@ -544,17 +545,6 @@ export function GameShell({ slug }: { slug: string }) {
   }, []);
 
   useEffect(() => {
-    const onVisibility = () => {
-      if (document.hidden && stageStateRef.current === "playing") {
-        instanceRef.current?.pause();
-        setStage("paused");
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [setStage]);
-
-  useEffect(() => {
     const media = window.matchMedia("(orientation: portrait)");
     const onChange = () => {
       if (window.matchMedia("(pointer: coarse)").matches && stageStateRef.current === "playing") {
@@ -590,19 +580,47 @@ export function GameShell({ slug }: { slug: string }) {
 
   const focusGame = () => window.setTimeout(() => stageRef.current?.focus(), 40);
 
+  const reportAbandon = useCallback(
+    (run: { level: string; attempt: number; startedAt: number }, hidden: boolean) => {
+      const insight = instanceRef.current?.insight?.() ?? null;
+      track({
+        name: "game_abandon",
+        game: slug,
+        level: run.level,
+        attempt: run.attempt,
+        seconds: (performance.now() - run.startedAt) / 1000,
+        paused: stageStateRef.current === "paused",
+        ...(insight?.variant ? { variant: insight.variant } : {}),
+        ...(hidden ? { hidden: true } : {}),
+        ...runDetails(insight),
+      });
+    },
+    [slug],
+  );
+
   const abandonRun = useCallback(() => {
     const run = runRef.current;
     if (!run) return;
     runRef.current = null;
-    track({
-      name: "game_abandon",
-      game: slug,
-      level: run.level,
-      attempt: run.attempt,
-      seconds: (performance.now() - run.startedAt) / 1000,
-      paused: stageStateRef.current === "paused",
-    });
-  }, [slug]);
+    if (!run.hidden) reportAbandon(run, false);
+  }, [reportAbandon]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (!document.hidden) return;
+      const run = runRef.current;
+      if (run && !run.hidden) {
+        reportAbandon(run, true);
+        run.hidden = true;
+      }
+      if (stageStateRef.current === "playing") {
+        instanceRef.current?.pause();
+        setStage("paused");
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [setStage, reportAbandon]);
 
   const leaveResult = useCallback(
     (via: "next" | "special" | "first" | "restart" | "alt" | "levels" | "away" | "close") => {
