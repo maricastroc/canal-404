@@ -557,6 +557,11 @@ export class DownhillSim {
     this.vy += p.gravity * DT - k * sp * this.vy * DT;
     const x1 = this.x + this.vx * DT;
     const y1 = this.y + this.vy * DT;
+    const ring = this.ringCatch(x1, y1);
+    if (ring !== undefined) {
+      this.land(0, ring);
+      return;
+    }
     const hit = findLanding(this.track.surfaces, this.x, this.y, x1, y1);
     if (hit) {
       this.land(hit.surface, hit.x);
@@ -668,6 +673,18 @@ export class DownhillSim {
   private underground(x: number) {
     for (const s of this.track.surfaces) if (s.kind === "sewer" && covers(s, x)) return true;
     return false;
+  }
+
+  private ringCatch(x1: number, y1: number) {
+    const loops = this.track.loops;
+    if (!loops || this.surface !== 0 || this.finished) return undefined;
+    const road = this.track.surfaces[0];
+    for (let i = 0; i < loops.length; i += 1) {
+      const entry = loops[i].x - 1;
+      if (this.loopUsed[i] || this.x >= entry || x1 < entry) continue;
+      if (heightAt(road, entry) - y1 < 2 * loops[i].r) return entry;
+    }
+    return undefined;
   }
 
   private checkLoops(xPrev: number) {
