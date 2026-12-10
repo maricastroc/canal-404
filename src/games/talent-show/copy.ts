@@ -8,7 +8,7 @@ type SongText = { title: string; idea: string; how: string; who: string };
 type Pitches = readonly [string, string, string, string, string, string, string, string, string, string, string, string];
 type Drums = Record<Exclude<TapSound, "keys" | "fridge">, string>;
 export type CrowdLine = { text: string; think: boolean };
-export type CrowdLines = { any: CrowdLine[]; hot: CrowdLine[]; cold: CrowdLine[]; songs: Record<SongId, CrowdLine[]>; band: Record<BandMember, CrowdLine[]> };
+export type CrowdLines = { any: CrowdLine[]; hot: CrowdLine[]; cold: CrowdLine[]; patient: CrowdLine[]; songs: Record<SongId, CrowdLine[]>; band: Record<BandMember, CrowdLine[]> };
 
 const say = (text: string): CrowdLine => ({ text, think: false });
 const think = (text: string): CrowdLine => ({ text, think: true });
@@ -128,6 +128,7 @@ export const TALENT_COPY = localized({
       ],
       hot: [say("Que ritmo!"), say("Isso é que é show!"), say("Arrasou!"), say("Uhuuu!"), say("Não para!"), say("Mais um!"), say("Que banda!"), think("Eles ensaiaram muito…"), think("Tô arrepiado!"), think("Esses vão longe…")],
       cold: [say("Cadê o ritmo?"), say("Vou pegar pipoca."), say("Acorda, banda!"), say("Bora, gente!"), think("Ih… perderam o ritmo?"), think("Muda de canal?"), think("O Inspetor tá anotando…"), think("Será que é nervoso?")],
+      patient: [say("Calma, é o aquecimento!"), say("A gente espera!"), say("Vai, pega o ritmo!"), say("Toca junto com a música!"), think("Começo é assim mesmo…"), think("Já já engrena!")],
       songs: {
         theme: [say("Balde também é bateria?"), say("Toca de novo, Déco!"), think("Conheço esse tema!")],
         signoff: [say("Segura, Lina!"), think("Que música bonita…"), think("Dá até soninho…")],
@@ -260,6 +261,7 @@ export const TALENT_COPY = localized({
       ],
       hot: [say("What a beat!"), say("Now that's a show!"), say("Nailed it!"), say("Woo-hoo!"), say("Don't stop!"), say("One more!"), say("What a band!"), think("They practiced a lot…"), think("I've got goosebumps!"), think("They'll go far…")],
       cold: [say("Where's the beat?"), say("I'll go get popcorn."), say("Wake up, band!"), say("Come on, guys!"), think("Uh-oh… lost the beat?"), think("Change the channel?"), think("The Inspector's taking notes…"), think("Maybe they're nervous?")],
+      patient: [say("Easy, it's the warm-up!"), say("We'll wait!"), say("Come on, find the beat!"), say("Play along with the music!"), think("Starts are always like this…"), think("They'll get going soon!")],
       songs: {
         theme: [say("Is a bucket a drum?"), say("Play it again, Déco!"), think("I know this theme!")],
         signoff: [say("Hold it, Lina!"), think("Such a pretty song…"), think("I'm getting sleepy…")],

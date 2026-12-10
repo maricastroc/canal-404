@@ -31,7 +31,7 @@ import { partScore, partStars } from "@/games/past-bedtime/sim/score";
 import { canMove, createSim } from "@/games/past-bedtime/sim/sim";
 import { solve } from "@/games/past-bedtime/sim/solver";
 import type { Dir } from "@/games/past-bedtime/sim/types";
-import { replay as replayTalent, runScore, runStats, type TapLog } from "@/games/talent-show/sim/judge";
+import { judge as judgeTalent, replay as replayTalent, runScore, runStats, type TapLog } from "@/games/talent-show/sim/judge";
 import type { SongId } from "@/games/talent-show/song/notation";
 import { compiledSong, SONG_ORDER } from "@/games/talent-show/song/songs";
 import { PLAYABLE } from "@/games/registry";
@@ -660,6 +660,14 @@ describe("Ao Vivo no 404", () => {
     const v = ok(judgeRun("talent-show", "theme", claimFor(silent)));
     expect(v).toMatchObject({ won: false, stars: 0, score: 0, eligible: false, ineligible: "not_won" });
     expect(v.minElapsedMs).toBeLessThan(compiledSong("theme").endMs);
+  });
+
+  it("keeps the crowd through the first song's warm-up and cuts after it", () => {
+    const theme = compiledSong("theme");
+    const silent = { taps: [], ups: [], offset: 0, assist: false };
+    expect(judgeTalent(theme, silent, theme.graceEnd)).toMatchObject({ cutAt: null, crowd: 1 });
+    expect(judgeTalent(theme, silent).cutAt).toBeGreaterThan(theme.graceEnd);
+    expect(judgeTalent(compiledSong("signoff"), silent).cutAt).toBeLessThan(theme.graceEnd);
   });
 
   it("drops held notes released too early", () => {

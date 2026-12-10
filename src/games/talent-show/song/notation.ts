@@ -23,6 +23,7 @@ export type Song = {
   mix?: number;
   jam?: boolean;
   free?: number[];
+  grace?: number;
 };
 
 export type ChartNote = { index: number; step: number; bar: number; at: number; end: number; kind: NoteKind };
@@ -39,6 +40,7 @@ export type CompiledSong = {
   segmentOfBar: number[];
   tones: (number | null)[];
   free: boolean[];
+  graceEnd: number;
 };
 
 export const STEPS_PER_BAR = 16;
@@ -104,6 +106,7 @@ export function compileSong(song: Song): CompiledSong {
     segmentOfBar,
     tones: [],
     free: Array.from({ length: barCount }, (_, bar) => song.free?.includes(bar) ?? false),
+    graceEnd: barStart[Math.min(song.grace ?? 0, barCount)],
   };
   for (let step = 0; step < cells.length; step += 1) {
     const cell = cells[step];
