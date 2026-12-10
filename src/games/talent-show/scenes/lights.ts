@@ -230,6 +230,12 @@ export class StageLights {
     this.cues = [];
   }
 
+  private stutterUntil = 0;
+
+  stutter(ms: number) {
+    if (!this.still) this.stutterUntil = performance.now() + ms;
+  }
+
   update(f: LightFrame) {
     const look = this.look;
     const k = 1 - Math.exp(-f.dt / 260);
@@ -242,7 +248,8 @@ export class StageLights {
     const sweepT = this.still ? 0 : f.beat;
     const slot = Math.floor(performance.now() / FLICKER_MS);
     const shaky = look.flicker && !this.still && f.signal !== "clear" && f.mode === "live";
-    const flick = (i: number) => (!shaky ? 1 : f.signal === "lost" ? (noise(slot, i) < 0.22 ? 0.9 : 0.12) : 0.55 + 0.45 * noise(slot, i));
+    const stutter = performance.now() < this.stutterUntil;
+    const flick = (i: number) => (stutter && i % 2 === 0 ? (noise(slot, i) < 0.3 ? 1 : 0.1) : !shaky ? 1 : f.signal === "lost" ? (noise(slot, i) < 0.22 ? 0.9 : 0.12) : 0.55 + 0.45 * noise(slot, i));
     this.beamMix += ((f.mode === "cut" ? 0 : 1) - this.beamMix) * k;
     this.beams.forEach((beam, i) => {
       const on = i < look.beams;

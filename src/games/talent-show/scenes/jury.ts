@@ -212,6 +212,16 @@ export class Jury {
     this.say("lunch", { face: "happy", ms: 2600, motion: "hop", badge: "heart", strong: true }, 90);
   }
 
+  oops() {
+    this.say("arlindo", { face: "oops", ms: 1300, motion: "take", strong: true }, 0);
+    this.say("inspector", { face: "frown", ms: 1000, motion: "shake", strong: true }, 320);
+  }
+
+  buzzerSpot() {
+    const j = this.judges.get("arlindo");
+    return j ? { x: j.root.x, y: j.baseY } : null;
+  }
+
   cut() {
     this.say("inspector", { face: "shock", ms: 2600, strong: true }, 0);
     this.say("arlindo", { face: "oops", ms: 2600, motion: "take", strong: true }, 200);

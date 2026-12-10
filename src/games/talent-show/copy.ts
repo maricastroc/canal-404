@@ -100,6 +100,9 @@ export const TALENT_COPY = localized({
       hundred: "Cem notas seguidas!",
     },
     encore: say("Bis! Bis!"),
+    flowerLine: (name: string) => say(`Pra você, ${name}!`),
+    nameSign: (name: string) => `VAI, ${name.toUpperCase()}!`,
+    buzz: "BZZT!",
     crowdLines: {
       any: [
         say("Vai, banda!"),
@@ -222,6 +225,9 @@ export const TALENT_COPY = localized({
       hundred: "A hundred in a row!",
     },
     encore: say("Encore! Encore!"),
+    flowerLine: (name: string) => say(`For you, ${name}!`),
+    nameSign: (name: string) => `GO, ${name.toUpperCase()}!`,
+    buzz: "BZZT!",
     crowdLines: {
       any: [
         say("Go, band!"),

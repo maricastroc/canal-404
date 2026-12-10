@@ -39,6 +39,7 @@ export type Layout = StageLayout & {
   live: { x: number; y: number; size: number };
   score: { x: number; y: number; size: number };
   crowd: CrowdRow[];
+  crowdSigns: boolean;
   lane: { housing: Box; track: Box; hitX: number; pxPerBeat: number; r: number; frame: Frame; vertical: boolean };
   readout: { x: number; y: number; max: number };
   talk: { top: number; right: number; bottom: number; lanes: [number, number] | null };
@@ -194,6 +195,7 @@ function phoneLayout(H: number): Layout {
     live: { x: W - 30, y: hudTop + 24 * hud, size: Math.round(30 * hud) },
     score: { x: W - 32, y: hudTop + 92 * hud, size: Math.round(46 * hud) },
     crowd: crowd.reverse(),
+    crowdSigns: true,
     lane: { housing, track, hitX, pxPerBeat, r, frame: { x: left, y: bottom, rotation: -Math.PI / 2 }, vertical: true },
     readout: { x: right + 22, y: hitY - Math.round(r * 1.2), max: W - right - 40 },
     talk: { top: meterY + TALK_CLEAR, right: progressTop + TALK_CLEAR, bottom: hitY - 200, lanes: [left - 14, right + 14] },
@@ -227,6 +229,7 @@ function wideLayout(W: number): Layout {
     live: { x: W - 56, y: 82, size: 34 },
     score: { x: W - 60, y: 148, size: 46 },
     crowd: [centeredRow(housing.y + 54, 0.74, crowdCount, 124, W)],
+    crowdSigns: false,
     lane: { housing, track, hitX: 330, pxPerBeat: 380, r: 66, frame: IDENTITY, vertical: false },
     readout: { x: 264, y: housing.y - 74, max: 320 },
     talk: { top: stage.stage.top - 60, right: stage.stage.top - 60, bottom: housing.y - 64, lanes: null },
@@ -267,7 +270,8 @@ function landscapeLayout(): Layout {
     backline: { xs: [468, 610, 940, 1082], y: 540, scale: 0.46 },
     nameTag: { y: 722 },
     amp: { x: 1290, y: 698, scale: 0.7 },
-    crowd: [centeredRow(1104, 0.88, 17, 114, W)],
+    crowd: [centeredRow(1086, 0.9, 16, 118, W), centeredRow(1134, 1.08, 14, 138, W)],
+    crowdSigns: false,
     lane: { housing, track, hitX: 300, pxPerBeat: 340, r: 46, frame: IDENTITY, vertical: false },
     readout: { x: 262, y: housing.y - 68, max: 320 },
     talk: { top: housing.y + housing.h + 10, right: housing.y + housing.h + 10, bottom: H - 8, lanes: null },
@@ -302,13 +306,14 @@ function portraitLayout(): Layout {
     sign: null,
     riser: { x0: 96, x1: W - 96, top: 560, front: 846, tall: true },
     stage: { top: 846, front: 946 },
-    jury: { xs: [272, 540, 808], deskTop: 436, deskBottom: 556, x0: 128, x1: W - 128, scale: 0.84 },
-    host: { x: 104, y: 932, scale: 0.6 },
-    performer: { x: 560, y: 918, scale: 0.72, podium: 132 },
-    backline: { xs: [300, 420, 712, 840], y: 876, scale: 0.44 },
+    jury: { xs: [272, 540, 808], deskTop: 436, deskBottom: 556, x0: 128, x1: W - 128, scale: 0.68 },
+    host: { x: 104, y: 932, scale: 0.66 },
+    performer: { x: 560, y: 918, scale: 0.82, podium: 140 },
+    backline: { xs: [276, 410, 718, 852], y: 876, scale: 0.52 },
     nameTag: { y: 950 },
     amp: { x: 958, y: 926, scale: 0.5 },
     crowd: [centeredRow(1480, 1, 9, 122, W), centeredRow(1610, 1.12, 8, 140, W), centeredRow(1736, 1.26, 7, 160, W)],
+    crowdSigns: true,
     lane: { housing, track, hitX: 196, pxPerBeat: 272, r: 56, frame: IDENTITY, vertical: false },
     readout: { x: 186, y: housing.y - 68, max: 230 },
     talk: { top: housing.y + housing.h + 10, right: housing.y + housing.h + 10, bottom: H - 8, lanes: null },

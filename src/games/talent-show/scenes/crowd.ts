@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { Mark } from "../sim/judge";
 import type { RoundId } from "../song/notation";
+import { CROWD_SIGN } from "./figure";
 import type { Layout } from "./layout";
 
 export type CrowdMode = "rest" | "live" | "finale" | "cut";
@@ -81,8 +82,8 @@ export class Crowd {
 
   setRound(round: RoundId) {
     this.style = STYLES[round];
-    const want = this.L.crowd.length > 1 ? Math.round(this.members.length * this.style.signs) : 0;
-    const ranked = [...this.members].sort((a, b) => jitter(a.leave, 7) - jitter(b.leave, 7));
+    const want = this.L.crowdSigns ? Math.round(this.members.length * this.style.signs) : 0;
+    const ranked = [...this.members].filter((m) => this.signRoom(m)).sort((a, b) => jitter(a.leave, 7) - jitter(b.leave, 7));
     const picked: Member[] = [];
     for (const m of ranked) {
       if (picked.length >= want) break;
@@ -100,6 +101,18 @@ export class Crowd {
       m.sign?.setVisible(false);
     }
     this.holders = picked;
+  }
+
+  signRoom(m: Fan) {
+    const L = this.L;
+    const s = m.img.scaleX * 2;
+    const sign = { x: m.img.x - 66 * s, y: m.y - CROWD_SIGN.h * s - 10, w: 132 * s, h: CROWD_SIGN.h * s + 10 };
+    const label = L.text.label;
+    const zones = [
+      { x: L.readout.x - 10, y: L.readout.y - L.text.mark * 1.6, w: L.readout.max + 20, h: L.text.mark * 3.2 },
+      { x: L.streak.x - 10, y: L.streak.y - label, w: label * 9, h: label * 2 },
+    ];
+    return zones.every((z) => Math.min(sign.x + sign.w, z.x + z.w) <= Math.max(sign.x, z.x) || Math.min(sign.y + sign.h, z.y + z.h) <= Math.max(sign.y, z.y));
   }
 
   reset() {

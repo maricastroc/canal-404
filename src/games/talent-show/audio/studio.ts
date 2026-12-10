@@ -21,6 +21,31 @@ export class Studio {
     for (const [midi, at, length] of notes) note(this.stage, this.out, midiToFreq(midi), start + at, length, "triangle", level, 4);
   }
 
+  buzz(delay = 0) {
+    const { ctx } = this.stage;
+    const t = ctx.currentTime + delay;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 1100;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.07, t + 0.015);
+    gain.gain.setValueAtTime(0.07, t + 0.24);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    filter.connect(gain);
+    gain.connect(this.out);
+    for (const [wave, freq] of [["sawtooth", 98], ["square", 147]] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = wave;
+      osc.frequency.value = freq;
+      osc.connect(filter);
+      osc.start(t);
+      osc.stop(t + 0.32);
+      osc.onended = () => osc.disconnect();
+    }
+    window.setTimeout(() => gain.disconnect(), (delay + 0.6) * 1000);
+  }
+
   dispose() {
     this.out.disconnect();
   }
