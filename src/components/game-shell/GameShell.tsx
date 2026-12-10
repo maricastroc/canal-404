@@ -52,6 +52,7 @@ const COPY = localized({
     missionElsewhere: "A missão de hoje é em outro jogo.",
     missionNoSignal: "Sem sinal da missão agora. Dá para jogar normalmente, mas a partida não conta para a missão.",
     firstWinUnlocked: (word: LevelWord, next: number) => `Primeira vitória nesta ${word}. ${word[0].toUpperCase() + word.slice(1)} ${next} liberada!`,
+    firstWinStart: (word: LevelWord) => `Primeira vitória nesta ${word}. Que tal começar pela ${word} 1?`,
     finishUnlocked: (word: LevelWord, next: number) => `${word[0].toUpperCase() + word.slice(1)} ${next} liberada!`,
     firstWin: (word: LevelWord) => `Primeira vitória nesta ${word}.`,
     beatStars: (stars: number) => `Seu recorde anterior era de ${stars} ${stars === 1 ? "estrela" : "estrelas"}.`,
@@ -80,6 +81,7 @@ const COPY = localized({
     missionElsewhere: "Today's mission is in another game.",
     missionNoSignal: "No signal from the mission right now. You can play as usual, but this round won't count for the mission.",
     firstWinUnlocked: (word: LevelWord, next: number) => `First win in this ${LEVEL[word].word}. ${LEVEL[word].Word} ${next} unlocked!`,
+    firstWinStart: (word: LevelWord) => `First win in this ${LEVEL[word].word}. How about starting from ${LEVEL[word].word} 1?`,
     finishUnlocked: (word: LevelWord, next: number) => `${LEVEL[word].Word} ${next} unlocked!`,
     firstWin: (word: LevelWord) => `First win in this ${LEVEL[word].word}.`,
     beatStars: (stars: number) => `Your previous best was ${countOf(stars, ["star", "stars"], "en")}.`,
@@ -180,7 +182,7 @@ export function GameShell({ slug }: { slug: string }) {
   const [showLoader, setShowLoader] = useState(true);
   const { regions, announce, afterFocus } = useAnnouncer();
   const [score, setScore] = useState(0);
-  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null } | null>(null);
+  const [result, setResult] = useState<{ result: GameResult; isRecord: boolean; note: string; mission: MissionView | null; fromStart: number | null } | null>(null);
   const progressState = useProgress();
   const [highScore, setHighScore] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -421,6 +423,7 @@ export function GameShell({ slug }: { slug: string }) {
                 });
                 let isRecord: boolean;
                 let note: string;
+                let fromStart: number | null = null;
                 const text = COPY[locale];
                 const meta = getGame(slug, locale);
                 const word = meta?.levelWord ?? "fase";
@@ -432,12 +435,16 @@ export function GameShell({ slug }: { slug: string }) {
                   const cleared = (id: string) => (saved.record.levels?.[id]?.stars ?? 0) > 0 || (byFinish && saved.record.levels?.[id]?.done === true);
                   const wasCleared = saved.previous.stars > 0 || (byFinish && saved.previous.done === true);
                   const opensNext = !wasCleared && r.level.index + 1 < r.level.total && !meta?.levels?.slice(r.level.index + 1).some((l) => cleared(l.id));
+                  const firstId = meta?.levels?.find((l) => !l.season)?.id;
+                  if (run?.mission && firstId && firstId !== r.level.id && !cleared(firstId)) fromStart = meta?.levels?.findIndex((l) => l.id === firstId) ?? null;
                   note = !r.won
                     ? byFinish && opensNext
                       ? text.finishUnlocked(word, r.level.index + 2)
                       : ""
                     : saved.previous.stars === 0
-                      ? opensNext
+                      ? fromStart !== null
+                        ? text.firstWinStart(word)
+                        : opensNext
                         ? text.firstWinUnlocked(word, r.level.index + 2)
                         : text.firstWin(word)
                       : r.stars > saved.previous.stars
@@ -464,7 +471,7 @@ export function GameShell({ slug }: { slug: string }) {
                 });
                 sendToBoard({ ticket: run?.ticket ?? null, result: r });
                 scheduleCloudCopy();
-                setResult({ result: r, isRecord, note, mission: run?.mission ?? null });
+                setResult({ result: r, isRecord, note, mission: run?.mission ?? null, fromStart });
                 const levelText = r.level ? (r.level.special ? `${r.level.title}: ` : text.levelPrefix(word, r.level.index + 1, r.level.title)) : "";
                 announce(r.won ? text.announceWin(levelText, r.score, r.stars, isRecord) : text.announceLose(levelText, r.score));
                 setStage("result");
@@ -576,7 +583,7 @@ export function GameShell({ slug }: { slug: string }) {
   }, [slug]);
 
   const leaveResult = useCallback(
-    (via: "next" | "restart" | "alt" | "levels" | "away" | "close") => {
+    (via: "next" | "first" | "restart" | "alt" | "levels" | "away" | "close") => {
       const shown = shownRef.current;
       if (!shown) return;
       shownRef.current = null;
@@ -854,13 +861,19 @@ export function GameShell({ slug }: { slug: string }) {
               onJoin={joinBoard}
               onRestart={restart}
               onNext={
-                result.result.level && (result.result.won || game.unlockOnFinish) && result.result.level.index + 1 < result.result.level.total
+                result.fromStart !== null
                   ? () => {
-                      leaveResult("next");
-                      start(result.result.level!.index + 1, true);
+                      leaveResult("first");
+                      start(result.fromStart ?? 0, true);
                     }
-                  : undefined
+                  : result.result.level && (result.result.won || game.unlockOnFinish) && result.result.level.index + 1 < result.result.level.total
+                    ? () => {
+                        leaveResult("next");
+                        start(result.result.level!.index + 1, true);
+                      }
+                    : undefined
               }
+              fromStart={result.fromStart !== null}
               onAlt={result.result.alt && !result.mission?.setup?.character ? alt : undefined}
               onLevels={game.levels ? chooseLevel : undefined}
             />
