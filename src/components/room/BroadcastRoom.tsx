@@ -129,7 +129,7 @@ const COPY = localized({
     greetUnplayed: (title: string) => `Olha quem voltou! Você ainda não jogou ${title}. Coloquei ele na TV pra você!`,
     greetBest: (title: string) => `Você voltou! Seu melhor resultado foi em ${title}. Será que hoje sai recorde novo?`,
     greetBack: "Oi, de novo! Bora jogar?",
-    greetChristmas: (track: string, title: string) => `Olha quem voltou! Tá passando o especial de Natal na TV: ${track}, a pista nova de ${title}. Aperta JOGAR AGORA!`,
+    greetChristmas: (track: string) => `Olha quem voltou! Pista de Natal nova na TV: ${track}!`,
     missionOffAir: (number: string) => `Canal ${number}: a Missão 404 tá fora do ar agora.`,
     barsLine: (number: string) => `Canal ${number}. Fora do ar, como sempre.`,
     cartoonLine: (number: string) => `Canal ${number}! Olha, sou eu! Esse episódio ficou bom, né?`,
@@ -274,7 +274,7 @@ const COPY = localized({
     greetUnplayed: (title: string) => `Look who's back! You haven't played ${title} yet. I put it on the TV for you!`,
     greetBest: (title: string) => `You're back! Your best result was in ${title}. Could today be a new record?`,
     greetBack: "Hi again! Want to play?",
-    greetChristmas: (track: string, title: string) => `Look who's back! The Christmas special is on TV: ${track}, the new ${title} track. Hit PLAY NOW!`,
+    greetChristmas: (track: string) => `Look who's back! New Christmas track on TV: ${track}!`,
     missionOffAir: (number: string) => `Channel ${number}: Mission 404 is off the air right now.`,
     barsLine: (number: string) => `Channel ${number}. Off the air, as usual.`,
     cartoonLine: (number: string) => `Channel ${number}! Hey, that's me! Good episode, right?`,
@@ -537,7 +537,7 @@ export function BroadcastRoom() {
       return !returning
         ? copy.greetNew(PLAYABLE.length, onTv.current === MISSION_CHANNEL)
         : game && special
-          ? copy.greetChristmas(special.title, game.title)
+          ? copy.greetChristmas(special.title)
           : unplayed.length > 0 && unplayed.length < PLAYABLE.length
           ? copy.greetUnplayed((schedule.next()?.game ?? unplayed[0]).title)
           : unplayed.length === 0 && best
