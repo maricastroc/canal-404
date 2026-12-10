@@ -497,7 +497,7 @@ describe("Ladeira Abaixo", () => {
       for (const cart of CART_IDS) {
         const ladder = (slot: (typeof RACE_SLOTS)[number]) => slotDef(rivals[course], slot, cart)!.fitas;
         const ladders = { lina: ladder("lina"), bruno: ladder("bruno"), mila: ladder("mila") };
-        for (let pace = 25; pace <= 115; pace += 0.1) {
+        for (let pace = 25; pace <= 140; pace += 0.1) {
           const picks = pickFitas(course, cart, ladders, { lina: pace - 1.2, bruno: pace + 0.8, mila: pace - 0.3 });
           expect(rivalTimes(course, cart, [picks.lina, picks.bruno, picks.mila])).not.toBeNull();
         }
