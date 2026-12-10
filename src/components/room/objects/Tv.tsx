@@ -6,6 +6,7 @@ import { IntentLink } from "@/components/ui/IntentLink";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
+import { seasonalLevel } from "@/lib/seasons";
 import { missionCta, missionHint, useMissionOnAir } from "../MissionOnAir";
 import { spotStyle, SPOTS, type Spot } from "../layout";
 import { keyboardFocus } from "../RoomObject";
@@ -104,7 +105,9 @@ export function TvScreen({ channel, badge, next = null, switching, osd, flash, r
   const copy = COPY[locale];
   const channels = CHANNELS[locale];
   const mission = useMissionOnAir();
-  const info = channel === "mission" && mission ? { ...channels[channel], cta: missionCta(mission, locale), hint: missionHint(mission, locale) } : channels[channel];
+  const tuned = channel === "mission" && mission ? { ...channels[channel], cta: missionCta(mission, locale), hint: missionHint(mission, locale) } : channels[channel];
+  const special = badge === "christmas" ? tuned.game?.levels?.[seasonalLevel(tuned.game.levels)] : undefined;
+  const info = special && tuned.cta ? { ...tuned, cta: { ...tuned.cta, href: `${tuned.cta.href}?level=${special.id}` } } : tuned;
   const { take, since } = useBroadcast();
   const fullCta = info.cta && !info.cta.pill;
 

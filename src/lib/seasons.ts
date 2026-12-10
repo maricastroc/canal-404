@@ -6,6 +6,10 @@ export function inSeason(season: LevelSeason, now = new Date()) {
   return season.from <= season.until ? day >= season.from && day <= season.until : day >= season.from || day <= season.until;
 }
 
+export function seasonalLevel(levels: readonly LevelMeta[] | undefined, now = new Date()) {
+  return levels?.findIndex((level) => level.season && inSeason(level.season, now)) ?? -1;
+}
+
 export function campaignLevels(levels: readonly LevelMeta[]) {
   return levels.filter((level) => !level.season);
 }
