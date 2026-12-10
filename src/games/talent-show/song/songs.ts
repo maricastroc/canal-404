@@ -81,7 +81,7 @@ const THEME: Song = {
     "x.x.x.x.x.x.x.x.",
     "x...x.x.x...x.x.",
     "x.x.x.x.x.x.x...",
-    ...THEME_MELODY_FULL,
+    ...THEME_MELODY,
     ...times("x..x..x.x..x..x.", 4),
     ...THEME_MELODY.slice(4),
     THEME_MELODY[6],
@@ -97,11 +97,11 @@ const SIGNOFF_BASS = ["C3 - - - - - - - G2 - - - - - - -", "E2 - - - - - - - B2 
 const SIGNOFF_PAD = ["G4 - - - - - - - E4 - - - - - - -", "G4 - - - - - - - G4 - - - - - - -", "A4 - - - - - - - C5 - - - - - - -", "G#4 - - - - - - - B4 - - - - - - -"];
 const SIGNOFF_SOLO = ["C5 - - - - - - - D5 - - - - - - -", "E5 - - - - - - - G5 - - - - - - -", "A5 - - - G5 - - - F5 - - - E5 - - -", "D5 - - - - - - - B4 - - - . . . ."];
 const SIGNOFF_BRIDGE = ["F5 - E5 - D5 - C5 - D5 - - - E5 - - -", "C5 - - - A4 - - - G#4 - - - B4 - - -", "F5 - E5 - D5 - C5 - D5 - - - E5 - - -", "A4 - - - - - - - G#4 - - - - - - -"];
-const SIGNOFF_HOLDS = ["o===....o======.", "o===....o======.", "o===....o===o==.", "o===o=======...."];
-const SIGNOFF_FULL = ["o===x.x.o======.", "o===x.x.o======.", "o===x.x.o===o==.", "o===o=======...."];
-const SIGNOFF_SOLO_CHART = ["o=======o======.", "o=======o======.", "o===o===o===o==.", "o=======o===...."];
-const SIGNOFF_SOLO_CHART_2 = ["o=======o======.", "o===x.x.o======.", "o===o===o===o==.", "o=======o===...."];
-const SIGNOFF_BRIDGE_CHART = ["x.x.x.x.o===o===", "o===o===o===o===", "x.x.x.x.o===o===", "o=======o======."];
+const SIGNOFF_HOLDS = ["o===....o======.", "o===....o======.", "o===....o==.o==.", "o==.o=======...."];
+const SIGNOFF_FULL = ["o==.x.x.o======.", "o==.x.x.o======.", "o==.x.x.o==.o==.", "o==.o=======...."];
+const SIGNOFF_SOLO_CHART = ["o======.o======.", "o======.o======.", "o==.o==.o==.o==.", "o======.o===...."];
+const SIGNOFF_SOLO_CHART_2 = ["o======.o======.", "o==.x.x.o======.", "o==.o==.o==.o==.", "o======.o===...."];
+const SIGNOFF_BRIDGE_CHART = ["x.x.x.x.o==.o==.", "o==.o==.o==.o==.", "x.x.x.x.o==.o==.", "o======.o======."];
 const SIGNOFF_KITS = {
   s: { kick: "x.......x.......", snare: "....x.......x...", hat: "..x...x...x...x." },
   b: { kick: "x.......x.x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." },
@@ -435,10 +435,10 @@ const ENCORE: Song = {
   chart: bars(
     QUIET,
     ...THEME_MELODY.slice(0, 4),
-    "x.x.x...o===x.x.",
+    "x.x.x...o==.x.x.",
     "x.x.x...x.x.o==.",
-    "x.x.x.x.o===o===",
-    "o===o===o=====..",
+    "x.x.x.x.o==.o==.",
+    "o==.o==.o=====..",
     ...ENCORE_CALLS.flatMap((call) => [onsets(call, "c"), onsets(call, "e")]),
     ...offbeats("ABDE"),
     "x...x...x...x...",

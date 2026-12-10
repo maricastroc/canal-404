@@ -23,13 +23,14 @@ export function hasRoom(r: number, gapBeats: number, pxPerBeat: number) {
 }
 
 const GHOST: Record<Exclude<Signal, "clear">, number> = { weak: 0.55, lost: 0.42 };
-const LOST_HIDDEN_BEATS = 1;
+const LOST_DIM_BEATS = 1;
 const LOST_FADE_BEATS = 0.75;
+const LOST_FLOOR = 0.6;
 
 export function ghostAlpha(signal: Exclude<Signal, "clear">, seed: number, now: number, still: boolean, beatsAhead: number) {
   const base = GHOST[signal];
   if (signal === "weak") return base;
-  const reveal = Math.max(0, Math.min(1, (beatsAhead - LOST_HIDDEN_BEATS) / LOST_FADE_BEATS));
+  const reveal = LOST_FLOOR + (1 - LOST_FLOOR) * Math.max(0, Math.min(1, (beatsAhead - LOST_DIM_BEATS) / LOST_FADE_BEATS));
   if (still) return base * reveal;
   const n = Math.sin((Math.floor(now / 70) + 1) * 12.9898 + seed * 78.233) * 43758.5453;
   return base * reveal * (0.6 + 0.4 * (n - Math.floor(n)));

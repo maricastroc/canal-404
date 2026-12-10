@@ -79,7 +79,7 @@ const COPY = localized({
       },
     } satisfies Remarks,
     hints: {
-      0: "Alcance pelo menos 50% de precisão para conquistar a primeira estrela.",
+      0: "Alcance pelo menos 45% de precisão para conquistar a primeira estrela.",
       1: "Alcance pelo menos 80% de precisão para conquistar a segunda estrela.",
       2: "Alcance pelo menos 92% de precisão para conquistar a terceira estrela.",
     } as Record<0 | 1 | 2, string>,
@@ -148,7 +148,7 @@ const COPY = localized({
       },
     } satisfies Remarks,
     hints: {
-      0: "Reach at least 50% accuracy to earn the first star.",
+      0: "Reach at least 45% accuracy to earn the first star.",
       1: "Reach at least 80% accuracy to earn the second star.",
       2: "Reach at least 92% accuracy to earn the third star.",
     } as Record<0 | 1 | 2, string>,
