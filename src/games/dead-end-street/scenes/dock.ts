@@ -781,7 +781,7 @@ export class DockHud implements StreetHud {
     return this.coachStep;
   }
 
-  coach(step: CoachStep | null) {
+  coach(step: CoachStep | null, demo?: Vec) {
     this.coachTimer?.remove();
     for (const tween of this.coachTweens) tween.remove();
     for (const obj of this.coachObjs) obj.destroy();
@@ -799,7 +799,7 @@ export class DockHud implements StreetHud {
       return;
     }
     if (step === "aim") {
-      this.finger();
+      if (demo) this.finger(demo);
       return;
     }
     if (step === "fire") {
@@ -907,11 +907,11 @@ export class DockHud implements StreetHud {
     if (pulse) this.coachTweens.push(pulse);
   }
 
-  private finger() {
+  private finger(demo: Vec) {
     const { k, frame, scene } = this;
     const st = frame.stage;
-    const from = { x: st.x + st.w * 0.64, y: st.y + st.h * 0.4 };
-    const to = { x: st.x + st.w * 0.38, y: st.y + st.h * 0.58 };
+    const from = { x: st.x + st.w * 0.6, y: st.y + st.h * 0.62 };
+    const to = { x: from.x + demo.x, y: from.y + demo.y };
     const trail = this.add(scene.add.graphics().setDepth(DEPTH.coach), false);
     const dot = scene.add.graphics();
     dot.fillStyle(0xffffff, 0.85);

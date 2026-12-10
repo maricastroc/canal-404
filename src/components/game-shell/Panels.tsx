@@ -1286,7 +1286,7 @@ export function ResultPanel({
               {actions}
             </>
           ) : null}
-          {!onNext && <NextProgram current={game.slug} />}
+          {!onNext && !result.hideNextProgram && <NextProgram current={game.slug} />}
           {docked || !result.won ? null : (
             <>
               {confirmBox}

@@ -5,7 +5,7 @@ import { ANCHOR, ANGLE_MAX, ANGLE_MIN, ARLINDO_WINDOW, BAND_BACK, BAND_FRONT, GR
 import { COPY, type StreetCopy, type TipLine } from "../copy";
 import { KID_FRAMES } from "../kidArt";
 import { FULL_FRAME, type Frame, type FrameKind } from "../layout";
-import { PHASES, type Material, type PhaseDef, type PieceDef, type Point } from "../phases";
+import { PHASES, type Material, type PhaseDef, type PhaseId, type PieceDef, type Point } from "../phases";
 import { ANGLE_STEPS, POWER_STEPS, StreetSim, type GadgetEvent, type SimImpact, type SimTarget, type StreetTally } from "../sim";
 import { STREET_FINALE } from "../music";
 import { GAME_SFX, type GameSfx } from "../sounds";
@@ -49,7 +49,12 @@ type Kid = "deco" | "lina";
 
 type Mood = "cheer" | "worried";
 
-type PendingMiss = { mess: number; nearest: number; since: number };
+type PendingMiss = { mess: number; nearest: number; reach: number; since: number };
+
+const START_AIM = { angle: 35, power: 0.5 };
+const START_POWER: Partial<Record<PhaseId, number>> = { "warm-up": 0.45 };
+const COACH_DEMO = { angle: -35, power: 0.15 };
+const MISS_SIDE = 80;
 
 const SETTLE = { speed: 1.4, wait: 3200 };
 const UNTOUCHED = { speed: 4, delay: 700 };
@@ -109,6 +114,7 @@ export class PlayScene extends Phaser.Scene {
   private readyImage: Phaser.GameObjects.Image | null = null;
   private readyPop = { value: 1 };
   private flyStart = 0;
+  private shotReach = 0;
   private aimAngle = 35;
   private aimPower = 0.5;
   private savedAim = { angle: 35, power: 0.5 };
@@ -179,8 +185,6 @@ export class PlayScene extends Phaser.Scene {
     this.popped = new Set();
     this.readyImage = null;
     this.readyPop = { value: 1 };
-    this.aimAngle = 35;
-    this.aimPower = 0.5;
     this.dragStart = null;
     this.lastSound = new Map();
     this.lastHit = { at: -1000, x: 0, y: 0 };
@@ -212,6 +216,9 @@ export class PlayScene extends Phaser.Scene {
     this.lastAction = -1000;
     this.phaseIndex = Phaser.Math.Clamp((this.registry.get("phase") as number | undefined) ?? 0, 0, PHASES.length - 1);
     this.phaseDef = PHASES[this.phaseIndex];
+    this.aimAngle = START_AIM.angle;
+    this.aimPower = START_POWER[this.phaseDef.id] ?? START_AIM.power;
+    this.shotReach = 0;
     this.records = ((this.registry.get("records") as LevelRecord[] | undefined) ?? []).map((r) => ({ ...r }));
   }
 
@@ -243,7 +250,7 @@ export class PlayScene extends Phaser.Scene {
       score: (score) => this.onScore(score),
       burst: (x, y, balloon) => this.onBurst(x, y, balloon),
       gadget: (event) => this.onGadget(event),
-      shotEnd: (shot) => this.onShotEnd(shot.hits, shot.mess, shot.nearest),
+      shotEnd: (shot) => this.onShotEnd(shot.hits, shot.mess, shot.nearest, shot.body),
       vanish: (body) => this.onVanish(body),
       outOfAmmo: () => this.hud.setAim(null, null),
       finish: (tally) => this.finish(tally),
@@ -1077,7 +1084,18 @@ export class PlayScene extends Phaser.Scene {
     else if (!flags.aim) step = "aim";
     else if (!flags.fire && this.aimTouched) step = "fire";
     if (step === dock.coaching || (step === null && dock.coaching === "follow")) return;
-    dock.coach(step);
+    dock.coach(step, step === "aim" ? this.aimDemo() : undefined);
+  }
+
+  private aimDemo(): Vec {
+    const pull = (angle: number, power: number) => {
+      const rad = Phaser.Math.DegToRad(angle);
+      return { x: -Math.cos(rad) * power * MAX_PULL, y: Math.sin(rad) * power * MAX_PULL };
+    };
+    const from = pull(this.aimAngle, this.aimPower);
+    const to = pull(Phaser.Math.Clamp(this.aimAngle + COACH_DEMO.angle, ANGLE_MIN, ANGLE_MAX), Phaser.Math.Clamp(this.aimPower + COACH_DEMO.power, MIN_POWER, 1));
+    const scale = (TOUCH.pull * this.frame.unit) / MAX_PULL;
+    return { x: (to.x - from.x) * scale, y: (to.y - from.y) * scale };
   }
 
   private spot(x: number, y: number) {
@@ -1445,6 +1463,7 @@ export class PlayScene extends Phaser.Scene {
     this.readyImage = null;
     const sprite = this.addSprite(body, def.tex, def.material, { x: 0, y: 0 }, 8);
     this.flyStart = this.time.now;
+    this.shotReach = body.position.x;
     this.bandSnap = this.time.now;
     const launches = this.sim.launches.length;
     this.hud.setLaunches(launches);
@@ -1548,10 +1567,11 @@ export class PlayScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "announce", message: this.copy.announce.gadget(what, SCORE.gadgetBonus) });
   }
 
-  private onShotEnd(hits: number, mess: number, nearest: number) {
+  private onShotEnd(hits: number, mess: number, nearest: number, body: Matter.Body | null) {
     this.fx.stopTrail();
     if (hits > 0 || this.sim.finishing) return;
-    this.pendingMiss = { mess, nearest, since: this.time.now };
+    const reach = Math.max(this.shotReach, body?.position.x ?? 0);
+    this.pendingMiss = { mess, nearest, reach, since: this.time.now };
     this.checkMiss();
   }
 
@@ -1568,10 +1588,18 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.yardMoving() && this.time.now - miss.since < SETTLE.wait) return;
     this.pendingMiss = null;
-    this.sayMiss(miss.mess, miss.nearest);
+    this.sayMiss(miss.mess, miss.nearest, miss.reach);
   }
 
-  private sayMiss(mess: number, nearest: number) {
+  private missSide(reach: number) {
+    const left = this.sim.targets.filter((t) => !t.hit).map((t) => t.body.position.x);
+    if (!left.length) return null;
+    if (reach > Math.max(...left) + MISS_SIDE) return this.copy.missFar;
+    if (reach < Math.min(...left) - MISS_SIDE) return this.copy.missShort;
+    return null;
+  }
+
+  private sayMiss(mess: number, nearest: number, reach: number) {
     if (nearest < 120) {
       this.setMood("deco", "worried", 1400);
       this.decoSay(this.copy.nearMiss);
@@ -1581,7 +1609,8 @@ export class PlayScene extends Phaser.Scene {
       this.sfx("miss", 0.5);
     } else {
       this.setMood("deco", "worried", 1400);
-      this.decoSay(Phaser.Utils.Array.GetRandom(this.copy.missLines));
+      const side = this.missSide(reach);
+      this.decoSay(side ?? Phaser.Utils.Array.GetRandom(this.copy.missLines), side ? 2000 : undefined);
       this.sfx("miss", 0.8);
       if (!this.ctx.reducedMotion) {
         this.tweens.add({ targets: this.deco, angle: -8, scaleY: 0.94, duration: 160, yoyo: true, hold: 260, ease: "Sine.easeOut" });
@@ -1736,7 +1765,7 @@ export class PlayScene extends Phaser.Scene {
         ? { title: this.copy.result.finaleTitle, text: this.copy.result.finaleText }
         : won
           ? { title: this.copy.result.winTitle, text: this.copy.result.winText[this.phaseDef.id] }
-          : { title: this.copy.result.loseTitle, text: this.copy.result.loseText },
+          : { title: this.copy.result.loseTitle, text: this.copy.result.loseTextFor[this.phaseDef.id] ?? this.copy.result.loseText },
       breakdown: [
         { label: this.copy.breakdown.targets, value: tally.targetScore },
         { label: this.copy.breakdown.mess, value: tally.messScore },
@@ -1749,6 +1778,7 @@ export class PlayScene extends Phaser.Scene {
       replay: { kind: "street-launches", version: 2, launches: this.sim.launches.map((l) => ({ ...l })) },
       achievements,
       summary,
+      ...(won || this.phaseIndex > 0 ? {} : { hideNextProgram: true }),
       ...(won && stars < 3 ? { starHint: stars === 1 ? this.copy.starHintTwo(par[0], par[1]) : this.copy.starHint(par[0]) } : {}),
     };
     this.time.delayedCall(finale ? FINALE_BEAT.result : won ? 1100 : 400, () => this.ctx.onEvent({ type: "finished", result }));
@@ -1915,7 +1945,10 @@ export class PlayScene extends Phaser.Scene {
     this.syncSprites();
     this.checkMiss();
     this.gadgets.update(time, delta);
-    if (this.sim.phase === "flying" && this.sim.flying) this.cat.notifyFlyby(this.sim.flying.position.x, this.sim.flying.position.y);
+    if (this.sim.phase === "flying" && this.sim.flying) {
+      this.shotReach = Math.max(this.shotReach, this.sim.flying.position.x);
+      this.cat.notifyFlyby(this.sim.flying.position.x, this.sim.flying.position.y);
+    }
     this.ambience.update(time);
     this.drawBands();
     this.drawAim();

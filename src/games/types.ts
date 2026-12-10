@@ -56,6 +56,7 @@ export type GameResult = {
   goals?: ResultGoal[];
   goalsTitle?: string;
   keepsake?: ResultKeepsake;
+  hideNextProgram?: boolean;
 };
 
 export type MatchSetup = { character?: string };
