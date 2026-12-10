@@ -55,6 +55,8 @@ const START_AIM = { angle: 35, power: 0.5 };
 const START_POWER: Partial<Record<PhaseId, number>> = { "warm-up": 0.45 };
 const COACH_DEMO = { angle: -35, power: 0.15 };
 const MISS_SIDE = 80;
+const FORWARD_PULL = 100;
+const TOUCH_HINT = { at: 3000, hold: 3600, again: 1800 };
 
 const SETTLE = { speed: 1.4, wait: 3200 };
 const UNTOUCHED = { speed: 4, delay: 700 };
@@ -118,6 +120,9 @@ export class PlayScene extends Phaser.Scene {
   private aimAngle = 35;
   private aimPower = 0.5;
   private savedAim = { angle: 35, power: 0.5 };
+  private pullTouch = false;
+  private pullScale = 1;
+  private pullForward = false;
   private dragStart: Phaser.Math.Vector2 | null = null;
   private bandBack!: Phaser.GameObjects.Graphics;
   private bandFront!: Phaser.GameObjects.Graphics;
@@ -454,6 +459,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.time.delayedCall(700, () => this.arlindo.shout(text.arlindo, 1900));
     this.time.delayedCall(2800, () => this.giveTips());
+    if (!tall && this.sys.game.device.input.touch && !this.coachFlags.aim) this.time.delayedCall(TOUCH_HINT.at, () => this.touchHint());
     this.sim.start();
     this.sim.targets.forEach((t, i) => this.time.delayedCall(500 + i * 220, () => this.cueTarget(t)));
   }
@@ -668,6 +674,11 @@ export class PlayScene extends Phaser.Scene {
     this.linaBubble.say(text, 470, 650, duration);
   }
 
+  private touchHint() {
+    if (this.tall || this.sim.launches.length > 0 || this.sim.finishing || this.coachFlags.aim) return;
+    this.linaSay(this.copy.firstHintTouch, TOUCH_HINT.hold);
+  }
+
   private giveTips() {
     if (this.sim.phase === "attract" || this.sim.finishing) return;
     const id = this.phaseDef.id;
@@ -787,6 +798,9 @@ export class PlayScene extends Phaser.Scene {
         return;
       }
       if (!this.aimable || over.length) return;
+      this.pullTouch = pointer.wasTouch;
+      this.pullScale = pointer.wasTouch ? Math.min(1, MAX_PULL / (TOUCH.pull * this.scale.displayScale.x)) : 1;
+      this.pullForward = false;
       this.savedAim = { angle: this.aimAngle, power: this.aimPower };
       this.dragStart = new Phaser.Math.Vector2(pointer.worldX, pointer.worldY);
       this.aiming = true;
@@ -800,7 +814,7 @@ export class PlayScene extends Phaser.Scene {
         return;
       }
       if (!this.aiming || !this.dragStart) return;
-      this.setAimFromPull(pointer.worldX - this.dragStart.x, pointer.worldY - this.dragStart.y);
+      this.setAimFromPull((pointer.worldX - this.dragStart.x) * this.pullScale, (pointer.worldY - this.dragStart.y) * this.pullScale);
     });
     const release = (pointer: Phaser.Input.Pointer) => {
       if (this.tall) {
@@ -815,6 +829,7 @@ export class PlayScene extends Phaser.Scene {
       } else {
         this.aimAngle = this.savedAim.angle;
         this.aimPower = this.savedAim.power;
+        if (this.pullForward) this.linaSay(this.copy.firstHintTouch, TOUCH_HINT.again);
       }
     };
     this.input.on("pointerup", release);
@@ -1276,6 +1291,11 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     let angle = Phaser.Math.RadToDeg(Math.atan2(dy, -dx));
+    this.pullForward = this.pullTouch && Math.abs(angle) > FORWARD_PULL;
+    if (this.pullForward) {
+      this.aimPower = 0;
+      return;
+    }
     if (angle > 135) angle = ANGLE_MAX;
     else if (angle < -135) angle = ANGLE_MIN;
     this.aimAngle = Phaser.Math.Clamp(Math.round(angle), ANGLE_MIN, ANGLE_MAX);
@@ -1420,7 +1440,8 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: this.readyPop, value: 1, duration: 300, ease: "Back.easeOut" });
     const first = this.sim.launches.length === 0;
     const kinds = this.availableKinds().length;
-    this.showAmmo(def, first ? (kinds > 1 ? this.hud.swapHint : this.copy.firstHint) : undefined);
+    const touchFull = !this.tall && this.sys.game.device.input.touch;
+    this.showAmmo(def, first ? (kinds > 1 ? this.hud.swapHint : touchFull ? this.copy.firstHintTouch : this.copy.firstHint) : undefined);
     this.hud.popTag();
     this.sfx("load", 0.8);
     this.aimTouched = false;
@@ -1481,11 +1502,11 @@ export class PlayScene extends Phaser.Scene {
       this.endGesture();
       if (this.camera.mode === "free") this.setCameraMode("auto");
       this.coachDone("ammo");
-      this.coachDone("aim");
       this.coachDone("fire");
       if (this.coachDone("follow")) this.dock.coach("follow");
       else if (this.dock.coaching !== "follow") this.dock.coach(null);
     }
+    this.coachDone("aim");
     this.ctx.onEvent({ type: "launch" });
     if (launches === 1) this.ctx.onEvent({ type: "achievement", id: "first-launch" });
   }
