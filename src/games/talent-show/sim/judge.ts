@@ -142,7 +142,7 @@ export function judge(compiled: CompiledSong, input: JudgeInput, until = Infinit
   const hitErrors: number[] = [];
   for (const e of raw) {
     crowd = Math.min(CROWD.max, crowd + CROWD[e.mark]);
-    if (input.assist) crowd = Math.max(1, crowd);
+    if (input.assist || e.at < compiled.graceEnd) crowd = Math.max(1, crowd);
     counts[e.mark] += 1;
     points += POINTS[e.mark];
     const section = sections[sectionOf(e.note === null ? e.at : notes[e.note].at)];
