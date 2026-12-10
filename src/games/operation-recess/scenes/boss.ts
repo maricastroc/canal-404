@@ -14,6 +14,7 @@ const OPEN = new Set<BossState>(["tired", "dizzy", "stuck", "go"]);
 const CAP = { base: 2, big: 3, close: 240 };
 const BRAKE = { near: 130, stop: 250, skid: 300, raise: 560 };
 const FINAL_HP = 4;
+const TELE_EXTRA_MS = 250;
 const GRACE_MS = 700;
 const ORDER = { raise: 620, hold: 1100, go: 1500, bust: 320, still: 45, slack: 130 };
 const PLATE = { x: 34, y: 70, scale: 1.3 };
@@ -153,7 +154,7 @@ export class Inspector {
   }
 
   private tele(ms: number) {
-    return this.angry ? ms * 0.86 : ms;
+    return (this.angry ? ms * 0.86 : ms) + TELE_EXTRA_MS;
   }
 
   intro(t: number, short = false) {
