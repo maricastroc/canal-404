@@ -230,6 +230,27 @@ function standFoot(scene: Phaser.Scene, x: number) {
 export const BOWL_SCALE = 0.65;
 const GLOW = { fill: HEX.sun, rings: [0.34, 0.2, 0.1], spread: 9 };
 
+function glowLayer(scene: Phaser.Scene, depth: number, draw: (g: Phaser.GameObjects.Graphics, grow: number) => void) {
+  const g = scene.add.graphics().setDepth(depth).setAlpha(0).setVisible(false);
+  GLOW.rings.forEach((alpha, i) => {
+    g.fillStyle(GLOW.fill, alpha);
+    draw(g, i * GLOW.spread);
+  });
+  return g;
+}
+
+function pulseGlow(scene: Phaser.Scene, g: Phaser.GameObjects.Graphics, delay: number, reduced: boolean) {
+  scene.tweens.killTweensOf(g);
+  g.setVisible(true);
+  if (reduced) {
+    g.setAlpha(1);
+    scene.time.delayedCall(delay + 1700, () => g.setVisible(false));
+    return;
+  }
+  g.setAlpha(0);
+  scene.tweens.add({ targets: g, alpha: 1, delay, duration: 280, yoyo: true, hold: 120, repeat: 1, ease: "Sine.easeInOut", onComplete: () => g.setVisible(false) });
+}
+
 function union(...rects: Rect[]): Rect {
   const x = Math.min(...rects.map((r) => r.x));
   const y = Math.min(...rects.map((r) => r.y));
@@ -317,6 +338,15 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
       }
       const bell = scene.add.image(goal.x, goal.y - 38, "bell").setOrigin(0.5, 0.12).setDepth(4);
       layers.push(g, bell);
+      const glow = goal.stand === "pole" ? null : glowLayer(scene, 3.9, (r, d) => r.fillCircle(goal.x, goal.y, 66 + d));
+      if (glow) layers.push(glow);
+      const point = () => {
+        if (!glow) return;
+        pulseGlow(scene, glow, 0, fx.reduced);
+        if (fx.reduced) return;
+        scene.tweens.killTweensOf(bell);
+        scene.tweens.add({ targets: bell, angle: { from: -10, to: 10 }, delay: 200, duration: 180, yoyo: true, repeat: 2, ease: "Sine.easeInOut", onComplete: () => bell.setAngle(0) });
+      };
       let cat: Phaser.GameObjects.Image | null = null;
       let zzz: Phaser.GameObjects.Text | null = null;
       if (level.decor.includes("cat")) {
@@ -330,11 +360,13 @@ export function buildGoal(scene: Phaser.Scene, level: LevelDef, fonts: Fonts, fx
       }
       return {
         layers,
+        ...(glow ? { point } : {}),
         celebrate: () => {
           fx.sfx("ding", 1);
           fx.word(fx.text.ding, goal.x, goal.y - 110, CSS.sun, 64);
           fx.burst(goal.x, goal.y, 14, "spark");
           if (!fx.reduced) {
+            scene.tweens.killTweensOf(bell);
             scene.tweens.add({ targets: bell, angle: { from: -22, to: 22 }, duration: 160, yoyo: true, repeat: 4, ease: "Sine.easeInOut", onComplete: () => bell.setAngle(0) });
           }
           if (cat && zzz) {
@@ -507,39 +539,20 @@ function buildFeeder(scene: Phaser.Scene, goal: At, fonts: Fonts, fx: FxHelpers)
   const hopper = scene.add.image(hopperX, FLOOR_Y + 2, "hopper").setOrigin(HOPPER_ORIGIN_X, 198 / 200).setDepth(2.5);
   const bowl = scene.add.image(bowlX, FLOOR_Y + 2, "bowl").setOrigin(0.5, 1).setScale(BOWL_SCALE).setDepth(2.6);
   const food = scene.add.image(bowlX, FLOOR_Y - 18, "kibble-full").setOrigin(0.5, 0.5).setScale(0.8, 0.7).setDepth(2.55).setVisible(false);
-  const glow = (draw: (g: Phaser.GameObjects.Graphics, grow: number) => void) => {
-    const g = scene.add.graphics().setDepth(2.3).setAlpha(0).setVisible(false);
-    GLOW.rings.forEach((alpha, i) => {
-      g.fillStyle(GLOW.fill, alpha);
-      draw(g, i * GLOW.spread);
-    });
-    return g;
-  };
-  const padGlow = glow((g, d) => g.fillEllipse(goal.x, goal.y - 26, 150 + d * 2, 70 + d * 2));
-  const feederGlow = glow((g, d) => {
+  const padGlow = glowLayer(scene, 2.3, (g, d) => g.fillEllipse(goal.x, goal.y - 26, 150 + d * 2, 70 + d * 2));
+  const feederGlow = glowLayer(scene, 2.3, (g, d) => {
     g.fillRoundedRect(hopperX - 52 - d, FLOOR_Y - 208 - d, 104 + d * 2, 214 + d, 42 + d);
     g.fillEllipse(bowlX, FLOOR_Y - 16, 120 + d * 2, 50 + d * 2);
   });
   const spark = scene.add.circle(cableTop.x, cableTop.y, 8, GLOW.fill).setStrokeStyle(3, HEX.ink).setDepth(4.6).setVisible(false);
-  const pulse = (g: Phaser.GameObjects.Graphics, delay: number) => {
-    scene.tweens.killTweensOf(g);
-    g.setVisible(true);
-    if (fx.reduced) {
-      g.setAlpha(1);
-      scene.time.delayedCall(delay + 1700, () => g.setVisible(false));
-      return;
-    }
-    g.setAlpha(0);
-    scene.tweens.add({ targets: g, alpha: 1, delay, duration: 280, yoyo: true, hold: 120, repeat: 1, ease: "Sine.easeInOut", onComplete: () => g.setVisible(false) });
-  };
   const cat = catPose(scene.add.image(goal.x + 70, FLOOR_Y + 4, "cat-grumpy"), "cat-grumpy").setScale(PIXEL_SCALE).setDepth(13);
   const pad = scene.add.image(goal.x, goal.y + 2, "feeder").setOrigin(0.5, 1).setDepth(4);
   const layers: Phaser.GameObjects.GameObject[] = [padGlow, feederGlow, cable, hopper, bowl, food, cat, pad, spark];
   return {
     layers,
     point: () => {
-      pulse(padGlow, 0);
-      pulse(feederGlow, fx.reduced ? 0 : 900);
+      pulseGlow(scene, padGlow, 0, fx.reduced);
+      pulseGlow(scene, feederGlow, fx.reduced ? 0 : 900, fx.reduced);
       if (fx.reduced) return;
       const along = { t: 0 };
       scene.tweens.killTweensOf(along);

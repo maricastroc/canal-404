@@ -191,6 +191,14 @@ export function sameFrame(a: Frame, b: Frame) {
     near(a.stage.y, b.stage.y) &&
     near(a.stage.h, b.stage.h) &&
     Math.abs(a.view.zoom - b.view.zoom) < 1e-4 &&
+    Math.abs(a.view.min - b.view.min) < 1e-4 &&
+    Math.abs(a.view.max - b.view.max) < 1e-4 &&
+    near(a.view.focus.x, b.view.focus.x) &&
+    near(a.view.focus.y, b.view.focus.y) &&
+    near(a.view.content.x, b.view.content.x) &&
+    near(a.view.content.y, b.view.content.y) &&
+    near(a.view.content.w, b.view.content.w) &&
+    near(a.view.content.h, b.view.content.h) &&
     a.cols.left === b.cols.left &&
     a.cols.right === b.cols.right &&
     near(a.safe.bottom, b.safe.bottom)
