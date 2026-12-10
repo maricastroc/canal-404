@@ -618,7 +618,7 @@ export const RACE_COPY = localized<RaceCopy>({
       unlocked: (cart) => `New cart unlocked: ${cart}! It's waiting in the garage.`,
       wonBy: { deco: (s) => `You finished ${s} s ahead of Déco!`, lina: (s) => `You finished ${s} s ahead of Lina!`, bruno: (s) => `You finished ${s} s ahead of Bruno!`, mila: (s) => `You finished ${s} s ahead of Mila!` },
       behind: { deco: (s) => `${s} s short of catching Déco.`, lina: (s) => `${s} s short of catching Lina.`, bruno: (s) => `${s} s short of catching Bruno.`, mila: (s) => `${s} s short of catching Mila.` },
-      firstRun: "The first run is a scouting run. Next race, the rivals come at your pace.",
+      firstRun: "The first run is for learning the track. From the next one on, your rivals adapt to how you race.",
     },
     garage: {
       title: "Garage",

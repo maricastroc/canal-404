@@ -1004,7 +1004,7 @@ const TEXT = gameText({
         "Grandma's Turbo pushes on flats and uphill and gets back up to speed in no time.",
         "The Wooden Lightning is the fastest on long slopes, but it spins slowly in the air.",
         "Plan B gets back up faster after a wipeout.",
-        "The rivals keep up with your pace. Raced better? So will they.",
+        "The better you race, the more competitive your rivals get!",
         "Too slow and the rider paddles with their hands. Nobody ever stops.",
         "Landing mid-pose means a wipeout. Let go before you touch down.",
         "There's a golden gnome hidden on Mr. Arlindo's Hill.",
