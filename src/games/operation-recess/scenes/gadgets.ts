@@ -12,7 +12,9 @@ export type HeroState = { x: number; feet: number; top: number; vx: number; vy: 
 
 const LOCKER_COLORS = [HEX.tomato, HEX.sky, HEX.mint, HEX.sun];
 const LOCKER_RATTLE_MS = 460;
-const LOCKER_DEMO_MS = 900;
+const LOCKER_DEMO = { ms: 900, far: 820, near: 300 };
+const LOCKER_SEEN = 40;
+const LOCKER_REACH = 380;
 const BUMP = { every: 150, open: 60, close: 75, crack: 0.72, push: 16 };
 const STUFF_DEPTH = { inside: 8.55, out: 13 };
 const STUFF_FADE = { delay: 1300, ms: 400 };
@@ -47,6 +49,8 @@ const WATCH_REACH = 780;
 const HEADLINE = { y: -30, gap: 17, size: 16, width: 112 };
 const WATCH_HEAD = 10;
 const WATCH_HMM_MS = 520;
+const WATCH_SEEN = 40;
+const WATCH_WARN_MS = 1700;
 
 export function makeGadgetTextures(scene: Phaser.Scene) {
   const tex = scene.textures;
@@ -114,6 +118,8 @@ export class Locker {
   private until = 0;
   private rattleFrom = 0;
   private hitUntil = 0;
+  private fromAfar = false;
+  private harmless = false;
   private alarm: Phaser.GameObjects.Text | null = null;
   private stuff: Stuff[] = [];
 
@@ -243,13 +249,17 @@ export class Locker {
   update(t: number, h: HeroState) {
     switch (this.state) {
       case "idle":
-        if (this.demo && h.x > this.x - 820 && h.x < this.x - 440) {
+        if (h.x < this.x - LOCKER_REACH) this.fromAfar = true;
+        if (!this.api.seen(this.x, LOCKER_SEEN)) return;
+        if (this.demo && this.fromAfar && h.x > this.x - LOCKER_DEMO.far && h.x < this.x - LOCKER_DEMO.near) {
           this.demo = false;
-          this.rattle(t, LOCKER_DEMO_MS);
+          this.harmless = true;
+          this.rattle(t, LOCKER_DEMO.ms);
           return;
         }
-        if (h.x > this.x - 380 && h.x < this.x - 70 && h.vx > 40 && h.grounded && Math.abs(h.feet - FLOOR_Y) < 10) {
+        if (h.x > this.x - LOCKER_REACH && h.x < this.x - 70 && h.vx > 40 && h.grounded && Math.abs(h.feet - FLOOR_Y) < 10) {
           this.demo = false;
+          this.harmless = false;
           this.rattle(t, LOCKER_RATTLE_MS);
         }
         return;
@@ -285,7 +295,7 @@ export class Locker {
   }
 
   hitBox(t: number) {
-    if (this.state !== "open" || t > this.hitUntil) return null;
+    if (this.state !== "open" || t > this.hitUntil || this.harmless) return null;
     return new Phaser.Geom.Rectangle(this.hinge - 86, FLOOR_Y - 200, 86, 190);
   }
 
@@ -324,6 +334,7 @@ export class Watcher {
   private phase: "asleep" | "read" | "peek" | "look" = "asleep";
   private until = 0;
   private caught = false;
+  private warned = false;
   private turn = 0;
   private readonly paperY: number;
 
@@ -334,7 +345,7 @@ export class Watcher {
     font: string,
     label: string,
     headline: readonly string[],
-    private onCaught: (x: number, dir: number) => void,
+    private onCaught: (x: number, dir: number, rehearsal: boolean) => void,
   ) {
     const scene = api.scene;
     this.x = cx(col) + TILE / 2;
@@ -438,15 +449,22 @@ export class Watcher {
       this.api.word(this.api.words.freeze, this.x, this.eye.y - 70, CSS.sun, 40);
       return;
     }
-    if (!this.caught && this.sees(h.x) && this.api.groundAt(h.x) && (Math.abs(h.vx) > 45 || !h.grounded)) {
+    if (!this.caught && this.sees(h.x) && this.api.seen(this.x, WATCH_SEEN) && this.api.groundAt(h.x) && (Math.abs(h.vx) > 45 || !h.grounded)) {
       this.caught = true;
       const dir = Math.sign(h.x - this.x) || 1;
+      const rehearsal = !this.warned;
+      this.warned = true;
       this.eye.setTint(0xff9b8a);
       this.sprite.setTexture("mon-common-point").setFlipX(dir < 0);
       this.showFace("spot");
-      this.api.word(this.api.words.sawYou, this.x, this.eye.y - 70, CSS.tomato, 48);
-      this.api.sfx("bigWhistle", 0.8);
-      this.api.scene.time.delayedCall(320, () => this.onCaught(this.x + dir * 90, dir));
+      if (rehearsal) {
+        this.api.sfx("alert", 0.6);
+        this.api.say(this.api.words.letSlide, () => ({ x: this.x, y: this.sprite.y - this.sprite.displayHeight + WATCH_HEAD }), true, WATCH_WARN_MS);
+      } else {
+        this.api.word(this.api.words.sawYou, this.x, this.eye.y - 70, CSS.tomato, 48);
+        this.api.sfx("bigWhistle", 0.8);
+      }
+      this.api.scene.time.delayedCall(320, () => this.onCaught(this.x + dir * 90, dir, rehearsal));
     }
     if (t < this.until) return;
     this.phase = "read";

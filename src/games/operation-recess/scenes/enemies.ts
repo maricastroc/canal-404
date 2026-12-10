@@ -22,6 +22,7 @@ export type StageApi = {
   dust: (x: number, y: number, dir: number) => void;
   spawnWave: (x: number, y: number, dir: number, big: boolean) => void;
   groundAt: (x: number) => boolean;
+  seen: (x: number, pad: number) => boolean;
   quake: (power: number) => void;
   room: (event: RoomEvent, dir?: number) => void;
   busy: (self: Enemy) => boolean;
@@ -54,7 +55,7 @@ const LOST_MS = 900;
 const ENTER = { speed: 460, settle: 12, hop: 18, spot: 700 };
 const CONTACT = { half: 24, top: 50 };
 const DAZE = { ms: 950, again: 2400 };
-const DASH = { min: 280, max: 560, aim: 420, speed: 760, ms: 620, recover: 760, again: 2600 };
+const DASH = { min: 280, max: 560, aim: 420, speed: 760, ms: 620, recover: 760, again: 2600, seen: 60 };
 const GUARD_BACK_MS = 3200;
 const GUARD_OPEN = new Set(["windup", "attack", "recover", "back", "dazed", "patrol", "lost", "home"]);
 const COUNTER_MS = 190;
@@ -918,7 +919,7 @@ export class CommonMonitor extends Enemy {
           this.startWindup(t);
           return;
         }
-        if (this.style === "rush" && t >= this.dashReady && this.grounded && Math.abs(h.feet - this.feet) < 120 && Math.abs(dx) > DASH.min && Math.abs(dx) < DASH.max && this.api.groundAt(this.x + this.facing * DASH.min)) {
+        if (this.style === "rush" && t >= this.dashReady && this.grounded && Math.abs(h.feet - this.feet) < 120 && Math.abs(dx) > DASH.min && Math.abs(dx) < DASH.max && this.api.groundAt(this.x + this.facing * DASH.min) && this.api.seen(this.x, DASH.seen)) {
           this.startAim(t);
           return;
         }
@@ -1049,6 +1050,10 @@ export class CommonMonitor extends Enemy {
 
   protected touchy() {
     return COMMON_TOUCHY.has(this.state);
+  }
+
+  get dashing() {
+    return this.state === "dash";
   }
 
   protected lean() {

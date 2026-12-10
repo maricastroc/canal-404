@@ -37,7 +37,7 @@ import { currentDevice } from "@/lib/input-device";
 type Mode = "attract" | "play" | "ko" | "won";
 type Finisher = "sword" | "wave";
 type CamPose = { x: number; y: number; zoom: number };
-type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "returns" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return" | "brace";
+type Lesson = "walk" | "jump" | "hold" | "attack" | "locker" | "returns" | "watcher" | "rope" | "pad" | "light" | "shield" | "order" | "wobbly" | "tower" | "high" | "sticker" | "guard" | "stomp" | "rush" | "return" | "brace" | "bigwave";
 type Anchor = () => { x: number; y: number } | null;
 type Chip = { box: Phaser.GameObjects.Container; w: number; h: number; half: number; lift: number; dx: number; leaving: boolean; anchor?: Anchor; at?: { x: number; y: number }; owner?: object };
 type Hint = { lesson: Lesson; anchor: Anchor; past: number; owner?: object };
@@ -66,6 +66,7 @@ const LESSON_GAP = 800;
 const HINT_GAP = 3500;
 const FINAL_VIGNETTE = 0.72;
 const RESUME_GRACE_MS = 1500;
+const BIG_WAVE_LESSON_MS = 3200;
 const STATUE_MARGIN = 260;
 const STATUE_SEEN = 60;
 const VARY = new Set<RecessSfx>(["hit", "bossHit", "boing", "squash", "block", "step", "whistle", "pop", "land", "swing", "shout", "lunge", "ko"]);
@@ -291,8 +292,9 @@ export class StageScene extends Phaser.Scene {
       word: (text, x, y, color, size) => this.word(text, x, y, color, size),
       burst: (x, y, n, tex) => this.burst(x, y, n, tex),
       dust: (x, y, dir) => this.dust(x, y, dir),
-      spawnWave: (x, y, dir, big) => this.waves.push(new Wave(this, x, y, dir, big)),
+      spawnWave: (x, y, dir, big) => this.addWave(x, y, dir, big),
       groundAt: (x) => this.world.groundAt(x) || this.carts.some((c) => Math.abs(c.img.x - x) < 120),
+      seen: (x, pad) => this.onScreen(x, pad),
       quake: (power) => this.scenery.quake(power),
       room: (event, dir) => this.scenery.room(event, dir),
       busy: (self) => this.crowded(self),
@@ -329,7 +331,7 @@ export class StageScene extends Phaser.Scene {
     }
     makeGadgetTextures(this);
     (this.level.lockers ?? []).forEach((col, i) => this.lockers.push(new Locker(this.api, col, i, i === 0 && !resume, this.level.theme === "library" ? "returns" : "locker")));
-    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, this.copy.signs.watcher, this.copy.signs.headline, (x, dir) => this.mode === "play" && this.waves.push(new Wave(this, x, FLOOR_Y, dir, true))));
+    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, this.copy.signs.watcher, this.copy.signs.headline, (x, dir, rehearsal) => this.watcherCaught(x, dir, rehearsal)));
     for (const r of this.level.ropes ?? []) this.ropes.push(new Rope(this.api, r));
     for (const col of this.level.pads ?? []) this.pads.push(new Pad(this.api, col));
     for (const l of this.level.lights ?? []) this.spotlights.push(new Searchlight(this.api, l));
@@ -496,7 +498,7 @@ export class StageScene extends Phaser.Scene {
     this.urgentLesson("brace", 4600, () => (self.dead ? null : { x: self.x, y: self.body.top - 150 }), self);
   }
 
-  private urgentLesson(lesson: "order" | "brace", ms: number, anchor: Anchor, owner: object) {
+  private urgentLesson(lesson: "order" | "brace" | "bigwave", ms: number, anchor: Anchor, owner?: object) {
     if (learned.has(lesson) || this.shown.has(lesson) || this.mode !== "play") return;
     if (this.lesson) this.endLesson();
     this.shown.add(lesson);
@@ -506,6 +508,10 @@ export class StageScene extends Phaser.Scene {
     this.lessonPast = Infinity;
     this.showChip(this.copy.hints[lesson], [], anchor, owner);
     this.announce(this.copy.hintSpeech[lesson]);
+    if (lesson === "bigwave") {
+      this.hud.pulseJump(true);
+      this.deck.pulseJump(true);
+    }
   }
 
   private bossPhase(n: number) {
@@ -513,6 +519,20 @@ export class StageScene extends Phaser.Scene {
     this.announce(this.copy.say.bossFinal);
     if (this.ctx.reducedMotion) this.vignette.setAlpha(FINAL_VIGNETTE);
     else this.tweens.add({ targets: this.vignette, alpha: FINAL_VIGNETTE, duration: 700, ease: "Sine.easeInOut" });
+  }
+
+  private watcherCaught(x: number, dir: number, rehearsal: boolean) {
+    if (this.mode !== "play") return;
+    if (rehearsal) {
+      this.announce(this.copy.say.watcherWarned);
+      return;
+    }
+    this.addWave(x, FLOOR_Y, dir, true);
+  }
+
+  private addWave(x: number, y: number, dir: number, big: boolean) {
+    this.waves.push(new Wave(this, x, y, dir, big));
+    if (big) this.urgentLesson("bigwave", BIG_WAVE_LESSON_MS, () => ({ x: this.hero.x, y: this.hero.top - 34 }));
   }
 
   private statue(e: Enemy) {
@@ -805,7 +825,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private endLesson() {
-    if (this.lesson === "jump" || this.lesson === "hold") {
+    if (this.lesson === "jump" || this.lesson === "hold" || this.lesson === "bigwave") {
       this.hud.pulseJump(false);
       this.deck.pulseJump(false);
     }
@@ -1601,7 +1621,7 @@ export class StageScene extends Phaser.Scene {
       const box = e.frozen ? null : e.attackBox();
       if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) {
         e.landed();
-        this.hurt(e.x);
+        this.hurt(e.x, undefined, e instanceof CommonMonitor && e.dashing ? "dash" : "monitor");
       }
       const body = e.contactBox();
       if (body && this.t >= this.invulnUntil && this.mode === "play" && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) {
@@ -1611,7 +1631,7 @@ export class StageScene extends Phaser.Scene {
     }
     if (this.boss) {
       const box = this.boss.attackBox();
-      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(this.boss.x, undefined, "boss");
+      if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) this.hurt(this.boss.x, undefined, this.boss.state === "slam" ? "bossSlam" : "bossCharge");
       const body = this.boss.contactBox();
       if (body && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) this.hurt(this.boss.x, { word: this.copy.words.bumped, say: this.copy.say.bumpedBoss }, "boss");
     }
@@ -1621,7 +1641,7 @@ export class StageScene extends Phaser.Scene {
         continue;
       }
       if (w.alive && Phaser.Geom.Intersects.RectangleToRectangle(hr, w.box())) {
-        this.hurt(w.img.x, undefined, !w.big ? "wave" : this.arena.entered ? "boss" : "watcher");
+        this.hurt(w.img.x, undefined, !w.big ? "wave" : this.arena.entered ? "bossWave" : "watcher");
         if (!w.big) w.kill();
       }
     }
