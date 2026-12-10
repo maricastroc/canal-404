@@ -118,6 +118,7 @@ export class DockHud implements StreetHud {
   private trayParts: Phaser.GameObjects.GameObject[] = [];
   private navText: string | null = null;
   private marks: Phaser.GameObjects.Container[] = [];
+  private gadgetMarks: Phaser.GameObjects.Container[] = [];
   private inset: { x: number; y: number; w: number; h: number } | null = null;
   private insetRing: Phaser.GameObjects.Graphics | null = null;
   private holdTimer?: Phaser.Time.TimerEvent;
@@ -219,6 +220,8 @@ export class DockHud implements StreetHud {
     this.navPill = null;
     for (const mark of this.marks) mark.destroy();
     this.marks = [];
+    for (const mark of this.gadgetMarks) mark.destroy();
+    this.gadgetMarks = [];
     this.insetRing?.destroy();
     this.insetRing = null;
     this.inset = null;
@@ -878,6 +881,28 @@ export class DockHud implements StreetHud {
       mark.setVisible(Boolean(p));
       if (p) mark.setPosition(p.x, p.y - 6 * k + bob);
     });
+  }
+
+  setGadgetMarks(points: Vec[]) {
+    const k = this.k;
+    const st = this.frame.stage;
+    const shown = points.filter((p) => p.x >= st.x && p.x <= st.x + st.w && p.y >= st.y && p.y <= st.y + st.h);
+    while (this.gadgetMarks.length < shown.length) this.gadgetMarks.push(this.add(this.gadgetBadge(11 * k).setDepth(DEPTH.pin), false));
+    this.gadgetMarks.forEach((mark, i) => {
+      const p = shown[i];
+      mark.setVisible(Boolean(p));
+      if (p) mark.setPosition(p.x, p.y);
+    });
+  }
+
+  private gadgetBadge(r: number) {
+    const k = this.k;
+    const bg = this.scene.add.graphics();
+    bg.fillStyle(HEX.mint, 1);
+    bg.fillCircle(0, 0, r);
+    bg.lineStyle(2.5 * k, HEX.ink, 1);
+    bg.strokeCircle(0, 0, r);
+    return this.scene.add.container(0, 0, [bg, this.label(0, 0, "!", 14, CSS.ink).setOrigin(0.5)]);
   }
 
   private pill(text: string, fill: number, depth: number) {

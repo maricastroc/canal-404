@@ -5,8 +5,8 @@ import { ANCHOR, ANGLE_MAX, ANGLE_MIN, ARLINDO_WINDOW, BAND_BACK, BAND_FRONT, GR
 import { COPY, type StreetCopy, type TipLine } from "../copy";
 import { KID_FRAMES } from "../kidArt";
 import { FULL_FRAME, type Frame, type FrameKind } from "../layout";
-import { PHASES, type Material, type PhaseDef, type PhaseId, type PieceDef, type Point } from "../phases";
-import { ANGLE_STEPS, POWER_STEPS, StreetSim, type GadgetEvent, type SimImpact, type SimTarget, type StreetTally } from "../sim";
+import { PHASES, type GadgetDef, type Material, type PhaseDef, type PhaseId, type PieceDef, type Point } from "../phases";
+import { ANGLE_STEPS, POWER_STEPS, StreetSim, type GadgetEvent, type SimImpact, type SimRope, type SimTarget, type StreetTally } from "../sim";
 import { STREET_FINALE } from "../music";
 import { GAME_SFX, type GameSfx } from "../sounds";
 import { eachKeyOnce } from "../../kit/keys";
@@ -49,7 +49,9 @@ type Kid = "deco" | "lina";
 
 type Mood = "cheer" | "worried";
 
-type PendingMiss = { mess: number; nearest: number; reach: number; since: number };
+type MissHint = { who: Kid; text: string };
+
+type PendingMiss = { mess: number; nearest: number; reach: number; hint: MissHint | null; since: number };
 
 const START_AIM = { angle: 35, power: 0.5 };
 const START_POWER: Partial<Record<PhaseId, number>> = { "warm-up": 0.45 };
@@ -57,6 +59,11 @@ const COACH_DEMO = { angle: -35, power: 0.15 };
 const MISS_SIDE = 80;
 const FORWARD_PULL = 100;
 const TOUCH_HINT = { at: 3000, hold: 3600, again: 1800 };
+const TIP_FOCUS: Partial<Record<PhaseId, GadgetDef["type"][]>> = { "surprise-bath": ["rope", "faucet"], "blocked-path": ["rope"], counterattack: ["blower", "turnstile"] };
+const TOUR_MS = 650;
+const BEACON = { radius: 72, pulse: 520 };
+const GADGET_NEAR = 60;
+const SHIELD_REACH = 260;
 
 const SETTLE = { speed: 1.4, wait: 3200 };
 const UNTOUCHED = { speed: 4, delay: 700 };
@@ -117,6 +124,10 @@ export class PlayScene extends Phaser.Scene {
   private readyPop = { value: 1 };
   private flyStart = 0;
   private shotReach = 0;
+  private gadgetNear: { kind: "rope" | "faucet"; d: number } | null = null;
+  private lastBurst: Vec | null = null;
+  private touring = false;
+  private beacons: Phaser.GameObjects.Graphics[] = [];
   private aimAngle = 35;
   private aimPower = 0.5;
   private savedAim = { angle: 35, power: 0.5 };
@@ -224,6 +235,10 @@ export class PlayScene extends Phaser.Scene {
     this.aimAngle = START_AIM.angle;
     this.aimPower = START_POWER[this.phaseDef.id] ?? START_AIM.power;
     this.shotReach = 0;
+    this.gadgetNear = null;
+    this.lastBurst = null;
+    this.touring = false;
+    this.beacons = [];
     this.records = ((this.registry.get("records") as LevelRecord[] | undefined) ?? []).map((r) => ({ ...r }));
   }
 
@@ -458,7 +473,7 @@ export class PlayScene extends Phaser.Scene {
       this.introTimer = this.time.delayedCall(2300, () => this.endIntro(true));
     }
     this.time.delayedCall(700, () => this.arlindo.shout(text.arlindo, 1900));
-    this.time.delayedCall(2800, () => this.giveTips());
+    if (!tall) this.time.delayedCall(2800, () => this.giveTips());
     if (!tall && this.sys.game.device.input.touch && !this.coachFlags.aim) this.time.delayedCall(TOUCH_HINT.at, () => this.touchHint());
     this.sim.start();
     this.sim.targets.forEach((t, i) => this.time.delayedCall(500 + i * 220, () => this.cueTarget(t)));
@@ -685,27 +700,84 @@ export class PlayScene extends Phaser.Scene {
     const tips = this.copy.tips;
     const misses = this.registry.get("misses") as Misses | undefined;
     let lines: TipLine[] = [];
+    let focus: GadgetDef["type"][] = [];
     if (misses?.phase === this.phaseIndex && misses.count >= 2) {
       lines = [{ who: "lina", text: tips.nudge[id] }];
     } else {
-      const seen = (this.registry.get("tips-seen") as string[] | undefined) ?? [];
       const debut = tips.debut[id];
-      if (debut && !seen.includes(id) && !this.records[this.phaseIndex]?.stars) {
+      if (debut && !this.records[this.phaseIndex]?.stars) {
         lines = debut;
-        this.registry.set("tips-seen", [...seen, id]);
+        focus = TIP_FOCUS[id] ?? [];
       }
     }
     let at = 0;
-    for (const line of lines) {
-      this.time.delayedCall(at, () => this.tipSay(line));
+    lines.forEach((line, i) => {
+      const spot = focus[i] ? this.gadgetSpot(focus[i]) : null;
+      this.time.delayedCall(at, () => this.tipSay(line, spot));
       at += tipDuration(line.text) + 250;
-    }
+    });
+    if (focus.length) this.time.delayedCall(at, () => this.endTour());
   }
 
-  private tipSay(line: TipLine) {
+  private gadgetSpot(type: GadgetDef["type"]): Vec | null {
+    const sim = this.sim;
+    if (type === "rope") return sim.ropes[0] ? this.ropeSpot(sim.ropes[0]) : null;
+    const body = type === "faucet" ? sim.faucets[0]?.body : type === "blower" ? sim.blowers[0]?.body : type === "turnstile" ? sim.turnstiles[0]?.body : undefined;
+    return body ? { x: body.position.x, y: body.position.y } : null;
+  }
+
+  private ropeSpot(rope: SimRope): Vec {
+    const e = this.sim.ropeEnds(rope);
+    const t = (rope.def.cut?.[1] ?? 1) / 2;
+    return { x: e.ax + (e.bx - e.ax) * t, y: e.ay + (e.by - e.ay) * t };
+  }
+
+  private gadgetSpots(): Vec[] {
+    const spots: Vec[] = [];
+    for (const rope of this.sim.ropes) if (!rope.cut) spots.push(this.ropeSpot(rope));
+    for (const faucet of this.sim.faucets) if (!faucet.on) spots.push({ x: faucet.body.position.x, y: faucet.body.position.y });
+    for (const blower of this.sim.blowers) if (blower.on) spots.push({ x: blower.body.position.x, y: blower.body.position.y });
+    return spots;
+  }
+
+  private beacon(spot: Vec, duration: number) {
+    const g = this.add.graphics().setDepth(12).setPosition(spot.x, spot.y);
+    g.lineStyle(12, HEX.ink, 0.85);
+    g.strokeCircle(0, 0, BEACON.radius);
+    g.lineStyle(7, HEX.sun, 1);
+    g.strokeCircle(0, 0, BEACON.radius);
+    this.beacons.push(g);
+    if (!this.ctx.reducedMotion) this.tweens.add({ targets: g, scale: { from: 0.85, to: 1.15 }, alpha: { from: 1, to: 0.6 }, duration: BEACON.pulse, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.time.delayedCall(duration, () => this.dropBeacon(g));
+  }
+
+  private dropBeacon(g: Phaser.GameObjects.Graphics) {
+    if (!this.beacons.includes(g)) return;
+    this.beacons = this.beacons.filter((b) => b !== g);
+    this.tweens.killTweensOf(g);
+    g.destroy();
+  }
+
+  private endTour() {
+    if (!this.touring) return;
+    this.touring = false;
+    if (this.camera.mode !== "free") return;
+    this.setCameraMode("auto");
+    this.camera.animateTo(this.aimFrame(), TOUR_MS);
+  }
+
+  private tipSay(line: TipLine, spot: Vec | null = null) {
     if (this.sim.finishing || this.sim.launches.length > 0) return;
     const duration = tipDuration(line.text);
     this.ctx.onEvent({ type: "announce", message: line.text, transient: true });
+    if (spot) {
+      this.beacon(spot, duration);
+      if (this.tall && !this.intro && (this.touring || this.camera.mode === "auto")) {
+        this.touring = true;
+        this.setCameraMode("free");
+        this.camera.animateTo(this.camera.inspectPose(spot), TOUR_MS);
+      }
+    }
     if (this.dock) {
       this.dock.say(line.who, line.text, duration);
       return;
@@ -848,6 +920,7 @@ export class PlayScene extends Phaser.Scene {
 
   private touchDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) {
     if (over.length || this.sim.phase === "attract" || !this.camera.inStage(pointer.x, pointer.y)) return;
+    this.endTour();
     const at = { x: pointer.x, y: pointer.y };
     this.touches.set(pointer.id, at);
     this.skipIntro();
@@ -1001,7 +1074,10 @@ export class PlayScene extends Phaser.Scene {
     this.dock?.setView(mode);
     this.dock?.setNavHint(mode === "overview" ? this.copy.touch.nav.overview : mode === "inspect" ? this.copy.touch.nav.inspect : null);
     this.dock?.setNavigating(this.camera.navigating);
-    if (mode !== "overview") this.dock?.setMarks([]);
+    if (mode !== "overview") {
+      this.dock?.setMarks([]);
+      this.dock?.setGadgetMarks([]);
+    }
   }
 
   private inspect(at: Vec) {
@@ -1061,7 +1137,10 @@ export class PlayScene extends Phaser.Scene {
     }
     this.intro = false;
     this.setCameraMode("auto");
-    this.camera.animateTo(this.aimFrame(), 900, () => this.nextCoach());
+    this.camera.animateTo(this.aimFrame(), 900, () => {
+      this.nextCoach();
+      this.giveTips();
+    });
   }
 
   private skipIntro() {
@@ -1251,6 +1330,7 @@ export class PlayScene extends Phaser.Scene {
       const marks: Vec[] = [];
       for (const t of this.sim.targets) if (!t.hit) marks.push(cam.toScreen(t.body.position.x, t.body.position.y - (this.sprites.get(t.body.id)?.displayHeight ?? 80) / 2));
       dock.setMarks(marks);
+      dock.setGadgetMarks(this.gadgetSpots().map((p) => cam.toScreen(p.x, p.y)));
     }
     dock.update(this.time.now);
     const ready = this.sim.canLaunch && this.readyImage !== null && this.aimPower >= MIN_POWER && !this.intro && !cam.navigating;
@@ -1485,6 +1565,10 @@ export class PlayScene extends Phaser.Scene {
     const sprite = this.addSprite(body, def.tex, def.material, { x: 0, y: 0 }, 8);
     this.flyStart = this.time.now;
     this.shotReach = body.position.x;
+    this.gadgetNear = null;
+    this.lastBurst = null;
+    this.touring = false;
+    for (const g of this.beacons) this.dropBeacon(g);
     this.bandSnap = this.time.now;
     const launches = this.sim.launches.length;
     this.hud.setLaunches(launches);
@@ -1512,6 +1596,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onBurst(x: number, y: number, balloon: Matter.Body) {
+    this.lastBurst = { x, y };
     this.fx.stopTrail();
     this.sprites.get(balloon.id)?.destroy();
     this.sprites.delete(balloon.id);
@@ -1592,7 +1677,7 @@ export class PlayScene extends Phaser.Scene {
     this.fx.stopTrail();
     if (hits > 0 || this.sim.finishing) return;
     const reach = Math.max(this.shotReach, body?.position.x ?? 0);
-    this.pendingMiss = { mess, nearest, reach, since: this.time.now };
+    this.pendingMiss = { mess, nearest, reach, hint: this.shieldHint() ?? this.gadgetHint(), since: this.time.now };
     this.checkMiss();
   }
 
@@ -1609,7 +1694,7 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.yardMoving() && this.time.now - miss.since < SETTLE.wait) return;
     this.pendingMiss = null;
-    this.sayMiss(miss.mess, miss.nearest, miss.reach);
+    this.sayMiss(miss.mess, miss.nearest, miss.reach, miss.hint);
   }
 
   private missSide(reach: number) {
@@ -1620,7 +1705,52 @@ export class PlayScene extends Phaser.Scene {
     return null;
   }
 
-  private sayMiss(mess: number, nearest: number, reach: number) {
+  private trackGadgets(at: Vec) {
+    const near = (kind: "rope" | "faucet", d: number) => {
+      if (d < (this.gadgetNear?.d ?? Infinity)) this.gadgetNear = { kind, d };
+    };
+    for (const rope of this.sim.ropes) {
+      if (rope.cut) continue;
+      const e = this.sim.ropeEnds(rope);
+      const [from, to] = rope.def.cut ?? [0, 1];
+      const dx = e.bx - e.ax;
+      const dy = e.by - e.ay;
+      const t = Phaser.Math.Clamp(((at.x - e.ax) * dx + (at.y - e.ay) * dy) / Math.max(1, dx * dx + dy * dy), from, to);
+      near("rope", Phaser.Math.Distance.Between(at.x, at.y, e.ax + dx * t, e.ay + dy * t));
+    }
+    for (const faucet of this.sim.faucets) if (!faucet.on) near("faucet", Phaser.Math.Distance.Between(at.x, at.y, faucet.body.position.x, faucet.body.position.y));
+  }
+
+  private gadgetHint(): MissHint | null {
+    const near = this.gadgetNear;
+    if (!near || near.d > GADGET_NEAR) return null;
+    const live = near.kind === "rope" ? this.sim.ropes.some((r) => !r.cut) : this.sim.faucets.some((f) => !f.on);
+    return live ? { who: "lina", text: this.copy.nearGadget[near.kind] } : null;
+  }
+
+  private shieldHint(): MissHint | null {
+    const burst = this.lastBurst;
+    if (!burst) return null;
+    const dry = this.sim.targets.filter((t) => !t.hit && t.def.kind === "soak" && Math.abs(t.body.position.x - burst.x) < SHIELD_REACH);
+    if (!dry.length) return null;
+    const lines = this.copy.shielded;
+    const parasol = this.sim.body("parasol");
+    if (parasol) {
+      const b = parasol.bounds;
+      if (burst.x > b.min.x - 50 && burst.x < b.max.x + 50 && burst.y > b.min.y - 50 && burst.y < b.max.y + 50) return { who: "deco", text: lines.parasol };
+    }
+    const roof = this.phaseDef.statics.some((st) => st.look === "roof" && burst.y < st.y + st.h && dry.some((t) => Math.abs(t.body.position.x - st.x) < st.w / 2 && t.body.position.y > st.y));
+    return { who: "deco", text: roof ? lines.roof : lines.dry };
+  }
+
+  private sayMiss(mess: number, nearest: number, reach: number, hint: MissHint | null) {
+    if (hint) {
+      this.setMood("deco", "worried", 1400);
+      if (hint.who === "lina") this.linaSay(hint.text, 2400);
+      else this.decoSay(hint.text, 2200);
+      this.sfx("miss", 0.6);
+      return;
+    }
     if (nearest < 120) {
       this.setMood("deco", "worried", 1400);
       this.decoSay(this.copy.nearMiss);
@@ -1968,6 +2098,7 @@ export class PlayScene extends Phaser.Scene {
     this.gadgets.update(time, delta);
     if (this.sim.phase === "flying" && this.sim.flying) {
       this.shotReach = Math.max(this.shotReach, this.sim.flying.position.x);
+      this.trackGadgets(this.sim.flying.position);
       this.cat.notifyFlyby(this.sim.flying.position.x, this.sim.flying.position.y);
     }
     this.ambience.update(time);
