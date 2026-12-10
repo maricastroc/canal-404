@@ -157,6 +157,7 @@ const COPY = localized({
     pizzaOpen: ["NÃO COME ISSO! Essa pizza tá aí desde 2004!", "Continua lá. Eu também tô impressionado.", "Você tá esperando que ela melhore?"],
     pizzaClosed: "Ufa. Obrigado.",
     dizzy: "Calma! Até minha antena tá tonta!",
+    hatJoke: "Papai Noel não pensou nos robôs quando inventou esse gorro.",
     windowLabel: "Janela: ver como está o céu lá fora",
     windowHint: "Lá fora é a mesma hora que aí.",
     planeLabel: "Aviãozinho pendurado no teto",
@@ -301,6 +302,7 @@ const COPY = localized({
     pizzaOpen: ["DON'T EAT THAT! That pizza's been there since 2004!", "Still there. I'm impressed too.", "Are you waiting for it to get better?"],
     pizzaClosed: "Phew. Thank you.",
     dizzy: "Easy! Even my antenna's dizzy!",
+    hatJoke: "Santa didn't think about robots when he invented this hat.",
     windowLabel: "Window: see what the sky looks like outside",
     windowHint: "It's the same time out there as where you are.",
     planeLabel: "Little plane hanging from the ceiling",
@@ -412,6 +414,7 @@ export function BroadcastRoom() {
   const pokes = useRef<number[]>([]);
 
   const schedule = useSchedule();
+  const festive = schedule.hydrated && PLAYABLE.some((game) => seasonalLevel(game.levels) >= 0);
   const missionFeed = useMissionToday();
   const missionData = missionFeed.status === "ready" ? missionFeed.data : null;
   const missionOffset = missionFeed.offset;
@@ -913,11 +916,13 @@ export function BroadcastRoom() {
       return;
     }
     play("boing", { pitch: 1 + pokes.current.length * 0.08 });
-    const turn = counters.current.joke % copy.jokes.length;
+    const jokes = copy.jokes.map((text, i) => ({ text, expression: JOKE_FACES[i] }));
+    if (festive) jokes.splice(1, 0, { text: copy.hatJoke, expression: "wink" });
+    const joke = jokes[counters.current.joke % jokes.length];
     counters.current.joke += 1;
-    say({ text: copy.jokes[turn], expression: JOKE_FACES[turn], duration: 4600 });
+    say({ text: joke.text, expression: joke.expression, duration: 4600 });
     poke();
-  }, [copy, play, poke, say]);
+  }, [copy, festive, play, poke, say]);
 
   const playing = isTape(channel) ? channel : null;
 
@@ -1366,7 +1371,7 @@ export function BroadcastRoom() {
           className="[&>span]:!translate-y-0 [&>span]:!drop-shadow-none"
         >
           <span className="block h-full w-full" style={{ animation: "peek-bob 5s ease-in-out infinite", transformOrigin: "50% 91%" }}>
-            <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} className="h-full w-full" />
+            <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} hat={festive} className="h-full w-full" />
           </span>
         </RoomButton>
 
@@ -1654,14 +1659,14 @@ export function BroadcastRoom() {
       {dockTarget &&
         createPortal(
           <div className="pointer-events-none flex items-end gap-2.5" aria-hidden>
-            <div className="-mx-1 shrink-0 overflow-hidden px-1 pt-3">
+            <div className="-ml-1 -mr-2 shrink-0 overflow-hidden pl-1 pr-2 pt-3">
               <motion.div
                 initial={false}
                 animate={{ y: bubbleText ? "0%" : "112%" }}
                 transition={reduced ? { duration: 0 } : bubbleText ? { type: "spring", stiffness: 520, damping: 22 } : { duration: 0.22, ease: "easeIn" }}
                 className="w-16 drop-shadow-[2px_3px_0_#1d1830]"
               >
-                <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} className="w-full" />
+                <WatchingMascot store={look} pose="peek" expression={expression} wiggle={wiggle} hat={festive} className="w-full" />
               </motion.div>
             </div>
             <AnimatePresence mode="wait">

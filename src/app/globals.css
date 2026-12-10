@@ -355,6 +355,22 @@ html[data-pad] :focus:not([data-pad-stage]) {
   }
 }
 
+@keyframes hat-bounce {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  22% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+  74% {
+    transform: rotate(-3deg);
+  }
+}
+
 @keyframes snow-fall {
   from {
     transform: translateY(0);

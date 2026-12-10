@@ -26,6 +26,7 @@ type Props = {
   title?: string;
   wiggle?: number;
   frame?: { x: number; y: number; width: number; height: number };
+  hat?: boolean;
 };
 
 const S = 5;
@@ -186,6 +187,7 @@ function Head({
   id,
   wiggle,
   feet,
+  hat,
 }: {
   expression: MascotExpression;
   look: { x: number; y: number };
@@ -193,6 +195,7 @@ function Head({
   id: string;
   wiggle: number;
   feet: boolean;
+  hat: boolean;
 }) {
   const lx = Math.max(-1, Math.min(1, look.x)) * 7;
   const ly = Math.max(-1, Math.min(1, look.y)) * 5;
@@ -211,21 +214,7 @@ function Head({
           <rect x="9" y="1" width="2" height="2" fill={P.ink} opacity="0.4" />
         </pattern>
       </defs>
-      <g
-        style={{
-          transformOrigin: "100px 34px",
-          transformBox: "view-box",
-          animation: wiggle ? `wobble 0.5s ease-in-out 2` : undefined,
-        }}
-        key={wiggle}
-      >
-        <path d="M100 36 L72 6" stroke={P.ink} strokeWidth="5" strokeLinecap="round" />
-        <path d="M102 36 L136 8" stroke={P.ink} strokeWidth="5" strokeLinecap="round" />
-        <circle cx="71" cy="6" r="7.5" fill={P.tomato} stroke={P.ink} strokeWidth="4" />
-        <circle cx="137" cy="7" r="7.5" fill={P.sun} stroke={P.ink} strokeWidth="4" />
-        <circle cx="69" cy="4" r="2" fill={P.white} />
-        <circle cx="135" cy="5" r="2" fill={P.white} />
-      </g>
+      {!hat && <Antennae wiggle={wiggle} base={36} />}
       <path d="M22 92 Q20 20 100 18 Q180 20 178 92" fill="none" stroke={P.ink} strokeWidth="17" strokeLinecap="round" />
       <path d="M22 92 Q20 20 100 18 Q180 20 178 92" fill="none" stroke={P.plum500} strokeWidth="9" strokeLinecap="round" />
       <path
@@ -284,6 +273,58 @@ function Head({
       <ellipse cx="25" cy="100" rx="7" ry="16" fill={P.plum300} />
       <ellipse cx="178" cy="100" rx="15" ry="26" fill={P.plum500} stroke={P.ink} strokeWidth={S} />
       <ellipse cx="175" cy="100" rx="7" ry="16" fill={P.plum600} />
+      {hat && <SantaHat wiggle={wiggle} fallen={expression === "dizzy"} />}
+      {hat && <Antennae wiggle={wiggle} base={32} />}
+    </g>
+  );
+}
+
+function Antennae({ wiggle, base }: { wiggle: number; base: number }) {
+  return (
+    <g
+      style={{
+        transformOrigin: "100px 34px",
+        transformBox: "view-box",
+        animation: wiggle ? `wobble 0.5s ease-in-out 2` : undefined,
+      }}
+      key={wiggle}
+    >
+      <path d={`M100 ${base} L72 6`} stroke={P.ink} strokeWidth="5" strokeLinecap="round" />
+      <path d={`M102 ${base} L136 8`} stroke={P.ink} strokeWidth="5" strokeLinecap="round" />
+      <circle cx="71" cy="6" r="7.5" fill={P.tomato} stroke={P.ink} strokeWidth="4" />
+      <circle cx="137" cy="7" r="7.5" fill={P.sun} stroke={P.ink} strokeWidth="4" />
+      <circle cx="69" cy="4" r="2" fill={P.white} />
+      <circle cx="135" cy="5" r="2" fill={P.white} />
+    </g>
+  );
+}
+
+function SantaHat({ wiggle, fallen }: { wiggle: number; fallen: boolean }) {
+  return (
+    <g
+      style={{
+        transform: fallen ? "translate(123px, 80px) rotate(-18deg) scale(1.14)" : "translate(140px, 31px) rotate(11deg) scale(1.14)",
+        transition: fallen ? "transform 380ms cubic-bezier(0.5, 1.7, 0.6, 1)" : "transform 520ms ease-in-out",
+      }}
+    >
+      <g
+        key={wiggle}
+        style={{ transformBox: "fill-box", transformOrigin: "18% 92%", animation: wiggle ? "hat-bounce 0.8s ease-out" : undefined }}
+      >
+        <path
+          d="M-28 -5 Q-25 -36 -3 -49 Q22 -62 42 -40 Q49 -31 49 -20 Q36 -33 19 -30 Q25 -18 26 -5 Z"
+          fill={P.tomato}
+          stroke={P.ink}
+          strokeWidth="4.4"
+          strokeLinejoin="round"
+        />
+        <path d="M19 -30 Q25 -18 26 -5 L11 -5 Q17 -16 19 -30 Z" fill={P.tomatoDeep} />
+        <path d="M-19 -14 Q-16 -30 -5 -39" fill="none" stroke={P.white} strokeWidth="3.5" strokeLinecap="round" opacity="0.55" />
+        <rect x="-35" y="-9" width="70" height="17" rx="8.5" fill={P.white} stroke={P.ink} strokeWidth="4" />
+        <path d="M-28 4 Q0 7 28 4" fill="none" stroke={P.cream3} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="50" cy="-17" r="9.5" fill={P.white} stroke={P.ink} strokeWidth="4" />
+        <path d="M44 -11 Q50 -8 56 -13" fill="none" stroke={P.cream3} strokeWidth="3" strokeLinecap="round" />
+      </g>
     </g>
   );
 }
@@ -468,6 +509,7 @@ export function Mascot404({
   title,
   wiggle = 0,
   frame,
+  hat = false,
 }: Props) {
   const raw = useId();
   const id = `m${raw.replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -492,7 +534,7 @@ export function Mascot404({
         </pattern>
       </defs>
       {hasBody && <Body pose={pose} free={free} />}
-      <Head expression={expression} look={look} closed={closed} id={id} wiggle={wiggle} feet={!hasBody} />
+      <Head expression={expression} look={look} closed={closed} id={id} wiggle={wiggle} feet={!hasBody} hat={hat} />
       {hasBody && pose !== "controller" && <FreeHand free={free} />}
       {pose === "peek" && (
         <g>
