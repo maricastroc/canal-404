@@ -80,7 +80,6 @@ const COPY = localized({
     noSignal: "Sem sinal",
     join: "Quer ver seu nome no placar, com este resultado na disputa? Escolha um apelido.",
     invite: "Quer seu nome no placar? Escolha um apelido.",
-    stakePlace: (place: string) => `Com esse resultado, você ficaria em ${place}!`,
     stakeEmpty: "Ninguém entrou neste placar ainda. Seu nome pode ser o primeiro.",
     waiting: (count: number) => (count === 1 ? "Mais 1 resultado seu está esperando o apelido e entra junto." : `Mais ${formatNumber(count, "pt-BR")} resultados seus estão esperando o apelido e entram juntos.`),
     joinButton: "Entrar no placar",
@@ -138,7 +137,6 @@ const COPY = localized({
     noSignal: "No signal",
     join: "Want to see your name on the board, with this result in the race? Pick a nickname.",
     invite: "Want your name on the board? Pick a nickname.",
-    stakePlace: (place: string) => `With this result, you'd be ${place}!`,
     stakeEmpty: "Nobody is on this board yet. Your name could be the first.",
     waiting: (count: number) => (count === 1 ? "1 more of your results is waiting for the nickname and goes up with it." : `${formatNumber(count, "en")} more of your results are waiting for the nickname and go up with it.`),
     joinButton: "Join the board",
@@ -246,16 +244,14 @@ function levelOfBoard(id: string) {
   return level && level !== "all" ? level : null;
 }
 
-function stakeText(stake: Stake | undefined, copy: Copy, locale: Locale) {
-  if (!stake) return null;
-  return "empty" in stake ? copy.stakeEmpty : copy.stakePlace(ordinal(stake.place, locale));
+function stakeText(stake: Stake | undefined, copy: Copy) {
+  return stake ? copy.stakeEmpty : null;
 }
 
 export function BoardInvite({ game, state, onInvite }: { game: GameMeta; state: BoardState; onInvite?: () => void }) {
   const copy = useCopy(COPY);
-  const locale = useLocale();
   if (state.phase !== "join" || !state.counts || !state.nudge) return null;
-  const stake = stakeText(state.stake, copy, locale);
+  const stake = stakeText(state.stake, copy);
   const finishers = finishersOf(game);
   const go = () => {
     onInvite?.();
@@ -333,7 +329,7 @@ export function BoardLine({ game, state, onJoin, festive = false }: { game: Game
   const finishers = finishersOf(game);
   const sectionRef = useRevealWhen<HTMLElement>(boardImproved(state));
   if (state.phase === "join" && !state.counts) return null;
-  const stake = state.phase === "join" ? stakeText(state.stake, copy, locale) : null;
+  const stake = state.phase === "join" ? stakeText(state.stake, copy) : null;
   const line =
     state.phase === "sending"
       ? ({ text: copy.sending, live: true } satisfies Line)
