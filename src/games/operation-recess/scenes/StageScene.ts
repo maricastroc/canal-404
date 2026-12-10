@@ -293,6 +293,7 @@ export class StageScene extends Phaser.Scene {
       dust: (x, y, dir) => this.dust(x, y, dir),
       spawnWave: (x, y, dir, big) => this.waves.push(new Wave(this, x, y, dir, big)),
       groundAt: (x) => this.world.groundAt(x) || this.carts.some((c) => Math.abs(c.img.x - x) < 120),
+      seen: (x, pad) => this.onScreen(x, pad),
       quake: (power) => this.scenery.quake(power),
       room: (event, dir) => this.scenery.room(event, dir),
       busy: (self) => this.crowded(self),
