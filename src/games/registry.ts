@@ -490,7 +490,7 @@ const TEXT = gameText({
         "A Turbina da Vovó empurra no plano e nas subidas e recupera o embalo rapidinho.",
         "O Relâmpago de Madeira é o mais rápido nas descidas compridas, mas gira devagar no ar.",
         "O Plano B levanta mais rápido depois de capotar.",
-        "Os rivais acompanham o seu ritmo. Correu melhor? Eles também apertam.",
+        "Quanto melhor você corre, mais competitivos ficam os seus rivais!",
         "Devagar demais, o piloto rema com as mãos. Ninguém fica parado.",
         "Pousar no meio de uma pose dá capotada. Solte antes de tocar o chão.",
         "Tem um anão dourado escondido na Ladeira do Seu Arlindo.",

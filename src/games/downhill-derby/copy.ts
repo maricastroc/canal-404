@@ -353,7 +353,7 @@ export const RACE_COPY = localized<RaceCopy>({
       unlocked: (cart) => `Novo carrinho desbloqueado: ${cart}! Ele já está na garagem.`,
       wonBy: { deco: (s) => `Você terminou ${s} s à frente do Déco!`, lina: (s) => `Você terminou ${s} s à frente da Lina!`, bruno: (s) => `Você terminou ${s} s à frente do Bruno!`, mila: (s) => `Você terminou ${s} s à frente da Mila!` },
       behind: { deco: (s) => `Faltaram ${s} s para alcançar o Déco.`, lina: (s) => `Faltaram ${s} s para alcançar a Lina.`, bruno: (s) => `Faltaram ${s} s para alcançar o Bruno.`, mila: (s) => `Faltaram ${s} s para alcançar a Mila.` },
-      firstRun: "Primeira descida é reconhecimento. Na próxima corrida, os rivais vêm no seu ritmo.",
+      firstRun: "A primeira descida é para conhecer a pista. A partir da próxima, seus rivais se adaptam ao seu desempenho.",
     },
     garage: {
       title: "Garagem",
