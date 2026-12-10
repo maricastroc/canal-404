@@ -8,16 +8,18 @@ import { ArrowLeftIcon, MissionIcon, PauseIcon, PhoneIcon, QuestionIcon, Restart
 import { SoundToggle } from "@/components/layout/SoundToggle";
 import { getAudio } from "@/lib/audio/engine";
 import { usePressSound, useSound } from "@/lib/audio/hooks";
-import { useTouchScreen } from "@/lib/device";
+import { isNarrowScreen, useTouchScreen } from "@/lib/device";
 import { GAME_LOADERS } from "@/games/loaders";
 import { getGame, type GameMeta } from "@/games/registry";
 import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, LoadStage, StageGuide, StartOptions } from "@/games/types";
 import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber } from "@/i18n/format";
-import { connect, getCompetition, holdUntilJoined, join, pendingCount, requestTicket, submitResult, type SubmitOutcome, type TicketGrant } from "@/lib/competition/client";
+import { isFinishersBoard, isGameSlug } from "@/lib/competition/boards";
+import { connect, fetchBoard, getCompetition, holdUntilJoined, join, pendingCount, requestTicket, submitResult, type SubmitOutcome, type TicketGrant } from "@/lib/competition/client";
 import { scheduleCloudCopy } from "@/lib/competition/cloud-copy";
 import { useCloudCopyOnLeave } from "@/lib/competition/hooks";
+import { projectedRank, stakeOf, takeInviteTurn } from "@/lib/competition/invite";
 import { resultVariant } from "@/lib/competition/variants";
 import { isDayKey } from "@/lib/missions/calendar";
 import { loadMission } from "@/lib/missions/client";
@@ -108,7 +110,7 @@ const COPY = localized({
   },
 });
 
-type PendingRun = { ticket: Promise<TicketGrant | null> | null; result: GameResult };
+type PendingRun = { ticket: Promise<TicketGrant | null> | null; result: GameResult; level: string | null };
 
 const noopSubscribe = () => () => {};
 
@@ -218,6 +220,7 @@ export function GameShell({ slug }: { slug: string }) {
   const [board, setBoard] = useState<BoardState | null>(null);
   const boardSeqRef = useRef(0);
   const pendingRef = useRef<PendingRun | null>(null);
+  const joinFromRef = useRef<"top" | "form">("form");
   const attemptsRef = useRef(new Map<string, number>());
   const lastLevelRef = useRef("-");
   const loadErrorRef = useRef<unknown>(null);
@@ -230,6 +233,26 @@ export function GameShell({ slug }: { slug: string }) {
   const levelRecords = progressState.games[slug]?.levels;
   const levelProgress = computeLevelProgress(game.levels, hydrated ? levelRecords : undefined, game.unlockOnFinish, linkedLevel);
 
+  const awaitJoin = useCallback(
+    (pending: PendingRun, seq: number) => {
+      pendingRef.current = pending;
+      joinFromRef.current = "form";
+      const board = isGameSlug(slug) ? slug : null;
+      const level = game.levels ? pending.level : null;
+      const rank = board ? projectedRank(board, level, pending.result) : null;
+      const invite = !rank ? "none" : isNarrowScreen() && takeInviteTurn() ? "top" : "form";
+      setBoard({ phase: "join", waiting: pendingCount(), counts: Boolean(rank), nudge: invite === "top" });
+      track({ name: "board_submit", game: slug, outcome: "not_joined", invite });
+      if (!board || !rank || isFinishersBoard(board)) return;
+      void fetchBoard(board, level, 10).then((data) => {
+        if (!data || boardSeqRef.current !== seq) return;
+        const stake = stakeOf(board, rank, data.entries, data.total);
+        if (stake) setBoard((current) => (current?.phase === "join" ? { ...current, stake } : current));
+      });
+    },
+    [slug, game.levels, setBoard],
+  );
+
   const sendToBoard = useCallback(
     (pending: PendingRun, joined = false) => {
       const competition = getCompetition();
@@ -239,20 +262,17 @@ export function GameShell({ slug }: { slug: string }) {
       }
       const seq = boardSeqRef.current;
       if (competition.status === "online" && !competition.player) {
-        pendingRef.current = pending;
-        setBoard({ phase: "join", waiting: pendingCount() });
-        track({ name: "board_submit", game: slug, outcome: "not_joined" });
+        awaitJoin(pending, seq);
         return;
       }
       setBoard({ phase: "sending" });
       void submitResult(pending.ticket, pending.result, slug).then((outcome) => {
         if (boardSeqRef.current !== seq) return;
-        track({ name: "board_submit", game: slug, outcome: submitLabel(outcome) });
         if (outcome.kind === "not-joined") {
-          pendingRef.current = pending;
-          setBoard({ phase: "join", waiting: pendingCount() });
+          awaitJoin(pending, seq);
           return;
         }
+        track({ name: "board_submit", game: slug, outcome: submitLabel(outcome) });
         if (outcome.kind === "unranked" && outcome.why === "unconfigured") {
           setBoard(null);
           return;
@@ -266,13 +286,14 @@ export function GameShell({ slug }: { slug: string }) {
         setBoard({ phase: "done", outcome, joined });
       });
     },
-    [slug, play, setBoard],
+    [slug, play, setBoard, awaitJoin],
   );
 
   const joinBoard = useCallback(
     async (nickname: string) => {
       const outcome = await join(nickname);
       const pending = pendingRef.current;
+      if (outcome.ok) track({ name: "board_join", game: slug, from: joinFromRef.current });
       if (outcome.ok && pending) {
         pendingRef.current = null;
         sendToBoard(pending, true);
@@ -280,7 +301,7 @@ export function GameShell({ slug }: { slug: string }) {
       if (outcome.ok) scheduleCloudCopy();
       return outcome;
     },
-    [sendToBoard],
+    [sendToBoard, slug],
   );
 
   useEffect(() => {
@@ -470,7 +491,7 @@ export function GameShell({ slug }: { slug: string }) {
                 r.achievements?.forEach((id) => {
                   if (ACHIEVEMENTS.some((a) => a.id === id)) unlockAchievement(id as AchievementId, id === r.keepsake?.achievement);
                 });
-                sendToBoard({ ticket: run?.ticket ?? null, result: r });
+                sendToBoard({ ticket: run?.ticket ?? null, result: r, level: run?.level ?? null });
                 scheduleCloudCopy();
                 setResult({ result: r, isRecord, note, mission: run?.mission ?? null, fromStart });
                 const levelText = r.level ? (r.level.special ? `${r.level.title}: ` : text.levelPrefix(word, r.level.index + 1, r.level.title)) : "";
@@ -860,6 +881,9 @@ export function GameShell({ slug }: { slug: string }) {
               board={board}
               mission={result.mission}
               onJoin={joinBoard}
+              onInvite={() => {
+                joinFromRef.current = "top";
+              }}
               onRestart={restart}
               onNext={
                 result.fromStart !== null

@@ -75,7 +75,7 @@ test.describe("scoreboard with the backend", () => {
     await seed(page);
     const result = await solvePixel(page);
     const board = result.getByRole("region", { name: "Placar da fase" });
-    await expect(board).toContainText("Quer ver seu nome no placar?");
+    await expect(board).toContainText("Quer ver seu nome no placar");
     await board.getByLabel("Seu apelido").fill(nickname());
     const submitted = page.waitForResponse((r) => r.url().endsWith("/api/runs") && r.request().method() === "POST" && r.status() === 201);
     await board.getByRole("button", { name: "Entrar no placar" }).click();
@@ -105,7 +105,7 @@ test.describe("scoreboard with the backend", () => {
     await page.goto("/extras#membership");
     const card = page.getByTestId("player-card");
     await card.getByLabel("Seu apelido").fill(nickname());
-    await card.getByRole("button", { name: "Tirar carteirinha" }).click();
+    await card.getByRole("button", { name: "Entrar no placar" }).click();
     await expect(card).toContainText("Sócio do fliperama");
     await card.getByRole("button", { name: "Levar para outro aparelho" }).click();
     const copied = page.waitForResponse((r) => r.url().endsWith("/api/players/me/copy") && r.request().method() === "PUT" && r.ok());

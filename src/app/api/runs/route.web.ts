@@ -23,7 +23,7 @@ export const POST = competitionRoute(async ({ request, db, secret, now }) => {
     throw new HttpError("bad_ticket", "Ingresso inválido.");
   }
   const player = await currentPlayer(db, request, now);
-  if (!player) throw new HttpError("not_joined", "Escolha um apelido para entrar no placar.");
+  if (!player) throw new HttpError("not_joined", "Para entrar no placar, escolha um apelido.");
   await enforce(db, LIMITS.submitPlayer, player.id, now);
   await enforce(db, LIMITS.submitAddress, addressKey(request, secret), now);
   const outcome = await submitRun(db, { player, ticket: check.ticket, claim: parsed.data.result, now, client: browserLabel(request.headers.get("user-agent")) });
