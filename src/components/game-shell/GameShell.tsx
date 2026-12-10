@@ -30,6 +30,7 @@ import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { countFinish, countStart } from "@/lib/metrics/client";
 import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement, type StartFacts } from "@/lib/progress/store";
 import { isStaleChunkError, reportLoadError, track } from "@/lib/telemetry";
+import { seasonalLevel } from "@/lib/seasons";
 import { computeLevelProgress } from "./levelProgress";
 import { LoadingScreen, pickTip } from "./LoadingScreen";
 import { useAnnouncer } from "./useAnnouncer";
@@ -583,7 +584,7 @@ export function GameShell({ slug }: { slug: string }) {
   }, [slug]);
 
   const leaveResult = useCallback(
-    (via: "next" | "first" | "restart" | "alt" | "levels" | "away" | "close") => {
+    (via: "next" | "special" | "first" | "restart" | "alt" | "levels" | "away" | "close") => {
       const shown = shownRef.current;
       if (!shown) return;
       shownRef.current = null;
@@ -872,6 +873,14 @@ export function GameShell({ slug }: { slug: string }) {
                         start(result.result.level!.index + 1, true);
                       }
                     : undefined
+              }
+              onSpecial={
+                result.fromStart === null && !result.mission && result.result.level && !result.result.level.special && seasonalLevel(game.levels) >= 0
+                  ? () => {
+                      leaveResult("special");
+                      start(seasonalLevel(game.levels), true);
+                    }
+                  : undefined
               }
               fromStart={result.fromStart !== null}
               onAlt={result.result.alt && !result.mission?.setup?.character ? alt : undefined}

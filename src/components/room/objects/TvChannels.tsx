@@ -7,6 +7,7 @@ import { useCopy, useLocale } from "@/i18n/client";
 import { localized, type Localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
+import { seasonalLevel } from "@/lib/seasons";
 import { MissionScreen } from "../MissionOnAir";
 import { useTapeProgram } from "../tapes/programs";
 import { TAPES, isTape, type TapeId } from "./tapes";
@@ -169,13 +170,13 @@ function StreetScreen() {
 
 const PajamaScreen = dynamic(() => import("./PajamaScreen").then((m) => m.PajamaScreen));
 
-function ChannelLogo({ game }: { game: GameMeta }) {
+function ChannelLogo({ game, className = "top-[7%] w-[62%]" }: { game: GameMeta; className?: string }) {
   const Logo = GAME_LOGOS[game.slug];
   if (!Logo) return null;
   return (
     <>
       <div className="absolute inset-x-0 top-0 h-[46%] bg-gradient-to-b from-plum-950/55 to-transparent" />
-      <div className="absolute left-1/2 top-[7%] w-[62%] -translate-x-1/2 drop-shadow-[0_3px_0_rgba(29,24,48,0.6)]">
+      <div className={`absolute left-1/2 -translate-x-1/2 drop-shadow-[0_3px_0_rgba(29,24,48,0.6)] ${className}`}>
         <Logo className="w-full" />
       </div>
     </>
@@ -193,6 +194,50 @@ function GameScreen({ game }: { game: GameMeta }) {
         </div>
       )}
       <ChannelLogo game={game} />
+    </div>
+  );
+}
+
+const XMAS = "/assets/downhill-derby/christmas";
+
+const XMAS_SCENE = [
+  { src: "bg-cidade-luzes", x: 0, y: 92, w: 294, h: 77 },
+  { src: "bg-telhados-luzes", x: 0, y: 136, w: 294, h: 44 },
+  { src: "casa-pisca", x: -14, y: 123, w: 100, h: 79 },
+  { src: "casa-chamine", x: 196, y: 110, w: 104, h: 93 },
+  { src: "casa-exagerada", x: 86, y: 108, w: 118, h: 95 },
+  { src: "arvore-pinheiro", x: 246, y: 156, w: 52, h: 53 },
+  { src: "boneco-neve", x: -4, y: 166, w: 58, h: 49 },
+] as const;
+
+const SNOW = Array.from({ length: 34 }, (_, i) => ({ x: (i * 53) % 294, y: (i * 37) % 246, r: 0.8 + ((i * 7) % 5) * 0.3 }));
+
+function ChristmasScreen({ game }: { game: GameMeta }) {
+  return (
+    <div className="absolute inset-0 bg-[#1d1838]">
+      <div className="absolute inset-0 will-change-transform" style={{ animation: "cover-drift 18s ease-in-out infinite alternate" }}>
+        <svg viewBox="0 0 294 246" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+          <defs>
+            <linearGradient id="xmas-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#1d1838" />
+              <stop offset="1" stopColor="#4b3c86" />
+            </linearGradient>
+          </defs>
+          <rect width="294" height="246" fill="url(#xmas-sky)" />
+          {XMAS_SCENE.map((item) => (
+            <image key={item.src} href={`${XMAS}/${item.src}.svg`} x={item.x} y={item.y} width={item.w} height={item.h} preserveAspectRatio="xMidYMax meet" />
+          ))}
+          <rect y="200" width="294" height="46" fill="#eef1fb" />
+          <rect y="214" width="294" height="32" fill="#4a4560" />
+          <path d="M0 229h294" stroke="#f7d94c" strokeWidth="2.5" strokeDasharray="14 10" />
+        </svg>
+      </div>
+      <div className="absolute inset-x-0 -top-full h-[200%]" style={{ animation: "snow-fall 9s linear infinite" }}>
+        <svg viewBox="0 0 294 492" preserveAspectRatio="none" className="h-full w-full" aria-hidden>
+          {[0, 246].flatMap((dy) => SNOW.map((f, i) => <circle key={`${dy}-${i}`} cx={f.x} cy={f.y + dy} r={f.r} fill="#fff" opacity="0.85" />))}
+        </svg>
+      </div>
+      <ChannelLogo game={game} className="top-[19%] w-[58%]" />
     </div>
   );
 }
@@ -301,5 +346,6 @@ export function ChannelContent({ id }: { id: ChannelId }) {
   }
   if (isTape(id)) return <TapeScreen id={id} />;
   const game = channels[id]?.game;
+  if (game && seasonalLevel(game.levels) >= 0) return <ChristmasScreen game={game} />;
   return game ? <GameScreen game={game} /> : <BarsScreen />;
 }

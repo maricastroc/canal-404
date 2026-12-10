@@ -64,7 +64,7 @@ import { RoomButton, RoomLink } from "./RoomObject";
 import { useMascotDirector } from "./useMascotDirector";
 import { useLook, useLookStore, type LookStore } from "./lookStore";
 import { unlockedTracks } from "@/lib/audio/unlocks";
-import { inSeason } from "@/lib/seasons";
+import { seasonalLevel } from "@/lib/seasons";
 
 const JOKE_FACES: ("happy" | "wink" | "excited" | "confused" | "surprised")[] = ["happy", "wink", "confused", "excited", "surprised"];
 
@@ -129,6 +129,7 @@ const COPY = localized({
     greetUnplayed: (title: string) => `Olha quem voltou! Você ainda não jogou ${title}. Coloquei ele na TV pra você!`,
     greetBest: (title: string) => `Você voltou! Seu melhor resultado foi em ${title}. Será que hoje sai recorde novo?`,
     greetBack: "Oi, de novo! Bora jogar?",
+    greetChristmas: (track: string, title: string) => `Olha quem voltou! Tá passando o especial de Natal na TV: ${track}, a pista nova de ${title}. Aperta JOGAR AGORA!`,
     missionOffAir: (number: string) => `Canal ${number}: a Missão 404 tá fora do ar agora.`,
     barsLine: (number: string) => `Canal ${number}. Fora do ar, como sempre.`,
     cartoonLine: (number: string) => `Canal ${number}! Olha, sou eu! Esse episódio ficou bom, né?`,
@@ -272,6 +273,7 @@ const COPY = localized({
     greetUnplayed: (title: string) => `Look who's back! You haven't played ${title} yet. I put it on the TV for you!`,
     greetBest: (title: string) => `You're back! Your best result was in ${title}. Could today be a new record?`,
     greetBack: "Hi again! Want to play?",
+    greetChristmas: (track: string, title: string) => `Look who's back! The Christmas special is on TV: ${track}, the new ${title} track. Hit PLAY NOW!`,
     missionOffAir: (number: string) => `Channel ${number}: Mission 404 is off the air right now.`,
     barsLine: (number: string) => `Channel ${number}. Off the air, as usual.`,
     cartoonLine: (number: string) => `Channel ${number}! Hey, that's me! Good episode, right?`,
@@ -495,7 +497,8 @@ export function BroadcastRoom() {
     if (!schedule.hydrated || !missionSettled || tuned.current) return;
     tuned.current = true;
     const best = !onAir && progress.visits > 1 && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
-    const start = onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug);
+    const seasonal = PLAYABLE.find((game) => seasonalLevel(game.levels) >= 0);
+    const start = seasonal?.slug ?? (onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug));
     setChannel(start);
     setLastRegular(start);
     markSeen(start);
@@ -525,14 +528,19 @@ export function BroadcastRoom() {
     const returning = progress.visits > 1;
     const unplayed = unplayedGames(progress, locale);
     const best = bestRecord(progress, locale);
-    const text = () =>
-      !returning
+    const text = () => {
+      const game = channels[onTv.current]?.game;
+      const special = game?.levels?.[seasonalLevel(game.levels)];
+      return !returning
         ? copy.greetNew(PLAYABLE.length, onTv.current === MISSION_CHANNEL)
-        : unplayed.length > 0 && unplayed.length < PLAYABLE.length
+        : game && special
+          ? copy.greetChristmas(special.title, game.title)
+          : unplayed.length > 0 && unplayed.length < PLAYABLE.length
           ? copy.greetUnplayed((schedule.next()?.game ?? unplayed[0]).title)
           : unplayed.length === 0 && best
             ? copy.greetBest(best.game.title)
             : copy.greetBack;
+    };
     greetTimers.current.push(
       window.setTimeout(() => {
         if (returning && mission) say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 9000, announce: false, skippable: true });
@@ -542,7 +550,7 @@ export function BroadcastRoom() {
       }, 450),
     );
     if (!returning && mission) greetTimers.current.push(window.setTimeout(() => say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 7000, announce: false, skippable: true }), 9700));
-  }, [copy, hydrated, locale, lookAtSpot, missionSettled, momentOf, progress, schedule, say, poke]);
+  }, [channels, copy, hydrated, locale, lookAtSpot, missionSettled, momentOf, progress, schedule, say, poke]);
 
   useEffect(() => {
     if (!onAir) return;
@@ -637,7 +645,7 @@ export function BroadcastRoom() {
     (id: ChannelId): TvBadge => {
       const game = channels[id]?.game;
       if (!game) return null;
-      if (game.levels?.some((level) => level.season && inSeason(level.season))) return "christmas";
+      if (seasonalLevel(game.levels) >= 0) return "christmas";
       return schedule.state(game) === "unplayed" ? "new" : null;
     },
     [channels, schedule],

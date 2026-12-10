@@ -355,6 +355,15 @@ html[data-pad] :focus:not([data-pad-stage]) {
   }
 }
 
+@keyframes snow-fall {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(50%);
+  }
+}
+
 @keyframes cover-drift {
   from {
     transform: scale(1.04) translate(-1.5%, 1%);

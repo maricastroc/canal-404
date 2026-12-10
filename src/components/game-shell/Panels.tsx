@@ -1112,6 +1112,7 @@ export function ResultPanel({
   onJoin,
   onRestart,
   onNext,
+  onSpecial,
   fromStart = false,
   onLevels,
   onAlt,
@@ -1125,6 +1126,7 @@ export function ResultPanel({
   onJoin?: (nickname: string) => Promise<JoinOutcome>;
   onRestart: () => void;
   onNext?: () => void;
+  onSpecial?: () => void;
   fromStart?: boolean;
   onLevels?: () => void;
   onAlt?: () => void;
@@ -1155,11 +1157,12 @@ export function ResultPanel({
   const title = result.copy?.title ?? (result.won ? game.copy?.winTitle : game.copy?.loseTitle) ?? (result.won ? copy.win : copy.lose);
   const schedule = useSchedule();
   const finale = Boolean(result.won && result.level && result.level.index + 1 >= result.level.total && !mission);
-  const after = finale ? schedule.next([game.slug]) : null;
-  const ahead = Boolean((onNext && !mission) || after);
+  const after = finale && !onSpecial ? schedule.next([game.slug]) : null;
+  const ahead = Boolean((onNext && !mission) || onSpecial || after);
   const nextAction: BarAction = { key: "next", label: fromStart ? copy.firstLevel(word) : copy.nextLevel(word), icon: <PlayIcon className="size-5 text-ink" />, tone: onNext && !mission ? "sun" : "cream", onClick: onNext };
   const resultActions: BarAction[] = [
     ...(onNext && !mission ? [{ ...nextAction, buttonRef: mainRef }] : []),
+    ...(onSpecial ? [{ key: "special", label: copy.special, icon: <GiftIcon className="size-5" />, tone: "tomato" as const, onClick: onSpecial, buttonRef: onNext ? undefined : mainRef }] : []),
     ...(after ? [{ key: "next-game", label: copy.nextGame, icon: <PlayIcon className="size-5 text-ink" />, tone: "sun" as const, href: `/play/${after.game.slug}` }] : []),
     {
       key: "restart",
@@ -1296,7 +1299,7 @@ export function ResultPanel({
               {actions}
             </>
           ) : null}
-          {!onNext && !result.hideNextProgram && <NextProgram current={game.slug} />}
+          {!onNext && !onSpecial && !result.hideNextProgram && <NextProgram current={game.slug} />}
           {docked || !result.won ? null : (
             <>
               {confirmBox}
