@@ -25,7 +25,7 @@ const STAGGER_MS = 2000;
 const SHADOW_W = 260;
 const SLIDE_SHADOW = { w: 340, back: 30 };
 const COMBO_PUFF_MS = 420;
-const CALL = { inhale: 300, say: 420, hold: 1000, ms: 1700, first: 650, second: 900, from: 40, near: 330, step: 10, apart: 180, clear: 240, keep: 300, head: 30, word: 170 };
+const CALL = { inhale: 300, say: 420, hold: 1000, ms: 1700, first: 650, from: 40, near: 330, step: 10, clear: 240, keep: 300, head: 30, word: 170 };
 const VOICE = 0.78;
 const BREATH = { ms: 2400, angry: 1500, amp: 0.016 };
 const PANT = { ms: 300, amp: 0.035 };
@@ -649,7 +649,7 @@ export class Inspector {
     this.calling = false;
     const side = this.heroX - this.left > this.right - this.heroX ? -1 : 1;
     const edge = side < 0 ? this.left : this.right;
-    const [near, far] = this.callSpots(Math.abs(this.heroX - edge), Math.abs(this.x - edge));
+    const spot = this.callSpot(Math.abs(this.heroX - edge), Math.abs(this.x - edge));
     this.state = "call";
     this.until = t + CALL.ms;
     this.callBlowAt = t + CALL.inhale;
@@ -657,23 +657,14 @@ export class Inspector {
     this.facing = side;
     this.tex("puff");
     this.api.sfx("puff", 0.8);
-    this.summons = [
-      { at: t + CALL.first, from: edge - side * CALL.from, to: edge - side * near, style: "rush", reply: true },
-      { at: t + CALL.second, from: edge - side * CALL.from, to: edge - side * far, style: "patrol", reply: false },
-    ];
+    this.summons = [{ at: t + CALL.first, from: edge - side * CALL.from, to: edge - side * spot, style: "rush", reply: true }];
     if (this.api.reduced) return;
     this.api.scene.tweens.add({ targets: this.sprite, scaleX: SCALE * 1.06, scaleY: SCALE * 1.03, duration: CALL.inhale - 40, ease: "Quad.easeIn" });
   }
 
-  private callSpots(heroGap: number, bossGap: number) {
-    const spots: number[] = [];
-    for (let d = CALL.near; spots.length < 2 && d <= heroGap - CALL.keep; d += CALL.step) {
-      if (Math.abs(d - bossGap) < CALL.clear || (spots.length && d - spots[0] < CALL.apart)) continue;
-      spots.push(d);
-    }
-    if (!spots.length) spots.push(CALL.near);
-    if (spots.length < 2) spots.push(spots[0] + CALL.apart);
-    return spots;
+  private callSpot(heroGap: number, bossGap: number) {
+    for (let d = CALL.near; d <= heroGap - CALL.keep; d += CALL.step) if (Math.abs(d - bossGap) >= CALL.clear) return d;
+    return CALL.near;
   }
 
   private callBlow() {
