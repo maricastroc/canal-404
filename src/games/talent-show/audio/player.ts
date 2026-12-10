@@ -150,7 +150,8 @@ export class SongPlayer {
       if (callBars.has(bar) || song.drums.bars[bar] === "e") continue;
       const index = segmentOfBar[bar];
       const featured = segments[index].featured;
-      const joined = new Set(segments.slice(0, index).map((segment) => segment.featured).filter((member) => member !== featured));
+      const before = song.jam ? (Object.keys(BAND_PARTS) as BandMember[]) : segments.slice(0, index).map((segment) => segment.featured);
+      const joined = new Set(before.filter((member) => member !== featured));
       for (const member of joined) {
         for (const [offset, hit] of BAND_PARTS[member]) {
           const step = bar * STEPS_PER_BAR + offset;

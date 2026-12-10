@@ -65,7 +65,7 @@ const BASE = {
     status: "available",
     accent: "sun",
     cast: ["deco", "lina", "bruno", "mila", "404"],
-    levelIds: ["theme", "signoff", "recess", "street", "static", "medley"],
+    levelIds: ["theme", "signoff", "recess", "street", "static", "medley", "encore"],
     levelWord: "música",
     orientation: "any",
     leanPhoneHeader: true,
@@ -580,7 +580,7 @@ const TEXT = gameText({
       tagline: "A banda da turma no show de calouros. Toque no ritmo e convença o júri.",
       description: "O Déco inscreveu a turma no show de calouros do Canal 404 sem perguntar a ninguém. A Lina montou os instrumentos com o que achou em casa: um balde, um teclado de brinquedo, uma lata de achocolatado e o gravador da Mila. Agora a banda tem três rodadas para convencer o júri: o Inspetor do Silêncio, o Seu Arlindo e a tia da cantina. Toque no ritmo, segure as notas, repita de ouvido e não deixe a plateia ir embora.",
       tags: ["Música", "Ritmo", "Um botão"],
-      objective: "São seis músicas, três rodadas e uma plateia difícil de agradar! Cada apresentação traz um desafio diferente. Acerte as notas, conquiste estrelas e chegue à grande final.",
+      objective: "São seis músicas, três rodadas e uma plateia difícil de agradar! Cada apresentação traz um desafio diferente. Acerte as notas, conquiste estrelas e chegue à grande final. Quem vence a final ganha um bis!",
       starRule: { label: "Estrelas por precisão", steps: ["50%", "80%", "92%"] },
       howToIntro: "Um botão, muita música! Toque quando a nota chegar ao círculo.",
       levels: [
@@ -590,6 +590,7 @@ const TEXT = gameText({
         { title: "Rua Sem Saída (Tema)", goal: "Bruno no chocalho! Ritmo rápido, com notas entre as batidas." },
         { title: "Balada do Chuvisco", goal: "404 na apresentação! Mantenha o ritmo quando o sinal falhar." },
         { title: "Pot-pourri do 404", goal: "A grande final! Mostre tudo o que aprendeu." },
+        { title: "Bis do 404", goal: "A plateia pediu bis! A banda toda junto e um improviso no fim." },
       ],
       controls: [
         { input: "Qualquer tecla", action: "Pressione quando a nota chegar ao círculo. Nas notas compridas, mantenha a tecla pressionada.", on: "keys" },
@@ -1092,7 +1093,7 @@ const TEXT = gameText({
       tagline: "The kids' band at the talent show. Keep the beat, win the judges.",
       description: "Déco signed the gang up for Canal 404's talent show without asking anyone. Lina built the instruments from whatever she found at home: a bucket, a toy keyboard, a chocolate milk can and Mila's tape recorder. Now the band has three rounds to win over the jury: the Silence Inspector, Mr. Arlindo and the lunch lady. Play on the beat, hold the notes, repeat by ear and don't let the crowd leave.",
       tags: ["Music", "Rhythm", "One button"],
-      objective: "Six songs, three rounds and a crowd that's hard to please! Every performance brings a new challenge. Hit the notes, earn stars and make it to the grand final.",
+      objective: "Six songs, three rounds and a crowd that's hard to please! Every performance brings a new challenge. Hit the notes, earn stars and make it to the grand final. Win it and you get an encore!",
       starRule: { label: "Stars for accuracy", steps: ["50%", "80%", "92%"] },
       howToIntro: "One button, lots of music! Tap when the note reaches the circle.",
       levels: [
@@ -1102,6 +1103,7 @@ const TEXT = gameText({
         { title: "Dead End Street (Theme)", goal: "Bruno on the shaker! A fast beat, with notes between the beats." },
         { title: "The Static Ballad", goal: "404 hosting! Keep the beat when the signal fails." },
         { title: "404 Medley", goal: "The grand final! Show everything you've learned." },
+        { title: "404 Encore", goal: "The crowd wants more! The whole band together and a jam at the end." },
       ],
       controls: [
         { input: "Any key", action: "Press when the note reaches the circle. On long notes, keep the key held down.", on: "keys" },

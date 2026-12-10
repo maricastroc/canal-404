@@ -34,7 +34,7 @@ const AVATAR_FRAME: Record<string, { fill: number; drop: number }> = { "host-hap
 const AVATAR_FIT = { fill: 0.98, drop: 0.14 };
 const NECK_Y = -111;
 
-export const DEMO_OF: Record<SongId, DemoKind> = { theme: "tap", signoff: "hold", recess: "echo", street: "offbeat", static: "static", medley: "medley" };
+export const DEMO_OF: Record<SongId, DemoKind> = { theme: "tap", signoff: "hold", recess: "echo", street: "offbeat", static: "static", medley: "medley", encore: "medley" };
 
 type DemoItem = { beat: number; kind: "tap" | "hold" | "call" | "echo"; end?: number; who: BandMember };
 type DemoSpec = { loop: number; items: DemoItem[]; regions?: { from: number; to: number; kind: "call" | "echo" | "static" }[]; strongBeats?: boolean; listen?: [number, number]; tapHere?: boolean };

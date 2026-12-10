@@ -1,8 +1,8 @@
 import { parseNotes } from "@/lib/audio/tracks";
 import type { Wave } from "@/lib/audio/types";
 
-export type SongId = "theme" | "signoff" | "recess" | "street" | "static" | "medley";
-export type RoundId = "heats" | "semifinal" | "final";
+export type SongId = "theme" | "signoff" | "recess" | "street" | "static" | "medley" | "encore";
+export type RoundId = "heats" | "semifinal" | "final" | "encore";
 export type BandMember = "deco" | "lina" | "bruno" | "mila" | "404";
 export type TapSound = "bucket" | "keys" | "fridge" | "shaker" | "antenna";
 export type Signal = "clear" | "weak" | "lost";
@@ -10,7 +10,7 @@ export type NoteKind = "tap" | "hold" | "call" | "echo";
 
 export type Voice = { wave: Wave; gain: number; vibrato?: number; notes: string; guide?: boolean };
 export type DrumKit = { kick: string; snare: string; hat: string; bell?: string; gain?: number };
-export type Segment = { from: number; bpm: number; swing?: number; featured: BandMember; tap: TapSound; source?: SongId };
+export type Segment = { from: number; bpm: number; swing?: number; featured: BandMember; tap: TapSound; source?: SongId; credit?: SongId };
 
 export type Song = {
   id: SongId;
@@ -21,6 +21,8 @@ export type Song = {
   signal?: string;
   sections: number[];
   mix?: number;
+  jam?: boolean;
+  free?: number[];
 };
 
 export type ChartNote = { index: number; step: number; bar: number; at: number; end: number; kind: NoteKind };
@@ -36,6 +38,7 @@ export type CompiledSong = {
   signal: Signal[];
   segmentOfBar: number[];
   tones: (number | null)[];
+  free: boolean[];
 };
 
 export const STEPS_PER_BAR = 16;
@@ -100,6 +103,7 @@ export function compileSong(song: Song): CompiledSong {
     signal: [],
     segmentOfBar,
     tones: [],
+    free: Array.from({ length: barCount }, (_, bar) => song.free?.includes(bar) ?? false),
   };
   for (let step = 0; step < cells.length; step += 1) {
     const cell = cells[step];

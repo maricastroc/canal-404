@@ -41,11 +41,12 @@ export const SONG_LOOKS: Record<SongId, Look> = {
   street: { colors: [HEX.mint, HEX.tangerine, HEX.sky], beams: 4, sweep: 0.13, sweepBeats: 4, phraseBeats: 8, beam: 0.15, wall: 0.15, halo: 0.2, bulbs: 0.92, sign: 0.26, signTint: HEX.mint, signMode: "chase", flicker: false },
   static: { colors: [HEX.cream, HEX.sky, HEX.plum300], beams: 6, sweep: 0.08, sweepBeats: 16, phraseBeats: 16, beam: 0.16, wall: 0.18, halo: 0.26, bulbs: 1, sign: 0.34, signTint: HEX.cream, signMode: "flicker", flicker: true },
   medley: { colors: [HEX.sun, HEX.bubblegum, HEX.sky, HEX.mint, HEX.tangerine], beams: 6, sweep: 0.15, sweepBeats: 16, phraseBeats: 16, beam: 0.17, wall: 0.2, halo: 0.28, bulbs: 1, sign: 0.42, signTint: HEX.sun, signMode: "march", flicker: false },
+  encore: { colors: [HEX.sun, HEX.bubblegum, HEX.sky, HEX.mint, HEX.tangerine], beams: 6, sweep: 0.15, sweepBeats: 16, phraseBeats: 16, beam: 0.17, wall: 0.2, halo: 0.28, bulbs: 1, sign: 0.42, signTint: HEX.sun, signMode: "chase", flicker: false },
 };
 
-export function medleyLook(source: SongId): Look {
+export function medleyLook(source: SongId, base: Look = SONG_LOOKS.medley): Look {
   const from = SONG_LOOKS[source];
-  return { ...SONG_LOOKS.medley, colors: from.colors, sweepBeats: from.sweepBeats, phraseBeats: from.phraseBeats, signTint: from.signTint, signMode: from.signMode, flicker: from.flicker };
+  return { ...base, colors: from.colors, sweepBeats: from.sweepBeats, phraseBeats: from.phraseBeats, signTint: from.signTint, signMode: from.signMode, flicker: from.flicker };
 }
 
 function noise(slot: number, i: number) {
