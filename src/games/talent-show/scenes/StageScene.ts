@@ -24,7 +24,7 @@ import { AMP, FEET, HOST_BOX, KID_UNIT } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury, plateBase } from "./jury";
 import { medleyLook, SONG_LOOKS, StageLights, type LightMode } from "./lights";
-import { GRAY, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawCall, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTailEnd, drawTally, drawTrack, ghostAlpha, hasRoom, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
+import { GRAY, IconPool, MEMBER_COLOR, RING_GAP, TALLY_GAP, drawBeatLine, drawCall, drawEcho, drawNote, drawPop, drawRegion, drawRingBase, drawRingFront, drawSparks, drawTail, drawTailEnd, drawTally, drawTrack, ghostAlpha, hasRoom, noteGaps, ribbon, shade, type PopStrength, type Spark, type TallyState } from "./lane";
 import { layoutFor, toWorld, type Layout, type Shape, type Spot } from "./layout";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -2425,10 +2425,10 @@ export class StageScene extends Phaser.Scene {
       const fade = (px: number) => Math.max(0, 1 - Math.max(0, hitX - px) / 200);
       const missed = this.missAt.get(note.index);
       const fall = missed !== undefined ? (now - missed) / MISS_FALL_MS : null;
-      if (grade === null && note.kind !== "echo" && signal !== "lost") near = Math.max(near, 1 - Math.abs(x - hitX) / (LN.pxPerBeat * 0.5));
+      if (grade === null && signal !== "lost") near = Math.max(near, 1 - Math.abs(x - hitX) / (LN.pxPerBeat * 0.5));
       if (note.kind === "echo") {
-        if (grade === null) continue;
-        if (grade === "miss") heads.push(() => this.drawMissed(g, x, laneY, r, fall, fade(x)));
+        if (grade === null) heads.push(() => drawEcho(g, x, laneY, r, edgeFade(x)));
+        else if (grade === "miss") heads.push(() => this.drawMissed(g, x, laneY, r, fall, fade(x)));
         continue;
       }
       if (note.kind === "hold") {

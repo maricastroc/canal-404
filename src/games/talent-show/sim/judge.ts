@@ -1,16 +1,17 @@
-import type { CompiledSong, NoteKind, SongId } from "../song/notation";
+import type { ChartNote, CompiledSong, NoteKind, SongId } from "../song/notation";
 
 export type Grade = "perfect" | "good" | "near" | "miss";
 export type Tail = "held" | "dropped";
 export type Mark = Grade | Tail | "noise";
 export type Windows = { perfect: number; good: number; near: number };
 
-export const WINDOWS: Windows = { perfect: 45, good: 90, near: 135 };
-export const ASSIST_WINDOWS: Windows = { perfect: 60, good: 120, near: 180 };
-export const HOLD_GRACE = 110;
+export const WINDOWS: Windows = { perfect: 50, good: 110, near: 170 };
+export const ASSIST_WINDOWS: Windows = { perfect: 65, good: 130, near: 200 };
+export const EARLY_GRACE = { beatShare: 0.05, max: 40, perfectShare: 0.5 };
+export const HOLD_GRACE = { min: 250, share: 0.5 };
 export const POINTS: Record<Mark, number> = { perfect: 3, good: 2, near: 1, miss: 0, held: 3, dropped: 0, noise: -1 };
-export const CROWD = { start: 70, max: 100, perfect: 4, good: 2, near: 0, miss: -8, held: 2, dropped: -6, noise: -4 } as const;
-export const STARS = { one: 5000, two: 8000, three: 9200 } as const;
+export const CROWD = { start: 75, max: 100, perfect: 4, good: 3, near: 1, miss: -5, held: 2, dropped: -2, noise: -3 } as const;
+export const STARS = { one: 4500, two: 8000, three: 9200 } as const;
 export const MAX_OFFSET = 250;
 export const TAP_OFFSET = -25;
 export const TAPS_MAX = 2000;
@@ -49,22 +50,37 @@ export function windowsFor(assist: boolean, kind?: NoteKind) {
   return assist || kind === "echo" ? ASSIST_WINDOWS : WINDOWS;
 }
 
-function gradeFor(error: number, w: Windows): Exclude<Grade, "miss"> {
-  const size = Math.abs(error);
-  if (size <= w.perfect) return "perfect";
-  if (size <= w.good) return "good";
+function earlyGrace(compiled: CompiledSong, note: ChartNote) {
+  const beatMs = 60000 / compiled.song.segments[compiled.segmentOfBar[note.bar]].bpm;
+  return Math.min(EARLY_GRACE.max, Math.round(beatMs * EARLY_GRACE.beatShare));
+}
+
+function holdGrace(note: ChartNote) {
+  return Math.max(HOLD_GRACE.min, Math.round((note.end - note.at) * HOLD_GRACE.share));
+}
+
+function gradeFor(error: number, early: number, w: Windows): Exclude<Grade, "miss"> {
+  const late = Math.max(0, error);
+  const ahead = Math.max(0, -error);
+  if (Math.max(late, ahead - early * EARLY_GRACE.perfectShare) <= w.perfect) return "perfect";
+  if (Math.max(late, ahead - early) <= w.good) return "good";
   return "near";
 }
 
 export function judge(compiled: CompiledSong, input: JudgeInput, until = Infinity): Verdict {
   const { notes } = compiled;
   const windowOf = (i: number) => windowsFor(input.assist, notes[i].kind);
-  const reach = notes.reduce((most, _, i) => Math.max(most, windowOf(i).near), windowsFor(input.assist).near);
+  const early = notes.map((note) => earlyGrace(compiled, note));
+  const distance = (i: number, t: number) => {
+    const error = t - notes[i].at;
+    return error < 0 ? Math.max(0, -error - early[i]) : error;
+  };
+  const reach = notes.reduce((most, _, i) => Math.max(most, windowOf(i).near + early[i]), windowsFor(input.assist).near);
   const firstAt = Math.min(notes[0]?.at ?? 0, compiled.calls[0]?.at ?? Infinity);
   const lastAt = notes[notes.length - 1]?.at ?? 0;
   const freeUntil = (t: number) => {
     const bar = compiled.barStart.findIndex((start, i) => i < compiled.bars && t >= start && t < compiled.barStart[i + 1]);
-    return bar >= 0 && compiled.free[bar] && notes.every((note, i) => Math.abs(t - note.at) > windowOf(i).near);
+    return bar >= 0 && compiled.free[bar] && notes.every((_, i) => distance(i, t) > windowOf(i).near);
   };
   const presses = input.taps
     .map((t, i) => {
@@ -86,7 +102,7 @@ export function judge(compiled: CompiledSong, input: JudgeInput, until = Infinit
     let bestSize = Infinity;
     for (let i = start; i < notes.length && notes[i].at <= t + reach; i += 1) {
       if (owner[i] !== null) continue;
-      const size = Math.abs(t - notes[i].at);
+      const size = distance(i, t);
       if (size <= windowOf(i).near && size < bestSize) {
         best = i;
         bestSize = size;
@@ -99,7 +115,7 @@ export function judge(compiled: CompiledSong, input: JudgeInput, until = Infinit
     owner[best] = t;
     ownerPress[best] = order;
     const error = t - notes[best].at;
-    raw.push({ at: t, mark: gradeFor(error, windowOf(best)), note: best, error, order });
+    raw.push({ at: t, mark: gradeFor(error, early[best], windowOf(best)), note: best, error, order });
   });
   const releases: (number | null)[] = notes.map(() => null);
   notes.forEach((note, i) => {
@@ -113,7 +129,7 @@ export function judge(compiled: CompiledSong, input: JudgeInput, until = Infinit
     if (note.kind !== "hold") return;
     const release = presses[ownerPress[i] as number].up;
     releases[i] = release;
-    if (release !== null && release < note.end - HOLD_GRACE) raw.push({ at: Math.max(tap, release), mark: "dropped", note: i, error: null, order });
+    if (release !== null && release < note.end - holdGrace(note)) raw.push({ at: Math.max(tap, release), mark: "dropped", note: i, error: null, order });
     else if (release !== null) raw.push({ at: Math.min(release, note.end), mark: "held", note: i, error: null, order });
     else if (note.end <= until) raw.push({ at: note.end, mark: "held", note: i, error: null, order });
   });
