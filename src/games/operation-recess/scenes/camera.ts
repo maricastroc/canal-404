@@ -18,7 +18,7 @@ export const FRAME_CAM = {
   grow: { tall: 1.06, band: 1, full: 1 },
   fightGrow: { tall: 1.2, band: 1, full: 1 },
   arenaBase: { tall: 1.3, band: 1, full: 1 },
-  arenaGrow: { tall: 1.85, band: 1, full: 1 },
+  arenaGrow: { tall: 2.2, band: 1, full: 1 },
   ahead: 1000,
   behind: 620,
   highAhead: 560,
@@ -28,6 +28,7 @@ export const FRAME_CAM = {
   pan: 2.4,
   fightPan: 3.2,
   zoomOut: 1.3,
+  arenaZoomOut: 3.2,
   zoomIn: 0.7,
   zoomHold: 0.9,
   headroom: 0.56,
@@ -110,10 +111,10 @@ export class FrameCamera {
     return { w, c };
   }
 
-  private widen(w: number, dt: number) {
+  private widen(w: number, dt: number, quick: boolean) {
     if (w > this.viewW + 0.5) {
       this.hold = FRAME_CAM.zoomHold;
-      this.viewW += (w - this.viewW) * ease(FRAME_CAM.zoomOut, dt);
+      this.viewW += (w - this.viewW) * ease(quick ? FRAME_CAM.arenaZoomOut : FRAME_CAM.zoomOut, dt);
       return;
     }
     if (w < this.viewW - 0.5) {
@@ -159,8 +160,9 @@ export class FrameCamera {
       this.ground = hero.grounded ? hero.feet : FLOOR_Y;
     } else {
       this.followX += (hero.x - this.followX) * ease(FRAME_CAM.follow, dt);
-      this.offset += (c - hero.x - this.offset) * ease(this.fighting ? FRAME_CAM.fightPan : FRAME_CAM.pan, dt);
-      this.widen(w, dt);
+      const quick = arena && frame.kind === "tall";
+      this.offset += (c - hero.x - this.offset) * ease(this.fighting || quick ? FRAME_CAM.fightPan : FRAME_CAM.pan, dt);
+      this.widen(w, dt, quick);
     }
     const z = this.zoom(frame);
     const viewH = (frame.height - frame.deck) / z;
