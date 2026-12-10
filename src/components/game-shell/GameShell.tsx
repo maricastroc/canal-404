@@ -406,6 +406,7 @@ export function GameShell({ slug }: { slug: string }) {
                 runRef.current = null;
                 countFinish(run?.ticket ?? null);
                 const variant = resultVariant(slug, r);
+                const insight = r.telemetry;
                 track({
                   name: "game_finish",
                   game: slug,
@@ -416,6 +417,7 @@ export function GameShell({ slug }: { slug: string }) {
                   stars: r.stars,
                   seconds: run ? (performance.now() - run.startedAt) / 1000 : 0,
                   ...(variant ? { variant } : {}),
+                  ...(insight ? { cause: insight.cause, cause_hits: insight.causeHits, reach: insight.reach, boss_hp: insight.bossHp, bell: insight.bell } : {}),
                 });
                 let isRecord: boolean;
                 let note: string;

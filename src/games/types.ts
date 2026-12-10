@@ -35,6 +35,8 @@ export type ResultKeepsake = { id: "christmas-card"; status: KeepsakeStatus; ach
 
 export type LevelKeepsake = { id: "christmas-card"; card: KeepsakeCard | null; pending: boolean };
 
+export type ResultTelemetry = { cause?: string; causeHits?: number; reach?: number; bossHp?: number; bell?: boolean };
+
 export type GameResult = {
   won: boolean;
   score: number;
@@ -57,6 +59,7 @@ export type GameResult = {
   goalsTitle?: string;
   keepsake?: ResultKeepsake;
   hideNextProgram?: boolean;
+  telemetry?: ResultTelemetry;
 };
 
 export type MatchSetup = { character?: string };

@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { GameHostContext, GameResult, LevelRecord } from "@/games/types";
+import type { GameHostContext, GameResult, LevelRecord, ResultTelemetry } from "@/games/types";
 import { ARENA_GROW, ARENA_ZOOM, EXTRAS_CAP, FLOOR_Y, GRAVITY, H, HEARTS, HIT_STOP_MS, INVULN_MS, JUMP_V, KID_SCALE, KNOCK_X, KNOCK_Y, SCORE, TILE, W, ZOOM } from "../config";
 import { notifyAlbum, STICKER_IDS, STICKER_NAMES, type StickerId } from "../album";
 import { COPY, levelCopy, type Blame, type LevelCopy, type RecessCopy } from "../copy";
@@ -144,6 +144,7 @@ export class StageScene extends Phaser.Scene {
   private stickers = 0;
   private extras = 0;
   private resumed = false;
+  private furthest = 0;
   private hits = 0;
   private invulnUntil = 0;
   private safe = { x: 0, y: 0 };
@@ -225,6 +226,7 @@ export class StageScene extends Phaser.Scene {
     this.stickers = 0;
     this.extras = 0;
     this.resumed = false;
+    this.furthest = 0;
     this.hits = 0;
     this.invulnUntil = 0;
     this.lookAhead = 0;
@@ -1108,6 +1110,7 @@ export class StageScene extends Phaser.Scene {
       breakdown: this.breakdown(false),
       stats: this.resultStats(false),
       replay: this.trace.toReplay(),
+      telemetry: this.telemetry(false),
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
       copy: { title: lose.loseTitle, text: [byBoss ? (cp ? lose.loseBossFromBell : lose.loseBossText) : cp ? lose.loseFromBell : lose.loseText, this.blameLine()].filter(Boolean).join(" ") },
       ...(cp ? { restartLabel: lose.restartFromBell, alt: lose.restartFromStart, altIcon: "restart" as const } : {}),
@@ -1119,6 +1122,17 @@ export class StageScene extends Phaser.Scene {
   private campaignStars(stars: number) {
     const records = (this.registry.get("records") as LevelRecord[] | undefined) ?? [];
     return LEVELS.reduce((sum, _l, i) => sum + (i === this.levelIndex ? Math.max(stars, records[i]?.stars ?? 0) : (records[i]?.stars ?? 0)), 0);
+  }
+
+  private telemetry(won: boolean): ResultTelemetry {
+    const top = [...this.blamed.entries()].sort((a, b) => b[1] - a[1])[0];
+    const end = this.level.exit ? cx(this.level.exit.col) : this.level.boss ? cx(this.level.boss.arena) : this.world.width;
+    return {
+      ...(top ? { cause: top[0], causeHits: top[1] } : {}),
+      reach: won ? 100 : Math.round(Phaser.Math.Clamp(this.furthest / end, 0, 1) * 100),
+      ...(this.boss && this.arena.entered ? { bossHp: this.boss.hp } : {}),
+      bell: this.resumed,
+    };
   }
 
   private blameLine() {
@@ -1184,6 +1198,7 @@ export class StageScene extends Phaser.Scene {
       breakdown: this.breakdown(true),
       stats: this.resultStats(true),
       replay: this.trace.toReplay(),
+      telemetry: this.telemetry(true),
       achievements,
       level: { index: this.levelIndex, id: this.level.id, title: this.text.title, total: LEVELS.length },
       copy: last ? { title: this.copy.result.finalTitle, text: this.copy.result.finalText } : { title: this.copy.result.passedTitle, text: this.text.win },
@@ -1587,6 +1602,7 @@ export class StageScene extends Phaser.Scene {
         }
       : { left: false, right: false, jumpHeld: false };
     const hx = this.hero.x;
+    this.furthest = Math.max(this.furthest, hx);
     const slippery = this.hero.grounded && this.world.slips.some(([a, b]) => hx > a && hx < b);
     this.hero.update(t, dt, input, slippery, 0);
     for (const c of this.carts) c.update(dt);
