@@ -49,6 +49,7 @@ const HEADLINE = { y: -30, gap: 17, size: 16, width: 112 };
 const WATCH_HEAD = 10;
 const WATCH_HMM_MS = 520;
 const WATCH_SEEN = 40;
+const WATCH_WARN_MS = 1700;
 
 export function makeGadgetTextures(scene: Phaser.Scene) {
   const tex = scene.textures;
@@ -327,6 +328,7 @@ export class Watcher {
   private phase: "asleep" | "read" | "peek" | "look" = "asleep";
   private until = 0;
   private caught = false;
+  private warned = false;
   private turn = 0;
   private readonly paperY: number;
 
@@ -337,7 +339,7 @@ export class Watcher {
     font: string,
     label: string,
     headline: readonly string[],
-    private onCaught: (x: number, dir: number) => void,
+    private onCaught: (x: number, dir: number, rehearsal: boolean) => void,
   ) {
     const scene = api.scene;
     this.x = cx(col) + TILE / 2;
@@ -444,12 +446,19 @@ export class Watcher {
     if (!this.caught && this.sees(h.x) && this.api.seen(this.x, WATCH_SEEN) && this.api.groundAt(h.x) && (Math.abs(h.vx) > 45 || !h.grounded)) {
       this.caught = true;
       const dir = Math.sign(h.x - this.x) || 1;
+      const rehearsal = !this.warned;
+      this.warned = true;
       this.eye.setTint(0xff9b8a);
       this.sprite.setTexture("mon-common-point").setFlipX(dir < 0);
       this.showFace("spot");
-      this.api.word(this.api.words.sawYou, this.x, this.eye.y - 70, CSS.tomato, 48);
-      this.api.sfx("bigWhistle", 0.8);
-      this.api.scene.time.delayedCall(320, () => this.onCaught(this.x + dir * 90, dir));
+      if (rehearsal) {
+        this.api.sfx("alert", 0.6);
+        this.api.say(this.api.words.letSlide, () => ({ x: this.x, y: this.sprite.y - this.sprite.displayHeight + WATCH_HEAD }), true, WATCH_WARN_MS);
+      } else {
+        this.api.word(this.api.words.sawYou, this.x, this.eye.y - 70, CSS.tomato, 48);
+        this.api.sfx("bigWhistle", 0.8);
+      }
+      this.api.scene.time.delayedCall(320, () => this.onCaught(this.x + dir * 90, dir, rehearsal));
     }
     if (t < this.until) return;
     this.phase = "read";

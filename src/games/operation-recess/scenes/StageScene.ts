@@ -330,7 +330,7 @@ export class StageScene extends Phaser.Scene {
     }
     makeGadgetTextures(this);
     (this.level.lockers ?? []).forEach((col, i) => this.lockers.push(new Locker(this.api, col, i, i === 0 && !resume, this.level.theme === "library" ? "returns" : "locker")));
-    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, this.copy.signs.watcher, this.copy.signs.headline, (x, dir) => this.mode === "play" && this.waves.push(new Wave(this, x, FLOOR_Y, dir, true))));
+    for (const w of this.level.watchers ?? []) this.watchers.push(new Watcher(this.api, w.col, w.look, this.ctx.fonts.display, this.copy.signs.watcher, this.copy.signs.headline, (x, dir, rehearsal) => this.watcherCaught(x, dir, rehearsal)));
     for (const r of this.level.ropes ?? []) this.ropes.push(new Rope(this.api, r));
     for (const col of this.level.pads ?? []) this.pads.push(new Pad(this.api, col));
     for (const l of this.level.lights ?? []) this.spotlights.push(new Searchlight(this.api, l));
@@ -514,6 +514,15 @@ export class StageScene extends Phaser.Scene {
     this.announce(this.copy.say.bossFinal);
     if (this.ctx.reducedMotion) this.vignette.setAlpha(FINAL_VIGNETTE);
     else this.tweens.add({ targets: this.vignette, alpha: FINAL_VIGNETTE, duration: 700, ease: "Sine.easeInOut" });
+  }
+
+  private watcherCaught(x: number, dir: number, rehearsal: boolean) {
+    if (this.mode !== "play") return;
+    if (rehearsal) {
+      this.announce(this.copy.say.watcherWarned);
+      return;
+    }
+    this.waves.push(new Wave(this, x, FLOOR_Y, dir, true));
   }
 
   private statue(e: Enemy) {
