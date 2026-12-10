@@ -2004,7 +2004,8 @@ export class NightScene extends Phaser.Scene {
   }
 
   private undo() {
-    if (this.history.length === 0) return;
+    const prev = this.history.pop();
+    if (!prev) return;
     this.dropPending();
     this.clearHint();
     this.notebook.clearFocus();
@@ -2012,11 +2013,11 @@ export class NightScene extends Phaser.Scene {
     const wasCaught = this.state.status === "caught";
     const wasWon = this.state.status === "won";
     if (wasWon) this.music.stop();
+    this.state = prev;
+    this.actions.pop();
     this.busy = true;
     this.hush();
     this.notebook.strikeLast(() => {
-      this.state = this.history.pop()!;
-      this.actions.pop();
       this.busy = false;
       this.tweens.killTweensOf(this.lightsOn);
       this.lightsOn.setFillStyle(0xffe8a0, 0);
