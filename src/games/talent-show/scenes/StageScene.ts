@@ -8,6 +8,8 @@ import { fillRound } from "@/games/kit/shapes";
 import { BALLOON_FONT, cartoonText, evenLines, fitText, plate, speechBalloon, thoughtBalloon } from "@/games/kit/ui";
 import { formatNumber } from "@/i18n/format";
 import { getAudio } from "@/lib/audio/engine";
+import { trackById } from "@/lib/audio/tracks";
+import { StingPlayer } from "@/games/kit/sting";
 import { AudibleClock, SongPlayer, onBeat, onBeatSound, pitched, toneFreq, type CrowdReaction } from "../audio/player";
 import { Studio, type Tune } from "../audio/studio";
 import type { Stage } from "../audio/voices";
@@ -52,7 +54,7 @@ export type TalentBridge = {
 
 type Mode = "idle" | "bumper" | "intro" | "tutorial" | "countin" | "playing" | "paused" | "resuming" | "cut" | "results";
 type HostMood = "neutral" | "happy" | "excited" | "surprised" | "sad" | "static" | "wave";
-type Pose = "ready" | "hit";
+type Pose = "ready" | "hit" | "finish";
 type KidFace = "normal" | "happy" | "wow";
 type Kid = Exclude<BandMember, "404">;
 
@@ -124,6 +126,10 @@ const AD_JINGLE: Tune = [
 ];
 const BUMPER_CHEER = { mood: "cheer", shouts: 6, claps: 45, seconds: 1.8, whistles: 1, level: 0.6 } as const;
 const SKIP_AFTER_MS = 700;
+const CLOSE_TALK_MS = 1900;
+const CLOSE_FACE_MS = 2600;
+const HOP_MS = 170;
+const RECORDING_LEVEL = 0.7;
 const HOST_HIT_MS = 150;
 const CROWD_SOUND_GAP_MS = 2500;
 const GROOVE_HIT_BEATS = 0.22;
@@ -150,7 +156,7 @@ function tintKid(view: KidView, tint: number) {
   for (const img of [view.hair, view.body, view.head, view.front]) img?.setTint(tint);
 }
 
-type KidView = { root: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; hair: Phaser.GameObjects.Image | null; lead: boolean; pose: Pose; poseUntil: number; face: KidFace; flash: KidFace; faceUntil: number; base: KidFace; spot: Spot };
+type KidView = { root: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; hair: Phaser.GameObjects.Image | null; lead: boolean; pose: Pose; poseUntil: number; face: KidFace; flash: KidFace; faceUntil: number; base: KidFace; spot: Spot; finish: boolean };
 
 const weight = (view: KidView) => (view.lead ? "-lead" : "");
 
@@ -310,6 +316,7 @@ export class StageScene extends Phaser.Scene {
   private secrets = { antenna: 0, echo: 0 };
   private echoChecked = new Set<number>();
   private hundredSaid = false;
+  private recording!: StingPlayer;
 
   constructor() {
     super("stage");
@@ -372,10 +379,14 @@ export class StageScene extends Phaser.Scene {
     this.setSong("theme");
     this.setMode("idle");
     this.events.once(Phaser.Scenes.Events.CREATE, () => this.bridge.onReady());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    this.recording = new StingPlayer("live", RECORDING_LEVEL);
+    const close = () => {
+      this.recording.destroy();
       this.player?.dispose();
       this.studio?.dispose();
-    });
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, close);
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.recording.destroy());
   }
 
   private font(kind: "display" | "body", size: number, color = CSS.cream): Phaser.Types.GameObjects.Text.TextStyle {
@@ -703,7 +714,8 @@ export class StageScene extends Phaser.Scene {
       this.hostMood = mood;
       this.host.setTexture(`host-${mood}`);
     }
-    if (!this.tweens.isTweening(this.host)) this.host.y = this.hostSpot.y - (this.featured() === "404" ? bob : 0);
+    const grooving = this.featured() === "404" || (this.mode === "playing" && !this.bridge.reducedMotion && this.joined("404"));
+    if (!this.tweens.isTweening(this.host)) this.host.y = this.hostSpot.y - (grooving ? bob : 0);
   }
 
   private buildBand() {
@@ -714,7 +726,7 @@ export class StageScene extends Phaser.Scene {
       const head = layer(`head-${id}-normal`);
       const front = layer(`front-${id}-ready`);
       const root = this.add.container(0, 0, hair ? [hair, body, head, front] : [body, head, front]).setDepth(4);
-      this.kids.set(id, { root, body, head, front, hair, lead: false, pose: "ready", poseUntil: 0, face: "normal", flash: "wow", faceUntil: 0, base: "normal", spot: { x: 0, y: 0, scale: 1 } });
+      this.kids.set(id, { root, body, head, front, hair, lead: false, pose: "ready", poseUntil: 0, face: "normal", flash: "wow", faceUntil: 0, base: "normal", spot: { x: 0, y: 0, scale: 1 }, finish: false });
     });
     for (let i = 0; i < 6; i += 1) this.floaters.push({ img: this.add.image(0, 0, "note-glyph").setDepth(9).setVisible(false), born: -Infinity, x: 0, y: 0, drift: 0 });
   }
@@ -1089,7 +1101,10 @@ export class StageScene extends Phaser.Scene {
       this.commercial.hide();
       this.onAir(true);
     }
-    if (mode !== "results") this.endFinale();
+    if (mode !== "results") {
+      this.endFinale();
+      this.kids.forEach((view) => (view.finish = false));
+    }
     this.count(null);
     this.modeSince = performance.now();
     this.pressedButton = null;
@@ -1187,6 +1202,7 @@ export class StageScene extends Phaser.Scene {
 
   prepare(id: SongId) {
     this.stopPlayer();
+    this.recording.stop();
     this.ensureStage();
     this.setSong(id);
     const round = ROUNDS.find((r) => r.songs[0] === id);
@@ -1228,6 +1244,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   quit() {
+    this.recording.stop();
     this.stopPlayer();
     this.setMode("idle");
   }
@@ -1261,6 +1278,7 @@ export class StageScene extends Phaser.Scene {
     this.card.hide();
     const stage = this.ensureStage();
     if (!stage) return;
+    this.recording.stop();
     getAudio().stopMusic();
     this.stopPlayer();
     this.player = new SongPlayer(stage, this.compiled);
@@ -1458,6 +1476,7 @@ export class StageScene extends Phaser.Scene {
     this.setMode("results");
     this.streak.setVisible(false);
     this.setKidFaces(verdict.stars >= 2 ? "happy" : verdict.stars === 0 ? "wow" : "normal");
+    this.celebrate(verdict.stars);
     const base = plateBase(verdict.points, verdict.maxPoints);
     const gap = this.bridge.reducedMotion ? 0 : PLATE_GAP_MS;
     const grades = this.jury.plates(base, 4000, gap);
@@ -1473,6 +1492,36 @@ export class StageScene extends Phaser.Scene {
     const beat = this.beatPos(this.lastSongMs);
     if (verdict.stars >= 2) this.stageLights.cue("chase", beat, 8, verdict.stars >= 3 ? 4 : 2);
     if (verdict.stars >= 1) this.stageLights.cue("pulse", beat, 3);
+  }
+
+  private celebrate(stars: number) {
+    const featured = this.featured();
+    if (stars > 0) {
+      if (featured === "404") {
+        this.hostFlash("excited", CLOSE_FACE_MS);
+        this.host.setScale(this.hostSpot.scale / 2);
+        this.hop(this.host, this.hostSpot.y, this.hostSpot.scale);
+      } else {
+        const view = this.kids.get(featured);
+        if (view) {
+          view.finish = true;
+          view.base = "happy";
+          this.hop(view.root, view.spot.y, view.spot.scale);
+        }
+      }
+    }
+    if (this.songId === "medley" && stars > 0) return;
+    const host = this.copy.host;
+    const tier = Math.max(0, Math.min(3, stars)) as 0 | 1 | 2 | 3;
+    const lines = featured === "404" && tier > 0 ? host.closeSelf[tier as 1 | 2 | 3] : host.close[tier](this.copy.band[featured]);
+    this.say(this.line(`close${tier}`, lines, true), CLOSE_TALK_MS);
+  }
+
+  private hop(target: Phaser.GameObjects.Container | Phaser.GameObjects.Image, y: number, scale: number) {
+    if (this.bridge.reducedMotion) return;
+    this.tweens.killTweensOf(target);
+    target.y = y;
+    this.tweens.add({ targets: target, y: y - 28 * scale, duration: HOP_MS, yoyo: true, repeat: 1, ease: "Sine.easeOut" });
   }
 
   private cut() {
@@ -1521,6 +1570,7 @@ export class StageScene extends Phaser.Scene {
         const view = this.kids.get(id);
         if (view) {
           view.spot = { x, y, scale: s };
+          view.finish = true;
           tintKid(view, 0xffffff);
         }
       }
@@ -1534,6 +1584,7 @@ export class StageScene extends Phaser.Scene {
       this.tweens.add({ targets: target, y: y + 20 * s, duration: 230, delay: 700 + i * 80, yoyo: true, repeat: 1, ease: "Sine.easeInOut" });
     });
     this.jury.ovation();
+    this.recording.play(trackById("live"));
     if (this.bubble.visible) this.say(this.copy.host.champions, Math.max(900, this.bubbleUntil - performance.now()));
     if (!still) {
       this.confetti = this.add
@@ -1683,6 +1734,10 @@ export class StageScene extends Phaser.Scene {
         this.stageLights.cue("chase", this.beatPos(shown), 4);
         const source = this.compiled.song.segments[segment].source;
         if (source) this.say(copy.host.now(copy.songs[source].title), 1800);
+        if (segment > 0 && segment === this.compiled.song.segments.length - 1) {
+          this.crowd.section(10, beatMsAt(this.compiled, shown));
+          this.stageLights.cue("chase", this.beatPos(shown), 8, 2);
+        }
       }
     }
     const signal = shown >= 0 ? this.compiled.signal[bar] ?? "clear" : "clear";
@@ -2002,8 +2057,8 @@ export class StageScene extends Phaser.Scene {
       if (!this.tweens.isTweening(view.root)) view.root.y = view.spot.y - (lead ? bob * 0.6 : 0);
       const groove = GROOVE[id];
       const phase = (((beat - groove.at) % groove.every) + groove.every) % groove.every;
-      const backline = !lead && grooving && phase < GROOVE_HIT_BEATS;
-      const pose: Pose = now < view.poseUntil || (lead && holding) || backline ? "hit" : "ready";
+      const backline = !lead && grooving && phase < GROOVE_HIT_BEATS && this.joined(id);
+      const pose: Pose = view.finish ? "finish" : now < view.poseUntil || (lead && holding) || backline ? "hit" : "ready";
       if (pose !== view.pose) {
         view.pose = pose;
         fitKid(view.body, `body-${id}-${pose}${weight(view)}`);
@@ -2017,6 +2072,12 @@ export class StageScene extends Phaser.Scene {
       }
     });
     if (this.mode === "playing" && this.compiled.calls.some((c) => Math.abs(c.at - shown) < 30)) this.kidHit("mila", 140);
+  }
+
+  private joined(id: BandMember) {
+    const segments = this.compiled.song.segments;
+    if (segments.length < 2) return true;
+    return segments.slice(0, this.segment).some((segment) => segment.featured === id);
   }
 
   private beatPos(ms: number) {

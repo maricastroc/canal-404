@@ -7,7 +7,7 @@ import { LINA } from "../lina/model";
 import { MILA } from "../mila/model";
 
 export type BandKid = "deco" | "lina" | "bruno" | "mila";
-export type BandPose = "ready" | "hit";
+export type BandPose = "ready" | "hit" | "finish";
 export type BandFace = "normal" | "happy" | "wow";
 export type BandLayer = "hair" | "body" | "head" | "front";
 
@@ -32,6 +32,7 @@ const DRUM: Item = { prop: "bucketDrum", at: [0, 6], depth: "hands" };
 const KEYS: Item = { prop: "keyboard", at: [0, -66], depth: "hands" };
 const TAPE: V = [0, -78];
 const TAPE_UP: V = [0, -81];
+const CHEER = leg(9, 2);
 
 export const BAND_POSES: Record<BandKid, Record<BandPose, Pose>> = {
   deco: {
@@ -53,6 +54,15 @@ export const BAND_POSES: Record<BandKid, Record<BandPose, Pose>> = {
       ],
       items: [DRUM, { prop: "drumHit", at: [0, -46], depth: "hands" }],
     }),
+    finish: band("deco-finish", {
+      near: { arm: arm(132, 156, "fist"), leg: CHEER },
+      far: { arm: arm(132, 156, "fist"), leg: CHEER },
+      hold: [
+        { prop: "spoon", side: "near", angle: -84 },
+        { prop: "spoon", side: "far", angle: -96 },
+      ],
+      items: [DRUM],
+    }),
   },
   lina: {
     ready: band("lina-ready", {
@@ -63,6 +73,11 @@ export const BAND_POSES: Record<BandKid, Record<BandPose, Pose>> = {
     hit: band("lina-hit", {
       near: { arm: { deg: [26, -4], len: [1, 0.9], hand: "open" }, leg: STANCE },
       far: { arm: { deg: [26, -4], len: [1, 0.9], hand: "open" }, leg: STANCE },
+      items: [KEYS],
+    }),
+    finish: band("lina-finish", {
+      near: { arm: arm(136, 160, "open"), leg: STANCE },
+      far: { arm: arm(136, 160, "open"), leg: STANCE },
       items: [KEYS],
     }),
   },
@@ -83,6 +98,14 @@ export const BAND_POSES: Record<BandKid, Record<BandPose, Pose>> = {
         { prop: "notebook", side: "far", angle: 0 },
       ],
     }),
+    finish: band("bruno-finish", {
+      near: { arm: arm(138, 158, "fist"), leg: CHEER },
+      far: { arm: arm(138, 158, "hold"), leg: CHEER },
+      hold: [
+        { prop: "shaker", side: "near", angle: -70 },
+        { prop: "notebook", side: "far", angle: 0 },
+      ],
+    }),
   },
   mila: {
     ready: band("mila-ready", {
@@ -98,6 +121,11 @@ export const BAND_POSES: Record<BandKid, Record<BandPose, Pose>> = {
         { prop: "soundWaves", at: add(TAPE_UP, [33, -2]), depth: "hands" },
         { prop: "soundWaves", at: add(TAPE_UP, [-33, -2]), angle: 180, depth: "hands" },
       ],
+    }),
+    finish: band("mila-finish", {
+      near: { arm: arm(116, 148, "hold"), leg: CHEER },
+      far: { arm: arm(132, 156, "open"), leg: CHEER },
+      hold: [{ prop: "recorderPressed", side: "near", angle: -48 }],
     }),
   },
 };

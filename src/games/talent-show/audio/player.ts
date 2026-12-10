@@ -1,5 +1,5 @@
 import { parseNotes } from "@/lib/audio/tracks";
-import { beatMsAt, STEPS_PER_BAR, timeOf, type ChartNote, type CompiledSong, type Signal, type TapSound } from "../song/notation";
+import { beatMsAt, STEPS_PER_BAR, timeOf, type BandMember, type ChartNote, type CompiledSong, type Signal, type TapSound } from "../song/notation";
 import { agogo, antenna, bucket, click, crowd, fridge, hat, hiss, keysOn, kick, midiToFreq, note, shaker, snare, type Cheer, type Stage } from "./voices";
 
 const LOOKAHEAD = 0.2;
@@ -23,6 +23,22 @@ const REACTIONS = {
 export type CrowdReaction = keyof typeof REACTIONS;
 
 type Cue = { at: number; play: (time: number) => void; skippable: boolean };
+type BandHit = (stage: Stage, bus: AudioNode, time: number, freq: number) => void;
+
+const BAND_LEVEL = 0.5;
+const BAND_PARTS: Record<BandMember, readonly (readonly [step: number, hit: BandHit])[]> = {
+  deco: [
+    [4, (stage, bus, time) => bucket(stage, bus, time, 0.7)],
+    [12, (stage, bus, time) => bucket(stage, bus, time, 0.7)],
+  ],
+  lina: [
+    [0, (stage, bus, time, freq) => note(stage, bus, freq, time, 0.22, "pulse", 0.07)],
+    [8, (stage, bus, time, freq) => note(stage, bus, freq, time, 0.22, "pulse", 0.07)],
+  ],
+  bruno: [2, 6, 10, 14].map((step) => [step, (stage: Stage, bus: AudioNode, time: number) => shaker(stage, bus, time, 0.6)] as const),
+  mila: [[8, (stage, bus, time, freq) => fridge(stage, bus, time, freq, 0.7)]],
+  "404": [[0, (stage, bus, time) => antenna(stage, bus, time, 0.5)]],
+};
 type Shake = { at: number; gain: GainNode; on: boolean };
 
 export function pitched(sound: TapSound): sound is "keys" | "fridge" {
@@ -56,6 +72,7 @@ export class SongPlayer {
   private readonly shakes = new Map<number, Shake>();
   private live = true;
   private from = 0;
+  private readonly band: GainNode;
 
   constructor(
     private readonly stage: Stage,
@@ -72,7 +89,11 @@ export class SongPlayer {
     this.sfx = ctx.createGain();
     this.sfx.gain.value = 0.9;
     this.sfx.connect(stage.out);
+    this.band = ctx.createGain();
+    this.band.gain.value = BAND_LEVEL;
+    this.band.connect(this.music);
     this.buildCues();
+    this.buildBand();
   }
 
   private at(step: number) {
@@ -117,6 +138,27 @@ export class SongPlayer {
       this.cues.push({ at, skippable: false, play: (t) => this.filter.frequency.setTargetAtTime(SIGNAL_CUTOFF[state], t, 0.04) });
       if (SIGNAL_HISS[state] > 0) this.cues.push({ at, skippable: true, play: (t) => hiss(stage, this.sfx, t, length, SIGNAL_HISS[state]) });
     });
+    this.cues.sort((a, b) => a.at - b.at);
+  }
+
+  private buildBand() {
+    const { song, bars, segmentOfBar, tones } = this.compiled;
+    const segments = song.segments;
+    if (segments.length < 2) return;
+    const callBars = new Set(this.compiled.calls.map((call) => call.bar));
+    for (let bar = 0; bar < bars; bar += 1) {
+      if (callBars.has(bar) || song.drums.bars[bar] === "e") continue;
+      const index = segmentOfBar[bar];
+      const featured = segments[index].featured;
+      const joined = new Set(segments.slice(0, index).map((segment) => segment.featured).filter((member) => member !== featured));
+      for (const member of joined) {
+        for (const [offset, hit] of BAND_PARTS[member]) {
+          const step = bar * STEPS_PER_BAR + offset;
+          const freq = toneFreq(tones[step]);
+          this.cues.push({ at: this.at(step), skippable: true, play: (t) => hit(this.stage, this.band, t, freq) });
+        }
+      }
+    }
     this.cues.sort((a, b) => a.at - b.at);
   }
 
