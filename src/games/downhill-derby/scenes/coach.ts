@@ -5,6 +5,7 @@ import type { Landing } from "../sim/sim";
 import type { TouchButton } from "./hud";
 import { CSS, HEX } from "@/games/kit/colors";
 import { PAD_FACE } from "../../kit/gamepad";
+import { recolor } from "./textColor";
 
 export type CoachMode = "keys" | "touch" | "pad";
 
@@ -261,6 +262,6 @@ export class CoachView {
     else this.key.setVisible(false);
     const word = shown.kind === "hold" ? this.copy.hold : shown.kind === "spin" ? this.copy.spin : shown.now || pressed ? this.copy.jump : this.copy.ready;
     const ringRoom = shown.kind === "jump" && !pressed ? 12 + shown.ring * 110 : 0;
-    this.verb.setText(word).setColor(hot || pressed ? CSS.sun : CSS.paper).setPosition(0, -st.h / 2 - 12 - ringRoom);
+    recolor(this.verb.setText(word), hot || pressed ? CSS.sun : CSS.paper).setPosition(0, -st.h / 2 - 12 - ringRoom);
   }
 }

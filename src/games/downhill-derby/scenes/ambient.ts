@@ -13,6 +13,8 @@ import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type KiteSpot, type Resident, type SampleSpots } from "./sample";
 import { BLEACHER_ROWS, BLEACHER_SEATS, BLEACHER_W, LANE_OFFSETS, LANES, STALL_W, STREET_SPOTS, VENDOR_SPOTS, type Builder, type Zone } from "./terrain";
 import { CSS, HEX } from "@/games/kit/colors";
+import { leanGraphics } from "./leanGraphics";
+import { fillOval } from "./tris";
 
 type Actor = {
   x: number;
@@ -577,15 +579,17 @@ export class Ambient {
           g.fillRoundedRect(-w / 6, -h + 14, w / 3, h + pipe - 20, w / 6);
           for (let i = 0; i < 7; i += 1) {
             const a = (i / 7) * Math.PI * 2 + t * 3;
+            const r = 10 + k * 8;
             g.fillStyle(0xbfe7f6, 0.8 * k);
-            g.fillCircle(Math.cos(a) * w * 0.7, -h + Math.sin(a) * 18, 10 + k * 8);
+            fillOval(g, Math.cos(a) * w * 0.7, -h + Math.sin(a) * 18, r * 2, r * 2, 18);
           }
         }
         for (let i = 0; i < 9 + Math.round(k * 12); i += 1) {
           const a = t * 9 + i * 0.7;
           const y = -((t * 260 + i * 37) % h);
+          const r = 7 + burst * 9;
           g.fillStyle(0x8fd4f7, 0.85);
-          g.fillCircle(Math.sin(a) * (12 + burst * 30) * (1 - y / -h), y, 7 + burst * 9);
+          fillOval(g, Math.sin(a) * (12 + burst * 30) * (1 - y / -h), y, r * 2, r * 2, 18);
         }
         g.fillStyle(0xbfe7f6, 0.7);
         g.fillEllipse(0, 6, 120 + burst * 80, 22);
@@ -633,6 +637,7 @@ export class Ambient {
     b.text.setX(x);
     b.g.clear();
     speechBalloon(b.g, x - b.w / 2, -b.h, b.w, b.h, { x: 0, y: 24 * b.k }, { k: b.k });
+    leanGraphics(b.g);
   }
 
   private dog(x0: number) {
@@ -714,7 +719,7 @@ export class Ambient {
         for (let i = 0; i < 7; i += 1) {
           const a = t * 7 + i * 0.9;
           g.fillStyle(0x8fd4f7, 0.9);
-          g.fillCircle(ex + Math.cos(a) * (22 + i * 4), ey - Math.abs(Math.sin(a)) * (30 + i * 6), 6);
+          fillOval(g, ex + Math.cos(a) * (22 + i * 4), ey - Math.abs(Math.sin(a)) * (30 + i * 6), 12, 12, 12);
         }
         g.fillStyle(0x8fd4f7, 0.55);
         g.fillEllipse(ex, ey + 8, 140, 18);
@@ -874,13 +879,13 @@ export class Ambient {
       const fsrc = flame.texture.getSourceImage();
       flame.setOrigin(0.5, 1 - (8 * SAMPLE_RES) / (fsrc.height || 100)).setScale(k);
       root.add([mound, glow, flame, logs]);
+      for (let r = 250; r >= 50; r -= 25) {
+        glow.fillStyle(0xffb347, 0.028);
+        glow.fillCircle(x, base - 110, r);
+      }
+      leanGraphics(glow);
       const paint = (t: number) => {
-        const pulse = 0.85 + 0.15 * Math.sin(t * 2.2 + i);
-        glow.clear();
-        for (let r = 250; r >= 50; r -= 25) {
-          glow.fillStyle(0xffb347, 0.028 * pulse);
-          glow.fillCircle(x, base - 110, r);
-        }
+        glow.setAlpha(0.85 + 0.15 * Math.sin(t * 2.2 + i));
         flame.setTexture(Math.floor(t * 5 + i) % 2 === 0 ? "j-fogo-a" : "j-fogo-b");
         flame.setScale(k, k * (0.96 + 0.04 * Math.sin(t * 6 + i * 2)));
       };
@@ -923,19 +928,20 @@ export class Ambient {
     const glow = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     const root = this.add(s.add.container(0, 0, [glow, puffs]));
     root.setDepth(-4.24);
+    for (let r = 46; r >= 14; r -= 16) {
+      glow.fillStyle(0xffa040, 0.07);
+      glow.fillCircle(p.x, p.glow, r);
+    }
+    leanGraphics(glow);
     const draw = (t: number) => {
       puffs.clear();
       for (let k = 0; k < 4; k += 1) {
         const u = (t * 0.42 + k / 4) % 1;
+        const r = 7 + u * 11;
         puffs.fillStyle(0xf4f0ff, 0.26 * (1 - u) * Math.min(1, u * 6));
-        puffs.fillCircle(p.x - 26 - u * 26 + Math.sin(u * 5 + k * 1.7) * 6, p.y - 4 - u * 60, 7 + u * 11);
+        fillOval(puffs, p.x - 26 - u * 26 + Math.sin(u * 5 + k * 1.7) * 6, p.y - 4 - u * 60, r * 2, r * 2, 16);
       }
-      glow.clear();
-      const pulse = 0.8 + 0.2 * Math.sin(t * 7) * Math.sin(t * 3.1);
-      for (let r = 46; r >= 14; r -= 16) {
-        glow.fillStyle(0xffa040, 0.07 * pulse);
-        glow.fillCircle(p.x, p.glow, r);
-      }
+      glow.setAlpha(0.8 + 0.2 * Math.sin(t * 7) * Math.sin(t * 3.1));
     };
     this.actors.push({ x: p.x, root, reset: () => draw(0), update: (_dt, t) => draw(t) });
     draw(0);
@@ -1354,9 +1360,9 @@ export class Ambient {
       update: (_dt, t) => {
         drum.clear();
         drum.fillStyle(HEX.ink, 1);
-        drum.fillEllipse(0, 0, 200, 150);
+        fillOval(drum, 0, 0, 200, 150, 32);
         drum.fillStyle(HEX.tangerine, 1);
-        drum.fillEllipse(0, 0, 188, 138);
+        fillOval(drum, 0, 0, 188, 138, 32);
         drum.lineStyle(10, HEX.ink, 0.7);
         for (let k = 0; k < 3; k += 1) {
           const a = t * 3 + (k * Math.PI * 2) / 3;

@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { TreeSpot } from "./christmas";
+import { leanGraphics } from "./leanGraphics";
 
 const ROW_STEP = 0.075;
 const BULB_FADE = 0.1;
@@ -30,9 +31,13 @@ export class TreeLights {
   }
 
   update(dt: number, time: number) {
-    const spot = this.spot;
-    if (!spot || this.t < 0) return;
+    if (!this.spot || this.t < 0) return;
     this.t += dt;
+    this.paint(this.spot, time);
+    leanGraphics(this.g);
+  }
+
+  private paint(spot: TreeSpot, time: number) {
     const g = this.g;
     g.clear();
     spot.bulbs.forEach((b, i) => {

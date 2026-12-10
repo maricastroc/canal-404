@@ -11,6 +11,7 @@ import { CSS, HEX } from "@/games/kit/colors";
 import { cartoonText, plate } from "@/games/kit/ui";
 import { attentionAlpha, attentionRing } from "@/games/kit/coach";
 import type { GameHostContext } from "@/games/types";
+import { recolor } from "./textColor";
 
 export { H, W };
 const SPX = 1774;
@@ -356,7 +357,7 @@ export class Hud implements RaceHud {
       const mood = row.flash > 0 ? (row.you ? "smug" : "wow") : i === 0 ? "happy" : "normal";
       this.rowHeads[i].setTexture(`${row.who}-head-${mood}`);
       name.setText(`${ordinal(i + 1, this.locale)} ${row.name}`);
-      name.setColor(row.you ? CSS.sun : CSS.paper);
+      recolor(name, row.you ? CSS.sun : CSS.paper);
       gap.setText(row.gap);
     }
     const kmh = Math.round(data.speed * 0.036);
@@ -369,7 +370,7 @@ export class Hud implements RaceHud {
     this.tierFlash = Math.max(0, this.tierFlash - dt * 2.5);
     this.tierText.setScale(1 + this.tierFlash * 0.35);
     const tierColors = ["#cfc8e8", CSS.mint, CSS.sun, "#ff7a4a"];
-    this.tierText.setColor(tierColors[data.tier]);
+    recolor(this.tierText, tierColors[data.tier]);
     this.speedFlash = Math.max(0, this.speedFlash - dt * 2.2);
     this.deltaLife = Math.max(0, this.deltaLife - dt);
     this.deltaText.setAlpha(Math.min(1, this.deltaLife * 2));
@@ -476,11 +477,11 @@ export class Hud implements RaceHud {
       this.showTotal.setText(formatNumber(total, this.locale));
     }
     this.totalPop = Math.max(0, this.totalPop - dt * 2.4);
-    this.showTotal.setScale(1 + this.totalPop * 0.3).setColor(this.totalPop > 0.05 ? CSS.sun : CSS.paper);
+    recolor(this.showTotal.setScale(1 + this.totalPop * 0.3), this.totalPop > 0.05 ? CSS.sun : CSS.paper);
     const seqText = m.active ? `${formatNumber(Math.round(m.seq), this.locale)} ×${m.mult}` : this.shownSeq;
     if (m.active && seqText !== this.shownSeq) {
       this.shownSeq = seqText;
-      this.showSeq.setText(seqText).setColor(CSS.mint);
+      recolor(this.showSeq.setText(seqText), CSS.mint);
       this.seqDrop = 0;
     }
     const target = m.active ? 1 : 0;

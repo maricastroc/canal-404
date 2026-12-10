@@ -1,15 +1,19 @@
 import * as Phaser from "phaser";
 import { HEX } from "@/games/kit/colors";
+import { fillOval } from "./tris";
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: number; kind: "puff" | "chip" | "star" | "spark"; spin: number; rot: number; gravity: number };
 
 const MAX = 420;
+const BUDGETS = [MAX, 180, 90];
 
 export class WorldFx {
   private readonly back: Phaser.GameObjects.Graphics;
   private readonly front: Phaser.GameObjects.Graphics;
   private readonly parts: Particle[] = [];
   private seed = 7;
+  private cap = MAX;
+  spawn = 1;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.back = scene.add.graphics();
@@ -25,8 +29,15 @@ export class WorldFx {
     return this.seed / 4294967296;
   }
 
+  setTier(tier: number) {
+    this.cap = BUDGETS[Math.min(tier, BUDGETS.length - 1)];
+    this.spawn = tier >= 2 ? 0.4 : tier >= 1 ? 0.65 : 1;
+    if (this.parts.length > this.cap) this.parts.splice(0, this.parts.length - this.cap);
+  }
+
   private push(p: Particle) {
-    if (this.parts.length >= MAX) this.parts.shift();
+    if (this.spawn < 1 && p.kind !== "star" && this.rnd() > this.spawn) return;
+    if (this.parts.length >= this.cap) this.parts.shift();
     this.parts.push(p);
   }
 
@@ -109,28 +120,27 @@ export class WorldFx {
       const u = p.life / p.max;
       const g = p.kind === "puff" ? this.back : this.front;
       if (p.kind === "puff") {
+        const r = p.size * (1.6 - u * 0.6);
         g.fillStyle(p.color, 0.75 * u);
-        g.fillCircle(p.x, p.y, p.size * (1.6 - u * 0.6));
+        fillOval(g, p.x, p.y, r * 2, r * 2, 16);
       } else if (p.kind === "chip") {
         const c = Math.cos(p.rot);
         const s = Math.sin(p.rot);
         const w = p.size;
         const h = p.size * 0.45;
-        const pts = [
-          new Phaser.Math.Vector2(p.x + (-w * c + h * s), p.y + (-w * s - h * c)),
-          new Phaser.Math.Vector2(p.x + (w * c + h * s), p.y + (w * s - h * c)),
-          new Phaser.Math.Vector2(p.x + (w * c - h * s), p.y + (w * s + h * c)),
-          new Phaser.Math.Vector2(p.x + (-w * c - h * s), p.y + (-w * s + h * c)),
-        ];
+        const ax = -w * c + h * s;
+        const ay = -w * s - h * c;
+        const bx = w * c + h * s;
+        const by = w * s - h * c;
         g.fillStyle(HEX.ink, Math.min(1, u * 2));
-        g.fillPoints(pts, true);
+        quad(g, p.x, p.y, ax, ay, bx, by, 1, 1);
         g.fillStyle(p.color, Math.min(1, u * 2));
-        g.fillPoints(pts.map((q) => new Phaser.Math.Vector2(p.x + (q.x - p.x) * 0.7, p.y + (q.y - p.y) * 0.5)), true);
+        quad(g, p.x, p.y, ax, ay, bx, by, 0.7, 0.5);
       } else if (p.kind === "star") {
         star(g, p.x, p.y, p.size, p.rot, p.color, Math.min(1, u * 1.6));
       } else {
         g.fillStyle(p.color, u);
-        g.fillCircle(p.x, p.y, p.size);
+        fillOval(g, p.x, p.y, p.size * 2, p.size * 2, 8);
       }
     }
   }
@@ -142,15 +152,46 @@ export class WorldFx {
   }
 }
 
-export function star(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, rot: number, color: number, alpha: number) {
-  const pts: Phaser.Math.Vector2[] = [];
-  for (let i = 0; i < 10; i += 1) {
-    const a = rot + (i / 10) * Math.PI * 2;
-    const rr = i % 2 === 0 ? r : r * 0.45;
-    pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * rr, y + Math.sin(a) * rr));
+function quad(g: Phaser.GameObjects.Graphics, x: number, y: number, ax: number, ay: number, bx: number, by: number, kx: number, ky: number) {
+  const x0 = x + ax * kx;
+  const y0 = y + ay * ky;
+  const x1 = x + bx * kx;
+  const y1 = y + by * ky;
+  const x2 = x - ax * kx;
+  const y2 = y - ay * ky;
+  const x3 = x - bx * kx;
+  const y3 = y - by * ky;
+  g.fillTriangle(x0, y0, x1, y1, x2, y2);
+  g.fillTriangle(x0, y0, x2, y2, x3, y3);
+}
+
+const STAR_COS: number[] = [];
+const STAR_SIN: number[] = [];
+
+function starFan(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, rot: number) {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  let px = 0;
+  let py = 0;
+  for (let i = 0; i <= 10; i += 1) {
+    const k = i % 10;
+    const rr = k % 2 === 0 ? r : r * 0.45;
+    const qx = x + (STAR_COS[k] * c - STAR_SIN[k] * s) * rr;
+    const qy = y + (STAR_SIN[k] * c + STAR_COS[k] * s) * rr;
+    if (i > 0) g.fillTriangle(x, y, px, py, qx, qy);
+    px = qx;
+    py = qy;
   }
+}
+
+for (let i = 0; i < 10; i += 1) {
+  STAR_COS.push(Math.cos((i / 10) * Math.PI * 2));
+  STAR_SIN.push(Math.sin((i / 10) * Math.PI * 2));
+}
+
+export function star(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, rot: number, color: number, alpha: number) {
   g.fillStyle(HEX.ink, alpha);
-  g.fillPoints(pts.map((p) => new Phaser.Math.Vector2(x + (p.x - x) * 1.35, y + (p.y - y) * 1.35)), true);
+  starFan(g, x, y, r * 1.35, rot);
   g.fillStyle(color, alpha);
-  g.fillPoints(pts, true);
+  starFan(g, x, y, r, rot);
 }

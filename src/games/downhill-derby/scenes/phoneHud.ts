@@ -10,6 +10,7 @@ import { CSS, HEX } from "@/games/kit/colors";
 import { fillRound } from "@/games/kit/shapes";
 import { cartoonText, plate, plateScale } from "@/games/kit/ui";
 import type { GameHostContext } from "@/games/types";
+import { recolor } from "./textColor";
 
 type Callout = { key: string; text: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text | null; life: number; max: number; priority: number; fade: number; rise: number };
 
@@ -387,7 +388,7 @@ export class PhoneHud implements RaceHud {
     const x = box.centerX - total / 2;
     const top = box.y + 3.5 * u * this.k;
     const pop = this.splitLife > 2.75 ? 1.12 : 1;
-    delta.setPosition(x + nw + (nw > 0 ? 4 * u : 0), top).setScale(this.s(10.5) * pop).setColor(this.splitColor);
+    recolor(delta.setPosition(x + nw + (nw > 0 ? 4 * u : 0), top).setScale(this.s(10.5) * pop), this.splitColor);
     name.setPosition(x, top + (delta.height * this.s(10.5) - name.height * name.scaleY) / 2);
     const a = Math.min(1, this.splitLife * 2.5);
     name.setAlpha(a);
@@ -413,7 +414,7 @@ export class PhoneHud implements RaceHud {
       b.gap.setVisible(on);
       if (!on || !row) return;
       const gap = row.gap.replace(/\s*s$/, "");
-      b.gap.setText(gap || "·").setColor(gap.startsWith("−") ? "#ffc29a" : "#8ff0d2");
+      recolor(b.gap.setText(gap || "·"), gap.startsWith("−") ? "#ffc29a" : "#8ff0d2");
       const w = dot * 2 + 3 * u * k + b.gap.width * b.gap.scaleX + 6 * u * k;
       items.push({ row, x, w });
       x += w + 2 * u * k;
@@ -575,11 +576,11 @@ export class PhoneHud implements RaceHud {
     this.meterTimer = m.timer;
     this.totalPop = Math.max(0, this.totalPop - dt * 2.4);
     const base = this.showTotal.getData("base") as number;
-    this.showTotal.setScale(base * (1 + this.totalPop * 0.3)).setColor(this.totalPop > 0.05 ? CSS.sun : CSS.paper);
+    recolor(this.showTotal.setScale(base * (1 + this.totalPop * 0.3)), this.totalPop > 0.05 ? CSS.sun : CSS.paper);
     const seqText = m.active ? `+${formatNumber(Math.round(m.seq), this.locale)} ×${m.mult}` : this.shownSeq;
     if (m.active && seqText !== this.shownSeq) {
       this.shownSeq = seqText;
-      this.showSeq.setText(seqText).setColor(CSS.mint);
+      recolor(this.showSeq.setText(seqText), CSS.mint);
       this.seqDrop = 0;
     }
     this.seqAlpha += ((m.active ? 1 : 0) - this.seqAlpha) * Math.min(1, dt * (m.active ? 14 : 4));
@@ -599,7 +600,7 @@ export class PhoneHud implements RaceHud {
   }
 
   showTrickText(text: string, color = CSS.paper) {
-    this.showTrick.setText(text.replace(/\s+×\d+$/, "")).setColor(color);
+    recolor(this.showTrick.setText(text.replace(/\s+×\d+$/, "")), color);
     this.trickLife = 1.1;
   }
 
