@@ -9,7 +9,7 @@ import { isActive, NAV_COPY, navItems } from "./nav";
 import { NavIcon } from "./NavIcon";
 import { NavLink } from "./NavLink";
 import { SoundToggle } from "./SoundToggle";
-import { VisitorCounter } from "./VisitorCounter";
+import { AudienceCounter } from "./AudienceCounter";
 
 const tilts = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "-rotate-2", "rotate-1", "-rotate-1", "rotate-2"];
 
@@ -54,7 +54,7 @@ export function SideNav({ className = "" }: { className?: string }) {
       </nav>
       <LanguageSwitch variant="row" className="pointer-events-auto shrink-0 rotate-1" />
       <div className="pointer-events-auto mt-auto flex shrink-0 items-end justify-between gap-3 pb-1">
-        <VisitorCounter className="short:py-1.5 shorter:py-1" />
+        <AudienceCounter className="short:py-1.5 shorter:py-1" />
         <SoundToggle compact />
       </div>
     </aside>
