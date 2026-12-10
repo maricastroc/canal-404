@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 import type { Sheet } from "../past-bedtime-art/kit";
+import { outlineText } from "../sign-art/outline";
 import { HOST_BOX } from "../../src/games/talent-show/scenes/figure";
 import { adSheet } from "./ads";
 import { juryFaces } from "./jury";
@@ -26,6 +27,7 @@ const VIEWBOX: Record<string, string> = {
 };
 for (const name of Object.keys(sources).filter((n) => n.startsWith("host-"))) VIEWBOX[name] = `${HOST_BOX.x} ${HOST_BOX.y} ${HOST_BOX.w} ${HOST_BOX.h}`;
 for (const [name, box] of Object.entries(VIEWBOX)) if (sources[name]) sources[name] = { svg: sources[name].svg.replace(/viewBox="[^"]*"/, `viewBox="${box}"`) };
+for (const name of Object.keys(sources).filter((n) => n.startsWith("host-"))) sources[name] = { svg: outlineText(sources[name].svg, name) };
 
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, alias: { "@/": `${join(root, "src")}/` } });
 

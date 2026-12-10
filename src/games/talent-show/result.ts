@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/locales";
 import { TALENT_COPY, type JuryId } from "./copy";
 import { JURY_ORDER, plateBase, plateGrades } from "./scenes/jury";
 import type { RunReport } from "./scenes/StageScene";
-import { POINTS, runScore, runStats, SCORE_PER_POINT, type Mark } from "./sim/judge";
+import { CROWD, POINTS, runScore, runStats, SCORE_PER_POINT, type Mark } from "./sim/judge";
 import type { SongId } from "./song/notation";
 import { SONG_ORDER, SONGS } from "./song/songs";
 
@@ -13,6 +13,7 @@ export const REPLAY_KIND = "talent-taps";
 
 type Tier = 0 | 1 | 2 | 3;
 type Remark = { judge: JuryId; line: string };
+type CutCause = "idle" | "noise" | "miss" | "dropped";
 
 const ON_TIME_MS = 20;
 const DRIFT_MS = 40;
@@ -65,7 +66,7 @@ const COPY = localized({
         0: [remark("inspector", "Sem sinal, o ritmo sumiu junto. Conte as batidas e tente de novo."), remark("arlindo", "Chuvisco eu tenho em casa. De graça.")],
       },
       medley: {
-        3: [remark("lunch", "Nota dez, repeteco e sobremesa pra banda toda!"), remark("inspector", "Registro na prancheta: nota máxima. Não se acostumem.")],
+        3: [remark("lunch", "Nota dez, repeteco e sobremesa pra banda toda!"), remark("inspector", "Registro na prancheta: quase nota máxima. Não se acostumem.")],
         2: [remark("arlindo", "Tá bom, tá bom. Eu admito: vocês são campeões."), remark("lunch", "Tudo junto e misturado, que nem a sopa de segunda!")],
         1: [remark("inspector", "Campeões. Barulhentos, mas campeões."), remark("arlindo", "Ganharam. Agora devolvam o meu balde.")],
         0: [remark("arlindo", "Quase levaram o show. Quase."), remark("lunch", "Respira, toma uma água e tenta de novo. A final espera.")],
@@ -76,7 +77,12 @@ const COPY = localized({
       1: "Alcance pelo menos 80% de precisão para conquistar a segunda estrela.",
       2: "Alcance pelo menos 92% de precisão para conquistar a terceira estrela.",
     } as Record<0 | 1 | 2, string>,
-    cutHint: "Notas perdidas, notas longas soltas antes da hora e toques sem nota fazem a plateia perder o interesse. Chegue ao fim da música para poder conquistar estrelas.",
+    cutHints: {
+      idle: "Ninguém tocou, e a plateia foi embora. Toque quando cada nota chegar ao círculo. Chegue ao fim da música para conquistar estrelas.",
+      noise: "Toques sem nota espantaram a plateia. Toque só quando a nota chegar ao círculo. Chegue ao fim da música para conquistar estrelas.",
+      miss: "Muitas notas escaparam. Toque quando cada nota chegar ao círculo. Chegue ao fim da música para conquistar estrelas.",
+      dropped: "Muitas notas compridas foram soltas antes da hora. Segure até o fim do rastro chegar ao centro do círculo. Chegue ao fim da música para conquistar estrelas.",
+    } satisfies Record<CutCause, string>,
     lateHint: "Seus toques estão um pouco atrasados. Toque assim que a nota chegar ao círculo, sem esperar o som.",
     earlyHint: "Seus toques estão um pouco adiantados. Espere a nota chegar ao círculo para tocar.",
   },
@@ -123,7 +129,7 @@ const COPY = localized({
         0: [remark("inspector", "No signal, and the rhythm went with it. Count the beats and try again."), remark("arlindo", "I've got static at home. For free.")],
       },
       medley: {
-        3: [remark("lunch", "Ten out of ten, seconds and dessert for the whole band!"), remark("inspector", "For the record: top marks. Don't get used to it.")],
+        3: [remark("lunch", "Ten out of ten, seconds and dessert for the whole band!"), remark("inspector", "For the record: almost top marks. Don't get used to it.")],
         2: [remark("arlindo", "Fine, fine. I admit it: you're champions."), remark("lunch", "All mixed together, like Monday's soup!")],
         1: [remark("inspector", "Champions. Noisy, but champions."), remark("arlindo", "You won. Now give me back my bucket.")],
         0: [remark("arlindo", "You almost stole the show. Almost."), remark("lunch", "Take a breath, drink some water and try again. The final will wait.")],
@@ -134,11 +140,27 @@ const COPY = localized({
       1: "Reach at least 80% accuracy to earn the second star.",
       2: "Reach at least 92% accuracy to earn the third star.",
     } as Record<0 | 1 | 2, string>,
-    cutHint: "Missed notes, long notes let go too early and taps with no note make the crowd lose interest. Make it to the end of the song to earn stars.",
+    cutHints: {
+      idle: "Nobody played, so the crowd left. Tap when each note reaches the circle. Make it to the end of the song to earn stars.",
+      noise: "Taps with no note scared the crowd away. Only tap when a note reaches the circle. Make it to the end of the song to earn stars.",
+      miss: "Too many notes got away. Tap when each note reaches the circle. Make it to the end of the song to earn stars.",
+      dropped: "Too many long notes were let go too early. Hold until the end of the trail reaches the middle of the circle. Make it to the end of the song to earn stars.",
+    } satisfies Record<CutCause, string>,
     lateHint: "Your taps are a little late. Tap as soon as the note reaches the circle, without waiting for the sound.",
     earlyHint: "Your taps are a little early. Wait for the note to reach the circle before you tap.",
   },
 });
+
+function cutCause(report: RunReport): CutCause {
+  const { noise, miss, dropped } = report.verdict.counts;
+  if (report.log.taps.length === 0) return "idle";
+  const loss: [CutCause, number][] = [
+    ["noise", noise * -CROWD.noise],
+    ["miss", miss * -CROWD.miss],
+    ["dropped", dropped * -CROWD.dropped],
+  ];
+  return loss.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+}
 
 export function songResult(report: RunReport, locale: Locale): GameResult {
   const copy = COPY[locale];
@@ -181,7 +203,7 @@ export function songResult(report: RunReport, locale: Locale): GameResult {
     featured: SONGS[report.song].segments[0].featured,
     copy: text,
     summary: cut ? copy.onStage(Math.max(1, Math.round((v.cutAt ?? 0) / 1000))) : copy.jury(JURY_ORDER.map((id, i) => `${copy.judges[id]}\u00a0${grades[i]}`).join(" · ")),
-    starHint: cut ? copy.cutHint : (driftHint ?? (v.stars < 3 ? copy.hints[v.stars as 0 | 1 | 2] : undefined)),
+    starHint: cut ? copy.cutHints[cutCause(report)] : (driftHint ?? (v.stars < 3 ? copy.hints[v.stars as 0 | 1 | 2] : undefined)),
     restartLabel: copy.again,
     facts,
     achievements,

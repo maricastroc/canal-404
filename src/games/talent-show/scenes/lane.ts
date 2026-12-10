@@ -145,19 +145,26 @@ export function drawNote(g: G, icons: IconPool, x: number, y: number, r: number,
 }
 
 export function drawTail(g: G, x0: number, x1: number, y: number, r: number, color: number, alpha: number, left: number, right: number) {
-  const a = Math.max(left, x0);
-  const b = Math.min(right, x1);
-  if (b <= a || alpha <= 0) return;
   const h = r * 0.95;
+  const a = Math.max(left, x0);
+  const b = Math.min(right, x1 + h / 2);
+  if (b <= a || alpha <= 0) return;
   const drop = shade(g, 3, 5);
   g.fillStyle(HEX.ink, 0.45 * alpha).fillRoundedRect(a + drop.x, y - h / 2 + drop.y, b - a, h, h / 2);
   g.fillStyle(color, alpha).fillRoundedRect(a, y - h / 2, b - a, h, h / 2);
   g.lineStyle(4, HEX.ink, alpha).strokeRoundedRect(a, y - h / 2, b - a, h, h / 2);
   g.fillStyle(HEX.paper, 0.35 * alpha).fillRoundedRect(a + 8, y - h / 2 + 6, Math.max(0, b - a - 16), h * 0.18, h * 0.09);
-  if (x1 <= right && x1 - x0 > r) {
-    g.fillStyle(color, alpha).fillCircle(x1 - h / 2, y, h * 0.32);
-    g.lineStyle(4, HEX.ink, alpha).strokeCircle(x1 - h / 2, y, h * 0.32);
+  if (x1 + h / 2 <= right && x1 - x0 > r) drawTailEnd(g, x1, y, r, color, alpha, false);
+}
+
+export function drawTailEnd(g: G, x: number, y: number, r: number, color: number, alpha: number, lit: boolean) {
+  const k = r * 0.95 * 0.32;
+  if (lit) {
+    g.fillStyle(HEX.ink, alpha).fillCircle(x, y, k + 8);
+    g.fillStyle(HEX.paper, alpha).fillCircle(x, y, k + 5);
   }
+  g.fillStyle(color, alpha).fillCircle(x, y, k);
+  g.lineStyle(lit ? 3 : 4, HEX.ink, alpha).strokeCircle(x, y, k);
 }
 
 export function drawCall(g: G, x: number, y: number, r: number, alpha: number) {
