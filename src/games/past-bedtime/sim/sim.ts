@@ -63,12 +63,12 @@ export function nextTo(ax: number, ay: number, bx: number, by: number) {
 }
 
 export function isTossTurn(def: SleeperDef, turn: number) {
-  return !!def.toss && turn > 0 && (turn + def.toss.offset) % def.toss.period === 0;
+  return !!def.toss && turn >= (def.toss.first ?? 1) && (turn + def.toss.offset) % def.toss.period === 0;
 }
 
 export function turnsToToss(def: SleeperDef, turn: number) {
   if (!def.toss) return -1;
-  for (let k = 1; k <= def.toss.period; k += 1) if (isTossTurn(def, turn + k)) return k;
+  for (let k = 1; k <= def.toss.period + (def.toss.first ?? 0); k += 1) if (isTossTurn(def, turn + k)) return k;
   return def.toss.period;
 }
 

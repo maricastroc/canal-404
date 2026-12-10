@@ -11,7 +11,7 @@ export type PatrolStep = { x: number; y: number; f?: Dir; peek?: boolean };
 
 export type ConeShape = "wide" | "narrow";
 
-export type TossDef = { period: number; offset: number; facing: Dir };
+export type TossDef = { period: number; offset: number; facing: Dir; first?: number };
 
 export type SleeperDef = { kind: "sleeper"; id: string; x: number; y: number; wake: number; range: number; cone: ConeShape; hear: number; toss?: TossDef };
 

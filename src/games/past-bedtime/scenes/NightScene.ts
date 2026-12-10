@@ -84,7 +84,9 @@ const LESSON_IDLE_MS = 3800;
 const REPEAT_CAP = 2;
 const TRAP_DEPTH = 5;
 
-const WAIT_TIPS = new Set(["doorway"]);
+const WAIT_TIPS = new Set(["doorway", "hallway"]);
+const COACHED = new Set(["hallway"]);
+const COACH_NOTES = new Set(["waitNow", "stepNow"]);
 
 const NOSE = { fill: 0xffb36b, edge: 0xe0782c, stripe: 0xffc48a };
 
@@ -1064,7 +1066,8 @@ export class NightScene extends Phaser.Scene {
     }
     this.wasBreathing = breathing;
     if (events.some((e) => e.type === "toss")) note(n.tossed, "warn", false, false, alert);
-    const usable = picks.filter((p) => !p.repeat || this.timesShown(p.repeat) < REPEAT_CAP);
+    const usable = picks.filter((p) => !p.repeat || !this.spent(p.repeat));
+    const coached = COACHED.has(level.id);
     const danger = this.danger();
     const fresh = this.ruleFresh();
     const teaching = !fresh && usable.some((p) => p.text === n.stepNow || p.text === n.masked);
@@ -1072,7 +1075,10 @@ export class NightScene extends Phaser.Scene {
     const stripes = this.ahead && (this.ahead.striped.size || this.ahead.nose.size) ? this.ahead : null;
     const firstStripes: Note | null = !this.stripesTold && stripes ? { text: stripes.striped.size ? n.stripes : n.stripesNose, kind: "info", tag: "rule" } : null;
     const markLesson = this.markLesson();
-    const waitTip = shownDanger ? null : this.waitTip(this.state);
+    const tip = shownDanger || (coached && usable.some((p) => p.tag === "alert")) ? null : this.waitTip(this.state);
+    const settled = !!tip && coached && this.notebook.showing(tip.text);
+    const waitTip = settled && (firstStripes || markLesson || this.lessonNote(this.lessonAt)) ? null : tip;
+    const stepNow = coached ? (usable.find((p) => p.text === n.stepNow) ?? null) : null;
     const pin = this.pinned;
     const lapse: Note | null = pin && this.notebook.showing(pin.text) && this.ahead?.result.state.status !== "caught" ? { text: pin.lapse, kind: "good", fleeting: true } : null;
     const expired = this.fleeting && this.notebook.showing(this.fleeting);
@@ -1080,7 +1086,7 @@ export class NightScene extends Phaser.Scene {
     const routine = [...usable].reverse().find((p) => p.routine) ?? null;
     const lesson = shownDanger || waitTip || firstStripes || markLesson || event || lapse ? null : this.lessonNote(this.lessonAt);
     const shown = fresh
-      ? (shownDanger ?? waitTip ?? [...usable].reverse().find((p) => p.tag === "alert") ?? null)
+      ? (shownDanger ?? waitTip ?? [...usable].reverse().find((p) => p.tag === "alert") ?? stepNow)
       : (shownDanger ?? waitTip ?? firstStripes ?? markLesson ?? event ?? lapse ?? lesson ?? routine ?? (expired ? this.introNote() : null));
     this.pinned = danger;
     this.fleeting = shown?.fleeting ? shown.text : null;
@@ -1089,11 +1095,12 @@ export class NightScene extends Phaser.Scene {
     if (shown === firstStripes) this.stripesTold = true;
     if (mark) this.marksTold.add(mark);
     if (shown.repeat) this.repeats.set(shown.repeat, this.timesShown(shown.repeat) + 1);
+    if (coached && (shown === waitTip || shown === stepNow)) this.untell = null;
     this.post(shown, shown === firstStripes ? () => (this.stripesTold = false) : mark ? () => this.marksTold.delete(mark) : shown === lesson ? this.retell(this.lessonAt) : null);
     if (shown === lesson) {
       this.lessonAt += 1;
       this.showLesson(this.lessonAt - 1);
-    } else if (shown.focus) this.ringFocus(shown.focus);
+    } else if (shown.focus && !(settled && shown === waitTip)) this.ringFocus(shown.focus);
   }
 
   private post(note: Note, untell: (() => void) | null = null) {
@@ -1120,6 +1127,10 @@ export class NightScene extends Phaser.Scene {
 
   private timesShown(key: string) {
     return this.repeats.get(key) ?? 0;
+  }
+
+  private spent(key: string) {
+    return !(COACHED.has(this.sim.grid.level.id) && COACH_NOTES.has(key)) && this.timesShown(key) >= REPEAT_CAP;
   }
 
   private hearer(): Sleeper | null {
@@ -2081,7 +2092,7 @@ export class NightScene extends Phaser.Scene {
 
   private waitTip(st: State): Note | null {
     const grid = this.sim.grid;
-    if (!WAIT_TIPS.has(grid.level.id) || st.status !== "playing" || this.timesShown("waitNow") >= REPEAT_CAP) return null;
+    if (!WAIT_TIPS.has(grid.level.id) || st.status !== "playing" || this.spent("waitNow")) return null;
     const toGoal = (x: number, y: number) => Math.abs(x - grid.goal.x) + Math.abs(y - grid.goal.y);
     const ahead = this.boardMarkSpots(st).some((m) => m.kind === "wake" && toGoal(m.x, m.y) < toGoal(st.x, st.y));
     if (!ahead) return null;
