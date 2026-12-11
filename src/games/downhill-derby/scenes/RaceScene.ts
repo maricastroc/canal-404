@@ -523,7 +523,7 @@ export class RaceScene extends Phaser.Scene {
         input.setRight(s.right, "touch");
         input.setDown(s.crouch, "touch");
         input.setSpace(s.jump, "touch");
-      });
+      }, () => input.tapSpace("touch"));
       this.phoneHud = new PhoneHud(this, this.hudLayer, this.copy, this.bridge.locale, this.bridge.fonts, hudFrame(this.frame), this.deck);
       this.hud = this.phoneHud;
     } else this.hud = new Hud(this, this.hudLayer, this.copy, this.bridge.locale, this.bridge.fonts);
@@ -1080,9 +1080,11 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private pressButton(id: HudButton, on: boolean, pointer: number) {
+    const again = on && id === "jump" && [...this.pointerButtons.values()].includes("jump");
     if (on) this.pointerButtons.set(pointer, id);
     if (on && id === "crouch") this.latched.add(pointer);
     this.syncPointers();
+    if (again) this.bridge.input.tapSpace("touch");
   }
 
 

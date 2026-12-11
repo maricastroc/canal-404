@@ -23,6 +23,12 @@ export class InputState {
     this.lastActivity += 1;
   }
 
+  tapSpace(source: Source) {
+    this.space.add(source);
+    this.spacePressed += 1;
+    this.lastActivity += 1;
+  }
+
   setDown(on: boolean, source: Source) {
     if (on) this.down.add(source);
     else this.down.delete(source);
