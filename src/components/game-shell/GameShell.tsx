@@ -151,6 +151,36 @@ function cssFont(variable: string, fallback: string) {
   return value ? `${value}, ${fallback}` : fallback;
 }
 
+const FONT_WAIT_MS = 4000;
+const CODE_WAIT_MS = 45000;
+
+function settleWithin(work: Promise<unknown>, ms: number) {
+  return new Promise<void>((resolve) => {
+    const timer = window.setTimeout(resolve, ms);
+    const done = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+    work.then(done, done);
+  });
+}
+
+function within<T>(work: Promise<T>, ms: number, message: string) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    work.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        window.clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export function GameShell({ slug }: { slug: string }) {
   const locale = useLocale();
   const copy = COPY[locale];
@@ -358,24 +388,28 @@ export function GameShell({ slug }: { slug: string }) {
 
     const run = async () => {
       try {
-        await document.fonts.ready;
-        if (cancelled) return;
-        setHighScore(record.highScore);
         const fonts = {
           display: cssFont("--font-luckiest", "Arial Black, sans-serif"),
           body: cssFont("--font-baloo", "Trebuchet MS, sans-serif"),
           hand: cssFont("--font-patrick", "Comic Sans MS, sans-serif"),
           round: cssFont("--font-fredoka", "Trebuchet MS, sans-serif"),
         };
-        await Promise.all([
-          document.fonts.load(`48px ${fonts.display}`),
-          document.fonts.load(`700 24px ${fonts.body}`),
-          document.fonts.load(`600 32px ${fonts.round}`),
-          document.fonts.load(`700 32px ${fonts.round}`),
-        ]).catch(() => undefined);
+        await settleWithin(
+          document.fonts.ready.then(() =>
+            Promise.all([
+              document.fonts.load(`48px ${fonts.display}`),
+              document.fonts.load(`700 24px ${fonts.body}`),
+              document.fonts.load(`600 32px ${fonts.round}`),
+              document.fonts.load(`700 32px ${fonts.round}`),
+            ]),
+          ),
+          FONT_WAIT_MS,
+        );
+        if (cancelled) return;
+        setHighScore(record.highScore);
         const loader = GAME_LOADERS[slug];
         if (!loader) throw new Error("jogo sem carregador");
-        const mod = await loader();
+        const mod = await within(loader(), CODE_WAIT_MS, "Loading chunk timed out");
         window.clearInterval(creep);
         if (cancelled || !hostRef.current || !stageRef.current) return;
         setProgress(0.32);
