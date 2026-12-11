@@ -235,6 +235,7 @@ export class StageScene extends Phaser.Scene {
   private shownAd: AdId = AD_ORDER[this.adTurn];
   private adAt = 0;
   private bowAt = 0;
+  private heldAt = 0;
   private bowed = false;
   private confetti: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private t0 = 0;
@@ -1141,6 +1142,7 @@ export class StageScene extends Phaser.Scene {
 
   private setMode(mode: Mode) {
     this.mode = mode;
+    this.heldAt = 0;
     if (mode !== "bumper") this.bumper.hide();
     if (mode !== "cut") {
       this.adAt = 0;
@@ -1283,10 +1285,19 @@ export class StageScene extends Phaser.Scene {
 
   pause() {
     if (this.busy()) this.pauseSong();
+    else if (!this.heldAt) this.heldAt = performance.now();
   }
 
   resume() {
-    if (this.mode === "paused") this.resumeSong();
+    if (this.mode === "paused") {
+      this.resumeSong();
+      return;
+    }
+    if (!this.heldAt) return;
+    const gap = performance.now() - this.heldAt;
+    this.heldAt = 0;
+    if (this.adAt > 0) this.adAt += gap;
+    if (this.bowAt > 0) this.bowAt += gap;
   }
 
   quit() {
@@ -1812,8 +1823,8 @@ export class StageScene extends Phaser.Scene {
     this.bumper.update(now);
     this.commercial.update();
     if (this.mode === "bumper" && this.bumper.done(now)) this.endBumper();
-    if (this.mode === "cut" && this.adAt > 0 && now >= this.adAt) this.showCommercial();
-    if (this.mode === "results" && this.bowAt > 0 && now >= this.bowAt) this.bow();
+    if (!this.heldAt && this.mode === "cut" && this.adAt > 0 && now >= this.adAt) this.showCommercial();
+    if (!this.heldAt && this.mode === "results" && this.bowAt > 0 && now >= this.bowAt) this.bow();
     this.updateTalk(now);
     let shown: number;
     if (this.mode === "countin" || this.mode === "playing") {
