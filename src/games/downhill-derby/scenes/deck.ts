@@ -81,6 +81,7 @@ export class PhoneDeck {
     private readonly locale: Locale,
     private readonly theme: number,
     private readonly apply: (state: DeckState) => void,
+    private readonly tap: () => void,
   ) {
     this.reduced = Boolean((scene.registry.get("ctx") as GameHostContext | undefined)?.reducedMotion);
     const dots = deckDots(scene);
@@ -314,11 +315,13 @@ export class PhoneDeck {
     const x = p.x - this.ox;
     const y = p.y - this.oy;
     if (this.vertical ? x >= 0 && x <= this.frame.view.w : y < this.top - SIZE.reach * this.u) return;
+    const again = x >= this.split && [...this.grips.values()].some((g) => g.role === "jump");
     if (x < this.split) {
       const over = this.thumbAt(x, y, null);
       this.grips.set(p.id, { role: "left", over, hold: over === "crouch" });
     } else this.grips.set(p.id, { role: "jump" });
     this.sync();
+    if (again) this.tap();
   }
 
   private move(p: Phaser.Input.Pointer) {

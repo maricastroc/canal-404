@@ -11,7 +11,7 @@ import { usePressSound, useSound } from "@/lib/audio/hooks";
 import { isNarrowScreen, useTouchScreen } from "@/lib/device";
 import { GAME_LOADERS } from "@/games/loaders";
 import { getGame, type GameMeta } from "@/games/registry";
-import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, LoadStage, StageGuide, StartOptions } from "@/games/types";
+import type { GameInstance, GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, LoadStage, ResultTelemetry, StageGuide, StartOptions } from "@/games/types";
 import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber } from "@/i18n/format";
@@ -259,6 +259,7 @@ export function GameShell({ slug }: { slug: string }) {
   const lastLevelRef = useRef("-");
   const loadErrorRef = useRef<unknown>(null);
   const remountsRef = useRef(0);
+  const parkedInsightRef = useRef<ResultTelemetry | null>(null);
   const hydrated = useHydrated();
   const [tipSeed] = useState(() => Math.floor(Math.random() * 1000));
   const touchScreen = useTouchScreen();
@@ -596,6 +597,8 @@ export function GameShell({ slug }: { slug: string }) {
     void run();
 
     return () => {
+      instance?.settle?.();
+      parkedInsightRef.current = instance?.insight?.() ?? null;
       cancelled = true;
       window.clearInterval(creep);
       window.clearTimeout(stall);
@@ -664,7 +667,8 @@ export function GameShell({ slug }: { slug: string }) {
 
   const reportAbandon = useCallback(
     (run: { level: string; attempt: number; startedAt: number }, hidden: boolean) => {
-      const insight = instanceRef.current?.insight?.() ?? null;
+      const insight = instanceRef.current?.insight?.() ?? parkedInsightRef.current;
+      parkedInsightRef.current = null;
       track({
         name: "game_abandon",
         game: slug,
@@ -681,6 +685,7 @@ export function GameShell({ slug }: { slug: string }) {
   );
 
   const abandonRun = useCallback(() => {
+    instanceRef.current?.settle?.();
     const run = runRef.current;
     if (!run) return;
     runRef.current = null;
@@ -804,6 +809,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   const restart = () => {
+    instanceRef.current?.settle?.();
     leaveResult("restart");
     play("confirm");
     beginRun(lastLevelRef.current, false, recordGameStart(slug));
@@ -815,6 +821,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   const alt = () => {
+    instanceRef.current?.settle?.();
     leaveResult("alt");
     play("confirm");
     beginRun(lastLevelRef.current, false, recordGameStart(slug));
@@ -828,6 +835,7 @@ export function GameShell({ slug }: { slug: string }) {
   const canControl = stage === "playing" || stage === "paused";
 
   const chooseLevel = () => {
+    instanceRef.current?.settle?.();
     leaveResult("levels");
     abandonRun();
     setShowHelp(false);

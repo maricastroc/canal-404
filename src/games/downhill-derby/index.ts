@@ -280,7 +280,7 @@ function mount(ctx: GameHostContext): GameInstance {
     }
     if (!racing() || !RACE_KEYS.has(code)) return;
     event.preventDefault();
-    if (code === "Space") input.setSpace(down, "key");
+    if (code === "Space") input.setSpace(down, "key", !event.repeat);
     else if (code === "ArrowDown" || code === "KeyS") input.setDown(down, "key");
     else if (code === "ArrowLeft" || code === "KeyA") input.setLeft(down, "key");
     else if (code === "ArrowRight" || code === "KeyD") input.setRight(down, "key");
@@ -358,6 +358,9 @@ function mount(ctx: GameHostContext): GameInstance {
       const next = held;
       held = null;
       next?.();
+    },
+    settle() {
+      raceScene()?.settleFinish();
     },
     restart() {
       paused = false;

@@ -290,6 +290,7 @@ export class RaceScene extends Phaser.Scene {
   private coachPlan: CoachPlan | null = null;
   private coachView!: CoachView;
   private lastCrash: string | null = null;
+  private mishap: { kind: string; step: number } | null = null;
   private presses = 0;
   private crouchSteps = 0;
   private raceSteps = 0;
@@ -523,7 +524,7 @@ export class RaceScene extends Phaser.Scene {
         input.setRight(s.right, "touch");
         input.setDown(s.crouch, "touch");
         input.setSpace(s.jump, "touch");
-      });
+      }, () => input.tapSpace("touch"));
       this.phoneHud = new PhoneHud(this, this.hudLayer, this.copy, this.bridge.locale, this.bridge.fonts, hudFrame(this.frame), this.deck);
       this.hud = this.phoneHud;
     } else this.hud = new Hud(this, this.hudLayer, this.copy, this.bridge.locale, this.bridge.fonts);
@@ -978,6 +979,7 @@ export class RaceScene extends Phaser.Scene {
     this.jumpedThisRun = false;
     this.spunThisFlight = false;
     this.lastCrash = null;
+    this.mishap = null;
     this.presses = 0;
     this.crouchSteps = 0;
     this.raceSteps = 0;
@@ -1018,6 +1020,12 @@ export class RaceScene extends Phaser.Scene {
     return this.track?.id === course && this.player === cart;
   }
 
+  settleFinish() {
+    if (this.finishT <= 0 || !this.finished) return;
+    this.finishT = -1;
+    this.bridge.onFinish(this.finished);
+  }
+
   releaseInput() {
     this.bridge.input.releaseAll();
     this.pressed.clear();
@@ -1043,10 +1051,11 @@ export class RaceScene extends Phaser.Scene {
 
   private pointerMove(p: Phaser.Input.Pointer) {
     const id = this.pointerButtons.get(p.id);
-    if (!id || !p.isDown || (id !== "crouch" && id !== "jump")) return;
-    const over = this.hud.hitTest(p.x, p.y);
-    if ((over !== "crouch" && over !== "jump") || over === id) return;
-    if (id === "crouch") this.latched.add(p.id);
+    if (!id || !p.isDown) return;
+    const over = this.hud.hitTest(p.x, p.y, 1);
+    if (!over || over === id) return;
+    if ((id === "jump" || over === "jump") && id !== "crouch" && over !== "crouch") return;
+    if (over === "crouch") this.latched.add(p.id);
     this.pointerButtons.set(p.id, over);
     this.syncPointers();
   }
@@ -1073,9 +1082,11 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private pressButton(id: HudButton, on: boolean, pointer: number) {
+    const again = on && id === "jump" && [...this.pointerButtons.values()].includes("jump");
     if (on) this.pointerButtons.set(pointer, id);
     if (on && id === "crouch") this.latched.add(pointer);
     this.syncPointers();
+    if (again) this.bridge.input.tapSpace("touch");
   }
 
 
@@ -1262,8 +1273,16 @@ export class RaceScene extends Phaser.Scene {
       fps: this.fpsAverage(),
       quality: this.quality,
       rivals: this.paceSource,
+      ...(done ? {} : { section: this.sectionAt(sim?.x ?? this.track.start) }),
+      ...(!done && this.mishap ? { mishap: this.mishap.kind, mishapSeconds: Math.round((this.raceSteps - this.mishap.step) / STEP_HZ) } : {}),
       ...(done && this.rivals.length > 0 ? { gapTenths: Math.round((this.sim.finishTime - Math.min(...this.rivals.map((r) => this.rivalTime(r)))) * 10) } : {}),
     };
+  }
+
+  private sectionAt(x: number) {
+    let key = this.track.sections[0]?.key ?? "start";
+    for (const s of this.track.sections) if (s.x <= x) key = s.key;
+    return key;
   }
 
   private bounceMiss(text: string) {
@@ -1418,6 +1437,7 @@ export class RaceScene extends Phaser.Scene {
       }
       case "crash":
         this.lastCrash = e.reason;
+        this.mishap = { kind: e.reason, step: this.raceSteps };
         this.sfx(DOWNHILL_SFX.crash);
         this.fx.debris(s.x, s.y, s.speed, [0xd9954f, 0xe8433a, 0x2c2640]);
         this.fx.impact(s.x, s.y, 1, 0xc9a77c);
@@ -1446,6 +1466,7 @@ export class RaceScene extends Phaser.Scene {
         }
         break;
       case "hit": {
+        if (e.penalized) this.mishap = { kind: e.kind, step: this.raceSteps };
         const o = this.obstacles.find((q) => q.index === e.index && q.lane === 0);
         if (o && !o.hit && o.obstacle.kind !== "pothole") {
           o.hit = true;
