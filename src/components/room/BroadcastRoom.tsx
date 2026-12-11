@@ -66,7 +66,9 @@ import { useLook, useLookStore, type LookStore } from "./lookStore";
 import { unlockedTracks } from "@/lib/audio/unlocks";
 import { seasonalLevel } from "@/lib/seasons";
 
-const JOKE_FACES: ("happy" | "wink" | "excited" | "confused" | "surprised")[] = ["happy", "wink", "confused", "excited", "surprised"];
+const FIRST_VISIT_GAME = "pajama-war";
+
+const JOKE_FACES:("happy" | "wink" | "excited" | "confused" | "surprised")[] = ["happy", "wink", "confused", "excited", "surprised"];
 
 const CART_TAGS = ["dead-end-street", "bad-ideas-lab"];
 
@@ -499,9 +501,10 @@ export function BroadcastRoom() {
   useEffect(() => {
     if (!schedule.hydrated || !missionSettled || tuned.current) return;
     tuned.current = true;
-    const best = !onAir && progress.visits > 1 && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
-    const seasonal = PLAYABLE.find((game) => seasonalLevel(game.levels) >= 0);
-    const start = seasonal?.slug ?? (onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug));
+    const returning = progress.visits > 1;
+    const best = !onAir && returning && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
+    const featured = returning ? PLAYABLE.find((game) => seasonalLevel(game.levels) >= 0) : PLAYABLE.find((game) => game.slug === FIRST_VISIT_GAME);
+    const start = featured?.slug ?? (onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug));
     setChannel(start);
     setLastRegular(start);
     markSeen(start);
