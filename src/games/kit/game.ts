@@ -1,9 +1,24 @@
 import * as Phaser from "phaser";
 
+const ART_BASE = process.env.ART_BASE ?? "";
+
+class VersionedArt extends Phaser.Plugins.ScenePlugin {
+  boot() {
+    const load = this.scene?.load;
+    if (!ART_BASE || !load) return;
+    load.on(Phaser.Loader.Events.START, () => {
+      for (const file of load.list.getArray()) {
+        if (typeof file.url === "string" && file.url.startsWith("/assets/")) file.url = ART_BASE + file.url;
+      }
+    });
+  }
+}
+
 const SHARED: Phaser.Types.Core.GameConfig = {
   loader: { maxParallelDownloads: 32, timeout: 20000, maxRetries: 2 },
   disablePreFX: true,
   disablePostFX: true,
+  plugins: { scene: [{ key: "versionedArt", plugin: VersionedArt }] },
 };
 
 export function createGame(config: Phaser.Types.Core.GameConfig) {
