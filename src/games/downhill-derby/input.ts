@@ -14,12 +14,12 @@ export class InputState {
   private spacePressed = 0;
   lastActivity = 0;
 
-  setSpace(on: boolean, source: Source) {
+  setSpace(on: boolean, source: Source, press = true) {
     const was = this.space.size > 0;
     if (on) this.space.add(source);
     else this.space.delete(source);
     const now = this.space.size > 0;
-    if (!was && now) this.spacePressed += 1;
+    if (!was && now && press) this.spacePressed += 1;
     this.lastActivity += 1;
   }
 
