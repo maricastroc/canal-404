@@ -12,7 +12,7 @@ import type { CameraTuning, InputState } from "../input";
 import type { TrackRecord } from "../save";
 import { RIVAL_PARAMS, cloneParams, type Params } from "../sim/params";
 import { CAMPAIGN_COURSES, placeOf, RACE_SLOTS, slotDef } from "../sim/score";
-import { FORM_RUNS, formPace, pickFitas } from "../sim/pick";
+import { FORM_RUNS, firstTargets, formPace, NEW_CART_PACE, NEW_TRACK_PACE, paceTargets, pickFitas, RECORD_PACE, rivalCeiling, skillPace, type PaceSource } from "../sim/pick";
 import { FRAME_AIR, FRAME_CRASH, FRAME_CROUCH, FRAME_PADDLE, InputRecorder, simulateLog, timeAtX, type RunFrames } from "../sim/replay";
 import { RaceWorld, type WorldEvent } from "../sim/race";
 import { RIVAL_RULES, type CartId } from "../sim/carts";
@@ -81,6 +81,7 @@ export type SceneBridge = {
   ghost: boolean;
   rivalDefs: readonly RivalDef[];
   form: RaceForm;
+  skill: number | null;
   pennant: boolean;
   records: { load: (course: CourseId) => TrackRecord | null; save: (course: CourseId, record: TrackRecord) => void; win: (course: CourseId, cart: CartId) => void; won: (course: CourseId, cart: CartId) => boolean };
   onBeat: (course: CourseId, rival: CartId) => void;
@@ -114,10 +115,6 @@ const ZOOM_MIN_AIR = 0.55;
 const BIG_AIR = 1;
 const PERFECT_HOLD = 0.5;
 const EDGE_GAP = 64;
-const FIRST_RACE: Record<CourseId, Record<Slot, number>> = { arlindo: { lina: 53.5, bruno: 63, mila: 58 }, feira: { lina: 61, bruno: 71, mila: 66 }, antena: { lina: 68.5, bruno: 81, mila: 74 }, arraia: { lina: 51, bruno: 65, mila: 60 }, christmas: { lina: 48, bruno: 56, mila: 51.5 } };
-const PACE: Record<Slot, number> = { lina: 1.005, bruno: 1.12, mila: 1.04 };
-const RECORD_PACE = 1.03;
-const NEW_CART_PACE = 1.07;
 const FINISH_PULL = 0.92;
 const FINISH_HOLD: Record<CourseId, number> = { arlindo: 2, feira: 2, antena: 2.4, arraia: 2.2, christmas: 2.4 };
 const FINALE_COURSE = CAMPAIGN_COURSES[CAMPAIGN_COURSES.length - 1];
@@ -298,6 +295,7 @@ export class RaceScene extends Phaser.Scene {
   private raceSteps = 0;
   private lastInput = IDLE;
   private quality = 0;
+  private paceSource: PaceSource = "first";
   private fpsFrames = 0;
   private fpsMs = 0;
   private tierFrames = 0;
@@ -577,13 +575,15 @@ export class RaceScene extends Phaser.Scene {
     const id = this.track.id;
     const form = this.bridge.form;
     const record = form.recent.length > 0 ? null : this.bridge.records.load(this.track.id);
-    const pace = form.recent.length > 0 ? formPace(form.recent) : record ? record.time * (this.bridge.records.won(id, this.player) ? RECORD_PACE : NEW_CART_PACE) : null;
+    const skill = this.bridge.skill;
+    this.paceSource = form.recent.length > 0 ? "form" : record ? "record" : skill !== null ? "skill" : "first";
+    const pace = form.recent.length > 0 ? formPace(form.recent) : record ? record.time * (this.bridge.records.won(id, this.player) ? RECORD_PACE : NEW_CART_PACE) : skill !== null ? skillPace(skill, id, this.player) * NEW_TRACK_PACE : null;
     const lina = this.rivals.find((r) => r.slot === "lina");
     const bruno = this.rivals.find((r) => r.slot === "bruno");
     const mila = this.rivals.find((r) => r.slot === "mila");
     if (!lina || !bruno || !mila) return;
-    const target = (slot: Slot) => (pace === null ? FIRST_RACE[id][slot] : pace * PACE[slot]);
-    const picks = pickFitas(id, this.player, { lina: lina.def.fitas, bruno: bruno.def.fitas, mila: mila.def.fitas }, { lina: target("lina"), bruno: target("bruno"), mila: target("mila") });
+    const targets = pace === null ? firstTargets(id, this.player) : paceTargets(pace, id, this.player);
+    const picks = pickFitas(id, this.player, { lina: lina.def.fitas, bruno: bruno.def.fitas, mila: mila.def.fitas }, targets, rivalCeiling(id, this.player));
     for (const r of this.rivals) {
       const index = picks[r.slot];
       if (index !== r.fita) {
@@ -1257,6 +1257,8 @@ export class RaceScene extends Phaser.Scene {
       crouch: this.raceSteps > 0 ? (this.crouchSteps * 100) / this.raceSteps : 0,
       fps: this.fpsAverage(),
       quality: this.quality,
+      rivals: this.paceSource,
+      ...(done && this.rivals.length > 0 ? { gapTenths: Math.round((this.sim.finishTime - Math.min(...this.rivals.map((r) => this.rivalTime(r)))) * 10) } : {}),
     };
   }
 

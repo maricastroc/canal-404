@@ -4,7 +4,7 @@ import { inAppBrowser } from "@/lib/platform";
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 
-export type RunDetails = { cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; race_s?: number; race?: number; quality?: number; phase?: string };
+export type RunDetails = { cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; race_s?: number; race?: number; quality?: number; phase?: string; rivals?: string; gap_ds?: number };
 
 export type TelemetryEvent =
   | { name: "game_start"; game: string; level: string; attempt: number; fresh: boolean }
@@ -92,6 +92,8 @@ export function runDetails(insight: ResultTelemetry | null | undefined): RunDeta
     race: insight.race,
     quality: insight.quality,
     phase: insight.phase,
+    rivals: insight.rivals,
+    gap_ds: insight.gapTenths,
   };
 }
 
