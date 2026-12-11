@@ -12,7 +12,7 @@ import type { CameraTuning, InputState } from "../input";
 import type { TrackRecord } from "../save";
 import { RIVAL_PARAMS, cloneParams, type Params } from "../sim/params";
 import { CAMPAIGN_COURSES, placeOf, RACE_SLOTS, slotDef } from "../sim/score";
-import { FORM_RUNS, firstTargets, formPace, NEW_CART_PACE, NEW_TRACK_PACE, paceTargets, pickFitas, RECORD_PACE, rivalCeiling, skillPace, type PaceSource } from "../sim/pick";
+import { FORM_RUNS, firstTargets, formPace, NEW_CART_PACE, NEW_TRACK_PACE, paceTargets, pickFitas, RECORD_PACE, rivalLimits, skillPace, type PaceSource } from "../sim/pick";
 import { FRAME_AIR, FRAME_CRASH, FRAME_CROUCH, FRAME_PADDLE, InputRecorder, simulateLog, timeAtX, type RunFrames } from "../sim/replay";
 import { RaceWorld, type WorldEvent } from "../sim/race";
 import { RIVAL_RULES, type CartId } from "../sim/carts";
@@ -583,7 +583,7 @@ export class RaceScene extends Phaser.Scene {
     const mila = this.rivals.find((r) => r.slot === "mila");
     if (!lina || !bruno || !mila) return;
     const targets = pace === null ? firstTargets(id, this.player) : paceTargets(pace, id, this.player);
-    const picks = pickFitas(id, this.player, { lina: lina.def.fitas, bruno: bruno.def.fitas, mila: mila.def.fitas }, targets, rivalCeiling(id, this.player));
+    const picks = pickFitas(id, this.player, { lina: lina.def.fitas, bruno: bruno.def.fitas, mila: mila.def.fitas }, targets, rivalLimits(id, this.player));
     for (const r of this.rivals) {
       const index = picks[r.slot];
       if (index !== r.fita) {
@@ -1365,6 +1365,15 @@ export class RaceScene extends Phaser.Scene {
         break;
       case "land": {
         const strength = Math.min(1, e.air / 1.2 + 0.2);
+        if (e.quality === "touch" && e.tilt) {
+          this.cart.rough(strength);
+          this.fx.impact(s.x, s.y, strength, 0xc9a77c);
+          this.sfx(DOWNHILL_SFX.landOk, 0.9 + strength * 0.4);
+          this.hud.tag("ok", c.ok, "#ffb08a");
+          this.hud.flashSpeed(e.after - e.before);
+          if (this.alignLessons < 3) this.alignTip();
+          break;
+        }
         if (e.quality === "touch") {
           if (e.rise < 12) break;
           this.cart.land(0.25);

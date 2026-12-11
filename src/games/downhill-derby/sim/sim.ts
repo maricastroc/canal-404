@@ -32,6 +32,8 @@ const LOOP_BONUS = 160;
 const CATCH_TIME = 4;
 const LEVEL_LEAD = 0.3;
 const ROUGH_FROM = 45;
+const TILT_AIR = 0.25;
+const TILT_MAX = 0.4;
 const MANHOLE_DROP = 46;
 const JET_VX = 1250;
 const JET_APEX = 280;
@@ -83,7 +85,7 @@ export type ShowState = { total: number; seq: number; mult: number; tricks: numb
 export type SimEvent =
   | { type: "takeoff"; popped: boolean; lip: boolean; power: number }
   | { type: "pop"; lip: boolean; power: number }
-  | { type: "land"; quality: LandQuality; delta: number; flips: number; before: number; after: number; air: number; rise: number; surface: number; posed?: boolean }
+  | { type: "land"; quality: LandQuality; delta: number; flips: number; before: number; after: number; air: number; rise: number; surface: number; posed?: boolean; tilt?: number }
   | { type: "crash"; reason: CrashReason; delta: number; speed: number }
   | { type: "recover" }
   | { type: "hit"; index: number; kind: ObstacleKind; penalized: boolean; loss: number; bounced: boolean; grazed?: boolean }
@@ -417,8 +419,9 @@ export class DownhillSim {
     const tipped = this.wheelieStep(input);
     if (this.mode !== "ground") return;
     const crouch = input.crouch && !tipped;
-    let a = p.gravity * ty * p.slopeGain * (crouch && ty > 0 ? 1 + p.crouchBoost : 1);
-    const k = p.drag * r.drag * 1e-5 * (crouch ? 1 - p.crouchDrag : 1);
+    const tuck = crouch ? 1 : r.tuck;
+    let a = p.gravity * ty * p.slopeGain * (tuck > 0 && ty > 0 ? 1 + p.crouchBoost * tuck : 1);
+    const k = p.drag * r.drag * 1e-5 * (tuck > 0 ? 1 - p.crouchDrag * tuck : 1);
     a -= k * this.v * this.v + p.rolling * r.rolling;
     const rattle = this.inCobbles();
     const cobbles = rattle > 0;
@@ -427,7 +430,7 @@ export class DownhillSim {
       this.bumpDist = 0;
       this.events.push({ type: "surface", cobbles });
     }
-    if (cobbles) a -= (crouch ? p.cobbleCrouch : p.cobbleStand) * rattle;
+    if (cobbles) a -= (crouch ? p.cobbleCrouch : p.cobbleStand - (p.cobbleStand - p.cobbleCrouch) * tuck) * rattle;
     const puddle = this.inPuddleAt();
     if (puddle !== this.inPuddle) {
       this.inPuddle = puddle;
@@ -669,9 +672,10 @@ export class DownhillSim {
       return;
     }
     if ((this.rise < JUMP_RISE || !(this.takeoffLip || this.cleared)) && delta <= p.okTol) {
-      this.v = vt;
+      const tilt = p.tilt > 0 && airTime >= TILT_AIR && delta > p.perfectTol ? Math.min(TILT_MAX, (p.tilt * (delta - p.perfectTol)) / ROUGH_FROM) : 0;
+      this.v = tilt > 0 ? vt * (1 - tilt) : vt;
       this.mode = "ground";
-      this.events.push({ type: "land", quality: "touch", delta, flips: 0, before, after: this.v, air: airTime, rise: this.rise, surface: surfaceIndex });
+      this.events.push({ type: "land", quality: "touch", delta, flips: 0, before, after: this.v, air: airTime, rise: this.rise, surface: surfaceIndex, ...(tilt > 0 ? { tilt } : {}) });
     } else if (delta <= p.perfectTol + this.rules.perfectTol) {
       const flips = Math.floor((Math.abs(this.spun) / DEG + 40) / 360);
       const share = airTime < FULL_BONUS_AIR ? airTime / FULL_BONUS_AIR : 1;
