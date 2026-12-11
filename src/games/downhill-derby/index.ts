@@ -15,7 +15,7 @@ import type { CourseId } from "./sim/course";
 import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
 import { CAMPAIGN_COURSES, MASTER_COURSES, RACE_COURSES } from "./sim/score";
 import { loadRivals, type RivalDef } from "./sim/tapes";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 import { PadPoller, stageFocused, type PadButton, type PadEdge } from "../kit/gamepad";
 import { shedUploadedImages } from "../kit/textures";
 
@@ -139,7 +139,7 @@ function mount(ctx: GameHostContext): GameInstance {
   };
 
   const frame = measureFrame(ctx.parent);
-  const game = new Phaser.Game({
+  const game = createGame({
     type: Phaser.AUTO,
     parent: ctx.parent,
     width: frame.width,

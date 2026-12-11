@@ -4,12 +4,12 @@ import { LEVELS } from "./levels";
 import { BootScene } from "./scenes/BootScene";
 import { measureFrame } from "./scenes/frame";
 import { LabScene } from "./scenes/LabScene";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 
 function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
   const frame = measureFrame(ctx.parent, LEVELS[0]);
-  const game = new Phaser.Game({
+  const game = createGame({
     type: Phaser.AUTO,
     parent: ctx.parent,
     width: frame.width,

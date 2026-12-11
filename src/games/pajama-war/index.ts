@@ -9,7 +9,7 @@ import { BootScene } from "./scenes/BootScene";
 import { measureFrame } from "./scenes/frame";
 import { SelectScene } from "./scenes/SelectScene";
 import { loadStats } from "./storage";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 import { CSS } from "@/games/kit/colors";
 
 const SCENES = ["arena", "select"] as const;
@@ -17,7 +17,7 @@ const SCENES = ["arena", "select"] as const;
 function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
   const frame = measureFrame(ctx.parent);
-  const game = new Phaser.Game({
+  const game = createGame({
     type: Phaser.AUTO,
     parent: ctx.parent,
     width: frame.width,

@@ -5,7 +5,7 @@ import { sameShape, shapeFor, type Shape } from "./scenes/layout";
 import { StageScene, type Carry, type TalentBridge } from "./scenes/StageScene";
 import type { RoundId } from "./song/notation";
 import { SONG_ORDER } from "./song/songs";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 import { CSS } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
 
@@ -137,7 +137,7 @@ function mount(ctx: GameHostContext): GameInstance {
       onPauseRequest: () => ctx.onEvent({ type: "pause-request" }),
       onScore: (score) => ctx.onEvent({ type: "score", score }),
     };
-    game = new Phaser.Game({
+    game = createGame({
       type: Phaser.AUTO,
       parent: ctx.parent,
       width: shape.W,
