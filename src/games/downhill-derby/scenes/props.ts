@@ -2,34 +2,6 @@ import type { Course } from "../sim/course";
 import type { Builder, Zone, ZoneKey } from "./terrain";
 import { HEX } from "@/games/kit/colors";
 
-export const PROP_FILES: [string, string][] = [
-  ["p-tree-a", "off-air-vacation/tree-a"],
-  ["p-tree-b", "off-air-vacation/tree-b"],
-  ["p-tree-c", "off-air-vacation/tree-c"],
-  ["p-umbrella-a", "off-air-vacation/umbrella-a"],
-  ["p-umbrella-b", "off-air-vacation/umbrella-b"],
-  ["p-trash", "dead-end-street/trash-can"],
-  ["p-flamingo", "dead-end-street/flamingo"],
-  ["p-gnome-gold", "dead-end-street/gnome-gold"],
-  ["p-birdhouse", "dead-end-street/birdhouse"],
-  ["p-bird", "dead-end-street/bird"],
-  ["p-tire", "dead-end-street/tire"],
-  ["p-crate", "dead-end-street/crate"],
-  ["p-balloon", "dead-end-street/balloon"],
-  ["p-duck", "dead-end-street/duck"],
-  ["p-bin", "operation-recess/bin"],
-  ["p-bench", "operation-recess/bench"],
-  ["p-plant", "operation-recess/plant-big"],
-  ["p-pennants", "operation-recess/pennants"],
-  ["p-lamp", "operation-recess/lamp-post"],
-  ["p-picnic", "operation-recess/picnic-table"],
-  ["p-fence", "pajama-war/fence"],
-  ["p-bush", "pajama-war/bush"],
-  ["p-cooler", "pajama-war/cooler"],
-  ["p-grill", "pajama-war/grill"],
-  ["p-boombox", "pajama-war/boombox"],
-];
-
 type Kit = { w: number; place: (x: number) => void };
 
 export function dressGaps(b: Builder, zones: Zone[], track: Course): { x: number; depth: number }[] {

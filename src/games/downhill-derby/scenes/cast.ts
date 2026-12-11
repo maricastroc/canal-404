@@ -11,19 +11,6 @@ export const EXTRAS: readonly Extra[] = [
   { id: "bia", kind: "full", idle: "x-kid-bia-idle-f", cheer: "x-kid-bia-cheer", height: 172 },
 ];
 
-export const CAST_FILES: [string, string][] = [
-  ...RIVALS.flatMap((r): [string, string][] => [
-    [`x-rival-${r}-windup`, `food-fight/rival-${r}-windup`],
-    [`x-rival-${r}-up`, `food-fight/rival-${r}-up`],
-  ]),
-  ...["lia", "nico", "bia"].flatMap((k): [string, string][] => [
-    [`x-kid-${k}-idle-f`, `pajama-war/kid-${k}-idle-f`],
-    [`x-kid-${k}-cheer`, `pajama-war/kid-${k}-cheer`],
-  ]),
-  ["x-cook", "food-fight/cook-walk-0"],
-  ["x-cook-huff", "food-fight/cook-huff-0"],
-];
-
 export class CastPlanner {
   private readonly uses = new Map<string, number[]>();
   private readonly turn: Record<ExtraKind, number> = { bust: 0, full: 0 };

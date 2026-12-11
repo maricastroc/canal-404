@@ -4,9 +4,10 @@ import { COURSE_FILES } from "./RaceScene";
 import { SAMPLE_RES } from "./sample";
 
 export function releaseCourseArt(textures: Phaser.Textures.TextureManager, keep: CourseId) {
+  const kept = new Set(COURSE_FILES[keep].map(([key]) => key));
   for (const [id, files] of Object.entries(COURSE_FILES)) {
     if (id === keep) continue;
-    for (const [key] of files) if (textures.exists(key)) textures.remove(key);
+    for (const [key] of files) if (!kept.has(key) && textures.exists(key)) textures.remove(key);
   }
 }
 

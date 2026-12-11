@@ -4,23 +4,15 @@ import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
 import { artFiles } from "./cart";
-import { CAST_FILES } from "./cast";
-import { PROP_FILES } from "./props";
-import { SAMPLE_FILES, SAMPLE_RES } from "./sample";
 import { loadKeyArrows } from "../../kit/keyArrows";
 import { CSS } from "@/games/kit/colors";
 
 const BORROWED: [string, string][] = [
-  ["lunch-lady", "food-fight/lunch-lady"],
-  ["lunch-lady-angry", "food-fight/lunch-lady-angry"],
   ["arlindo", "dead-end-street/arlindo"],
   ["cat-sleep", "dead-end-street/cat-sleep"],
   ["cat-scared", "dead-end-street/cat-scared"],
   ["gnome", "dead-end-street/gnome"],
-  ["mailbox", "dead-end-street/mailbox"],
-  ["flamingo", "dead-end-street/flamingo"],
-  ["tree-big", "operation-recess/tree-big"],
-  ["cone-prop", "operation-recess/cone"],
+  ["p-gnome-gold", "dead-end-street/gnome-gold"],
 ];
 
 export class BootScene extends Phaser.Scene {
@@ -33,9 +25,8 @@ export class BootScene extends Phaser.Scene {
     const base = "/assets/downhill-derby";
     this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => ctx.onProgress(0.05 + value * 0.95, "art"));
     for (const f of artFiles()) this.load.svg(f.key, `${base}/${f.file}.svg`, { scale: f.scale });
-    for (const f of ["dog-a", "dog-b", "dog-sit", "chicken-a", "chicken-b", "mascot-wave", "mascot-cheer"]) this.load.svg(f, `${base}/${f}.svg`, { scale: 1 });
-    for (const [key, file] of [...BORROWED, ...CAST_FILES, ...PROP_FILES]) this.load.svg(key, `/assets/${file}.svg`, { scale: 1 });
-    for (const [key, file] of SAMPLE_FILES) this.load.svg(key, `${base}/sample/${file}.svg`, { scale: SAMPLE_RES });
+    for (const f of ["dog-a", "dog-b", "dog-sit", "mascot-wave", "mascot-cheer"]) this.load.svg(f, `${base}/${f}.svg`, { scale: 1 });
+    for (const [key, file] of BORROWED) this.load.svg(key, `/assets/${file}.svg`, { scale: 1 });
     loadKeyArrows(this);
     loadIcons(this, [
       { key: "dd-ico-ccw", icon: RotateCcw, size: 128, strokeWidth: 3.2 },

@@ -44,7 +44,7 @@ import { BACKDROP } from "./campinho";
 import { paintSky, paintSun, SKIES } from "./sky";
 import { FEIRA_FILES } from "./feira";
 import { dressGaps } from "./props";
-import { ARLINDO_FILES, SAMPLE_RES } from "./sample";
+import { ARLINDO_FILES, SAMPLE_RES, sampleFiles } from "./sample";
 import { LANE_OFFSETS, LANES, buildTerrain, zonesOf, type Chunk, type LipView, type ObstacleView, type SignView } from "./terrain";
 import { RivalVoice } from "./voice";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -90,9 +90,9 @@ export type SceneBridge = {
 };
 
 export const COURSE_FILES: Record<CourseId, [string, string, number?][]> = {
-  arlindo: ARLINDO_FILES.map(([key, file]): [string, string] => [key, `arlindo/${file}`]),
-  feira: FEIRA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `feira/${file}`, scale]),
-  antena: ANTENA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `antena/${file}`, scale]),
+  arlindo: [...ARLINDO_FILES.map(([key, file]): [string, string] => [key, `arlindo/${file}`]), ...sampleFiles("arlindo")],
+  feira: [...FEIRA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `feira/${file}`, scale]), ...sampleFiles("feira")],
+  antena: [...ANTENA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `antena/${file}`, scale]), ...sampleFiles("antena")],
   arraia: ARRAIA_FILES.map(([key, file, scale]): [string, string, number?] => [key, `arraia/${file}`, scale]),
   christmas: CHRISTMAS_FILES.map(([key, file, scale]): [string, string, number?] => [key, `christmas/${file}`, scale]),
 };
