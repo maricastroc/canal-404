@@ -155,6 +155,7 @@ function cssFont(variable: string, fallback: string) {
 const FONT_WAIT_MS = 4000;
 const CODE_WAIT_MS = 45000;
 const STALL_MS = 15000;
+const MAX_REMOUNTS = 2;
 
 function settleWithin(work: Promise<unknown>, ms: number) {
   return new Promise<void>((resolve) => {
@@ -256,6 +257,7 @@ export function GameShell({ slug }: { slug: string }) {
   const attemptsRef = useRef(new Map<string, number>());
   const lastLevelRef = useRef("-");
   const loadErrorRef = useRef<unknown>(null);
+  const remountsRef = useRef(0);
   const hydrated = useHydrated();
   const [tipSeed] = useState(() => Math.floor(Math.random() * 1000));
   const touchScreen = useTouchScreen();
@@ -335,6 +337,14 @@ export function GameShell({ slug }: { slug: string }) {
     },
     [sendToBoard, slug],
   );
+
+  const rebuild = useCallback(() => {
+    setProgress(0.04);
+    setLeaving(false);
+    setShowLoader(true);
+    setStage("loading");
+    setAttempt((a) => a + 1);
+  }, [setProgress, setLeaving, setShowLoader, setStage, setAttempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -446,6 +456,15 @@ export function GameShell({ slug }: { slug: string }) {
           },
           onReady: finishLoading,
           onError: (error) => fail(error, true),
+          onRemount: () => {
+            if (cancelled || stageStateRef.current === "error") return;
+            if (remountsRef.current >= MAX_REMOUNTS) {
+              fail(new Error("WebGL context lost again after rebuilding the game"), true);
+              return;
+            }
+            remountsRef.current += 1;
+            rebuild();
+          },
           onEvent: (event) => {
             if (cancelled) return;
             switch (event.type) {
@@ -583,7 +602,7 @@ export function GameShell({ slug }: { slug: string }) {
       instance?.destroy();
       instanceRef.current = null;
     };
-  }, [slug, attempt, setStage, announce, sendToBoard, locale]);
+  }, [slug, attempt, setStage, announce, sendToBoard, locale, rebuild]);
 
   useEffect(() => {
     const audio = getAudio();
@@ -996,11 +1015,7 @@ export function GameShell({ slug }: { slug: string }) {
                   window.location.reload();
                   return;
                 }
-                setProgress(0.04);
-                setLeaving(false);
-                setShowLoader(true);
-                setStage("loading");
-                setAttempt((a) => a + 1);
+                rebuild();
               }}
             />
           )}

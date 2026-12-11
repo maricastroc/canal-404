@@ -92,6 +92,7 @@ export type GameHostContext = {
   onProgress: (value: number, stage: LoadStage) => void;
   onReady: () => void;
   onError: (error: unknown) => void;
+  onRemount: () => void;
   onEvent: (event: GameEvent) => void;
 };
 
