@@ -959,7 +959,13 @@ export class StageScene extends Phaser.Scene {
     }));
     const poller = new PadPoller((edges) => this.onGamepad(edges));
     poller.start();
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => poller.stop());
+    const stopPad = () => {
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, stopPad);
+      this.events.off(Phaser.Scenes.Events.DESTROY, stopPad);
+      poller.stop();
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopPad);
+    this.events.once(Phaser.Scenes.Events.DESTROY, stopPad);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (this.touchUi || !isTouchPointer(p)) return;
       this.touchUi = true;
@@ -968,6 +974,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private onGamepad(edges: PadEdge[]) {
+    if (this.sys.settings.status === Phaser.Scenes.DESTROYED) return;
     for (const { button, down } of edges) {
       if (this.scene.isPaused()) {
         if (!down && (button === "left" || button === "right")) this.pad[button] = false;
