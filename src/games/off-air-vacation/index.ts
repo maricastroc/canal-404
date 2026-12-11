@@ -7,7 +7,7 @@ import { measureFrame } from "./scenes/frame";
 import { WorldScene } from "./scenes/WorldScene";
 import { mainObjective, score } from "./story";
 import type { VacationText } from "./text/pt-BR";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 import { CSS } from "@/games/kit/colors";
 
 const TEXT_LOADERS: Record<Locale, () => Promise<{ TEXT: VacationText }>> = {
@@ -19,7 +19,7 @@ function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
   const text = TEXT_LOADERS[ctx.locale]().then((m) => m.TEXT);
   const frame = measureFrame(ctx.parent);
-  const game = new Phaser.Game({
+  const game = createGame({
     type: Phaser.AUTO,
     parent: ctx.parent,
     width: frame.width,

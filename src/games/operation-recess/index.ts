@@ -7,13 +7,13 @@ import { loadSave } from "./save";
 import { BootScene } from "./scenes/BootScene";
 import { measureFrame } from "./scenes/frame";
 import { StageScene } from "./scenes/StageScene";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 import { CSS } from "@/games/kit/colors";
 
 function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
   const frame = measureFrame(ctx.parent);
-  const game = new Phaser.Game({
+  const game = createGame({
     type: Phaser.AUTO,
     parent: ctx.parent,
     width: frame.width,

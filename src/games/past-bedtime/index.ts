@@ -6,7 +6,7 @@ import { frameFor, sameFrame, type Frame } from "./scenes/layout";
 import { NightScene, type Carry, type Command, type NightBridge } from "./scenes/NightScene";
 import { NightUiScene } from "./scenes/NightUi";
 import { LEVELS } from "./sim/levels";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 import { coarsePointer } from "@/games/kit/touch";
 import { PadPoller, stageFocused, type PadButton, type PadEdge } from "../kit/gamepad";
 
@@ -128,7 +128,7 @@ function mount(ctx: GameHostContext): GameInstance {
       },
       announce: (message) => ctx.onEvent({ type: "announce", message }),
     };
-    game = new Phaser.Game({
+    game = createGame({
       type: Phaser.AUTO,
       parent: ctx.parent,
       width: frame.W,

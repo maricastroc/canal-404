@@ -6,13 +6,13 @@ import { loadSave } from "./save";
 import { insetsOf } from "../kit/insets";
 import { BootScene } from "./scenes/BootScene";
 import { LunchScene } from "./scenes/LunchScene";
-import { destroyGame } from "../kit/game";
+import { createGame, destroyGame } from "../kit/game";
 
 function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
   const bounds = ctx.parent.getBoundingClientRect();
   const frame = frameFor(bounds.width, bounds.height, insetsOf(ctx.parent));
-  const game = new Phaser.Game({
+  const game = createGame({
     type: Phaser.AUTO,
     parent: ctx.parent,
     width: frame.width,
