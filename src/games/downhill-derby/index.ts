@@ -51,6 +51,7 @@ function mount(ctx: GameHostContext): GameInstance {
     let pending = rivals.get(id);
     if (!pending) {
       pending = loadRivals(id);
+      pending.catch(() => rivals.delete(id));
       rivals.set(id, pending);
     }
     return pending;
@@ -206,7 +207,7 @@ function mount(ctx: GameHostContext): GameInstance {
     resumeAll();
     if (game.scene.getScene("race")) game.scene.remove("race");
     releaseCourseArt(game.textures, course());
-    void courseArt(course());
+    void courseArt(course()).catch(() => undefined);
     const save = loadSave();
     const fresh = save.reveal ?? null;
     if (fresh) {
@@ -227,7 +228,13 @@ function mount(ctx: GameHostContext): GameInstance {
       showGarage({ attract: true, course: id, index: level, cart, ghost, ghosts: [], unlocked: save.unlocked, wins: save.wins[id] ?? {}, pennant: isMaster(save), fresh: null });
     }
     releaseCourseArt(game.textures, id);
-    const [defs] = await Promise.all([rivalsFor(id), courseArt(id)]);
+    let defs: readonly RivalDef[];
+    try {
+      [defs] = await Promise.all([rivalsFor(id), courseArt(id)]);
+    } catch (error) {
+      if (!destroyed && ticket === token) ctx.onError(error);
+      return;
+    }
     if (destroyed || ticket !== token) return;
     input.releaseAll();
     resumeAll();

@@ -23,7 +23,7 @@ export class CourseArtScene extends Phaser.Scene {
     let pending = this.pending.get(id);
     if (!pending) {
       pending = this.queue.then(() => this.fetch(id)).finally(() => this.pending.delete(id));
-      this.queue = pending;
+      this.queue = pending.catch(() => undefined);
       this.pending.set(id, pending);
     }
     return pending;
@@ -32,9 +32,12 @@ export class CourseArtScene extends Phaser.Scene {
   private fetch(id: CourseId) {
     const files = COURSE_FILES[id].filter(([key]) => !this.textures.exists(key));
     if (files.length === 0) return Promise.resolve();
-    return new Promise<void>((resolve) => {
+    return new Promise<void>((resolve, reject) => {
       for (const [key, file, scale] of files) this.load.svg(key, `/assets/downhill-derby/${file}.svg`, { scale: scale ?? SAMPLE_RES });
-      this.load.once(Phaser.Loader.Events.COMPLETE, () => resolve());
+      this.load.once(Phaser.Loader.Events.COMPLETE, (_loader: Phaser.Loader.LoaderPlugin, _loaded: number, failed: number) => {
+        if (failed > 0) reject(new Error(`${failed} course art files failed to load`));
+        else resolve();
+      });
       this.load.start();
     });
   }
