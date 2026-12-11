@@ -1,23 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "@/i18n/Link";
 import { animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { StarBadge } from "@/components/art/Badges";
 import { canResume } from "@/games/resume";
-import { GAME_CAST } from "@/components/art/GameCast";
+import { useCastArt } from "@/components/art/GameCast";
 import { ArrowLeftIcon, HouseIcon, MissionIcon, PlayIcon, QuestionIcon, RatingStar, RestartIcon, SpeakerIcon, TrophyIcon, UsersIcon } from "@/components/art/Icons";
 import { GAME_LOGOS } from "@/components/art/GameLogos";
 import { CheckIcon, ControllerIcon, GiftIcon, LevelsIcon, LockIcon, PennantIcon, ShareIcon } from "@/components/art/Icons";
-import { NextProgram } from "@/components/catalog/NextProgram";
 import { useSchedule } from "@/components/catalog/useSchedule";
 import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
 import { InkButton, InkLink } from "@/components/ui/Primitives";
 import type { GameMeta } from "@/games/registry";
 import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, ResultFact, StageGuide, ResultGoal, ResultStanding } from "@/games/types";
-import { KeepsakeStrip } from "@/components/keepsake/KeepsakeStrip";
-import { UnlockMoment } from "@/components/keepsake/UnlockMoment";
 import { useCopy, useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { countOf, formatNumber, ordinal } from "@/i18n/format";
@@ -34,6 +32,10 @@ import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
 import { HowToPlay } from "./HowToPlay";
 import { RosterMarks } from "./RosterMarks";
+
+const NextProgram = dynamic(() => import("@/components/catalog/NextProgram").then((m) => m.NextProgram), { ssr: false });
+const KeepsakeStrip = dynamic(() => import("@/components/keepsake/KeepsakeStrip").then((m) => m.KeepsakeStrip), { ssr: false });
+const UnlockMoment = dynamic(() => import("@/components/keepsake/UnlockMoment").then((m) => m.UnlockMoment), { ssr: false });
 
 function longestWord(text: string) {
   return Math.max(1, ...text.split(/\s+/).map((word) => word.length));
@@ -665,7 +667,7 @@ export function IntroPanel({
   const resume = Boolean(game.resumable && saved);
   const leveled = Boolean(game.levels && levels);
   const word = game.levelWord ?? "fase";
-  const Cast = GAME_CAST[game.slug];
+  const castArt = useCastArt(game.slug);
   const totalStars = levels ? levels.stars.reduce((a, b, i) => (levels.special[i] ? a : a + b), 0) : 0;
   const campaignCount = levels ? levels.special.filter((special) => !special).length : 0;
   const suggested = levels ? (levels.special[levels.suggested] ? levels.suggested : Math.min(levels.suggested, levels.unlocked)) : 0;
@@ -742,7 +744,7 @@ export function IntroPanel({
             <SoundHint game={game} />
           </div>
         </div>
-        <div className="hidden sm:block [@media(max-height:540px)]:hidden">{Cast ? <Cast mood="intro" locale={locale} /> : <CastPair game={game} />}</div>
+        <div className="hidden sm:block [@media(max-height:540px)]:hidden">{castArt ? castArt({ mood: "intro", locale }) : castArt === null ? <CastPair game={game} /> : null}</div>
       </div>
       <div
         data-testid="intro-body"
@@ -1134,7 +1136,7 @@ export function ResultPanel({
   const word = game.levelWord ?? "fase";
   const locale = useLocale();
   const copy = COPY[locale];
-  const Cast = GAME_CAST[game.slug];
+  const castArt = useCastArt(game.slug);
   const mainRef = useAutoFocus<HTMLButtonElement>();
   const narrow = useNarrowScreen();
   const flat = useFlatScreen();
@@ -1227,9 +1229,9 @@ export function ResultPanel({
             )}
             <div className="flex flex-wrap items-center gap-4 max-sm:gap-3">
               <div className="shrink-0 max-sm:[zoom:0.75]">
-                {Cast ? (
-                  <Cast mood={result.won ? "win" : "lose"} featured={result.featured} locale={locale} />
-                ) : result.won ? (
+                {castArt ? (
+                  castArt({ mood: result.won ? "win" : "lose", featured: result.featured, locale })
+                ) : castArt === undefined ? null : result.won ? (
                   <CastPair game={game} happy />
                 ) : (
                   <Mascot404 expression="sad" className="w-24 shrink-0" />

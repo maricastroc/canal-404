@@ -41,6 +41,7 @@ import type { BoardState } from "./BoardLine";
 import { HeaderToast, useHeaderToast } from "./HeaderToast";
 import { ErrorPanel, IntroPanel, PausePanel, ResultPanel } from "./Panels";
 import { RecessAlbumButton } from "@/components/catalog/RecessAlbumButton";
+import { loadCast } from "@/components/art/GameCast";
 
 const RecessAlbum = dynamic(() => import("@/components/catalog/RecessAlbum").then((m) => m.RecessAlbum), { ssr: false });
 
@@ -781,7 +782,12 @@ export function GameShell({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (stage === "paused") setStageGuide(instanceRef.current?.stageGuide?.() ?? null);
+    if (stage === "playing") void import("@/components/catalog/NextProgram");
   }, [stage]);
+
+  useEffect(() => {
+    void loadCast(slug);
+  }, [slug]);
 
   const pause = () => {
     if (stage !== "playing") return;

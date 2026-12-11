@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/i18n/Link";
 import { notFound } from "next/navigation";
 import { Sparkle } from "@/components/art/Badges";
-import { GuestBust, guestCardClass } from "@/components/art/GameCast";
+import { GuestBust, guestCardClass } from "@/components/art/GuestBust";
 import { GameCover } from "@/components/art/Covers";
 import { GAME_LOGOS } from "@/components/art/GameLogos";
 import { GameHowToPanel } from "@/components/art/GameHowTo";
