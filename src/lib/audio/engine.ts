@@ -29,6 +29,8 @@ const BELL_PARTIALS: Record<BellKind, readonly (readonly [ratio: number, level: 
 
 type Listener = () => void;
 
+const LATE_NOTE = 0.03;
+
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -49,6 +51,7 @@ class AudioEngine {
   private timer: ReturnType<typeof setInterval> | null = null;
   private looping = true;
   private listeners = new Set<Listener>();
+  private suspendedWhileHidden = false;
 
   get isUnlocked() {
     return this.unlocked;
@@ -107,6 +110,7 @@ class AudioEngine {
       this.analyser.connect(this.master);
       this.noiseBuffer = this.createNoise();
       this.pulseWave = this.createPulse();
+      document.addEventListener("visibilitychange", () => this.followVisibility());
     }
     if (this.ctx.state !== "running") {
       const blip = this.ctx.createBufferSource();
@@ -119,6 +123,20 @@ class AudioEngine {
       this.unlocked = true;
       this.emit();
     }
+  }
+
+  private followVisibility() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (document.hidden) {
+      if (ctx.state !== "running") return;
+      this.suspendedWhileHidden = true;
+      ctx.suspend().catch(() => {});
+      return;
+    }
+    if (!this.suspendedWhileHidden) return;
+    this.suspendedWhileHidden = false;
+    ctx.resume().catch(() => {});
   }
 
   stage() {
@@ -342,6 +360,15 @@ class AudioEngine {
     if (!this.ctx || !this.current) return;
     const { track } = this.current;
     const stepDur = 60 / track.bpm / 4;
+    while (this.nextTime < this.ctx.currentTime - LATE_NOTE) {
+      this.nextTime += stepDur;
+      this.step = (this.step + 1) % this.current.length;
+      if (!this.looping && this.step === 0) {
+        if (this.timer) clearInterval(this.timer);
+        this.timer = null;
+        return;
+      }
+    }
     while (this.nextTime < this.ctx.currentTime + 0.14) {
       const swing = track.swing && this.step % 2 === 1 ? stepDur * track.swing : 0;
       this.playStep(this.step, this.nextTime + swing, stepDur);
