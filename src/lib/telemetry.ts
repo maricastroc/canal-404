@@ -4,6 +4,8 @@ import { inAppBrowser } from "@/lib/platform";
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 
+export type LoadPhase = "fonts" | "code" | "art" | "scene";
+
 export type RunDetails = { cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; race_s?: number; race?: number; quality?: number; phase?: string; rivals?: string; gap_ds?: number };
 
 export type TelemetryEvent =
@@ -12,6 +14,9 @@ export type TelemetryEvent =
   | ({ name: "game_abandon"; game: string; level: string; attempt: number; seconds: number; paused: boolean; variant?: string; hidden?: boolean } & RunDetails)
   | { name: "result_leave"; game: string; level: string; won: boolean; stars: number; seconds: number; via: "next" | "special" | "first" | "restart" | "alt" | "levels" | "away" | "close" }
   | { name: "game_load_error"; game: string; message: string }
+  | { name: "game_ready"; game: string; ms: number; retry: number; app: string }
+  | { name: "game_load_stall"; game: string; phase: LoadPhase; progress: number; retry: number; app: string }
+  | { name: "webgl_lost"; game: string; stage: string; view: string; seconds: number; app: string }
   | { name: "return_visit"; days: number; played: boolean }
   | { name: "app_install"; step: "invite" | "guide" | "accepted" | "dismissed" | "installed" | "restore" | "fresh"; platform: "ios" | "android" | "other"; in_app: boolean; from?: "menu" | "invite" }
   | { name: "room_arcade"; via: "tab" | "pan"; first: boolean }

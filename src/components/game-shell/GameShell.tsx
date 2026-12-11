@@ -31,7 +31,8 @@ import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { countFinish, countStart } from "@/lib/metrics/client";
 import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement, type StartFacts } from "@/lib/progress/store";
-import { isOwnScriptError, isStaleChunkError, reportLoadError, runDetails, track } from "@/lib/telemetry";
+import { isOwnScriptError, isStaleChunkError, reportLoadError, runDetails, track, type LoadPhase } from "@/lib/telemetry";
+import { inAppBrowser } from "@/lib/platform";
 import { seasonalLevel } from "@/lib/seasons";
 import { computeLevelProgress } from "./levelProgress";
 import { LoadingScreen, pickTip } from "./LoadingScreen";
@@ -153,6 +154,7 @@ function cssFont(variable: string, fallback: string) {
 
 const FONT_WAIT_MS = 4000;
 const CODE_WAIT_MS = 45000;
+const STALL_MS = 15000;
 
 function settleWithin(work: Promise<unknown>, ms: number) {
   return new Promise<void>((resolve) => {
@@ -340,6 +342,12 @@ export function GameShell({ slug }: { slug: string }) {
     const startedAt = performance.now();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const record = getGameRecord(slug);
+    const app = inAppBrowser(navigator.userAgent) ?? "none";
+    let phase: LoadPhase = "fonts";
+    let reached = 0;
+    const stall = window.setTimeout(() => {
+      if (!cancelled) track({ name: "game_load_stall", game: slug, phase, progress: reached * 100, retry: attempt, app });
+    }, STALL_MS);
 
     const creep = window.setInterval(() => {
       setProgress((p) => (p < 0.28 ? p + (0.3 - p) * 0.15 : p));
@@ -347,8 +355,10 @@ export function GameShell({ slug }: { slug: string }) {
 
     const finishLoading = () => {
       if (cancelled) return;
+      window.clearTimeout(stall);
       setProgress(1);
       const elapsed = performance.now() - startedAt;
+      track({ name: "game_ready", game: slug, ms: elapsed, retry: attempt, app });
       const hold = reduced ? 0 : elapsed < 700 ? 260 : 420;
       window.setTimeout(() => {
         if (cancelled) return;
@@ -367,6 +377,7 @@ export function GameShell({ slug }: { slug: string }) {
       if (cancelled || stageStateRef.current === "result" || stageStateRef.current === "error") return;
       cancelled = true;
       window.clearInterval(creep);
+      window.clearTimeout(stall);
       const broken = instance;
       instance = null;
       instanceRef.current = null;
@@ -405,11 +416,13 @@ export function GameShell({ slug }: { slug: string }) {
           ),
           FONT_WAIT_MS,
         );
+        phase = "code";
         if (cancelled) return;
         setHighScore(record.highScore);
         const loader = GAME_LOADERS[slug];
         if (!loader) throw new Error("jogo sem carregador");
         const mod = await within(loader(), CODE_WAIT_MS, "Loading chunk timed out");
+        phase = "art";
         window.clearInterval(creep);
         if (cancelled || !hostRef.current || !stageRef.current) return;
         setProgress(0.32);
@@ -427,6 +440,8 @@ export function GameShell({ slug }: { slug: string }) {
           highScore: record.highScore,
           audio: { play: (recipe, options) => getAudio().play(recipe, options) },
           onProgress: (value, stageName) => {
+            if (stageName === "scene") phase = "scene";
+            reached = Math.max(reached, Math.min(0.95, mapStage(value, stageName)));
             if (!cancelled) setProgress((p) => Math.max(p, Math.min(0.95, mapStage(value, stageName))));
           },
           onReady: finishLoading,
@@ -548,6 +563,7 @@ export function GameShell({ slug }: { slug: string }) {
         instanceRef.current = instance;
       } catch (error) {
         window.clearInterval(creep);
+        window.clearTimeout(stall);
         console.error(error);
         loadErrorRef.current = error;
         reportLoadError(slug, error);
@@ -562,6 +578,7 @@ export function GameShell({ slug }: { slug: string }) {
     return () => {
       cancelled = true;
       window.clearInterval(creep);
+      window.clearTimeout(stall);
       window.removeEventListener("error", onCrash);
       instance?.destroy();
       instanceRef.current = null;
@@ -573,6 +590,17 @@ export function GameShell({ slug }: { slug: string }) {
     audio.duckMusic(0.35);
     return () => audio.duckMusic(1);
   }, []);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const mountedAt = performance.now();
+    const onLost = () => {
+      track({ name: "webgl_lost", game: slug, stage: stageStateRef.current, view: document.visibilityState, seconds: (performance.now() - mountedAt) / 1000, app: inAppBrowser(navigator.userAgent) ?? "none" });
+    };
+    host.addEventListener("webglcontextlost", onLost, true);
+    return () => host.removeEventListener("webglcontextlost", onLost, true);
+  }, [slug]);
 
   useEffect(() => {
     void connect();
