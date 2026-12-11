@@ -39,7 +39,7 @@ export const FIRST_SKILL: Readonly<Record<RivalSlot, number>> = { lina: 0.5, bru
 
 export const RIVAL_PACE: Readonly<Record<RivalSlot, number>> = { lina: 0.975, bruno: 1.055, mila: 1.015 };
 
-export const FOLLOW_FAST = 0.6;
+export const FOLLOW_FAST = 0.8;
 
 export const FOLLOW_SLOW = 0.9;
 
@@ -113,9 +113,8 @@ type Ladders = Readonly<Record<RivalSlot, readonly RivalFita[]>>;
 
 function rivalBounds(course: CourseId, cart: CartId, ceiling = Infinity) {
   const floor = Math.min(RIVAL_FLOOR[course][cart], ceiling);
-  const top = LINA_TOP[course][cart];
   return {
-    lina: (t: number) => t >= top && t <= floor - 2 * RIVAL_SPREAD,
+    lina: (t: number) => t <= floor - 2 * RIVAL_SPREAD,
     bruno: (t: number) => t <= floor,
     mila: (t: number) => t <= floor - RIVAL_SPREAD,
   } satisfies Record<RivalSlot, (time: number) => boolean>;

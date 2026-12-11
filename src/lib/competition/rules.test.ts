@@ -493,7 +493,7 @@ describe("Ladeira Abaixo", () => {
     expect(judgeRun("downhill-derby", "arlindo", derby(roof, [0, 0, 0], roof.tape, { replay: { kind: "downhill-run", version: 1, cart: "bruno", tape: roof.tape, rivals: [99, 0, 0] } }))).toMatchObject({ ok: false, reason: "bad_run" });
   });
 
-  it("accepts every rival pick a race can make, down to the slowest recorded tapes, and refuses a Lina faster than her top", () => {
+  it("accepts every rival pick a race can make, from the slowest recorded tapes to the fastest Lina", () => {
     const rivals = { arlindo: ARLINDO_RIVALS, feira: FEIRA_RIVALS, antena: ANTENA_RIVALS, arraia: ARRAIA_RIVALS, christmas: CHRISTMAS_RIVALS };
     for (const course of RACE_COURSES) {
       for (const cart of CART_IDS) {
@@ -510,7 +510,7 @@ describe("Ladeira Abaixo", () => {
     const fitas = (slot: (typeof RACE_SLOTS)[number]) => slotDef(ARLINDO_RIVALS, slot, "bruno")!.fitas;
     const fastestLina = fitas("lina").reduce((best, f, i, all) => (f.time < all[best].time ? i : best), 0);
     const ok = pickFitas("arlindo", "bruno", { lina: fitas("lina"), bruno: fitas("bruno"), mila: fitas("mila") }, { lina: 50, bruno: 52, mila: 51 });
-    expect(rivalTimes("arlindo", "bruno", [fastestLina, ok.bruno, ok.mila])).toBeNull();
+    expect(rivalTimes("arlindo", "bruno", [fastestLina, ok.bruno, ok.mila])).not.toBeNull();
   });
 
   it("replays every rival tape to its stored time with the rules it was recorded with", () => {

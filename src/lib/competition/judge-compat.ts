@@ -1,6 +1,6 @@
 import type { GameSlug } from "./boards";
 
 export const COMPATIBLE_JUDGES: Readonly<Partial<Record<GameSlug, readonly string[]>>> = {
-  "downhill-derby": ["45a0369d009d"],
+  "downhill-derby": ["45a0369d009d", "2416af39bddf"],
   "past-bedtime": ["544b6c89cf95"],
 };
