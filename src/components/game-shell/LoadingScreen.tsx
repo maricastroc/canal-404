@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Sparkle } from "@/components/art/Badges";
 import { CheckIcon } from "@/components/art/Icons";
 import { Mascot404 } from "@/components/mascot/Mascot404";
@@ -31,9 +32,11 @@ const DEFAULT_TIPS = localized({
 });
 
 const COPY = localized({
-  "pt-BR": { title: "Carregando", label: "Carregando o jogo", tip: "Dica 404:" },
-  en: { title: "Loading", label: "Loading the game", tip: "404 tip:" },
+  "pt-BR": { title: "Carregando", label: "Carregando o jogo", tip: "Dica 404:", slow: "Está demorando mais que o normal. Ainda carregando..." },
+  en: { title: "Loading", label: "Loading the game", tip: "404 tip:", slow: "This is taking longer than usual. Still loading..." },
 });
+
+const SLOW_MS = 12000;
 
 export function pickTip(seed: number, tips: string[] | undefined, locale: Locale) {
   const pool = tips ?? DEFAULT_TIPS[locale];
@@ -52,6 +55,12 @@ export function LoadingScreen({
   const pct = Math.round(progress * 100);
   const copy = useCopy(COPY);
   const steps = useCopy(LOADING_STEPS);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (leaving) return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
   return (
     <div
       className={`absolute inset-0 z-40 grid place-items-center overflow-y-auto bg-plum-900 p-4 transition-opacity duration-300 ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
@@ -108,6 +117,9 @@ export function LoadingScreen({
               );
             })}
           </ul>
+          <p role="status" className={slow ? "mt-3 font-hand text-lg leading-snug text-tomato-deep" : "sr-only"}>
+            {slow ? copy.slow : ""}
+          </p>
           <div className="mt-5 -rotate-2 rounded-xl border-[3px] border-ink bg-sun px-4 py-2 shadow-[var(--shadow-ink)]">
             <p className="font-display text-sm uppercase tracking-wider text-ink">{copy.tip}</p>
             <p className="font-hand text-lg leading-snug text-ink">
