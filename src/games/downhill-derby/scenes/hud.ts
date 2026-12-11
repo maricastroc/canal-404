@@ -54,7 +54,7 @@ export interface RaceHud {
   resetHint(): void;
   setPressed(pressed: Set<TouchButton>): void;
   coach(button: TouchButton | null, dt: number): void;
-  hitTest(x: number, y: number): HudButton | null;
+  hitTest(x: number, y: number, scale?: number): HudButton | null;
   flashSpeed(delta: number): void;
   update(dt: number, data: HudData): void;
   showMeter(dt: number, m: ShowMeter): void;
@@ -298,11 +298,11 @@ export class Hud implements RaceHud {
     this.coachClock += dt;
   }
 
-  hitTest(x: number, y: number): HudButton | null {
+  hitTest(x: number, y: number, scale = 1.25): HudButton | null {
     for (const b of this.buttons) {
       const dx = x - b.x;
       const dy = y - b.y;
-      const reach = b.r * 1.25;
+      const reach = b.r * scale;
       if (dx * dx + dy * dy <= reach * reach) return b.id;
     }
     return null;

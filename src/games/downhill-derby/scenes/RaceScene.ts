@@ -1049,10 +1049,11 @@ export class RaceScene extends Phaser.Scene {
 
   private pointerMove(p: Phaser.Input.Pointer) {
     const id = this.pointerButtons.get(p.id);
-    if (!id || !p.isDown || (id !== "crouch" && id !== "jump")) return;
-    const over = this.hud.hitTest(p.x, p.y);
-    if ((over !== "crouch" && over !== "jump") || over === id) return;
-    if (id === "crouch") this.latched.add(p.id);
+    if (!id || !p.isDown) return;
+    const over = this.hud.hitTest(p.x, p.y, 1);
+    if (!over || over === id) return;
+    if ((id === "jump" || over === "jump") && id !== "crouch" && over !== "crouch") return;
+    if (over === "crouch") this.latched.add(p.id);
     this.pointerButtons.set(p.id, over);
     this.syncPointers();
   }
