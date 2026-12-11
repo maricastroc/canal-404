@@ -290,6 +290,7 @@ export class RaceScene extends Phaser.Scene {
   private coachPlan: CoachPlan | null = null;
   private coachView!: CoachView;
   private lastCrash: string | null = null;
+  private mishap: { kind: string; step: number } | null = null;
   private presses = 0;
   private crouchSteps = 0;
   private raceSteps = 0;
@@ -978,6 +979,7 @@ export class RaceScene extends Phaser.Scene {
     this.jumpedThisRun = false;
     this.spunThisFlight = false;
     this.lastCrash = null;
+    this.mishap = null;
     this.presses = 0;
     this.crouchSteps = 0;
     this.raceSteps = 0;
@@ -1271,8 +1273,16 @@ export class RaceScene extends Phaser.Scene {
       fps: this.fpsAverage(),
       quality: this.quality,
       rivals: this.paceSource,
+      ...(done ? {} : { section: this.sectionAt(sim?.x ?? this.track.start) }),
+      ...(!done && this.mishap ? { mishap: this.mishap.kind, mishapSeconds: Math.round((this.raceSteps - this.mishap.step) / STEP_HZ) } : {}),
       ...(done && this.rivals.length > 0 ? { gapTenths: Math.round((this.sim.finishTime - Math.min(...this.rivals.map((r) => this.rivalTime(r)))) * 10) } : {}),
     };
+  }
+
+  private sectionAt(x: number) {
+    let key = this.track.sections[0]?.key ?? "start";
+    for (const s of this.track.sections) if (s.x <= x) key = s.key;
+    return key;
   }
 
   private bounceMiss(text: string) {
@@ -1427,6 +1437,7 @@ export class RaceScene extends Phaser.Scene {
       }
       case "crash":
         this.lastCrash = e.reason;
+        this.mishap = { kind: e.reason, step: this.raceSteps };
         this.sfx(DOWNHILL_SFX.crash);
         this.fx.debris(s.x, s.y, s.speed, [0xd9954f, 0xe8433a, 0x2c2640]);
         this.fx.impact(s.x, s.y, 1, 0xc9a77c);
@@ -1455,6 +1466,7 @@ export class RaceScene extends Phaser.Scene {
         }
         break;
       case "hit": {
+        if (e.penalized) this.mishap = { kind: e.kind, step: this.raceSteps };
         const o = this.obstacles.find((q) => q.index === e.index && q.lane === 0);
         if (o && !o.hit && o.obstacle.kind !== "pothole") {
           o.hit = true;
