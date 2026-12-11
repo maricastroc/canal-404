@@ -11,6 +11,10 @@ type Fonts = { display: string; body: string };
 
 export const AD_ORDER: AdId[] = ["pudding", "gnome", "earplugs", "antenna"];
 
+export function adKeys(id: AdId) {
+  return [`ad-${id}`, `ad-${id}-front`];
+}
+
 const AD_COLORS: Record<AdId, [number, number]> = {
   pudding: [HEX.sun, HEX.tangerine],
   gnome: [HEX.mint, HEX.sky],
@@ -165,18 +169,21 @@ export class CommercialBreak {
   private readonly flash: Phaser.GameObjects.Rectangle;
   private shape: Phaser.GameObjects.Graphics | null = null;
   private mask: Phaser.Display.Masks.GeometryMask | null = null;
-  private turn = Math.floor(Math.random() * AD_ORDER.length);
+  private turn: number;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly L: Layout,
     fonts: Fonts,
     private readonly still: boolean,
+    firstTurn: number,
   ) {
+    this.turn = firstTurn;
+    const [presenter, counter] = adKeys(AD_ORDER[firstTurn % AD_ORDER.length]);
     this.frame = scene.add.graphics();
     this.burst = scene.add.graphics();
-    this.presenter = scene.add.image(0, 0, "ad-pudding").setOrigin(0.5, AD_BOX.counter / AD_BOX.h);
-    this.counter = scene.add.image(0, 0, "ad-pudding-front").setOrigin(0.5, 1);
+    this.presenter = scene.add.image(0, 0, presenter).setOrigin(0.5, AD_BOX.counter / AD_BOX.h);
+    this.counter = scene.add.image(0, 0, counter).setOrigin(0.5, 1);
     this.edge = scene.add.graphics();
     this.product = cartoonText(scene, 0, 0, "", { size: L.text.cardTitle, color: CSS.cream, font: fonts.display, stroke: 0.16, align: "center" }).setOrigin(0.5);
     this.line = scene.add.text(0, 0, "", { fontFamily: fonts.body, fontStyle: "700", fontSize: `${L.text.cardBody + 2}px`, color: CSS.ink, align: "center" }).setOrigin(0.5, 0);
@@ -287,6 +294,10 @@ export class CommercialBreak {
     const id = AD_ORDER[this.turn % AD_ORDER.length];
     this.turn += 1;
     return id;
+  }
+
+  upcoming(): AdId {
+    return AD_ORDER[this.turn % AD_ORDER.length];
   }
 
   update() {

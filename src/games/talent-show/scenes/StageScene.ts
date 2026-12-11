@@ -19,7 +19,7 @@ import { barAt, beatMsAt, type BandMember, type ChartNote, type CompiledSong, ty
 import { compiledSong, roundOf, ROUNDS, SONG_ORDER } from "../song/songs";
 import { ART_FILES } from "./artManifest";
 import { DEMO_OF, ShowCard, type CardButtonId, type CardContent } from "./card";
-import { CommercialBreak, RoundBumper } from "./interstitials";
+import { AD_ORDER, adKeys, CommercialBreak, RoundBumper, type AdId } from "./interstitials";
 import { AMP, FEET, HOST_BOX, KID_UNIT } from "./figure";
 import { Crowd, type CrowdMode, type Fan } from "./crowd";
 import { Jury, plateBase } from "./jury";
@@ -231,6 +231,8 @@ export class StageScene extends Phaser.Scene {
   private studio: Studio | null = null;
   private bumper!: RoundBumper;
   private commercial!: CommercialBreak;
+  private adTurn = Math.floor(Math.random() * AD_ORDER.length);
+  private shownAd: AdId = AD_ORDER[this.adTurn];
   private adAt = 0;
   private bowAt = 0;
   private bowed = false;
@@ -356,8 +358,12 @@ export class StageScene extends Phaser.Scene {
   preload() {
     const bridge = this.registry.get("bridge") as TalentBridge;
     this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => bridge.onLoad(value));
-    for (const [name, [, , w, h, res]] of Object.entries(ART_FILES)) {
-      if (!this.textures.exists(name)) this.load.svg(name, `/assets/talent-show/${name}.svg`, { width: Math.round(w * res), height: Math.round(h * res) });
+    const { art } = layoutFor(bridge.shape.kind, bridge.shape.W, bridge.shape.H);
+    const firstAd = adKeys(AD_ORDER[this.adTurn]);
+    for (const name of Object.keys(ART_FILES)) {
+      if (/^(studio|jury-desk)-/.test(name) && name !== art.key && name !== art.desk) continue;
+      if (name.startsWith("ad-") && !firstAd.includes(name)) continue;
+      this.queueArt(name);
     }
     loadIcons(this, [
       { key: "icon-pointer", icon: Pointer, size: 96, color: CSS.ink, fill: CSS.cream, strokeWidth: 2 },
@@ -406,7 +412,7 @@ export class StageScene extends Phaser.Scene {
       this.bridge.reducedMotion,
     );
     this.bumper = new RoundBumper(this, this.L, this.bridge.fonts, this.bridge.reducedMotion);
-    this.commercial = new CommercialBreak(this, this.L, this.bridge.fonts, this.bridge.reducedMotion);
+    this.commercial = new CommercialBreak(this, this.L, this.bridge.fonts, this.bridge.reducedMotion, this.adTurn);
     this.makeConfettiTexture();
     this.setSong("theme");
     this.setMode("idle");
@@ -1702,10 +1708,29 @@ export class StageScene extends Phaser.Scene {
     this.adAt = performance.now() + AD_DELAY_MS;
   }
 
+  private queueArt(name: string) {
+    if (this.textures.exists(name)) return false;
+    const pending = [...this.load.list.getArray(), ...this.load.inflight.getArray(), ...this.load.queue.getArray()].some((file) => file.key === name);
+    const [, , w, h, res] = ART_FILES[name];
+    if (!pending) this.load.svg(name, `/assets/talent-show/${name}.svg`, { width: Math.round(w * res), height: Math.round(h * res) });
+    return true;
+  }
+
+  private prefetchAd() {
+    const keep = [...adKeys(this.shownAd), ...adKeys(this.commercial.upcoming())];
+    for (const id of AD_ORDER) for (const key of adKeys(id)) if (!keep.includes(key) && this.textures.exists(key)) this.textures.remove(key);
+    let queued = false;
+    for (const key of adKeys(this.commercial.upcoming())) queued = this.queueArt(key) || queued;
+    if (queued) this.load.start();
+  }
+
   private showCommercial() {
     this.adAt = 0;
-    const id = this.commercial.next();
+    const next = this.commercial.next();
+    const id = adKeys(next).every((key) => this.textures.exists(key)) ? next : this.shownAd;
+    this.shownAd = id;
     this.commercial.show(id, this.copy.ads[id], this.copy.adTag, this.copy.adBack);
+    this.prefetchAd();
     this.onAir(false);
     this.studio?.tune(AD_JINGLE, 0.1);
   }
