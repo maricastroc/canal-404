@@ -21,6 +21,7 @@ import { Bubble, Hud, targetArrow, type StreetHud } from "./ui";
 import { decorate, drawHinges, drawStatics, dressPhase, plankTexture } from "./yard";
 import { DAYLIGHT, HOURS } from "./daylight";
 import { Ambience } from "./ambience";
+import { loadActArt } from "./BootScene";
 import { CSS, HEX } from "@/games/kit/colors";
 
 type SoundMaterial = Material | "soft" | "water" | "squeaky" | "rubber";
@@ -189,6 +190,10 @@ export class PlayScene extends Phaser.Scene {
 
   constructor() {
     super("play");
+  }
+
+  preload() {
+    loadActArt(this);
   }
 
   init() {
