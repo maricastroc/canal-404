@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { fillRound } from "@/games/kit/shapes";
 import { fillOval, fillStrip } from "./tris";
 import type { RaceCopy } from "../copy";
-import type { ArlindoSet, Course } from "../sim/course";
+import type { ArlindoSet, Course, CourseId } from "../sim/course";
 import type { Extra } from "./cast";
 import type { Act } from "./christmas";
 import { STREET, STREET_SPOTS, type Builder, type Zone } from "./terrain";
@@ -14,10 +14,20 @@ export const PAD = 8;
 export const SIDE = PAD + 36;
 
 const FACADES = ["facade-sobrado-rosa", "facade-sobrado-agua", "facade-terrea-amarelo", "facade-terrea-lilas", "facade-mercadinho-pessego", "facade-puxadinho-ceu"];
-const PROPS = ["muro-rosa", "muro-agua", "poste", "ipe", "orelhao", "lixeira", "pipa", "facade-arlindo", "bg-morro", "bg-telhados", "caminhao", "caminhao-luz", "lixeirao", "garagem", "cerca", "caixas", "lata"];
+const PROPS = ["muro-rosa", "muro-agua", "poste", "ipe", "orelhao", "lixeira", "pipa", "facade-arlindo", "caminhao", "caminhao-luz", "lixeirao", "caixas", "lata"];
 const PEOPLE = ["vizinha-zeze", "vizinho-tonho", "vizinho-juninho"].flatMap((p) => [`${p}-idle`, `${p}-cheer`]);
 
-export const SAMPLE_FILES: [string, string][] = [...FACADES, ...PROPS, ...PEOPLE].map((n) => [`s-${n}`, n]);
+const TRACK_SAMPLES = {
+  arlindo: [...FACADES, ...PROPS, ...PEOPLE],
+  feira: ["facade-sobrado-rosa", "facade-mercadinho-pessego", "poste", "ipe", "orelhao", "lixeira", "bg-morro"],
+  antena: ["facade-puxadinho-ceu", "poste", "ipe", "lixeirao"],
+  arraia: [],
+  christmas: [],
+} satisfies Record<CourseId, string[]>;
+
+export function sampleFiles(course: CourseId): [string, string][] {
+  return TRACK_SAMPLES[course].map((n) => [`s-${n}`, `sample/${n}`]);
+}
 
 const FIGURE = { zeze: 162, tonho: 171, juninho: 144, obreiro: 173, neide: 164, pipa: 142, padeiro: 167, senhora: 162, menino: 140, tiao: 167, cida: 164, pai: 171, panela: 135, banana: 171, abacaxi: 166, pastel: 169, melancia: 135, laranja: 168, flores: 163, verduras: 171, xepa: 162, catavento: 140, picole: 136, bandeira: 144, balde: 140, corneta: 144, cacula: 124 };
 
