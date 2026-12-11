@@ -10,6 +10,10 @@ const STICK_ON = 0.55;
 const STICK_OFF = 0.35;
 const TRIGGER_ON = 0.5;
 
+function padConnected() {
+  return typeof navigator !== "undefined" && typeof navigator.getGamepads === "function" && navigator.getGamepads().some((pad) => pad?.connected);
+}
+
 function activePad(): Gamepad | null {
   if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return null;
   let fallback: Gamepad | null = null;
@@ -54,19 +58,29 @@ export class PadPoller {
   start() {
     if (this.running || typeof window === "undefined") return;
     this.running = true;
-    const tick = () => {
-      if (!this.running) return;
-      this.poll();
-      this.frame = window.requestAnimationFrame(tick);
-    };
-    this.frame = window.requestAnimationFrame(tick);
+    window.addEventListener("gamepadconnected", this.wake);
+    this.wake();
   }
 
   stop() {
     this.running = false;
+    window.removeEventListener("gamepadconnected", this.wake);
     window.cancelAnimationFrame(this.frame);
+    this.frame = 0;
     this.release();
   }
+
+  private wake = () => {
+    if (!this.running || this.frame || !padConnected()) return;
+    this.frame = window.requestAnimationFrame(this.tick);
+  };
+
+  private tick = () => {
+    this.frame = 0;
+    if (!this.running) return;
+    this.poll();
+    if (this.held.size || padConnected()) this.frame = window.requestAnimationFrame(this.tick);
+  };
 
   release() {
     if (!this.held.size) return;

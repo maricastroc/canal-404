@@ -60,6 +60,8 @@ function mount(ctx: GameHostContext): GameInstance {
   let paused = false;
   let ready = false;
   let pendingWin: number | null = null;
+  let winDue = 0;
+  let winLeft: number | null = null;
   let finishPending: (() => void) | null = null;
   let finale = false;
   let game: Phaser.Game | null = null;
@@ -79,8 +81,24 @@ function mount(ctx: GameHostContext): GameInstance {
   const clearWin = () => {
     if (pendingWin !== null) window.clearTimeout(pendingWin);
     pendingWin = null;
+    winLeft = null;
     finishPending = null;
     finale = false;
+  };
+
+  const holdWin = () => {
+    if (pendingWin === null) return;
+    window.clearTimeout(pendingWin);
+    pendingWin = null;
+    winLeft = Math.max(0, winDue - performance.now());
+  };
+
+  const releaseWin = () => {
+    const finish = finishPending;
+    if (winLeft === null || !finish) return;
+    winDue = performance.now() + winLeft;
+    pendingWin = window.setTimeout(finish, winLeft);
+    winLeft = null;
   };
 
   const boot = (carry: Carry | null) => {
@@ -121,7 +139,9 @@ function mount(ctx: GameHostContext): GameInstance {
         };
         finale = report.index === LEVELS.length - 1;
         finishPending = finish;
-        pendingWin = window.setTimeout(finish, finale ? ENDING_HOLD_MS : ctx.reducedMotion ? 300 : WIN_HOLD_MS);
+        const wait = finale ? ENDING_HOLD_MS : ctx.reducedMotion ? 300 : WIN_HOLD_MS;
+        winDue = performance.now() + wait;
+        pendingWin = window.setTimeout(finish, wait);
       },
       finishWin: () => {
         if (finale) finishPending?.();
@@ -227,10 +247,12 @@ function mount(ctx: GameHostContext): GameInstance {
     pause() {
       paused = true;
       holdScenes();
+      holdWin();
     },
     resume() {
       paused = false;
       releaseScenes();
+      releaseWin();
     },
     restart() {
       clearWin();

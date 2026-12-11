@@ -64,6 +64,8 @@ function mount(ctx: GameHostContext): GameInstance {
   let started = false;
   let idle = true;
   let pending: number | null = null;
+  let revealDue = 0;
+  let revealLeft: number | null = null;
   let reveal: (() => void) | null = null;
   let shape = shapeOf(ctx.parent);
   let stale = false;
@@ -77,6 +79,7 @@ function mount(ctx: GameHostContext): GameInstance {
   const clearPending = () => {
     if (pending !== null) window.clearTimeout(pending);
     pending = null;
+    revealLeft = null;
     reveal = null;
   };
 
@@ -130,7 +133,9 @@ function mount(ctx: GameHostContext): GameInstance {
         };
         reveal = show;
         const cut = report.verdict.cutAt !== null;
-        pending = window.setTimeout(show, ctx.reducedMotion ? 400 : finale ? FINALE_HOLD_MS : cut ? CUT_HOLD_MS : result.won ? SHOW_HOLD_MS : RESULT_HOLD_MS);
+        const wait = ctx.reducedMotion ? 400 : finale ? FINALE_HOLD_MS : cut ? CUT_HOLD_MS : result.won ? SHOW_HOLD_MS : RESULT_HOLD_MS;
+        revealDue = performance.now() + wait;
+        pending = window.setTimeout(show, wait);
       },
       onSkip: () => reveal?.(),
       announce: (message) => ctx.onEvent({ type: "announce", message }),
@@ -245,10 +250,19 @@ function mount(ctx: GameHostContext): GameInstance {
     },
     pause() {
       scene()?.pause();
+      if (pending === null) return;
+      window.clearTimeout(pending);
+      pending = null;
+      revealLeft = Math.max(0, revealDue - performance.now());
     },
     resume() {
       if (carried) afterRestore = "resume";
       else scene()?.resume();
+      const show = reveal;
+      if (revealLeft === null || !show) return;
+      revealDue = performance.now() + revealLeft;
+      pending = window.setTimeout(show, revealLeft);
+      revealLeft = null;
     },
     restart() {
       clearPending();

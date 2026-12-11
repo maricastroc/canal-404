@@ -21,9 +21,13 @@ export function stingTrack(id: TrackId, station: string, notes: StingNotes): Tra
   };
 }
 
+type Playing = { track: Track; once: boolean; level: number; startedAt: number };
+
 export class StingPlayer {
   private off: (() => void) | null;
   private looped: { track: Track; level: number } | null = null;
+  private playing: Playing | null = null;
+  private held: (Playing & { at: number }) | null = null;
 
   constructor(
     private id: TrackId,
@@ -35,7 +39,7 @@ export class StingPlayer {
         if (this.ours()) audio.stopMusic();
         return;
       }
-      if (this.looped && !audio.musicPlaying) this.start(this.looped.track, false, this.looped.level);
+      if (this.looped && !this.held && !audio.musicPlaying) this.start(this.looped.track, false, this.looped.level);
     });
   }
 
@@ -51,7 +55,27 @@ export class StingPlayer {
 
   stop() {
     this.looped = null;
+    this.playing = null;
+    this.held = null;
     if (this.ours()) getAudio().stopMusic();
+  }
+
+  hold() {
+    const playing = this.playing;
+    if (!playing || this.held || !this.ours()) return;
+    this.held = { ...playing, at: performance.now() - playing.startedAt };
+    getAudio().stopMusic(0.08);
+  }
+
+  release() {
+    const held = this.held;
+    this.held = null;
+    if (!held) return;
+    const audio = getAudio();
+    if (!audio.sfxOn) return;
+    audio.startMusic(held.track, { once: held.once, at: held.at });
+    audio.duckMusic(held.level);
+    this.playing = { track: held.track, once: held.once, level: held.level, startedAt: performance.now() - held.at };
   }
 
   private start(track: Track, once: boolean, level: number) {
@@ -59,6 +83,7 @@ export class StingPlayer {
     if (!audio.sfxOn) return;
     audio.startMusic(track, { once });
     audio.duckMusic(level);
+    this.playing = { track, once, level, startedAt: performance.now() };
   }
 
   destroy() {

@@ -6,7 +6,7 @@ import { InkButton, InkLink } from "@/components/ui/Primitives";
 import { SpeechBubble } from "@/components/ui/SpeechBubble";
 import { useCopy } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
-import { reportError } from "@/lib/telemetry";
+import { isStaleChunkError, reportError } from "@/lib/telemetry";
 
 const COPY = localized({
   "pt-BR": {
@@ -41,7 +41,7 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
             {copy.text}
           </SpeechBubble>
           <div className="mt-6 flex flex-wrap gap-3">
-            <InkButton tone="sun" onClick={reset}>
+            <InkButton tone="sun" onClick={() => (isStaleChunkError(error) ? window.location.reload() : reset())}>
               {copy.retry}
             </InkButton>
             <InkLink href="/" tone="mint">

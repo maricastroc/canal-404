@@ -43,6 +43,7 @@ function mount(ctx: GameHostContext): GameInstance {
   let token = 0;
   let destroyed = false;
   let paused = false;
+  let held: (() => void) | null = null;
   let skill: number | null = null;
 
   const course = () => RACE_COURSES[level];
@@ -236,6 +237,16 @@ function mount(ctx: GameHostContext): GameInstance {
       return;
     }
     if (destroyed || ticket !== token) return;
+    if (paused) {
+      held = () => {
+        if (!destroyed && ticket === token) launch(id, defs);
+      };
+      return;
+    }
+    launch(id, defs);
+  };
+
+  const launch = (id: CourseId, defs: readonly RivalDef[]) => {
     input.releaseAll();
     resumeAll();
     bridge.course = id;
@@ -315,6 +326,8 @@ function mount(ctx: GameHostContext): GameInstance {
 
   return {
     start(options?: StartOptions) {
+      paused = false;
+      held = null;
       level = Phaser.Math.Clamp(options?.level ?? 0, 0, RACE_COURSES.length - 1);
       void rivalsFor(course());
       const rider = options?.setup?.character;
@@ -342,12 +355,19 @@ function mount(ctx: GameHostContext): GameInstance {
       paused = false;
       input.releaseAll();
       resumeAll();
+      const next = held;
+      held = null;
+      next?.();
     },
     restart() {
+      paused = false;
+      held = null;
       if (chosen) void race();
       else garage();
     },
     alt() {
+      paused = false;
+      held = null;
       garage();
     },
     setHighScore() {},
