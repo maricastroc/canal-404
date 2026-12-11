@@ -21,6 +21,7 @@ export type CartRules = {
   puddle: number;
   bumpy: boolean;
   jumpLine: boolean;
+  tuck: number;
 };
 
 export const NEUTRAL_RULES: Readonly<CartRules> = Object.freeze({
@@ -38,11 +39,12 @@ export const NEUTRAL_RULES: Readonly<CartRules> = Object.freeze({
   puddle: -380,
   bumpy: false,
   jumpLine: false,
+  tuck: 0,
 });
 
 export const CART_RULES: Readonly<Record<CartId, Readonly<CartRules>>> = Object.freeze({
   deco: Object.freeze({ ...NEUTRAL_RULES, drag: 0.95, spin: 0.7 }),
-  bruno: Object.freeze({ ...NEUTRAL_RULES, rolling: 1.2, perfectTol: 10, rightSelf: 220, crashTime: 0.6, crashLoss: 0.3, jumpLine: true }),
+  bruno: Object.freeze({ ...NEUTRAL_RULES, rolling: 1.15, perfectTol: 10, rightSelf: 220, crashTime: 0.6, crashLoss: 0.3, jumpLine: true, tuck: 0.45 }),
   lina: Object.freeze({ ...NEUTRAL_RULES, drag: 1.08, floor: 600, fanPush: 200, hitLoss: 0.6 }),
   mila: Object.freeze({ ...NEUTRAL_RULES, drag: 1.05, rolling: 0.6, pop: 1.08, perfectTol: -6, spin: 1.5, puddle: 300, bumpy: true, hitLoss: 1.3 }),
 });

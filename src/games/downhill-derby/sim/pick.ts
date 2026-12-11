@@ -28,14 +28,14 @@ export const LINA_TOP: Readonly<Record<CourseId, Readonly<Record<CartId, number>
 export type PaceAnchor = { idle: number; crouch: number; par: number };
 
 export const PACE_ANCHORS: Readonly<Record<CourseId, Readonly<Record<CartId, PaceAnchor>>>> = {
-  arlindo: { deco: { idle: 54.73, crouch: 39.79, par: 39.5 }, bruno: { idle: 55.47, crouch: 41.31, par: 40.4 }, lina: { idle: 50.75, crouch: 39.25, par: 39.6 }, mila: { idle: 54.05, crouch: 39.01, par: 39.4 } },
-  feira: { deco: { idle: 60.92, crouch: 46.64, par: 41.8 }, bruno: { idle: 63.43, crouch: 48.47, par: 44 }, lina: { idle: 58.68, crouch: 46.19, par: 42.6 }, mila: { idle: 60.3, crouch: 47.13, par: 42 } },
-  antena: { deco: { idle: 69.55, crouch: 46.58, par: 46.2 }, bruno: { idle: 72.27, crouch: 48.19, par: 47.9 }, lina: { idle: 66.7, crouch: 47.28, par: 47.2 }, mila: { idle: 67.71, crouch: 47.32, par: 46.7 } },
-  arraia: { deco: { idle: 50.2, crouch: 41.53, par: 39.4 }, bruno: { idle: 51.93, crouch: 42.53, par: 40.4 }, lina: { idle: 49.47, crouch: 41.06, par: 39.9 }, mila: { idle: 49.41, crouch: 41.74, par: 40 } },
-  christmas: { deco: { idle: 47.85, crouch: 35.36, par: 34.8 }, bruno: { idle: 49.55, crouch: 36.42, par: 35.9 }, lina: { idle: 46.99, crouch: 35.41, par: 35.4 }, mila: { idle: 46.31, crouch: 35.03, par: 34.3 } },
+  arlindo: { deco: { idle: 55.95, crouch: 43.78, par: 40.4 }, bruno: { idle: 51.77, crouch: 44.54, par: 40 }, lina: { idle: 53.43, crouch: 41.58, par: 40.2 }, mila: { idle: 55.18, crouch: 44.39, par: 40.4 } },
+  feira: { deco: { idle: 62.85, crouch: 49.13, par: 44.2 }, bruno: { idle: 57.13, crouch: 50.47, par: 44.1 }, lina: { idle: 59.74, crouch: 47.22, par: 44.1 }, mila: { idle: 62.18, crouch: 50.61, par: 44.1 } },
+  antena: { deco: { idle: 70.7, crouch: 48.1, par: 46.8 }, bruno: { idle: 64.37, crouch: 49.61, par: 47.3 }, lina: { idle: 67.49, crouch: 48.12, par: 47.7 }, mila: { idle: 69.2, crouch: 49.14, par: 47.2 } },
+  arraia: { deco: { idle: 55.46, crouch: 46.42, par: 41.5 }, bruno: { idle: 50.31, crouch: 45.63, par: 41 }, lina: { idle: 53.57, crouch: 44.86, par: 41.7 }, mila: { idle: 60.98, crouch: 50.38, par: 44.6 } },
+  christmas: { deco: { idle: 49.85, crouch: 36.67, par: 35.6 }, bruno: { idle: 45.49, crouch: 37.84, par: 35.7 }, lina: { idle: 48.55, crouch: 36.16, par: 36 }, mila: { idle: 48.57, crouch: 37.26, par: 35.2 } },
 };
 
-export const FIRST_SKILL: Readonly<Record<RivalSlot, number>> = { lina: 0.5, bruno: 0.97, mila: 0.8 };
+export const FIRST_SKILL: Readonly<Record<RivalSlot, number>> = { lina: 0, bruno: 1, mila: 0.85 };
 
 export const RIVAL_PACE: Readonly<Record<RivalSlot, number>> = { lina: 0.975, bruno: 1.055, mila: 1.015 };
 
@@ -44,6 +44,8 @@ export const FOLLOW_FAST = 0.8;
 export const FOLLOW_SLOW = 0.9;
 
 export const IDLE_GAP = 0.3;
+
+export const CROUCH_GAP = 0.3;
 
 export const RECORD_PACE = 1.03;
 
@@ -72,8 +74,11 @@ export function paceTargets(pace: number, course: CourseId, cart: CartId): Recor
   return { lina: even * RIVAL_PACE.lina, bruno: even * RIVAL_PACE.bruno, mila: even * RIVAL_PACE.mila };
 }
 
-export function rivalCeiling(course: CourseId, cart: CartId) {
-  return PACE_ANCHORS[course][cart].idle - IDLE_GAP;
+export type RivalLimits = { floor?: number; lina?: number };
+
+export function rivalLimits(course: CourseId, cart: CartId): RivalLimits {
+  const a = PACE_ANCHORS[course][cart];
+  return { floor: a.idle - IDLE_GAP, lina: a.crouch - CROUCH_GAP };
 }
 
 export function skillOf(time: number, course: CourseId, cart: CartId) {
@@ -111,18 +116,19 @@ function nearest(fitas: readonly RivalFita[], target: number, allow: (time: numb
 
 type Ladders = Readonly<Record<RivalSlot, readonly RivalFita[]>>;
 
-function rivalBounds(course: CourseId, cart: CartId, ceiling = Infinity) {
-  const floor = Math.min(RIVAL_FLOOR[course][cart], ceiling);
+function rivalBounds(course: CourseId, cart: CartId, limits: RivalLimits = {}) {
+  const floor = Math.min(RIVAL_FLOOR[course][cart], limits.floor ?? Infinity);
+  const lina = Math.min(floor - 2 * RIVAL_SPREAD, limits.lina ?? Infinity);
   return {
-    lina: (t: number) => t <= floor - 2 * RIVAL_SPREAD,
+    lina: (t: number) => t <= lina,
     bruno: (t: number) => t <= floor,
     mila: (t: number) => t <= floor - RIVAL_SPREAD,
   } satisfies Record<RivalSlot, (time: number) => boolean>;
 }
 
-export function pickFitas(course: CourseId, cart: CartId, ladders: Ladders, targets: Readonly<Record<RivalSlot, number>>, ceiling = Infinity) {
+export function pickFitas(course: CourseId, cart: CartId, ladders: Ladders, targets: Readonly<Record<RivalSlot, number>>, limits: RivalLimits = {}) {
   const any = () => true;
-  const bounds = rivalBounds(course, cart, ceiling);
+  const bounds = rivalBounds(course, cart, limits);
   let mila = nearest(ladders.mila, targets.mila, bounds.mila);
   if (mila < 0) mila = Math.max(0, nearest(ladders.mila, targets.mila, any));
   const milaTime = ladders.mila[mila].time;

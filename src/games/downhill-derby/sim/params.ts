@@ -37,6 +37,7 @@ export type Params = {
   grace: number;
   graze: number;
   loopSeal: number;
+  tilt: number;
 };
 
 export const RIVAL_PARAMS: Readonly<Params> = Object.freeze({
@@ -78,6 +79,7 @@ export const RIVAL_PARAMS: Readonly<Params> = Object.freeze({
   grace: 0,
   graze: 0,
   loopSeal: 0,
+  tilt: 0,
 });
 
 export const DEFAULT_PARAMS: Readonly<Params> = Object.freeze({
@@ -93,11 +95,9 @@ export const DEFAULT_PARAMS: Readonly<Params> = Object.freeze({
   okLoss: 0.12,
   crashTime: 0.7,
   crashKeep: 0.55,
-  hitLoss: 0.15,
+  hitLoss: 0.3,
   coyote: 24,
   rhythmPre: 26,
-  level: 120,
-  levelNear: 420,
   poseLand: 1,
   wheelieDrop: 1,
   catchUp: 900,
@@ -106,6 +106,7 @@ export const DEFAULT_PARAMS: Readonly<Params> = Object.freeze({
   grace: 2.5,
   graze: 70,
   loopSeal: 1,
+  tilt: 0.3,
 });
 
 export type ParamGroup = "physics" | "crouch" | "jump" | "spin" | "landing" | "crash";

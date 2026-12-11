@@ -380,7 +380,7 @@ export const RACE_COPY = localized<RaceCopy>({
       go: "Correr!",
       traits: {
         deco: "É o mais rápido nas descidas longas, mas demora mais para dar mortais.",
-        bruno: "Facilita os pousos e quase não perde velocidade nos tombos, mas demora para embalar.",
+        bruno: "Facilita os pousos e segura o embalo mesmo quando você esquece de agachar, mas demora para embalar.",
         lina: "Ganha velocidade rápido e perde menos embalo nas batidas, mas fica para trás nas descidas longas.",
         mila: "Pula mais alto e dá mortais mais rápidos, mas exige cuidado nos pousos e perde mais velocidade nas batidas.",
       },
@@ -636,7 +636,7 @@ export const RACE_COPY = localized<RaceCopy>({
       go: "Race!",
       traits: {
         deco: "The fastest on long slopes, but slower to pull off flips.",
-        bruno: "Makes landings easier and barely loses speed in wipeouts, but takes a while to get going.",
+        bruno: "Makes landings easier and keeps its speed even when you forget to crouch, but takes a while to get going.",
         lina: "Picks up speed fast and loses less momentum in bumps, but falls behind on long slopes.",
         mila: "Jumps higher and flips faster, but needs careful landings and loses more speed in bumps.",
       },
