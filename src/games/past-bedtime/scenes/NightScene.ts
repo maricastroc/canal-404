@@ -211,8 +211,19 @@ export class NightScene extends Phaser.Scene {
     this.scene.bringToTop("night-ui");
     this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, this.bridge.level));
     this.music = new StingPlayer("bedtime-finale");
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.music.destroy());
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.music.destroy());
+    const holdMusic = () => this.music.hold();
+    const releaseMusic = () => this.music.release();
+    this.events.on(Phaser.Scenes.Events.PAUSE, holdMusic);
+    this.events.on(Phaser.Scenes.Events.RESUME, releaseMusic);
+    const dropMusic = () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, holdMusic);
+      this.events.off(Phaser.Scenes.Events.RESUME, releaseMusic);
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, dropMusic);
+      this.events.off(Phaser.Scenes.Events.DESTROY, dropMusic);
+      this.music.destroy();
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, dropMusic);
+    this.events.once(Phaser.Scenes.Events.DESTROY, dropMusic);
     const unwatch = subscribeDevice(() => this.refreshViewChip());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unwatch);
     this.events.once(Phaser.Scenes.Events.DESTROY, unwatch);
