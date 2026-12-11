@@ -359,6 +359,9 @@ function mount(ctx: GameHostContext): GameInstance {
       held = null;
       next?.();
     },
+    settle() {
+      raceScene()?.settleFinish();
+    },
     restart() {
       paused = false;
       held = null;

@@ -110,6 +110,7 @@ export type GameInstance = {
   resume: () => void;
   restart: () => void;
   alt?: () => void;
+  settle?: () => void;
   progress?: () => IntroProgress | null;
   levelGoals?: () => LevelGoal[][] | null;
   milestone?: () => IntroMilestone | null;

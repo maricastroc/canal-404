@@ -596,6 +596,7 @@ export function GameShell({ slug }: { slug: string }) {
     void run();
 
     return () => {
+      instance?.settle?.();
       cancelled = true;
       window.clearInterval(creep);
       window.clearTimeout(stall);
@@ -681,6 +682,7 @@ export function GameShell({ slug }: { slug: string }) {
   );
 
   const abandonRun = useCallback(() => {
+    instanceRef.current?.settle?.();
     const run = runRef.current;
     if (!run) return;
     runRef.current = null;
@@ -804,6 +806,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   const restart = () => {
+    instanceRef.current?.settle?.();
     leaveResult("restart");
     play("confirm");
     beginRun(lastLevelRef.current, false, recordGameStart(slug));
@@ -815,6 +818,7 @@ export function GameShell({ slug }: { slug: string }) {
   };
 
   const alt = () => {
+    instanceRef.current?.settle?.();
     leaveResult("alt");
     play("confirm");
     beginRun(lastLevelRef.current, false, recordGameStart(slug));
@@ -828,6 +832,7 @@ export function GameShell({ slug }: { slug: string }) {
   const canControl = stage === "playing" || stage === "paused";
 
   const chooseLevel = () => {
+    instanceRef.current?.settle?.();
     leaveResult("levels");
     abandonRun();
     setShowHelp(false);

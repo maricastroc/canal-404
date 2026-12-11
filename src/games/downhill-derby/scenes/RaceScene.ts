@@ -1018,6 +1018,12 @@ export class RaceScene extends Phaser.Scene {
     return this.track?.id === course && this.player === cart;
   }
 
+  settleFinish() {
+    if (this.finishT <= 0 || !this.finished) return;
+    this.finishT = -1;
+    this.bridge.onFinish(this.finished);
+  }
+
   releaseInput() {
     this.bridge.input.releaseAll();
     this.pressed.clear();
