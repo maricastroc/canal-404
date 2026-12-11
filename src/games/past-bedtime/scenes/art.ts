@@ -1,5 +1,6 @@
 import type * as Phaser from "phaser";
 import { ART_FILES } from "./artManifest";
+import { LEVELS } from "../sim/levels";
 import type { PropDef } from "../sim/types";
 import type { Layout } from "./layout";
 
@@ -14,10 +15,30 @@ export function hasArt(name: string) {
   return name in ART_FILES;
 }
 
-export function loadArt(scene: Phaser.Scene) {
-  for (const name of Object.keys(ART_FILES)) {
-    const key = artKey(name);
-    if (!scene.textures.exists(key)) scene.load.svg(key, `${BASE}/${name}.svg`, { scale: ART_FILES[name][4] });
+const STAGE_FLOORS = new Set(LEVELS.map((l) => `floor-${l.id}`));
+
+function queueArt(scene: Phaser.Scene, name: string) {
+  const key = artKey(name);
+  if (scene.textures.exists(key)) return false;
+  const load = scene.load;
+  const pending = [...load.list.getArray(), ...load.inflight.getArray(), ...load.queue.getArray()].some((file) => file.key === key);
+  if (!pending) load.svg(key, `${BASE}/${name}.svg`, { scale: ART_FILES[name][4] });
+  return true;
+}
+
+export function loadArt(scene: Phaser.Scene, stage: string) {
+  for (const name of Object.keys(ART_FILES)) if (!STAGE_FLOORS.has(name) || name === `floor-${stage}`) queueArt(scene, name);
+}
+
+export function queueStageFloor(scene: Phaser.Scene, stage: string) {
+  const name = `floor-${stage}`;
+  return name in ART_FILES && queueArt(scene, name);
+}
+
+export function releaseStageFloors(scene: Phaser.Scene, keep: readonly string[]) {
+  for (const l of LEVELS) {
+    const key = artKey(`floor-${l.id}`);
+    if (!keep.includes(l.id) && scene.textures.exists(key)) scene.textures.remove(key);
   }
 }
 

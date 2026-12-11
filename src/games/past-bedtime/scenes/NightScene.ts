@@ -16,7 +16,7 @@ import { DX, DY, type Action, type Dir, type SimEvent, type State } from "../sim
 import { NIGHT_SFX } from "../sounds";
 import { BrunoView, CatView, ClockView, DadView, DogView, GrandmaView, StatusIcon, type BrunoMood } from "./actors";
 import { decorFor, drawFloorDecor, drawTopDecor, drawWallDecor, type Decor } from "./decor";
-import { decorArtName, hasArt, loadArt, placeArt, propArtName, wallArtTheme, type ArtMode } from "./art";
+import { decorArtName, hasArt, loadArt, placeArt, propArtName, queueStageFloor, releaseStageFloors, wallArtTheme, type ArtMode } from "./art";
 import { NightLighting, type DynamicLight } from "./lighting";
 import { floatZ, noiseRing, pop, popIcon, say, sightLine, soundLine, squiggle, type BubbleTone, type Box, type Speaker } from "./fx";
 import { drawExit } from "./exit";
@@ -127,6 +127,7 @@ export class NightScene extends Phaser.Scene {
   private layout!: Layout;
   private sim!: Sim;
   private levelIndex = 0;
+  private partToken = 0;
   private history: State[] = [];
   private actions: Action[] = [];
   private state!: State;
@@ -197,7 +198,7 @@ export class NightScene extends Phaser.Scene {
     const bridge = this.registry.get("bridge") as NightBridge;
     this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => bridge.onLoad(value));
     localizeArt(this, bridge.locale);
-    if (bridge.art === "final") loadArt(this);
+    if (bridge.art === "final") loadArt(this, LEVELS[Math.max(0, Math.min(LEVELS.length - 1, bridge.level))].id);
     if (!this.textures.exists(DECO_KEY)) this.load.svg(DECO_KEY, DECO_URL, { scale: 2 });
     loadNightIcons(this);
     reportFailedLoads(this, bridge.onError);
@@ -221,6 +222,7 @@ export class NightScene extends Phaser.Scene {
     this.input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.releaseTouch(p.id));
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.onPointerMove(p));
     this.loadLevel(this.levelIndex);
+    this.prefetchStage(this.levelIndex + 1);
     const carry = this.bridge.carry;
     this.bridge.carry = null;
     if (carry) this.restore(carry);
@@ -229,7 +231,26 @@ export class NightScene extends Phaser.Scene {
 
   loadPart(index: number) {
     this.music.stop();
-    this.loadLevel(Math.max(0, Math.min(LEVELS.length - 1, index)));
+    const target = Math.max(0, Math.min(LEVELS.length - 1, index));
+    const token = (this.partToken += 1);
+    const enter = () => {
+      if (token !== this.partToken) return;
+      this.loadLevel(target);
+      this.prefetchStage(target + 1);
+    };
+    if (this.bridge.art === "final" && queueStageFloor(this, LEVELS[target].id)) {
+      this.load.once(Phaser.Loader.Events.COMPLETE, enter);
+      this.load.start();
+      return;
+    }
+    enter();
+  }
+
+  private prefetchStage(index: number) {
+    if (this.bridge.art !== "final") return;
+    const keep = [LEVELS[this.levelIndex].id, ...(index < LEVELS.length ? [LEVELS[index].id] : [])];
+    releaseStageFloors(this, keep);
+    if (index < LEVELS.length && queueStageFloor(this, LEVELS[index].id)) this.load.start();
   }
 
   carry(): Carry {
