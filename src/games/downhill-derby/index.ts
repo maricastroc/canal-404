@@ -181,7 +181,7 @@ function mount(ctx: GameHostContext): GameInstance {
     },
   });
 
-  shedUploadedImages(game, () => ctx.onError(new Error("WebGL context restored after art was released")));
+  shedUploadedImages(game, () => ctx.onRemount());
 
   const courseArt = (id: CourseId) => {
     const scene = game.scene.getScene("course-art") as CourseArtScene | null;
