@@ -421,11 +421,14 @@ export class RaceScene extends Phaser.Scene {
     const postRender = () => {
       this.busy = performance.now() - this.stepAt;
     };
+    const unhook = () => {
+      this.game.events.off(Phaser.Core.Events.PRE_STEP, preStep);
+      this.game.events.off(Phaser.Core.Events.POST_RENDER, postRender);
+    };
     this.game.events.on(Phaser.Core.Events.PRE_STEP, preStep);
     this.game.events.on(Phaser.Core.Events.POST_RENDER, postRender);
     this.events.on(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.game.events.off(Phaser.Core.Events.PRE_STEP, preStep);
-      this.game.events.off(Phaser.Core.Events.POST_RENDER, postRender);
+      unhook();
       this.input.removeAllListeners();
       this.fireworks.destroy();
       this.treeLights.destroy();
@@ -433,6 +436,7 @@ export class RaceScene extends Phaser.Scene {
       this.hum.destroy();
     });
     this.events.on(Phaser.Scenes.Events.DESTROY, () => {
+      unhook();
       this.music.destroy();
       this.hum.destroy();
     });
