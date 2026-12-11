@@ -13,6 +13,7 @@ import { RaceScene, type RaceFinish, type RaceForm, type SceneBridge } from "./s
 import { CART_IDS, isCart, UNLOCKS, type CartId } from "./sim/carts";
 import type { CourseId } from "./sim/course";
 import { DEFAULT_PARAMS, cloneParams } from "./sim/params";
+import { formPace, recordSkill, skillOf } from "./sim/pick";
 import { CAMPAIGN_COURSES, MASTER_COURSES, RACE_COURSES } from "./sim/score";
 import { loadRivals, type RivalDef } from "./sim/tapes";
 import { createGame, destroyGame } from "../kit/game";
@@ -42,6 +43,7 @@ function mount(ctx: GameHostContext): GameInstance {
   let token = 0;
   let destroyed = false;
   let paused = false;
+  let skill: number | null = null;
 
   const course = () => RACE_COURSES[level];
 
@@ -64,6 +66,17 @@ function mount(ctx: GameHostContext): GameInstance {
     return form;
   };
 
+  const skillHint = (id: CourseId, rider: CartId) => {
+    if (skill !== null) return skill;
+    const tracks = loadSave().tracks;
+    const times: Partial<Record<CourseId, number>> = {};
+    for (const course of RACE_COURSES) {
+      const record = tracks[course];
+      if (record) times[course] = record.time;
+    }
+    return recordSkill(times, id, rider);
+  };
+
   const bridge: SceneBridge = {
     locale: ctx.locale,
     fonts: { display: ctx.fonts.display, body: ctx.fonts.body },
@@ -76,6 +89,7 @@ function mount(ctx: GameHostContext): GameInstance {
     ghost,
     rivalDefs: [],
     form: newForm(),
+    skill: null,
     pennant: isMaster(initial),
     records: {
       load: (id) => loadSave().tracks[id] ?? null,
@@ -101,6 +115,8 @@ function mount(ctx: GameHostContext): GameInstance {
     onShow: (points) => ctx.onEvent({ type: "score", score: points }),
     announce: (message) => ctx.onEvent({ type: "announce", message }),
     onFinish: (finish: RaceFinish) => {
+      const recent = formFor(finish.course, finish.cart).recent;
+      if (recent.length > 0) skill = skillOf(formPace(recent), finish.course, finish.cart);
       const save = loadSave();
       const goals = settleGoals(save, finish.course, finish.cart, finish.stats, finish.place);
       const status = finish.course === "christmas" ? settleCard(save, { time: finish.time, place: finish.place, cart: finish.cart, at: Date.now() }) : null;
@@ -220,6 +236,7 @@ function mount(ctx: GameHostContext): GameInstance {
     bridge.ghost = ghost;
     bridge.rivalDefs = defs;
     bridge.form = formFor(id, cart);
+    bridge.skill = skillHint(id, cart);
     bridge.pennant = isMaster(loadSave());
     const current = raceScene();
     if (current && racing() && current.matches(id, cart)) {
