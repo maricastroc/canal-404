@@ -50,7 +50,7 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
   }, []);
 
   useEffect(() => {
-    const onError = (event: ErrorEvent) => reportError("window", event.error ?? event.message);
+    const onError = (event: ErrorEvent) => reportError("window", event.error ?? event.message, { file: event.filename, line: event.lineno, col: event.colno });
     const onRejection = (event: PromiseRejectionEvent) => reportError("promise", event.reason);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);

@@ -31,7 +31,7 @@ import { ACHIEVEMENTS, type AchievementId } from "@/lib/progress/definitions";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { countFinish, countStart } from "@/lib/metrics/client";
 import { getGameRecord, raiseGameRecord, recordGameResult, recordGameStart, recordLevelResult, unlockAchievement, type StartFacts } from "@/lib/progress/store";
-import { isStaleChunkError, reportLoadError, runDetails, track } from "@/lib/telemetry";
+import { isOwnScriptError, isStaleChunkError, reportLoadError, runDetails, track } from "@/lib/telemetry";
 import { seasonalLevel } from "@/lib/seasons";
 import { computeLevelProgress } from "./levelProgress";
 import { LoadingScreen, pickTip } from "./LoadingScreen";
@@ -351,7 +351,7 @@ export function GameShell({ slug }: { slug: string }) {
     };
 
     const onCrash = (event: ErrorEvent) => {
-      if (event.message === "Script error." || /^[a-z-]+-extension:/.test(event.filename ?? "")) return;
+      if (!isOwnScriptError(event.filename, event.error)) return;
       fail(event.error ?? new Error(event.message), false);
     };
     window.addEventListener("error", onCrash);
