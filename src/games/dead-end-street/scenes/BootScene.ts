@@ -4,6 +4,8 @@ import { loadIcons, type IconSpec } from "@/games/kit/icons";
 import { reportFailedLoads } from "@/games/kit/load";
 import type { GameHostContext } from "@/games/types";
 import { KID_FRAMES } from "../kidArt";
+import { PHASES } from "../phases";
+import { DAYLIGHT, HOURS } from "./daylight";
 import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/dead-end-street/";
@@ -115,6 +117,24 @@ export const ICONS: IconSpec[] = [
   { key: "icon-arrow-down-soak", icon: ArrowBigDown, size: 96, color: CSS.ink, strokeWidth: 2, fill: CSS.sky },
 ];
 
+function actArt(act: 1 | 2 | 3) {
+  const suns = PHASES.flatMap((p, i) => (p.act === act && HOURS[i] ? [HOURS[i].sun.key] : []));
+  return [DAYLIGHT[act].sky, ...new Set(suns)];
+}
+
+const ACT_ART = new Set(([1, 2, 3] as const).flatMap(actArt));
+
+function phaseAct(scene: Phaser.Scene) {
+  const index = Phaser.Math.Clamp((scene.registry.get("phase") as number | undefined) ?? 0, 0, PHASES.length - 1);
+  return PHASES[index].act;
+}
+
+export function loadActArt(scene: Phaser.Scene) {
+  const keep = actArt(phaseAct(scene));
+  for (const key of ACT_ART) if (!keep.includes(key) && scene.textures.exists(key)) scene.textures.remove(key);
+  for (const [key, file, width, height] of ASSETS) if (keep.includes(key) && !scene.textures.exists(key)) scene.load.svg(key, BASE + file, { width, height });
+}
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super("boot");
@@ -124,8 +144,9 @@ export class BootScene extends Phaser.Scene {
     const ctx = this.registry.get("ctx") as GameHostContext;
     this.load.on("progress", (value: number) => ctx.onProgress(value, "art"));
     for (const [key, file, width, height] of ASSETS) {
-      this.load.svg(key, BASE + file, { width, height });
+      if (!ACT_ART.has(key)) this.load.svg(key, BASE + file, { width, height });
     }
+    loadActArt(this);
     loadIcons(this, ICONS);
     reportFailedLoads(this, ctx.onError);
   }
