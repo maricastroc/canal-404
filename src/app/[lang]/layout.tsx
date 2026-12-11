@@ -76,7 +76,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </a>
         <AppProviders locale={lang}>{children}</AppProviders>
         {UMAMI_ID && <script dangerouslySetInnerHTML={{ __html: KEEP_CHANNEL }} />}
-        {UMAMI_ID && <Script src={UMAMI_SRC} data-website-id={UMAMI_ID} data-do-not-track="true" data-before-send="umamiBeforeSend" strategy="afterInteractive" />}
+        {UMAMI_ID && <Script src={UMAMI_SRC} crossOrigin="anonymous" data-website-id={UMAMI_ID} data-do-not-track="true" data-before-send="umamiBeforeSend" strategy="afterInteractive" />}
       </body>
     </html>
   );

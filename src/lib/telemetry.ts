@@ -1,4 +1,5 @@
 import type { ResultTelemetry } from "@/games/types";
+import { inAppBrowser } from "@/lib/platform";
 
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
@@ -17,7 +18,7 @@ export type TelemetryEvent =
   | { name: "author_link"; to: "linkedin" | "portfolio"; from: "about" | "footer" }
   | { name: "board_submit"; game: string; outcome: "record" | "accepted" | "ineligible" | "rejected" | "queued" | "unranked" | "not_joined"; invite?: "top" | "form" | "none" }
   | { name: "board_join"; game: string; from: "top" | "form" }
-  | { name: "client_error"; source: string; message: string };
+  | { name: "client_error"; source: string; message: string; script: string; line?: number; col?: number; app: string; view: string; age: number };
 
 declare global {
   interface Window {
@@ -106,9 +107,49 @@ function firstReport(key: string) {
   return true;
 }
 
-export function reportError(source: string, error: unknown) {
+export type ErrorSpot = { file?: string; line?: number; col?: number };
+
+const OWN_SCRIPTS = "/_next/";
+const STACK_FILE = /([a-z][a-z0-9+.-]*:\/\/[^\s()]+?):\d+:\d+/i;
+
+function stackFile(error: unknown) {
+  if (!(error instanceof Error) || typeof error.stack !== "string") return "";
+  return STACK_FILE.exec(error.stack)?.[1] ?? "";
+}
+
+export function scriptOrigin(file: string) {
+  if (!file) return "none";
+  try {
+    const url = new URL(file, window.location.href);
+    if (url.origin === window.location.origin) return url.pathname.startsWith(OWN_SCRIPTS) ? "self" : "page";
+    return /^https?:$/.test(url.protocol) ? url.hostname : url.protocol.slice(0, -1);
+  } catch {
+    return "unknown";
+  }
+}
+
+export function errorOrigin(file: string | undefined, error: unknown) {
+  return scriptOrigin(file || stackFile(error));
+}
+
+export function isOwnScriptError(file: string | undefined, error: unknown) {
+  return errorOrigin(file, error) === "self";
+}
+
+function pageContext() {
+  const doc = document as Document & { prerendering?: boolean };
+  return {
+    app: inAppBrowser(navigator.userAgent) ?? "none",
+    view: doc.prerendering ? "prerender" : document.visibilityState,
+    age: performance.now() / 1000,
+  };
+}
+
+export function reportError(source: string, error: unknown, spot: ErrorSpot = {}) {
   const message = errorMessage(error).slice(0, MAX_TEXT);
-  if (firstReport(`${source}|${message}`)) track({ name: "client_error", source, message });
+  if (!firstReport(`${source}|${message}`)) return;
+  const position = spot.line ? { line: spot.line, col: spot.col ?? 0 } : {};
+  track({ name: "client_error", source, message, script: errorOrigin(spot.file, error), ...position, ...pageContext() });
 }
 
 export function reportLoadError(game: string, error: unknown) {

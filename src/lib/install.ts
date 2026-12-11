@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { track } from "@/lib/telemetry";
-import { isDesktopApp } from "@/lib/platform";
+import { inAppBrowser, isDesktopApp } from "@/lib/platform";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -23,7 +23,6 @@ export const RESTORE_KEY = "canal404:restore-offer:v1";
 
 const STANDALONE = "(display-mode: standalone)";
 const HANDOFF = "install";
-const IN_APP = /LinkedInApp|Instagram|FBAN|FBAV|FB_IAB/i;
 const SERVER_STATE: InstallState = { installed: false, canPrompt: false, invite: false, restore: false, guide: null };
 
 let deferred: InstallPromptEvent | null = null;
@@ -60,7 +59,7 @@ export function installContext(): InstallContext {
   const agent = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
   const platform: InstallPlatform = ios ? "ios" : /Android/.test(agent) ? "android" : "other";
-  return { platform, browser: browserOf(agent, platform), inApp: IN_APP.test(agent) };
+  return { platform, browser: browserOf(agent, platform), inApp: inAppBrowser(agent) !== null };
 }
 
 function browserOf(agent: string, platform: InstallPlatform): InstallBrowser {
