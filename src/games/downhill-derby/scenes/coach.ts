@@ -9,7 +9,7 @@ import { recolor } from "./textColor";
 
 export type CoachMode = "keys" | "touch" | "pad";
 
-export type CoachBeat = { kind: "hold" | "jump" | "spin"; pressed: boolean; ring: number; now: boolean; dir: -1 | 1 };
+export type CoachBeat = { kind: "hold" | "jump" | "spin"; pressed: boolean; ring: number; now: boolean; dir: -1 | 1; tone?: number };
 
 export type CoachInput = {
   mode: string;
@@ -224,7 +224,8 @@ export class CoachView {
     const g = this.g;
     g.clear();
     const dy = pressed ? 7 : 0;
-    const fill = pressed || hot ? HEX.sun : st.fill;
+    const tone = shown.tone ?? HEX.sun;
+    const fill = pressed || hot ? tone : st.fill;
     const r = Math.min(st.w, st.h) * 0.28;
     if (shown.kind === "jump" && !pressed) {
       const m = 12 + shown.ring * 110;
@@ -235,7 +236,7 @@ export class CoachView {
         else g.strokeRoundedRect(-st.w / 2 - m, -st.h / 2 - m, st.w + m * 2, st.h + m * 2, r + m);
       };
       ring(hot ? 16 : 12, HEX.ink, a * 0.8);
-      ring(hot ? 9 : 6, hot ? HEX.sun : HEX.paper, a);
+      ring(hot ? 9 : 6, hot ? tone : HEX.paper, a);
     }
     if (st.round) {
       g.fillStyle(HEX.ink, 1);
@@ -262,6 +263,6 @@ export class CoachView {
     else this.key.setVisible(false);
     const word = shown.kind === "hold" ? this.copy.hold : shown.kind === "spin" ? this.copy.spin : shown.now || pressed ? this.copy.jump : this.copy.ready;
     const ringRoom = shown.kind === "jump" && !pressed ? 12 + shown.ring * 110 : 0;
-    recolor(this.verb.setText(word), hot || pressed ? CSS.sun : CSS.paper).setPosition(0, -st.h / 2 - 12 - ringRoom);
+    recolor(this.verb.setText(word), hot || pressed ? (shown.tone === HEX.mint ? CSS.mint : CSS.sun) : CSS.paper).setPosition(0, -st.h / 2 - 12 - ringRoom);
   }
 }

@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import type { RaceCopy } from "../copy";
-import type { ArlindoSet, Course, Zone, ZoneKey } from "../sim/course";
+import type { ArlindoSet, Chalk, Course, Zone, ZoneKey } from "../sim/course";
 import { heightAt, type Obstacle, type Surface } from "../sim/track";
 import { fillOval, fillStrip } from "./tris";
 import { drawAntena, dressAntena } from "./antena";
@@ -16,7 +16,7 @@ export type ObstacleView = { obstacle: Obstacle; index: number; lane: number; vi
 
 export type LipView = { x: number; surface: number; glow: Phaser.GameObjects.Graphics };
 
-export type SignView = { x: number; y: number; label: Phaser.GameObjects.Text; board: Phaser.GameObjects.Graphics };
+export type SignView = { x: number; y: number; label: Phaser.GameObjects.Text; board: Phaser.GameObjects.Graphics; hidden?: boolean };
 
 export type { Zone, ZoneKey } from "../sim/course";
 
@@ -442,23 +442,7 @@ export function buildTerrain(scene: Phaser.Scene, layer: Phaser.GameObjects.Laye
   drawBleachers(b);
 
   const signs: SignView[] = [];
-  for (const sign of track.signs) {
-    const c = chunkFor(sign.x);
-    const y = baseAt(sign.x) + 84;
-    const text = copy.signs[sign.key];
-    const label = add(c, scene.add.text(sign.x, y, text, { fontFamily: fonts.display, fontSize: "26px", color: CSS.ink, align: "center", wordWrap: { width: 280 } }));
-    label.setOrigin(0.5, 0.5).setDepth(13.1);
-    const w = Math.max(170, label.width + 36);
-    const h = label.height + 24;
-    const g = add(c, scene.add.graphics());
-    g.setDepth(13);
-    g.fillStyle(HEX.ink, 1);
-    g.fillRect(sign.x - 7, y, 14, 90);
-    g.fillRoundedRect(sign.x - w / 2 - 5, y - h / 2 - 5, w + 10, h + 10, 10);
-    g.fillStyle(0xffe9a8, 1);
-    g.fillRoundedRect(sign.x - w / 2, y - h / 2, w, h, 8);
-    signs.push({ x: sign.x, y, label, board: g });
-  }
+  for (const sign of track.signs) signs.push(plantSign(b, sign.x, copy.signs[sign.key]));
 
   drawStart(b, track, copy);
   drawFinish(b, track, copy);
@@ -1318,37 +1302,57 @@ function drawPuddles(b: Builder, track: Course) {
   }
 }
 
+export function plantSign(b: Builder, x: number, text: string): SignView {
+  const c = b.chunkFor(x);
+  const y = b.backY(x) + STREET + 24 + 84;
+  const label = b.add(c, b.scene.add.text(x, y, text, { fontFamily: b.fonts.display, fontSize: "26px", color: CSS.ink, align: "center", wordWrap: { width: 280 } }));
+  label.setOrigin(0.5, 0.5).setDepth(13.1);
+  const w = Math.max(170, label.width + 36);
+  const h = label.height + 24;
+  const g = b.add(c, b.scene.add.graphics());
+  g.setDepth(13);
+  g.fillStyle(HEX.ink, 1);
+  g.fillRect(x - 7, y, 14, 90);
+  g.fillRoundedRect(x - w / 2 - 5, y - h / 2 - 5, w + 10, h + 10, 10);
+  g.fillStyle(0xffe9a8, 1);
+  g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 8);
+  return { x, y, label, board: g };
+}
+
 function drawChalk(b: Builder, track: Course, copy: RaceCopy) {
-  for (const mark of track.chalk) {
-    const s = track.surfaces[mark.surface];
-    const y = heightAt(s, mark.x);
-    const ang = Math.atan2(heightAt(s, mark.x + 20) - heightAt(s, mark.x - 20), 40);
-    const c = b.chunkFor(mark.x);
-    const text = b.add(c, b.scene.add.text(mark.x, y - (mark.surface === 0 ? 26 : 8), mark.kind === "hold" ? copy.chalk.hold : copy.chalk.jump, { fontFamily: b.fonts.display, fontSize: "30px", color: CSS.white }));
-    text.setOrigin(0.5, 0.5).setRotation(ang).setAlpha(0.82).setDepth(mark.surface === 0 ? 0.7 : 1.7);
-    const g = b.add(c, b.scene.add.graphics());
-    g.setDepth(mark.surface === 0 ? 0.7 : 1.7);
-    g.lineStyle(5, HEX.white, 0.75);
-    if (mark.kind === "jump") {
-      const x = mark.x + 70;
-      const yy = heightAt(s, x) - 20;
-      g.beginPath();
-      g.moveTo(x - 16, yy - 14);
-      g.lineTo(x + 16, yy + 14);
-      g.moveTo(x + 16, yy - 14);
-      g.lineTo(x - 16, yy + 14);
-      g.strokePath();
-    } else {
-      const x = mark.x - 120;
-      const yy = heightAt(s, x) - 22;
-      g.beginPath();
-      g.moveTo(x - 30, yy);
-      g.lineTo(x + 20, yy);
-      g.lineTo(x + 8, yy - 10);
-      g.moveTo(x + 20, yy);
-      g.lineTo(x + 8, yy + 10);
-      g.strokePath();
-    }
+  for (const mark of track.chalk) chalkMark(b, track, copy, mark);
+}
+
+export function chalkMark(b: Builder, track: Course, copy: RaceCopy, mark: Chalk) {
+  const s = track.surfaces[mark.surface];
+  const y = heightAt(s, mark.x);
+  const ang = Math.atan2(heightAt(s, mark.x + 20) - heightAt(s, mark.x - 20), 40);
+  const c = b.chunkFor(mark.x);
+  const text = b.add(c, b.scene.add.text(mark.x, y - (mark.surface === 0 ? 26 : 8), mark.kind === "hold" ? copy.chalk.hold : copy.chalk.jump, { fontFamily: b.fonts.display, fontSize: "30px", color: CSS.white }));
+  text.setOrigin(0.5, 0.5).setRotation(ang).setAlpha(0.82).setDepth(mark.surface === 0 ? 0.7 : 1.7);
+  const g = b.add(c, b.scene.add.graphics());
+  g.setDepth(mark.surface === 0 ? 0.7 : 1.7);
+  g.lineStyle(5, HEX.white, 0.75);
+  if (mark.kind === "jump") {
+    const x = mark.x + 70;
+    const yy = heightAt(s, x) - 20;
+    g.beginPath();
+    g.moveTo(x - 16, yy - 14);
+    g.lineTo(x + 16, yy + 14);
+    g.moveTo(x + 16, yy - 14);
+    g.lineTo(x - 16, yy + 14);
+    g.strokePath();
+  } else {
+    const x = mark.x - 120;
+    const yy = heightAt(s, x) - 22;
+    g.beginPath();
+    g.moveTo(x - 30, yy);
+    g.lineTo(x + 20, yy);
+    g.lineTo(x + 8, yy - 10);
+    g.moveTo(x + 20, yy);
+    g.lineTo(x + 8, yy + 10);
+    g.strokePath();
   }
+  return [text, g];
 }
 

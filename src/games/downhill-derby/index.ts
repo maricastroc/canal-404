@@ -2,7 +2,8 @@ import * as Phaser from "phaser";
 import type { GameHostContext, GameInstance, GameModule, IntroMilestone, LevelGoal, StartOptions } from "@/games/types";
 import { RACE_COPY } from "./copy";
 import { DEFAULT_CAMERA, InputState } from "./input";
-import { firstWin, settleGoals, trackGoals } from "./goals";
+import { earnFeat, firstWin, openFeats, settleGoals, trackGoals } from "./goals";
+import type { FeatId } from "./save";
 import { goalOf, raceResult } from "./result";
 import { addWin, christmasKeepsake, isMaster, isUnlocked, loadSave, MASTER_TOTAL, masterCount, settleCard, updateSave, wonWith, writeSave } from "./save";
 import { BootScene } from "./scenes/BootScene";
@@ -32,6 +33,7 @@ function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
   const input = new InputState();
   const forms = new Map<string, RaceForm>();
+  const earned = new Map<CourseId, Set<FeatId>>();
   const rivals = new Map<CourseId, Promise<readonly RivalDef[]>>();
   const initial = loadSave();
   let level = 0;
@@ -114,13 +116,21 @@ function mount(ctx: GameHostContext): GameInstance {
       });
       unlockedNow = target;
     },
+    challenges: {
+      open: (id) => openFeats(loadSave(), id),
+      earn: (id, feat) => {
+        updateSave((save) => earnFeat(save, id, feat));
+        earned.set(id, (earned.get(id) ?? new Set<FeatId>()).add(feat));
+      },
+    },
     onShow: (points) => ctx.onEvent({ type: "score", score: points }),
     announce: (message) => ctx.onEvent({ type: "announce", message }),
     onFinish: (finish: RaceFinish) => {
       const recent = formFor(finish.course, finish.cart).recent;
       if (recent.length > 0) skill = skillOf(formPace(recent), finish.course, finish.cart);
       const save = loadSave();
-      const goals = settleGoals(save, finish.course, finish.cart, finish.stats, finish.place);
+      const goals = settleGoals(save, finish.course, finish.cart, finish.stats, finish.place, earned.get(finish.course));
+      earned.delete(finish.course);
       const status = finish.course === "christmas" ? settleCard(save, { time: finish.time, place: finish.place, cart: finish.cart, at: Date.now() }) : null;
       const card = status && save.christmasCard ? { status, race: save.christmasCard } : null;
       writeSave(save);

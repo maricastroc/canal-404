@@ -9,7 +9,7 @@ import type { SoundRecipe } from "@/lib/audio/types";
 import type { Locale } from "@/i18n/locales";
 import { RACE_COPY, type FinaleCourse, type RaceCopy } from "../copy";
 import type { CameraTuning, InputState } from "../input";
-import type { TrackRecord } from "../save";
+import type { FeatId, TrackRecord } from "../save";
 import { RIVAL_PARAMS, cloneParams, type Params } from "../sim/params";
 import { CAMPAIGN_COURSES, placeOf, RACE_SLOTS, slotDef } from "../sim/score";
 import { FORM_RUNS, firstTargets, formPace, NEW_CART_PACE, NEW_TRACK_PACE, paceTargets, pickFitas, RECORD_PACE, rivalLimits, skillPace, type PaceSource } from "../sim/pick";
@@ -26,7 +26,8 @@ import { RaceMusic } from "../music";
 import { boing, DOWNHILL_SFX, PADDLE, poseSound, rollGrain, windGrain } from "../sounds";
 import { CartView } from "./cart";
 import { featsIn } from "../goals";
-import { CoachPlan, CoachView, coachButton } from "./coach";
+import { ChallengeCues } from "./challenges";
+import { CoachPlan, CoachView, coachButton, type CoachBeat } from "./coach";
 import { WorldFx } from "./fx";
 import { LeanSweep, leanGraphics, leanTree } from "./leanGraphics";
 import { formatNumber } from "@/i18n/format";
@@ -86,6 +87,7 @@ export type SceneBridge = {
   pennant: boolean;
   records: { load: (course: CourseId) => TrackRecord | null; save: (course: CourseId, record: TrackRecord) => void; win: (course: CourseId, cart: CartId) => void; won: (course: CourseId, cart: CartId) => boolean };
   onBeat: (course: CourseId, rival: CartId) => void;
+  challenges: { open: (course: CourseId) => FeatId[]; earn: (course: CourseId, feat: FeatId) => void };
   onShow: (points: number) => void;
   onFinish: (finish: RaceFinish) => void;
   announce: (message: string) => void;
@@ -288,6 +290,7 @@ export class RaceScene extends Phaser.Scene {
   private perfectShouts = 0;
   private perfectAt = -Infinity;
   private hitInStep = false;
+  private cues!: ChallengeCues;
   private coachPlan: CoachPlan | null = null;
   private coachView!: CoachView;
   private lastCrash: string | null = null;
@@ -354,6 +357,11 @@ export class RaceScene extends Phaser.Scene {
     this.lipViews = terrain.lips;
     this.signs = terrain.signs;
     this.ambient = new Ambient(terrain.builder, this.worldLayer, this.track, terrain.zones, this.copy);
+    this.cues = new ChallengeCues(terrain.builder, this.worldLayer, this.track, this.copy, {
+      shout: (text, color) => this.shout("challenge", text, { priority: 2, color, size: 48, life: 1.6 }),
+      tag: (key, text, color) => this.hud.tag(key, text, color),
+    });
+    if (this.cues.sign) this.signs.push(this.cues.sign);
     this.voice = new RivalVoice(this, this.worldLayer, this.bridge.fonts.display);
     this.ambient.waiting(dressGaps(terrain.builder, terrain.zones, this.track));
     this.trailG = this.add.graphics();
@@ -479,7 +487,7 @@ export class RaceScene extends Phaser.Scene {
     if (fps < QUALITY.minFps && busy > QUALITY.busyMs) this.setQuality(this.quality + 1);
   }
 
-  private tipFor(key: "align" | "awnings" | "loop" | "jumpLine") {
+  private tipFor(key: "align" | "awnings" | "loop" | "jumpLine" | "flip") {
     const tips = this.copy.tips;
     if (this.touchActive) return tips[`${key}Touch`];
     return currentDevice() === "pad" ? tips[`${key}Pad`] : tips[key];
@@ -951,6 +959,7 @@ export class RaceScene extends Phaser.Scene {
     this.record = this.bridge.records.load(this.track.id);
     const form = this.bridge.form;
     if (form.coach < 0) form.coach = this.record ? 0 : this.track.id === "arlindo" ? 2 : 1;
+    this.cues.begin(this.bridge.challenges.open(this.track.id), form.runs);
     this.coachPlan = form.coach > 0 ? new CoachPlan(this.track, form.coach === 2 && this.track.id === "arlindo") : null;
     this.sectionMarks = [];
     this.nextSection = 0;
@@ -1231,6 +1240,8 @@ export class RaceScene extends Phaser.Scene {
     const events = sim.drain();
     this.hitInStep = events.some((e) => e.type === "hit" && e.penalized && !e.bounced);
     for (const e of events) this.handleEvent(e, speedBefore);
+    const passed = this.cues.step(sim);
+    if (passed) this.meet(passed, this.copy.challenge.allStands);
     if (this.bounceMissPending && sim.bounceGrace === 0) {
       this.bounceMissPending = false;
       this.bounceMiss(this.copy.bounceMiss);
@@ -1285,6 +1296,15 @@ export class RaceScene extends Phaser.Scene {
     let key = this.track.sections[0]?.key ?? "start";
     for (const s of this.track.sections) if (s.x <= x) key = s.key;
     return key;
+  }
+
+  private meet(feat: FeatId, text: string) {
+    this.cues.close(feat);
+    this.bridge.challenges.earn(this.track.id, feat);
+    this.hud.shout("challenge", text, { priority: 5, color: CSS.sun, size: 62, sub: this.copy.challenge.done, life: 1.7 });
+    this.sfx(DOWNHILL_SFX.shortcut);
+    this.fx.confetti(this.sim.x, this.sim.y - 200, 30);
+    this.bridge.announce(this.copy.challenge.done);
   }
 
   private bounceMiss(text: string) {
@@ -1363,6 +1383,7 @@ export class RaceScene extends Phaser.Scene {
   private handleEvent(e: SimEvent, speedBefore: number) {
     const c = this.copy;
     const s = this.sim;
+    const met = this.cues.event(e, s);
     switch (e.type) {
       case "takeoff":
         if (e.popped) this.coachPlan?.jumped();
@@ -1414,7 +1435,10 @@ export class RaceScene extends Phaser.Scene {
           this.fx.impact(s.x, s.y, strength * 0.7);
           this.sfx(DOWNHILL_SFX.landPerfect, 0.8 + strength * 0.4);
           this.fx.sparkle(s.x, s.y);
-          if (e.flips > 0) {
+          if (met) {
+            this.meet(met, c.flip(e.flips));
+            this.hitStop(0.08);
+          } else if (e.flips > 0) {
             this.shout("land", c.flip(e.flips), { priority: 3, color: "#f27aa8", size: 64, sub: c.perfect });
             this.hitStop(0.06 + Math.min(e.flips, 3) * 0.02);
           }
@@ -1430,7 +1454,8 @@ export class RaceScene extends Phaser.Scene {
           this.fx.impact(s.x, s.y, strength + 0.3, 0xc9a77c);
           this.sfx(DOWNHILL_SFX.landOk, 0.9 + strength * 0.4);
           this.hud.tag("ok", e.posed ? c.poseDrop : e.delta > this.bridge.params.okTol * 0.8 ? c.nearMiss : c.ok, "#ffb08a");
-          if (e.flips > 0) this.hud.tag("flip", c.flip(e.flips), "#f27aa8");
+          if (met) this.meet(met, c.flip(e.flips));
+          else if (e.flips > 0) this.hud.tag("flip", c.flip(e.flips), "#f27aa8");
           if (this.alignLessons < 3) this.alignTip();
         }
         if (e.quality === "ok" || delta > 0) this.hud.flashSpeed(delta);
@@ -1532,7 +1557,10 @@ export class RaceScene extends Phaser.Scene {
           this.sfx(boing(e.combo));
           this.cart.land(0.55);
           this.fx.impact(s.x, s.y, 0.3, 0xfff1a8);
-          if (e.combo >= 2) this.shout("bounce", c.bounce(e.combo), { priority: 2, color: CSS.mint, size: 48 + Math.min(e.combo, 8) * 3 });
+          const count = this.cues.bounceText(s);
+          if (met) this.meet(met, c.challenge.allAwnings);
+          else if (count) this.shout("bounce", count, { priority: 3, color: CSS.mint, size: 52 });
+          else if (e.combo >= 2) this.shout("bounce", c.bounce(e.combo), { priority: 2, color: CSS.mint, size: 48 + Math.min(e.combo, 8) * 3 });
           else this.hud.tag("bounce", c.bounce(1), CSS.mint);
           this.ambient.cheer(s.x, 0.2 + Math.min(e.combo, 8) * 0.1);
         } else {
@@ -1553,6 +1581,7 @@ export class RaceScene extends Phaser.Scene {
       case "manhole":
         this.sfx(DOWNHILL_SFX.splat);
         this.hud.tag("manhole", c.manhole, CSS.mint);
+        if (this.cues.guides("jetFlip")) this.hud.tip(this.tipFor("flip"), 3.2);
         break;
       case "jet":
         this.ambient.jetBurst();
@@ -1560,13 +1589,15 @@ export class RaceScene extends Phaser.Scene {
         this.sfx(DOWNHILL_SFX.lip);
         this.sfx(DOWNHILL_SFX.flutter);
         this.fx.impact(s.x, s.y, 1, 0x8fd4f7);
-        this.shout("jet", c.jet, { priority: 3, color: "#8fd4f7", size: 62 });
+        if (this.cues.guides("jetFlip")) this.hud.untag("lip");
+        else this.shout("jet", c.jet, { priority: 3, color: "#8fd4f7", size: 62 });
         break;
       case "flock":
         this.ambient.flock(e.clean);
         this.sfx(DOWNHILL_SFX.flutter);
         if (e.clean) {
-          this.shout("flock", c.flock.clean, { priority: 3, color: CSS.mint, size: 54 });
+          if (met) this.meet(met, c.flock.clean);
+          else this.shout("flock", c.flock.clean, { priority: 3, color: CSS.mint, size: 54 });
           this.sfx(DOWNHILL_SFX.shortcut);
           this.hud.flashSpeed(120);
         } else this.hud.tag("flock", c.flock.scared, "#ffb08a");
@@ -1577,7 +1608,7 @@ export class RaceScene extends Phaser.Scene {
           const key = stairs ? "stairs" : "cobbles";
           if (!this.surfaceTips.has(key)) {
             this.surfaceTips.add(key);
-            this.hud.tip(stairs ? c.stairs : c.cobbles, 2.4);
+            this.hud.tip(stairs ? c.stairs : c.cobbles, this.cues.guides("pigeons") ? 1.1 : 2.4);
           }
         }
         break;
@@ -1590,12 +1621,13 @@ export class RaceScene extends Phaser.Scene {
         this.sfx(DOWNHILL_SFX.shortcut);
         this.fx.sparkle(s.x, s.y);
         this.fx.confetti(s.x, s.y - 200, 30);
-        this.shout("secret", c.secret, { priority: 4, color: CSS.sun, size: 64 });
+        if (met) this.meet(met, c.secret);
+        else this.shout("secret", c.secret, { priority: 4, color: CSS.sun, size: 64 });
         break;
       }
       case "shortcut":
         this.sfx(DOWNHILL_SFX.shortcut);
-        this.shout("shortcut", c.shortcut, { priority: 3, color: CSS.mint, size: 60 });
+        if (this.track.surfaces[s.surface]?.kind !== "awning") this.shout("shortcut", c.shortcut, { priority: 3, color: CSS.mint, size: 60 });
         break;
       case "trick": {
         const flips = e.points === 300 ? 1 : e.points === 800 ? 2 : 3 + Math.round((e.points - 1500) / 800);
@@ -2065,6 +2097,7 @@ export class RaceScene extends Phaser.Scene {
     this.fx.update(dt);
     this.fireworks.update(dt, this.elapsed);
     this.treeLights.update(dt, this.elapsed);
+    this.cues.update(this.elapsed, this.bridge.reducedMotion);
     this.ambient.step = this.sim.step;
     this.ambient.lead = this.phase !== "countdown" ? Math.max(...this.world.rivals.map((t) => this.world.sample(t, "x"))) : -Infinity;
     this.ambient.racers = [x, ...this.world.rivals.map((t) => this.world.sample(t, "x"))];
@@ -2116,7 +2149,7 @@ export class RaceScene extends Phaser.Scene {
   private signBottom(x0: number, x1: number) {
     let low: number | null = null;
     for (const s of this.signs) {
-      if (s.x < x0 || s.x > x1) continue;
+      if (s.hidden || s.x < x0 || s.x > x1) continue;
       const bottom = s.y + (s.label.height / 2 + 17) * s.label.scaleY;
       if (low === null || bottom > low) low = bottom;
     }
@@ -2138,8 +2171,9 @@ export class RaceScene extends Phaser.Scene {
       if (!this.signsScaled) return;
       this.signsScaled = false;
       for (const s of this.signs) {
-        s.label.setScale(1).setAlpha(1);
-        s.board.setScale(1).setPosition(0, 0).setAlpha(1);
+        const a = s.hidden ? 0 : 1;
+        s.label.setScale(1).setAlpha(a);
+        s.board.setScale(1).setPosition(0, 0).setAlpha(a);
       }
       return;
     }
@@ -2148,7 +2182,7 @@ export class RaceScene extends Phaser.Scene {
     const scale = Math.min(1.8, Math.max(1, (10.5 * this.frame.unit) / (26 * z)));
     const reach = this.vw / (2 * z) + 700;
     for (const s of this.signs) {
-      if (Math.abs(s.x - this.cam.x) > reach) continue;
+      if (s.hidden || Math.abs(s.x - this.cam.x) > reach) continue;
       const a = Math.max(0, Math.min(1, (s.x - (x - 160)) / 220));
       s.label.setScale(scale).setAlpha(a);
       s.board.setScale(scale).setPosition(s.x - s.x * scale, s.y - s.y * scale).setAlpha(a);
@@ -2286,7 +2320,8 @@ export class RaceScene extends Phaser.Scene {
       g.fillCircle(hx, hy, 9);
     }
     const awning = !!land && this.track.surfaces[land.surface].kind === "awning";
-    if (land && awning && this.phase === "race") {
+    const guided = this.cues.awningBeat(sim, land) !== null;
+    if (land && awning && !guided && this.phase === "race") {
       const ready = land.steps <= p.rhythmPre;
       const r = 24 + Math.min(1, land.steps / 45) * 80;
       g.lineStyle(10, HEX.ink, 0.45);
@@ -2296,7 +2331,9 @@ export class RaceScene extends Phaser.Scene {
       g.fillStyle(ready ? HEX.mint : HEX.white, 0.95);
       g.fillCircle(land.x, land.y - 8, 9);
     }
-    if (!land || this.predictedAir < 0.6) return;
+    const flip = this.cues.flip(sim, land);
+    if (flip && this.quality < QUALITY.tiers) this.drawFlip(g, x + Math.sin(sim.angle) * 80, y - Math.cos(sim.angle) * 80, flip.turn, flip.dir);
+    if (!land || guided || flip || this.predictedAir < 0.6) return;
     const perfectTol = p.perfectTol + sim.rules.perfectTol;
     if (awning && Math.abs(wrap(sim.angle - land.slope)) * (180 / Math.PI) <= perfectTol) return;
     if (!this.flightTip && this.alignLessons < 3) {
@@ -2407,21 +2444,45 @@ export class RaceScene extends Phaser.Scene {
     }
   }
 
+  private drawFlip(g: Phaser.GameObjects.Graphics, x: number, y: number, turn: number, dir: -1 | 1) {
+    g.lineStyle(20, HEX.ink, 0.45);
+    g.strokeCircle(x, y, 150);
+    if (turn <= 0) return;
+    const from = -Math.PI / 2;
+    g.lineStyle(13, HEX.mint, 1);
+    g.beginPath();
+    g.arc(x, y, 150, from, from + dir * Math.min(1, turn) * Math.PI * 2, dir < 0);
+    g.strokePath();
+  }
+
+  private challengeBeat(land: ReturnType<DownhillSim["predictLanding"]>): CoachBeat | null {
+    const sim = this.sim;
+    const { leftHeld, rightHeld } = this.bridge.input;
+    return this.cues.flipBeat(sim, land, leftHeld || rightHeld) ?? this.cues.awningBeat(sim, land) ?? this.cues.pigeonBeat(sim);
+  }
+
   private updateCoach(dt: number, x: number, y: number, land: ReturnType<DownhillSim["predictLanding"]>) {
     const plan = this.coachPlan;
     const sim = this.sim;
-    const live = !!plan && this.phase === "race" && !sim.finished;
-    const beat = live && plan ? plan.tick(dt * plan.scale, dt, { mode: sim.tumbling ? "crash" : sim.mode, surface: sim.surface, x: sim.x, speed: sim.speed, crouch: sim.crouch, angle: sim.angle, land, air: this.predictedAir, perfectTol: this.bridge.params.perfectTol + sim.rules.perfectTol }) : null;
+    const racing = this.phase === "race" && !sim.finished;
+    const live = !!plan && racing;
+    const cue = racing ? this.challengeBeat(land) : null;
+    const lesson = live && plan ? plan.tick(dt * plan.scale, dt, { mode: sim.tumbling ? "crash" : sim.mode, surface: sim.surface, x: sim.x, speed: sim.speed, crouch: sim.crouch, angle: sim.angle, land, air: this.predictedAir, perfectTol: this.bridge.params.perfectTol + sim.rules.perfectTol }) : null;
     if (plan && !live) plan.scale = 1;
+    const beat = cue ?? lesson;
     const touch = this.touchActive;
     this.hud.coach(touch ? coachButton(beat) : null, dt);
     const tall = this.phone;
     const s = tall ? this.frame.unit * 0.55 : 1;
-    const shown = beat && (touch || beat.kind !== "spin") ? beat : null;
-    const p = this.toScreen(x, y);
+    const shown = beat && (touch || cue || beat.kind !== "spin") ? beat : null;
+    const onAwning = cue?.kind === "jump" && land !== null;
+    const p = onAwning ? this.toScreen(land.x, land.y) : this.toScreen(x, y);
     const top = tall ? (this.phoneHud?.hudBottom ?? 0) + 150 * s : 260;
-    const sx = Phaser.Math.Clamp(p.x - 10 * this.cam.zoom, 170 * s, this.vw - 170 * s);
-    const sy = Phaser.Math.Clamp(p.y - 280 * this.cam.zoom - 70 * s, top, this.vh - 120 * s);
+    const z = this.cam.zoom;
+    const want = onAwning ? p.y - 8 * z : p.y - 280 * z - 70 * s;
+    const sy = Phaser.Math.Clamp(want, top, this.vh - 120 * s);
+    const aside = cue && !onAwning && sy - want > 50 * s ? 190 * z + 70 * s : 0;
+    const sx = Phaser.Math.Clamp(p.x - 10 * z + aside, 170 * s, this.vw - 170 * s);
     this.coachView.update(dt, shown, sx, sy, s, touch ? "touch" : currentDevice() === "pad" ? "pad" : "keys");
   }
 
