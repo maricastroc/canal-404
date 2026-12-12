@@ -28,7 +28,7 @@ type Callout = { key: string; text: Phaser.GameObjects.Text; sub: Phaser.GameObj
 
 const HEADLINE_Y = 296;
 const ROWS = 4;
-const PANEL_H = 226;
+export const STANDINGS_PANEL = { x: 20, y: 16, w: 376, h: 226 };
 const LEAVE = 0.08;
 const TREND_ICON = 44;
 const EDGE_ICON = 34;
@@ -241,7 +241,7 @@ export class Hud implements RaceHud {
   private drawPanels() {
     const g = this.panel;
     g.clear();
-    plate(g, 20, 16, 376, PANEL_H, { fill: HEX.plum800, alpha: 0.94 });
+    plate(g, STANDINGS_PANEL.x, STANDINGS_PANEL.y, STANDINGS_PANEL.w, STANDINGS_PANEL.h, { fill: HEX.plum800, alpha: 0.94 });
     g.lineStyle(3, HEX.paper, 0.16);
     g.beginPath();
     g.moveTo(38, 102);
