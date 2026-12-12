@@ -6,6 +6,7 @@ const SPOTLIGHTS: Record<string, AdSpotlight> = {
   "meta-pijama": { game: "pajama-war" },
   "meta-ladeira": { game: "downhill-derby", plain: true },
   "meta-natal": { game: "downhill-derby" },
+  "meta-lanche": { game: "food-fight" },
 };
 
 export function adSpotlight(search: string): AdSpotlight | null {
