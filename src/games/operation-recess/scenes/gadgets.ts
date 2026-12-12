@@ -15,6 +15,7 @@ const LOCKER_RATTLE_MS = 460;
 const LOCKER_DEMO = { ms: 900, far: 820, near: 300 };
 const LOCKER_SEEN = 40;
 const LOCKER_REACH = 380;
+const LOCKER_STEP = 40;
 const BUMP = { every: 150, open: 60, close: 75, crack: 0.72, push: 16 };
 const STUFF_DEPTH = { inside: 8.55, out: 13 };
 const STUFF_FADE = { delay: 1300, ms: 400 };
@@ -251,13 +252,13 @@ export class Locker {
       case "idle":
         if (h.x < this.x - LOCKER_REACH) this.fromAfar = true;
         if (!this.api.seen(this.x, LOCKER_SEEN)) return;
-        if (this.demo && this.fromAfar && h.x > this.x - LOCKER_DEMO.far && h.x < this.x - LOCKER_DEMO.near) {
+        if (this.demo && (this.fromAfar || h.vx > LOCKER_STEP) && h.x > this.x - LOCKER_DEMO.far && h.x < this.x - LOCKER_DEMO.near) {
           this.demo = false;
           this.harmless = true;
           this.rattle(t, LOCKER_DEMO.ms);
           return;
         }
-        if (h.x > this.x - LOCKER_REACH && h.x < this.x - 70 && h.vx > 40 && h.grounded && Math.abs(h.feet - FLOOR_Y) < 10) {
+        if (h.x > this.x - LOCKER_REACH && h.x < this.x - 70 && h.vx > LOCKER_STEP && h.grounded && Math.abs(h.feet - FLOOR_Y) < 10) {
           this.demo = false;
           this.harmless = false;
           this.rattle(t, LOCKER_RATTLE_MS);
