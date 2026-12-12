@@ -137,7 +137,7 @@ export function TvScreen({ channel, badge, next = null, switching, osd, flash, r
       style={{ borderRadius: SCREEN_RADIUS, ...style }}
     >
       <div key={`${channel}-${take}`} aria-hidden className="absolute inset-0" style={{ animation: "channel-in 220ms ease-out both" }}>
-        <ChannelContent id={channel} />
+        <ChannelContent id={channel} christmas={badge === "christmas"} />
       </div>
       {onZoom && !fullCta && (
         <button

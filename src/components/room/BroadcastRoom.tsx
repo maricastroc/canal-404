@@ -57,7 +57,7 @@ import { useSchedule } from "@/components/catalog/useSchedule";
 import { missionPlace } from "@/components/missions/parts";
 import { useMissionToday } from "@/lib/missions/hooks";
 import { missionText } from "@/lib/missions/text";
-import { PLAYABLE, type GameSlug } from "@/games/registry";
+import { PLAYABLE, type GameMeta, type GameSlug } from "@/games/registry";
 import { bestRecord, plays, programOrder, unplayedGames } from "@/lib/schedule";
 import { RoomBackdrop } from "./RoomBackdrop";
 import { RoomButton, RoomLink } from "./RoomObject";
@@ -65,6 +65,7 @@ import { useMascotDirector } from "./useMascotDirector";
 import { useLook, useLookStore, type LookStore } from "./lookStore";
 import { unlockedTracks } from "@/lib/audio/unlocks";
 import { seasonalLevel } from "@/lib/seasons";
+import { adSpotlight } from "./adSpotlight";
 
 const FIRST_VISIT_GAME = "pajama-war";
 
@@ -401,6 +402,8 @@ export function BroadcastRoom() {
   const channels = CHANNELS[locale];
   const reduced = useReducedMotion();
   const hydrated = useHydrated();
+  const ad = useMemo(() => (hydrated ? adSpotlight(window.location.search) : null), [hydrated]);
+  const specialLevel = useCallback((game: GameMeta) => (ad?.plain && game.slug === ad.game ? -1 : seasonalLevel(game.levels)), [ad]);
   const progress = useProgress();
   const { play, hover } = useSound();
   const music = useMusicState();
@@ -504,11 +507,11 @@ export function BroadcastRoom() {
     const returning = progress.visits > 1;
     const best = !onAir && returning && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
     const featured = returning ? PLAYABLE.find((game) => seasonalLevel(game.levels) >= 0) : PLAYABLE.find((game) => game.slug === FIRST_VISIT_GAME);
-    const start = featured?.slug ?? (onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug));
+    const start = ad?.game ?? featured?.slug ?? (onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug));
     setChannel(start);
     setLastRegular(start);
     markSeen(start);
-  }, [schedule, missionSettled, onAir, markSeen, progress, locale]);
+  }, [ad, schedule, missionSettled, onAir, markSeen, progress, locale]);
 
   useEffect(() => {
     const wait = window.setTimeout(() => setMissionWaitOver(true), 2500);
@@ -536,7 +539,7 @@ export function BroadcastRoom() {
     const best = bestRecord(progress, locale);
     const text = () => {
       const game = channels[onTv.current]?.game;
-      const special = game?.levels?.[seasonalLevel(game.levels)];
+      const special = game?.levels?.[specialLevel(game)];
       return !returning
         ? copy.greetNew(PLAYABLE.length, onTv.current === MISSION_CHANNEL)
         : game && special
@@ -556,7 +559,7 @@ export function BroadcastRoom() {
       }, 450),
     );
     if (!returning && mission) greetTimers.current.push(window.setTimeout(() => say({ ...missionGreeting(mission, locale, onTv.current === MISSION_CHANNEL), duration: 7000, announce: false, skippable: true }), 9700));
-  }, [channels, copy, hydrated, locale, lookAtSpot, missionSettled, momentOf, progress, schedule, say, poke]);
+  }, [channels, copy, hydrated, locale, lookAtSpot, missionSettled, momentOf, progress, schedule, say, specialLevel, poke]);
 
   useEffect(() => {
     if (!onAir) return;
@@ -651,10 +654,10 @@ export function BroadcastRoom() {
     (id: ChannelId): TvBadge => {
       const game = channels[id]?.game;
       if (!game) return null;
-      if (seasonalLevel(game.levels) >= 0) return "christmas";
+      if (specialLevel(game) >= 0) return "christmas";
       return schedule.state(game) === "unplayed" ? "new" : null;
     },
-    [channels, schedule],
+    [channels, schedule, specialLevel],
   );
 
   const channelLine = useCallback(

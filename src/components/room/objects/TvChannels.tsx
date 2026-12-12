@@ -7,7 +7,6 @@ import { useCopy, useLocale } from "@/i18n/client";
 import { localized, type Localized } from "@/i18n/copy";
 import type { Locale } from "@/i18n/locales";
 import { P } from "@/lib/palette";
-import { seasonalLevel } from "@/lib/seasons";
 import { MissionScreen } from "../MissionOnAir";
 import { useTapeProgram } from "../tapes/programs";
 import { TAPES, isTape, type TapeId } from "./tapes";
@@ -323,7 +322,7 @@ function TapeScreen({ id }: { id: TapeId }) {
   return <Screen />;
 }
 
-export function ChannelContent({ id }: { id: ChannelId }) {
+export function ChannelContent({ id, christmas }: { id: ChannelId; christmas: boolean }) {
   const channels = CHANNELS[useLocale()];
   switch (id) {
     case "dead-end-street":
@@ -346,6 +345,6 @@ export function ChannelContent({ id }: { id: ChannelId }) {
   }
   if (isTape(id)) return <TapeScreen id={id} />;
   const game = channels[id]?.game;
-  if (game && seasonalLevel(game.levels) >= 0) return <ChristmasScreen game={game} />;
+  if (game && christmas) return <ChristmasScreen game={game} />;
   return game ? <GameScreen game={game} /> : <BarsScreen />;
 }
