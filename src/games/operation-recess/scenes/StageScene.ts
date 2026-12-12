@@ -296,6 +296,7 @@ export class StageScene extends Phaser.Scene {
       dust: (x, y, dir) => this.dust(x, y, dir),
       spawnWave: (x, y, dir, big) => this.addWave(x, y, dir, big),
       groundAt: (x) => this.world.groundAt(x) || this.carts.some((c) => Math.abs(c.img.x - x) < 120),
+      parted: (x) => this.parted(x),
       seen: (x, pad) => this.onScreen(x, pad),
       quake: (power) => this.scenery.quake(power),
       room: (event, dir) => this.scenery.room(event, dir),
@@ -462,6 +463,14 @@ export class StageScene extends Phaser.Scene {
     for (const sh of this.shelves) check(sh.zone.body as Phaser.Physics.Arcade.StaticBody);
     for (const c of this.carts) check(c.img.body as Phaser.Physics.Arcade.Body);
     return best;
+  }
+
+  private floorOf(x: number) {
+    return this.level.ground.findIndex(([a, b]) => x >= cx(a) && x < cx(b + 1));
+  }
+
+  private parted(x: number) {
+    return this.level.posts === true && this.floorOf(x) !== this.floorOf(this.hero.x);
   }
 
   private queue(self: Enemy) {
