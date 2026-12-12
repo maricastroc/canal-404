@@ -6,7 +6,7 @@ import { KID_FACES } from "../kidArt";
 import { COPY, type StreetCopy } from "../copy";
 import { FULL_FRAME, type Frame } from "../layout";
 import type { PhaseDef } from "../phases";
-import { cartoonText, fitLine, glyphOffset, plate, plateScale, type Fonts } from "../../kit/ui";
+import { cartoonText, evenWrap, fitLine, glyphOffset, plate, plateScale, type Fonts } from "../../kit/ui";
 import { attentionPulse, attentionRing } from "@/games/kit/coach";
 import { pressed } from "../../kit/press";
 import { targetArrow, type StreetHud } from "./ui";
@@ -719,7 +719,8 @@ export class DockHud implements StreetHud {
     const fs = 38 * k;
     const maxW = Math.min(st.w * 0.66, 300 * k);
     const name = this.label(0, 0, this.copy.touch.names[who], 9, face.name);
-    const body = this.label(0, 0, text, 14, CSS.ink, { wrap: maxW - fs - pad * 3 });
+    const body = this.label(0, 0, text, 14, CSS.ink);
+    evenWrap(body, maxW - fs - pad * 3);
     const textW = Math.max(name.width, body.width);
     const w = pad * 3 + fs + textW;
     const h = Math.max(fs, name.height + body.height - 4 * k) + pad * 2;
