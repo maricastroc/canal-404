@@ -77,6 +77,7 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
             className="paper fixed inset-x-3 top-[5.2rem] z-50 max-h-[calc(100svh-6rem)] overflow-y-auto flat:top-[4.2rem] flat:max-h-[calc(100svh-5rem)] border-[3px] border-ink p-4 shadow-[var(--shadow-ink-lg)] wobbly min-[56rem]:hidden"
           >
+            <InstallMenuItem onPick={onClose} className="mb-3 rotate-1" />
             <ul className="flex flex-col gap-3">
               {items.map((item, i) => {
                 const active = isActive(pathname, item.href);
@@ -102,7 +103,6 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
                 );
               })}
             </ul>
-            <InstallMenuItem onPick={onClose} className="mt-3 -rotate-1" />
             <LanguageSwitch variant="drawer" className="mt-3 rotate-1" />
             <div className="mt-5 flex justify-center">
               <AudienceCounter />
