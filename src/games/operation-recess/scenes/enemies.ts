@@ -41,6 +41,8 @@ export type StageApi = {
 
 export type Summon = { from: number; to: number; style: EnemyStyle; reply: boolean };
 
+export type MonitorRank = "patrol" | "runner" | "guard" | "whistle" | "sign" | "called";
+
 export type HitResult = "hit" | "block" | "kill" | "dodge" | null;
 
 const MON_SCALE = 0.9;
@@ -246,6 +248,13 @@ export abstract class Enemy {
 
   get grounded() {
     return this.body.blocked.down || this.body.touching.down;
+  }
+
+  get rank(): MonitorRank {
+    if (this.summoned) return "called";
+    if (this.kind === "whistle") return "whistle";
+    if (this.kind === "shield") return "sign";
+    return this.art === "guard" ? "guard" : this.art === "runner" ? "runner" : "patrol";
   }
 
   get headTop() {

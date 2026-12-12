@@ -18,7 +18,7 @@ import { Inspector } from "./boss";
 import { loadLevelArt } from "./BootScene";
 import { FrameCamera, type Focus, type High } from "./camera";
 import { TouchDeck } from "./deck";
-import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type Orderer, type StageApi, type Summon } from "./enemies";
+import { CommonMonitor, makeEnemy, ShieldMonitor, Wave, WhistleMonitor, type Enemy, type HeroView, type MonitorRank, type Orderer, type StageApi, type Summon } from "./enemies";
 import { Ball, BallSpawner, Bell, Cart, Item } from "./hazards";
 import { currentFrame, watchFrame } from "./frame";
 import { GraphicsCull } from "./cull";
@@ -103,6 +103,10 @@ const RESPAWN_HOLD_MS = 450;
 const DOOR_KID: Record<Theme, string> = { corridor: "deco", yard: "lina", library: "mila", office: "lina" };
 const learned = new Set<Lesson>();
 
+function leading<K>(counts: Map<K, number>) {
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+}
+
 export class StageScene extends Phaser.Scene {
   private ctx!: GameHostContext;
   private copy!: RecessCopy;
@@ -167,6 +171,7 @@ export class StageScene extends Phaser.Scene {
   private heldBefore = false;
   private press: JumpPress | null = null;
   private blamed = new Map<Blame, number>();
+  private foes = new Map<MonitorRank, number>();
   private chips: Chip[] = [];
   private words!: PopWords;
   private exitZone: Phaser.Geom.Rectangle | null = null;
@@ -242,6 +247,7 @@ export class StageScene extends Phaser.Scene {
     this.called = false;
     this.arrows = false;
     this.blamed = new Map();
+    this.foes = new Map();
     this.chips = [];
     this.exitZone = null;
     this.lastSound = new Map();
@@ -1045,9 +1051,10 @@ export class StageScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "score", score: this.score });
   }
 
-  private hurt(fromX: number, cause?: { word: string; say: (hearts: number) => string }, blame: Blame = "monitor") {
+  private hurt(fromX: number, cause?: { word: string; say: (hearts: number) => string }, blame: Blame = "monitor", foe?: Enemy) {
     if (this.t < this.invulnUntil || this.mode !== "play") return;
     this.blamed.set(blame, (this.blamed.get(blame) ?? 0) + 1);
+    if (foe) this.foes.set(foe.rank, (this.foes.get(foe.rank) ?? 0) + 1);
     this.hearts -= 1;
     this.hits += 1;
     this.trace.hit(this.t);
@@ -1140,11 +1147,17 @@ export class StageScene extends Phaser.Scene {
     return LEVELS.reduce((sum, _l, i) => sum + (i === this.levelIndex ? Math.max(stars, records[i]?.stars ?? 0) : (records[i]?.stars ?? 0)), 0);
   }
 
+  insight(): ResultTelemetry | null {
+    return this.mode === "attract" ? null : this.telemetry(this.mode === "won");
+  }
+
   private telemetry(won: boolean): ResultTelemetry {
-    const top = [...this.blamed.entries()].sort((a, b) => b[1] - a[1])[0];
+    const top = leading(this.blamed);
+    const foe = leading(this.foes);
     const end = this.level.exit ? cx(this.level.exit.col) : this.level.boss ? cx(this.level.boss.arena) : this.world.width;
     return {
       ...(top ? { cause: top[0], causeHits: top[1] } : {}),
+      ...(foe ? { mishap: foe[0] } : {}),
       reach: won ? 100 : Math.round(Phaser.Math.Clamp(this.furthest / end, 0, 1) * 100),
       ...(this.boss && this.arena.entered ? { bossHp: this.boss.hp } : {}),
       bell: this.resumed,
@@ -1152,7 +1165,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private blameLine() {
-    const top = [...this.blamed.entries()].sort((a, b) => b[1] - a[1])[0];
+    const top = leading(this.blamed);
     return top ? this.copy.result.caughtBy(top[0], top[1]) : "";
   }
 
@@ -1653,12 +1666,12 @@ export class StageScene extends Phaser.Scene {
       const box = e.frozen ? null : e.attackBox();
       if (box && Phaser.Geom.Intersects.RectangleToRectangle(hr, box)) {
         e.landed();
-        this.hurt(e.x, undefined, e instanceof CommonMonitor && e.dashing ? "dash" : "monitor");
+        this.hurt(e.x, undefined, e instanceof CommonMonitor && e.dashing ? "dash" : "monitor", e);
       }
       const body = e.contactBox();
       if (body && this.t >= this.invulnUntil && this.mode === "play" && Phaser.Geom.Intersects.RectangleToRectangle(hr, body)) {
         e.gloat();
-        this.hurt(e.x, { word: this.copy.words.bumped, say: this.copy.say.bumped });
+        this.hurt(e.x, { word: this.copy.words.bumped, say: this.copy.say.bumped }, "monitor", e);
       }
     }
     if (this.boss) {
