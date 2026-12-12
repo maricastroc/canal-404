@@ -42,6 +42,7 @@ export type GameMeta = {
   leanPhoneHeader?: boolean;
   phoneRestartInPause?: boolean;
   touchRestartInPause?: boolean;
+  touchRestartApart?: boolean;
   sidewaysRail?: boolean;
   headerScore?: boolean;
   album?: boolean;
@@ -49,7 +50,7 @@ export type GameMeta = {
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "unlockOnFinish" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "touchRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "unlockOnFinish" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "touchRestartInPause" | "touchRestartApart" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
 
 type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -58,7 +59,7 @@ type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description
 
 const BASE = {
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
-  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia", "christmas"], seasons: { christmas: { from: "12-01", until: "01-06" } }, levelWord: "pista", unlockOnFinish: true, orientation: "any", touchRestartInPause: true },
+  "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia", "christmas"], seasons: { christmas: { from: "12-01", until: "01-06" } }, levelWord: "pista", unlockOnFinish: true, orientation: "any", touchRestartApart: true },
   "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any", sidewaysRail: true },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", sidewaysRail: true, album: true },
   "talent-show": {

@@ -522,10 +522,10 @@ const LINK_ROW =
 const LOOSE_ROW =
   "mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 max-sm:mt-3 max-sm:gap-x-2 max-sm:[&>*]:px-1 max-sm:[&>*]:text-[15px] max-sm:[&>*]:tracking-normal max-sm:[&_svg]:size-4";
 
-function ActionBar({ actions, links = [], note, className, loose = false }: { actions: BarAction[]; links?: ReactNode[]; note?: ReactNode; className: string; loose?: boolean }) {
+function ActionBar({ actions, links = [], note, className, loose = false, docked = 2 }: { actions: BarAction[]; links?: ReactNode[]; note?: ReactNode; className: string; loose?: boolean; docked?: number }) {
   const narrow = useNarrowScreen();
-  const main = narrow ? actions.slice(0, 2) : actions;
-  const extra = narrow ? actions.slice(2) : [];
+  const main = narrow ? actions.slice(0, docked) : actions;
+  const extra = narrow ? actions.slice(docked) : [];
   const tail = [
     ...extra.map((a) =>
       a.href ? (
@@ -546,7 +546,7 @@ function ActionBar({ actions, links = [], note, className, loose = false }: { ac
       {loose ? row : null}
       <div data-dock className={`${className} group-has-[input:focus]/panel:static`}>
         {main.map((a, i) => {
-        const phone = narrow ? ["max-sm:tracking-normal", i > 0 || a.label.length > 12 ? "max-sm:[&>svg]:hidden" : "", main.length === 1 ? "max-sm:col-span-2" : ""] : [];
+        const phone = narrow ? ["max-sm:tracking-normal", i > 0 || a.label.length > 12 ? "max-sm:[&>svg]:hidden" : "", i === 0 && main.length % 2 ? "max-sm:col-span-2" : ""] : [];
         const cls = [a.className, ...phone].filter(Boolean).join(" ");
         const body = (
           <>
@@ -1176,6 +1176,7 @@ export function ResultPanel({
   const after = finale && !onSpecial ? schedule.next([game.slug]) : null;
   const ahead = Boolean((onNext && !mission) || onSpecial || after);
   const nextAction: BarAction = { key: "next", label: fromStart ? copy.firstLevel(word) : copy.nextLevel(word), icon: <PlayIcon className="size-5 text-ink" />, tone: onNext && !mission ? "sun" : "cream", onClick: onNext };
+  const swapsPick = Boolean(onAlt && result.alt) && !game.resumable && result.altIcon !== "restart";
   const resultActions: BarAction[] = [
     ...(onNext && !mission ? [{ ...nextAction, buttonRef: mainRef }] : []),
     ...(onSpecial ? [{ key: "special", label: copy.special, icon: <GiftIcon className="size-5" />, tone: "tomato" as const, onClick: onSpecial, buttonRef: onNext ? undefined : mainRef }] : []),
@@ -1197,6 +1198,7 @@ export function ResultPanel({
     <ActionBar
       className="mt-5 flex flex-wrap gap-3 max-sm:sticky max-sm:-bottom-(--frame-pb) max-sm:z-10 max-sm:-mx-5 max-sm:-mb-5 max-sm:mt-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:rounded-b-[inherit] max-sm:border-t-[3px] max-sm:border-ink max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:paper max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[15px] max-[380px]:[&>button>svg]:hidden max-[380px]:[&>a>svg]:hidden max-[380px]:[&>*]:gap-1 max-[380px]:[&>*]:leading-tight max-[380px]:[&>*]:[text-wrap:balance] max-[380px]:[&>*]:text-sm max-[380px]:[&>*]:tracking-normal max-[380px]:[&_svg]:size-4 wideshort:mt-3 flat:sticky flat:-bottom-6 flat:z-10 flat:-mx-7 flat:-mb-7 flat:mt-3 flat:items-center flat:rounded-b-[inherit] flat:border-t-[3px] flat:border-ink flat:px-7 flat:py-2.5 flat:paper wideshort:flat:-mx-5 wideshort:flat:-mb-5 wideshort:flat:px-5"
       actions={resultActions}
+      docked={swapsPick ? resultActions.length : undefined}
       loose={docked}
       links={[
         <ShareResult key="share" game={game} result={result} />,

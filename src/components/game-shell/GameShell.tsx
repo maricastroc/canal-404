@@ -157,6 +157,7 @@ const FONT_WAIT_MS = 4000;
 const CODE_WAIT_MS = 45000;
 const STALL_MS = 15000;
 const MAX_REMOUNTS = 2;
+const RESTART_REST_MS = 2000;
 
 function settleWithin(work: Promise<unknown>, ms: number) {
   return new Promise<void>((resolve) => {
@@ -820,6 +821,14 @@ export function GameShell({ slug }: { slug: string }) {
     focusGame();
   };
 
+  const restartApart = touchScreen && Boolean(game.touchRestartApart);
+
+  const restartFromHeader = () => {
+    const startedAt = runRef.current?.startedAt;
+    if (restartApart && startedAt !== undefined && performance.now() - startedAt < RESTART_REST_MS) return;
+    restart();
+  };
+
   const alt = () => {
     instanceRef.current?.settle?.();
     leaveResult("alt");
@@ -850,6 +859,36 @@ export function GameShell({ slug }: { slug: string }) {
     const index = activeMission?.level && game.levels ? game.levels.findIndex((l) => l.id === activeMission.level) : -1;
     start(index >= 0 ? index : undefined);
   };
+
+  const pushRight = game.album ? "" : game.headerScore ? "ml-auto sm:ml-0" : "ml-auto";
+
+  const helpButton = (
+    <button
+      type="button"
+      onClick={() => {
+        if (stage === "playing") pause();
+        setShowAlbum(false);
+        setShowHelp(true);
+      }}
+      disabled={!canControl}
+      aria-label={copy.howTo}
+      className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-cream shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${restartApart ? "" : pushRight} ${game.leanPhoneHeader ? "max-sm:hidden" : ""}`}
+    >
+      <QuestionIcon className="size-6" />
+    </button>
+  );
+
+  const restartButton = game.resumable ? null : (
+    <button
+      type="button"
+      onClick={restartFromHeader}
+      disabled={!canControl}
+      aria-label={copy.restart}
+      className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-mint shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${restartApart ? pushRight : ""} ${game.leanPhoneHeader || game.phoneRestartInPause ? "max-sm:hidden" : ""} ${game.phoneRestartInPause && rail ? "hidden" : ""} ${game.touchRestartInPause ? "pointer-coarse:hidden" : ""}`}
+    >
+      <RestartIcon className="size-6" />
+    </button>
+  );
 
   return (
     <div data-game-shell onFocus={afterFocus} {...pressSound} className={`on-dark flex h-dvh overflow-clip bg-plum-900 ${rail ? "flex-row" : "flex-col"}`} style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
@@ -898,30 +937,9 @@ export function GameShell({ slug }: { slug: string }) {
             }}
           />
         ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            if (stage === "playing") pause();
-            setShowAlbum(false);
-            setShowHelp(true);
-          }}
-          disabled={!canControl}
-          aria-label={copy.howTo}
-          className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-cream shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.album ? "" : game.headerScore ? "ml-auto sm:ml-0" : "ml-auto"} ${game.leanPhoneHeader ? "max-sm:hidden" : ""}`}
-        >
-          <QuestionIcon className="size-6" />
-        </button>
-        {game.resumable ? null : (
-          <button
-            type="button"
-            onClick={restart}
-            disabled={!canControl}
-            aria-label={copy.restart}
-            className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-mint shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.leanPhoneHeader || game.phoneRestartInPause ? "max-sm:hidden" : ""} ${game.phoneRestartInPause && rail ? "hidden" : ""} ${game.touchRestartInPause ? "pointer-coarse:hidden" : ""}`}
-          >
-            <RestartIcon className="size-6" />
-          </button>
-        )}
+        {restartApart ? restartButton : null}
+        {helpButton}
+        {restartApart ? null : restartButton}
         <button
           type="button"
           onClick={stage === "paused" ? resume : pause}
