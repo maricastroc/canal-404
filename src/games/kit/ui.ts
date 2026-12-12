@@ -289,12 +289,27 @@ export function thoughtBalloon(g: Phaser.GameObjects.Graphics, x: number, y: num
 
 export type BubbleSide = "above" | "right";
 
+export function evenWrap(text: Phaser.GameObjects.Text, width: number) {
+  const { style } = text;
+  style.wordWrapWidth = width;
+  const lines = text.getWrappedText().length;
+  let low = width / 2;
+  let high = width;
+  for (let i = 0; lines > 1 && i < 6; i += 1) {
+    style.wordWrapWidth = (low + high) / 2;
+    if (text.getWrappedText().length > lines) low = style.wordWrapWidth;
+    else high = style.wordWrapWidth;
+  }
+  text.setWordWrapWidth(high);
+}
+
 export class Bubble {
   readonly container: Phaser.GameObjects.Container;
   private gfx: Phaser.GameObjects.Graphics;
   private text: Phaser.GameObjects.Text;
   private hideTimer?: Phaser.Time.TimerEvent;
   private baseScale = 1;
+  private evenWidth: number | null = null;
   private bounds = { left: 0, right: SCREEN_W, top: 0 };
   private k: number;
   private calm: boolean;
@@ -331,12 +346,14 @@ export class Bubble {
     this.bounds = { left, right, top };
   }
 
-  setWrap(width: number | null) {
+  setWrap(width: number | null, even = false) {
+    this.evenWidth = even ? width : null;
     this.text.setWordWrapWidth(width);
   }
 
   private layout(text: string, x: number, y: number, side: BubbleSide) {
     this.text.setText(text);
+    if (this.evenWidth) evenWrap(this.text, this.evenWidth);
     const w = this.text.width + 40;
     const h = this.text.height + 20;
     const left = side === "right" ? 30 : this.tail === "left" ? -34 : -(w - 34);

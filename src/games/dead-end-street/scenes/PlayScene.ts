@@ -303,7 +303,7 @@ export class PlayScene extends Phaser.Scene {
     this.decoBubble = new Bubble(this, this.ctx.fonts, "left", 36, 16);
     this.linaBubble = new Bubble(this, this.ctx.fonts, "left", 36, 16);
     this.tipBubble = new Bubble(this, this.ctx.fonts, "left", 28, 16);
-    this.tipBubble.setWrap(540);
+    this.tipBubble.setWrap(540, true);
     this.hud = this.makeHud(this.frame.kind);
     this.hud.setBest(this.records[this.phaseIndex]?.score ?? 0);
     this.hud.setLaunches(0);
