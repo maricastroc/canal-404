@@ -91,7 +91,7 @@ export type RaceCopy = {
   split: string;
   cobbles: string;
   paddle: string;
-  tips: { align: string; alignTouch: string; alignPad: string; barrier: string; duck: string; hit: string; awnings: string; awningsTouch: string; awningsPad: string; loop: string; loopTouch: string; loopPad: string; jumpLine: string; jumpLineTouch: string; jumpLinePad: string };
+  tips: { align: string; alignTouch: string; alignPad: string; barrier: string; duck: string; hit: string; awnings: string; awningsTouch: string; awningsPad: string; loop: string; loopTouch: string; loopPad: string; jumpLine: string; jumpLineTouch: string; jumpLinePad: string; flip: string; flipTouch: string; flipPad: string };
   signs: Record<SignKey, string>;
   start: string;
   finish: string;
@@ -148,6 +148,7 @@ export type RaceCopy = {
   youAre: (name: string) => string;
   puddle: { slow: string; boost: string };
   potholeBounce: string;
+  challenge: { done: string; awnings: (n: number, total: number) => string; allAwnings: string; stands: (n: number, total: number) => string; standsLost: (n: number, total: number) => string; allStands: string; cleanSoFar: string; pigeonSign: string };
   ghost: string;
 };
 
@@ -307,6 +308,9 @@ export const RACE_COPY = localized<RaceCopy>({
       jumpLine: "Plano B: segure ↓ e a linha pontilhada mostra onde o pulo cai",
       jumpLineTouch: "Plano B: segure AGACHAR e a linha pontilhada mostra onde o pulo cai",
       jumpLinePad: "Plano B: segure B para agachar e a linha pontilhada mostra onde o pulo cai",
+      flip: "O cano vai estourar! Segure ← até dar um mortal",
+      flipTouch: "O cano vai estourar! Segure GIRAR até dar um mortal",
+      flipPad: "O cano vai estourar! Segure ← até dar um mortal",
     },
     signs: {
       crouch: "AGACHE NA DESCIDA",
@@ -376,7 +380,7 @@ export const RACE_COPY = localized<RaceCopy>({
             pad: "Aperte A a cada toldo, quando o anel ficar verde.",
           },
         },
-        pigeons: { label: "Saltar por cima de todos os pombos", how: "No fim da escadaria, pule antes do primeiro e pouse depois do último." },
+        pigeons: { label: "Saltar por cima de todos os pombos", how: "Agache na escadaria, pule antes do primeiro e pouse depois do último." },
         jetFlip: {
           label: "Dar um mortal no jato do bueiro",
           how: {
@@ -429,6 +433,16 @@ export const RACE_COPY = localized<RaceCopy>({
     youAre: (name) => `${name} (você)`,
     puddle: { slow: "Poça! Perdeu embalo", boost: "Splash! A banheira deslizou" },
     potholeBounce: "Boing! Pegou no buraco",
+    challenge: {
+      done: "Desafio cumprido!",
+      awnings: (n, total) => `Toldo ${n} de ${total}!`,
+      allAwnings: "OS 9 TOLDOS!",
+      stands: (n, total) => `Rampa ${n} de ${total}`,
+      standsLost: (n, total) => `Pousou torto: ${n} de ${total}`,
+      allStands: "ARQUIBANCADA PERFEITA!",
+      cleanSoFar: "SEM TROMBAR ATÉ AQUI!",
+      pigeonSign: "POMBOS LÁ EMBAIXO: PULE ANTES DELES",
+    },
     ghost: "Seu melhor",
   },
   en: {
@@ -586,6 +600,9 @@ export const RACE_COPY = localized<RaceCopy>({
       jumpLine: "Plan B: hold ↓ and the dotted line shows where the jump lands",
       jumpLineTouch: "Plan B: hold CROUCH and the dotted line shows where the jump lands",
       jumpLinePad: "Plan B: hold B to crouch and the dotted line shows where the jump lands",
+      flip: "The pipe is about to burst! Hold ← until you flip",
+      flipTouch: "The pipe is about to burst! Hold SPIN until you flip",
+      flipPad: "The pipe is about to burst! Hold ← until you flip",
     },
     signs: {
       crouch: "CROUCH ON THE WAY DOWN",
@@ -656,7 +673,7 @@ export const RACE_COPY = localized<RaceCopy>({
             pad: "Press A on every awning, when the ring turns green.",
           },
         },
-        pigeons: { label: "Jump over all the pigeons", how: "At the bottom of the stairs, jump before the first one and land after the last." },
+        pigeons: { label: "Jump over all the pigeons", how: "Crouch down the stairs, jump before the first one and land after the last." },
         jetFlip: {
           label: "Do a flip on the manhole jet",
           how: {
@@ -708,6 +725,16 @@ export const RACE_COPY = localized<RaceCopy>({
     youAre: (name) => `${name} (you)`,
     puddle: { slow: "Puddle! Lost speed", boost: "Splash! The tub slid" },
     potholeBounce: "Boing! Hit the pothole",
+    challenge: {
+      done: "Challenge complete!",
+      awnings: (n, total) => `Awning ${n} of ${total}!`,
+      allAwnings: "ALL 9 AWNINGS!",
+      stands: (n, total) => `Ramp ${n} of ${total}`,
+      standsLost: (n, total) => `Crooked landing: ${n} of ${total}`,
+      allStands: "PERFECT BLEACHERS!",
+      cleanSoFar: "NOT A SINGLE BUMP SO FAR!",
+      pigeonSign: "PIGEONS BELOW: JUMP BEFORE THEM",
+    },
     ghost: "Your best",
   },
 });

@@ -17,6 +17,15 @@ export function featsIn(course: CourseId, stats: SimStats) {
   return FEATS[course].filter((feat) => featDone(feat, stats)).join(",") || "none";
 }
 
+export function openFeats(save: DerbySave, course: CourseId): FeatId[] {
+  return FEATS[course].filter((feat) => !save.feats[course]?.includes(feat));
+}
+
+export function earnFeat(save: DerbySave, course: CourseId, feat: FeatId) {
+  const feats = (save.feats[course] ??= []);
+  if (!feats.includes(feat)) feats.push(feat);
+}
+
 export type CartMark = { cart: CartId; won: boolean; fresh: boolean; locked: boolean };
 
 export function cartMarks(save: DerbySave, course: CourseId, fresh: CartId | null = null): CartMark[] {
@@ -35,12 +44,12 @@ export function firstWin(save: DerbySave, course: CourseId, cart: CartId, place:
   return place === 1 && save.wins[course]?.[cart] === 1;
 }
 
-export function settleGoals(save: DerbySave, course: CourseId, cart: CartId, stats: SimStats, place: number): GoalState[] {
+export function settleGoals(save: DerbySave, course: CourseId, cart: CartId, stats: SimStats, place: number, earned: ReadonlySet<FeatId> = new Set()): GoalState[] {
   const feats = (save.feats[course] ??= []);
   const states: GoalState[] = FEATS[course].map((feat) => {
     const now = featDone(feat, stats);
-    const fresh = now && !feats.includes(feat);
-    if (fresh) feats.push(feat);
+    const fresh = earned.has(feat) || (now && !feats.includes(feat));
+    if (now && !feats.includes(feat)) feats.push(feat);
     const close = feat === "clean" && stats.hits === 1 && stats.crashes === 0;
     return { feat, done: feats.includes(feat), fresh, close };
   });
