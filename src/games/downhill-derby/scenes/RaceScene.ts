@@ -29,7 +29,7 @@ import { CoachPlan, CoachView, coachButton } from "./coach";
 import { WorldFx } from "./fx";
 import { LeanSweep, leanGraphics, leanTree } from "./leanGraphics";
 import { formatNumber } from "@/i18n/format";
-import { H, Hud, W, formatSeconds, type EdgeTag, type HudButton, type Marker, type Pin, type RaceHud, type StandingRow, type TouchButton } from "./hud";
+import { H, Hud, STANDINGS_PANEL, W, formatSeconds, type EdgeTag, type HudButton, type Marker, type Pin, type RaceHud, type StandingRow, type TouchButton } from "./hud";
 import { FULL_FRAME, type Frame, hudFrame } from "../layout";
 import { DECK_THEME, PhoneDeck, type DeckState } from "./deck";
 import { currentFrame, watchFrame } from "./frame";
@@ -121,7 +121,7 @@ const FINALE_COURSE = CAMPAIGN_COURSES[CAMPAIGN_COURSES.length - 1];
 const isFinale = (id: CourseId): id is FinaleCourse => id === FINALE_COURSE || id === "christmas";
 const XMAS_FINALE = { wide: 700, wideMs: 1200, tree: 1500, closeUp: 3000, host: 4300, line: 5600, result: 7500 };
 const FINALE = { rockets: [900, 1250, 1600], closeUp: 2000, closeMs: 1400, host: 3400, hostHold: 1250, line: 4700, lineHold: 1800, result: 6600, skip: 1000 };
-const CLOSE = { top: 150, maxZoom: 2.3, tallView: 700, room: 190, head: 250, side: 300, gap: 34, back: 265 };
+const CLOSE = { top: 150, maxZoom: 2.3, tallView: 700, room: 190, head: 250, side: 300, gap: 34, back: 265, host: 170, hostByPanel: 250 };
 const LINE_FONT = { full: 40, tall: 14 };
 const ROCKETS = [{ x: 0.2, y: 0.34 }, { x: 0.75, y: 0.12 }, { x: 0.5, y: 0.46 }];
 const QUALITY = { tiers: 2, window: 2000, warmup: 1, minFps: 45, busyMs: 9, hitch: 250, sweep: 90 };
@@ -1788,10 +1788,14 @@ export class RaceScene extends Phaser.Scene {
     this.treeLights?.clear();
   }
 
+  private get closeTop() {
+    return this.phoneHud?.hudBottom ?? CLOSE.top;
+  }
+
   private closeTarget(x: number, y: number) {
     const tall = this.frame.kind === "tall";
     const host = this.ambient.stageHost;
-    const top = tall ? (this.phoneHud?.hudBottom ?? 0) : CLOSE.top;
+    const top = this.closeTop;
     const pad = tall ? 20 * this.frame.unit : 60;
     const max = tall ? this.vw / CLOSE.tallView : CLOSE.maxZoom;
     const low = y + 80;
@@ -1799,14 +1803,15 @@ export class RaceScene extends Phaser.Scene {
       const zoom = Math.min(max, (this.vw - pad * 2) / (right - left), (this.vh - top - pad) / (low - high));
       return { x: (left + right) / 2, y: low + pad / zoom - this.vh / (2 * zoom), zoom };
     };
-    const side = tall ? 0 : CLOSE.side;
-    const kidTop = y - CLOSE.head - (tall ? CLOSE.room : 50);
     const tree = this.track.id === "christmas" ? PLAZA_TREE.get(this) : undefined;
-    const clear = (shot: { x: number; y: number; zoom: number }) => (tree ? { ...shot, x: Math.max(shot.x, x - CLOSE.back + this.vw / (2 * shot.zoom)) } : shot);
+    const side = tall || tree ? 0 : CLOSE.side;
+    const kidTop = y - CLOSE.head - (tall ? CLOSE.room : 50);
+    const hostLeft = host ? host.x - (tree && !tall ? CLOSE.hostByPanel : CLOSE.host) : Infinity;
+    const clear = (shot: { x: number; y: number; zoom: number }) => (tree ? { ...shot, x: Math.max(shot.x, Math.min(x - CLOSE.back, hostLeft - pad / shot.zoom) + this.vw / (2 * shot.zoom)) } : shot);
     const solo = fit(x - 260, Math.max(x + 260, x + 40 + side), kidTop);
     if (!host) return clear(solo);
-    if (tree && this.wide) return fit(Math.min(x - 260, host.x - 170), tree.star.x + 220, Math.min(kidTop, tree.star.y - 120));
-    const pair = fit(Math.min(x - 230, host.x - 170), Math.max(x + 230, x + 40 + side, host.x + 170), Math.min(kidTop, host.top - (tall ? CLOSE.room : 50)));
+    if (tree && this.wide) return fit(Math.min(x - 260, host.x - CLOSE.host), tree.star.x + 220, Math.min(kidTop, tree.star.y - 120));
+    const pair = fit(Math.min(x - 230, hostLeft), Math.max(x + 230, x + 40 + side, host.x + CLOSE.host), Math.min(kidTop, host.top - (tall ? CLOSE.room : 50)));
     return clear(pair.zoom >= solo.zoom * 0.6 ? pair : solo);
   }
 
@@ -1830,7 +1835,7 @@ export class RaceScene extends Phaser.Scene {
 
   private closeView() {
     const to = this.closeFrom ? this.closeTo : this.closeTarget(this.sim.x, this.sim.y);
-    const top = this.frame.kind === "tall" ? (this.phoneHud?.hudBottom ?? 0) : CLOSE.top;
+    const top = this.closeTop;
     const w = this.vw / to.zoom;
     const h = this.vh / to.zoom;
     return { left: to.x - w / 2, right: to.x + w / 2, top: to.y - h / 2 + top / to.zoom, bottom: to.y + h / 2, zoom: to.zoom, w };
@@ -1838,7 +1843,7 @@ export class RaceScene extends Phaser.Scene {
 
   private liveView() {
     const z = this.cam.zoom;
-    const top = this.frame.kind === "tall" ? (this.phoneHud?.hudBottom ?? 0) : CLOSE.top;
+    const top = this.closeTop;
     const w = this.vw / z;
     const h = this.vh / z;
     return { left: this.cam.x - w / 2, right: this.cam.x + w / 2, top: this.cam.y - h / 2 + top / z, bottom: this.cam.y + h / 2, zoom: z, w };
@@ -1887,9 +1892,10 @@ export class RaceScene extends Phaser.Scene {
     const bh = label.height + 24;
     const tail = 30;
     const pad = 16 / view.zoom;
+    const left = view.left + (this.phoneHud ? 0 : (STANDINGS_PANEL.x + STANDINGS_PANEL.w) / view.zoom) + pad;
     const besideX = ax + (CLOSE.gap / view.zoom + (bw / 2 + tail) * k);
-    const fits = beside && besideX - (bw / 2) * k >= view.left + pad && besideX + (bw / 2) * k <= view.right - pad;
-    const cx = fits ? besideX : Phaser.Math.Clamp(ax, view.left + pad + (bw / 2) * k, view.right - pad - (bw / 2) * k);
+    const fits = beside && besideX - (bw / 2) * k >= left && besideX + (bw / 2) * k <= view.right - pad;
+    const cx = fits ? besideX : Phaser.Math.Clamp(ax, left + (bw / 2) * k, view.right - pad - (bw / 2) * k);
     const cy = fits ? Math.max(view.top + pad + (bh / 2) * k, ay - (bh / 2) * k) : Math.max(view.top + pad + (bh / 2) * k, ay - 10 - (bh / 2 + tail) * k);
     const g = this.add.graphics();
     speechBalloon(g, -bw / 2, -bh / 2, bw, bh, { x: (ax - cx) / k, y: (ay - cy) / k });
