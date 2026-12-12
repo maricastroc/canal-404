@@ -24,6 +24,10 @@ import { isDesktopApp } from "@/lib/platform";
 export type BoardState = { phase: "sending" } | { phase: "join"; waiting: number; counts: boolean; nudge: boolean; stake?: Stake } | { phase: "done"; outcome: SubmitOutcome; joined?: boolean };
 
 
+export function boardVisible(state: BoardState) {
+  return state.phase !== "join" || state.counts;
+}
+
 export function boardImproved(state: BoardState | null) {
   return state?.phase === "done" && state.outcome.kind === "accepted" && Boolean(state.outcome.response.board?.improved);
 }
@@ -297,7 +301,7 @@ export function BoardLine({ game, state, onJoin, festive = false, short = false 
   const label = festive ? copy.festiveLabel : boardLabel(game, locale);
   const finishers = finishersOf(game);
   const sectionRef = useRevealWhen<HTMLElement>(boardImproved(state));
-  if (state.phase === "join" && !state.counts) return null;
+  if (!boardVisible(state)) return null;
   const stake = state.phase === "join" ? stakeText(state.stake, copy) : null;
   const line =
     state.phase === "sending"
