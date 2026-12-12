@@ -127,6 +127,9 @@ function mount(ctx: GameHostContext): GameInstance {
         return [{ label: text.levelStickers(got, ids.length), done: got === ids.length }];
       });
     },
+    insight() {
+      return stage()?.insight() ?? null;
+    },
     setHighScore() {},
     destroy() {
       window.removeEventListener("resize", thaw);

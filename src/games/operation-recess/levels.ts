@@ -26,6 +26,7 @@ export type LevelDef = {
   pads?: number[];
   lights?: { col: number; span: number; period: number }[];
   towers?: number[];
+  posts?: boolean;
 };
 
 export const LEVELS: LevelDef[] = [
@@ -191,7 +192,7 @@ export const LEVELS: LevelDef[] = [
       { kind: "common", col: 15, style: "rush" },
       { kind: "common", col: 27, style: "guard" },
       { kind: "shield", col: 31, orders: true },
-      { kind: "common", col: 43 },
+      { kind: "common", col: 47 },
       { kind: "shield", col: 49, orders: true },
       { kind: "whistle", col: 57, style: "mixed" },
       { kind: "common", col: 63 },
@@ -210,6 +211,7 @@ export const LEVELS: LevelDef[] = [
       { from: 34, to: 37, speed: 190 },
     ],
     boss: { arena: 72 },
+    posts: true,
     lights: [
       { col: 6, span: 2, period: 2800 },
       { col: 59, span: 4, period: 3000 },

@@ -22,6 +22,7 @@ export type StageApi = {
   dust: (x: number, y: number, dir: number) => void;
   spawnWave: (x: number, y: number, dir: number, big: boolean) => void;
   groundAt: (x: number) => boolean;
+  parted: (x: number) => boolean;
   seen: (x: number, pad: number) => boolean;
   quake: (power: number) => void;
   room: (event: RoomEvent, dir?: number) => void;
@@ -39,6 +40,8 @@ export type StageApi = {
 };
 
 export type Summon = { from: number; to: number; style: EnemyStyle; reply: boolean };
+
+export type MonitorRank = "patrol" | "runner" | "guard" | "whistle" | "sign" | "called";
 
 export type HitResult = "hit" | "block" | "kill" | "dodge" | null;
 
@@ -245,6 +248,13 @@ export abstract class Enemy {
 
   get grounded() {
     return this.body.blocked.down || this.body.touching.down;
+  }
+
+  get rank(): MonitorRank {
+    if (this.summoned) return "called";
+    if (this.kind === "whistle") return "whistle";
+    if (this.kind === "shield") return "sign";
+    return this.art === "guard" ? "guard" : this.art === "runner" ? "runner" : "patrol";
   }
 
   get headTop() {
@@ -640,6 +650,8 @@ export abstract class Enemy {
 type CommonTune = { sight: number; speed: number; engage: number; windup: number; lunge: number; lungeMs: number; recover: number; dodge: number };
 
 const REAIM = 260;
+const POST = { speed: 160, slack: 12 };
+const POSTED = new Set(["patrol", "wait", "alert", "chase", "lost", "home"]);
 
 const COMMON: Record<EnemyStyle, CommonTune> = {
   patrol: { sight: 640, speed: 155, engage: 235, windup: 460, lunge: 560, lungeMs: 260, recover: 680, dodge: 0.3 },
@@ -712,6 +724,18 @@ export class CommonMonitor extends Enemy {
     }
     this.spottedAt = t;
     this.mood = null;
+  }
+
+  private keepPost(dt: number, h: HeroView) {
+    this.state = this.style === "guard" ? "wait" : "patrol";
+    this.mood = "watch";
+    if (Math.abs(this.x - this.spawnX) > POST.slack) {
+      this.facing = this.spawnX > this.x ? 1 : -1;
+      if (this.walk(POST.speed, dt)) return;
+    }
+    this.hold();
+    this.faceHero(h, TURN_SLACK);
+    if (this.style === "guard") this.tex("cross");
   }
 
   private lose(t: number, h: HeroView) {
@@ -845,6 +869,10 @@ export class CommonMonitor extends Enemy {
     const level = Math.abs(h.feet - this.feet) < 280;
     const near = Math.abs(dx) < this.tune.sight && level;
     if (!this.guardUp && this.style === "guard" && t >= this.guardBackAt) this.guardUp = true;
+    if (POSTED.has(this.state) && this.api.parted(this.x)) {
+      this.keepPost(dt, h);
+      return;
+    }
     switch (this.state) {
       case "enter": {
         const e = this.entry;
