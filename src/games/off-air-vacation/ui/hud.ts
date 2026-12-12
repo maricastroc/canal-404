@@ -18,11 +18,19 @@ export function placeVhs(text: Phaser.GameObjects.Text, icon: Phaser.GameObjects
   shade.setTexture(VHS_ICON[mode]).setDisplaySize(size, size).setPosition(x + shadow, y + shadow);
 }
 
+const LIVE_DOT = 15;
+
+const dotX = (text: Phaser.GameObjects.Text) => text.x - text.width - 3 - LIVE_DOT / 2;
+
 export function liveTag(scene: Phaser.Scene, font: string, label: string, right: number, top: number) {
   const text = scene.add.text(right, top, label, { fontFamily: font, fontSize: "18px", color: CSS.paper, stroke: CSS.ink, strokeThickness: 5 }).setOrigin(1, 0);
-  const size = 15;
-  const dot = scene.add.image(right - text.width - 3 - size / 2, top + text.height / 2 - glyphOffset(text), "ui-live").setDisplaySize(size, size);
+  const dot = scene.add.image(dotX(text), top + text.height / 2 - glyphOffset(text), "ui-live").setDisplaySize(LIVE_DOT, LIVE_DOT);
   return [dot, text] as const;
+}
+
+export function signOffTag(dot: Phaser.GameObjects.Image, text: Phaser.GameObjects.Text, label: string) {
+  text.setText(label);
+  dot.setX(dotX(text)).setTint(0x8f88a8);
 }
 
 type Button = { root: Phaser.GameObjects.Container; x: number; y: number; r: number; action: string };

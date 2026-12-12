@@ -2956,7 +2956,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
       y: 1040,
       lift: 32,
       stand: [548, 1104],
-      rest: () => b.bark("psiu", b.text.scenery.psiuSeat),
+      rest: () => b.bark("psiu", b.s.flags.fallPaused ? b.text.scenery.psiuSeatQuiet : b.text.scenery.psiuSeat),
     });
     b.greet("psiu", b.text.scenery.psiuGreet, 240);
     const lap = { x: 300, y: 1340, rx: 150, ry: 46 };
@@ -3325,7 +3325,7 @@ export const AREAS: Record<AreaId, (b: Builder) => void> = {
     const beacon = b.g(2.03);
     let blinkFast = 0;
     b.onUpdate((t) => {
-      const on = b.reduced || (t < blinkFast ? Math.floor(t / 120) % 2 === 0 : t % 1800 < 600);
+      const on = b.s.ending !== "off" && (b.reduced || (t < blinkFast ? Math.floor(t / 120) % 2 === 0 : t % 1800 < 600));
       beacon.clear();
       if (!on) return;
       beacon.fillStyle(HEX.tomato, 0.35).fillCircle(220, 176, 18);

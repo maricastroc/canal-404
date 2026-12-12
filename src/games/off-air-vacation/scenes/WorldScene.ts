@@ -10,7 +10,7 @@ import type { VacationText } from "../text/pt-BR";
 import { ArcadeGame } from "../ui/arcade";
 import { DeckHud } from "../ui/deck";
 import { DialogBox } from "../ui/dialog";
-import { ResortHud, liveTag, type VhsMode } from "../ui/hud";
+import { ResortHud, liveTag, signOffTag, type VhsMode } from "../ui/hud";
 import { Journal, pinUi, type Tab } from "../ui/journal";
 import { PhoneJournal } from "../ui/phoneJournal";
 import { cartoonText, fitText } from "../../kit/ui";
@@ -1442,7 +1442,9 @@ export class WorldScene extends Phaser.Scene implements Builder {
         bars.clear();
         bars.fillStyle(0x000000, 1);
         bars.fillRect(0, 0, sw, sh);
+        bars.setDepth(8900);
         t.destroy();
+        for (const f of (this.vars.feeds as Phaser.GameObjects.Container[] | undefined) ?? []) signOffTag(f.getData("dot"), f.getData("live"), this.text.world.offAir);
         this.vars.blackout = bars;
         await this.wait(1100);
         return;
@@ -1653,6 +1655,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
       const cont = this.add.container(x, y, [bg, face, tag, dot, live, scan, noise]).setDepth(2.5);
       cont.setData("id", id);
       cont.setData("live", live);
+      cont.setData("dot", dot);
       cont.setData("face", face);
       cont.setData("noise", noise);
       cont.setData("base", k);
@@ -1857,7 +1860,7 @@ export class WorldScene extends Phaser.Scene implements Builder {
     await this.say("bigodes", off ? T.bigodesOff : T.bigodesOn, "happy");
     this.partyPan(P.player[0]);
     this.time.delayedCall(this.reduced ? 0 : 700, () => this.partyPhoto());
-    await this.say("deco", T.decoParty, "happy");
+    await this.say("deco", off ? T.decoOff : T.decoOn, "happy");
     this.dialog.close();
     this.partyPan(P.player[0], true);
     await this.wait(400);

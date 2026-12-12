@@ -139,6 +139,8 @@ async function pauseGag(d: Director, key: string, paused: Beat[], played: Beat[]
   for (const [who, text, mood] of played) await d.say(who, text, mood);
 }
 
+const signedOff = (s: State) => Boolean(s.flags.ended) && s.ending === "off";
+
 async function bump(d: Director, key: string) {
   const n = Object.keys(d.s.flags).filter((k) => k.startsWith(`n_${key}_`)).length;
   d.set(`n_${key}_${n}`);
@@ -159,7 +161,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const f = d.s.flags;
     const L = d.text.lines.bigodes;
     d.meet("bigodes");
-    if (!f.talkedBigodes) {
+    if (!f.talkedBigodes && !f.ended) {
       if (!f.greeted) {
         d.set("greeted");
         await d.say("bigodes", L.welcome);
@@ -168,27 +170,30 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       } else {
         await d.say("bigodes", L.again);
       }
-      for (;;) {
-        const pick = await d.ask("bigodes", L.ask, L.options);
-        if (pick === 0) {
-          await d.say("bigodes", L.nothing, "talk");
-          await d.say("deco", L.notNormal);
-          await d.say("bigodes", L.system, "look");
-          await d.say("bigodes", L.remote, "talk");
-          await d.say("bigodes", L.lastSeen, "normal");
-          d.set("talkedBigodes");
-          d.discover("tv");
-          d.objective();
-          return;
-        }
+      const left = [0, 1, 2];
+      while (left.length > 1) {
+        const pick = left[await d.ask("bigodes", L.ask, left.map((i) => L.options[i]))];
+        if (pick === 2) break;
+        left.splice(left.indexOf(pick), 1);
         if (pick === 1) {
           await d.say("bigodes", L.residents, "talk");
           await d.say("bigodes", L.forest, "look");
           continue;
         }
-        await d.say("bigodes", L.bye);
-        return;
+        await d.say("bigodes", L.nothing, "talk");
+        await d.say("deco", L.home);
+        await d.say("bigodes", L.system, "look");
+        await d.say("bigodes", L.remote, "talk");
+        if (d.has("remote")) {
+          await d.say("deco", L.thisOne);
+          await d.say("bigodes", L.remoteFeelings, "surprised");
+        } else await d.say("bigodes", f.whistleReturned ? L.lastSeenTilt : L.lastSeen, "normal");
+        d.set("talkedBigodes");
+        d.discover("tv");
       }
+      await d.say("bigodes", L.bye);
+      if (f.talkedBigodes) d.objective();
+      return;
     }
     if (f.ended) {
       if (d.s.ending === "off") await d.say("bigodes", L.endedOff, "happy");
@@ -277,7 +282,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const s = d.s;
     const L = d.text.lines.guestbook;
     const rows = [L.marola, L.marisa];
-    rows.push(s.flags.gotKey ? L.lentoKey : L.lentoWay);
+    rows.push(s.flags.ended ? L.lentoDone : s.flags.gotKey ? L.lentoKey : L.lentoWay);
     rows.push(s.secrets.includes("room404") ? L.room404 : L.room404Blur);
     await d.action("bookFlip");
     await d.say("narrator", L.intro);
@@ -356,13 +361,13 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       d.mood("marola", "happy");
       await d.action("marolaBlow");
       await d.say("marola", L.restored, "talk");
-      if (f.talkedBigodes) {
-        await d.say("deco", L.bigodesSaid);
-        await d.say("marola", L.borrowed, "talk");
-      } else {
-        await d.say("marola", L.askAround, "talk");
+      if (!d.has("remote")) {
+        if (f.talkedBigodes) {
+          await d.say("deco", L.bigodesSaid);
+          await d.say("marola", L.borrowed, "talk");
+        } else await d.say("marola", L.askAround, "talk");
+        await d.say("marola", L.arcade, "normal");
       }
-      await d.say("marola", L.arcade, "normal");
       await d.say("marola", L.bike, "talk");
       d.objective();
       return;
@@ -370,7 +375,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     if (!f.metMarola) {
       d.set("metMarola");
       await d.say("marola", L.halt, "sad");
-      if (f.talkedBigodes) await d.say("deco", L.bigodesSaidShort);
+      if (f.talkedBigodes && !d.has("remote")) await d.say("deco", L.bigodesSaidShort);
       await d.say("marola", L.noWhistle, "talk");
       await d.say("marola", L.lost, "sad");
       await d.say("marola", L.heard, "look");
@@ -453,16 +458,13 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const f = d.s.flags;
     const L = d.text.lines.capi;
     d.meet("capi");
-    if (f.ended) {
-      await d.say("capi", d.s.ending === "off" ? L.endedOff : L.endedOn, "happy");
-      return;
-    }
-    if (!f.metCapi) {
+    if (!f.metCapi && !f.ended) {
       d.set("metCapi");
       await d.say("capi", L.hello, "happy");
       await d.say("capi", L.twenty, "talk");
     }
-    const pick = await d.ask("capi", L.ask, L.options);
+    const ask = !f.ended ? L.ask : d.s.ending === "off" ? L.endedOff : L.endedOn;
+    const pick = await d.ask("capi", ask, L.options, f.ended ? "happy" : "normal");
     if (pick === 0) {
       await d.action("capiShake");
       if (!f.juiceDrunk) {
@@ -529,7 +531,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     if (!f.metTilt) {
       d.set("metTilt");
       await d.say("tilt", L.hello, "sad");
-      await d.say("deco", L.remote);
+      await d.say("deco", f.talkedBigodes || f.whistleReturned ? L.remote : L.browsing);
       await d.say("tilt", L.mine, "surprised");
       await d.say("tilt", L.stuck, "sad");
       d.objective();
@@ -700,28 +702,30 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const L = d.text.lines.marisa;
     d.meet("marisa");
     if (f.ended) {
-      await d.say("marisa", L.ended, "happy");
+      await d.say("marisa", signedOff(d.s) ? L.endedOff : L.endedOn, "happy");
       return;
     }
     if (f.gotOrder) {
       await d.say("marisa", L.bottle, "happy");
       return;
     }
-    if (d.has("remote")) {
-      await d.say("marisa", L.remote, "look");
-      await d.say("marisa", L.tip, "talk");
-      d.set("metMarisa");
-      d.set("marisaTip");
-      d.objective();
-      return;
-    }
-    if (!f.metMarisa) {
+    const first = !f.metMarisa;
+    if (first) {
       d.set("metMarisa");
       await d.say("marisa", L.hello);
       await d.say("deco", L.off);
       await d.say("marisa", L.rerun, "talk");
-      await d.say("marisa", L.twenty, "happy");
       d.discover("waves");
+    }
+    if (d.has("remote")) {
+      await d.say("marisa", L.remote, "look");
+      await d.say("marisa", L.tip, "talk");
+      d.set("marisaTip");
+      d.objective();
+      return;
+    }
+    if (first) {
+      await d.say("marisa", L.twenty, "happy");
       return;
     }
     await d.say("marisa", repeatLine(d.s, "marisa", L.more), "talk");
@@ -730,7 +734,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
 
   shore: async (d) => {
     const L = d.text.lines.shore;
-    if (d.s.flags.gotOrder) return d.say("narrator", L.known);
+    if (d.s.flags.gotOrder) return d.say("narrator", signedOff(d.s) ? L.real : L.known);
     if (d.s.flags.seaPaused) return d.say("narrator", L.paused);
     if (!d.has("remote")) {
       await d.say("narrator", L.look);
@@ -750,7 +754,8 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.give("order");
     d.set("gotOrder");
     await d.say("narrator", L.note);
-    await d.say("deco", L.deco, "surprised");
+    await d.say("narrator", L.back);
+    await d.say("deco", d.flag("sawBroken") ? L.machine : L.where, "surprised");
     d.discover("order");
     await d.action("playSea");
     d.objective();
@@ -769,7 +774,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     const P = d.text.lines.pause;
     const on = !d.flag("radioOff");
     const options = [L.menuOption, on ? L.offOption : L.onOption, L.bellOption];
-    if (on && canPause(d, "radio")) options.push(P.radioOption);
+    if (on && canPause(d, "radio") && !signedOff(d.s)) options.push(P.radioOption);
     const pick = await d.ask("narrator", L.ask, options);
     if (pick === 3) {
       await pauseGag(d, "radio", [["narrator", P.radio]], [["narrator", P.radioPlay]]);
@@ -788,6 +793,10 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     if (pick === 1) {
       d.unset("radioOff");
       await d.action("radioOn");
+      if (signedOff(d.s)) {
+        await d.say("narrator", L.signedOff);
+        return;
+      }
       await d.say("narrator", repeatLine(d.s, "radio", L.radio));
       await bump(d, "radio");
       return;
@@ -903,9 +912,16 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       await d.say("psiu", d.s.ending === "off" ? L.endedOff : L.endedOn, "happy");
       return;
     }
+    const first = !f.metPsiu && !f.psiuRiddle;
+    d.set("metPsiu");
     if (f.fallPaused) {
       await d.say("psiu", L.door, "happy");
       return;
+    }
+    if (first) {
+      await d.say("psiu", L.psst);
+      await d.say("deco", L.hi, "surprised");
+      await d.say("psiu", L.dark, "talk");
     }
     if (f.gotOrder || d.has("remote")) {
       await d.say("psiu", f.gotOrder ? L.haveOrder : L.haveRemote, "talk");
@@ -914,11 +930,7 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       d.objective();
       return;
     }
-    if (!f.metPsiu) {
-      d.set("metPsiu");
-      await d.say("psiu", L.psst);
-      await d.say("deco", L.hi, "surprised");
-      await d.say("psiu", L.dark, "talk");
+    if (first) {
       await d.say("psiu", L.comeBack, "look");
       return;
     }
@@ -1061,13 +1073,16 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.say("deco", L.deco, "surprised");
   },
   stationWindow: async (d) => {
+    const L = d.text.lines.stationWindow;
+    if (signedOff(d.s)) return d.say("narrator", L.off);
     await d.action("antennaBlink");
-    await d.say("narrator", d.text.lines.stationWindow);
+    await d.say("narrator", L.on);
   },
   button: async (d) => {
     if (!d.has("order")) {
+      const L = d.text.lines.button;
       await d.action("buttonWobble");
-      return d.say("narrator", d.text.lines.button);
+      return d.say("narrator", !d.s.flags.ended ? L.locked : signedOff(d.s) ? L.endedOff : L.endedOn);
     }
     return SCRIPTS.console(d);
   },
@@ -1086,19 +1101,27 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     await d.say("narrator", L.insert);
     d.take("order");
     await d.action("monitorsOn");
-    await d.say("deco", L.realize);
+    await d.say("deco", L.realize, "surprised");
     await d.action("feed:bigodes");
     await d.say("bigodes", L.bigodes, "look");
+    await d.say("bigodes", L.saturday, "talk");
     await d.action("feed:marisa");
     await d.say("marisa", L.marisa, "talk");
     await d.action("feed:marola");
     await d.say("marola", L.marola, "talk");
     await d.action("feed:tilt");
     await d.say("tilt", L.tilt, "sad");
+    await d.action("shot:deco");
+    await d.say("deco", L.school);
     await d.action("psiuIn");
     await d.say("psiu", L.psiu, "talk");
     d.discover("twist");
-    await d.say("psiu", L.choice, "happy");
+    await d.action("shot:deco");
+    await d.say("deco", L.whatIf);
+    await d.action("shot:psiu");
+    await d.say("psiu", L.unknown, "look");
+    await d.action("feed:bigodes");
+    await d.say("bigodes", L.choice, "happy");
     await d.action("shot:deco");
     const pick = await d.ask("deco", L.ask, L.options);
     d.s.ending = pick === 0 ? "off" : "on";
@@ -1106,10 +1129,13 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
     d.set("ended");
     if (pick === 0) {
       await d.action("endOff");
-      await d.say("narrator", L.nothing);
+      await d.say("narrator", L.dark);
       await d.action("lightsBack");
+      await d.say("deco", L.nothing, "surprised");
       await d.action("feed:bigodes");
       await d.say("bigodes", L.normal, "happy");
+      await d.action("feed:marisa");
+      await d.say("marisa", L.wave, "surprised");
       await d.action("shot:psiu");
       await d.say("psiu", L.vacation, "happy");
     } else {
@@ -1119,6 +1145,8 @@ export const SCRIPTS: Record<string, (d: Director) => Promise<void>> = {
       await d.say("tilt", L.continue, "happy");
       await d.action("feed:marisa");
       await d.say("marisa", L.like, "happy");
+      await d.action("shot:deco");
+      await d.say("deco", L.stay, "happy");
     }
     await d.action("party");
   },
@@ -1188,7 +1216,7 @@ export function hasMain(s: State, who: FolkKey) {
     case "marisa":
       return has("remote") && !f.gotOrder && !f.marisaTip ? "!" : null;
     case "psiu":
-      return !f.metPsiu || ((f.gotOrder || has("remote")) && !f.psiuRiddle) ? "?" : null;
+      return !f.psiuRiddle && !f.fallPaused && (!f.metPsiu || f.gotOrder || has("remote")) ? "?" : null;
     case "lento":
       return !f.gotKey ? "!" : null;
     case "mascot":
