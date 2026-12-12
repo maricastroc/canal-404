@@ -13,13 +13,17 @@ export function featDone(id: FeatId, stats: SimStats) {
   return stats.jetFlip;
 }
 
+export function featsIn(course: CourseId, stats: SimStats) {
+  return FEATS[course].filter((feat) => featDone(feat, stats)).join(",") || "none";
+}
+
 export type CartMark = { cart: CartId; won: boolean; fresh: boolean; locked: boolean };
 
 export function cartMarks(save: DerbySave, course: CourseId, fresh: CartId | null = null): CartMark[] {
   return CART_IDS.map((cart) => ({ cart, won: wonWith(save, course, cart), fresh: cart === fresh, locked: !isUnlocked(save, cart) }));
 }
 
-export type GoalState = { feat: FeatId; done: boolean; fresh: boolean } | { feat: null; done: boolean; fresh: boolean; carts: CartMark[] };
+export type GoalState = { feat: FeatId; done: boolean; fresh: boolean; close?: boolean } | { feat: null; done: boolean; fresh: boolean; carts: CartMark[] };
 
 export function trackGoals(save: DerbySave, course: CourseId): GoalState[] {
   const feats = save.feats[course] ?? [];
@@ -37,7 +41,8 @@ export function settleGoals(save: DerbySave, course: CourseId, cart: CartId, sta
     const now = featDone(feat, stats);
     const fresh = now && !feats.includes(feat);
     if (fresh) feats.push(feat);
-    return { feat, done: feats.includes(feat), fresh };
+    const close = feat === "clean" && stats.hits === 1 && stats.crashes === 0;
+    return { feat, done: feats.includes(feat), fresh, close };
   });
   if (feats.length === 0) delete save.feats[course];
   const newCart = firstWin(save, course, cart, place) ? cart : null;

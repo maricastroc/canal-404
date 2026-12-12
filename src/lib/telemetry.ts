@@ -6,7 +6,7 @@ type Props = Record<string, Value>;
 
 export type LoadPhase = "fonts" | "code" | "art" | "scene";
 
-export type RunDetails = { cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; race_s?: number; race?: number; quality?: number; phase?: string; rivals?: string; gap_ds?: number; section?: string; mishap?: string; mishap_s?: number };
+export type RunDetails = { cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; race_s?: number; race?: number; quality?: number; phase?: string; rivals?: string; gap_ds?: number; section?: string; mishap?: string; mishap_s?: number; feats?: string };
 
 export type TelemetryEvent =
   | { name: "game_start"; game: string; level: string; attempt: number; fresh: boolean }
@@ -102,6 +102,7 @@ export function runDetails(insight: ResultTelemetry | null | undefined): RunDeta
     section: insight.section,
     mishap: insight.mishap,
     mishap_s: insight.mishapSeconds,
+    feats: insight.feats,
   };
 }
 

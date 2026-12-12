@@ -48,6 +48,18 @@ export function useFlatScreen() {
   return useSyncExternalStore(subscribeFlat, () => window.matchMedia(FLAT).matches, () => false);
 }
 
+const WIDE_SHORT = "(min-width: 1024px) and (max-height: 1099px)";
+
+function subscribeWideShort(onChange: () => void) {
+  const media = window.matchMedia(WIDE_SHORT);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+export function useWideShortScreen() {
+  return useSyncExternalStore(subscribeWideShort, () => window.matchMedia(WIDE_SHORT).matches, () => false);
+}
+
 const WIDE = "(min-width: 80rem)";
 
 function subscribeWide(onChange: () => void) {
