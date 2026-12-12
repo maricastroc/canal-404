@@ -19,6 +19,12 @@ const BASE = KID_SCALE / KID_RES;
 const HELD = 0.62;
 const REACT_HOP: Record<KidId, number> = { deco: 26, bruno: 0, mila: 8 };
 const TWIRL_MS = 460;
+const TWIRL_VIEWS: { until: number; dir: Dir; side: number }[] = [
+  { until: 0.46, dir: "s", side: 1 },
+  { until: 0.73, dir: "k", side: 1 },
+  { until: 1, dir: "s", side: -1 },
+];
+const TWIRL_START = 0.2;
 
 export class Fighter {
   readonly sprite: Phaser.GameObjects.Image;
@@ -388,8 +394,17 @@ export class Fighter {
     this.applyTexture();
   }
 
-  private applyTexture() {
-    const t = kidTexture(this.kid, this.pose, this.facing);
+  private look(t: number): { pose: Pose; facing: number } {
+    const p = (t - this.twirlAt) / TWIRL_MS;
+    const move = this.pose === "hurt" ? "idle" : this.pose.slice(0, -2);
+    const turning = this.alive && !this.locked && p >= TWIRL_START && p < 1 && (move === "idle" || move.startsWith("run"));
+    const view = turning && TWIRL_VIEWS.find((v) => p < v.until);
+    if (!view) return { pose: this.pose, facing: this.facing };
+    return { pose: `${move}-${view.dir}` as Pose, facing: this.facing * view.side };
+  }
+
+  private applyTexture(pose = this.pose, facing = this.facing) {
+    const t = kidTexture(this.kid, pose, facing);
     if (t.key === this.texture) return;
     this.texture = t.key;
     this.sprite.setTexture(t.key).setOrigin(t.ox, t.oy);
@@ -401,9 +416,9 @@ export class Fighter {
     const bob = idle && this.alive && !this.reduced ? 1 + Math.sin(t / 240 + this.x) * 0.018 : 1;
     const sx = this.squash;
     const sy = (2 - sx) * bob;
-    const twirl = t - this.twirlAt < TWIRL_MS ? Math.cos(((t - this.twirlAt) / TWIRL_MS) * Math.PI * 2) : 1;
-    if (this.alive && !this.locked) this.sprite.setScale(BASE * sx * twirl, BASE * sy);
-    this.applyTexture();
+    const look = this.look(t);
+    if (this.alive && !this.locked) this.sprite.setScale(BASE * sx, BASE * sy);
+    this.applyTexture(look.pose, look.facing);
     const hop = running && !this.reduced ? Math.abs(Math.sin((this.runClock / 68) * Math.PI)) * 3 : 0;
     if (this.alive && !this.locked && !this.scene.tweens.isTweening(this.sprite)) this.sprite.setAngle(this.reduced ? 0 : this.lean);
     const depth = Math.max(this.y, this.depthFloor);
@@ -414,7 +429,7 @@ export class Fighter {
     this.shadow.setPosition(this.x, this.y + 2).setDisplaySize((lying ? 150 : 118) * (1 - lift * 0.45), 34 * (1 - lift * 0.3)).setAlpha(0.52 - lift * 0.24);
     this.contact.setPosition(this.x + (lying ? this.facing * 6 : 0), this.y + 1).setDisplaySize((lying ? 132 : 80) * (1 - lift * 0.6), (lying ? 24 : 20) * (1 - lift * 0.5)).setAlpha(0.66 * (1 - lift * 0.85));
     this.ring.setPosition(this.x, this.y + 2);
-    const anchor = PILLOW_ANCHORS[this.pose];
+    const anchor = PILLOW_ANCHORS[look.pose];
     const show = this.alive && !this.tossed && !!anchor && (t >= this.readyAt || this.pose.startsWith("windup")) && this.pose !== "hurt";
     this.held.setVisible(show);
     if (this.heldSpecial !== this.special) {
@@ -427,9 +442,9 @@ export class Fighter {
     if (show && anchor) {
       const k = BASE * KID_RES;
       this.held
-        .setPosition(this.x + anchor.x * k * this.facing, this.y - this.lift - hop + anchor.y * k)
-        .setAngle(anchor.angle * this.facing)
-        .setFlipX(this.facing < 0)
+        .setPosition(this.x + anchor.x * k * look.facing, this.y - this.lift - hop + anchor.y * k)
+        .setAngle(anchor.angle * look.facing)
+        .setFlipX(look.facing < 0)
         .setDepth(depth + (anchor.layer === "front" ? 0.5 : -0.5));
     }
   }
