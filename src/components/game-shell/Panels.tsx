@@ -28,7 +28,7 @@ import { useFlatScreen, useNarrowScreen, useTouchScreen, useWideShortScreen } fr
 import type { JoinOutcome } from "@/lib/competition/client";
 import { missionOverridesStars } from "@/lib/missions/goals";
 import type { MissionState, MissionView } from "@/lib/missions/types";
-import { BoardLine, type BoardState } from "./BoardLine";
+import { BoardLine, boardVisible, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
 import { HowToPlay } from "./HowToPlay";
 import { GoalHow } from "./GoalHow";
@@ -1115,6 +1115,8 @@ function ShareResult({ game, result }: { game: GameMeta; result: GameResult }) {
   );
 }
 
+const BLOCK_HEIGHT = { standings: 117, facts: 59, goals: 80, guidedGoals: 180, row: 38, total: 70, note: 28, mission: 146, board: 202, actions: 94 };
+
 export function ResultPanel({
   game,
   result,
@@ -1219,7 +1221,8 @@ export function ResultPanel({
   );
   const text = result.copy?.text ?? (result.won ? game.copy?.winText : game.copy?.loseText) ?? "";
   const showScore = result.won || result.score !== 0;
-  const boardLeft = !mission && !showScore && !recordNote && !result.standings?.length && !result.facts?.length && !result.goals?.length;
+  const bare = !showScore && !result.standings?.length && !result.goals?.length;
+  const boardLeft = bare && !mission;
   const nudged = narrow && board?.phase === "join" && board.nudge;
   const [boardTop, setBoardTop] = useState(false);
   if (nudged && !boardTop) setBoardTop(true);
@@ -1228,6 +1231,21 @@ export function ResultPanel({
   const goalList = result.goals?.length ? <GoalsBlock goals={result.goals} label={result.goalsTitle ?? copy.goals} done={copy.goalDone} fresh={copy.goalNew} /> : null;
   const goalsSpot = !guided ? "last" : narrow ? "first" : wideShort ? "side" : "last";
   const boardLine = board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} festive={Boolean(result.keepsake)} short={boardTop} /> : null;
+  const missionLine = mission ? <MissionLine view={mission} board={board ?? null} /> : null;
+  const boardHeight = board && onJoin && boardVisible(board) ? BLOCK_HEIGHT.board : 0;
+  const missionHeight = mission ? BLOCK_HEIGHT.mission : 0;
+  const leftHeight =
+    (result.standings?.length ? BLOCK_HEIGHT.standings : 0) +
+    (result.facts?.length ? BLOCK_HEIGHT.facts : 0) +
+    (goalList && goalsSpot !== "side" ? BLOCK_HEIGHT.goals : 0) +
+    (showScore ? BLOCK_HEIGHT.total + BLOCK_HEIGHT.row * result.breakdown.length : 0) +
+    (recordNote ? BLOCK_HEIGHT.note : 0) +
+    (bare ? missionHeight : 0) +
+    (boardLeft ? boardHeight : 0);
+  const rightHeight = (docked ? 0 : BLOCK_HEIGHT.actions) + (bare ? 0 : missionHeight) + (boardLeft ? 0 : boardHeight) + (goalList && goalsSpot === "side" ? BLOCK_HEIGHT.guidedGoals : 0);
+  const nextProgram = !onNext && !onSpecial && !result.hideNextProgram ? <NextProgram current={game.slug} /> : null;
+  const nextLeft = wideShort && !result.won && Boolean(nextProgram) && leftHeight < rightHeight;
+  const leftEmpty = wideShort && !leftHeight && !nextLeft;
   return (
     <OverlayFrame label={result.won ? copy.winLabel(title) : copy.loseLabel(title)} className="max-w-2xl p-5 sm:p-7 wideshort:max-w-5xl wideshort:p-5">
       {isRecord && (
@@ -1278,7 +1296,7 @@ export function ResultPanel({
             ) : null}
           </div>
         </div>
-        <div className="wideshort:mt-4">
+        <div className={leftEmpty ? "hidden" : "wideshort:mt-4 wideshort:[&>*:first-child]:mt-0"}>
           {boardTop ? boardLine : null}
           {result.keepsake && !mission ? <UnlockMoment keepsake={result.keepsake} delay={result.won ? 0.75 : 0.25} /> : null}
           {result.standings?.length ? <Standings rows={result.standings} label={copy.standings} /> : null}
@@ -1311,10 +1329,12 @@ export function ResultPanel({
             </dl>
           ) : null}
           {recordNote && <p className="copy-sm mt-2 text-ink-soft">{recordNote}</p>}
+          {bare ? missionLine : null}
           {boardLeft && !boardTop ? boardLine : null}
+          {nextLeft ? nextProgram : null}
         </div>
-        <div className="wideshort:mt-4 wideshort:[&>*:first-child]:mt-0">
-          {mission ? <MissionLine view={mission} board={board ?? null} /> : null}
+        <div className={`wideshort:mt-4 wideshort:[&>*:first-child]:mt-0 ${leftEmpty ? "col-span-2 [&>[data-dock]]:items-center [&>[data-dock]]:justify-between [&>[data-dock]>div]:basis-auto" : ""}`}>
+          {bare ? null : missionLine}
           {boardLeft || boardTop ? null : boardLine}
           {!docked && !result.won ? (
             <>
@@ -1322,7 +1342,7 @@ export function ResultPanel({
               {actions}
             </>
           ) : null}
-          {!onNext && !onSpecial && !result.hideNextProgram && <NextProgram current={game.slug} />}
+          {nextLeft ? null : nextProgram}
           {docked || !result.won ? null : (
             <>
               {confirmBox}
