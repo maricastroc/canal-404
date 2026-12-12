@@ -1892,7 +1892,8 @@ export class StageScene extends Phaser.Scene {
   private updateHint(shown: number) {
     if (this.hint.length === 0) return;
     const first = this.compiled.notes[0]?.at ?? 0;
-    const on = (this.mode === "countin" || this.mode === "playing" || this.mode === "resuming") && shown < first - 150 && (this.verdict?.events.length ?? 0) === 0;
+    const opensListening = (this.compiled.calls[0]?.at ?? Infinity) < first;
+    const on = !opensListening && (this.mode === "countin" || this.mode === "playing" || this.mode === "resuming") && shown < first - 150 && (this.verdict?.events.length ?? 0) === 0;
     if (on !== this.hint.visible) this.hint.setVisible(on);
     if (on) this.hint.setAlpha(this.bridge.reducedMotion ? 1 : 0.75 + 0.25 * Math.abs(Math.sin(performance.now() / 260)));
   }
