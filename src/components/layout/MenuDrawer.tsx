@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, type RefObject } from "react";
+import { Fragment, useEffect, useRef, type RefObject } from "react";
 import { useCopy, useLocale } from "@/i18n/client";
 import { useSound } from "@/lib/audio/hooks";
 import { InstallMenuItem } from "./InstallApp";
@@ -77,29 +77,35 @@ export function MenuDrawer({ open, pathname, menuButton, onClose }: Props) {
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
             className="paper fixed inset-x-3 top-[5.2rem] z-50 max-h-[calc(100svh-6rem)] overflow-y-auto flat:top-[4.2rem] flat:max-h-[calc(100svh-5rem)] border-[3px] border-ink p-4 shadow-[var(--shadow-ink-lg)] wobbly min-[56rem]:hidden"
           >
-            <InstallMenuItem onPick={onClose} className="mb-3 rotate-1" />
             <ul className="flex flex-col gap-3">
               {items.map((item, i) => {
                 const active = isActive(pathname, item.href);
                 return (
-                  <li key={item.href} className={i % 2 ? "rotate-1" : "-rotate-1"}>
-                    <NavLink
-                      item={item}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => {
-                        play("click");
-                        onClose();
-                      }}
-                      className={`press flex min-h-14 items-center gap-3 border-[3px] border-ink py-1.5 pl-2 pr-4 font-display text-lg uppercase tracking-wide text-ink shadow-[var(--shadow-ink)] wobbly-sm ${
-                        active ? item.color : "bg-cream"
-                      }`}
-                    >
-                      <span className={`grid size-11 place-items-center rounded-lg border-[2.5px] border-ink ${active ? "bg-cream" : item.color}`}>
-                        <NavIcon icon={item.icon} className="size-8" />
-                      </span>
-                      {item.label}
-                    </NavLink>
-                  </li>
+                  <Fragment key={item.href}>
+                    <li className={i % 2 ? "rotate-1" : "-rotate-1"}>
+                      <NavLink
+                        item={item}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => {
+                          play("click");
+                          onClose();
+                        }}
+                        className={`press flex min-h-14 items-center gap-3 border-[3px] border-ink py-1.5 pl-2 pr-4 font-display text-lg uppercase tracking-wide text-ink shadow-[var(--shadow-ink)] wobbly-sm ${
+                          active ? item.color : "bg-cream"
+                        }`}
+                      >
+                        <span className={`grid size-11 place-items-center rounded-lg border-[2.5px] border-ink ${active ? "bg-cream" : item.color}`}>
+                          <NavIcon icon={item.icon} className="size-8" />
+                        </span>
+                        {item.label}
+                      </NavLink>
+                    </li>
+                    {i === 0 && (
+                      <li className="rotate-1 empty:hidden">
+                        <InstallMenuItem onPick={onClose} />
+                      </li>
+                    )}
+                  </Fragment>
                 );
               })}
             </ul>
