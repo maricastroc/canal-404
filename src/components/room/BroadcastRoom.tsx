@@ -502,7 +502,7 @@ export function BroadcastRoom() {
   }, []);
 
   useEffect(() => {
-    if (!schedule.hydrated || !missionSettled || tuned.current) return;
+    if (!schedule.hydrated || !(ad || missionSettled) || tuned.current) return;
     tuned.current = true;
     const returning = progress.visits > 1;
     const best = !onAir && returning && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
