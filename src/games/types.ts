@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/locales";
 import type { SoundRecipe } from "@/lib/audio/types";
+import type { InputDevice } from "@/lib/input-device";
 
 export type GameStats = Record<string, number>;
 
@@ -23,7 +24,9 @@ export type ResultFact = { label: string; value: string };
 
 export type ResultMark = { label: string; avatar: string; color: string; done: boolean; fresh?: boolean; locked?: boolean; say?: string };
 
-export type LevelGoal = { label: string; done: boolean; marks?: ResultMark[]; marksLabel?: string };
+export type GoalHint = string | Readonly<Record<InputDevice, string>>;
+
+export type LevelGoal = { label: string; done: boolean; how?: GoalHint; marks?: ResultMark[]; marksLabel?: string };
 
 export type ResultGoal = LevelGoal & { fresh: boolean };
 
@@ -35,7 +38,7 @@ export type ResultKeepsake = { id: "christmas-card"; status: KeepsakeStatus; ach
 
 export type LevelKeepsake = { id: "christmas-card"; card: KeepsakeCard | null; pending: boolean };
 
-export type ResultTelemetry = { cause?: string; causeHits?: number; reach?: number; bossHp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; raceSeconds?: number; race?: number; quality?: number; phase?: string; variant?: string; rivals?: string; gapTenths?: number; section?: string; mishap?: string; mishapSeconds?: number };
+export type ResultTelemetry = { cause?: string; causeHits?: number; reach?: number; bossHp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; raceSeconds?: number; race?: number; quality?: number; phase?: string; variant?: string; rivals?: string; gapTenths?: number; section?: string; mishap?: string; mishapSeconds?: number; feats?: string };
 
 export type GameResult = {
   won: boolean;

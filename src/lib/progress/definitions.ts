@@ -345,8 +345,8 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "downhill-gnome": {
       title: "Anão Dourado",
-      description: "Você pegou o anão dourado escondido no telhado do Seu Arlindo.",
-      hint: "Nem todo anão do Seu Arlindo mora no jardim.",
+      description: "Você pegou o anão dourado escondido no quintal do Seu Arlindo.",
+      hint: "Um dos anões do quintal do Seu Arlindo brilha mais que os outros.",
     },
     "downhill-sweep": {
       title: "Tríplice Coroa",
@@ -537,8 +537,8 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
     },
     "downhill-gnome": {
       title: "Golden Gnome",
-      description: "You grabbed the golden gnome hidden on Mr. Arlindo's roof.",
-      hint: "Not every one of Mr. Arlindo's gnomes lives in the garden.",
+      description: "You grabbed the golden gnome hidden in Mr. Arlindo's yard.",
+      hint: "One of the gnomes in Mr. Arlindo's yard shines brighter than the rest.",
     },
     "downhill-sweep": {
       title: "Triple Crown",

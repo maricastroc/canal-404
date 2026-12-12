@@ -21,8 +21,13 @@ function markOf(mark: CartMark, copy: RaceCopy): ResultMark {
 }
 
 export function goalOf(goal: GoalState, copy: RaceCopy): ResultGoal {
-  if (goal.feat) return { label: copy.results.goals[goal.feat], done: goal.done, fresh: goal.fresh };
-  return { label: copy.results.allCarts, done: goal.done, fresh: goal.fresh, marks: goal.carts.map((m) => markOf(m, copy)) };
+  const r = copy.results;
+  if (goal.feat) {
+    const { label, how } = r.goals[goal.feat];
+    return { label, done: goal.done, fresh: goal.fresh, how: goal.close ? r.almostClean : how };
+  }
+  const shut = goal.carts.find((m) => m.locked && !m.won)?.cart;
+  return { label: r.allCarts, done: goal.done, fresh: goal.fresh, how: r.allCartsHow[shut === "lina" || shut === "mila" ? shut : "free"], marks: goal.carts.map((m) => markOf(m, copy)) };
 }
 
 export function raceResult(f: RaceFinish, locale: Locale, unlocked: CartId | null, crown: Crown, goals: GoalState[], card: { status: CardStatus; race: CardRace } | null = null): GameResult {

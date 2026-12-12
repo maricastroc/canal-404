@@ -1,3 +1,4 @@
+import type { GoalHint } from "@/games/types";
 import { localized } from "@/i18n/copy";
 import { CART_NAMES } from "./cartNames";
 import type { SignKey } from "./sim/track";
@@ -116,8 +117,10 @@ export type RaceCopy = {
     behind: Record<CartId, (seconds: string) => string>;
     firstRun: string;
     facts: { perfect: string; crashes: string; combo: string; hits: string };
-    goals: Record<FeatId, string>;
+    goals: Record<FeatId, { label: string; how: GoalHint }>;
+    almostClean: string;
     allCarts: string;
+    allCartsHow: Record<"lina" | "mila" | "free", string>;
     master: { text: string; hint: string };
   };
   mastery: { title: string; count: (won: number, total: number) => string; todo: string; done: string };
@@ -174,7 +177,7 @@ export const RACE_COPY = localized<RaceCopy>({
     nearMiss: "Quase capotou!",
     crash: "CAPOTOU!",
     crashSaved: "O Plano B segurou o embalo!",
-    grazed: { barrier: "Raspou na barreira!", truck: "Raspou no caminhão!", fence: "Raspou na cerca!" },
+    grazed: { barrier: "Bateu de leve na barreira!", truck: "Bateu de leve no caminhão!", fence: "Bateu de leve na cerca!" },
     poseDrop: "Pousou na pose: perdeu o show",
     wheelieDrop: "Empinou demais!",
     crashReason: {
@@ -204,7 +207,7 @@ export const RACE_COPY = localized<RaceCopy>({
     bounce: (combo) => (combo > 1 ? `Quique ×${combo}!` : "Quique!"),
     bounceMiss: "Perdeu o ritmo",
     bounceFlop: "Caiu torto no toldo",
-    flock: { clean: "PASSOU LISO PELOS POMBOS!", scared: "Revoada!" },
+    flock: { clean: "PASSOU LISO PELOS POMBOS!", scared: "Assustou os pombos!" },
     stairs: "Escadaria: agache para chacoalhar menos",
     cidinha: "MEU CARRINHO!",
     vendorCalls: ["OLHA A LARANJA!", "PASTEL QUENTINHO!", "FREGUESA!", "É DA HORTA!"],
@@ -349,7 +352,7 @@ export const RACE_COPY = localized<RaceCopy>({
     finish: "CHEGADA",
     show: {
       label: "Show",
-      tricks: { lip: "Pulo no ponto", perfect: "Pouso perfeito", rail: "Deslizando", wheelie: "Empinada", nearMiss: "Raspou!", crate: "Caixote quebrado" },
+      tricks: { lip: "Pulo no ponto", perfect: "Pouso perfeito", rail: "Deslizando", wheelie: "Empinada", nearMiss: "Passou raspando!", crate: "Caixote quebrado" },
       poses: ["Sem mão!", "De pé!", "Voando!"],
       bank: (mult) => `Sequência ×${mult}`,
       drop: "Perdeu a sequência",
@@ -362,8 +365,31 @@ export const RACE_COPY = localized<RaceCopy>({
       time: (time) => `Tempo de corrida: ${time}`,
       record: (time) => `Melhor tempo: ${time}`,
       facts: { perfect: "Pousos perfeitos", crashes: "Capotadas", combo: "Melhor combo", hits: "Trombadas" },
-      goals: { gnome: "Pegar o anão dourado", clean: "Descer sem trombar", awnings: "Quicar nos 9 toldos", pigeons: "Voar sobre os pombos", jetFlip: "Dar um mortal no cano estourado", stands: "Pousar reto em toda a arquibancada" },
-      allCarts: "Vencer com os 4 carrinhos",
+      goals: {
+        gnome: { label: "Pegar o anão dourado do quintal", how: "Pule na rampa da placa ATALHO e encoste nele. Nos vermelhos, não!" },
+        clean: { label: "Chegar sem trombar em nada", how: "Não vale encostar em obstáculo, passar em buraco nem capotar." },
+        awnings: {
+          label: "Quicar nos 9 toldos seguidos",
+          how: {
+            keys: "Aperte ESPAÇO a cada toldo, quando o anel ficar verde.",
+            touch: "Toque em PULAR a cada toldo, quando o anel ficar verde.",
+            pad: "Aperte A a cada toldo, quando o anel ficar verde.",
+          },
+        },
+        pigeons: { label: "Saltar por cima de todos os pombos", how: "No fim da escadaria, pule antes do primeiro e pouse depois do último." },
+        jetFlip: {
+          label: "Dar um mortal no jato do bueiro",
+          how: {
+            keys: "Segure ↓ no bueiro. Quando a água subir, segure ← até dar a volta.",
+            touch: "Segure AGACHAR no bueiro. Quando a água subir, segure GIRAR até dar a volta.",
+            pad: "Segure B no bueiro. Quando a água subir, segure ← até dar a volta.",
+          },
+        },
+        stands: { label: "Passar pela arquibancada sem pousar torto", how: "São 13 rampas seguidas. No ar, gire até a silhueta ficar verde." },
+      },
+      almostClean: "Faltou pouco: foi só 1 trombada!",
+      allCarts: "Chegar em 1º com os 4 carrinhos",
+      allCartsHow: { lina: "Termine à frente da Lina em Dia de Feira para liberar o carrinho dela.", mila: "Termine à frente da Mila em Morro da Antena para liberar o carrinho dela.", free: "Troque de carrinho na garagem e vença de novo com cada um." },
       master: { text: "Você conquistou o título de Mestre das Ladeiras!", hint: "A flâmula dourada vai acompanhar você em todas as corridas!" },
       newRecord: "Novo recorde!",
       again: "Correr de novo",
@@ -402,7 +428,7 @@ export const RACE_COPY = localized<RaceCopy>({
     mastery: { title: "Mestre das Ladeiras", count: (won, total) => `${won} de ${total}`, todo: "Vença as 3 primeiras pistas com os 4 carrinhos para ganhar a flâmula dourada.", done: "Você venceu as 3 primeiras pistas com os 4 carrinhos e desbloqueou a flâmula dourada! Agora ela acompanha seu carrinho em todas as corridas." },
     youAre: (name) => `${name} (você)`,
     puddle: { slow: "Poça! Perdeu embalo", boost: "Splash! A banheira deslizou" },
-    potholeBounce: "Boing! Quicou no buraco",
+    potholeBounce: "Boing! Pegou no buraco",
     ghost: "Seu melhor",
   },
   en: {
@@ -460,7 +486,7 @@ export const RACE_COPY = localized<RaceCopy>({
     bounce: (combo) => (combo > 1 ? `Bounce ×${combo}!` : "Bounce!"),
     bounceMiss: "Lost the rhythm",
     bounceFlop: "Landed crooked on the awning",
-    flock: { clean: "SLIPPED PAST THE PIGEONS!", scared: "Pigeon panic!" },
+    flock: { clean: "SLIPPED PAST THE PIGEONS!", scared: "Scared the pigeons!" },
     stairs: "Stairs: crouch to rattle less",
     cidinha: "MY TROLLEY!",
     vendorCalls: ["FRESH ORANGES!", "HOT PASTRIES!", "OVER HERE!", "FRESH FROM THE FARM!"],
@@ -619,8 +645,31 @@ export const RACE_COPY = localized<RaceCopy>({
       record: (time) => `Best time: ${time}`,
       newRecord: "New record!",
       facts: { perfect: "Perfect landings", crashes: "Crashes", combo: "Best combo", hits: "Bumps" },
-      goals: { gnome: "Grab the golden gnome", clean: "No bumps at all", awnings: "Bounce on all 9 awnings", pigeons: "Fly over the pigeons", jetFlip: "Flip out of the burst pipe", stands: "Land straight down the whole bleachers" },
-      allCarts: "Win with all 4 carts",
+      goals: {
+        gnome: { label: "Grab the golden gnome in the yard", how: "Jump off the ramp at the SHORTCUT sign and touch it. Not the red ones!" },
+        clean: { label: "Finish without hitting anything", how: "No touching obstacles, no potholes and no wiping out." },
+        awnings: {
+          label: "Bounce on all 9 awnings in a row",
+          how: {
+            keys: "Press SPACE on every awning, when the ring turns green.",
+            touch: "Tap JUMP on every awning, when the ring turns green.",
+            pad: "Press A on every awning, when the ring turns green.",
+          },
+        },
+        pigeons: { label: "Jump over all the pigeons", how: "At the bottom of the stairs, jump before the first one and land after the last." },
+        jetFlip: {
+          label: "Do a flip on the manhole jet",
+          how: {
+            keys: "Hold ↓ at the manhole. When the water shoots up, hold ← for a full spin.",
+            touch: "Hold CROUCH at the manhole. When the water shoots up, hold SPIN all the way around.",
+            pad: "Hold B at the manhole. When the water shoots up, hold ← for a full spin.",
+          },
+        },
+        stands: { label: "Pass the bleachers with no crooked landings", how: "It's 13 ramps in a row. In the air, spin until the outline turns green." },
+      },
+      almostClean: "So close: just 1 bump!",
+      allCarts: "Finish 1st with all 4 carts",
+      allCartsHow: { lina: "Finish ahead of Lina on Market Day to unlock her cart.", mila: "Finish ahead of Mila on Antenna Hill to unlock her cart.", free: "Switch carts in the garage and win again with each one." },
       master: { text: "You've earned the title of Hill Master!", hint: "The golden pennant will ride with you in every race!" },
       again: "Race again",
       alt: "Change cart",
@@ -658,7 +707,7 @@ export const RACE_COPY = localized<RaceCopy>({
     mastery: { title: "Hill Master", count: (won, total) => `${won} of ${total}`, todo: "Win the first 3 tracks with all 4 carts to earn the golden pennant.", done: "You won the first 3 tracks with all 4 carts and unlocked the golden pennant! Now it rides with your cart in every race." },
     youAre: (name) => `${name} (you)`,
     puddle: { slow: "Puddle! Lost speed", boost: "Splash! The tub slid" },
-    potholeBounce: "Boing! Bounced off the pothole",
+    potholeBounce: "Boing! Hit the pothole",
     ghost: "Your best",
   },
 });

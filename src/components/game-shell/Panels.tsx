@@ -24,13 +24,14 @@ import { SITE_URL } from "@/lib/site";
 import { useSound } from "@/lib/audio/hooks";
 import { useHydrated, useProgress } from "@/lib/progress/hooks";
 import { scrollMotion } from "@/lib/device";
-import { useFlatScreen, useNarrowScreen, useTouchScreen } from "@/lib/device";
+import { useFlatScreen, useNarrowScreen, useTouchScreen, useWideShortScreen } from "@/lib/device";
 import type { JoinOutcome } from "@/lib/competition/client";
 import { missionOverridesStars } from "@/lib/missions/goals";
 import type { MissionState, MissionView } from "@/lib/missions/types";
 import { BoardLine, type BoardState } from "./BoardLine";
 import { MissionBrief, MissionLine } from "./MissionLine";
 import { HowToPlay } from "./HowToPlay";
+import { GoalHow } from "./GoalHow";
 import { RosterMarks } from "./RosterMarks";
 
 const NextProgram = dynamic(() => import("@/components/catalog/NextProgram").then((m) => m.NextProgram), { ssr: false });
@@ -107,6 +108,7 @@ const COPY = localized({
     standings: "Classificação",
     facts: "Sua corrida",
     goals: "Desafios da pista",
+    goalsHeading: "Desafios",
     goalDone: "Cumprido",
     goalNew: "Novo!",
     goalsCount: (count: number, total: number) => `${count} de ${total} feitos`,
@@ -189,6 +191,7 @@ const COPY = localized({
     standings: "Standings",
     facts: "Your run",
     goals: "Track challenges",
+    goalsHeading: "Challenges",
     goalDone: "Done",
     goalNew: "New!",
     goalsCount: (count: number, total: number) => `${count} of ${total} done`,
@@ -418,6 +421,7 @@ function PickCard({
   done = false,
   footer,
   goals,
+  goalsHeading,
   goalDone,
   onClick,
 }: {
@@ -431,9 +435,33 @@ function PickCard({
   done?: boolean;
   footer?: ReactNode;
   goals?: LevelGoal[];
+  goalsHeading?: string;
   goalDone?: string;
   onClick: () => void;
 }) {
+  const guided = goals?.some((goal) => goal.how) ?? false;
+  const goalList = goals?.length ? (
+    <span className={`mt-1.5 grid border-t-2 border-dashed border-ink/15 pt-1.5 ${guided ? "col-span-2 gap-1.5" : "gap-1"}`}>
+      {guided && goalsHeading ? <span className="font-display text-[13px] uppercase leading-none tracking-wide text-ink">{goalsHeading}</span> : null}
+      {goals.map((goal) => (
+        <span key={goal.label} className="flex items-start gap-1.5">
+          <span aria-hidden className={`mt-px grid size-3.5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-mint text-ink" : "border-ink/30"}`}>
+            {goal.done ? <CheckIcon className="size-2" /> : null}
+          </span>
+          <span className={`min-w-0 font-bold leading-tight ${guided ? "text-[13px]" : "text-[11px]"} ${goal.done || guided ? "text-ink" : "text-ink-soft"}`}>
+            {goal.label}
+            {goal.done && goalDone ? <span className="sr-only">{` · ${goalDone}`}</span> : null}
+            {current && goal.how && !goal.done && !goal.marks ? <GoalHow how={goal.how} className="mt-0.5 text-xs leading-snug text-ink-soft" /> : null}
+            {goal.marks ? (
+              <span className="mt-1 block">
+                <RosterMarks marks={goal.marks} label={goal.marksLabel} size="md" />
+              </span>
+            ) : null}
+          </span>
+        </span>
+      ))}
+    </span>
+  ) : null;
   return (
     <>
       {(current || special) && tag ? (
@@ -446,7 +474,7 @@ function PickCard({
         disabled={locked}
         aria-current={current ? "step" : undefined}
         onClick={onClick}
-        className={`press grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-xl border-ink p-2.5 text-left disabled:cursor-not-allowed disabled:border-dashed disabled:border-ink/45 disabled:opacity-70 disabled:shadow-none ${
+        className={`press grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-xl border-ink p-2.5 text-left disabled:cursor-not-allowed disabled:border-dashed disabled:border-ink/45 disabled:opacity-70 disabled:shadow-none ${guided ? "grid-rows-[1fr_auto]" : ""} ${
           current ? "border-4 bg-sun shadow-[var(--shadow-ink)]" : special ? "border-[3px] bg-mint shadow-[var(--shadow-ink-sm)]" : "border-[3px] bg-cream-2 shadow-[var(--shadow-ink-sm)]"
         }`}
       >
@@ -466,27 +494,9 @@ function PickCard({
           <span className="block text-balance font-display text-base uppercase leading-tight text-ink">{title}</span>
           <span className="mt-0.5 block text-xs leading-snug text-ink-soft">{text}</span>
           {footer ? <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1.5">{footer}</span> : null}
-          {goals?.length ? (
-            <span className="mt-1.5 grid gap-1 border-t-2 border-dashed border-ink/15 pt-1.5">
-              {goals.map((goal) => (
-                <span key={goal.label} className="flex items-start gap-1.5">
-                  <span aria-hidden className={`mt-px grid size-3.5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-mint text-ink" : "border-ink/30"}`}>
-                    {goal.done ? <CheckIcon className="size-2" /> : null}
-                  </span>
-                  <span className={`min-w-0 text-[11px] font-bold leading-tight ${goal.done ? "text-ink" : "text-ink-soft"}`}>
-                    {goal.label}
-                    {goal.done && goalDone ? <span className="sr-only">{` · ${goalDone}`}</span> : null}
-                    {goal.marks ? (
-                      <span className="mt-1 block">
-                        <RosterMarks marks={goal.marks} label={goal.marksLabel} size="md" />
-                      </span>
-                    ) : null}
-                  </span>
-                </span>
-              ))}
-            </span>
-          ) : null}
+          {guided ? null : goalList}
         </span>
+        {guided ? goalList : null}
       </button>
     </>
   );
@@ -826,6 +836,7 @@ export function IntroPanel({
                     locked={locked}
                     done={done}
                     goals={locked ? undefined : levelGoals?.[i]}
+                    goalsHeading={copy.goalsHeading}
                     goalDone={copy.goalDone}
                     footer={
                       locked ? null : (
@@ -1139,6 +1150,7 @@ export function ResultPanel({
   const castArt = useCastArt(game.slug);
   const mainRef = useAutoFocus<HTMLButtonElement>();
   const narrow = useNarrowScreen();
+  const wideShort = useWideShortScreen();
   const flat = useFlatScreen();
   const docked = narrow || flat;
   const { play } = useSound();
@@ -1211,6 +1223,10 @@ export function ResultPanel({
   const nudged = narrow && board?.phase === "join" && board.nudge;
   const [boardTop, setBoardTop] = useState(false);
   if (nudged && !boardTop) setBoardTop(true);
+  const guided = result.goals?.some((goal) => goal.how) ?? false;
+  const GoalsBlock = guided ? GuidedGoals : Goals;
+  const goalList = result.goals?.length ? <GoalsBlock goals={result.goals} label={result.goalsTitle ?? copy.goals} done={copy.goalDone} fresh={copy.goalNew} /> : null;
+  const goalsSpot = !guided ? "last" : narrow ? "first" : wideShort ? "side" : "last";
   const boardLine = board && onJoin ? <BoardLine game={game} state={board} onJoin={onJoin} festive={Boolean(result.keepsake)} short={boardTop} /> : null;
   return (
     <OverlayFrame label={result.won ? copy.winLabel(title) : copy.loseLabel(title)} className="max-w-2xl p-5 sm:p-7 wideshort:max-w-5xl wideshort:p-5">
@@ -1266,8 +1282,9 @@ export function ResultPanel({
           {boardTop ? boardLine : null}
           {result.keepsake && !mission ? <UnlockMoment keepsake={result.keepsake} delay={result.won ? 0.75 : 0.25} /> : null}
           {result.standings?.length ? <Standings rows={result.standings} label={copy.standings} /> : null}
+          {goalsSpot === "first" ? goalList : null}
           {result.facts?.length ? <Facts facts={result.facts} label={copy.facts} /> : null}
-          {result.goals?.length ? <Goals goals={result.goals} label={result.goalsTitle ?? copy.goals} done={copy.goalDone} fresh={copy.goalNew} /> : null}
+          {goalsSpot === "last" ? goalList : null}
           {showScore ? (
             <dl className="mt-5 rounded-xl border-[3px] border-ink bg-cream-2 px-4 pt-1 max-sm:mt-3 max-sm:px-3 wideshort:mt-3">
               {result.breakdown.map((row, i) => (
@@ -1312,6 +1329,7 @@ export function ResultPanel({
               {actions}
             </>
           )}
+          {goalsSpot === "side" ? goalList : null}
         </div>
       </div>
       {docked ? (
@@ -1362,6 +1380,52 @@ function Facts({ facts, label }: { facts: ResultFact[]; label: string }) {
   );
 }
 
+function GoalCheck({ done }: { done: boolean }) {
+  return (
+    <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${done ? "border-ink bg-cream text-ink" : "border-ink/30"}`}>
+      {done ? <CheckIcon className="size-3" /> : null}
+    </span>
+  );
+}
+
+function FreshTag({ text }: { text: string }) {
+  return <span className="absolute -right-1.5 -top-2.5 rotate-6 rounded-md border-2 border-ink bg-bubblegum px-1 font-display text-[11px] uppercase leading-tight text-ink">{text}</span>;
+}
+
+function GuidedGoals({ goals, label, done, fresh }: { goals: ResultGoal[]; label: string; done: string; fresh: string }) {
+  return (
+    <div className="mt-3">
+      <p className="font-display text-sm uppercase tracking-wide text-ink-soft">{label}</p>
+      <ul className="mt-1 grid gap-1.5 sm:grid-cols-3 wideshort:grid-cols-1">
+        {goals.map((goal, i) => (
+          <motion.li
+            key={goal.label}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 + i * 0.08 }}
+            className={`relative flex min-w-0 items-start gap-2 rounded-lg border-2 px-2.5 py-2 wideshort:items-center wideshort:py-1 ${goal.fresh ? "border-ink bg-sun" : goal.done ? "border-ink bg-mint" : "border-dashed border-ink/25"}`}
+          >
+            <GoalCheck done={goal.done} />
+            <span className="min-w-0 flex-1 pt-px wideshort:flex wideshort:items-center wideshort:gap-2">
+              <span className="block min-w-0 break-words text-[13px] font-bold leading-tight text-ink wideshort:flex-1">
+                {goal.label}
+                {goal.done ? <span className="sr-only">{` · ${done}`}</span> : null}
+                {goal.how && !goal.done ? <GoalHow how={goal.how} className="mt-0.5 text-xs leading-snug text-ink-soft" /> : null}
+              </span>
+              {goal.marks ? (
+                <span className="mt-1.5 block wideshort:mt-0">
+                  <RosterMarks marks={goal.marks} label={goal.marksLabel} size="md" delay={0.8 + i * 0.08} />
+                </span>
+              ) : null}
+            </span>
+            {goal.fresh ? <FreshTag text={fresh} /> : null}
+          </motion.li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Goals({ goals, label, done, fresh }: { goals: ResultGoal[]; label: string; done: string; fresh: string }) {
   return (
     <div className="mt-3">
@@ -1375,19 +1439,13 @@ function Goals({ goals, label, done, fresh }: { goals: ResultGoal[]; label: stri
             transition={{ delay: 0.7 + i * 0.08 }}
             className={`relative flex min-w-0 gap-1.5 rounded-lg border-2 px-2 py-1.5 ${goal.marks ? "flex-col justify-center gap-1 max-sm:px-1.5" : "items-center max-sm:flex-col max-sm:items-start max-sm:justify-center max-sm:gap-1 max-sm:px-1.5"} ${goal.fresh ? "border-ink bg-sun" : goal.done ? "border-ink bg-mint" : "border-dashed border-ink/25"}`}
           >
-            {goal.marks ? null : (
-              <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${goal.done ? "border-ink bg-cream text-ink" : "border-ink/30"}`}>
-                {goal.done ? <CheckIcon className="size-3" /> : null}
-              </span>
-            )}
+            {goal.marks ? null : <GoalCheck done={goal.done} />}
             <span className={`min-w-0 hyphens-auto break-words text-[11px] font-bold leading-tight sm:text-xs ${goal.done ? "text-ink" : "text-ink-soft"}`}>
               {goal.label}
               {goal.done ? <span className="sr-only">{` · ${done}`}</span> : null}
             </span>
             {goal.marks ? <RosterMarks marks={goal.marks} label={goal.marksLabel} delay={0.8 + i * 0.08} /> : null}
-            {goal.fresh ? (
-              <span className="absolute -right-1.5 -top-2.5 rotate-6 rounded-md border-2 border-ink bg-bubblegum px-1 font-display text-[11px] uppercase leading-tight text-ink">{fresh}</span>
-            ) : null}
+            {goal.fresh ? <FreshTag text={fresh} /> : null}
           </motion.li>
         ))}
       </ul>

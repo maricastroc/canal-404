@@ -25,6 +25,7 @@ import { EngineHum } from "../engineHum";
 import { RaceMusic } from "../music";
 import { boing, DOWNHILL_SFX, PADDLE, poseSound, rollGrain, windGrain } from "../sounds";
 import { CartView } from "./cart";
+import { featsIn } from "../goals";
 import { CoachPlan, CoachView, coachButton } from "./coach";
 import { WorldFx } from "./fx";
 import { LeanSweep, leanGraphics, leanTree } from "./leanGraphics";
@@ -1275,6 +1276,7 @@ export class RaceScene extends Phaser.Scene {
       rivals: this.paceSource,
       ...(done ? {} : { section: this.sectionAt(sim?.x ?? this.track.start) }),
       ...(!done && this.mishap ? { mishap: this.mishap.kind, mishapSeconds: Math.round((this.raceSteps - this.mishap.step) / STEP_HZ) } : {}),
+      ...(done ? { feats: featsIn(this.track.id, sim.stats) } : {}),
       ...(done && this.rivals.length > 0 ? { gapTenths: Math.round((this.sim.finishTime - Math.min(...this.rivals.map((r) => this.rivalTime(r)))) * 10) } : {}),
     };
   }
@@ -1489,7 +1491,7 @@ export class RaceScene extends Phaser.Scene {
           this.cart.rough(0.5);
           if (!this.bridge.reducedMotion) this.cam.shake = 0.1;
         } else if (e.bounced) {
-          this.hud.tag("hit", c.potholeBounce, CSS.mint);
+          this.hud.tag("hit", c.potholeBounce, "#ff9f80");
           this.hud.flashSpeed(-speedBefore * e.loss);
         } else if (e.penalized && !heavy) {
           this.hud.untag("near");
