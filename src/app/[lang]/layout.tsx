@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { AppProviders } from "@/components/layout/AppProviders";
+import { UmamiScript } from "@/components/layout/UmamiScript";
 import { PLAYABLE } from "@/games/registry";
 import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, isLocale, LOCALES } from "@/i18n/locales";
@@ -76,7 +76,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </a>
         <AppProviders locale={lang}>{children}</AppProviders>
         {UMAMI_ID && <script dangerouslySetInnerHTML={{ __html: KEEP_CHANNEL }} />}
-        {UMAMI_ID && <Script src={UMAMI_SRC} crossOrigin="anonymous" data-website-id={UMAMI_ID} data-do-not-track="true" data-before-send="umamiBeforeSend" strategy="afterInteractive" />}
+        {UMAMI_ID && <UmamiScript id={UMAMI_ID} src={UMAMI_SRC} />}
       </body>
     </html>
   );

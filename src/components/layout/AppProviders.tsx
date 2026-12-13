@@ -11,6 +11,7 @@ import { countVisit } from "@/lib/metrics/client";
 import { hasVisited, registerVisit, welcomeLater } from "@/lib/progress/store";
 import { markReturning, watchInstall } from "@/lib/install";
 import { reportError, track } from "@/lib/telemetry";
+import { whenSeen } from "@/lib/seen";
 import { InstallGuide, InstallInvite, RestoreOffer } from "./InstallApp";
 import { ToastStack } from "./ToastStack";
 import { isDesktopApp } from "@/lib/platform";
@@ -23,17 +24,21 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
   const progress = useProgress();
   const pathname = usePathname();
 
-  useEffect(() => {
-    const first = !hasVisited();
-    const back = registerVisit(GAME_PAGE.test(window.location.pathname));
-    countVisit(first);
-    watchInstall();
-    if (back) {
-      track({ name: "return_visit", ...back });
-      markReturning(back.played);
-    }
-    void import("@/lib/progress/backfill").then(({ backfillAchievements }) => backfillAchievements()).catch(() => {});
-  }, []);
+  useEffect(
+    () =>
+      whenSeen(() => {
+        const first = !hasVisited();
+        const back = registerVisit(GAME_PAGE.test(window.location.pathname));
+        countVisit(first);
+        watchInstall();
+        if (back) {
+          track({ name: "return_visit", ...back });
+          markReturning(back.played);
+        }
+        void import("@/lib/progress/backfill").then(({ backfillAchievements }) => backfillAchievements()).catch(() => {});
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!GAME_PAGE.test(pathname)) welcomeLater();
