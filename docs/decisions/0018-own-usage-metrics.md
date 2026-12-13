@@ -46,6 +46,7 @@ A match whose ticket never arrived (the board offline or unconfigured) isn't cou
 - A batch that fails on the network or with a 5xx is sent once more, after 4 s, with the same id. When the page is hidden, waiting events and that one retry go out with `sendBeacon`.
 - Nothing is stored for later: no persistent queue.
 - Browsers with Do Not Track or Global Privacy Control send nothing.
+- A visit is registered only once the page is on screen (`src/lib/seen.ts`): not prerendering and visible, or touched. In-app browsers can load a page in the background and discard it unseen. The Umami script waits for the same moment.
 
 ### Idempotent and atomic
 

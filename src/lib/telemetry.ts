@@ -1,5 +1,6 @@
 import type { ResultTelemetry } from "@/games/types";
 import { inAppBrowser } from "@/lib/platform";
+import { pageSeen } from "@/lib/seen";
 
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
@@ -54,7 +55,7 @@ let gaveUp = false;
 function flush() {
   const umami = window.umami;
   if (!umami) {
-    waits += 1;
+    if (pageSeen()) waits += 1;
     if (waits < MAX_WAITS) {
       window.setTimeout(flush, WAIT_MS);
     } else {

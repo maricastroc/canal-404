@@ -83,6 +83,7 @@ A device that visited before 2026-12-07 is never "new" again, so it isn't counte
 - **Left out:**
   - preview deployments;
   - automated browsers and bots;
+  - pages that were loaded but never shown, since 2026-12-13. Instagram and Facebook can load a link in the background before anyone opens it. Until then those loads counted as visitors, so visitor numbers from 2026-12-07 to 2026-12-13 are somewhat high. Players and matches were not affected;
   - browsers that send Do Not Track or Global Privacy Control;
   - the owner's browsers, and her home network when she marks it;
   - traffic above per-address caps.
