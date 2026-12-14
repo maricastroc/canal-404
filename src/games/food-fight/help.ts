@@ -8,6 +8,7 @@ export const HELP = {
   opening: 0.7,
   ceiling: [1.3, 1.3, 0.6, 0.3],
   win: [0, 0.06, 0.12, 0.22],
+  maxDrop: 0.3,
   loss: { early: 0.16, late: 0.06 },
 };
 
@@ -23,7 +24,7 @@ export function startingHelp(record: Pick<GameRecord, "wins" | "bestStars">) {
 export function nextHelp(help: number, round: RoundEnd, bestStars: number) {
   const { early, late } = HELP.loss;
   const step = round.won ? -HELP.win[Math.min(round.lives, HELP.win.length - 1)] : early + (late - early) * Math.min(round.timeMs / ROUND_MS, 1);
-  return clamp(help + step, HELP.ceiling[bestStars] ?? HELP.max);
+  return Math.max(clamp(help + step, HELP.ceiling[bestStars] ?? HELP.max), help - HELP.maxDrop);
 }
 
 export function puddingFlight(help: number) {
