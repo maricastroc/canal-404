@@ -141,6 +141,7 @@ export class LunchScene extends Phaser.Scene {
   private lobSpot!: Phaser.GameObjects.Graphics;
   private lobWarned = false;
   private accidents = 0;
+  private secondFrom: Rival | null = null;
   private encore: { look: number; at: number; not: Rival } | null = null;
   private hat!: Phaser.GameObjects.Image;
   private wipe: Wipe | null = null;
@@ -298,6 +299,7 @@ export class LunchScene extends Phaser.Scene {
     this.lobShot = null;
     this.lobWarned = false;
     this.accidents = 0;
+    this.secondFrom = null;
     this.encore = null;
     this.wipe = null;
     this.messy = false;
@@ -1259,6 +1261,17 @@ export class LunchScene extends Phaser.Scene {
     }
   }
 
+  private warnSecond() {
+    const r = this.secondFrom;
+    if (!r) return;
+    if (!r.busyHands) this.secondFrom = null;
+    else if (this.ducking) {
+      this.secondFrom = null;
+      this.milaTeach("double", this.copy.habits.bigSay, 1700);
+      this.announce(this.copy.habits.bigAnnounce, "double", 4000);
+    }
+  }
+
   private eatPudding(r: Rival) {
     r.glutton = false;
     r.snack(this.t, HABITS.glutton.mealMs);
@@ -1471,6 +1484,7 @@ export class LunchScene extends Phaser.Scene {
     const img = this.add.image(from.x, from.y, "pudding").setDepth(14).setScale(r.scale * (big ? 1.25 : 0.95));
     const ring = this.add.image(from.x, from.y, "threat-ring").setDepth(13.9).setAlpha(0.9);
     r.until = this.t + (r.second ? HABITS.big.gap : dur + 350);
+    if (r.second) this.secondFrom = r;
     if (r.def.kind === "speedy" && this.mode === "playing") {
       r.until = this.t + HABITS.speedy.fleeMs;
       if (!this.encore && Math.random() < 0.6) this.encore = { look: r.look, at: this.t + HABITS.speedy.returnMs, not: r };
@@ -2608,6 +2622,7 @@ export class LunchScene extends Phaser.Scene {
     this.hud.setTimer(left, ROUND_MS, false);
     this.updateBrawl();
     this.updateLob(dt);
+    this.warnSecond();
     this.spawn();
     this.music.play(this.moodAt(this.roundT));
     if (!this.rushTold && this.roundT >= TRAY_RUSH.from && !this.brawlUntil && this.t >= this.milaPriorityUntil) {
