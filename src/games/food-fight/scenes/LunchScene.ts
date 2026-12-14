@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { GameHostContext, GameResult } from "@/games/types";
+import type { GameHostContext, GameResult, ResultTelemetry } from "@/games/types";
 import { AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, FOOD_STAINS, H, INVULNERABLE_MS, LIVES, COOK, LUNCH_LADY, MENU_BOARD, MILA, OUR_TABLE, PHASES, RELOAD_MS, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind } from "../config";
 import { todayMenu, type DayMenu } from "../menu";
 import { puddingFlightScale } from "../newcomer";
@@ -125,6 +125,9 @@ export class LunchScene extends Phaser.Scene {
   private landing = new Map<number, Phaser.GameObjects.Image>();
   private tossUntil = 0;
   private phewUntil = 0;
+  private lastHit = "clean";
+  private roseAt = -Infinity;
+  private report: ResultTelemetry | null = null;
   private overlay!: Phaser.GameObjects.Image;
   private bubble!: Bubble;
   private sideBubble!: Bubble;
@@ -263,6 +266,9 @@ export class LunchScene extends Phaser.Scene {
     this.duckTries = 0;
     this.menu = todayMenu();
     this.rushSaid = false;
+    this.lastHit = "clean";
+    this.roseAt = -Infinity;
+    this.report = null;
     this.earlySaidAt = -Infinity;
     this.escapedAt = new Map();
     this.recentWords = new Map();
@@ -396,6 +402,12 @@ export class LunchScene extends Phaser.Scene {
   setHighScore(value: number) {
     this.highScore = value;
     this.hud?.setRecord(value);
+  }
+
+  insight(): ResultTelemetry | null {
+    if (this.mode === "attract") return null;
+    if (this.tutorial) return { phase: `lesson-${this.tutorial}` };
+    return { phase: `${this.brawlUntil ? "in" : this.brawlDone ? "after" : "before"}-brawl:${this.lastHit}` };
   }
 
   private onResize() {
@@ -1382,6 +1394,7 @@ export class LunchScene extends Phaser.Scene {
     }
     this.lives -= 1;
     this.hitsTaken += 1;
+    this.lastHit = this.hitMoment();
     this.hud.setLives(this.lives);
     this.useNapkin(this.lives);
     this.milaSay(Phaser.Utils.Array.GetRandom(this.copy.ouch) as string, 1100, "shout");
@@ -1391,6 +1404,12 @@ export class LunchScene extends Phaser.Scene {
       return;
     }
     this.announce(this.copy.pudding.hit(this.lives));
+  }
+
+  private hitMoment() {
+    if (this.t < this.throwReadyAt + 250) return "throwing";
+    if (!this.ammo.length) return "empty";
+    return this.t - this.roseAt < 600 ? "rose" : "standing";
   }
 
   private keysHint() {
@@ -1864,8 +1883,9 @@ export class LunchScene extends Phaser.Scene {
       if (want) {
         this.sfx("duck", 0.6);
         this.hideBubbles();
-      } else if (this.frame.kind === "landscape" && this.bubble.container.visible) {
-        this.tweens.add({ targets: this.bubble.container, y: MILA.y - 240, duration: ms + 30, ease: "Quad.easeOut" });
+      } else {
+        this.roseAt = this.t;
+        if (this.frame.kind === "landscape" && this.bubble.container.visible) this.tweens.add({ targets: this.bubble.container, y: MILA.y - 240, duration: ms + 30, ease: "Quad.easeOut" });
       }
     }
     if (this.ducking) {
@@ -2024,6 +2044,7 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private finishRound() {
+    this.report = this.insight();
     this.endSlow();
     this.brawlUntil = 0;
     this.hud.setBrawl(false);
@@ -2097,6 +2118,7 @@ export class LunchScene extends Phaser.Scene {
         timeMs: Math.round(this.roundT),
       },
       achievements,
+      telemetry: this.report ?? undefined,
       copy: won ? text.won : text.lost,
       summary: text.summary(this.hits, this.bestStreak, this.confiscated),
       ...(won && stars < 3 ? { starHint: text.starHint((stars === 1 ? SCORE.twoStars : SCORE.threeStars) - score, stars + 1) } : {}),
