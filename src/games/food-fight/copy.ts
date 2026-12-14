@@ -128,6 +128,7 @@ export const COPY = localized({
       say: "Esse vem por cima! Levanta!",
       announce: "Pudim por cima! Solte o ABAIXAR e fique de pé até ele cair na mesa.",
       warned: "Quase! Escondido, esse pega você.",
+      pressed: "Eles não vão parar! Joga um lanche!",
       dodged: "OPA!",
     },
     habits: {
@@ -140,9 +141,9 @@ export const COPY = localized({
     accident: {
       word: "EPA!",
       sorry: ["Foi sem querer!", "Não fui eu!", "Ai, ai, ai!"],
-      gasp: ["Xiiii!", "Eita!", "Sobrou pra ele!"],
+      gasp: ["Xiiii!", "Eita!", "Ih, sobrou!"],
       careful: "Shhh...",
-      say: "Ele acertou a tia! Aproveita!",
+      say: "Acertaram a tia! Aproveita!",
       announce: (table: number) => `O aluno da mesa ${table} acertou a tia da cantina e vai embora com ela. Os outros pararam para olhar.`,
     },
     throwing: {
@@ -354,6 +355,7 @@ export const COPY = localized({
       say: "That one comes from above! Stand up!",
       announce: "Pudding from above! Let go of DUCK and stay up until it lands on the table.",
       warned: "Close! That one gets you when you hide.",
+      pressed: "They won't stop! Throw a snack!",
       dodged: "WHOOPS!",
     },
     habits: {
@@ -368,7 +370,7 @@ export const COPY = localized({
       sorry: ["It slipped!", "Wasn't me!", "Ow, ow, ow!"],
       gasp: ["Uh-oh!", "Yikes!", "Busted!"],
       careful: "Shhh...",
-      say: "He hit the lunch lady! Go, go!",
+      say: "They hit the lunch lady! Go!",
       announce: (table: number) => `The kid at table ${table} hit the lunch lady and is leaving with her. The others stopped to watch.`,
     },
     throwing: {

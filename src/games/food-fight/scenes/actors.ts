@@ -810,7 +810,7 @@ export class LunchLady {
     const h = this.img.displayHeight;
     const dx = Phaser.Math.Clamp(at.x - this.img.x, -this.img.displayWidth * 0.2, this.img.displayWidth * 0.2);
     const dy = Phaser.Math.Clamp(this.img.y - at.y, h * 0.3, h * 0.72);
-    const img = this.scene.add.image(0, 0, tex).setDepth(5.05).setScale(0.3);
+    const img = this.scene.add.image(0, 0, tex).setDepth(5.05).setScale(0.48);
     this.stains.push({ img, dx, dy });
     this.follow();
   }
