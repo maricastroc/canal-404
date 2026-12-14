@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 import { writeArt } from "../sign-art/outline";
+import { foodFightCast } from "./food-fight-cast";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -21,6 +22,10 @@ async function main() {
   for (const [name, svg] of Object.entries(lunchSheet.files)) writeArt(join(root, "public", "assets", "food-fight", `${name}.svg`), svg);
   writeFileSync(join(root, "src", "games", "food-fight", "kidArt.ts"), lunch.foodFightManifest(lunchSheet));
   console.log(`${Object.keys(lunchSheet.files).length} kid files in public/assets/food-fight`);
+  const lunchDir = join(root, "public", "assets", "food-fight");
+  const cast = foodFightCast(lunchDir);
+  for (const [name, svg] of Object.entries(cast)) writeArt(join(lunchDir, `${name}.svg`), svg);
+  console.log(`${Object.keys(cast).length} cast files in public/assets/food-fight`);
 
   const lab = await jiti.import<typeof import("./bad-ideas-lab")>("./bad-ideas-lab.tsx");
   const labSheet = lab.badIdeasLabSheet();
