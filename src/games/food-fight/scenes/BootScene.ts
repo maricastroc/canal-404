@@ -3,7 +3,7 @@ import { ArrowBigDown, Ban, Pointer, Star } from "lucide";
 import type { GameHostContext } from "@/games/types";
 import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
-import { RIVAL_KINDS, RIVAL_LOOKS, RIVAL_POSES } from "../config";
+import { HABITS, RIVAL_KINDS, RIVAL_LOOKS, RIVAL_POSES } from "../config";
 import { KID_FRAMES } from "../kidArt";
 import { hatSize, kidSize } from "../kids";
 import { CSS } from "@/games/kit/colors";
@@ -53,6 +53,32 @@ const ASSETS: [key: string, file: string, width: number, height: number][] = [
   ["spark", "spark.svg", 26, 26],
   ["tray", "tray.svg", 180, 124],
 ];
+
+const LATE_ASSETS: [key: string, width: number, height: number][] = [
+  ...RIVAL_KINDS.flatMap((kind) =>
+    RIVAL_LOOKS.flatMap((look): [string, number, number][] => [
+      [`rival-${kind}-${look}-search`, 200, 250],
+      [`rival-${kind}-${look}-led`, 240, 270],
+    ]),
+  ),
+  ...RIVAL_LOOKS.map((look): [string, number, number] => [`rival-big-${look}-double`, 200, 250]),
+  ...[0, 1, 2].map((i): [string, number, number] => [`rival-cap-${HABITS.glutton.look}-eat-${i}`, 200, 250]),
+  ...[0, 1, 2, 3].map((i): [string, number, number] => [`lady-pull-${i}`, 290, 520]),
+  ["lady-shock", 220, 520],
+  ["kid-legs-0", 200, 94],
+  ["kid-legs-1", 200, 94],
+  ["pudding-chute", 150, 176],
+];
+
+export function loadLateArt(scene: Phaser.Scene) {
+  const missing = LATE_ASSETS.filter(([key]) => !scene.textures.exists(key));
+  for (const [key, width, height] of missing) scene.load.svg(key, `${BASE}${key}.svg`, { width, height });
+  if (missing.length) scene.load.start();
+}
+
+export function hasArt(scene: Phaser.Scene, ...keys: string[]) {
+  return keys.every((key) => scene.textures.exists(key));
+}
 
 export class BootScene extends Phaser.Scene {
   constructor() {

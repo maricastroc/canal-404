@@ -14,6 +14,8 @@ const DUCK = { x: 150, y: H - 128, r: 86, iconY: -16, iconSize: 88, labelY: 42 }
 const TAP_SIZE = 120;
 const LABEL = { lives: 22, score: 24, phone: 31, scoreY: 62, phoneScoreY: 70 };
 
+export type DuckState = "idle" | "danger" | "down" | "rise";
+
 export type HudView = { frame: Frame; perCss: number; slotX: number[]; slotY: number[] };
 
 export class LunchHud {
@@ -41,7 +43,7 @@ export class LunchHud {
   private tags: Phaser.GameObjects.Text[] = [];
   private pointer: Phaser.GameObjects.Container;
   private pointerTween?: Phaser.Tweens.Tween;
-  private duckState: "idle" | "danger" | "down" = "idle";
+  private duckState: DuckState = "idle";
   private copy: FoodFightCopy["hud"];
 
   constructor(
@@ -116,17 +118,17 @@ export class LunchHud {
   }
 
   private drawDuck() {
-    const fill = this.duckState === "down" ? HEX.mint : this.duckState === "danger" ? HEX.tomato : HEX.sun;
+    const fill = this.duckState === "down" ? HEX.mint : this.duckState === "danger" ? HEX.tomato : this.duckState === "rise" ? HEX.sky : HEX.sun;
     const press = roundButton(this.duckBg, DUCK.r, fill, this.duckState === "down");
-    this.duckIcon.setY(DUCK.iconY + press);
+    this.duckIcon.setY(DUCK.iconY + press).setFlipY(this.duckState === "rise");
     this.duckLabel.setY(DUCK.labelY + press);
   }
 
-  setDuck(state: "idle" | "danger" | "down") {
+  setDuck(state: DuckState) {
     if (state === this.duckState) return;
     this.duckState = state;
     this.drawDuck();
-    this.duckLabel.setText(state === "down" ? this.copy.ducking : state === "danger" ? this.copy.duckNow : this.copy.duck);
+    this.duckLabel.setText(state === "rise" ? this.copy.standNow : state === "down" ? this.copy.ducking : state === "danger" ? this.copy.duckNow : this.copy.duck);
     fitText(this.duckLabel, DUCK.r * 1.7, 26, 18);
   }
 

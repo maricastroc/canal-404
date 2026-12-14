@@ -1,8 +1,8 @@
 import * as Phaser from "phaser";
 import type { GameHostContext, GameResult, ResultTelemetry } from "@/games/types";
-import { AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, FOOD_STAINS, H, LESSON_ROUNDS, LIVES, COOK, LUNCH_LADY, MENU_BOARD, MILA, OPENING_ORDER, OUR_TABLE, PHASES, RELOAD_MS, RESPITE, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind, type RunningOrder } from "../config";
+import { ACCIDENT, AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, FOOD_STAINS, H, HABITS, LESSON_ROUNDS, LIVES, LOB, COOK, LUNCH_LADY, MENU_BOARD, MILA, OPENING_ORDER, OUR_TABLE, PHASES, RELOAD_MS, RESPITE, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind, type RunningOrder } from "../config";
 import { todayMenu, type DayMenu } from "../menu";
-import { drawOrder, nextHelp, puddingFlight, startingHelp } from "../help";
+import { HELP, drawOrder, nextHelp, puddingFlight, startingHelp } from "../help";
 import { getGameRecord } from "@/lib/progress/store";
 import { freshFeats, settleChallenges, type RoundFeats } from "../challenges";
 import { challengeGoals, COPY, type FoodFightCopy } from "../copy";
@@ -17,6 +17,7 @@ import { eachKeyOnce } from "../../kit/keys";
 import { HAT_ORIGIN, KidRig, kidHand, wearHat, wearKid, type Squash } from "../kids";
 import { Cook, LunchLady, Rival, type Reaction } from "./actors";
 import { LunchHud } from "./hud";
+import { hasArt, loadLateArt } from "./BootScene";
 import { Ambience } from "./ambience";
 import { PopWords, type HeadlineTone } from "@/games/kit/fx";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -40,6 +41,7 @@ type Projectile = {
   ring?: Phaser.GameObjects.Image;
   thrower?: Rival;
   lesson?: boolean;
+  lob?: boolean;
 };
 
 type Target = { kind: "rival"; rival: Rival } | { kind: "lunchLady" } | { kind: "point"; x: number; y: number };
@@ -131,6 +133,15 @@ export class LunchScene extends Phaser.Scene {
   private landing = new Map<number, Phaser.GameObjects.Image>();
   private tossUntil = 0;
   private phewUntil = 0;
+  private hiding = 0;
+  private holdFire = 0;
+  private lobLandsAt = 0;
+  private idleLobs = 0;
+  private lobShot: Projectile | null = null;
+  private lobSpot!: Phaser.GameObjects.Graphics;
+  private lobWarned = false;
+  private accidents = 0;
+  private encore: { look: number; at: number; not: Rival } | null = null;
   private hat!: Phaser.GameObjects.Image;
   private wipe: Wipe | null = null;
   private messy = false;
@@ -280,6 +291,14 @@ export class LunchScene extends Phaser.Scene {
     this.duckTries = 0;
     this.menu = todayMenu();
     this.rushTold = false;
+    this.hiding = 0;
+    this.holdFire = 0;
+    this.lobLandsAt = 0;
+    this.idleLobs = 0;
+    this.lobShot = null;
+    this.lobWarned = false;
+    this.accidents = 0;
+    this.encore = null;
     this.wipe = null;
     this.messy = false;
     this.napkinInHand = false;
@@ -306,6 +325,7 @@ export class LunchScene extends Phaser.Scene {
     this.add.image(0, 0, "cafeteria-bg").setOrigin(0).setDepth(0);
     this.topStrip = this.add.image(0, 0, "cafeteria-top").setOrigin(0).setDepth(0.1);
     this.ambience = new Ambience(this, reduced);
+    loadLateArt(this);
     if (!this.textures.exists("threat-ring")) {
       const g = this.make.graphics({}, false);
       g.lineStyle(10, HEX.tomato, 1);
@@ -313,6 +333,15 @@ export class LunchScene extends Phaser.Scene {
       g.lineStyle(4, HEX.paper, 0.95);
       g.strokeCircle(64, 64, 45);
       g.generateTexture("threat-ring", 128, 128);
+      g.destroy();
+    }
+    if (!this.textures.exists("lob-ring")) {
+      const g = this.make.graphics({}, false);
+      g.lineStyle(10, HEX.sky, 1);
+      g.strokeCircle(64, 64, 54);
+      g.lineStyle(4, HEX.paper, 0.95);
+      g.strokeCircle(64, 64, 45);
+      g.generateTexture("lob-ring", 128, 128);
       g.destroy();
     }
     if (!this.textures.exists("catch-ring")) {
@@ -368,6 +397,7 @@ export class LunchScene extends Phaser.Scene {
     for (let i = 0; i < AMMO_MAX; i += 1) this.ammo.push(this.randomFood());
     this.refreshAmmo(false);
 
+    this.lobSpot = this.add.graphics().setDepth(11.7);
     this.overlay = this.add.image(380, 560, "splat-screen").setDepth(25).setScale(1.7).setVisible(false);
     this.bubble = new Bubble(this, fonts, "right", 32, BALLOON.depth);
 
@@ -471,7 +501,7 @@ export class LunchScene extends Phaser.Scene {
     this.cook.setBaseY(COOK.y + dy);
     if (this.mode !== "ending" && this.mode !== "over") {
       this.tweens.killTweensOf([this.deco, this.mila]);
-      this.deco.setY(DECO.standY + dy + (this.ducking ? DECO.duckDrop : 0)).setAngle(0);
+      this.deco.setPosition(DECO.x, DECO.standY + dy + (this.ducking ? DECO.duckDrop : 0)).setAngle(0);
       this.mila.setY(MILA.y + dy + (this.ducking ? MILA.duckDrop : 0));
       this.decoRig.breathe();
       this.milaRig.breathe();
@@ -952,6 +982,18 @@ export class LunchScene extends Phaser.Scene {
     if (active >= phase.maxActive || this.t < this.nextSpawnAt) return;
     const free = this.rivals.filter((r) => r.state === "hidden" && this.t >= r.readyAt);
     if (!free.length) return;
+    if (this.encore && this.t >= this.encore.at) {
+      const { look, not } = this.encore;
+      this.encore = null;
+      const spots = free.filter((x) => x !== not);
+      if (spots.length) {
+        const next = Phaser.Utils.Array.GetRandom(spots) as Rival;
+        next.rise("speedy", look, this.t, Phaser.Math.Between(...HABITS.speedy.idle));
+        next.taunt(this.copy.habits.speedy[Phaser.Math.Between(1, 2)]);
+        this.nextSpawnAt = this.t + Phaser.Math.Between(phase.gap[0], phase.gap[1]);
+        return;
+      }
+    }
     const r = Phaser.Utils.Array.GetRandom(free) as Rival;
     const roll = Math.random();
     let kind: RivalKind = roll < phase.big ? "big" : roll < phase.big + phase.speedy ? "speedy" : "cap";
@@ -960,14 +1002,20 @@ export class LunchScene extends Phaser.Scene {
     if (firstTray) kind = "cap";
     const rush = this.roundT >= TRAY_RUSH.from && this.roundT < TRAY_RUSH.to;
     const tray = kind === "cap" && trayTime && (firstTray || Math.random() < (rush ? TRAY_RUSH.chance : EVENTS.trayChance));
-    const feint = !tray && this.roundT > 8000 && Math.random() < 0.15;
-    r.rise(kind, this.pickLook(kind), this.t, Phaser.Math.Between(tray ? 520 : 260, tray ? 900 : 600), { feint, tray });
+    const look = this.pickLook(kind);
+    const glutton = kind === "cap" && !tray && look === HABITS.glutton.look && this.roundT > 8000 && Math.random() < HABITS.glutton.chance;
+    const idle = kind === "speedy" ? Phaser.Math.Between(...HABITS.speedy.idle) : Phaser.Math.Between(tray ? 520 : 260, tray ? 900 : 600);
+    r.rise(kind, look, this.t, idle, { tray, glutton, double: kind === "big" });
     if (tray) this.milaTeach("tray", this.copy.tray.say, 2600);
     if (firstTray) {
       this.trayIntroduced = true;
       this.announce(this.copy.tray.announce(r.slot.key));
     } else if (tray && Math.random() < 0.4) {
       r.taunt(this.copy.tray.taunt);
+    } else if (kind === "big") {
+      r.taunt(this.copy.habits.big);
+    } else if (kind === "speedy") {
+      if (Math.random() < 0.5) r.taunt(this.copy.habits.speedy[0]);
     } else if (Math.random() < 0.3) {
       r.taunt(Phaser.Utils.Array.GetRandom(this.copy.taunts[r.def.kind]) as string);
     }
@@ -1114,9 +1162,13 @@ export class LunchScene extends Phaser.Scene {
       if (r.state === "up" && !r.hold && this.t >= r.until) {
         if (this.t < this.respiteUntil) {
           r.until = this.respiteEnd();
-        } else if (r.feint) {
-          r.taunt(this.copy.feint);
-          r.lower(() => (r.readyAt = this.t + Phaser.Math.Between(300, 900)));
+        } else if (this.t < this.holdFire) {
+          r.until = this.holdFire + Phaser.Math.Between(60, 420);
+        } else if (this.ladyClose(r)) {
+          r.until = this.t + 500;
+          if (Math.random() < 0.4) r.taunt(this.copy.accident.careful);
+        } else if (this.lobClash(r, phase.windup * r.def.windup)) {
+          r.until = this.t + this.lobClash(r, phase.windup * r.def.windup);
         } else {
           const tut = this.tutorial === "duck" && r === this.tutorialRival;
           const lesson = this.tutorial === "catch" && r === this.tutorialRival;
@@ -1129,8 +1181,17 @@ export class LunchScene extends Phaser.Scene {
             this.announce(this.copy.pudding.incoming(r.slot.key), "windup", 900);
           }
         }
+      } else if (r.state === "windup" && r.glutton && !r.lobbing && r.windupK(this.t) >= HABITS.glutton.at) {
+        this.eatPudding(r);
       } else if (r.state === "windup" && this.t >= r.until) {
         this.throwPudding(r);
+      } else if (r.state === "after" && r.second && this.t >= r.until) {
+        if (this.t < Math.max(this.respiteUntil, this.holdFire) || this.lobClash(r, HABITS.big.windup)) {
+          r.dropSecond();
+          continue;
+        }
+        r.raiseSecond(this.t, HABITS.big.windup);
+        this.sfx("windup", 0.8, 0.85);
       } else if ((r.state === "after" || r.state === "stunned") && this.t >= r.until) {
         r.lower(() => (r.readyAt = this.t + Phaser.Math.Between(400, 1200)));
       }
@@ -1178,15 +1239,18 @@ export class LunchScene extends Phaser.Scene {
     for (const p of list) {
       const k = Phaser.Math.Clamp((this.t - p.t0) / p.dur, 0, 1);
       const pos = bezier(p.from, p.ctrl, p.to, k);
-      p.img.setPosition(pos.x, pos.y).setAngle(p.spin * k).setScale(p.scaleFrom + (p.scaleTo - p.scaleFrom) * k);
+      if (p.lob && k >= LOB.open) this.openChute(p);
+      const sway = this.ctx.reducedMotion ? 0 : Math.sin(this.t / 230) * LOB.sway;
+      p.img.setPosition(pos.x, pos.y).setAngle(p.lob ? (k < LOB.open ? 0 : sway) : p.spin * k).setScale(p.scaleFrom + (p.scaleTo - p.scaleFrom) * k);
       if (p.ring) {
-        const catchable = p.thrower && k >= CATCH.from;
+        const catchable = p.thrower && k >= CATCH.from && !(p.lob && this.ducking);
         if (catchable && p.ring.texture.key !== "catch-ring") p.ring.setTexture("catch-ring");
-        if (catchable && !p.lesson && this.wantsCatchLesson(p)) this.startCatchLesson(p);
+        if (catchable && !p.lesson && !p.lob && this.wantsCatchLesson(p)) this.startCatchLesson(p);
         const pulse = this.ctx.reducedMotion ? 1 : 1 + Math.sin(this.t / 70) * 0.08;
         p.ring.setPosition(pos.x, pos.y).setScale(p.img.scaleX * 0.95 * pulse);
       }
-      if (k >= 1) p.onArrive();
+      if (this.ladyInTheWay(p, pos, k)) this.ladyTakes(p, pos);
+      else if (k >= 1) p.onArrive();
       else this.projectiles.push(p);
     }
     if (this.slowShot) {
@@ -1195,16 +1259,222 @@ export class LunchScene extends Phaser.Scene {
     }
   }
 
+  private eatPudding(r: Rival) {
+    r.glutton = false;
+    r.snack(this.t, HABITS.glutton.mealMs);
+    r.taunt(this.copy.habits.meal[0]);
+    this.time.delayedCall(640, () => r.eating && this.sfx("nibble", 0.9));
+    this.time.delayedCall(1120, () => {
+      if (!r.eating) return;
+      r.taunt(this.copy.habits.meal[1]);
+      this.sfx("nibble", 0.8, 0.85);
+    });
+    this.time.delayedCall(1380, () => {
+      const near = this.rivals.find((x) => x !== r && x.state === "up" && !x.hold && Math.abs(x.slot.key - r.slot.key) <= 2);
+      if (!r.eating || !near?.sulk()) return;
+      near.taunt(Phaser.Utils.Array.GetRandom(this.copy.habits.waste) as string);
+    });
+  }
+
+  private ladyInTheWay(p: Projectile, pos: Pt, k: number) {
+    if (!p.thrower || p.lob || k > ACCIDENT.reach || this.mode !== "playing" || !hasArt(this, "lady-shock", "lady-pull-0", "kid-legs-0", p.thrower.ledKey)) return false;
+    return p.thrower.slot.row === "back" && !this.lunchLady.busy && this.lunchLady.covers(pos, -6);
+  }
+
+  private ladyTakes(p: Projectile, at: Pt) {
+    const r = p.thrower as Rival;
+    p.ring?.destroy();
+    p.img.destroy();
+    this.incoming = Math.max(0, this.incoming - 1);
+    this.accidents += 1;
+    this.impact(ACCIDENT.freeze);
+    this.sfx("splat", 1);
+    this.sfx("gasp", 0.9);
+    this.burst(at.x, at.y, 5, "spark");
+    this.lunchLady.stain(at, "splat-pudding");
+    this.lunchLady.hold();
+    this.word(this.copy.accident.word, this.lunchLady.img.x, this.lunchLady.top() - 30, CSS.tomato, 54);
+    r.caught();
+    this.holdFire = Math.max(this.holdFire, this.t + ACCIDENT.gawkMs);
+    for (const other of this.rivals) other.relax(this.holdFire + Phaser.Math.Between(60, 500));
+    const sorry = this.copy.accident.sorry[(this.accidents - 1) % this.copy.accident.sorry.length];
+    this.time.delayedCall(220, () => {
+      const crowd = this.rivals.filter((x) => x !== r && x.state === "up");
+      crowd.forEach((x, i) => this.time.delayedCall(i * 110, () => (i % 2 ? x.laughAt() : x.sulk())));
+      if (crowd[0]) this.time.delayedCall(260, () => crowd[0].taunt(Phaser.Utils.Array.GetRandom(this.copy.accident.gasp) as string));
+    });
+    this.milaFeel("cheer", 1500);
+    this.milaTeach("accident", this.copy.accident.say, 2000, "cheer");
+    this.announce(this.copy.accident.announce(r.slot.key));
+    this.time.delayedCall(ACCIDENT.scoldMs, () => {
+      if (this.mode !== "playing") return;
+      if (r.state !== "caught") {
+        this.lunchLady.resume();
+        return;
+      }
+      const { ledKey, scale } = r;
+      r.forceHide();
+      r.readyAt = this.t + ACCIDENT.awayMs;
+      this.nextSpawnAt = Math.min(this.nextSpawnAt, this.t + 250);
+      this.sfx("whistle", 0.6);
+      this.lunchLady.takeAway(ledKey, scale);
+      this.word(sorry, this.lunchLady.kidSpot.x, this.lunchLady.kidSpot.y, CSS.paper, 32);
+    });
+  }
+
+  private ladyClose(r: Rival) {
+    if (this.accidents < ACCIDENT.wary || r.slot.row !== "back" || !this.lunchLady.active) return false;
+    const gap = this.lunchLady.img.x - r.x;
+    return gap > -120 && gap < ACCIDENT.waryReach;
+  }
+
+  private updateLob(dt: number) {
+    const shot = this.lobShot;
+    if (shot && !this.projectiles.includes(shot)) this.lobShot = null;
+    this.drawLobSpot();
+    if (this.brawlUntil || this.t < this.respiteUntil) return;
+    if (this.lobShot || this.rivals.some((r) => r.lobbing && r.state === "windup")) return;
+    this.lobLandsAt = 0;
+    this.hiding = Math.max(0, this.hiding + (this.ducking ? dt : -dt * LOB.forget));
+    const pressed = this.idleLobs >= LOB.idleLobs;
+    const patience = pressed ? LOB.pressedAfter : this.help >= HELP.opening ? LOB.newcomerAfter : LOB.after;
+    if (this.hiding < patience || !this.ducking) return;
+    const ready = this.rivals.filter((r) => r.state === "up" && !r.hold && !r.shielded && !r.glutton);
+    if (!ready.length) return;
+    const r = Phaser.Utils.Array.GetRandom(ready) as Rival;
+    const lands = this.t + LOB.windup + this.lobFlight();
+    if (this.directLandings().some((at) => Math.abs(at - lands) < this.lobGap())) return;
+    this.lobLandsAt = lands;
+    r.startWindup(this.t, LOB.windup, true);
+    r.taunt(Phaser.Utils.Array.GetRandom(this.copy.lob.where) as string);
+    this.sfx("seek", 0.9);
+  }
+
+  private lobFlight() {
+    return LOB.flight * Math.max(1, this.flightScale * 0.9);
+  }
+
+  private lobGap() {
+    return this.help >= HELP.opening ? LOB.newcomerGap : LOB.gap;
+  }
+
+  private directFlight(r: Rival) {
+    return this.phaseAt(this.roundT).flight * this.flightScale * (r.slot.row === "back" ? 1050 : 900);
+  }
+
+  private directLandings() {
+    const flying = this.projectiles.filter((p) => p.thrower && !p.lob).map((p) => p.t0 + p.dur);
+    const aiming = this.rivals.filter((r) => r.state === "windup" && !r.lobbing).map((r) => r.until + this.directFlight(r));
+    return [...flying, ...aiming];
+  }
+
+  private lobClash(r: Rival, windup: number) {
+    if (!this.lobLandsAt) return 0;
+    const lands = this.t + windup + this.directFlight(r);
+    return Math.abs(lands - this.lobLandsAt) < this.lobGap() ? this.lobLandsAt + this.lobGap() - lands : 0;
+  }
+
+  private throwLob(r: Rival) {
+    const from = r.release(this.t);
+    const dur = this.lobFlight();
+    this.lobLandsAt = this.t + dur;
+    this.idleLobs += 1;
+    const to = { x: DECO.x, y: OUR_TABLE.y - 40 + this.frame.drop };
+    const img = this.add.image(from.x, from.y, "pudding").setDepth(14).setScale(r.scale * 0.95);
+    const ring = this.add.image(from.x, from.y, "lob-ring").setDepth(13.9).setAlpha(0.95);
+    r.until = this.t + dur + 350;
+    this.incoming += 1;
+    this.hiding = 0;
+    this.sfx("lob", 0.9);
+    const shot = this.launch(img, from, to, dur, LOB.lift, 1.2, () => {
+      ring.destroy();
+      this.lobLands(img, r);
+    });
+    shot.ctrl = { x: to.x + (from.x - to.x) * LOB.steep, y: Math.min(from.y, to.y) - LOB.lift };
+    shot.ring = ring;
+    shot.thrower = r;
+    shot.lob = true;
+    this.lobShot = shot;
+    if (this.idleLobs === LOB.idleLobs + 1) this.milaSay(this.copy.lob.pressed, 2000, "shout", true);
+    else this.milaTeach("lob", this.copy.lob.say, 1600);
+    this.announce(this.copy.lob.announce);
+  }
+
+  private openChute(p: Projectile) {
+    if (p.img.texture.key === "pudding-chute" || !hasArt(this, "pudding-chute")) return;
+    p.img.setTexture("pudding-chute").setOrigin(0.5, 147 / 176);
+    this.sfx("chute", 0.8);
+  }
+
+  private foldChute(p: Projectile) {
+    if (p.img.texture.key !== "pudding-chute") return;
+    p.img.setTexture("pudding").setOrigin(0.5, 0.5);
+    this.dropChute(p.img.x, p.img.y - 80);
+  }
+
+  private dropChute(x: number, y: number) {
+    if (this.ctx.reducedMotion) return;
+    const n = this.add.image(x, y, "napkin").setDepth(13.6).setScale(0.95).setAngle(-12);
+    this.tweens.add({ targets: n, x: x - 70, y: y + 150, angle: 46, duration: 760, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: n, alpha: 0, delay: 520, duration: 240, onComplete: () => n.destroy() });
+  }
+
+  private lobLands(img: Phaser.GameObjects.Image, thrower: Rival) {
+    this.incoming = Math.max(0, this.incoming - 1);
+    this.lobShot = null;
+    this.hiding = 0;
+    const at = { x: img.x, y: img.y };
+    if (img.texture.key === "pudding-chute") this.dropChute(at.x, at.y - 90);
+    img.destroy();
+    if (this.mode !== "playing") return;
+    const first = !this.lobWarned && (loadSave().heard.lob ?? 0) <= 1;
+    this.lobWarned = true;
+    if (this.ducking && !first && this.t >= this.invulnerableUntil) {
+      if (thrower.celebrate()) thrower.taunt(Phaser.Utils.Array.GetRandom(this.copy.gloat) as string);
+      this.takeHit(false, false, "above");
+      return;
+    }
+    this.sfx("splat", 0.8);
+    this.decal("splat-pudding", at.x, OUR_TABLE.y + 70 + this.frame.drop, 11.6, 0.7, 0.9);
+    if (this.ducking) {
+      this.milaSay(this.copy.lob.warned, 1900, "shout", true);
+      return;
+    }
+    this.word(this.copy.lob.dodged, DECO.x, DECO.phewY + this.frame.drop, CSS.sky, 46);
+    if (thrower.sulk()) thrower.taunt(Phaser.Utils.Array.GetRandom(this.copy.sulk) as string);
+    if (!this.ctx.reducedMotion) this.tweens.add({ targets: this.deco, x: DECO.x - 54, angle: -9, duration: 110, ease: "Quad.easeOut", yoyo: true, hold: 140, onComplete: () => this.deco.setPosition(DECO.x, this.deco.y).setAngle(0) });
+  }
+
+  private drawLobSpot() {
+    const g = this.lobSpot.clear();
+    const shot = this.lobShot;
+    if (!shot) return;
+    const k = Phaser.Math.Clamp((this.t - shot.t0) / shot.dur, 0, 1);
+    const y = OUR_TABLE.y + LOB.spotY + this.frame.drop;
+    const pulse = this.ctx.reducedMotion ? 1 : 1 + Math.sin(this.t / 80) * 0.07;
+    g.fillStyle(HEX.sky, 0.45).fillEllipse(DECO.x, y, 200 * pulse, 46 * pulse);
+    g.fillStyle(HEX.ink, 0.35 + 0.3 * k).fillEllipse(DECO.x, y, 50 + 110 * k, 14 + 18 * k);
+    g.lineStyle(9, HEX.ink, 1).strokeEllipse(DECO.x, y, 200 * pulse, 46 * pulse);
+    g.lineStyle(5, HEX.sky, 1).strokeEllipse(DECO.x, y, 200 * pulse, 46 * pulse);
+  }
+
   private throwPudding(r: Rival) {
+    if (r.lobbing) {
+      this.throwLob(r);
+      return;
+    }
     const from = r.release(this.t);
     const tut = this.tutorial === "duck" && r === this.tutorialRival;
     const lesson = this.tutorial === "catch" && r === this.tutorialRival;
-    const phase = this.phaseAt(this.roundT);
-    const dur = (tut || lesson ? 1.5 : phase.flight * this.flightScale) * (r.slot.row === "back" ? 1050 : 900);
+    const dur = tut || lesson ? 1.5 * (r.slot.row === "back" ? 1050 : 900) : this.directFlight(r);
     const big = r.big;
     const img = this.add.image(from.x, from.y, "pudding").setDepth(14).setScale(r.scale * (big ? 1.25 : 0.95));
     const ring = this.add.image(from.x, from.y, "threat-ring").setDepth(13.9).setAlpha(0.9);
-    r.until = this.t + dur + 350;
+    r.until = this.t + (r.second ? HABITS.big.gap : dur + 350);
+    if (r.def.kind === "speedy" && this.mode === "playing") {
+      r.until = this.t + HABITS.speedy.fleeMs;
+      if (!this.encore && Math.random() < 0.6) this.encore = { look: r.look, at: this.t + HABITS.speedy.returnMs, not: r };
+    }
     this.incoming += 1;
     this.sfx("incoming", 0.7);
     const shot = this.launch(img, from, { x: DECO.face.x, y: DECO.face.y + this.frame.drop }, dur, 260, big ? 1.7 : 1.3, () => {
@@ -1316,6 +1586,7 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private catchPudding(p: Projectile, thrower: Rival) {
+    this.foldChute(p);
     this.projectiles = this.projectiles.filter((x) => x !== p);
     p.ring?.destroy();
     this.incoming = Math.max(0, this.incoming - 1);
@@ -1440,7 +1711,7 @@ export class LunchScene extends Phaser.Scene {
     this.decals = [];
   }
 
-  private takeHit(big: boolean, tut: boolean) {
+  private takeHit(big: boolean, tut: boolean, moment = this.hitMoment()) {
     this.giveRespite();
     this.streak = 0;
     this.hud.setStreak(0);
@@ -1457,7 +1728,7 @@ export class LunchScene extends Phaser.Scene {
     }
     this.lives -= 1;
     this.hitsTaken += 1;
-    this.lastHit = this.hitMoment();
+    this.lastHit = moment;
     this.hud.setLives(this.lives);
     this.neighborLaugh(null);
     if (this.lives <= 0) {
@@ -1636,6 +1907,7 @@ export class LunchScene extends Phaser.Scene {
       return;
     }
     this.refreshAmmo(false);
+    this.idleLobs = 0;
     this.throws += 1;
     this.throwReadyAt = this.t + THROW_GAP_MS;
     this.sfx("throw", 0.8);
@@ -1668,13 +1940,13 @@ export class LunchScene extends Phaser.Scene {
     img.destroy();
     if (this.mode === "ending" || this.mode === "over") return;
     if (target.kind === "rival" && target.rival.targetable) {
-      if (this.behindLady(target.rival, to)) this.lunchLadyHit();
+      if (this.behindLady(target.rival, to)) this.lunchLadyHit(food);
       else this.contact(target.rival, food, to);
       return;
     }
     const escaped = target.kind === "rival" && (target.rival.state === "lowering" || target.rival.state === "hidden");
     if (target.kind !== "lunchLady" && this.lunchLady.covers(to)) {
-      this.lunchLadyHit();
+      this.lunchLadyHit(food);
       if (escaped) this.announce(this.copy.throwing.overLady);
       return;
     }
@@ -1682,7 +1954,7 @@ export class LunchScene extends Phaser.Scene {
     if (target.kind === "lunchLady" && this.lunchLady.active) {
       const c = this.lunchLady.center();
       if (Phaser.Math.Distance.Between(c.x, c.y, to.x, to.y) < 140) {
-        this.lunchLadyHit();
+        this.lunchLadyHit(food);
         return;
       }
     }
@@ -1868,7 +2140,7 @@ export class LunchScene extends Phaser.Scene {
       this.milaTeach("block", this.copy.tray.hitSay, 2200);
       this.announce(this.copy.tray.hitAnnounce);
     } else if (Math.random() < 0.5) {
-      r.taunt(this.copy.feint);
+      r.taunt(this.copy.tease);
     }
   }
 
@@ -1877,6 +2149,7 @@ export class LunchScene extends Phaser.Scene {
     const top = r.top();
     const back = r.slot.row === "back";
     const wasBig = r.hp > 1;
+    const meal = r.eating;
     const out = r.hit(this.t, food === "apple" || food === "pudding", FOOD_STAINS[food]);
     if (food === "apple") this.appleBounce(r, f);
     if (food === "grapes") this.splash(r);
@@ -1893,6 +2166,7 @@ export class LunchScene extends Phaser.Scene {
     this.sfx("hit", 0.9);
     if (food === "apple") this.sfx("bonk", 0.5, 1.3);
     this.hits += 1;
+    if (meal) this.time.delayedCall(120, () => r.taunt(this.copy.habits.mine));
     if (this.mode === "playing") this.countHit(r, food);
     this.streak += 1;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
@@ -2002,8 +2276,9 @@ export class LunchScene extends Phaser.Scene {
     }
   }
 
-  private lunchLadyHit() {
-    this.lunchLady.scold();
+  private lunchLadyHit(food: Food = "sandwich") {
+    if (!this.lunchLady.busy) this.lunchLady.scold();
+    this.lunchLady.stain(this.lunchLady.center(), FOOD_STAINS[food]);
     this.lunchLadyPenalty += SCORE.lunchLadyPenalty;
     this.streak = 0;
     this.hud.setStreak(0);
@@ -2024,7 +2299,7 @@ export class LunchScene extends Phaser.Scene {
     if (want !== this.ducking) {
       this.ducking = want;
       this.tweens.killTweensOf([this.deco, this.mila]);
-      this.deco.setAngle(0);
+      this.deco.setX(DECO.x).setAngle(0);
       const ms = this.ctx.reducedMotion ? 60 : 110;
       const dy = this.frame.drop;
       this.tweens.add({ targets: this.deco, y: DECO.standY + dy + (want ? DECO.duckDrop : 0), duration: ms, ease: "Quad.easeOut" });
@@ -2059,8 +2334,9 @@ export class LunchScene extends Phaser.Scene {
     } else {
       this.reloadAcc = Math.min(this.reloadAcc, RELOAD_MS * 0.5);
     }
-    const danger = this.incoming > 0 && this.t >= this.invulnerableUntil && !this.slowShot && this.tutorial !== "catch";
-    this.hud.setDuck(this.ducking ? "down" : danger && canAct ? "danger" : "idle");
+    const above = this.lobShot !== null;
+    const danger = !above && this.incoming > 0 && this.t >= this.invulnerableUntil && !this.slowShot && this.tutorial !== "catch";
+    this.hud.setDuck(this.ducking ? (above ? "rise" : "down") : danger && canAct ? "danger" : "idle");
   }
 
   private updateClock() {
@@ -2188,6 +2464,8 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private finishRound() {
+    this.lobShot = null;
+    this.lobSpot.clear();
     this.report = this.insight();
     this.wipe = null;
     this.messy = false;
@@ -2207,7 +2485,7 @@ export class LunchScene extends Phaser.Scene {
     this.dropLanding();
     this.refreshAmmo(false);
     this.tweens.killTweensOf([this.deco, this.mila]);
-    this.deco.setY(DECO.standY + this.frame.drop).setAngle(0);
+    this.deco.setPosition(DECO.x, DECO.standY + this.frame.drop).setAngle(0);
     this.mila.setPosition(MILA.x, MILA.y + this.frame.drop);
     this.decoRig.breathe();
     this.milaRig.breathe();
@@ -2329,6 +2607,7 @@ export class LunchScene extends Phaser.Scene {
     const left = ROUND_MS - this.roundT;
     this.hud.setTimer(left, ROUND_MS, false);
     this.updateBrawl();
+    this.updateLob(dt);
     this.spawn();
     this.music.play(this.moodAt(this.roundT));
     if (!this.rushTold && this.roundT >= TRAY_RUSH.from && !this.brawlUntil && this.t >= this.milaPriorityUntil) {

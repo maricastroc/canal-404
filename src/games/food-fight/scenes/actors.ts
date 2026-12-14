@@ -1,9 +1,9 @@
 import * as Phaser from "phaser";
-import { COOK, LUNCH_LADY, RIVALS, WINDUP_RED, type RivalDef, type RivalKind, type RivalPose, type SlotDef } from "../config";
+import { ACCIDENT, COOK, LUNCH_LADY, RIVALS, WINDUP_RED, type RivalDef, type RivalKind, type RivalPose, type SlotDef } from "../config";
 import { cartoonText, type Fonts } from "../../kit/ui";
 import { CSS, HEX } from "@/games/kit/colors";
 
-export type RivalState = "hidden" | "rising" | "up" | "windup" | "after" | "dazed" | "stunned" | "lowering";
+export type RivalState = "hidden" | "rising" | "up" | "windup" | "after" | "dazed" | "stunned" | "lowering" | "caught";
 export type DazeKind = "slip" | "splash";
 export type Reaction = "taunt" | "cheer" | "laugh" | "surprise" | "huff";
 
@@ -41,12 +41,17 @@ export class Rival {
   readyAt = 0;
   windupStart = 0;
   windupMs = 0;
-  feint = false;
   hold = false;
   big = false;
   trayKid = false;
   shielded = false;
   brawl = false;
+  lobbing = false;
+  glutton = false;
+  eating = false;
+  second = false;
+  private side = 1;
+  private spare: Phaser.GameObjects.Image;
   x: number;
   private dy = 0;
 
@@ -73,6 +78,7 @@ export class Rival {
       .setVisible(false);
     this.container.setMask(mask);
     this.pudding = scene.add.image(0, 0, "pudding").setDepth(depth + 0.5).setVisible(false);
+    this.spare = scene.add.image(0, 0, "pudding").setDepth(depth + 0.4).setVisible(false);
     this.alert = cartoonText(scene, 0, 0, "!", { size: 64, color: CSS.sun, font: fonts.display, stroke: 0.22 })
       .setOrigin(0.5)
       .setDepth(16)
@@ -147,6 +153,15 @@ export class Rival {
     return `rival-${this.def.kind}-${this.look}-${pose}`;
   }
 
+  private latePose(pose: string, fallback: RivalPose) {
+    const key = `rival-${this.def.kind}-${this.look}-${pose}`;
+    return this.scene.textures.exists(key) ? key : this.texture(fallback);
+  }
+
+  get busyHands() {
+    return this.state === "windup" || (this.state === "after" && this.second);
+  }
+
   private showFace(face: "laugh" | "oops", ms: number) {
     this.poseTimer?.remove();
     this.body.setTexture(this.texture(face)).setFlipX(false);
@@ -197,11 +212,15 @@ export class Rival {
     this.scene.tweens.add({ targets: this.table, scaleY: base * (1 + 0.035 * strength), scaleX: base * (1 - 0.006 * strength), duration: 80, yoyo: true, ease: "Sine.easeOut" });
   }
 
-  rise(kind: RivalKind, look: number, now: number, idle: number, opts: { feint?: boolean; hold?: boolean; tray?: boolean; brawl?: boolean; fromY?: number } = {}) {
+  rise(kind: RivalKind, look: number, now: number, idle: number, opts: { hold?: boolean; tray?: boolean; brawl?: boolean; fromY?: number; glutton?: boolean; double?: boolean } = {}) {
+    this.glutton = Boolean(opts.glutton);
+    this.eating = false;
+    this.second = Boolean(opts.double);
+    this.spare.setVisible(false);
     this.def = RIVALS[kind];
     this.look = look;
     this.hp = this.def.hp;
-    this.feint = Boolean(opts.feint);
+    this.side = 1;
     this.hold = Boolean(opts.hold);
     this.big = kind === "big";
     this.trayKid = Boolean(opts.tray);
@@ -244,27 +263,63 @@ export class Rival {
     );
   }
 
-  startWindup(now: number, ms: number) {
+  startWindup(now: number, ms: number, lob = false) {
+    this.lobbing = lob;
+    this.alert.setText(lob ? "?" : "!");
     this.poseTimer?.remove();
     this.liftTaunt();
     this.state = "windup";
     this.windupStart = now;
     this.windupMs = ms;
     this.until = now + ms;
-    this.body.setTexture(this.texture("windup"));
-    this.shape([
-      [1.06, 0.94, 90, "Quad.easeOut"],
-      [0.97, 1.04, 170, "Sine.easeInOut"],
-    ]);
+    if (lob) this.body.setTexture(this.latePose("search", "windup")).setFlipX(false);
+    else if (this.second) this.body.setTexture(this.latePose("double", "windup")).setFlipX(false);
+    else this.body.setTexture(this.texture("windup")).setFlipX(this.side < 0);
+    this.shape(lob ? [[1.08, 0.9, 110, "Quad.easeOut"], [0.95, 1.13, 240, "Back.easeOut"]] : [[1.06, 0.94, 90, "Quad.easeOut"], [0.97, 1.04, 170, "Sine.easeInOut"]]);
     if (this.shielded) {
       this.shielded = false;
       if (this.reduced) this.tray.setY(TRAY_DOWN_Y);
       else this.scene.tweens.add({ targets: this.tray, y: TRAY_DOWN_Y, angle: 4, duration: 170, ease: "Quad.easeIn" });
     }
+    this.spare.setVisible(this.second && !lob);
+    if (lob) this.second = false;
     this.puddingFalling = false;
     this.pudding.setTexture("pudding").setScale(this.scale * (this.big ? 1.25 : 0.95)).setAngle(0).setVisible(true);
     this.alert.setVisible(true).setScale(this.slot.row === "back" ? 0.85 : 1);
     this.syncAttachments(now);
+  }
+
+  snack(now: number, ms: number) {
+    this.alert.setVisible(false);
+    this.pudding.setVisible(false);
+    this.state = "after";
+    this.eating = true;
+    this.until = now + ms;
+    const bite = (frame: number, shape: Squash[]) => {
+      if (!this.eating) return;
+      this.body.setTexture(this.latePose(`eat-${frame}`, "laugh")).setFlipX(false);
+      this.shape(shape);
+    };
+    const chomp: Squash[] = [[1.05, 0.93, 90, "Quad.easeOut"], [0.98, 1.03, 120, "Sine.easeOut"], [1, 1, 110, "Sine.easeOut"]];
+    bite(0, [[1.03, 0.96, 120, "Quad.easeOut"], [1, 1, 180, "Back.easeOut"]]);
+    this.scene.time.delayedCall(620, () => bite(1, chomp));
+    this.scene.time.delayedCall(1120, () => bite(2, [...chomp, ...chomp, [1, 1, 120, "Sine.easeOut"]]));
+  }
+
+  windupK(now: number) {
+    return this.windupProgress(now);
+  }
+
+  dropSecond() {
+    this.second = false;
+    this.spare.setVisible(false);
+    if (this.state === "after") this.body.setTexture(this.texture("up")).setFlipX(false);
+  }
+
+  raiseSecond(now: number, ms: number) {
+    this.second = false;
+    this.side = -1;
+    this.startWindup(now, ms);
   }
 
   release(now: number) {
@@ -299,11 +354,12 @@ export class Rival {
   }
 
   hit(now: number, heavy = false, stain = "splat-food"): HitOutcome {
+    this.eating = false;
     const wasWindup = this.state === "windup";
     this.stopFidget();
     this.hp = heavy ? 0 : this.hp - 1;
     if (this.hp > 0) {
-      if (this.state === "up" || this.state === "after") this.showFace("oops", 520);
+      if ((this.state === "up" || this.state === "after") && !this.busyHands) this.showFace("oops", 520);
       this.body.setTintFill(0xffffff);
       this.scene.time.delayedCall(90, () => this.body.clearTint());
       if (!this.reduced) {
@@ -316,6 +372,8 @@ export class Rival {
       if (this.state === "windup") this.until = Math.max(this.until, now + 500);
       return { result: "hurt", interrupted: false, early: false };
     }
+    this.second = false;
+    this.spare.setVisible(false);
     this.state = "stunned";
     this.until = now + (wasWindup ? 950 : 650);
     this.alert.setVisible(false);
@@ -337,8 +395,8 @@ export class Rival {
       return { result: "down", interrupted: false, early: false };
     }
     this.dropPudding();
-    const red = this.windupProgress(now) >= WINDUP_RED;
-    return { result: "down", interrupted: red, early: !red };
+    const red = !this.lobbing && this.windupProgress(now) >= WINDUP_RED;
+    return { result: "down", interrupted: red, early: !red && !this.lobbing };
   }
 
   private windupProgress(now: number) {
@@ -418,7 +476,7 @@ export class Rival {
     });
   }
 
-  hand(dir = 1) {
+  hand(dir = this.side) {
     const s = this.scale;
     return { x: this.x + 80 * s * dir * this.rig.scaleX, y: this.container.y - 176 * s * this.rig.scaleY };
   }
@@ -452,7 +510,7 @@ export class Rival {
   }
 
   celebrate() {
-    if (!this.onStage) return false;
+    if (!this.onStage || this.busyHands) return false;
     this.showFace("laugh", 750);
     this.shape([
       [0.9, 1.13, 120, "Quad.easeOut"],
@@ -465,6 +523,9 @@ export class Rival {
 
   relax(until: number) {
     if (this.state !== "windup") return;
+    this.second = false;
+    this.side = 1;
+    this.spare.setVisible(false);
     this.alert.setVisible(false);
     this.state = "up";
     this.until = until;
@@ -474,8 +535,22 @@ export class Rival {
     this.laughAt();
   }
 
+  caught() {
+    this.poseTimer?.remove();
+    this.stopFidget();
+    this.alert.setVisible(false);
+    this.pudding.setVisible(false);
+    this.state = "caught";
+    this.body.setTexture(this.texture("oops")).setFlipX(false);
+    this.shape([[0.9, 1.12, 90, "Quad.easeOut"], [1.1, 0.86, 160, "Quad.easeIn"], [1.04, 0.94, 220, "Sine.easeOut"]]);
+  }
+
+  get ledKey() {
+    return `rival-${this.def.kind}-${this.look}-led`;
+  }
+
   sulk() {
-    if (!this.onStage) return false;
+    if (!this.onStage || this.busyHands) return false;
     this.showFace("oops", 650);
     if (!this.reduced) this.scene.tweens.add({ targets: this.container, angle: { from: -6, to: 6 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.container.setAngle(0) });
     this.shape([
@@ -576,6 +651,9 @@ export class Rival {
 
   lower(onHidden: () => void) {
     this.state = "lowering";
+    this.eating = false;
+    this.second = false;
+    this.spare.setVisible(false);
     this.stopFidget();
     this.alert.setVisible(false);
     this.pudding.setVisible(false);
@@ -637,6 +715,10 @@ export class Rival {
   }
 
   syncAttachments(now: number) {
+    if (this.spare.visible) {
+      const h = this.hand(-1);
+      this.spare.setPosition(h.x, h.y - 18 * this.scale).setScale(this.pudding.scaleX);
+    }
     if (this.pudding.visible && !this.puddingFalling) {
       const h = this.hand();
       const wobble = this.reduced ? 0 : Math.sin(now / 60) * 4;
@@ -646,7 +728,7 @@ export class Rival {
       const k = this.windupProgress(now);
       const pulse = this.reduced ? 1 : 1 + Math.sin(now / (110 - k * 60)) * 0.12;
       this.alert.setPosition(this.x - 50 * this.scale, this.top() - 26).setScale((this.slot.row === "back" ? 0.85 : 1) * pulse);
-      this.alert.setColor(k >= WINDUP_RED ? CSS.tomato : CSS.sun);
+      this.alert.setColor(this.lobbing ? CSS.sky : k >= WINDUP_RED ? CSS.tomato : CSS.sun);
     }
     if (this.dizzy.visible) {
       this.dizzy.setPosition(this.x + (this.reduced ? 0 : Math.sin(now / 90) * 14), this.top() - 8);
@@ -654,6 +736,9 @@ export class Rival {
   }
 
   forceHide() {
+    this.eating = false;
+    this.second = false;
+    this.spare.setVisible(false);
     this.stopFidget();
     this.settleRig();
     this.scene.tweens.killTweensOf(this.container);
@@ -671,6 +756,9 @@ export class Rival {
   }
 }
 
+const LADY = { width: 220, height: 520, pullWidth: 290, pinch: { x: 142, y: 236 }, stains: 6, maxKid: 0.74 };
+const KID_EAR = { x: 70, y: 219 };
+
 export class LunchLady {
   readonly img: Phaser.GameObjects.Image;
   private marker: Phaser.GameObjects.Image;
@@ -685,6 +773,9 @@ export class LunchLady {
   private stretch = 1;
   private ranting = false;
   private baseY: number = LUNCH_LADY.y;
+  private stains: { img: Phaser.GameObjects.Image; dx: number; dy: number; angle: number }[] = [];
+  private kid: { body: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Image; scale: number } | null = null;
+  private shockTimer?: Phaser.Time.TimerEvent;
 
   constructor(
     private scene: Phaser.Scene,
@@ -716,19 +807,82 @@ export class LunchLady {
 
   covers(at: { x: number; y: number }, margin = 0) {
     if (!this.active) return false;
-    const halfW = this.img.displayWidth * 0.4 + margin;
+    const halfW = LADY.width * LUNCH_LADY.scale * 0.4 + margin;
     const top = this.img.y - this.img.displayHeight;
     return Math.abs(at.x - this.img.x) < halfW && at.y > top - margin && at.y < this.img.y + 40;
   }
 
   private place(stride = LUNCH_LADY.stride) {
     const frame = Math.floor(this.walked / stride) % 4;
-    this.img.setTexture(`${this.angry ? "lady-angry" : "lady-walk"}-${frame}`);
+    this.img.setTexture(`${this.kid ? "lady-pull" : this.angry ? "lady-angry" : "lady-walk"}-${frame}`).setOrigin(this.kid ? LADY.width / 2 / LADY.pullWidth : 0.5, 1);
     const lift = frame % 2 === 1 ? 7 : 0;
     this.img.setY(this.baseY - (this.reduced ? 0 : lift));
     if (!this.reduced) this.img.setAngle(frame === 1 ? -1.5 : frame === 3 ? 1.5 : 0);
     this.shadow.setPosition(this.img.x + 4, this.baseY + 4).setScale(lift ? 0.88 : 1, 1);
     this.marker.setPosition(this.img.x, this.baseY - this.img.displayHeight - 34 - lift);
+    this.follow(frame % 2);
+  }
+
+  private follow(step = 0) {
+    for (const s of this.stains) s.img.setPosition(this.img.x + s.dx, this.img.y - s.dy).setAngle(s.angle + this.img.angle).setVisible(this.img.visible);
+    if (!this.kid) return;
+    const { body, legs, scale } = this.kid;
+    legs.setTexture(`kid-legs-${step}`);
+    const tiptoe = Math.max(0, LADY.pinch.y * LUNCH_LADY.scale - KID_EAR.y * scale);
+    body.setPosition(this.img.x + LADY.pinch.x * LUNCH_LADY.scale + KID_EAR.x * scale, this.img.y - 4 - tiptoe * 0.35);
+  }
+
+  stain(at: { x: number; y: number }, tex: string) {
+    const h = LADY.height * LUNCH_LADY.scale;
+    const reach = LADY.width * LUNCH_LADY.scale * 0.13;
+    const taken = this.stains.length;
+    const dx = Phaser.Math.Clamp(at.x - this.img.x, -reach, reach);
+    const dy = Phaser.Math.Clamp(this.img.y - at.y, h * (0.29 + (taken % 3) * 0.06), h * (0.4 + (taken % 3) * 0.06));
+    const img = this.scene.add.image(0, 0, tex).setDepth(5.05).setScale(0.34);
+    this.stains.push({ img, dx, dy, angle: Phaser.Math.Between(-30, 30) });
+    if (taken >= LADY.stains) this.stains.shift()?.img.destroy();
+    if (!this.reduced) this.scene.tweens.add({ targets: img, scale: { from: 0.12, to: 0.34 }, duration: 140, ease: "Back.easeOut" });
+    this.follow();
+  }
+
+  get kidSpot() {
+    return { x: this.img.x + 190 * LUNCH_LADY.scale, y: this.baseY - 345 * LUNCH_LADY.scale };
+  }
+
+  get busy() {
+    return this.ranting || this.kid !== null;
+  }
+
+  resume() {
+    this.ranting = false;
+    this.angry = true;
+    this.pausedFor = 0;
+  }
+
+  hold() {
+    this.ranting = true;
+    const s = LUNCH_LADY.scale;
+    this.img.setTexture("lady-shock").setOrigin(0.5, 1).setFlipX(false).setY(this.baseY).setAngle(0).setScale(s);
+    this.shadow.setPosition(this.img.x + 4, this.baseY + 4).setScale(1);
+    this.follow();
+    if (!this.reduced) this.scene.tweens.add({ targets: this.img, scaleX: { from: s * 0.92, to: s }, scaleY: { from: s * 1.09, to: s }, duration: 260, ease: "Back.easeOut" });
+    this.shockTimer = this.scene.time.delayedCall(ACCIDENT.shockMs, () => this.ranting && !this.kid && this.rant());
+  }
+
+  takeAway(key: string, size: number) {
+    const scale = Math.min(size, LADY.maxKid);
+    this.scene.tweens.killTweensOf(this.img);
+    this.img.setScale(LUNCH_LADY.scale).setAngle(0);
+    const legs = this.scene.add.image(0, 0, "kid-legs-0").setOrigin(0.5, 1).setScale(scale);
+    const torso = this.scene.add.image(0, -82 * scale, key).setOrigin(0.5, 258 / 270).setScale(scale);
+    const shadow = this.scene.add.ellipse(0, 6, 110 * scale, 16, HEX.ink, 0.22);
+    this.kid = { body: this.scene.add.container(0, 0, [shadow, legs, torso]).setDepth(4.95), legs, scale };
+    if (!this.reduced) this.scene.tweens.add({ targets: torso, angle: { from: -3, to: 3 }, duration: 150, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.ranting = false;
+    this.angry = true;
+    this.pausedFor = 0;
+    this.stopX = null;
+    this.place();
   }
 
   setBaseY(y: number) {
@@ -778,7 +932,17 @@ export class LunchLady {
     }
   }
 
+  private letGo() {
+    this.shockTimer?.remove();
+    if (!this.kid) return;
+    this.scene.tweens.killTweensOf(this.kid.body.list);
+    this.kid.body.destroy();
+    this.kid = null;
+    this.img.setOrigin(0.5, 1);
+  }
+
   storm(enterX: number, stopX: number, onArrive: () => void) {
+    this.letGo();
     this.scene.tweens.killTweensOf(this.img);
     this.ranting = true;
     this.angry = true;
@@ -821,6 +985,7 @@ export class LunchLady {
     const s = LUNCH_LADY.scale;
     this.img.setTexture("lady-scold").setFlipX(false).setY(this.baseY).setAngle(0).setScale(s);
     this.shadow.setPosition(this.img.x + 4, this.baseY + 4).setScale(1);
+    this.follow();
     if (this.reduced) return;
     this.scene.tweens.chain({
       targets: this.img,
@@ -844,6 +1009,8 @@ export class LunchLady {
     this.img.setVisible(false).setFlipX(false);
     this.shadow.setVisible(false);
     this.marker.setVisible(false);
+    this.letGo();
+    this.follow();
   }
 }
 
