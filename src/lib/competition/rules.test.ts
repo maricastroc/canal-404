@@ -34,6 +34,7 @@ import type { Dir } from "@/games/past-bedtime/sim/types";
 import { judge as judgeTalent, replay as replayTalent, runScore, runStats, type TapLog } from "@/games/talent-show/sim/judge";
 import type { SongId } from "@/games/talent-show/song/notation";
 import { compiledSong, SONG_ORDER } from "@/games/talent-show/song/songs";
+import { EVENTS as LUNCH_EVENTS, LUNCH_LADY, OPENING_ORDER, RUNNING_ORDERS } from "@/games/food-fight/config";
 import { PLAYABLE } from "@/games/registry";
 import { boardId, judgeRun, metricValues, RULES, type RankKey, type RunClaim } from "./rules";
 
@@ -329,7 +330,7 @@ describe("Guerra de Lanche", () => {
   });
 
   it("knows what an early loss could not have had yet", () => {
-    const lost = { hits: 11, hitPoints: 1100, interrupts: 7, interruptPoints: 1400, comboPoints: 0, lives: 0, hitsTaken: 3, lunchLadyHits: 1, bestStreak: 1, throws: 29, timeMs: 23_349 };
+    const lost = { hits: 11, hitPoints: 1100, interrupts: 7, interruptPoints: 1400, comboPoints: 0, lives: 0, hitsTaken: 3, lunchLadyHits: 1, bestStreak: 1, throws: 29, timeMs: 19_349 };
     expect(ok(judgeRun("food-fight", null, lunch(lost))).score).toBe(2300);
     expect(judgeRun("food-fight", null, lunch({ ...lost, hitPoints: 1700 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...lost, napkins: 1, hitsTaken: 4 }))).toMatchObject({ ok: false, reason: "inconsistent" });
@@ -338,6 +339,16 @@ describe("Guerra de Lanche", () => {
     expect(judgeRun("food-fight", null, lunch({ ...early, hitPoints: 650 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...early, lunchLadyHits: 1, throws: 13 }))).toMatchObject({ ok: false, reason: "inconsistent" });
     expect(judgeRun("food-fight", null, lunch({ ...early, hits: 20, hitPoints: 2000, throws: 30, interrupts: 0, interruptPoints: 0 }))).toMatchObject({ ok: false, reason: "inconsistent" });
+  });
+
+  it("accepts the early brawl and its napkin in every running order", () => {
+    for (const { brawl, lady } of [OPENING_ORDER, ...RUNNING_ORDERS]) {
+      expect(brawl).toBeGreaterThanOrEqual(LUNCH_EVENTS.brawlFrom);
+      expect(lady[0]).toBeGreaterThanOrEqual(LUNCH_LADY.from);
+    }
+    const helped = { hits: 14, hitPoints: 2900, interrupts: 1, interruptPoints: 200, comboPoints: 60, lives: 0, hitsTaken: 4, napkins: 1, lunchLadyHits: 0, bestStreak: 3, throws: 30, timeMs: 30_000 };
+    ok(judgeRun("food-fight", null, lunch(helped)));
+    expect(judgeRun("food-fight", null, lunch({ ...helped, timeMs: 26_000 }))).toMatchObject({ ok: false, reason: "inconsistent" });
   });
 
   it("counts the big rival's first hit even without a knockout", () => {

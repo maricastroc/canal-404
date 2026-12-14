@@ -343,6 +343,19 @@ export const PROPS: Record<string, PropArt> = {
       </g>
     ),
   },
+  napkin: {
+    id: "napkin",
+    label: "Guardanapo",
+    bounds: { x: -20, y: -18, w: 34, h: 36 },
+    grip: "edge",
+    draw: () => (
+      <g>
+        <path d="M6 -14 Q-6 -17 -15 -12 Q-20 -2 -17 9 Q-8 16 5 13 Q11 2 6 -14 Z" fill={P.white} {...line} />
+        <path d="M-14.6 -6.4 Q-5 -10 6.6 -7.6 M-15.4 5.4 Q-6 8.8 6.4 6.6" fill="none" stroke={P.sky} strokeWidth={LINE.inner} strokeLinecap="round" />
+        <path d="M6 -14 Q0 -7 1.4 -0.6 Q0.6 7 5 13 Q11 2 6 -14 Z" fill={P.cream2} stroke={INK} strokeWidth={LINE.inner} strokeLinejoin="round" />
+      </g>
+    ),
+  },
   puddingHead: {
     id: "puddingHead",
     label: "Pudim na cabeça",

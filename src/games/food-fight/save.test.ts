@@ -5,20 +5,20 @@ const KEY = "canal404:food-fight:v1";
 
 describe("Guerra de Lanche save", () => {
   it("save and load the tutorial flags and the challenges", () => {
-    writeSave({ tutorialDone: true, catchLessons: 2, feats: ["spotless"], returned: ["cap", "big"] });
-    expect(loadSave()).toEqual({ tutorialDone: true, catchDone: false, catchLessons: 2, feats: ["spotless"], returned: ["cap", "big"] });
+    writeSave({ tutorialDone: true, catchLessons: 2, heard: { tray: 1 }, feats: ["spotless"], returned: ["cap", "big"] });
+    expect(loadSave()).toEqual({ tutorialDone: true, catchDone: false, catchLessons: 2, heard: { tray: 1 }, feats: ["spotless"], returned: ["cap", "big"] });
   });
 
   it("keep the flags of a save written before the challenges", () => {
     window.localStorage.setItem(KEY, JSON.stringify({ v: 1, tutorialDone: true, catchDone: true, catchLessons: 1 }));
-    expect(loadSave()).toEqual({ tutorialDone: true, catchDone: true, catchLessons: 1, feats: [], returned: [] });
+    expect(loadSave()).toEqual({ tutorialDone: true, catchDone: true, catchLessons: 1, heard: {}, feats: [], returned: [] });
     writeSave({ feats: ["brawl"] });
     expect(loadSave()).toMatchObject({ tutorialDone: true, catchDone: true, feats: ["brawl"] });
   });
 
   it("drop challenges and kids the game does not know", () => {
-    window.localStorage.setItem(KEY, JSON.stringify({ v: 1, feats: ["cook", "spotless", "nope", "spotless"], returned: ["speedy", "teacher"], catchLessons: "3" }));
-    expect(loadSave()).toMatchObject({ feats: ["spotless"], returned: ["speedy"], catchLessons: 0 });
+    window.localStorage.setItem(KEY, JSON.stringify({ v: 1, feats: ["cook", "spotless", "nope", "spotless"], returned: ["speedy", "teacher"], catchLessons: "3", heard: { peel: 2, nope: 4, slip: "1" } }));
+    expect(loadSave()).toMatchObject({ feats: ["spotless"], returned: ["speedy"], catchLessons: 0, heard: { peel: 2 } });
   });
 
   it("back up a save from a newer version before replacing it", () => {

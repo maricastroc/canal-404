@@ -19,6 +19,7 @@ const GUARD: ArmPose = { deg: [24, 150], len: [1, 0.75], hand: "fist" };
 const COVER = arm(120, 190, "open");
 const PHEW = arm(104, 176, "open");
 const UP: V = [0, -1];
+export const CROWN: V = [0, -46];
 
 const lunch = (id: string, body: Pick<Pose, "near" | "far" | "hold" | "items" | "head" | "lean">): Pose => ({
   id: `lunch-${id}`,
@@ -32,7 +33,7 @@ const lunch = (id: string, body: Pick<Pose, "near" | "far" | "hold" | "items" | 
 
 function onHead(model: CharacterModel, pose: Pose, prop: string): Item {
   const sk = solve(model.body, pose);
-  return { prop, at: add(sk.head.at, rotate([0, -46], sk.head.rotate)), angle: sk.head.rotate, depth: "hands" };
+  return { prop, at: add(sk.head.at, rotate(CROWN, sk.head.rotate)), angle: sk.head.rotate, depth: "hands" };
 }
 
 const SPLAT = lunch("deco-splat", {
@@ -84,7 +85,21 @@ export const LUNCH_SPRITES: LunchSprite[] = [
   { key: "mila-cheer", kid: "mila", expression: "celebrating", pose: { ...CELEBRATE, id: "lunch-mila-cheer", frame: "wide" } },
   { key: "mila-duck", kid: "mila", expression: "worried", look: UP, pose: lunch("mila-duck", { near: { arm: COVER, leg: STANCE }, far: { arm: COVER, leg: STANCE } }) },
   { key: "mila-toss", kid: "mila", expression: "happy", pose: lunch("mila-toss", { head: { tilt: 5 }, near: { arm: RELAXED, leg: STANCE }, far: { arm: arm(150, 172, "release"), leg: STANCE } }) },
+  {
+    key: "mila-wipe",
+    kid: "mila",
+    expression: "happy",
+    pose: lunch("mila-wipe", {
+      head: { tilt: -5 },
+      near: { arm: RELAXED, leg: STANCE },
+      far: { arm: arm(100, 138, "hold"), leg: STANCE },
+      hold: [{ prop: "napkin", side: "far", angle: 0 }],
+    }),
+  },
 ];
+
+export const HEAD_ANCHORS = LUNCH_SPRITES.filter((s) => s.kid === "deco").map((s) => s.key);
+export const HEAD_PROP = "puddingHead";
 
 export const HAND_ANCHORS = ["mila-toss"];
 

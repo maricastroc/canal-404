@@ -463,6 +463,17 @@ export class Rival {
     return true;
   }
 
+  relax(until: number) {
+    if (this.state !== "windup") return;
+    this.alert.setVisible(false);
+    this.state = "up";
+    this.until = until;
+    this.body.setTexture(this.texture("up")).setFlipX(false);
+    if (this.reduced) this.pudding.setVisible(false);
+    else this.scene.tweens.add({ targets: this.pudding, scale: 0, duration: 140, ease: "Back.easeIn", onComplete: () => this.pudding.setVisible(false) });
+    this.laughAt();
+  }
+
   sulk() {
     if (!this.onStage) return false;
     this.showFace("oops", 650);

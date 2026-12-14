@@ -44,19 +44,20 @@ export class PopWords {
     const t = this.make(text, x, y, color, size);
     for (const other of this.live) {
       if (Math.abs(other.x - t.x) > (other.width + t.width) / 2 || Math.abs(other.y - y) > (other.height + t.height) / 2) continue;
-      if (this.reduced) {
-        this.drop(other, 0);
-        continue;
-      }
-      scene.tweens.killTweensOf(other);
-      other.setScale(1);
-      scene.tweens.add({ targets: other, y: y - (other.height + t.height) / 2 - 4, duration: 90, ease: "Quad.easeOut" });
-      scene.tweens.add({ targets: other, alpha: 0, delay: 260, duration: 240, onComplete: () => other.destroy() });
+      this.lift(other, y - (other.height + t.height) / 2 - 4);
     }
     this.live.push(t);
     if (!this.reduced) t.setAngle(Phaser.Math.Between(-WORD.tilt, WORD.tilt));
     popMotion(scene, t, this.reduced);
     return t;
+  }
+
+  avoid(area: { x: number; y: number; w: number; h: number }, gap: number) {
+    for (const t of this.live) {
+      if (!t.active || t.x + t.width / 2 < area.x || t.x - t.width / 2 > area.x + area.w) continue;
+      if (t.y + t.height / 2 < area.y || t.y - t.height / 2 > area.y + area.h) continue;
+      this.lift(t, area.y - t.height / 2 - gap);
+    }
   }
 
   score(text: string, x: number, y: number, color: string, rise = SCORE.rise) {
@@ -74,6 +75,18 @@ export class PopWords {
     const view = this.scene.cameras.main.worldView;
     if (view.width > t.width) t.setX(Phaser.Math.Clamp(x, view.x + t.width / 2 + 8, view.right - t.width / 2 - 8));
     return t;
+  }
+
+  private lift(t: Text, y: number) {
+    if (this.reduced) {
+      this.drop(t, 0);
+      return;
+    }
+    const tweens = this.scene.tweens;
+    tweens.killTweensOf(t);
+    t.setScale(1);
+    tweens.add({ targets: t, y, duration: 90, ease: "Quad.easeOut" });
+    tweens.add({ targets: t, alpha: 0, delay: 260, duration: 240, onComplete: () => t.destroy() });
   }
 
   private drop(old: Text, duration: number) {

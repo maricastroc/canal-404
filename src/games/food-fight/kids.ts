@@ -1,6 +1,6 @@
 import type * as Phaser from "phaser";
 import { KID_UNIT } from "./config";
-import { KID_FRAMES, KID_HANDS } from "./kidArt";
+import { HAT_FRAME, KID_CROWNS, KID_FRAMES, KID_HANDS } from "./kidArt";
 
 export const KID_RES = 1.5;
 
@@ -19,6 +19,20 @@ export function wearKid(img: Phaser.GameObjects.Image, key: string, feet: number
 export function kidHand(img: Phaser.GameObjects.Image, key: string, feet: number, side: "near" | "far") {
   const [x, y] = KID_HANDS[key][side];
   return { x: img.x + x * KID_UNIT * (img.flipX ? -1 : 1), y: img.y + y * KID_UNIT + feet };
+}
+
+export function hatSize() {
+  return { width: Math.round(HAT_FRAME[2] * KID_UNIT * KID_RES), height: Math.round(HAT_FRAME[3] * KID_UNIT * KID_RES) };
+}
+
+export const HAT_ORIGIN = { x: -HAT_FRAME[0] / HAT_FRAME[2], y: -HAT_FRAME[1] / HAT_FRAME[3] };
+
+export function wearHat(hat: Phaser.GameObjects.Image, kid: Phaser.GameObjects.Image, feet: number) {
+  const [x, y, tilt] = KID_CROWNS[kid.texture.key];
+  const lean = (kid.angle * Math.PI) / 180;
+  const dx = x * KID_UNIT * kid.scaleX * KID_RES;
+  const dy = (y * KID_UNIT + feet) * kid.scaleY * KID_RES;
+  hat.setPosition(kid.x + dx * Math.cos(lean) - dy * Math.sin(lean), kid.y + dx * Math.sin(lean) + dy * Math.cos(lean)).setAngle(tilt + kid.angle).setScale(kid.scaleX, kid.scaleY);
 }
 
 export class KidRig {

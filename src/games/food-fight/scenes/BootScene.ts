@@ -5,7 +5,7 @@ import { loadIcons } from "../../kit/icons";
 import { reportFailedLoads } from "../../kit/load";
 import { RIVAL_KINDS, RIVAL_LOOKS, RIVAL_POSES } from "../config";
 import { KID_FRAMES } from "../kidArt";
-import { kidSize } from "../kids";
+import { hatSize, kidSize } from "../kids";
 import { CSS } from "@/games/kit/colors";
 
 const BASE = "/assets/food-fight/";
@@ -33,6 +33,7 @@ const ASSETS: [key: string, file: string, width: number, height: number][] = [
   ["plates", "plates.svg", 96, 46],
   ["juice", "juice.svg", 52, 104],
   ...["cook-walk-0", "cook-walk-1", "cook-reach", "cook-carry-0", "cook-carry-1", "cook-huff-0", "cook-huff-1"].map((k): [string, string, number, number] => [k, `${k}.svg`, 280, 500]),
+  ["pudding-hat", "pudding-hat.svg", hatSize().width, hatSize().height],
   ["pudding", "pudding.svg", 76, 62],
   ["sandwich", "sandwich.svg", 80, 54],
   ["apple", "apple.svg", 54, 60],
