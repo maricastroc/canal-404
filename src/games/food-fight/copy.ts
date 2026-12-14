@@ -14,6 +14,7 @@ export const COPY = localized({
       duck: "ABAIXAR",
       ducking: "ABAIXADO",
       duckNow: "ABAIXA!",
+      standNow: "LEVANTA!",
       practice: "TREINO",
       record: (n: number) => `RECORDE ${formatNumber(n, "pt-BR")}`,
       streak: (n: number) => `SEQUÊNCIA x${n}`,
@@ -122,6 +123,13 @@ export const COPY = localized({
       phew: "UFA!",
       hit: (lives: number) => `Levou pudim! ${lives === 1 ? "Resta 1 guardanapo." : `Restam ${lives} guardanapos.`}`,
     },
+    lob: {
+      where: ["Cadê eles?", "Ué, sumiram?"],
+      say: "Esse vem por cima! Levanta!",
+      announce: "Pudim por cima! Solte o ABAIXAR e fique de pé até ele cair na mesa.",
+      warned: "Quase! Escondido, esse pega você.",
+      dodged: "OPA!",
+    },
     throwing: {
       keysHint: "Aperte 1 a 5 para jogar na mesa com esse número!",
       releaseDuck: "Solte ABAIXAR para jogar!",
@@ -217,6 +225,7 @@ export const COPY = localized({
       duck: "DUCK",
       ducking: "DUCKING",
       duckNow: "DUCK!",
+      standNow: "STAND UP!",
       practice: "PRACTICE",
       record: (n: number) => `RECORD ${formatNumber(n, "en")}`,
       streak: (n: number) => `STREAK x${n}`,
@@ -324,6 +333,13 @@ export const COPY = localized({
       incoming: (table: number) => `Pudding coming from table ${table}!`,
       phew: "PHEW!",
       hit: (lives: number) => `Hit by pudding! ${countOf(lives, ["napkin", "napkins"], "en")} left.`,
+    },
+    lob: {
+      where: ["Where are they?", "Huh, all gone?"],
+      say: "That one comes from above! Stand up!",
+      announce: "Pudding from above! Let go of DUCK and stay up until it lands on the table.",
+      warned: "Close! That one gets you when you hide.",
+      dodged: "WHOOPS!",
     },
     throwing: {
       keysHint: "Press 1 to 5 to throw at that table!",

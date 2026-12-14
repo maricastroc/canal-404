@@ -107,6 +107,8 @@ export const SCORE = {
 
 export const WINDUP_RED = 0.66;
 
+export const LOB = { after: 3000, newcomerAfter: 4200, forget: 1.2, windup: 950, flight: 1500, lift: 560, steep: 0.22, calm: 450, spotY: 10 };
+
 export const LESSON_ROUNDS = 3;
 
 export const CATCH = { from: 0.68, radius: 100, whiffMs: 400, lessonScale: 0.25 };

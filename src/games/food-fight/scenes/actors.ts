@@ -47,6 +47,7 @@ export class Rival {
   trayKid = false;
   shielded = false;
   brawl = false;
+  lobbing = false;
   x: number;
   private dy = 0;
 
@@ -244,7 +245,9 @@ export class Rival {
     );
   }
 
-  startWindup(now: number, ms: number) {
+  startWindup(now: number, ms: number, lob = false) {
+    this.lobbing = lob;
+    this.alert.setText(lob ? "?" : "!");
     this.poseTimer?.remove();
     this.liftTaunt();
     this.state = "windup";
@@ -252,10 +255,7 @@ export class Rival {
     this.windupMs = ms;
     this.until = now + ms;
     this.body.setTexture(this.texture("windup"));
-    this.shape([
-      [1.06, 0.94, 90, "Quad.easeOut"],
-      [0.97, 1.04, 170, "Sine.easeInOut"],
-    ]);
+    this.shape(lob ? [[1.08, 0.9, 110, "Quad.easeOut"], [0.9, 1.2, 240, "Back.easeOut"]] : [[1.06, 0.94, 90, "Quad.easeOut"], [0.97, 1.04, 170, "Sine.easeInOut"]]);
     if (this.shielded) {
       this.shielded = false;
       if (this.reduced) this.tray.setY(TRAY_DOWN_Y);
@@ -337,8 +337,8 @@ export class Rival {
       return { result: "down", interrupted: false, early: false };
     }
     this.dropPudding();
-    const red = this.windupProgress(now) >= WINDUP_RED;
-    return { result: "down", interrupted: red, early: !red };
+    const red = !this.lobbing && this.windupProgress(now) >= WINDUP_RED;
+    return { result: "down", interrupted: red, early: !red && !this.lobbing };
   }
 
   private windupProgress(now: number) {
@@ -646,7 +646,7 @@ export class Rival {
       const k = this.windupProgress(now);
       const pulse = this.reduced ? 1 : 1 + Math.sin(now / (110 - k * 60)) * 0.12;
       this.alert.setPosition(this.x - 50 * this.scale, this.top() - 26).setScale((this.slot.row === "back" ? 0.85 : 1) * pulse);
-      this.alert.setColor(k >= WINDUP_RED ? CSS.tomato : CSS.sun);
+      this.alert.setColor(this.lobbing ? CSS.sky : k >= WINDUP_RED ? CSS.tomato : CSS.sun);
     }
     if (this.dizzy.visible) {
       this.dizzy.setPosition(this.x + (this.reduced ? 0 : Math.sin(now / 90) * 14), this.top() - 8);
