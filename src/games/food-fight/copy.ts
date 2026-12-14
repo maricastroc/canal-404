@@ -130,6 +130,21 @@ export const COPY = localized({
       warned: "Quase! Escondido, esse pega você.",
       dodged: "OPA!",
     },
+    habits: {
+      speedy: ["Hihi!", "Aqui!", "Achou!"],
+      big: "Dois pudins!",
+      meal: ["Hmmm...", "Nham!"],
+      waste: ["Era pra jogar!", "Ei, não come!", "De novo?!"],
+      mine: "Meu pudim!",
+    },
+    accident: {
+      word: "EPA!",
+      sorry: ["Foi sem querer!", "Não fui eu!", "Ai, ai, ai!"],
+      gasp: ["Xiiii!", "Eita!", "Sobrou pra ele!"],
+      careful: "Shhh...",
+      say: "Ele acertou a tia! Aproveita!",
+      announce: (table: number) => `O aluno da mesa ${table} acertou a tia da cantina e vai embora com ela. Os outros pararam para olhar.`,
+    },
     throwing: {
       keysHint: "Aperte 1 a 5 para jogar na mesa com esse número!",
       releaseDuck: "Solte ABAIXAR para jogar!",
@@ -340,6 +355,21 @@ export const COPY = localized({
       announce: "Pudding from above! Let go of DUCK and stay up until it lands on the table.",
       warned: "Close! That one gets you when you hide.",
       dodged: "WHOOPS!",
+    },
+    habits: {
+      speedy: ["Hee hee!", "Over here!", "Peekaboo!"],
+      big: "Two puddings!",
+      meal: ["Mmmm...", "Nom nom!"],
+      waste: ["You were meant to throw it!", "Hey! Not now!", "Again?!"],
+      mine: "My pudding!",
+    },
+    accident: {
+      word: "EXCUSE ME?!",
+      sorry: ["It slipped!", "Wasn't me!", "Ow, ow, ow!"],
+      gasp: ["Uh-oh!", "Yikes!", "Busted!"],
+      careful: "Shhh...",
+      say: "He hit the lunch lady! Go, go!",
+      announce: (table: number) => `The kid at table ${table} hit the lunch lady and is leaving with her. The others stopped to watch.`,
     },
     throwing: {
       keysHint: "Press 1 to 5 to throw at that table!",

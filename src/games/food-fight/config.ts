@@ -107,6 +107,10 @@ export const SCORE = {
 
 export const WINDUP_RED = 0.66;
 
+export const HABITS = { glutton: { look: 3, chance: 0.75, at: 0.5, mealMs: 1900 }, big: { gap: 380, windup: 760 }, speedy: { idle: [140, 320] as [number, number], fleeMs: 170, returnMs: 520 } };
+
+export const ACCIDENT = { reach: 0.6, freeze: 70, gawkMs: 2300, scoldMs: 850, awayMs: 6500, wary: 2, waryReach: 260 };
+
 export const LOB = { after: 3000, newcomerAfter: 4200, forget: 1.2, windup: 950, flight: 1500, lift: 560, steep: 0.22, calm: 450, spotY: 10 };
 
 export const LESSON_ROUNDS = 3;

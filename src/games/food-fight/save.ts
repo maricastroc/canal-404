@@ -4,7 +4,7 @@ import { RIVAL_KINDS } from "./config";
 
 const KEY = "canal404:food-fight:v1";
 
-export const LESSONS = ["tray", "block", "rush", "peel", "slip", "splash", "knock", "big", "early", "stray", "stop", "lob"] as const;
+export const LESSONS = ["tray", "block", "rush", "peel", "slip", "splash", "knock", "big", "early", "stray", "stop", "lob", "accident"] as const;
 export type LessonId = (typeof LESSONS)[number];
 
 export type FoodFightSave = ChallengeBook & { tutorialDone: boolean; catchDone: boolean; catchLessons: number; heard: Partial<Record<LessonId, number>>; help: number | null };
