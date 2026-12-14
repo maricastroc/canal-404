@@ -64,6 +64,9 @@ function mount(ctx: GameHostContext): GameInstance {
     challenges() {
       return introChallenges(loadSave(), ctx.locale);
     },
+    insight() {
+      return lunch()?.insight() ?? null;
+    },
     setHighScore(value: number) {
       game.registry.set("highScore", value);
       lunch()?.setHighScore(value);

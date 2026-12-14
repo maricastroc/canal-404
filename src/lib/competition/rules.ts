@@ -14,7 +14,7 @@ import { compiledSong, SONG_ORDER } from "@/games/talent-show/song/songs";
 import { STEP_MS as STREET_STEP_MS } from "@/games/dead-end-street/config";
 import { ammoTotal, PHASE_IDS, phaseById } from "@/games/dead-end-street/phases";
 import { replayStreet } from "@/games/dead-end-street/sim";
-import { AMMO_MAX, COUNTDOWN_MS, EVENTS, LIVES as LUNCH_LIVES, LUNCH_LADY, MENU_SHIFT, PHASES, RELOAD_MS, RIVALS, ROUND_MS, SCORE as LUNCH_SCORE, THROW_GAP_MS, type RivalKind } from "@/games/food-fight/config";
+import { AMMO_MAX, COUNTDOWN_MS, EVENTS, LIVES as LUNCH_LIVES, LUNCH_LADY, PHASES, RELOAD_MS, RIVALS, ROUND_MS, SCORE as LUNCH_SCORE, THROW_GAP_MS, type RivalKind } from "@/games/food-fight/config";
 import { resortResult } from "@/games/off-air-vacation/config";
 import { EXTRAS_CAP, HEARTS, RUN, SCORE as RECESS_SCORE, TILE } from "@/games/operation-recess/config";
 import { LEVELS as RECESS_LEVELS } from "@/games/operation-recess/levels";
@@ -236,8 +236,8 @@ function lunchLimits(timeMs: number) {
     if (phase.speedy > 0) kinds.add("speedy");
     if (phase.big > 0) kinds.add("big");
   });
-  const brawl = timeMs >= EVENTS.brawlAt;
-  const brawlHits = brawl ? Math.floor(Math.min(EVENTS.brawlMs, timeMs - EVENTS.brawlAt) / THROW_GAP_MS) + 1 : 0;
+  const brawl = timeMs >= EVENTS.brawlFrom;
+  const brawlHits = brawl ? Math.floor(Math.min(EVENTS.brawlMs, timeMs - EVENTS.brawlFrom) / THROW_GAP_MS) + 1 : 0;
   if (brawl) {
     kinds.add("speedy");
     kinds.add("big");
@@ -248,7 +248,7 @@ function lunchLimits(timeMs: number) {
     top: Math.max(...[...kinds].map((k) => RIVALS[k].points)),
     hurts: kinds.has("big"),
     throws: AMMO_MAX + Math.floor((timeMs + COUNTDOWN_MS) / RELOAD_MS) + 1,
-    lady: timeMs >= LUNCH_LADY.times[0] - MENU_SHIFT.max,
+    lady: timeMs >= LUNCH_LADY.from,
   };
 }
 
@@ -296,7 +296,7 @@ const foodFight: GameRule = {
     const limit = lunchLimits(s.timeMs);
     if (won && s.timeMs < ROUND_MS - 500) return reject("inconsistent", "o sinal tocou cedo demais");
     if (s.hitsTaken !== LUNCH_LIVES + napkins - s.lives) return reject("inconsistent", "guardanapos não conferem");
-    if (napkins > 0 && s.timeMs < EVENTS.brawlAt + EVENTS.brawlMs) return reject("inconsistent", "a bagunça ainda não tinha acabado");
+    if (napkins > 0 && s.timeMs < EVENTS.brawlFrom + EVENTS.brawlMs) return reject("inconsistent", "a bagunça ainda não tinha acabado");
     if (s.throws < s.hits + s.lunchLadyHits) return reject("inconsistent", "acertos sem lanches");
     if (s.throws > limit.throws) return reject("inconsistent", "lanches demais para o tempo da rodada");
     if (s.hits > limit.hits) return reject("inconsistent", "colegas demais para o tempo da rodada");

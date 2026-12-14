@@ -228,9 +228,11 @@ A cafeteria food fight in 75-second rounds. Déco and Mila hide behind their tab
 
 The first match starts with a short practice: a rival waits for the first snack and the first pudding comes slowly, with Mila calling it out. On the keyboard, Space throws at the most dangerous rival, 1 to 5 pick a table and the down arrow ducks.
 
-The round changes as it goes: after about 20 seconds some kids hide behind a lunch tray (wait until they lower it to throw), hitting a kid who is about to throw drops the pudding on his own head for a bonus, and around the middle of the round the rival tables start fighting each other for a few seconds (every hit counts double) until the lunch lady's whistle ends it. Incoming puddings have a red ring, and the lunch lady carries a "don't hit" marker.
+The round changes as it goes: after about 20 seconds some kids hide behind a lunch tray (wait until they lower it to throw), hitting a kid who is about to throw drops the pudding on his own head for a bonus, and at some point the rival tables start fighting each other for a few seconds (every hit counts double) until the lunch lady's whistle ends it. When that happens, and when the lunch lady and the cook drop by, follows a running order from `config.ts`: newcomers always get the opening one, with the brawl at 20 seconds, and everyone else gets one drawn at random that is never the same twice in a row. Incoming puddings have a red ring, and the lunch lady carries a "don't hit" marker.
 
-Until a player's first win (the `wins` count the progress save already keeps per game), puddings fly 25% slower. Newcomers mostly spot the pudding only once it is in the air, and the extra time lets them duck before it lands; the kids, events and score rules stay the same.
+Taking a pudding leaves it on Déco's head until Mila grabs a napkin from the holder and wipes his face; he can keep ducking and throwing meanwhile. For 2 seconds after a hit the rivals only laugh, and nobody starts a new throw.
+
+Until a player's first win (the `wins` count the progress save already keeps per game), puddings fly 50% slower, then 30%, 20% and 10% slower until the fourth win (`newcomer.ts`). Newcomers mostly spot the pudding only once it is in the air, and the extra time lets them duck before it lands; the score rules stay the same. Mila explains each trick (trays, peels, the red "!") only in the first three rounds where it comes up.
 
 ## Operação: Recreio (`operation-recess`)
 

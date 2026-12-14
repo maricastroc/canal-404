@@ -1,19 +1,19 @@
 import * as Phaser from "phaser";
-import type { GameHostContext, GameResult } from "@/games/types";
-import { AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, FOOD_STAINS, H, INVULNERABLE_MS, LIVES, COOK, LUNCH_LADY, MENU_BOARD, MILA, OUR_TABLE, PHASES, RELOAD_MS, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind } from "../config";
+import type { GameHostContext, GameResult, ResultTelemetry } from "@/games/types";
+import { AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, FOOD_STAINS, H, LESSON_ROUNDS, LIVES, COOK, LUNCH_LADY, MENU_BOARD, MILA, OPENING_ORDER, OUR_TABLE, PHASES, RELOAD_MS, RESPITE, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind, type RunningOrder } from "../config";
 import { todayMenu, type DayMenu } from "../menu";
-import { puddingFlightScale } from "../newcomer";
+import { drawOrder, puddingFlightScale } from "../newcomer";
 import { freshFeats, settleChallenges, type RoundFeats } from "../challenges";
 import { challengeGoals, COPY, type FoodFightCopy } from "../copy";
 import { LANDSCAPE_FRAME, SCENERY, frameFor, frameX, landscapeX, landscapeY, rowShift, walkScale, wallSplat, type Frame } from "../layout";
 import { LUNCH_SFX, type LunchSfx } from "../sounds";
 import { LunchMusic, type LunchMood } from "../music";
-import { loadSave, writeSave } from "../save";
+import { loadSave, writeSave, type LessonId } from "../save";
 import { Bubble } from "../../kit/ui";
 import { insetsOf } from "../../kit/insets";
 import { coarsePointer } from "../../kit/touch";
 import { eachKeyOnce } from "../../kit/keys";
-import { KidRig, kidHand, wearKid, type Squash } from "../kids";
+import { HAT_ORIGIN, KidRig, kidHand, wearHat, wearKid, type Squash } from "../kids";
 import { Cook, LunchLady, Rival, type Reaction } from "./actors";
 import { LunchHud } from "./hud";
 import { Ambience } from "./ambience";
@@ -43,6 +43,8 @@ type Projectile = {
 
 type Target = { kind: "rival"; rival: Rival } | { kind: "lunchLady" } | { kind: "point"; x: number; y: number };
 
+type Wipe = { stage: "wait" | "go" | "rub" | "back"; at: number; x: number };
+
 type Peel = { img: Phaser.GameObjects.Image; dx: number; landed: boolean; armed: boolean };
 
 function bezier(a: Pt, c: Pt, b: Pt, k: number): Pt {
@@ -52,10 +54,13 @@ function bezier(a: Pt, c: Pt, b: Pt, k: number): Pt {
 
 type Gloat = Extract<Reaction, "taunt" | "cheer" | "laugh">;
 const PERSONALITY: Record<RivalKind, [Gloat, Gloat]> = { cap: ["taunt", "laugh"], speedy: ["cheer", "taunt"], big: ["laugh", "cheer"] };
-const SIDE_BUBBLE = { x: MILA.x + 112, y: MILA.y - 150 };
+const BALLOON = { x: 10, y: -240, depth: 13.5, left: 240, pad: 48, gap: 8, phone: 1.25 };
 const WORD_REPEAT = { ms: 500, reach: 140 };
 const TOSS = { ms: 260, arc: 200, lift: 24, poseMs: 150 };
 const PHEW_MS = 650;
+const CHAT_GAP_MS = 4500;
+const SPLAT = { popMs: 70, holdMs: 90, slideMs: 280, drop: 190, calmMs: 160 };
+const WIPE = { wait: 430, go: 230, rub: 480, back: 260, x: 480, hop: 26, sway: 9, tilt: 2.4, beat: 120, retry: 160, calm: 900 };
 const BRAWL_RAIN = { gap: [140, 240], ms: [520, 760], arc: 240, depth: 2.4 };
 const DECO_THROW: Squash[] = [[0.94, 1.07, 70, "Quad.easeOut"], [1.05, 0.96, 90, "Quad.easeIn"], [1, 1, 170, "Back.easeOut"]];
 const DECO_DUCK: Squash[] = [[1.08, 0.9, 70, "Quad.easeOut"], [1, 1, 160, "Back.easeOut"]];
@@ -125,9 +130,18 @@ export class LunchScene extends Phaser.Scene {
   private landing = new Map<number, Phaser.GameObjects.Image>();
   private tossUntil = 0;
   private phewUntil = 0;
+  private hat!: Phaser.GameObjects.Image;
+  private wipe: Wipe | null = null;
+  private messy = false;
+  private napkinInHand = false;
+  private lastHit = "clean";
+  private roseAt = -Infinity;
+  private report: ResultTelemetry | null = null;
+  private quietUntil = 0;
+  private order: RunningOrder = OPENING_ORDER;
+  private respiteUntil = 0;
   private overlay!: Phaser.GameObjects.Image;
   private bubble!: Bubble;
-  private sideBubble!: Bubble;
   private hud!: LunchHud;
   private words!: PopWords;
   private clockHands!: Phaser.GameObjects.Graphics;
@@ -162,7 +176,7 @@ export class LunchScene extends Phaser.Scene {
   private peels = new Map<number, Peel>();
   private ladyStop = 0;
   private ladyWasPaused = false;
-  private taught = new Set<string>();
+  private taught = new Set<LessonId>();
   private topStrip!: Phaser.GameObjects.Image;
   private extension!: Phaser.GameObjects.Graphics;
   private clock!: Phaser.GameObjects.Image;
@@ -172,7 +186,7 @@ export class LunchScene extends Phaser.Scene {
   private napkins: Phaser.GameObjects.Image[] = [];
   private music!: LunchMusic;
   private menu: DayMenu = todayMenu();
-  private rushSaid = false;
+  private rushTold = false;
   private earlySaidAt = -Infinity;
   private escapedAt = new Map<Rival, number>();
   private recentWords = new Map<string, Pt & { t: number }>();
@@ -262,7 +276,16 @@ export class LunchScene extends Phaser.Scene {
     this.napkinsFound = 0;
     this.duckTries = 0;
     this.menu = todayMenu();
-    this.rushSaid = false;
+    this.rushTold = false;
+    this.wipe = null;
+    this.messy = false;
+    this.napkinInHand = false;
+    this.lastHit = "clean";
+    this.roseAt = -Infinity;
+    this.report = null;
+    this.quietUntil = 0;
+    this.order = OPENING_ORDER;
+    this.respiteUntil = 0;
     this.earlySaidAt = -Infinity;
     this.escapedAt = new Map();
     this.recentWords = new Map();
@@ -332,6 +355,7 @@ export class LunchScene extends Phaser.Scene {
     this.milaRig = new KidRig(this, this.mila, reduced, 1350);
     this.decoRig.breathe();
     this.milaRig.breathe();
+    this.hat = this.add.image(0, 0, "pudding-hat").setOrigin(HAT_ORIGIN.x, HAT_ORIGIN.y).setDepth(9.1).setMask(ourMask).setVisible(false);
     this.ourTable = this.add.image(OUR_TABLE.x, OUR_TABLE.y, "our-table").setOrigin(0.5, 0).setDepth(11);
     this.duckZone = this.add.zone(0, 0, DUCK_ZONE.width, 100).setOrigin(0).setDepth(11).setInteractive();
     this.buildTableProps();
@@ -342,8 +366,7 @@ export class LunchScene extends Phaser.Scene {
     this.refreshAmmo(false);
 
     this.overlay = this.add.image(380, 560, "splat-screen").setDepth(25).setScale(1.7).setVisible(false);
-    this.bubble = new Bubble(this, fonts, "right", 32, 16);
-    this.sideBubble = new Bubble(this, fonts, "left", 32, 16);
+    this.bubble = new Bubble(this, fonts, "right", 32, BALLOON.depth);
 
     this.hud = new LunchHud(this, fonts, reduced, this.ctx.locale);
     this.words = new PopWords(this, fonts.display, reduced);
@@ -398,6 +421,12 @@ export class LunchScene extends Phaser.Scene {
     this.hud?.setRecord(value);
   }
 
+  insight(): ResultTelemetry | null {
+    if (this.mode === "attract") return null;
+    if (this.tutorial) return { phase: `lesson-${this.tutorial}` };
+    return { phase: `${this.brawlUntil ? "in" : this.brawlDone ? "after" : "before"}-brawl:${this.lastHit}` };
+  }
+
   private onResize() {
     const parent = this.scale.parentSize;
     const game = this.scale.gameSize;
@@ -417,7 +446,7 @@ export class LunchScene extends Phaser.Scene {
 
   private applyLayout(frame: Frame) {
     const previous = this.frame;
-    if (previous.kind !== frame.kind) this.hideBubbles();
+    if (previous.kind !== frame.kind) this.bubble.hide();
     if (previous.kind !== frame.kind || previous.drop !== frame.drop || previous.front !== frame.front || previous.back !== frame.back) this.clearStains();
     this.frame = frame;
     const portrait = frame.kind === "portrait";
@@ -468,10 +497,10 @@ export class LunchScene extends Phaser.Scene {
       this.hud.movePointer(face.x, face.y);
     }
     this.hud.layout({ frame, perCss: this.scale.displayScale.x, slotX: this.rivals.map((r) => r.x), slotY: this.rivals.map((r) => r.tableY) });
-    const bubbleScale = Math.min(this.hud.uiScale, 1.5);
+    const bubbleScale = portrait ? Math.max(this.hud.uiScale, Math.min(BALLOON.phone, this.scale.displayScale.x * 0.5)) : Math.min(this.hud.uiScale, 1.5);
     this.bubble.setBaseScale(bubbleScale);
-    this.sideBubble.setBaseScale(bubbleScale);
-    this.sideBubble.setWrap((frame.width - 12 - SIDE_BUBBLE.x) / bubbleScale - 24);
+    this.bubble.setBounds(portrait ? BALLOON.left : 0, frame.width);
+    this.bubble.setWrap(portrait ? (frame.width - 24 - BALLOON.left) / bubbleScale - BALLOON.pad : null, portrait);
   }
 
   private buildMenu() {
@@ -535,6 +564,16 @@ export class LunchScene extends Phaser.Scene {
     this.tweens.add({ targets: n, scale: 0.62, duration: 220, ease: "Back.easeOut" });
   }
 
+  private takeNapkin() {
+    this.napkins.forEach((n, i) => {
+      if (i < this.lives || !n.getData("seated")) return;
+      n.setData("seated", false);
+      this.tweens.killTweensOf(n);
+      if (this.ctx.reducedMotion) n.setVisible(false);
+      else this.tweens.add({ targets: n, x: n.x + 40, y: n.y - 110, angle: 0, duration: WIPE.go * 0.5, ease: "Quad.easeOut", onComplete: () => n.setVisible(false) });
+    });
+  }
+
   private useNapkin(left: number) {
     const n = this.napkins[left];
     if (!n?.getData("seated")) return;
@@ -587,23 +626,54 @@ export class LunchScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "announce", message });
   }
 
-  private milaSay(text: string, ms = 1600, face: "peek" | "shout" | "cheer" = "shout", important = false) {
-    if (!important && this.t < this.milaPriorityUntil) return;
+  private milaSay(text: string, ms = 1600, face: MilaFace = "shout", important = false) {
+    if (!important && this.t < this.milaPriorityUntil) return false;
     if (important) this.milaPriorityUntil = this.t + ms;
+    this.quietUntil = this.t + ms + CHAT_GAP_MS;
+    this.milaShow(face, ms);
+    this.bubble.say(text, (this.wipe ? this.mila.x : MILA.x) + BALLOON.x, this.balloonY(this.ducking), ms);
+    this.parkWords();
+    return true;
+  }
+
+  private parkWords(y?: number) {
+    const area = this.bubble.areaAt(y);
+    if (area) this.words.avoid(area, BALLOON.gap);
+  }
+
+  private milaChat(text: string, ms: number, face: MilaFace) {
+    if (this.t < this.quietUntil) this.milaFeel(face, ms);
+    else this.milaSay(text, ms, face);
+  }
+
+  private milaFeel(face: MilaFace, ms: number) {
+    if (this.t >= this.milaPriorityUntil) this.milaShow(face, ms);
+  }
+
+  private milaTeach(id: LessonId, text: string, ms: number, face: MilaFace = "shout") {
+    if (this.taught.has(id) || this.t < this.milaPriorityUntil) return;
+    this.taught.add(id);
+    const { heard } = loadSave();
+    const times = heard[id] ?? 0;
+    if (times >= LESSON_ROUNDS) return;
+    writeSave({ heard: { ...heard, [id]: times + 1 } });
+    this.milaSay(text, ms, face, true);
+  }
+
+  private milaShow(face: MilaFace, ms: number) {
     const changed = face !== this.milaFace;
     this.milaFace = face;
     this.dressMila();
     if (changed && !this.ducking && face !== "peek") this.milaRig.shape(face === "cheer" ? MILA_HOP : MILA_START);
     this.milaUntil = this.t + ms;
-    if (this.frame.kind === "portrait") {
-      this.sideBubble.say(text, SIDE_BUBBLE.x, SIDE_BUBBLE.y + this.frame.drop, ms);
-    } else {
-      this.bubble.say(text, MILA.x + 10, MILA.y + (this.ducking ? MILA.duckDrop : 0) - 240, ms);
-    }
+  }
+
+  private balloonY(ducking: boolean) {
+    return MILA.y + this.frame.drop + BALLOON.y + (ducking ? MILA.duckDrop : 0);
   }
 
   private dressMila() {
-    const key = this.ducking ? (this.tossUntil ? "mila-toss" : "mila-duck") : `mila-${this.milaFace}`;
+    const key = this.ducking ? (this.tossUntil ? "mila-toss" : "mila-duck") : this.napkinInHand ? "mila-wipe" : `mila-${this.milaFace}`;
     if (this.mila.texture.key !== key) wearKid(this.mila, key, MILA.feet);
   }
 
@@ -641,16 +711,19 @@ export class LunchScene extends Phaser.Scene {
     }
   }
 
-  private hideBubbles() {
-    this.bubble.hide();
-    this.sideBubble.hide();
-  }
-
   private word(text: string, x: number, y: number, color: string, size = 50) {
     const last = this.recentWords.get(text);
     if (last && this.t - last.t < WORD_REPEAT.ms && Math.abs(last.x - x) < WORD_REPEAT.reach && Math.abs(last.y - y) < WORD_REPEAT.reach) return;
     this.recentWords.set(text, { x, y, t: this.t });
-    this.words.word(text, x, y, color, size);
+    this.words.word(text, x, this.clearOfBalloon(text, x, y, size), color, size);
+  }
+
+  private clearOfBalloon(text: string, x: number, y: number, size: number) {
+    const area = this.bubble.areaAt();
+    const halfW = text.length * size * 0.32;
+    const halfH = size * 0.6;
+    if (!area || x + halfW < area.x || x - halfW > area.x + area.w || y + halfH < area.y || y - halfH > area.y + area.h) return y;
+    return area.y - halfH - BALLOON.gap;
   }
 
   private burst(x: number, y: number, count: number, tex = "star") {
@@ -823,8 +896,10 @@ export class LunchScene extends Phaser.Scene {
     this.throws = 0;
     this.feats = freshFeats();
     const save = loadSave();
-    this.catchLesson = !this.registry.get("catchDone") && !save.catchDone && save.catchLessons < CATCH.lessonRounds;
+    this.catchLesson = !this.registry.get("catchDone") && !save.catchDone && save.catchLessons < LESSON_ROUNDS;
     this.flightScale = puddingFlightScale();
+    this.order = drawOrder(this.registry.get("order") as RunningOrder | undefined);
+    this.registry.set("order", this.order);
     this.hud.setStreak(0);
     this.updateScore();
     this.hud.setTimer(ROUND_MS, ROUND_MS, false);
@@ -880,9 +955,9 @@ export class LunchScene extends Phaser.Scene {
     const tray = kind === "cap" && trayTime && (firstTray || Math.random() < (rush ? TRAY_RUSH.chance : EVENTS.trayChance));
     const feint = !tray && this.roundT > 8000 && Math.random() < 0.15;
     r.rise(kind, this.pickLook(kind), this.t, Phaser.Math.Between(tray ? 520 : 260, tray ? 900 : 600), { feint, tray });
+    if (tray) this.milaTeach("tray", this.copy.tray.say, 2600);
     if (firstTray) {
       this.trayIntroduced = true;
-      this.milaSay(this.copy.tray.say, 2600, "shout", true);
       this.announce(this.copy.tray.announce(r.slot.key));
     } else if (tray && Math.random() < 0.4) {
       r.taunt(this.copy.tray.taunt);
@@ -907,7 +982,7 @@ export class LunchScene extends Phaser.Scene {
     if (!this.ctx.reducedMotion) this.cameras.main.shake(220, 0.004);
     this.rivals.forEach((r, i) => this.time.delayedCall(i * 70, () => r.shake(1.4)));
     this.sfx("crowd", 1);
-    this.milaSay(this.copy.brawl.say, 2000, "cheer", true);
+    this.milaFeel("cheer", 2000);
     this.announce(this.copy.brawl.announce);
   }
 
@@ -923,7 +998,7 @@ export class LunchScene extends Phaser.Scene {
 
   private updateBrawl() {
     if (!this.brawlUntil) {
-      if (!this.brawlDone && this.roundT >= EVENTS.brawlAt) this.startBrawl();
+      if (!this.brawlDone && this.roundT >= this.order.brawl) this.startBrawl();
       return;
     }
     if (this.t >= this.brawlUntil) {
@@ -942,7 +1017,7 @@ export class LunchScene extends Phaser.Scene {
     this.brawlNext = this.t + Phaser.Math.Between(300, 520);
     const ready = this.rivals.filter((r) => r.brawl && r.state === "up");
     const straying = this.rivals.some((r) => r.brawl && (r.state === "windup" || r.state === "after"));
-    if (ready.length && !straying && Math.random() < EVENTS.strayChance) {
+    if (ready.length && !straying && this.t >= this.respiteUntil && Math.random() < EVENTS.strayChance) {
       this.strayPudding(Phaser.Utils.Array.GetRandom(ready) as Rival);
       return;
     }
@@ -988,10 +1063,7 @@ export class LunchScene extends Phaser.Scene {
   private strayPudding(r: Rival) {
     r.startWindup(this.t, EVENTS.strayWindup);
     this.sfx("windup", 0.7);
-    if (!this.taught.has("stray")) {
-      this.taught.add("stray");
-      this.milaSay(this.copy.brawl.straySay, 1800, "shout", true);
-    }
+    this.milaTeach("stray", this.copy.brawl.straySay, 1800);
     this.announce(this.copy.pudding.incoming(r.slot.key), "windup", 900);
   }
 
@@ -1033,7 +1105,9 @@ export class LunchScene extends Phaser.Scene {
         continue;
       }
       if (r.state === "up" && !r.hold && this.t >= r.until) {
-        if (r.feint) {
+        if (this.t < this.respiteUntil) {
+          r.until = this.respiteEnd();
+        } else if (r.feint) {
           r.taunt(this.copy.feint);
           r.lower(() => (r.readyAt = this.t + Phaser.Math.Between(300, 900)));
         } else {
@@ -1144,7 +1218,7 @@ export class LunchScene extends Phaser.Scene {
     this.slowShot = p;
     this.slowScale = CATCH.lessonScale;
     this.hud.showPointer(p.img.x, p.img.y);
-    this.hideBubbles();
+    this.bubble.hide();
     this.flash(this.copy.catch.lessonTitle, CSS.lime, 1400, this.keyboardUsed ? this.copy.catch.lessonKeys : this.touch ? this.copy.catch.lessonTap : this.copy.catch.lessonClick);
     this.announce(this.copy.catch.lessonAnnounce);
     if (this.tutorial === "catch") return;
@@ -1249,10 +1323,7 @@ export class LunchScene extends Phaser.Scene {
     this.setPose("throw", 260);
     this.sfx("catch", 0.9);
     this.word(this.copy.catch.word, p.img.x, p.img.y - 80, CSS.lime, 46);
-    if (!this.taught.has("catch")) {
-      this.taught.add("catch");
-      this.milaSay(this.copy.catch.say, 1600, "cheer", true);
-    }
+    this.milaFeel("cheer", 900);
     this.announce(this.copy.catch.announce, "catch", 2000);
     const img = p.img;
     const from = { x: img.x, y: img.y };
@@ -1326,7 +1397,7 @@ export class LunchScene extends Phaser.Scene {
         this.milaSay(this.copy.tutorial.dodged, 1800, "cheer", true);
         this.time.delayedCall(1100, () => this.tutorialCatch());
       } else if (Math.random() < 0.3) {
-        this.milaSay(Phaser.Utils.Array.GetRandom(this.copy.phew) as string, 1100, "peek");
+        this.milaChat(Phaser.Utils.Array.GetRandom(this.copy.phew) as string, 1100, "peek");
       }
     }
     const splat = wallSplat(this.frame);
@@ -1363,17 +1434,14 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private takeHit(big: boolean, tut: boolean) {
-    this.invulnerableUntil = this.t + INVULNERABLE_MS;
+    this.giveRespite();
     this.streak = 0;
     this.hud.setStreak(0);
-    this.setPose("splat", 900);
+    this.setPose("splat", tut ? 900 : 0);
     this.decoRig.shape(DECO_HIT);
     this.sfx("ouch", 0.9);
     this.sfx("splat", 1);
-    const o = this.overlay;
-    this.tweens.killTweensOf(o);
-    o.setVisible(true).setAlpha(1).setScale(big ? 2.1 : 1.7).setAngle(Phaser.Math.Between(-12, 12));
-    this.tweens.add({ targets: o, alpha: 0, delay: this.ctx.reducedMotion ? 250 : 420, duration: this.ctx.reducedMotion ? 350 : 550, onComplete: () => o.setVisible(false) });
+    this.splatScreen(big);
     if (!this.ctx.reducedMotion) this.cameras.main.shake(140, 0.006);
     if (tut) {
       this.milaSay(this.duckTries < 2 ? this.copy.tutorial.hitRetry : this.copy.tutorial.hitSay, 2400, "shout", true);
@@ -1382,15 +1450,120 @@ export class LunchScene extends Phaser.Scene {
     }
     this.lives -= 1;
     this.hitsTaken += 1;
+    this.lastHit = this.hitMoment();
     this.hud.setLives(this.lives);
-    this.useNapkin(this.lives);
-    this.milaSay(Phaser.Utils.Array.GetRandom(this.copy.ouch) as string, 1100, "shout");
     this.neighborLaugh(null);
     if (this.lives <= 0) {
+      for (let i = LIVES - 1; i >= 0; i -= 1) this.useNapkin(i);
       this.lose();
       return;
     }
+    this.milaFeel("shout", 900);
+    this.messy = true;
+    this.wipeStage(this.napkinInHand ? "back" : "wait");
     this.announce(this.copy.pudding.hit(this.lives));
+  }
+
+  private hitMoment() {
+    if (this.t < this.throwReadyAt + 250) return "throwing";
+    if (!this.ammo.length) return "empty";
+    return this.t - this.roseAt < 600 ? "rose" : "standing";
+  }
+
+  private giveRespite() {
+    this.respiteUntil = this.t + RESPITE.ms;
+    this.invulnerableUntil = this.respiteUntil;
+    this.nextSpawnAt = Math.max(this.nextSpawnAt, this.t + RESPITE.spawnMs);
+    for (const r of this.rivals) r.relax(this.respiteEnd());
+  }
+
+  private respiteEnd() {
+    return this.respiteUntil + Phaser.Math.Between(...RESPITE.stagger);
+  }
+
+  private splatScreen(big: boolean) {
+    const o = this.overlay;
+    const y = 560 + this.frame.drop;
+    const size = big ? 2.1 : 1.7;
+    this.tweens.killTweensOf(o);
+    o.setVisible(true).setAlpha(1).setY(y).setScale(size).setAngle(Phaser.Math.Between(-12, 12));
+    const hide = () => o.setVisible(false);
+    if (this.ctx.reducedMotion) {
+      this.tweens.add({ targets: o, alpha: 0, delay: SPLAT.calmMs, duration: SPLAT.slideMs, onComplete: hide });
+      return;
+    }
+    this.tweens.add({ targets: o, scale: { from: size * 0.6, to: size }, duration: SPLAT.popMs, ease: "Back.easeOut" });
+    this.tweens.add({ targets: o, y: y + SPLAT.drop, alpha: 0, delay: SPLAT.popMs + SPLAT.holdMs, duration: SPLAT.slideMs, ease: "Quad.easeIn", onComplete: hide });
+  }
+
+  private wipeStage(stage: Wipe["stage"]) {
+    this.wipe = { stage, at: this.t, x: this.mila.x };
+    if (stage === "go") this.takeNapkin();
+    if (stage === "back") this.napkinInHand = false;
+    this.dressMila();
+  }
+
+  private updateWipe() {
+    const w = this.wipe;
+    if (!w) return;
+    const k = (ms: number) => Phaser.Math.Clamp((this.t - w.at) / ms, 0, 1);
+    if (w.stage === "wait") {
+      if (this.ducking) w.at = Math.max(w.at, this.t - WIPE.wait + WIPE.retry);
+      else if (this.ctx.reducedMotion && k(WIPE.calm) >= 1) {
+        this.takeNapkin();
+        this.cleanFace();
+        this.wipe = null;
+      } else if (!this.ctx.reducedMotion && k(WIPE.wait) >= 1) this.wipeStage("go");
+      return;
+    }
+    if (w.stage === "back") {
+      const done = k(WIPE.back);
+      this.mila.setX(Phaser.Math.Linear(w.x, MILA.x, Phaser.Math.Easing.Sine.InOut(done)));
+      if (done < 1) return;
+      this.wipe = null;
+      if (this.messy) this.wipeStage("wait");
+      return;
+    }
+    if (this.ducking) {
+      this.wipeStage("back");
+      return;
+    }
+    const base = MILA.y + this.frame.drop;
+    if (w.stage === "go") {
+      const done = k(WIPE.go);
+      this.mila.setPosition(Phaser.Math.Linear(w.x, WIPE.x, Phaser.Math.Easing.Quadratic.Out(done)), base - Math.sin(done * Math.PI) * WIPE.hop);
+      if (done >= 0.5 && !this.napkinInHand) {
+        this.napkinInHand = true;
+        this.dressMila();
+      }
+      if (done < 1) return;
+      this.wipeStage("rub");
+      this.milaSay(Phaser.Utils.Array.GetRandom(this.copy.ouch) as string, WIPE.rub, "shout");
+      return;
+    }
+    const done = k(WIPE.rub);
+    const rub = Math.sin(((this.t - w.at) / WIPE.beat) * Math.PI);
+    this.mila.setX(WIPE.x + rub * WIPE.sway);
+    this.deco.setAngle(done < 1 ? rub * WIPE.tilt : 0);
+    if (done >= 0.65) this.cleanFace();
+    if (done >= 1) this.wipeStage("back");
+  }
+
+  private cleanFace() {
+    if (!this.messy) return;
+    this.messy = false;
+    this.burst(DECO.face.x, DECO.face.y - 70 + this.frame.drop, 5, "spark");
+    this.sfx("phew", 0.5, 1.2);
+    if (this.deco.texture.key !== "deco-splat") return;
+    wearKid(this.deco, "deco-phew", DECO.feet);
+    this.phewUntil = this.t + PHEW_MS;
+    this.decoRig.shape(DECO_PHEW);
+  }
+
+  private updateHat() {
+    const on = this.messy && this.deco.texture.key !== "deco-splat";
+    this.hat.setVisible(on);
+    if (on) wearHat(this.hat, this.deco, DECO.feet);
   }
 
   private keysHint() {
@@ -1537,7 +1710,7 @@ export class LunchScene extends Phaser.Scene {
     r.loseTray();
     this.sfx("clang", 0.8, 0.8);
     this.word(this.copy.food.trayWord, r.x + 90 * r.scale, r.top() - 6, CSS.paper, r.slot.row === "back" ? 30 : 36);
-    this.foodNews("tray", this.copy.food.traySay, this.copy.food.trayAnnounce);
+    this.foodNews("knock", this.copy.food.traySay, this.copy.food.trayAnnounce);
     this.rivalHit(r, food);
   }
 
@@ -1551,14 +1724,9 @@ export class LunchScene extends Phaser.Scene {
     if (Math.random() < 0.35) r.taunt(Phaser.Utils.Array.GetRandom(this.copy.laughAt) as string);
   }
 
-  private foodNews(key: string, say: string, message: string) {
+  private foodNews(key: LessonId, say: string, message: string) {
     if (this.mode !== "playing") return;
-    if (!this.taught.has(key)) {
-      this.taught.add(key);
-      this.milaSay(say, 2400, "cheer", true);
-      this.announce(message);
-      return;
-    }
+    this.milaTeach(key, say, 2400, "cheer");
     this.announce(message, `food-${key}`, 2500);
   }
 
@@ -1690,7 +1858,7 @@ export class LunchScene extends Phaser.Scene {
     });
     if (!this.trayHinted) {
       this.trayHinted = true;
-      this.milaSay(this.copy.tray.hitSay, 2200, "shout", true);
+      this.milaTeach("block", this.copy.tray.hitSay, 2200);
       this.announce(this.copy.tray.hitAnnounce);
     } else if (Math.random() < 0.5) {
       r.taunt(this.copy.feint);
@@ -1730,12 +1898,11 @@ export class LunchScene extends Phaser.Scene {
       this.interrupts += 1;
       this.interruptScore += bonus;
       this.time.delayedCall(this.ctx.reducedMotion ? 0 : 240, () => this.sfx("plop", 0.9));
-      if (this.interrupts === 1 || Math.random() < 0.25) this.milaSay(this.copy.throwing.interruptSay, 1100, "cheer");
+      this.milaFeel("cheer", 900);
       this.announce(this.copy.throwing.interruptAnnounce, "interrupt", 2500);
-    } else if (out.early && this.mode === "playing" && !this.taught.has("early")) {
-      this.taught.add("early");
-      this.milaSay(this.copy.throwing.earlySay, 1800, "shout");
-      this.announce(this.copy.throwing.earlyAnnounce);
+    } else if (out.early && this.mode === "playing") {
+      this.milaTeach("early", this.copy.throwing.earlySay, 1800);
+      this.announce(this.copy.throwing.earlyAnnounce, "early", ROUND_MS);
     }
     this.updateScore();
     const word = bonus ? this.copy.throwing.interruptWord : food === "pudding" ? this.copy.catch.hitWord : (Phaser.Utils.Array.GetRandom(this.copy.hitWords[food]) as string);
@@ -1745,7 +1912,7 @@ export class LunchScene extends Phaser.Scene {
     this.hud.setStreak(this.streak);
     if (this.streak > 0 && this.streak % 5 === 0) {
       this.sfx("combo", 0.9);
-      this.milaSay(Phaser.Utils.Array.GetRandom(this.copy.cheer) as string, 1000, "cheer");
+      this.milaChat(Phaser.Utils.Array.GetRandom(this.copy.cheer) as string, 1000, "cheer");
     }
     this.announce(this.copy.throwing.hit, "hit", 1200);
     this.neighborLaugh(r);
@@ -1818,12 +1985,12 @@ export class LunchScene extends Phaser.Scene {
     if (take > 0) {
       this.sfx("plop", 0.8);
       this.word(this.copy.cook.took, at.x, at.y, CSS.tomato, 44);
-      this.milaSay(this.copy.cook.tookSay(take), 1800, "shout", true);
+      this.milaFeel("shout", 1200);
       this.announce(this.copy.cook.tookAnnounce(take));
     } else {
       this.sfx("laugh", 0.6);
       this.word(this.copy.cook.nothing, at.x, at.y, CSS.paper, 44);
-      this.milaSay(this.copy.cook.nothingSay, 1800, "cheer", true);
+      this.milaFeel("cheer", 1600);
       this.announce(this.copy.cook.nothingAnnounce);
     }
   }
@@ -1839,7 +2006,8 @@ export class LunchScene extends Phaser.Scene {
     this.sfx("honk", 0.9);
     this.word(this.copy.lady.hey, c.x, c.y - 140, CSS.tomato, 56);
     this.popScore(`-${SCORE.lunchLadyPenalty}`, c.x, c.y - 70);
-    this.milaSay(this.copy.lady.hitSay, 1500, "shout", true);
+    if (this.lunchLadyPenalty === SCORE.lunchLadyPenalty) this.milaSay(this.copy.lady.hitSay, 1500, "shout", true);
+    else this.milaFeel("shout", 1200);
     this.announce(this.copy.lady.hitAnnounce(SCORE.lunchLadyPenalty));
   }
 
@@ -1863,9 +2031,11 @@ export class LunchScene extends Phaser.Scene {
       this.milaRig.shape(want ? MILA_DUCK : MILA_RISE);
       if (want) {
         this.sfx("duck", 0.6);
-        this.hideBubbles();
-      } else if (this.frame.kind === "landscape" && this.bubble.container.visible) {
-        this.tweens.add({ targets: this.bubble.container, y: MILA.y - 240, duration: ms + 30, ease: "Quad.easeOut" });
+        this.bubble.hide();
+      } else {
+        this.roseAt = this.t;
+        if (this.bubble.container.visible) this.tweens.add({ targets: this.bubble.container, y: this.balloonY(false), duration: ms + 30, ease: "Quad.easeOut" });
+        this.parkWords(this.balloonY(false));
       }
     }
     if (this.ducking) {
@@ -1910,7 +2080,6 @@ export class LunchScene extends Phaser.Scene {
     if (this.mode !== "playing") return;
     this.mode = "ending";
     this.finishRound();
-    this.clearOverlay(120);
     this.setPose("cheer");
     this.milaFace = "cheer";
     wearKid(this.mila, "mila-cheer", MILA.feet);
@@ -1935,7 +2104,6 @@ export class LunchScene extends Phaser.Scene {
   private lose() {
     this.mode = "ending";
     this.finishRound();
-    this.clearOverlay(260, 160);
     this.setPose("splat");
     this.milaFace = "shout";
     wearKid(this.mila, "mila-shout", MILA.feet);
@@ -1948,17 +2116,6 @@ export class LunchScene extends Phaser.Scene {
     this.standUp(false);
     this.announce(this.copy.lose.announce);
     this.time.delayedCall(2000, () => this.finish(false));
-  }
-
-  private clearOverlay(duration: number, delay = 0) {
-    const o = this.overlay;
-    if (!o.visible) return;
-    this.tweens.killTweensOf(o);
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(delay, () => o.setVisible(false));
-      return;
-    }
-    this.tweens.add({ targets: o, alpha: 0, delay, duration, onComplete: () => o.setVisible(false) });
   }
 
   private rantSpot() {
@@ -2024,13 +2181,18 @@ export class LunchScene extends Phaser.Scene {
   }
 
   private finishRound() {
+    this.report = this.insight();
+    this.wipe = null;
+    this.messy = false;
+    this.napkinInHand = false;
+    this.hat.setVisible(false);
     this.endSlow();
     this.brawlUntil = 0;
     this.hud.setBrawl(false);
     this.cook.hide();
     this.hud.hideControls();
     this.hud.setStreak(0);
-    this.hideBubbles();
+    this.bubble.hide();
     this.ducking = false;
     this.duckPointer = null;
     this.tossUntil = 0;
@@ -2039,7 +2201,7 @@ export class LunchScene extends Phaser.Scene {
     this.refreshAmmo(false);
     this.tweens.killTweensOf([this.deco, this.mila]);
     this.deco.setY(DECO.standY + this.frame.drop).setAngle(0);
-    this.mila.setY(MILA.y + this.frame.drop);
+    this.mila.setPosition(MILA.x, MILA.y + this.frame.drop);
     this.decoRig.breathe();
     this.milaRig.breathe();
     for (const p of this.projectiles) {
@@ -2097,6 +2259,7 @@ export class LunchScene extends Phaser.Scene {
         timeMs: Math.round(this.roundT),
       },
       achievements,
+      telemetry: this.report ?? undefined,
       copy: won ? text.won : text.lost,
       summary: text.summary(this.hits, this.bestStreak, this.confiscated),
       ...(won && stars < 3 ? { starHint: text.starHint((stars === 1 ? SCORE.twoStars : SCORE.threeStars) - score, stars + 1) } : {}),
@@ -2122,7 +2285,7 @@ export class LunchScene extends Phaser.Scene {
     this.lunchLady.update(dt);
     if (this.lunchLady.paused && !this.ladyWasPaused && this.mode === "playing") {
       const table = SLOTS[this.ladyStop].key;
-      this.milaSay(this.copy.lady.stopSay(table), 1600, "shout");
+      this.milaTeach("stop", this.copy.lady.stopSay(table), 1600);
       this.announce(this.copy.lady.stopAnnounce(table));
     }
     this.ladyWasPaused = this.lunchLady.paused;
@@ -2146,6 +2309,8 @@ export class LunchScene extends Phaser.Scene {
       this.tossUntil = 0;
       this.dressMila();
     }
+    this.updateWipe();
+    this.updateHat();
     this.updateClock();
     if (this.mode !== "playing") return;
     const left = ROUND_MS - this.roundT;
@@ -2153,22 +2318,22 @@ export class LunchScene extends Phaser.Scene {
     this.updateBrawl();
     this.spawn();
     this.music.play(this.moodAt(this.roundT));
-    if (!this.rushSaid && this.roundT >= TRAY_RUSH.from && !this.brawlUntil) {
-      this.rushSaid = true;
-      this.milaSay(this.copy.tray.rushSay, 2400, "shout", true);
+    if (!this.rushTold && this.roundT >= TRAY_RUSH.from && !this.brawlUntil && this.t >= this.milaPriorityUntil) {
+      this.rushTold = true;
+      this.milaTeach("rush", this.copy.tray.rushSay, 2400);
       this.announce(this.copy.tray.rushAnnounce);
     }
-    const ladyDue = this.lunchLadyIndex < LUNCH_LADY.times.length && this.roundT >= LUNCH_LADY.times[this.lunchLadyIndex] + this.menu.ladyShift;
+    const ladyDue = this.lunchLadyIndex < this.order.lady.length && this.roundT >= this.order.lady[this.lunchLadyIndex];
     if (ladyDue && !this.lunchLady.active && !this.brawlUntil && this.t >= this.ladyGoneAt + LUNCH_LADY.minGap) {
-      const line = this.copy.ladyLines[this.lunchLadyIndex % this.copy.ladyLines.length];
       this.lunchLadyIndex += 1;
       this.startLunchLady();
       this.sfx("whistle", 0.45);
       this.word(this.copy.lady.whistle, this.frame.width - 120, 400, CSS.paper, 40);
-      this.milaSay(line, 2000, "shout", true);
+      if (this.lunchLadyIndex === 1) this.milaSay(this.copy.lady.say, 2000, "shout", true);
+      else this.milaFeel("shout", 1200);
       this.announce(this.copy.lady.announce);
     }
-    const cookDue = this.cookIndex < COOK.times.length && this.roundT >= COOK.times[this.cookIndex] + this.menu.cookShift;
+    const cookDue = this.cookIndex < this.order.cook.length && this.roundT >= this.order.cook[this.cookIndex];
     if (cookDue && !this.cook.busy && !this.brawlUntil) {
       this.cookIndex += 1;
       this.cookWarn();

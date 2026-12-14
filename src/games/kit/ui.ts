@@ -313,6 +313,8 @@ export class Bubble {
   private bounds = { left: 0, right: SCREEN_W, top: 0 };
   private k: number;
   private calm: boolean;
+  private shown: ReturnType<Bubble["box"]> | null = null;
+  private anchorY = 0;
 
   constructor(
     private scene: Phaser.Scene,
@@ -368,8 +370,14 @@ export class Bubble {
     return this.layout(text, x, y, side).rect;
   }
 
+  areaAt(y = this.container.y) {
+    return this.container.visible && this.shown ? { ...this.shown, y: this.shown.y + y - this.anchorY } : null;
+  }
+
   say(text: string, x: number, y: number, duration = 1400, side: BubbleSide = "above") {
-    const { w, h, left, top, cx, cy } = this.layout(text, x, y, side);
+    const { w, h, left, top, cx, cy, rect } = this.layout(text, x, y, side);
+    this.shown = rect;
+    this.anchorY = cy;
     const g = this.gfx;
     g.clear();
     const s = this.baseScale;

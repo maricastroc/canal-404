@@ -79,7 +79,8 @@ export class LunchHud {
     this.scoreLabel = sLabel;
     this.scoreText = cartoonText(scene, -284, LABEL.scoreY, "0", { size: 54, color: CSS.sun, font: fonts.display }).setOrigin(0, 0.5);
     this.recordText = cartoonText(scene, -280, 112, "", { size: 21, color: CSS.cream, font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5);
-    this.scoreBox = scene.add.container(W - 24, 22, [sg, sLabel, this.scoreText, this.recordText]).setDepth(20);
+    this.streak = cartoonText(scene, -280, 112, "", { size: 28, color: CSS.mint, font: fonts.display, shadow: false, stroke: 0.16 }).setOrigin(0, 0.5).setVisible(false);
+    this.scoreBox = scene.add.container(W - 24, 22, [sg, sLabel, this.scoreText, this.recordText, this.streak]).setDepth(20);
 
     this.duckBg = scene.add.graphics();
     this.duckIcon = scene.add.image(0, DUCK.iconY, "icon-duck").setDisplaySize(DUCK.iconSize, DUCK.iconSize);
@@ -91,10 +92,6 @@ export class LunchHud {
 
     this.headline = new Headline(scene, fonts.display, reduced);
     this.headline.place(W / 2, 150, 1, W - 80);
-    this.streak = cartoonText(scene, W - 40, 190, "", { size: 34, color: CSS.mint, font: fonts.display, stroke: 0.2 })
-      .setOrigin(1, 0.5)
-      .setDepth(20)
-      .setVisible(false);
 
     for (const slot of SLOTS) {
       const t = scene.add
@@ -159,7 +156,6 @@ export class LunchHud {
       this.livesBox.setScale(s).setPosition(20, top);
       this.timerBox.setScale(s * 0.92).setPosition(cx, top);
       this.scoreBox.setScale(s).setPosition(frame.width - 20, top);
-      this.streak.setScale(Math.min(s, 1.3)).setPosition(frame.width - 34, top + 150 * s + 18);
       bannerTop = top + 141 * s;
       if (frame.duck) {
         const ds = frame.duck.r / DUCK.r;
@@ -173,7 +169,6 @@ export class LunchHud {
       this.scoreBox.setScale(Math.min(s, 1.4)).setPosition(W - 24, 22);
       const ds = Math.min(s, 1.6);
       this.duck.setData("base", ds).setScale(ds).setPosition(DUCK.x + (ds - 1) * 40, DUCK.y - (ds - 1) * 30);
-      this.streak.setScale(Math.min(s, 1.3)).setPosition(W - 40, 22 + 150 * Math.min(s, 1.4) + 20);
       bannerTop = 22 + 100 * Math.min(s, 1.3);
     }
     if (this.duckPulse) this.pulseDuck(true);
@@ -251,16 +246,15 @@ export class LunchHud {
   }
 
   setStreak(n: number) {
-    if (n < 3) {
-      this.streak.setVisible(false);
-      return;
-    }
-    this.streak.setText(this.copy.streak(n)).setVisible(true);
-    if (!this.reduced) {
-      const base = Math.min(this.uiScale, 1.3);
-      this.streak.setScale(base * 1.3);
-      this.scene.tweens.add({ targets: this.streak, scale: base, duration: 220, ease: "Back.easeOut" });
-    }
+    const on = n >= 3;
+    this.streak.setVisible(on);
+    this.recordText.setVisible(!on);
+    if (!on) return;
+    this.streak.setText(this.copy.streak(n));
+    if (this.reduced) return;
+    this.scene.tweens.killTweensOf(this.streak);
+    this.streak.setScale(1.2);
+    this.scene.tweens.add({ targets: this.streak, scale: 1, duration: 220, ease: "Back.easeOut" });
   }
 
   showTags(on: boolean) {

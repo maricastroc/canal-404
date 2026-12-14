@@ -6,7 +6,7 @@ export const LIVES = 3;
 export const AMMO_MAX = 6;
 export const RELOAD_MS = 260;
 export const THROW_GAP_MS = 230;
-export const INVULNERABLE_MS = 1200;
+export const RESPITE = { ms: 2000, spawnMs: 1000, stagger: [100, 900] as [number, number] };
 
 export const KID_UNIT = 124 / 76;
 export const DECO = { x: 330, standY: 800, feet: 35, phewY: 430, duckDrop: 140, face: { x: 342, y: 560 }, hand: { x: 440, y: 594 } };
@@ -71,11 +71,21 @@ export const PHASES: Phase[] = [
   { from: 63000, maxActive: 4, windup: 820, gap: [320, 650], speedy: 0.4, big: 0.25, flight: 0.8 },
 ];
 
-export const LUNCH_LADY = { times: [7000, 17000, 27500, 60000, 70000], speed: 0.27, minGap: 1200, stopMs: 1300, enterX: 2080, exitX: -180, y: 712, scale: 0.68, stride: 26 };
+export const LUNCH_LADY = { from: 5000, speed: 0.27, minGap: 1200, stopMs: 1300, enterX: 2080, exitX: -180, y: 712, scale: 0.68, stride: 26 };
 
-export const COOK = { times: [23000, 37500, 65000], warnMs: 1800, take: 3, grabMs: 1300, enterX: -170, standX: 140, exitX: -200, enterSpeed: 0.32, exitSpeed: 0.38, y: 846, scale: 0.88 };
+export const COOK = { warnMs: 1800, take: 3, grabMs: 1300, enterX: -170, standX: 140, exitX: -200, enterSpeed: 0.32, exitSpeed: 0.38, y: 846, scale: 0.88 };
 
-export const EVENTS = { trayFrom: 19000, trayChance: 0.3, brawlAt: 43000, brawlMs: 6500, brawlers: 4, strayChance: 0.22, strayWindup: 750, napkinAfter: 2100 };
+export const EVENTS = { trayFrom: 19000, trayChance: 0.3, brawlFrom: 20000, brawlMs: 6500, brawlers: 4, strayChance: 0.22, strayWindup: 750, napkinAfter: 2100 };
+
+export type RunningOrder = { brawl: number; lady: readonly number[]; cook: readonly number[] };
+
+export const OPENING_ORDER: RunningOrder = { brawl: 20000, lady: [7000, 44000, 56500, 70000], cook: [38000, 62000] };
+
+export const RUNNING_ORDERS: readonly RunningOrder[] = [
+  { brawl: 43000, lady: [7000, 17000, 28000, 60000, 70000], cook: [23500, 37500, 62500] },
+  { brawl: 32000, lady: [7000, 18000, 48500, 59000, 70000], cook: [25500, 42500, 62500] },
+  { brawl: 38000, lady: [12000, 25000, 55000, 69000], cook: [7000, 31500, 48500] },
+];
 
 export const TRAY_RUSH = { from: 52000, to: 63000, chance: 0.55 };
 
@@ -97,7 +107,9 @@ export const SCORE = {
 
 export const WINDUP_RED = 0.66;
 
-export const CATCH = { from: 0.68, radius: 100, whiffMs: 400, lessonScale: 0.25, lessonRounds: 3 };
+export const LESSON_ROUNDS = 3;
+
+export const CATCH = { from: 0.68, radius: 100, whiffMs: 400, lessonScale: 0.25 };
 
 export const IMPACT = { interrupt: 70, big: 80, catch: 60 };
 
@@ -119,7 +131,5 @@ export const MENUS: Record<MenuId, readonly Food[]> = {
 };
 
 export const MENU_ORDER: readonly MenuId[] = ["classic", "banana", "apple", "classic", "grapes"];
-
-export const MENU_SHIFT = { max: 2000, step: 1000 };
 
 export const FOOD_EFFECTS = { slipMs: 1200, splashMs: 900, recoverMs: [150, 350] as [number, number] };
