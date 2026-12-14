@@ -134,6 +134,8 @@ export const COPY = localized({
     habits: {
       speedy: ["Hihi!", "Aqui!", "Achou!"],
       big: "Dois pudins!",
+      bigSay: "Continua abaixado, tem mais um!",
+      bigAnnounce: "O grandão tem outro pudim. Continue abaixado até o segundo passar.",
       meal: ["Hmmm...", "Nham!"],
       waste: ["Era pra jogar!", "Ei, não come!", "De novo?!"],
       mine: "Meu pudim!",
@@ -361,6 +363,8 @@ export const COPY = localized({
     habits: {
       speedy: ["Hee hee!", "Over here!", "Peekaboo!"],
       big: "Two puddings!",
+      bigSay: "Stay down, there's one more!",
+      bigAnnounce: "The big kid has another pudding. Stay down until the second one goes by.",
       meal: ["Mmmm...", "Nom nom!"],
       waste: ["You were meant to throw it!", "Hey! Not now!", "Again?!"],
       mine: "My pudding!",
