@@ -157,6 +157,12 @@ const FONT_WAIT_MS = 4000;
 const CODE_WAIT_MS = 45000;
 const STALL_MS = 15000;
 const MAX_REMOUNTS = 2;
+const RESOURCE_ENTRIES = 800;
+
+function downloadedKb(since: number) {
+  const entries = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+  return entries.reduce((total, entry) => total + (entry.startTime >= since ? (entry.transferSize ?? 0) : 0), 0) / 1024;
+}
 
 function settleWithin(work: Promise<unknown>, ms: number) {
   return new Promise<void>((resolve) => {
@@ -259,6 +265,7 @@ export function GameShell({ slug }: { slug: string }) {
   const lastLevelRef = useRef("-");
   const loadErrorRef = useRef<unknown>(null);
   const remountsRef = useRef(0);
+  const leaveLoadRef = useRef<(() => void) | null>(null);
   const parkedInsightRef = useRef<ResultTelemetry | null>(null);
   const hydrated = useHydrated();
   const [tipSeed] = useState(() => Math.floor(Math.random() * 1000));
@@ -348,6 +355,8 @@ export function GameShell({ slug }: { slug: string }) {
     setAttempt((a) => a + 1);
   }, [setProgress, setLeaving, setShowLoader, setStage, setAttempt]);
 
+  useEffect(() => () => leaveLoadRef.current?.(), []);
+
   useEffect(() => {
     let cancelled = false;
     let instance: GameInstance | null = null;
@@ -361,6 +370,23 @@ export function GameShell({ slug }: { slug: string }) {
       if (!cancelled) track({ name: "game_load_stall", game: slug, phase, progress: reached * 100, retry: attempt, app });
     }, STALL_MS);
 
+    let away = false;
+    const leaveLoad = () => {
+      if (away) return;
+      away = true;
+      track({ name: "game_load_leave", game: slug, ms: performance.now() - startedAt, phase, progress: reached * 100, retry: attempt, app });
+    };
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") leaveLoad();
+    };
+    const stopWatchingLoad = () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      leaveLoadRef.current = null;
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    leaveLoadRef.current = leaveLoad;
+    performance.setResourceTimingBufferSize?.(RESOURCE_ENTRIES);
+
     const creep = window.setInterval(() => {
       setProgress((p) => (p < 0.28 ? p + (0.3 - p) * 0.15 : p));
     }, 90);
@@ -369,8 +395,9 @@ export function GameShell({ slug }: { slug: string }) {
       if (cancelled) return;
       window.clearTimeout(stall);
       setProgress(1);
+      stopWatchingLoad();
       const elapsed = performance.now() - startedAt;
-      track({ name: "game_ready", game: slug, ms: elapsed, retry: attempt, app });
+      track({ name: "game_ready", game: slug, ms: elapsed, kb: downloadedKb(startedAt), away, retry: attempt, app });
       const hold = reduced ? 0 : elapsed < 700 ? 260 : 420;
       window.setTimeout(() => {
         if (cancelled) return;
@@ -388,6 +415,7 @@ export function GameShell({ slug }: { slug: string }) {
     const fail = (error: unknown, loading: boolean) => {
       if (cancelled || stageStateRef.current === "result" || stageStateRef.current === "error") return;
       cancelled = true;
+      stopWatchingLoad();
       window.clearInterval(creep);
       window.clearTimeout(stall);
       const broken = instance;
@@ -583,6 +611,7 @@ export function GameShell({ slug }: { slug: string }) {
         }
         instanceRef.current = instance;
       } catch (error) {
+        stopWatchingLoad();
         window.clearInterval(creep);
         window.clearTimeout(stall);
         console.error(error);
@@ -600,6 +629,7 @@ export function GameShell({ slug }: { slug: string }) {
       instance?.settle?.();
       parkedInsightRef.current = instance?.insight?.() ?? null;
       cancelled = true;
+      stopWatchingLoad();
       window.clearInterval(creep);
       window.clearTimeout(stall);
       window.removeEventListener("error", onCrash);
