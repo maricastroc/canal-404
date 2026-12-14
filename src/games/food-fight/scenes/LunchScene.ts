@@ -1017,7 +1017,7 @@ export class LunchScene extends Phaser.Scene {
     } else if (habits && kind === "big") {
       r.taunt(this.copy.habits.big);
     } else if (habits && kind === "speedy") {
-      r.taunt(this.copy.habits.speedy[0]);
+      if (Math.random() < 0.5) r.taunt(this.copy.habits.speedy[0]);
     } else if (Math.random() < 0.3) {
       r.taunt(Phaser.Utils.Array.GetRandom(this.copy.taunts[r.def.kind]) as string);
     }
