@@ -1445,6 +1445,10 @@ export class LunchScene extends Phaser.Scene {
     if (this.ducking && !first && this.t >= this.invulnerableUntil) {
       if (thrower.celebrate()) thrower.taunt(Phaser.Utils.Array.GetRandom(this.copy.gloat) as string);
       this.takeHit(false, false, "above");
+      if (this.lives > 0) {
+        this.milaSay(this.copy.lob.hitSay, 2600, "shout", true);
+        this.announce(`${this.copy.pudding.hit(this.lives)} ${this.copy.lob.hitSay}`);
+      }
       return;
     }
     this.sfx("splat", 0.8);
