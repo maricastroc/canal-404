@@ -15,7 +15,12 @@ export type TelemetryEvent =
   | ({ name: "game_abandon"; game: string; level: string; attempt: number; seconds: number; paused: boolean; variant?: string; hidden?: boolean } & RunDetails)
   | { name: "result_leave"; game: string; level: string; won: boolean; stars: number; seconds: number; via: "next" | "special" | "first" | "restart" | "alt" | "levels" | "away" | "close" }
   | { name: "game_load_error"; game: string; message: string }
-  | { name: "game_ready"; game: string; ms: number; retry: number; app: string }
+  | { name: "home_ready"; ms: number; paint: number; hidden: number; app: string }
+  | { name: "home_touch"; on: string; ms: number; ready: boolean }
+  | { name: "home_leave"; ms: number; ready: boolean; touched: boolean }
+  | { name: "game_pick"; game: string; from: string }
+  | { name: "game_ready"; game: string; ms: number; kb: number; away: boolean; retry: number; app: string }
+  | { name: "game_load_leave"; game: string; ms: number; phase: LoadPhase; progress: number; retry: number; app: string }
   | { name: "game_load_stall"; game: string; phase: LoadPhase; progress: number; retry: number; app: string }
   | { name: "webgl_lost"; game: string; stage: string; view: string; seconds: number; app: string }
   | { name: "return_visit"; days: number; played: boolean }

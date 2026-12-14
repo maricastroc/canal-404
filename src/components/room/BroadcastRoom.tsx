@@ -65,6 +65,7 @@ import { useMascotDirector } from "./useMascotDirector";
 import { useLook, useLookStore, type LookStore } from "./lookStore";
 import { unlockedTracks } from "@/lib/audio/unlocks";
 import { seasonalLevel } from "@/lib/seasons";
+import { homeReady, watchHome } from "@/lib/funnel";
 import { adSpotlight } from "./adSpotlight";
 
 const FIRST_VISIT_GAME = "pajama-war";
@@ -501,8 +502,12 @@ export function BroadcastRoom() {
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => watchHome(), []);
+
   useEffect(() => {
-    if (!schedule.hydrated || !(ad || missionSettled) || tuned.current) return;
+    if (!schedule.hydrated || !(ad || missionSettled)) return;
+    homeReady();
+    if (tuned.current) return;
     tuned.current = true;
     const returning = progress.visits > 1;
     const best = !onAir && returning && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;

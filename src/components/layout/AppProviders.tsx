@@ -12,6 +12,7 @@ import { hasVisited, registerVisit, welcomeLater } from "@/lib/progress/store";
 import { markReturning, watchInstall } from "@/lib/install";
 import { reportError, track } from "@/lib/telemetry";
 import { whenSeen } from "@/lib/seen";
+import { watchGamePicks } from "@/lib/funnel";
 import { InstallGuide, InstallInvite, RestoreOffer } from "./InstallApp";
 import { ToastStack } from "./ToastStack";
 import { isDesktopApp } from "@/lib/platform";
@@ -48,6 +49,8 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
     watchDevice();
     watchPadNavigation();
   }, []);
+
+  useEffect(() => watchGamePicks(), []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || isDesktopApp() || !("serviceWorker" in navigator)) return;
