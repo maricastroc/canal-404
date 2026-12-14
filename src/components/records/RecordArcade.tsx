@@ -142,6 +142,8 @@ const COPY = localized({
   },
 });
 
+const CARD_GAME: GameSlug = "downhill-derby";
+
 function levelName(game: GameMeta, level: BoardLevel | null, word: Record<"fase" | "arena" | "pista" | "etapa" | "música", string>, special: string) {
   if (!level) return null;
   if (level.special) return `${special} · ${level.title}`;
@@ -446,7 +448,7 @@ function Screen({ view, game, caption, where, onRetry, festive }: { view: View; 
             <p className={`pb-1 text-center font-display text-sm uppercase tracking-[0.3em] ${festive ? "pt-1.5 text-sun-pale" : "text-screen"}`}>{finishers ? copy.finishersTitle : festive ? copy.festiveBest : copy.best}</p>
             {finishers ? <FinishersTable data={view.data} caption={caption} /> : <BoardTable game={game.slug} data={view.data} caption={caption} festive={Boolean(festive)} />}
             <p className="pt-2 text-center text-xs font-semibold text-plum-300">
-              {finishers ? copy.finishersPeople(view.data.total) : festive ? copy.festivePeople(view.data.total, festive.title) : copy.people(view.data.total)}
+              {finishers ? copy.finishersPeople(view.data.total) : festive && game.slug === CARD_GAME ? copy.festivePeople(view.data.total, festive.title) : copy.people(view.data.total)}
             </p>
           </>
         ) : null}
@@ -508,7 +510,7 @@ function PlayerPanel({ game, view, status, nickname, tag, festive }: { game: Gam
       <IntentLink href={`/play/${game.slug}`} className={inkStyle("tomato", "md", "mt-3 w-full justify-center")}>
         <PlayIcon className="size-4" /> {standing ? (finishers ? copy.again : copy.beat) : copy.playNow}
       </IntentLink>
-      {festive ? <SavedCardStrip /> : null}
+      {festive && game.slug === CARD_GAME ? <SavedCardStrip /> : null}
     </section>
   );
 }
@@ -541,7 +543,7 @@ function RulesNote({ game, festive }: { game: GameSlug; festive: boolean }) {
         {copy.check}
       </h3>
       <p className="mt-1 text-sm">{checkText(game, locale).explain}</p>
-      {festive ? <p className="mt-2 text-sm text-ink-soft">{copy.festiveRule}</p> : null}
+      {festive && game === CARD_GAME ? <p className="mt-2 text-sm text-ink-soft">{copy.festiveRule}</p> : null}
     </section>
   );
 }

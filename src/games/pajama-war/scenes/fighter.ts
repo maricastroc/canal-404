@@ -222,9 +222,32 @@ export class Fighter {
     return true;
   }
 
-  hurt(t: number, dirX: number, dirY: number, by: Fighter | null, power = 1) {
+  bowl(t: number, ms: number) {
+    if (!this.alive) return;
+    this.stunUntil = Math.max(this.stunUntil, t + ms);
+    this.invulnUntil = Math.max(this.invulnUntil, t + ms);
+    this.held.setVisible(false);
+    if (this.reduced) return;
+    const spin = -this.facing;
+    this.scene.tweens.killTweensOf(this);
+    this.scene.tweens.killTweensOf(this.sprite);
+    this.squash = 1.1;
+    this.lift = 0;
+    this.scene.tweens.add({ targets: this, lift: 54, duration: ms * 0.38, yoyo: true, ease: "Quad.easeOut" });
+    this.scene.tweens.add({ targets: this, squash: 1, duration: ms * 0.5, delay: ms * 0.5, ease: "Back.easeOut" });
+    this.scene.tweens.chain({
+      targets: this.sprite,
+      tweens: [
+        { angle: spin * 34, duration: ms * 0.4, ease: "Quad.easeOut" },
+        { angle: spin * 12, duration: ms * 0.3, ease: "Quad.easeIn" },
+        { angle: 0, duration: ms * 0.3, ease: "Back.easeOut" },
+      ],
+    });
+  }
+
+  hurt(t: number, dirX: number, dirY: number, by: Fighter | null, power = 1, damage = 1) {
     if (!this.alive || t < this.invulnUntil) return false;
-    this.hp -= 1;
+    this.hp = Math.max(0, this.hp - damage);
     this.gloatUntil = 0;
     this.lastHurtAt = t;
     this.regenAt = t + this.stats.regenDelay * this.regenScale;
@@ -294,13 +317,45 @@ export class Fighter {
     this.scene.tweens.add({ targets: this, lift: 46, duration: 230, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
   }
 
-  boast() {
-    this.locked = "react";
-    this.setPose("react", true);
+  listen() {
+    this.stopCheer();
+    this.locked = "idle-f";
+    this.setPose("idle-f", true);
+    this.sprite.setAngle(0);
+    if (!this.reduced) this.scene.tweens.add({ targets: this, lift: 22, duration: 110, yoyo: true, ease: "Quad.easeOut" });
+  }
+
+  boast(wish: "react" | "hush" = "react") {
+    const pose = wish === "hush" && !this.scene.textures.exists(kidTexture(this.kid, wish, 1).key) ? "react" : wish;
+    this.locked = pose;
+    this.setPose(pose, true);
     if (this.reduced) return;
     this.scene.tweens.killTweensOf(this);
     this.lift = 0;
     this.scene.tweens.add({ targets: this, lift: REACT_HOP[this.kid] + 14, duration: 170, yoyo: true, ease: "Quad.easeOut" });
+  }
+
+  lieDown() {
+    const wasUp = this.locked !== "ko";
+    this.scene.tweens.killTweensOf(this);
+    this.scene.tweens.killTweensOf(this.sprite);
+    const pose = this.scene.textures.exists(kidTexture(this.kid, "sleep", 1).key) ? "sleep" : "ko";
+    this.locked = pose;
+    this.lift = 0;
+    this.tossed = true;
+    this.ring.setVisible(false);
+    this.setPose(pose, true);
+    this.sprite.setAngle(0);
+    if (wasUp) {
+      this.fx.dust(this.x, this.y, 0);
+      this.fx.sfx("plop", 0.8);
+    }
+    if (this.reduced) {
+      this.sprite.setScale(BASE);
+      return;
+    }
+    this.sprite.setScale(BASE * (wasUp ? 1.18 : 1.06), BASE * (wasUp ? 0.82 : 0.94));
+    this.scene.tweens.add({ targets: this.sprite, scaleX: BASE, scaleY: BASE, duration: 260, ease: "Back.easeOut" });
   }
 
   stopCheer() {
@@ -425,7 +480,7 @@ export class Fighter {
     this.sprite.setPosition(this.x, this.y - this.lift - hop).setDepth(depth);
     this.sprite.setAlpha(this.alive && t < this.invulnUntil && t > this.stunUntil ? (Math.floor(t / 70) % 2 ? 0.55 : 1) : 1);
     const lift = Phaser.Math.Clamp(this.lift / 160, 0, 1);
-    const lying = this.pose === "ko";
+    const lying = this.pose === "ko" || this.pose === "sleep";
     this.shadow.setPosition(this.x, this.y + 2).setDisplaySize((lying ? 150 : 118) * (1 - lift * 0.45), 34 * (1 - lift * 0.3)).setAlpha(0.52 - lift * 0.24);
     this.contact.setPosition(this.x + (lying ? this.facing * 6 : 0), this.y + 1).setDisplaySize((lying ? 132 : 80) * (1 - lift * 0.6), (lying ? 24 : 20) * (1 - lift * 0.5)).setAlpha(0.66 * (1 - lift * 0.85));
     this.ring.setPosition(this.x, this.y + 2);

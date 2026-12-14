@@ -415,6 +415,7 @@ function PickCard({
   title,
   text,
   tag,
+  art,
   current = false,
   special = false,
   locked = false,
@@ -429,6 +430,7 @@ function PickCard({
   title: string;
   text: string;
   tag?: string;
+  art?: string;
   current?: boolean;
   special?: boolean;
   locked?: boolean;
@@ -474,10 +476,15 @@ function PickCard({
         disabled={locked}
         aria-current={current ? "step" : undefined}
         onClick={onClick}
-        className={`press grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-xl border-ink p-2.5 text-left disabled:cursor-not-allowed disabled:border-dashed disabled:border-ink/45 disabled:opacity-70 disabled:shadow-none ${guided ? "grid-rows-[1fr_auto]" : ""} ${
+        className={`press grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-xl border-ink p-2.5 text-left disabled:cursor-not-allowed disabled:border-dashed disabled:border-ink/45 disabled:opacity-70 disabled:shadow-none ${guided ? "grid-rows-[1fr_auto]" : ""} ${art ? "gap-y-2.5 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.25fr)]" : ""} ${
           current ? "border-4 bg-sun shadow-[var(--shadow-ink)]" : special ? "border-[3px] bg-mint shadow-[var(--shadow-ink-sm)]" : "border-[3px] bg-cream-2 shadow-[var(--shadow-ink-sm)]"
         }`}
       >
+        {art ? (
+          <span className="col-span-2 block aspect-[2/1] w-full overflow-hidden rounded-lg border-[3px] border-ink bg-plum-800 sm:order-last sm:col-span-1 sm:aspect-auto sm:h-full sm:min-h-36">
+            <img src={art} alt="" width={960} height={540} loading="lazy" decoding="async" className="size-full object-cover object-bottom sm:object-[84%_100%]" />
+          </span>
+        ) : null}
         <span
           className={`relative mt-0.5 grid size-10 shrink-0 place-items-center rounded-full border-[3px] font-display text-lg ${
             locked ? "border-ink/45 bg-cream text-ink-soft" : current ? "border-ink bg-ink text-sun" : special ? "border-ink bg-tomato text-paper" : "border-ink bg-paper text-ink"
@@ -831,6 +838,7 @@ export function IntroPanel({
                     title={level.title}
                     text={locked ? copy.locked(word) : level.goal}
                     tag={special ? copy.special : copy.upNext}
+                    art={level.art}
                     special={special}
                     current={current}
                     locked={locked}
@@ -850,7 +858,7 @@ export function IntroPanel({
                   />
                 );
                 return (
-                  <li key={level.id} ref={current && levels.linked ? linkedRef : undefined} className={keepsake ? "flex flex-col gap-2" : "relative"}>
+                  <li key={level.id} ref={current && levels.linked ? linkedRef : undefined} className={`${keepsake ? "flex flex-col gap-2" : "relative"} ${level.art ? "sm:col-span-2" : ""}`}>
                     {keepsake ? (
                       <>
                         <div className="relative flex-1">{card}</div>

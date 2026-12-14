@@ -1,14 +1,14 @@
 import { KIDS, type KidId } from "./config";
 
-export const FEATS = ["dodges", "streak", "bank", "bankKo", "grabs", "giantKo", "caveIn", "standing"] as const;
+export const FEATS = ["dodges", "streak", "bank", "bankKo", "grabs", "giantKo", "caveIn", "standing", "gifts", "giftKo"] as const;
 export type FeatId = (typeof FEATS)[number];
 
-export const NEED = { dodges: 6, streak: 5, banks: 3, grabs: 2, forts: 4 };
+export const NEED = { dodges: 6, streak: 5, banks: 3, grabs: 2, forts: 4, gifts: 3 };
 
-export type MatchFeats = { dodges: number; bestDodges: number; streak: number; bestStreak: number; banks: number; bankKos: number; grabs: number; giantKos: number; caveIns: number; fortsLeft: number };
+export type MatchFeats = { dodges: number; bestDodges: number; streak: number; bestStreak: number; banks: number; bankKos: number; grabs: number; giantKos: number; caveIns: number; fortsLeft: number; gifts: number; giftKos: number };
 
 export function freshFeats(): MatchFeats {
-  return { dodges: 0, bestDodges: 0, streak: 0, bestStreak: 0, banks: 0, bankKos: 0, grabs: 0, giantKos: 0, caveIns: 0, fortsLeft: 0 };
+  return { dodges: 0, bestDodges: 0, streak: 0, bestStreak: 0, banks: 0, bankKos: 0, grabs: 0, giantKos: 0, caveIns: 0, fortsLeft: 0, gifts: 0, giftKos: 0 };
 }
 
 export function featDone(id: FeatId, m: MatchFeats, won: boolean) {
@@ -19,6 +19,8 @@ export function featDone(id: FeatId, m: MatchFeats, won: boolean) {
   if (id === "grabs") return m.grabs >= NEED.grabs;
   if (id === "giantKo") return m.giantKos > 0;
   if (id === "caveIn") return m.caveIns > 0;
+  if (id === "gifts") return m.gifts >= NEED.gifts;
+  if (id === "giftKo") return m.giftKos > 0;
   return won && m.fortsLeft >= NEED.forts;
 }
 

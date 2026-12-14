@@ -38,6 +38,7 @@ export const HIT = { stun: 230, invuln: 560, invulnPlayer: 850, knock: 300 };
 export const REST_PAUSE = 400;
 export const ESCALATE = { heat: 30000, final: 55000 };
 export const FORT = { trip: 300, immune: 1500, reachX: 120, reachY: 76 };
+export const GIFT = { damage: 2, momentum: 0.7, speed: 980, drag: 900, strike: 240, stun: 520, knock: 1.5, rebound: 0.74, pass: 0.86, side: 20, back: 10, front: 8, step: 10, reach: 0.92 };
 export const GLOAT: { ms: number; laugh: number; reach: number; chance: Record<KidId, number> } = { ms: 420, laugh: 520, reach: 760, chance: { deco: 0.55, bruno: 0.35, mila: 0.45 } };
 
 export const SCORE = { hit: 100, ko: 250, win: 1000, hp: 50, second: 300 };
@@ -46,5 +47,5 @@ export type Dir = "f" | "k" | "s";
 export const DIRS: Dir[] = ["f", "k", "s"];
 export const MOVES = ["idle", "run-a", "run-b", "run-c", "run-d", "windup", "throw"] as const;
 export type Move = (typeof MOVES)[number];
-export type Pose = `${Move}-${Dir}` | "hurt" | "ko" | "cheer" | "react";
+export type Pose = `${Move}-${Dir}` | "hurt" | "ko" | "cheer" | "react" | "sleep" | "hush";
 export const POSES: Pose[] = [...MOVES.flatMap((m) => DIRS.map((d) => `${m}-${d}` as Pose)), "hurt", "ko", "cheer", "react"];

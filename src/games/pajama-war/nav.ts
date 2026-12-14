@@ -4,7 +4,8 @@ import { FOOT, H, W } from "./config";
 export type Point = { x: number; y: number };
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
 export type Fort = { hp: number; max: number };
-export type Box = Rect & { tall: boolean; bouncy: boolean; solid: boolean; index: number; fort?: Fort };
+export type Gift = { power: number; vx: number; vy: number; by: object | null; launches: number; spent: boolean; trail: Point[] };
+export type Box = Rect & { tall: boolean; bouncy: boolean; solid: boolean; index: number; fort?: Fort; gift?: Gift };
 export type Body = { x: number; y: number; vx: number; vy: number };
 
 export const CELL = 20;
@@ -23,12 +24,13 @@ export function arenaBoxes(def: ArenaDef): Box[] {
     const cx = p.x + (b.dx ?? 0);
     const by = p.y + (b.dy ?? 0);
     const fort = p.fort ? { fort: { hp: p.fort, max: p.fort } } : {};
+    const gift = p.gift ? { gift: { power: p.gift, vx: 0, vy: 0, by: null, launches: 0, spent: false, trail: [] } } : {};
     if (b.tall && b.shot !== undefined) {
       boxes.push({ x0: cx - b.w / 2, x1: cx + b.w / 2, y0: by - b.h, y1: by, tall: false, bouncy: false, solid: true, index });
       boxes.push({ x0: cx - b.shot / 2, x1: cx + b.shot / 2, y0: by - b.h, y1: by, tall: true, bouncy: Boolean(p.bounce), solid: false, index, ...fort });
       return;
     }
-    boxes.push({ x0: cx - b.w / 2, x1: cx + b.w / 2, y0: by - b.h, y1: by, tall: Boolean(b.tall), bouncy: Boolean(p.bounce), solid: true, index, ...fort });
+    boxes.push({ x0: cx - b.w / 2, x1: cx + b.w / 2, y0: by - b.h, y1: by, tall: Boolean(b.tall), bouncy: Boolean(p.bounce), solid: true, index, ...fort, ...gift });
   });
   return boxes;
 }
@@ -180,6 +182,7 @@ export type ShotTrace = {
   bounce: { x: number; y: number; box: Box; side: number; at: number } | null;
   end: "range" | "wall" | "block" | "out";
   length: number;
+  box: Box | null;
 };
 
 export function traceShot(ox: number, oy: number, angle: number, boxes: readonly Box[], bounds: Rect, opts: { range: number; special?: boolean; bounces?: number }): ShotTrace {
@@ -238,15 +241,15 @@ export function traceShot(ox: number, oy: number, angle: number, boxes: readonly
         left = left - run + BOUNCE.bonus;
         continue;
       }
-      return { pts, bounce, end: "block", length: total };
+      return { pts, bounce, end: "block", length: total, box: hit.box };
     }
     ex = x + (ex - x) * k;
     ey = y + (ey - y) * k;
     total += left * k;
     pts.push({ x: ex, y: ey });
-    return { pts, bounce, end, length: total };
+    return { pts, bounce, end, length: total, box: null };
   }
-  return { pts, bounce, end: "range", length: total };
+  return { pts, bounce, end: "range", length: total, box: null };
 }
 
 export function pointOnTrace(trace: ShotTrace, along: number, out: Point) {
@@ -297,7 +300,7 @@ export class NavGrid {
   readonly rows: number;
   readonly free: Uint8Array;
   readonly region: Int32Array;
-  readonly main: number;
+  main = 0;
   readonly stands: number[] = [];
   private g: Float32Array;
   private f: Float32Array;
@@ -316,13 +319,20 @@ export class NavGrid {
     this.rows = Math.floor((bounds.y1 - bounds.y0) / CELL);
     const n = this.cols * this.rows;
     this.free = new Uint8Array(n);
-    this.region = new Int32Array(n).fill(-1);
+    this.region = new Int32Array(n);
     this.g = new Float32Array(n);
     this.f = new Float32Array(n);
     this.from = new Int32Array(n);
     this.mark = new Uint32Array(n);
     this.shut = new Uint32Array(n);
     this.heap = new Int32Array(n * 8 + 8);
+    this.refresh();
+  }
+
+  refresh() {
+    const n = this.cols * this.rows;
+    this.region.fill(-1);
+    this.stands.length = 0;
     for (let i = 0; i < n; i += 1) {
       const c = this.centerX(i);
       const r = this.centerY(i);

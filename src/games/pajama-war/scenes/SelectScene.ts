@@ -11,7 +11,8 @@ import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { loadStats } from "../storage";
 import { cartoonText } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
-import { KID_RES } from "./BootScene";
+import { KID_RES, loadGarland } from "./BootScene";
+import { makeDiningTextures } from "./dining";
 import { currentFrame, watchFrame } from "./frame";
 import { makeTextures } from "./room";
 import { CSS, HEX } from "@/games/kit/colors";
@@ -23,6 +24,21 @@ const CARD_KID = 1.18;
 const CARD_BG: Record<KidId, number> = { deco: 0xffb27a, bruno: 0x9fe6d8, mila: 0xcdbcff };
 const BAR_ICONS = ["icon-speed", "icon-attack", "icon-regen"];
 const TOUCH_UI = coarsePointer();
+
+const BAUBLES: [u: number, drop: number, tint: number, scale: number][] = [
+  [0.025, 270, HEX.sun, 1.5],
+  [0.062, 360, 0x5fa8d8, 1.9],
+  [0.93, 300, 0x8a6fd6, 1.5],
+  [0.968, 390, HEX.tomato, 1.9],
+  [0.995, 240, HEX.sun, 1.3],
+];
+
+const GARLAND: { w: number; most: number; scale: number; bulbs: [x: number, y: number, color: number][] } = {
+  w: 320,
+  most: 8,
+  scale: 1.18,
+  bulbs: [[40, 43, 0xff7d6b], [120, 66, 0x8fd0ff], [160, 69, 0xffd36b], [200, 66, 0xff7d6b], [280, 43, 0x8fd0ff]],
+};
 
 type Card = {
   kid: KidId;
@@ -71,6 +87,8 @@ export class SelectScene extends Phaser.Scene {
   private dots!: Phaser.GameObjects.Graphics;
   private swipe: { id: number; x: number; y: number; at: number } | null = null;
   private wonHere: KidId[] = [];
+  private baubles: Phaser.GameObjects.Container[] = [];
+  private garland: Phaser.GameObjects.Container[] = [];
 
   constructor() {
     super("select");
@@ -80,9 +98,16 @@ export class SelectScene extends Phaser.Scene {
     this.cards = [];
     this.feathers = [];
     this.backdrop = [];
+    this.baubles = [];
+    this.garland = [];
     this.swipe = null;
     this.starting = false;
     this.loopStart = 0;
+  }
+
+  preload() {
+    const level = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, ARENAS.length - 1);
+    if (ARENAS[level].special) loadGarland(this);
   }
 
   create() {
@@ -95,9 +120,12 @@ export class SelectScene extends Phaser.Scene {
     this.frame = currentFrame(this);
     this.input.setDefaultCursor("default");
     this.cameras.main.setBackgroundColor(CSS.ink);
-    this.wall = this.add.tileSprite(0, 0, W, 420, "wall-bedroom").setOrigin(0, 0);
-    this.floor = this.add.tileSprite(0, 420, W, H - 420, "floor-bedroom").setOrigin(0, 0);
-    this.shade = this.add.rectangle(0, 0, W, H, HEX.plum950, 0.62).setOrigin(0, 0);
+    const level = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, ARENAS.length - 1);
+    const arena = ARENAS[level];
+    const backdrop = arena.special ? arena.theme : "bedroom";
+    this.wall = this.add.tileSprite(0, 0, W, 420, `wall-${backdrop}`).setOrigin(0, 0);
+    this.floor = this.add.tileSprite(0, 420, W, H - 420, `floor-${backdrop}`).setOrigin(0, 0);
+    this.shade = this.add.rectangle(0, 0, W, H, HEX.plum950, arena.special ? 0.42 : 0.62).setOrigin(0, 0);
     this.vignette = this.add.image(0, 0, "vignette").setOrigin(0, 0).setDisplaySize(W, H).setAlpha(0.6);
     for (let i = 0; i < 14; i += 1) {
       const f = this.add.image(Phaser.Math.Between(40, W - 40), Phaser.Math.Between(40, H - 40), "feather").setAlpha(0.35).setScale(Phaser.Math.FloatBetween(0.6, 1.1)).setAngle(Phaser.Math.Between(0, 360));
@@ -106,6 +134,10 @@ export class SelectScene extends Phaser.Scene {
       if (!reduced) this.tweens.add({ targets: f, y: f.y + Phaser.Math.Between(30, 70), angle: f.angle + Phaser.Math.Between(-60, 60), duration: Phaser.Math.Between(2600, 4200), yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
 
+    if (arena.special) {
+      this.hangBaubles();
+      this.hangGarland();
+    }
     const title = cartoonText(this, 0, 0, this.text.title, { size: 60, color: CSS.ink, font: fonts.display, stroke: 0, shadow: false }).setOrigin(0.5);
     const tw = title.width + 70;
     const tg = this.add.graphics();
@@ -117,8 +149,8 @@ export class SelectScene extends Phaser.Scene {
     tg.strokeRoundedRect(-tw / 2, -50, tw, 100, 12);
     this.titleBox = this.add.container(W / 2, 92, [tg, title]).setAngle(-1.5).setSize(tw, 100);
 
-    const level = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, ARENAS.length - 1);
-    this.arenaLabel = cartoonText(this, 34, 166, this.text.arena(level + 1, ARENAS[level].title[this.locale]), { size: 30, color: CSS.sun, font: fonts.display, stroke: 0.18 });
+
+    this.arenaLabel = cartoonText(this, 34, 166, arena.special ? this.text.special(arena.title[this.locale]) : this.text.arena(level + 1, arena.title[this.locale]), { size: 30, color: CSS.sun, font: fonts.display, stroke: 0.18 });
 
     const stats = loadStats();
     this.wonHere = stats.wonWith[ARENAS[level].id] ?? [];
@@ -165,6 +197,38 @@ export class SelectScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "announce", message: this.text.intro });
   }
 
+  private hangGarland() {
+    if (!this.textures.exists("garland")) return;
+    const reduced = this.ctx.reducedMotion;
+    for (let i = 0; i < GARLAND.most; i += 1) {
+      const parts: Phaser.GameObjects.GameObject[] = [this.add.image(0, 0, "garland").setOrigin(0, 0).setScale(0.8)];
+      GARLAND.bulbs.forEach(([x, y, color], j) => {
+        const glow = this.add.image(x, y, "glow").setDisplaySize(52, 52).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6);
+        parts.push(glow);
+        if (!reduced) this.tweens.add({ targets: glow, alpha: 0.22, duration: 820 + j * 130, delay: i * 190 + j * 240, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      });
+      parts.push(this.add.image(0, 10, "garland-bow").setOrigin(0.5, 0.36).setScale(0.8));
+      this.garland.push(this.add.container(0, 0, parts));
+    }
+  }
+
+  private hangBaubles() {
+    makeDiningTextures(this);
+    const reduced = this.ctx.reducedMotion;
+    BAUBLES.forEach(([u, drop, tint, scale], i) => {
+      const thread = this.add.graphics();
+      thread.lineStyle(4, HEX.ink, 1);
+      thread.lineBetween(0, -400, 0, drop);
+      thread.lineStyle(1.6, HEX.sun, 1);
+      thread.lineBetween(0, -400, 0, drop);
+      const ball = this.add.image(0, drop, "bauble").setOrigin(0.5, 0.06).setTint(tint).setScale(scale);
+      const shine = this.add.image(0, drop + 22 * scale, "glow").setDisplaySize(110 * scale, 110 * scale).setTint(tint).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
+      const root = this.add.container(u * W, 0, [thread, shine, ball]).setAngle(reduced ? 0 : -2.4);
+      this.baubles.push(root);
+      if (!reduced) this.tweens.add({ targets: root, angle: 2.4, duration: 1900 + i * 170, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    });
+  }
+
   private pulseButton() {
     const base = this.startBtn.scale;
     this.tweens.killTweensOf(this.startBtn);
@@ -182,6 +246,12 @@ export class SelectScene extends Phaser.Scene {
     this.floor.setPosition(0, wallH).setSize(gw, gh - wallH);
     this.shade.setSize(gw, gh);
     this.vignette.setDisplaySize(gw, gh);
+    const hang = frame.kind === "full" ? 1 : Math.min(1, gh / H) * (frame.kind === "tall" ? 0.7 : 1);
+    const swag = hang * GARLAND.scale;
+    const count = Math.min(GARLAND.most - 1, Math.max(2, Math.round(gw / (GARLAND.w * swag))));
+    const fit = gw / (count * GARLAND.w);
+    this.garland.forEach((g, i) => g.setVisible(i <= count).setPosition(i * GARLAND.w * fit, -14 * fit).setScale(fit));
+    this.baubles.forEach((b, i) => b.setPosition(BAUBLES[i][0] * gw, 0).setScale(hang));
     for (const f of this.feathers) f.setPosition(40 + (gw - 80) * (f.getData("u") as number), 40 + (gh - 80) * (f.getData("v") as number));
     const u = frame.unit;
     const safe = frame.safe;

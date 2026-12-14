@@ -34,6 +34,7 @@ export type AchievementId =
   | "pajama-first"
   | "pajama-flawless"
   | "pajama-trio"
+  | "pajama-christmas"
   | "offair-mystery"
   | "offair-posters"
   | "offair-room"
@@ -101,6 +102,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "pajama-first", color: "bubblegum" },
   { id: "pajama-flawless", color: "sun" },
   { id: "pajama-trio", color: "plum" },
+  { id: "pajama-christmas", color: "bubblegum", badge: "bauble" },
   { id: "offair-mystery", color: "mint" },
   { id: "offair-posters", color: "tangerine" },
   { id: "offair-room", color: "sky" },
@@ -318,6 +320,11 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
       description: "Você venceu a Guerra do Pijama com o Déco, o Bruno e a Mila.",
       hint: "Vença a Guerra do Pijama com o Déco, o Bruno e a Mila.",
     },
+    "pajama-christmas": {
+      title: "Fingindo que Dorme",
+      description: "Você venceu a Ceia de Natal na Guerra do Pijama. O Papai Noel passou e não desconfiou de nada.",
+      hint: "Vença a Ceia de Natal na Guerra do Pijama.",
+    },
     "offair-mystery": {
       title: "Férias sem Fim",
       description: "Você descobriu por que o resort do Canal 404 continua no ar.",
@@ -509,6 +516,11 @@ export const ACHIEVEMENT_TEXT = localized<Record<AchievementId, ProgressText>>({
       title: "Pajama Trio",
       description: "You won Pajama War with Déco, Bruno and Mila.",
       hint: "Win Pajama War with Déco, Bruno and Mila.",
+    },
+    "pajama-christmas": {
+      title: "Sound Asleep",
+      description: "You won the Christmas Dinner in Pajama War. Santa came by and didn't suspect a thing.",
+      hint: "Win the Christmas Dinner in Pajama War.",
     },
     "offair-mystery": {
       title: "Endless Vacation",

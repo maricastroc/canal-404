@@ -1,9 +1,11 @@
 import type { ArenaDef } from "../arenas";
-import { BODY, FORT, HP, PILLOW, type KidId } from "../config";
+import { BODY, FOOT, FORT, HP, PILLOW, type KidId } from "../config";
+import { giftCenter, giftReach, moving, shove, strikeReach, type GiftFloor } from "../gifts";
 import { firstTallHit, FLOOR_Y, lineBlocked, Navigator, SHOT_PAD, traceReaches, traceShot, type Box, type NavGrid, type Point, type SteerOut } from "../nav";
 
 type Style = { near: number; far: number; dodge: number; retreatAt: number; strafe: number; lead: number; bank: number; greed: number; backoff: number; burst: number; hold: number };
 type FortStyle = { wreck: number; streak: number; expose: number; aware: number; patience: number };
+type GiftStyle = { deliver: number; seek: number; aware: number; dodge: number; clear: number };
 type Beat = "burst" | "steady" | "hold";
 
 const STYLE: Record<KidId, Style> = {
@@ -16,6 +18,12 @@ const FORT_STYLE: Record<KidId, FortStyle> = {
   deco: { wreck: 0.15, streak: 1, expose: -0.25, aware: 1, patience: 600 },
   bruno: { wreck: 0.85, streak: 0.92, expose: 0.45, aware: 0.55, patience: 2200 },
   mila: { wreck: 0.5, streak: 0.45, expose: 0.15, aware: 0.8, patience: 1200 },
+};
+
+const GIFT_STYLE: Record<KidId, GiftStyle> = {
+  deco: { deliver: 0.8, seek: 110, aware: 1, dodge: 0.8, clear: 0.1 },
+  bruno: { deliver: 1, seek: 240, aware: 0.55, dodge: 0.42, clear: 0.3 },
+  mila: { deliver: 0.9, seek: 170, aware: 0.8, dodge: 0.5, clear: 0.15 },
 };
 
 export type BrainBody = {
@@ -39,7 +47,7 @@ export type BrainBody = {
 
 export type BrainShot = { flying: boolean; owner: BrainBody; x: number; y: number; vx: number; vy: number };
 
-export type BrainWorld = { def: ArenaDef; nav: NavGrid; boxes: readonly Box[] };
+export type BrainWorld = { def: ArenaDef; nav: NavGrid; boxes: readonly Box[]; gifts?: GiftFloor | null };
 
 export type BrainView = {
   fighters: readonly BrainBody[];
@@ -52,6 +60,7 @@ export type BrainView = {
   targets: Map<BrainBody, BrainBody | null>;
   hider: BrainBody | null;
   special: Point | null;
+  camper?: BrainBody | null;
 };
 
 export type BrainOut = { mx: number; my: number; angle: number | null; target: BrainBody | null };
@@ -61,6 +70,11 @@ const HIDER_PULL = 3.4;
 const LEADER_PULL = 0.8;
 const CANDIDATES = 34;
 const RING = 8;
+const LINEUP = [170, 270];
+const CAMPER_SEEK = 2.4;
+const CAMPER_PULL = 2.2;
+const CAMPER_SPREAD = 0.3;
+const CAMPER_DODGE = 2.2;
 const DUEL = { quick: 60, run: 800, floor: 500, three: 0.45, longest: 3, turn: 1.2, reach: 300, flip: 0.35, plant: 0.55 };
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -72,6 +86,10 @@ export class Brain {
   bankShots = 0;
   fortShots = 0;
   fort: FortStyle;
+  giftShots = 0;
+  gift: GiftStyle;
+  private giftArena: boolean;
+  private slidesSeen = new Map<Box, number>();
   private fortArena: boolean;
   private leader: number;
   private wreckStreak = 0;
@@ -101,6 +119,7 @@ export class Brain {
   private running = false;
   private retreating = false;
   private hiderSeen: BrainBody | null = null;
+  private camperSeen = false;
   private blindSince = -1;
   private steerOut: SteerOut = { x: 0, y: 0, arrived: false };
   private style: (typeof STYLE)[KidId];
@@ -115,6 +134,8 @@ export class Brain {
     this.style = STYLE[me.kid];
     this.fort = FORT_STYLE[me.kid];
     this.fortArena = world.def.mechanic === "fort";
+    this.gift = GIFT_STYLE[me.kid];
+    this.giftArena = world.def.mechanic === "gift";
     this.leader = Math.max(0, world.def.ai - 0.3) * LEADER_PULL;
     this.nav = new Navigator(world.nav);
     this.hesitateUntil = 900 + rng() * 700;
@@ -146,6 +167,48 @@ export class Brain {
     return s;
   }
 
+  private giftInWay(ax: number, ay: number, bx: number, by: number, v: BrainView) {
+    const hit = firstTallHit(v.room.boxes, ax, ay + 6, bx, by);
+    return hit?.box.gift ? hit.box : null;
+  }
+
+  private delivers(ax: number, ay: number, o: { x: number; y: number }, v: BrainView) {
+    const box = this.giftArena ? this.giftInWay(ax, ay, o.x, o.y, v) : null;
+    if (!box || moving(box)) return null;
+    const slide = v.room.gifts!.predict(box, o.x - ax, o.y - ay, [{ x: o.x, y: o.y, alive: true }], null, giftReach(box.gift!.power * shove(this.me.stats.pillow)));
+    return slide.body ? box : null;
+  }
+
+  private giftDanger(x: number, y: number, v: BrainView) {
+    if (!this.giftArena) return 0;
+    let s = 0;
+    for (const box of v.room.gifts!.gifts) {
+      const c = giftCenter(box);
+      const gap = Math.hypot(x - c.x, y - c.y);
+      const reach = strikeReach(box.gift!.power);
+      if (gap > reach + 40) continue;
+      for (const o of v.fighters) {
+        if (o === this.me || !o.alive) continue;
+        const ox = c.x - o.x;
+        const oy = c.y - o.y;
+        const d = Math.hypot(ox, oy);
+        if (d > PILLOW.range || d < 1) continue;
+        const along = ((x - c.x) * ox + (y - c.y) * oy) / d;
+        const side = Math.abs((x - c.x) * oy - (y - c.y) * ox) / d;
+        if (along > 0 && side < (box.x1 - box.x0) / 2 + FOOT.rx) s += (1 - gap / (reach + 80)) * 190 * this.gift.aware * (o === v.camper ? CAMPER_SEEK : 1);
+      }
+    }
+    return s;
+  }
+
+  private blindCost(x: number, y: number, tg: BrainBody, v: BrainView) {
+    if (this.giftArena) {
+      if (this.delivers(x, y, tg, v)) return -this.gift.seek * (tg === v.camper ? CAMPER_SEEK : 1);
+      return this.giftInWay(x, y, tg.x, tg.y, v) ? 300 : 420;
+    }
+    return this.fortArena && this.fortInWay(x, y, tg.x, tg.y, v) ? 420 * (1 - this.fort.wreck * 0.55) : 420;
+  }
+
   private pickTarget(t: number, v: BrainView) {
     const me = this.me;
     let best: BrainBody | null = null;
@@ -160,6 +223,7 @@ export class Brain {
       if (o.hp > me.hp + 2) score += 0.2;
       score += (this.leader * (o.hp - lowest)) / 2;
       if (o === v.hider) score += HIDER_PULL;
+      if (o === v.camper) score += CAMPER_PULL;
       if (this.clearShot(me.x, me.y, o.x, o.y, v)) score += 0.25;
       let piled = 0;
       for (const [who, tg] of v.targets) if (who !== me && tg === o) piled += 1;
@@ -168,6 +232,7 @@ export class Brain {
         const fort = this.fortInWay(me.x, me.y, o.x, o.y, v)?.fort;
         if (fort) score += fort.hp <= fort.max / 2 ? this.fort.expose : this.fort.expose * 0.4;
       }
+      if (this.delivers(me.x, me.y, o, v)) score += 0.45 * this.gift.deliver;
       score += this.rng() * 0.7;
       if (score > bestScore) {
         bestScore = score;
@@ -224,9 +289,9 @@ export class Brain {
     const tg = this.target!;
     const d = Math.hypot(x - tg.x, y - tg.y);
     let s = d < near ? (near - d) * 2.2 : d > far ? (d - far) * 1.6 : 0;
-    if (!me.special && !this.clearShot(x, y, tg.x, tg.y, v)) s += this.fortArena && this.fortInWay(x, y, tg.x, tg.y, v) ? 420 * (1 - this.fort.wreck * 0.55) : 420;
+    if (!me.special && !this.clearShot(x, y, tg.x, tg.y, v)) s += this.blindCost(x, y, tg, v);
     s += Math.hypot(x - me.x, y - me.y) * 0.55;
-    s += this.fortDanger(x, y, v);
+    s += this.fortDanger(x, y, v) + this.giftDanger(x, y, v);
     for (const o of v.fighters) {
       if (o === me || o === tg || !o.alive) continue;
       const od = Math.hypot(x - o.x, y - o.y);
@@ -245,8 +310,8 @@ export class Brain {
     s += Math.abs(Math.abs(turn) - DUEL.turn) * 260;
     if (Math.sign(turn) !== this.orbit) s += 90;
     s += Math.abs(Math.hypot(x - me.x, y - me.y) - DUEL.reach) * 0.45;
-    if (!me.special && !this.clearShot(x, y, tg.x, tg.y, v)) s += this.fortArena && this.fortInWay(x, y, tg.x, tg.y, v) ? 420 * (1 - this.fort.wreck * 0.55) : 420;
-    s += this.fortDanger(x, y, v);
+    if (!me.special && !this.clearShot(x, y, tg.x, tg.y, v)) s += this.blindCost(x, y, tg, v);
+    s += this.fortDanger(x, y, v) + this.giftDanger(x, y, v);
     s += this.edgeCost(x, y, v, 90, 1.8);
     return s + this.rng() * 60;
   }
@@ -264,7 +329,7 @@ export class Brain {
         if (fort && fort.hp <= 2) s += 60 * (3 - fort.hp);
       }
     }
-    s += this.fortDanger(x, y, v);
+    s += this.fortDanger(x, y, v) + this.giftDanger(x, y, v);
     s += this.edgeCost(x, y, v, 120, 2.6);
     s += Math.hypot(x - me.x, y - me.y) * 0.3;
     return s + this.rng() * 40;
@@ -308,6 +373,19 @@ export class Brain {
         const a = off + (i / RING) * Math.PI * 2;
         const c = grid.nearest(tg.x + Math.cos(a) * r, tg.y + Math.sin(a) * r);
         if (c >= 0) consider(grid.centerX(c), grid.centerY(c));
+      }
+      if (this.giftArena) {
+        for (const box of v.room.gifts!.gifts) {
+          const at = giftCenter(box);
+          const dx = at.x - tg.x;
+          const dy = at.y - tg.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 1 || d > strikeReach(box.gift!.power) || moving(box)) continue;
+          for (const back of LINEUP) {
+            const c = grid.nearest(at.x + (dx / d) * back, at.y + (dy / d) * back);
+            if (c >= 0) consider(grid.centerX(c), grid.centerY(c));
+          }
+        }
       }
       if (flank) {
         const from = Math.atan2((me.y - tg.y) / FLOOR_Y, me.x - tg.x);
@@ -380,6 +458,8 @@ export class Brain {
       this.hiderSeen = v.hider;
       this.retargetAt = 0;
     }
+    if (v.camper && !this.camperSeen) this.retargetAt = Math.min(this.retargetAt, t + 400);
+    this.camperSeen = Boolean(v.camper);
     if (!this.target || !this.target.alive || t >= this.retargetAt) this.pickTarget(t, v);
     v.targets.set(me, this.target);
     const skill = Math.min(1, Math.max(0, this.skill + v.heat * 0.22));
@@ -400,7 +480,7 @@ export class Brain {
 
     const tg = this.target;
     if (tg && !v.hider) {
-      if (!me.special && !this.clearShot(me.x, me.y, tg.x, tg.y, v)) {
+      if (!me.special && !this.clearShot(me.x, me.y, tg.x, tg.y, v) && !this.delivers(me.x, me.y, tg, v)) {
         const behindFort = this.fortArena && this.fortInWay(me.x, me.y, tg.x, tg.y, v) !== null;
         if (this.blindSince < 0) {
           this.blindSince = t;
@@ -499,7 +579,7 @@ export class Brain {
       const missY = (ry - p.vy * ts) * 1.4;
       if (Math.hypot(missX, missY) > 80) continue;
       this.seen.add(p);
-      const chance = this.style.dodge * (0.45 + skill * 0.6);
+      const chance = this.style.dodge * (0.45 + skill * 0.6) * (p.owner === v.camper ? CAMPER_DODGE : 1);
       if (rng() > chance) continue;
       const len = Math.sqrt(vv);
       let px = -p.vy / len;
@@ -518,6 +598,7 @@ export class Brain {
       this.dodge = { x: px, y: py };
       this.dodgeUntil = t + 260 + rng() * 120;
     }
+    if (this.giftArena) this.dodgeGifts(t, v, skill);
     if (t < this.dodgeUntil) {
       mx = this.dodge.x * 2;
       my = this.dodge.y * 2;
@@ -539,8 +620,52 @@ export class Brain {
     }
     this.ready = ready;
     if (this.running && ready && t >= this.hesitateUntil) this.running = false;
-    if (tg && ready && t >= this.hesitateUntil) this.aim(t, v, skill);
+    if (ready && this.giftArena && !v.room.nav.reachable(me.x, me.y)) this.breakOut(v);
+    else if (tg && ready && t >= this.hesitateUntil) this.aim(t, v, skill);
     return out;
+  }
+
+  private breakOut(v: BrainView) {
+    const me = this.me;
+    let near = Infinity;
+    for (const box of v.room.gifts!.gifts) {
+      const c = giftCenter(box);
+      const d = Math.hypot(c.x - me.x, c.y - me.y);
+      if (d >= near || moving(box)) continue;
+      near = d;
+      this.out.angle = Math.atan2((c.y - me.y) / FLOOR_Y, c.x - me.x);
+    }
+  }
+
+  private dodgeGifts(t: number, v: BrainView, skill: number) {
+    const me = this.me;
+    const grid = v.room.nav;
+    for (const box of v.room.gifts!.gifts) {
+      const gift = box.gift!;
+      if (gift.spent || !moving(box) || gift.by === me || this.slidesSeen.get(box) === gift.launches) continue;
+      const c = giftCenter(box);
+      const rx = me.x - c.x;
+      const ry = me.y - c.y;
+      const speed = Math.hypot(gift.vx, gift.vy);
+      const ux = gift.vx / speed;
+      const uy = gift.vy / speed;
+      const along = rx * ux + ry * uy;
+      if (along <= 0 || along > 420) continue;
+      const side = rx * -uy + ry * ux;
+      const lane = Math.abs(uy) * ((box.x1 - box.x0) / 2 + FOOT.rx) + Math.abs(ux) * ((box.y1 - box.y0) / 2 + FOOT.ry) + 12;
+      if (Math.abs(side) > lane) continue;
+      this.slidesSeen.set(box, gift.launches);
+      if (this.rng() > this.gift.dodge * (0.45 + skill * 0.6)) continue;
+      const dir = side >= 0 ? 1 : -1;
+      for (const k of [dir, -dir]) {
+        const px = -uy * k;
+        const py = ux * k;
+        if (!grid.clearAt(me.x + px * 70, me.y + py * 70 * FLOOR_Y, 0)) continue;
+        this.dodge = { x: px, y: py };
+        this.dodgeUntil = t + 300 + this.rng() * 120;
+        return;
+      }
+    }
   }
 
   private aim(t: number, v: BrainView, skill: number) {
@@ -576,16 +701,26 @@ export class Brain {
       angle = Math.atan2((py - me.y) / FLOOR_Y, px - me.x);
       wrecking = true;
     }
+    let delivering = false;
+    if (angle === null && this.giftArena) {
+      const box = this.giftInWay(me.x, me.y, px, py, v);
+      if (box && !moving(box)) {
+        delivering = this.delivers(me.x, me.y, { x: px, y: py }, v) !== null;
+        if (rng() < (delivering ? this.gift.deliver * (0.5 + skill * 0.5) : this.gift.clear * 0.3)) angle = Math.atan2((py - me.y) / FLOOR_Y, px - me.x);
+        else delivering = false;
+      }
+    }
     if (angle === null) {
       this.hesitateUntil = t + 160;
       return;
     }
     const ease = 1 - v.warm;
     const spread = victim.isPlayer ? ((1 - skill) * 0.44 + 0.06) * (1 + ease * 0.35) : (1 - skill) * 0.24 + 0.035;
-    this.out.angle = angle + (rng() * 2 - 1) * spread * (banked || wrecking ? 0.5 : 1);
+    this.out.angle = angle + (rng() * 2 - 1) * spread * (banked || wrecking || delivering ? 0.5 : 1) * (victim === v.camper ? CAMPER_SPREAD : 1);
     this.out.target = victim;
     if (banked) this.bankShots += 1;
     if (wrecking) this.fortShots += 1;
+    if (delivering) this.giftShots += 1;
     if (this.fortArena) this.wreckStreak = wrecking ? this.wreckStreak + 1 : 0;
     const opening = victim.readyAt > t + 280 || victim.stunUntil > t ? 0.6 : 1;
     const press = (1.25 - skill * 0.6 - v.heat * 0.35) * (victim.isPlayer ? 1.15 + ease * 0.6 : 1) * opening * (me.special ? 0.6 : 1);
