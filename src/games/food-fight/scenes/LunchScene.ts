@@ -2,7 +2,8 @@ import * as Phaser from "phaser";
 import type { GameHostContext, GameResult, ResultTelemetry } from "@/games/types";
 import { AMMO_MAX, CATCH, IMPACT, COUNTDOWN_MS, AMMO_SPOTS, DECO, DUCK_ZONE, EVENTS, FOOD_EFFECTS, FOOD_STAINS, H, LESSON_ROUNDS, LIVES, COOK, LUNCH_LADY, MENU_BOARD, MILA, OPENING_ORDER, OUR_TABLE, PHASES, RELOAD_MS, RESPITE, ROUND_MS, RIVAL_KINDS, RIVAL_LOOKS, SCORE, SLOTS, STAINS, TABLE_PROPS, THROW_GAP_MS, TRAY_RUSH, W, type Food, type Phase, type RivalKind, type RunningOrder } from "../config";
 import { todayMenu, type DayMenu } from "../menu";
-import { drawOrder, puddingFlightScale } from "../newcomer";
+import { drawOrder, nextHelp, puddingFlight, startingHelp } from "../help";
+import { getGameRecord } from "@/lib/progress/store";
 import { freshFeats, settleChallenges, type RoundFeats } from "../challenges";
 import { challengeGoals, COPY, type FoodFightCopy } from "../copy";
 import { LANDSCAPE_FRAME, SCENERY, frameFor, frameX, landscapeX, landscapeY, rowShift, walkScale, wallSplat, type Frame } from "../layout";
@@ -171,6 +172,7 @@ export class LunchScene extends Phaser.Scene {
   private slowShot: Projectile | null = null;
   private catchLesson = false;
   private flightScale = 1;
+  private help = 0;
   private tables: Phaser.GameObjects.Image[] = [];
   private rowMasks = new Map<number, Phaser.GameObjects.Graphics>();
   private peels = new Map<number, Peel>();
@@ -272,6 +274,7 @@ export class LunchScene extends Phaser.Scene {
     this.slowScale = 1;
     this.slowShot = null;
     this.catchLesson = false;
+    this.help = 0;
     this.feats = freshFeats();
     this.napkinsFound = 0;
     this.duckTries = 0;
@@ -390,6 +393,9 @@ export class LunchScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       stopMusic();
       this.events.off(Phaser.Scenes.Events.DESTROY, stopMusic);
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if (this.mode === "playing" && this.lives === 1) this.settleHelp(false);
     });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this));
@@ -897,8 +903,9 @@ export class LunchScene extends Phaser.Scene {
     this.feats = freshFeats();
     const save = loadSave();
     this.catchLesson = !this.registry.get("catchDone") && !save.catchDone && save.catchLessons < LESSON_ROUNDS;
-    this.flightScale = puddingFlightScale();
-    this.order = drawOrder(this.registry.get("order") as RunningOrder | undefined);
+    this.help = save.help ?? startingHelp(getGameRecord("food-fight"));
+    this.flightScale = puddingFlight(this.help);
+    this.order = drawOrder(this.help, this.registry.get("order") as RunningOrder | undefined);
     this.registry.set("order", this.order);
     this.hud.setStreak(0);
     this.updateScore();
@@ -2212,6 +2219,11 @@ export class LunchScene extends Phaser.Scene {
     this.incoming = 0;
   }
 
+  private settleHelp(won: boolean, stars = 0) {
+    const best = Math.max(getGameRecord("food-fight").bestStars, stars);
+    writeSave({ help: nextHelp(this.help, { won, lives: this.lives, timeMs: this.roundT }, best) });
+  }
+
   private finish(won: boolean) {
     this.mode = "over";
     const lifeBonus = won ? this.lives * SCORE.lifeBonus : 0;
@@ -2238,6 +2250,7 @@ export class LunchScene extends Phaser.Scene {
     const book = loadSave();
     const challenges = settleChallenges(book, this.feats);
     writeSave({ feats: book.feats, returned: book.returned });
+    this.settleHelp(won, stars);
     this.ctx.onEvent({ type: "score", score });
     const result: GameResult = {
       won,
