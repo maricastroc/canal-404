@@ -142,6 +142,38 @@ export const LUNCH_SFX = {
       { kind: "tone", wave: "pulse", from: 988, duration: 0.14, delay: 0.4, gain: 0.07 },
     ],
   },
+  seek: {
+    layers: [
+      { kind: "tone", wave: "triangle", from: 392, to: 370, duration: 0.14, gain: 0.1, glide: "linear" },
+      { kind: "tone", wave: "triangle", from: 440, to: 660, duration: 0.26, delay: 0.18, gain: 0.1, glide: "linear" },
+    ],
+  },
+  lob: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 420, to: 1650, duration: 0.6, gain: 0.09, glide: "linear", vibrato: { rate: 9, depth: 14 } },
+      { kind: "noise", duration: 0.16, gain: 0.08, filter: { type: "bandpass", from: 700, to: 2200, q: 1.2 } },
+    ],
+  },
+  chute: {
+    layers: [
+      { kind: "noise", duration: 0.2, gain: 0.2, attack: 0.01, filter: { type: "lowpass", from: 2600, to: 500 } },
+      { kind: "tone", wave: "sine", from: 1500, to: 560, duration: 0.85, delay: 0.1, gain: 0.07, glide: "linear", vibrato: { rate: 5, depth: 45 } },
+    ],
+  },
+  gasp: {
+    layers: [
+      { kind: "noise", duration: 0.5, gain: 0.14, attack: 0.04, filter: { type: "bandpass", from: 620, to: 1250, q: 1.4 } },
+      { kind: "tone", wave: "sawtooth", from: 230, to: 330, duration: 0.42, gain: 0.04, glide: "linear", filter: { type: "lowpass", frequency: 900 } },
+      { kind: "tone", wave: "square", from: 660, to: 470, duration: 0.2, delay: 0.34, gain: 0.06, filter: { type: "lowpass", frequency: 1700 } },
+    ],
+  },
+  nibble: {
+    layers: [
+      { kind: "noise", duration: 0.07, gain: 0.16, filter: { type: "bandpass", from: 1500, to: 700, q: 1.6 } },
+      { kind: "noise", duration: 0.07, delay: 0.13, gain: 0.13, filter: { type: "bandpass", from: 1300, to: 600, q: 1.6 } },
+      { kind: "tone", wave: "sine", from: 300, to: 210, duration: 0.12, delay: 0.24, gain: 0.1 },
+    ],
+  },
   whistle: {
     layers: [
       { kind: "tone", wave: "sine", from: 2700, duration: 0.18, gain: 0.07, vibrato: { rate: 32, depth: 140 } },
