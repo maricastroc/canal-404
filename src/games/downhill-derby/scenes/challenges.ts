@@ -20,6 +20,9 @@ const PIGEON_NOW = 0.08;
 const PIGEON_CHARGE = 0.25;
 const CHALK_NOSE = 30;
 const PIGEON_SIGN = 2000;
+const RAMP_LEAD = 1.4;
+const RAMP_JUMP = 0.15;
+const RAMP_NOW = 0.06;
 const AWNING_RING = 45;
 const FLIP_DEG = 320;
 const FLIP_COMMITTED = 25;
@@ -30,7 +33,7 @@ const STANDS_CLEAR = 300;
 const CLEAN_CHECK = 400;
 const DEG = 180 / Math.PI;
 
-const EVENT_FEAT: Partial<Record<SimEvent["type"], FeatId>> = { secret: "gnome", flock: "pigeons", bounce: "awnings", land: "jetFlip" };
+const EVENT_FEAT: Partial<Record<SimEvent["type"], FeatId>> = { secret: "gnome", flock: "pigeons", bounce: "awnings", land: "jetFlip", shortcut: "float" };
 
 export class ChallengeCues {
   private readonly open = new Set<FeatId>();
@@ -41,6 +44,7 @@ export class ChallengeCues {
   private jet = false;
   private readonly lastObstacle: number;
   private readonly pigeonX: number | null = null;
+  private readonly rampX: number | null = null;
   private readonly chalk: Phaser.GameObjects.Components.AlphaSingle[] = [];
   private readonly halo: Phaser.GameObjects.Graphics | null = null;
   readonly sign: SignView | null = null;
@@ -59,6 +63,7 @@ export class ChallengeCues {
       this.chalk = chalkMark(b, track, copy, { x: this.pigeonX + CHALK_NOSE, kind: "jump", surface: 0 });
       this.sign = plantSign(b, set.flock.x0 - PIGEON_SIGN, copy.challenge.pigeonSign);
     }
+    if (set?.kind === "christmas") this.rampX = set.giftRamp.x1;
     const gold = track.obstacles.find((o) => o.kind === "gold");
     if (gold) {
       const s = track.surfaces[gold.surface];
@@ -150,6 +155,16 @@ export class ChallengeCues {
     if (t > LEAD || d < -PIGEON_LATE) return null;
     if (!sim.crouch && t > PIGEON_CHARGE) return { kind: "hold", pressed: false, ring: 0, now: false, dir: 1 };
     return { kind: "jump", pressed: false, ring: Phaser.Math.Clamp(t / LEAD, 0, 1), now: t <= PIGEON_NOW, dir: 1 };
+  }
+
+  floatBeat(sim: DownhillSim): CoachBeat | null {
+    if (this.rampX === null || !this.guides("float") || sim.mode !== "ground" || sim.surface !== 0) return null;
+    const d = this.rampX - sim.x;
+    const t = d / Math.max(200, sim.speed);
+    if (d < 0 || t > RAMP_LEAD) return null;
+    if (!sim.crouch && t > RAMP_JUMP) return { kind: "hold", pressed: false, ring: 0, now: false, dir: 1 };
+    if (t > LEAD) return null;
+    return { kind: "jump", pressed: false, ring: Phaser.Math.Clamp(t / LEAD, 0, 1), now: t <= RAMP_NOW, dir: 1 };
   }
 
   flipBeat(sim: DownhillSim, land: Landing | null, held: boolean): CoachBeat | null {

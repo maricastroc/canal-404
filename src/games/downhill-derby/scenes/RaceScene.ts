@@ -2458,7 +2458,7 @@ export class RaceScene extends Phaser.Scene {
   private challengeBeat(land: ReturnType<DownhillSim["predictLanding"]>): CoachBeat | null {
     const sim = this.sim;
     const { leftHeld, rightHeld } = this.bridge.input;
-    return this.cues.flipBeat(sim, land, leftHeld || rightHeld) ?? this.cues.awningBeat(sim, land) ?? this.cues.pigeonBeat(sim);
+    return this.cues.flipBeat(sim, land, leftHeld || rightHeld) ?? this.cues.awningBeat(sim, land) ?? this.cues.pigeonBeat(sim) ?? this.cues.floatBeat(sim);
   }
 
   private updateCoach(dt: number, x: number, y: number, land: ReturnType<DownhillSim["predictLanding"]>) {

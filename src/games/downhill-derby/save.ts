@@ -10,14 +10,14 @@ export type TrackRecord = { time: number; show: number; splits: number[] };
 
 export type TrackWins = Partial<Record<CartId, number>>;
 
-export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "jetFlip" | "stands";
+export type FeatId = "gnome" | "clean" | "awnings" | "pigeons" | "jetFlip" | "stands" | "float";
 
 export const FEATS: Readonly<Record<CourseId, readonly FeatId[]>> = {
   arlindo: ["gnome", "clean"],
   feira: ["awnings", "pigeons"],
   antena: ["jetFlip", "clean"],
   arraia: ["stands", "clean"],
-  christmas: [],
+  christmas: ["float", "clean"],
 };
 
 export type CardRace = { time: number; place: number; cart: CartId; at: number };
