@@ -278,7 +278,7 @@ export function ExtrasHub() {
                   <p className={`card-title ${done ? "text-ink" : "text-plum-300"}`}>{text.title}</p>
                   <p className={`copy-sm mt-1 ${done ? "text-ink-soft" : "text-cream-2"}`}>{done ? text.description : text.hint}</p>
                   <span className="sr-only">{done ? copy.achievementDone : copy.achievementPending}</span>
-                  {done && a.badge === "bauble" ? <ChristmasCardLink /> : null}
+                  {done && a.id === "downhill-christmas" ? <ChristmasCardLink /> : null}
                 </div>
               </li>
             );

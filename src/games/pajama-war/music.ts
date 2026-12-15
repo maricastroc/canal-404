@@ -221,15 +221,17 @@ export class PajamaMusic {
   }
 
   hold() {
-    if (this.held || !this.mood) return;
+    if (this.held) return;
     this.held = true;
-    this.player.stop();
+    if (this.mood) this.player.stop();
+    else this.player.hold();
   }
 
   release() {
     if (!this.held) return;
     this.held = false;
     if (this.mood) this.player.loop(this.loops[this.mood], LOOP_LEVEL);
+    else this.player.release();
   }
 
   quiet() {
