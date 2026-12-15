@@ -862,7 +862,7 @@ export function IntroPanel({
                     {keepsake ? (
                       <>
                         <div className="relative flex-1">{card}</div>
-                        <KeepsakeStrip keepsake={keepsake} />
+                        <KeepsakeStrip keepsake={keepsake} from="levels" />
                       </>
                     ) : (
                       card

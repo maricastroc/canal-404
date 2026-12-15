@@ -519,7 +519,7 @@ function SavedCardStrip() {
   const hydrated = useHydrated();
   const keepsake = useMemo(() => (hydrated ? savedChristmasCard() : null), [hydrated]);
   if (!keepsake) return null;
-  return <KeepsakeStrip keepsake={keepsake} tone="paper" className="mt-3 border-t-2 border-dashed border-ink/25 pt-3" />;
+  return <KeepsakeStrip keepsake={keepsake} from="records" tone="paper" className="mt-3 border-t-2 border-dashed border-ink/25 pt-3" />;
 }
 
 function RulesNote({ game, festive }: { game: GameSlug; festive: boolean }) {

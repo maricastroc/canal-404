@@ -6,16 +6,17 @@ import type { LevelKeepsake } from "@/games/types";
 import { useLocale } from "@/i18n/client";
 import { ordinal } from "@/i18n/format";
 import { useCompetition } from "@/lib/competition/hooks";
+import type { CardSource } from "@/lib/telemetry";
 import { tierOf } from "./ChristmasCardArt";
 import { cardData } from "./christmasCard";
 import { KEEPSAKE_COPY } from "./copy";
 import { useCardSheet } from "./useCardSheet";
 
-export function KeepsakeStrip({ keepsake, tone = "dark", className = "" }: { keepsake: LevelKeepsake; tone?: "dark" | "paper"; className?: string }) {
+export function KeepsakeStrip({ keepsake, from, tone = "dark", className = "" }: { keepsake: LevelKeepsake; from: CardSource; tone?: "dark" | "paper"; className?: string }) {
   const locale = useLocale();
   const copy = KEEPSAKE_COPY[locale];
   const competition = useCompetition();
-  const sheet = useCardSheet();
+  const sheet = useCardSheet(from);
   const button = useRef<HTMLButtonElement>(null);
   const dark = tone === "dark";
   const card = keepsake.card ? cardData(keepsake.card, locale, competition.player?.nickname) : null;

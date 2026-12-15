@@ -7,6 +7,8 @@ type Props = Record<string, Value>;
 
 export type LoadPhase = "fonts" | "code" | "art" | "scene";
 
+export type CardSource = "result" | "levels" | "records" | "extras";
+
 export type RunDetails = { cause?: string; cause_hits?: number; reach?: number; boss_hp?: number; bell?: boolean; falls?: number; hits?: number; fps?: number; inputs?: number; crouch?: number; jumps?: number; tricks?: number; race_s?: number; race?: number; quality?: number; phase?: string; rivals?: string; gap_ds?: number; section?: string; mishap?: string; mishap_s?: number; feats?: string };
 
 export type TelemetryEvent =
@@ -29,6 +31,7 @@ export type TelemetryEvent =
   | { name: "author_link"; to: "linkedin" | "portfolio"; from: "about" | "footer" }
   | { name: "board_submit"; game: string; outcome: "record" | "accepted" | "ineligible" | "rejected" | "queued" | "unranked" | "not_joined"; invite?: "top" | "form" | "none" }
   | { name: "board_join"; game: string; from: "top" | "form" }
+  | { name: "card_action"; action: "open" | "share" | "save" | "copy"; from: CardSource; tier: "gift" | "small" | "sock"; touch: boolean }
   | { name: "client_error"; source: string; message: string; script: string; line?: number; col?: number; app: string; view: string; age: number };
 
 declare global {
