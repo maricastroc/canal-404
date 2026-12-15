@@ -13,7 +13,7 @@ export function ChristmasCardLink() {
   const locale = useLocale();
   const copy = KEEPSAKE_COPY[locale];
   const competition = useCompetition();
-  const sheet = useCardSheet();
+  const sheet = useCardSheet("extras");
   const button = useRef<HTMLButtonElement>(null);
   const keepsake = useMemo(() => savedChristmasCard(), []);
   if (!keepsake.card) return keepsake.pending ? <p className="copy-sm mt-1 text-ink-soft">{copy.pending}</p> : null;

@@ -12,6 +12,7 @@ import { localePath } from "@/i18n/locales";
 import { svgToPng } from "@/lib/art/exportPng";
 import { useSound } from "@/lib/audio/hooks";
 import { SITE_URL } from "@/lib/site";
+import { track, type CardSource } from "@/lib/telemetry";
 import { CARD_SIZE, ChristmasCardArt, tierOf, type CardTier, type ChristmasCardData } from "./ChristmasCardArt";
 import { KEEPSAKE_SFX } from "./sounds";
 
@@ -88,7 +89,7 @@ function capabilities() {
   return { touch, share, copy };
 }
 
-export function CardSheet({ card, onClose }: { card: ChristmasCardData; onClose: () => void }) {
+export function CardSheet({ card, from, onClose }: { card: ChristmasCardData; from: CardSource; onClose: () => void }) {
   const locale = useLocale();
   const copy = COPY[locale];
   const { playRecipe } = useSound();
@@ -165,6 +166,7 @@ export function CardSheet({ card, onClose }: { card: ChristmasCardData; onClose:
   }, [onClose]);
 
   const succeed = (action: Action, message: string) => {
+    track({ name: "card_action", action, from, tier, touch: can.touch });
     setDone(action);
     setStatus(message);
     playRecipe(KEEPSAKE_SFX.saved);

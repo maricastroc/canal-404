@@ -27,7 +27,7 @@ export function UnlockMoment({ keepsake, delay }: { keepsake: ResultKeepsake; de
   const reduced = useReducedMotion();
   const { playRecipe } = useSound();
   const competition = useCompetition();
-  const sheet = useCardSheet();
+  const sheet = useCardSheet("result");
   const button = useRef<HTMLButtonElement>(null);
   const clip = `unlock-head-${useId().replace(/[^a-z0-9]/gi, "")}`;
   const { status } = keepsake;
