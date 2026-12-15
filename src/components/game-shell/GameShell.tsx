@@ -557,7 +557,7 @@ export function GameShell({ slug }: { slug: string }) {
                   const wasCleared = saved.previous.stars > 0 || (byFinish && saved.previous.done === true);
                   const opensNext = !wasCleared && r.level.index + 1 < r.level.total && !meta?.levels?.slice(r.level.index + 1).some((l) => !l.season && cleared(l.id));
                   const firstId = meta?.levels?.find((l) => !l.season)?.id;
-                  if (run?.mission && firstId && firstId !== r.level.id && !cleared(firstId)) fromStart = meta?.levels?.findIndex((l) => l.id === firstId) ?? null;
+                  if ((run?.mission || r.level.special) && firstId && firstId !== r.level.id && !cleared(firstId)) fromStart = meta?.levels?.findIndex((l) => l.id === firstId) ?? null;
                   note = !r.won
                     ? byFinish && opensNext
                       ? text.finishUnlocked(word, r.level.index + 2)
