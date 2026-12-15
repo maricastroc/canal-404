@@ -64,7 +64,7 @@ import { RoomButton, RoomLink } from "./RoomObject";
 import { useMascotDirector } from "./useMascotDirector";
 import { useLook, useLookStore, type LookStore } from "./lookStore";
 import { unlockedTracks } from "@/lib/audio/unlocks";
-import { seasonalLevel } from "@/lib/seasons";
+import { seasonalLevel, seasonalPick } from "@/lib/seasons";
 import { homeReady, watchHome } from "@/lib/funnel";
 import { adSpotlight } from "./adSpotlight";
 
@@ -133,12 +133,12 @@ const COPY = localized({
     greetUnplayed: (title: string) => `Olha quem voltou! Você ainda não jogou ${title}. Coloquei ele na TV pra você!`,
     greetBest: (title: string) => `Você voltou! Seu melhor resultado foi em ${title}. Será que hoje sai recorde novo?`,
     greetBack: "Oi, de novo! Bora jogar?",
-    greetChristmas: (track: string) => `Olha quem voltou! Pista de Natal nova na TV: ${track}!`,
+    greetChristmas: (track: string) => `Olha quem voltou! Tem especial de Natal na TV: ${track}!`,
     missionOffAir: (number: string) => `Canal ${number}: a Missão 404 tá fora do ar agora.`,
     barsLine: (number: string) => `Canal ${number}. Fora do ar, como sempre.`,
     cartoonLine: (number: string) => `Canal ${number}! Olha, sou eu! Esse episódio ficou bom, né?`,
     newLine: (number: string, title: string, tagline: string) => `Canal ${number}: ${title}! Esse você ainda não jogou. ${tagline}`,
-    christmasLine: (number: string, title: string) => `Canal ${number}: ${title}, especial de Natal! Dá pra jogar a pista enfeitada mesmo sem ter liberado as outras.`,
+    christmasLine: (number: string, title: string) => `Canal ${number}: ${title}, especial de Natal! Dá pra jogar mesmo sem ter liberado o resto.`,
     rerunLine: (number: string, title: string, tagline: string) => `Canal ${number}: ${title}. ${tagline}`,
     lostChannel: "Peraí... eu não lembro de ter colocado esse canal na programação.",
     typedChannel: "Você digitou 404? Ué... a TV entendeu!",
@@ -278,12 +278,12 @@ const COPY = localized({
     greetUnplayed: (title: string) => `Look who's back! You haven't played ${title} yet. I put it on the TV for you!`,
     greetBest: (title: string) => `You're back! Your best result was in ${title}. Could today be a new record?`,
     greetBack: "Hi again! Want to play?",
-    greetChristmas: (track: string) => `Look who's back! New Christmas track on TV: ${track}!`,
+    greetChristmas: (track: string) => `Look who's back! There's a Christmas special on TV: ${track}!`,
     missionOffAir: (number: string) => `Channel ${number}: Mission 404 is off the air right now.`,
     barsLine: (number: string) => `Channel ${number}. Off the air, as usual.`,
     cartoonLine: (number: string) => `Channel ${number}! Hey, that's me! Good episode, right?`,
     newLine: (number: string, title: string, tagline: string) => `Channel ${number}: ${title}! You haven't played this one yet. ${tagline}`,
-    christmasLine: (number: string, title: string) => `Channel ${number}: ${title}, Christmas special! You can play the decorated track even before unlocking the others.`,
+    christmasLine: (number: string, title: string) => `Channel ${number}: ${title}, Christmas special! You can play it even before unlocking the rest.`,
     rerunLine: (number: string, title: string, tagline: string) => `Channel ${number}: ${title}. ${tagline}`,
     lostChannel: "Wait... I don't remember putting this channel on the schedule.",
     typedChannel: "You typed 404? Huh... the TV understood!",
@@ -404,8 +404,12 @@ export function BroadcastRoom() {
   const reduced = useReducedMotion();
   const hydrated = useHydrated();
   const ad = useMemo(() => (hydrated ? adSpotlight(window.location.search) : null), [hydrated]);
-  const specialLevel = useCallback((game: GameMeta) => (ad?.plain && game.slug === ad.game ? -1 : seasonalLevel(game.levels)), [ad]);
   const progress = useProgress();
+  const returningVisitor = progress.visits > 1;
+  const specialLevel = useCallback(
+    (game: GameMeta) => ((ad?.plain && game.slug === ad.game) || (!returningVisitor && game.slug === FIRST_VISIT_GAME) ? -1 : seasonalLevel(game.levels)),
+    [ad, returningVisitor],
+  );
   const { play, hover } = useSound();
   const music = useMusicState();
   const radioOn = music.playing && music.trackId !== KARAOKE_SONG.id;
@@ -511,7 +515,7 @@ export function BroadcastRoom() {
     tuned.current = true;
     const returning = progress.visits > 1;
     const best = !onAir && returning && unplayedGames(progress, locale).length === 0 ? bestRecord(progress, locale) : null;
-    const featured = returning ? PLAYABLE.find((game) => seasonalLevel(game.levels) >= 0) : PLAYABLE.find((game) => game.slug === FIRST_VISIT_GAME);
+    const featured = returning ? seasonalPick(PLAYABLE, (game, level) => Boolean(progress.games[game.slug]?.levels?.[level])) : PLAYABLE.find((game) => game.slug === FIRST_VISIT_GAME);
     const start = ad?.game ?? featured?.slug ?? (onAir ? MISSION_CHANNEL : (best?.game.slug ?? schedule.next()?.game.slug ?? PLAYABLE[0].slug));
     setChannel(start);
     setLastRegular(start);

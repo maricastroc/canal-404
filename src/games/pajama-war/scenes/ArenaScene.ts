@@ -1,12 +1,13 @@
-import { loadArenaArt } from "./BootScene";
+import { loadArenaArt, loadSpecialLater } from "./BootScene";
 import * as Phaser from "phaser";
 import type { GameHostContext, GameResult } from "@/games/types";
 import type { Locale } from "@/i18n/locales";
 import { getGameRecord } from "@/lib/progress/store";
-import { ARENAS } from "../arenas";
+import { ARENAS, CAMPAIGN } from "../arenas";
 import { freshFeats, NEED, settleChallenges, type MatchFeats } from "../challenges";
-import { BODY, ESCALATE, FORT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
+import { BODY, ESCALATE, FORT, GIFT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
+import { giftReach, launchGift, moving, shove, type GiftEvent, type Slide } from "../gifts";
 import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
@@ -37,6 +38,8 @@ const SKIP_AFTER = 900;
 const SKIP_CALM = 450;
 const CHEER_ZOOM = 1.18;
 const FINALE = { closeUp: 700, closeMs: 1400, toss: 2200, adult: 2900, adultHold: 1500, line: 3900, lineHold: 2100, result: 6200, feathers: 34 };
+const SANTA = { listen: 2150, look: 2650, fly: 3050, line: 5000, lineHold: 1700, sleep: 6850, dark: 8000, snack: 8600, bite: 420, light: 10050, voice: 10350, voiceHold: 1700, result: 12400, night: 0.66 };
+const SANTA_ZOOM = { sky: { full: 1.7, band: 1.5, tall: 1.5 }, snack: { full: 2.2, band: 1.9, tall: 1.9 } };
 const CLOSE_ZOOM = { full: 1.6, band: 1.3, tall: 1.15 };
 const LINE_FONT = { full: 34, compact: 15 };
 
@@ -46,6 +49,8 @@ const fmt = (ms: number) => {
 };
 
 const HIDE_MS = 8000;
+const KO_FLIGHT = 640;
+const CAMP = { reach: 90, ms: 3600, gap: 0.3 };
 const STEP_MAX_MS = 50;
 const FRAME_MAX_MS = 200;
 
@@ -90,6 +95,10 @@ export class ArenaScene extends Phaser.Scene {
   private damageTaken = 0;
   private feats: MatchFeats = freshFeats();
   private guide!: Phaser.GameObjects.Graphics;
+  private slideGuide: Phaser.GameObjects.Graphics | null = null;
+  private giftEvents: GiftEvent[] = [];
+  private koStars: Phaser.GameObjects.Image[] = [];
+  private camp = { x: 0, y: 0, since: 0 };
   private aimMarks!: Record<AimMark, Phaser.GameObjects.Image>;
   private youTag: Phaser.GameObjects.Container | null = null;
   private lastSound = new Map<string, number>();
@@ -144,6 +153,8 @@ export class ArenaScene extends Phaser.Scene {
     this.pillows = [];
     this.engagedAt = 0;
     this.truce = false;
+    this.koStars = [];
+    this.camp = { x: 0, y: 0, since: 0 };
     this.hud = null;
     this.freezeUntil = 0;
     this.heatStage = 0;
@@ -245,6 +256,7 @@ export class ArenaScene extends Phaser.Scene {
       this.walkMark = this.drawWalkMark();
     }
     this.guide = this.add.graphics().setDepth(1200);
+    this.slideGuide = arena.mechanic === "gift" && !this.attract ? this.add.graphics().setDepth(31.5) : null;
     const mark = (key: string, depth: number) => this.add.image(0, 0, key).setDepth(depth).setVisible(false);
     this.aimMarks = {
       blockInk: mark("aim-block-ink", 1201).setAlpha(0.8),
@@ -269,7 +281,8 @@ export class ArenaScene extends Phaser.Scene {
     watchFrame(this, (frame) => this.applyFrame(frame));
     this.events.on(Phaser.Scenes.Events.RESUME, this.onResume, this);
     this.events.on(Phaser.Scenes.Events.PAUSE, this.onPause, this);
-    if (!this.attract) this.music = new PajamaMusic();
+    if (!this.attract && arena.special) loadSpecialLater(this, this.levelIndex);
+    if (!this.attract) this.music = new PajamaMusic(Boolean(arena.special));
 
     const silence = () => {
       this.music?.destroy();
@@ -680,6 +693,9 @@ export class ArenaScene extends Phaser.Scene {
     if (arena.mechanic === "fort") {
       this.room.forts.forEach(({ view }, i) => view.wiggle(i * 140, (n, v) => this.sfx(n, v, 90)));
     }
+    if (arena.mechanic === "gift") {
+      this.room.giftViews.forEach((view, i) => view.wiggle(i * 110, (n, v) => this.sfx(n, v, 90)));
+    }
     if (!markHint(arena.mechanic)) return;
     const hint = this.text.hints[arena.mechanic];
     this.time.delayedCall(this.mechanicDelay, () => {
@@ -914,8 +930,23 @@ export class ArenaScene extends Phaser.Scene {
     return { angle, target: best, x: ox + Math.cos(angle) * reach, y: oy + Math.sin(angle) * reach * FLOOR_Y, free: false };
   }
 
+  private giftAim(p: Fighter, angle: number): Aim | null {
+    const floor = this.room.gifts;
+    if (!floor) return null;
+    const ox = p.x + Math.cos(angle) * 34;
+    const oy = p.y + 6;
+    const trace = traceShot(ox, oy, angle, this.room.boxes, ARENAS[this.levelIndex].bounds, { range: PILLOW.range });
+    if (!trace.box?.gift || moving(trace.box)) return null;
+    const foe = floor.predict(trace.box, Math.cos(angle), Math.sin(angle) * FLOOR_Y, this.fighters, p, giftReach(trace.box.gift!.power * shove(p.stats.pillow))).body as Fighter | null;
+    if (!foe) return null;
+    const direct = traceShot(p.x, oy, this.angleTo(p, foe.x, foe.y), this.room.boxes, ARENAS[this.levelIndex].bounds, { range: Math.hypot(foe.x - p.x, foe.y - p.y) });
+    if (direct.end !== "block") return null;
+    const reach = PILLOW.range * 0.92;
+    return { angle, target: foe, x: ox + Math.cos(angle) * reach, y: oy + Math.sin(angle) * reach * FLOOR_Y, free: false };
+  }
+
   private manualAim(p: Fighter, angle: number): Aim {
-    const bank = this.bankAim(p, angle);
+    const bank = this.bankAim(p, angle) ?? this.giftAim(p, angle);
     if (bank) return bank;
     let best: Fighter | null = null;
     let bestDiff = 0.2;
@@ -952,7 +983,7 @@ export class ArenaScene extends Phaser.Scene {
       const gx = this.aim.x;
       const gy = this.aim.y + PILLOW.lift;
       const raw = this.angleTo(p, gx, gy);
-      const bank = this.bankAim(p, raw);
+      const bank = this.bankAim(p, raw) ?? this.giftAim(p, raw);
       if (bank) return bank;
       let best: Fighter | null = null;
       let bestScore = Infinity;
@@ -1089,7 +1120,7 @@ export class ArenaScene extends Phaser.Scene {
 
     if (active) {
       const warm = this.mode === "play" ? Phaser.Math.Clamp(this.matchTime / 15000, 0, 1) : 1;
-      const view: BrainView = { fighters: this.fighters, pillows: this.pillows, room: this.room, heat, warm, windup: this.attract ? PILLOW.windup : this.aiWindup, playerSafeUntil: this.playerSafeUntil, targets: this.targets, hider: this.watchHiding(t), special: this.spawner?.spot ?? null };
+      const view: BrainView = { fighters: this.fighters, pillows: this.pillows, room: this.room, heat, warm, windup: this.attract ? PILLOW.windup : this.aiWindup, playerSafeUntil: this.playerSafeUntil, targets: this.targets, hider: this.watchHiding(t), special: this.spawner?.spot ?? null, camper: this.watchCamping(t) };
       for (const f of this.fighters) {
         if (!f.alive) {
           f.update(t, dt, 0, 0);
@@ -1136,13 +1167,14 @@ export class ArenaScene extends Phaser.Scene {
           my = out.my;
           const windup = (this.attract ? PILLOW.windup : this.aiWindup) + (f.special ? SPECIAL.windup : 0);
           if (out.angle !== null && f.requestThrow(t, out.angle, windup) && out.target && out.target === this.player) {
-            this.playerSafeUntil = t + this.aiWindup + this.aiGap;
+            this.playerSafeUntil = t + this.aiWindup + this.aiGap * (view.camper ? CAMP.gap : 1);
             this.telegraph(f, t);
           }
         }
         f.update(t, dt, mx, my);
         this.resolve(f);
       }
+      this.updateGifts(t, dt);
       this.separate();
       for (const f of this.fighters) if (f.alive) this.resolve(f);
       this.updatePillows(t, dt);
@@ -1165,6 +1197,7 @@ export class ArenaScene extends Phaser.Scene {
   private drawGuide(t: number) {
     const g = this.guide;
     g.clear();
+    this.slideGuide?.clear();
     const marks = this.aimMarks;
     for (const m of Object.values(marks)) m.setVisible(false);
     const p = this.player;
@@ -1214,6 +1247,8 @@ export class ArenaScene extends Phaser.Scene {
         g.lineStyle(3, HEX.screen, 1);
         g.lineBetween(bx + Math.cos(a) * 10, by + Math.sin(a) * 10, bx + Math.cos(a) * 22 * pulse, by + Math.sin(a) * 22 * pulse);
       }
+    } else if (trace.box?.gift && this.room.gifts && ready && trace.length < want + 40) {
+      this.drawSlide(this.room.gifts.predict(trace.box, Math.cos(aim.angle), Math.sin(aim.angle) * FLOOR_Y, this.fighters, p, giftReach(trace.box.gift!.power * shove(p.stats.pillow))), trace.box, t);
     } else if (trace.end === "block" && trace.length < want && ready) {
       const end = trace.pts[trace.pts.length - 1];
       const ez = this.flightZ(trace.length, PILLOW.range, false);
@@ -1270,6 +1305,43 @@ export class ArenaScene extends Phaser.Scene {
       }
       g.strokePath();
     }
+  }
+
+  private drawSlide(slide: Slide, box: Box, t: number) {
+    const g = this.slideGuide;
+    if (!g) return;
+    const cx = (box.x0 + box.x1) / 2;
+    const cy = (box.y0 + box.y1) / 2;
+    const dx = slide.x - cx;
+    const dy = slide.y - cy;
+    const len = Math.hypot(dx, dy);
+    if (len > 24) {
+      const ux = dx / len;
+      const uy = dy / len;
+      const hw = (box.x1 - box.x0) / 2;
+      const hh = (box.y1 - box.y0) / 2;
+      const edge = Math.min(Math.abs(ux) > 0.01 ? hw / Math.abs(ux) : Infinity, Math.abs(uy) > 0.01 ? hh / Math.abs(uy) : Infinity);
+      const from = edge + 18;
+      const to = len + (slide.body ? 0 : edge);
+      const gap = 44;
+      const run = this.ctx.reducedMotion ? 0 : (t / 9) % gap;
+      const v = (along: number, side: number) => new Phaser.Math.Vector2(cx + ux * along - uy * side, cy + uy * along + ux * side * 0.6);
+      for (let d = from + run; d < to; d += gap) {
+        const k = Math.min(1, (d - from) / 40, (to - d) / 30 + 0.35);
+        const pts = [v(d - 12, -24), v(d + 10, 0), v(d - 12, 24)];
+        g.lineStyle(13, HEX.ink, 0.6 * k);
+        g.strokePoints(pts);
+        g.lineStyle(7, slide.body ? HEX.sun : HEX.paper, 0.95 * k);
+        g.strokePoints(pts);
+      }
+    }
+    const foe = slide.body as Fighter | null;
+    if (!foe) return;
+    const pulse = this.ctx.reducedMotion ? 1 : 1 + Math.sin(t / 90) * 0.08;
+    g.lineStyle(13, HEX.ink, 0.7);
+    g.strokeEllipse(foe.x, foe.y + 2, 150 * pulse, 54 * pulse);
+    g.lineStyle(7, HEX.sun, 1);
+    g.strokeEllipse(foe.x, foe.y + 2, 150 * pulse, 54 * pulse);
   }
 
   private dashedRing(g: Phaser.GameObjects.Graphics, x: number, y: number, rx: number, ry: number, spin: number, width: number, color: number, alpha: number) {
@@ -1443,6 +1515,7 @@ export class ArenaScene extends Phaser.Scene {
           this.sfx("thud", 0.6, 60);
           this.room.blockOf(blk.box.index)?.prop?.poke(0.9, Math.sign(p.vx) || 1, (n, v) => this.sfx(n, v, 120));
           if (blk.box.fort) this.hitFort(blk.box, p);
+          if (blk.box.gift) this.hitGift(blk.box, p);
           this.room.impact(bx, by, 0.7, (n, v) => this.sfx(n, v, 120));
           p.stop(bx, by, p.z);
           this.missed(p);
@@ -1469,6 +1542,13 @@ export class ArenaScene extends Phaser.Scene {
     this.pillows = this.pillows.filter((p) => p.alive);
   }
 
+  private watchCamping(t: number) {
+    const p = this.player;
+    if (!this.room.gifts || !p?.alive || this.mode !== "play") return null;
+    if (Math.hypot(p.x - this.camp.x, p.y - this.camp.y) > CAMP.reach) this.camp = { x: p.x, y: p.y, since: t };
+    return t - this.camp.since > CAMP.ms ? p : null;
+  }
+
   private watchHiding(t: number) {
     const p = this.player;
     const foes = this.fighters.filter((f) => f.alive && !f.isPlayer);
@@ -1481,6 +1561,82 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.truce = hiding;
     return hiding ? p : null;
+  }
+
+  private hitGift(box: Box, p: Pillow) {
+    launchGift(box, p.vx, p.vy, p.owner, shove(p.owner.stats.pillow));
+    if (p.owner.isPlayer) this.engagedAt = this.t;
+    const loud = p.owner.isPlayer ? 1 : 0.65;
+    this.room.giftView(box)?.launch(Math.sign(p.vx) || 1, (n, v) => this.sfx(n, v, 60), loud);
+  }
+
+  private clearFallen(t: number) {
+    for (const f of this.fighters) if (!f.alive && t - f.koAt > KO_FLIGHT) this.resolve(f);
+  }
+
+  private updateGifts(t: number, dt: number) {
+    const floor = this.room.gifts;
+    if (!floor) return;
+    this.clearFallen(t);
+    if (!floor.busy) return;
+    const events = this.giftEvents;
+    events.length = 0;
+    floor.step(dt, this.fighters, events);
+    for (const ev of events) {
+      const view = this.room.giftView(ev.box);
+      if (ev.kind === "strike") this.strike(t, ev.box, ev.body as Fighter, ev.vx, ev.vy);
+      else if (ev.kind === "bump") {
+        view?.bump(ev.speed, (n, v) => this.sfx(n, v, 70));
+        if (ev.other?.gift) this.room.giftView(ev.other)?.launch(Math.sign(ev.other.gift.vx) || 1, (n, v) => this.sfx(n, v, 70), 0.6, true);
+        else if (ev.other) {
+          const prop = this.room.blockOf(ev.other.index)?.prop;
+          const power = Math.min(1, ev.speed / GIFT.speed);
+          const dir = Math.sign(ev.box.gift!.vx) || 1;
+          prop?.poke(0.7 * power, dir, (n, v) => this.sfx(n, v, 120));
+          if (prop) this.room.ambient.dining?.thump(prop.def.key, power, dir, (n, v) => this.sfx(n, v, 90));
+        }
+      } else this.settleGift(ev.box);
+    }
+  }
+
+  private settleGift(box: Box) {
+    const nav = this.room.nav;
+    const free = () => {
+      nav.refresh();
+      return this.fighters.every((f) => !f.alive || nav.reachable(f.x, f.y));
+    };
+    if (!free()) this.room.gifts?.retreat(box, free);
+  }
+
+  private strike(t: number, box: Box, f: Fighter, vx: number, vy: number) {
+    const gift = box.gift!;
+    const owner = gift.by as Fighter;
+    const before = f.hp;
+    const view = this.room.giftView(box);
+    if (this.mode === "over" || t < f.invulnUntil || !f.hurt(t, vx, vy, owner, GIFT.knock, GIFT.damage)) {
+      gift.vx *= 0.3;
+      gift.vy *= 0.3;
+      gift.spent = true;
+      view?.bump(GIFT.speed * 0.4, (n, v) => this.sfx(n, v, 70));
+      return;
+    }
+    gift.spent = true;
+    gift.vx *= 0.22;
+    gift.vy *= 0.22;
+    f.bowl(t, GIFT.stun);
+    view?.burst(Math.sign(vx) || 1);
+    owner.hits += 1;
+    if (owner.isPlayer) this.engagedAt = this.t;
+    if (owner.isPlayer && this.mode === "play") {
+      this.feats.gifts += 1;
+      this.feats.streak += 1;
+      this.feats.bestStreak = Math.max(this.feats.bestStreak, this.feats.streak);
+      if (!f.alive) this.feats.giftKos += 1;
+    }
+    const counting = owner.isPlayer && this.mode === "play" && ARENAS[this.levelIndex].feats.includes("gifts") && this.feats.gifts <= NEED.gifts;
+    this.land(owner, f, f.x, f.y - 70, counting ? this.text.giftCount(this.feats.gifts, NEED.gifts) : this.text.giftHit, CSS.sun, Math.min(GIFT.damage, before));
+    this.sfx("bowl", f.isPlayer || owner.isPlayer ? 1 : 0.6);
+    if (!f.alive) this.onKo(f, owner);
   }
 
   private hitFort(box: Box, p: Pillow) {
@@ -1570,28 +1726,41 @@ export class ArenaScene extends Phaser.Scene {
     if (owner.isPlayer) this.engagedAt = this.t;
     if (owner.isPlayer && this.mode === "play") this.countHit(p, f);
     p.hitSomeone = true;
+    const banked = owner.isPlayer && p.bounces > 0 && this.mode === "play";
+    const counting = banked && ARENAS[this.levelIndex].feats.includes("bank") && this.feats.banks <= NEED.banks;
+    this.land(owner, f, p.img.x, p.img.y, banked ? (counting ? this.text.bankCount(this.feats.banks, NEED.banks) : this.text.bankHit) : null);
+    p.stop(p.x, p.y, p.z, true);
+    if (p.special) {
+      this.word(this.text.thump, f.x, f.top - 80, CSS.sun, 64);
+      this.wave(f.x, f.y, owner, f);
+      if (f.alive && !this.attract) {
+        f.daze(this.t, SPECIAL.daze);
+        this.dropPillow(f);
+        this.dazeStars(f, SPECIAL.daze);
+      }
+    }
+    if (!this.attract && !f.alive) this.onKo(f, owner);
+  }
+
+  private land(owner: Fighter, f: Fighter, x: number, y: number, shout: string | null, color: string = CSS.screen, damage = 1) {
     if (f.isPlayer) this.playerSafeUntil = Math.max(this.playerSafeUntil, this.t + 1000);
     const playerInvolved = f.isPlayer || owner.isPlayer;
     const ending = !this.attract && this.mode === "play" && !f.alive && (f.isPlayer || this.fighters.every((o) => o === f || o.isPlayer || !o.alive));
     if (f.isPlayer) {
-      this.damageTaken += 1;
+      this.damageTaken += damage;
       this.feats.dodges = 0;
     }
-    const y = f.y - 120;
-    this.impact(p.img.x, p.img.y, f.y + 4, !f.alive);
+    this.impact(x, y, f.y + 4, !f.alive);
     this.heartPop(f);
     if (f.isPlayer && this.hurtFlash) {
       this.tweens.killTweensOf(this.hurtFlash);
       this.hurtFlash.setAlpha(0.45);
       this.tweens.add({ targets: this.hurtFlash, alpha: 0, duration: 420, ease: "Quad.easeOut" });
     }
-    this.feathers(f.x, y, f.alive ? 7 : ending ? 26 : 16, f.alive ? 80 : ending ? 190 : 140);
-    const banked = owner.isPlayer && p.bounces > 0 && this.mode === "play";
-    if (banked) {
-      const counting = ARENAS[this.levelIndex].feats.includes("bank") && this.feats.banks <= NEED.banks;
-      const text = counting ? this.text.bankCount(this.feats.banks, NEED.banks) : this.text.bankHit;
-      this.word(text, f.x, f.top - 20, CSS.screen, f.alive ? 46 : 56);
-      this.ctx.onEvent({ type: "announce", message: text });
+    this.feathers(f.x, f.y - 120, f.alive ? 7 : ending ? 26 : 16, f.alive ? 80 : ending ? 190 : 140);
+    if (shout) {
+      this.word(shout, f.x, f.top - 20, color, f.alive ? 46 : 56);
+      if (owner.isPlayer) this.ctx.onEvent({ type: "announce", message: shout });
     } else this.word(Phaser.Utils.Array.GetRandom(this.text.hitWords) as string, f.x + Phaser.Math.Between(-20, 20), f.top - 20, CSS.sun, f.alive ? 46 : 56);
     this.sfx("hit", playerInvolved ? 0.95 : 0.55, 0, f.isPlayer ? 0.84 : Phaser.Math.FloatBetween(0.92, 1.1));
     if (f.isPlayer && this.time.now - this.lastOuch > 300) {
@@ -1604,16 +1773,6 @@ export class ArenaScene extends Phaser.Scene {
       else if (f.isPlayer || !f.alive) this.cameras.main.shake(f.alive ? 90 : 120, f.alive ? 0.0035 : 0.004);
     }
     this.room.impact(f.x, f.y, 0.7, (n, v) => this.sfx(n, v, 120));
-    p.stop(p.x, p.y, p.z, true);
-    if (p.special) {
-      this.word(this.text.thump, f.x, f.top - 80, CSS.sun, 64);
-      this.wave(f.x, f.y, owner, f);
-      if (f.alive && !this.attract) {
-        f.daze(this.t, SPECIAL.daze);
-        this.dropPillow(f);
-        this.dazeStars(f, SPECIAL.daze);
-      }
-    }
     if (!this.attract && owner.alive) this.hud?.cheerFace(owner.kid);
     if (!this.attract && this.mode === "play" && !owner.isPlayer && owner.alive && owner !== f && Math.random() < GLOAT.chance[owner.kid] + (f.alive ? 0 : 0.35)) owner.gloat(this.t, GLOAT.ms);
     if (this.attract) {
@@ -1623,7 +1782,6 @@ export class ArenaScene extends Phaser.Scene {
     this.hud?.setHp(f.kid, f.hp, "hit");
     if (f.isPlayer && f.alive) this.ctx.onEvent({ type: "announce", message: this.text.hit(this.text.hearts(f.hp)) });
     if (owner.isPlayer) this.ctx.onEvent({ type: "score", score: owner.hits * SCORE.hit + owner.kos * SCORE.ko });
-    if (!f.alive) this.onKo(f, owner);
   }
 
   private countHit(p: Pillow, f: Fighter) {
@@ -1682,13 +1840,14 @@ export class ArenaScene extends Phaser.Scene {
   private orbitStars(f: Fighter) {
     if (this.ctx.reducedMotion) return;
     const stars = [0, 1, 2].map(() => this.add.image(f.x, f.y - 150, "star").setScale(0.55).setDepth(f.y + 1));
+    this.koStars.push(...stars);
     const state = { a: 0 };
     this.tweens.add({
       targets: state,
       a: Math.PI * 2,
       duration: 1400,
       repeat: -1,
-      onUpdate: () => stars.forEach((s, i) => s.setPosition(f.x - 6 + Math.cos(state.a + (i * Math.PI * 2) / 3) * 50, f.y - 160 + Math.sin(state.a + (i * Math.PI * 2) / 3) * 14)),
+      onUpdate: () => stars.forEach((s, i) => s.active && s.setPosition(f.x - 6 + Math.cos(state.a + (i * Math.PI * 2) / 3) * 50, f.y - 160 + Math.sin(state.a + (i * Math.PI * 2) / 3) * 14)),
     });
   }
 
@@ -1745,7 +1904,9 @@ export class ArenaScene extends Phaser.Scene {
       f.cancelThrow();
     }
     this.music?.quiet();
-    const finale = won && this.levelIndex === ARENAS.length - 1;
+    const arena = ARENAS[this.levelIndex];
+    const finale = won && this.levelIndex === CAMPAIGN.length - 1;
+    const santa = won && Boolean(this.room.ambient.dining);
     this.time.delayedCall(won ? 900 : 1500, () => this.music?.finale(won, finale));
     const placement = won ? 1 : others.length === 1 ? 2 : 3;
     const winner = won ? p : others.length === 1 ? others[0] : null;
@@ -1761,7 +1922,7 @@ export class ArenaScene extends Phaser.Scene {
         winner.cheer();
         hud.setCheer(winner.kid);
         if (!reduced) {
-          if (!finale) this.celebrateCamera(winner);
+          if (!finale && !santa) this.celebrateCamera(winner);
           this.confetti(winner.x, winner.y - 260);
         }
       }
@@ -1789,7 +1950,6 @@ export class ArenaScene extends Phaser.Scene {
     if (won) {
       stats.wins[p.kid] += 1;
     }
-    const arena = ARENAS[this.levelIndex];
     this.feats.fortsLeft = this.room.forts.filter((f) => (f.box.fort?.hp ?? 0) > 0).length;
     const challenges = settleChallenges(stats, arena.id, arena.feats, p.kid, won, this.feats);
     saveStats(stats);
@@ -1797,10 +1957,12 @@ export class ArenaScene extends Phaser.Scene {
     if (won) achievements.push("pajama-first");
     if (won && this.damageTaken === 0) achievements.push("pajama-flawless");
     if (won && KIDS.every((k) => stats.wins[k] > 0)) achievements.push("pajama-trio");
+    if (won && arena.special) achievements.push("pajama-christmas");
     const record = getGameRecord("pajama-war");
     const copy = resultCopy({
       arena: this.levelIndex,
-      total: ARENAS.length,
+      total: CAMPAIGN.length,
+      special: Boolean(arena.special),
       won,
       place: placement,
       kid: p.kid,
@@ -1823,9 +1985,9 @@ export class ArenaScene extends Phaser.Scene {
         kid: KIDS.indexOf(p.kid),
       },
       achievements,
-      level: { index: this.levelIndex, id: arena.id, title: arena.title[this.locale], total: ARENAS.length },
+      level: { index: this.levelIndex, id: arena.id, title: arena.title[this.locale], total: CAMPAIGN.length, ...(arena.special ? { special: true } : {}) },
       copy,
-      summary: this.text.summary(fmt(this.matchTime), p.throws, hits, arena.mechanic ? this.text.mechanicCount[arena.mechanic](arena.mechanic === "ricochet" ? this.feats.banks : arena.mechanic === "special" ? this.feats.grabs : this.feats.fortsLeft) : null),
+      summary: this.text.summary(fmt(this.matchTime), p.throws, hits, arena.mechanic ? this.text.mechanicCount[arena.mechanic](arena.mechanic === "ricochet" ? this.feats.banks : arena.mechanic === "special" ? this.feats.grabs : arena.mechanic === "gift" ? this.feats.gifts : this.feats.fortsLeft) : null),
       ...(won && stars < 3 ? { starHint: this.text.starHint(stars) } : {}),
       alt: this.text.alt,
       featured: p.kid,
@@ -1834,7 +1996,8 @@ export class ArenaScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "score", score });
     this.pending = result;
     if (finale) this.playFinale(p);
-    this.resultTimer = this.time.delayedCall(finale ? FINALE.result : won ? 2600 : 2400, () => this.sendResult());
+    if (santa) this.playSanta(p);
+    this.resultTimer = this.time.delayedCall(santa ? SANTA.result : finale ? FINALE.result : won ? 2600 : 2400, () => this.sendResult());
   }
 
   private playFinale(w: Fighter) {
@@ -1850,6 +2013,99 @@ export class ArenaScene extends Phaser.Scene {
       this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
     });
     beat(FINALE.line, () => this.finaleLine(w, reply));
+  }
+
+  private playSanta(w: Fighter) {
+    const dining = this.room.ambient.dining!;
+    const beat = (ms: number, fn: () => void) => this.time.delayedCall(ms, () => this.pending && fn());
+    const night = this.add.rectangle(W / 2, H / 2, W * 2, H * 3, HEX.plum950, 1).setDepth(1300).setAlpha(0);
+    const dark = { k: 0 };
+    const dimTo = (k: number, duration: number) =>
+      this.tweens.add({
+        targets: dark,
+        k,
+        duration: this.ctx.reducedMotion ? 1 : duration,
+        onUpdate: () => {
+          night.setAlpha(dark.k * SANTA.night);
+          dining.setDim(dark.k);
+        },
+      });
+    beat(SANTA.listen, () => {
+      this.music?.quiet();
+      this.sfx("sleigh", 0.7);
+      w.listen();
+      this.word("!", w.x, w.top - 30, CSS.tangerine, 62);
+    });
+    beat(SANTA.look, () => this.lookAt(dining.sky.x, dining.sky.y, 560, SANTA_ZOOM.sky[this.frame.kind]));
+    beat(SANTA.fly, () => {
+      dining.fly();
+      this.sfx("sleigh", 1);
+      this.ctx.onEvent({ type: "announce", message: this.text.santa.seen, transient: true });
+    });
+    beat(SANTA.line, () => {
+      this.lookAt(w.x, w.y - 130, 520, CLOSE_ZOOM[this.frame.kind]);
+      this.finaleLine(w, this.text.santa.kid[w.kid], SANTA.lineHold, "hush");
+    });
+    beat(SANTA.sleep, () => {
+      this.koStars.forEach((star) => star.destroy());
+      this.koStars = [];
+      for (const f of this.fighters) f.lieDown();
+      this.music?.lullaby();
+    });
+    beat(SANTA.sleep + 260, () => this.fighters.forEach((f) => this.snore(f)));
+    beat(SANTA.dark, () => {
+      this.sfx("switch", 0.9);
+      dimTo(1, 160);
+      this.lookAt(dining.snack.x, dining.snack.y, 640, SANTA_ZOOM.snack[this.frame.kind]);
+    });
+    beat(SANTA.snack, () => {
+      const { x, y } = dining.snack;
+      [0, 1, 2].forEach((i) =>
+        beat(i * SANTA.bite + 1, () => {
+          const last = i === 2;
+          this.sfx(last ? "gulp" : "munch", 0.9);
+          this.word(last ? this.text.santa.gulp : this.text.santa.munch, x - 36 + i * 44, y - 34 - (i % 2) * 22, CSS.paper, 34);
+          dining.nibble(last);
+        }),
+      );
+    });
+    beat(SANTA.light, () => {
+      this.sfx("switch", 0.9);
+      dimTo(0, 200);
+      dining.sparkle();
+    });
+    beat(SANTA.voice, () => {
+      this.sfx("hoho", 0.9);
+      this.hud?.voice(this.text.santa.voice, this.frame.kind === "tall" ? "bottom" : "right", SANTA.voiceHold);
+      this.ctx.onEvent({ type: "announce", message: this.text.santa.done });
+    });
+  }
+
+  private snore(f: Fighter) {
+    if (this.ctx.reducedMotion) return;
+    for (let i = 0; i < 3; i += 1) {
+      const z = cartoonText(this, f.x + f.facing * 46, f.y - 60, "z", { size: 34 + i * 8, color: CSS.paper, font: this.ctx.fonts.display, stroke: 0.2 }).setOrigin(0.5).setDepth(1440).setAlpha(0);
+      this.tweens.add({ targets: z, x: z.x + f.facing * (18 + i * 14), y: z.y - 60 - i * 30, alpha: { from: 1, to: 0 }, delay: 200 + i * 420, duration: 1100, onComplete: () => z.destroy() });
+    }
+  }
+
+  private lookAt(x: number, y: number, ms: number, zoom: number) {
+    const f = this.frame;
+    const cam = this.cameras.main;
+    const z = (f.kind === "full" ? 1 : f.zoom) * zoom;
+    const vw = f.width / z;
+    const vh = f.height / z;
+    const minTop = f.kind === "tall" ? Math.max(-WALL_EXT, this.ceilingY) : 0;
+    const maxBottom = f.kind === "tall" ? LIP + f.deck / z : H;
+    const shift = f.kind === "full" ? 0 : (f.hud - f.deck) / 2 / z;
+    const cx = vw >= W ? W / 2 : Phaser.Math.Clamp(x, vw / 2, W - vw / 2);
+    const cy = Phaser.Math.Clamp(y - shift, minTop + vh / 2, Math.max(minTop + vh / 2, maxBottom - vh / 2));
+    if (this.ctx.reducedMotion) {
+      cam.setZoom(z).centerOn(cx, cy);
+      return;
+    }
+    cam.pan(cx, cy, ms, "Sine.easeInOut", true);
+    cam.zoomTo(z, ms, "Sine.easeInOut", true);
   }
 
   private closeUpPose(w: Fighter) {
@@ -1967,9 +2223,9 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  private finaleLine(w: Fighter, line: string) {
-    w.boast();
-    this.sfx("giggle", 0.6);
+  private finaleLine(w: Fighter, line: string, hold = FINALE.lineHold, pose: "react" | "hush" = "react") {
+    w.boast(pose);
+    this.sfx(pose === "hush" ? "shush" : "giggle", 0.6);
     const view = this.closeView(w);
     const f = this.frame;
     const k = (f.kind === "full" ? LINE_FONT.full : LINE_FONT.compact * f.unit) / BALLOON_FONT / view.zoom;
@@ -1986,12 +2242,12 @@ export class ArenaScene extends Phaser.Scene {
     this.ctx.onEvent({ type: "announce", message: `${KID_INFO[w.kid].name}: ${line.replace(/\n/g, " ")}` });
     if (this.ctx.reducedMotion) {
       box.setScale(k);
-      this.tweens.add({ targets: box, alpha: 0, delay: FINALE.lineHold, duration: 220, onComplete: () => box.destroy() });
+      this.tweens.add({ targets: box, alpha: 0, delay: hold, duration: 220, onComplete: () => box.destroy() });
       return;
     }
     box.setScale(k * 0.5).setAlpha(0);
     this.tweens.add({ targets: box, scale: k, alpha: 1, duration: 200, ease: "Back.easeOut" });
-    this.tweens.add({ targets: box, alpha: 0, y: cy - 12 / view.zoom, delay: FINALE.lineHold, duration: 240, onComplete: () => box.destroy() });
+    this.tweens.add({ targets: box, alpha: 0, y: cy - 12 / view.zoom, delay: hold, duration: 240, onComplete: () => box.destroy() });
   }
 
   private liftWinner(w: Fighter) {

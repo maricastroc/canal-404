@@ -95,6 +95,21 @@ export const PAJAMA_REACTIONS: Record<KidId, SpriteSpec> = {
   mila: sprite("react", "front", "tired", { pelvis: STAND, head: { tilt: 10 }, near: { arm: arm(26, 104, "open"), leg: leg(6, 2) }, far: { arm: arm(26, 104, "open"), leg: leg(6, 2) }, contact: ground }),
 };
 
+export const PAJAMA_SLEEP: SpriteSpec = sprite("sleep", "front", "asleep", {
+  pelvis: [0, -8],
+  lean: 5,
+  head: { tilt: 22 },
+  near: { arm: arm(20, 8, "relaxed"), leg: lift(80, 100, [0.8, 0.86], -78) },
+  far: { arm: arm(14, -6, "relaxed"), leg: lift(80, 106, [0.8, 0.86], -78) },
+  contact: { kind: "seat", y: 0 },
+});
+
+export const PAJAMA_HUSH: Record<KidId, SpriteSpec> = {
+  deco: sprite("hush", "front", "sneaky", { pelvis: STAND, lean: 4, head: { tilt: 8 }, near: { arm: { reach: [6, -129], bend: -1, hand: "point" }, leg: leg(10, 2) }, far: { arm: arm(48, 84, "open"), leg: leg(10, 2) }, contact: ground }),
+  bruno: sprite("hush", "front", "surprised", { pelvis: STAND, lean: 3, head: { tilt: 5 }, near: { arm: { reach: [6, -129], bend: -1, hand: "point" }, leg: leg(6, 2) }, far: { arm: arm(44, 80, "open"), leg: leg(6, 2) }, contact: ground }),
+  mila: sprite("hush", "front", "suspicious", { pelvis: STAND, head: { tilt: 6 }, near: { arm: { reach: [6, -129], bend: -1, hand: "point" }, leg: leg(6, 2) }, far: { arm: arm(14, 4, "relaxed"), leg: leg(6, 2) }, contact: ground }),
+};
+
 export const PAJAMA_FACES: Record<HudFace, Expression> = { normal: "neutral", happy: "celebrating", ouch: "hurt", dizzy: "dizzy" };
 
 export type PillowAnchor = { x: number; y: number; angle: number; layer: "front" | "back" };

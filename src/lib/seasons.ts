@@ -10,6 +10,13 @@ export function seasonalLevel(levels: readonly LevelMeta[] | undefined, now = ne
   return levels?.findIndex((level) => level.season && inSeason(level.season, now)) ?? -1;
 }
 
+export function seasonalPick<G extends { slug: string; levels?: readonly LevelMeta[] }>(games: readonly G[], played: (game: G, level: string) => boolean, now = new Date()) {
+  const open = games.filter((game) => seasonalLevel(game.levels, now) >= 0);
+  const fresh = open.filter((game) => !played(game, game.levels![seasonalLevel(game.levels, now)].id));
+  const pool = fresh.length ? fresh : open;
+  return pool[Number(missionDay(now).slice(-2)) % Math.max(1, pool.length)];
+}
+
 export function campaignLevels(levels: readonly LevelMeta[]) {
   return levels.filter((level) => !level.season);
 }

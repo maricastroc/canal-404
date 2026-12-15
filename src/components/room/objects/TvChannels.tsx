@@ -330,7 +330,7 @@ export function ChannelContent({ id, christmas }: { id: ChannelId; christmas: bo
     case "pajama-war":
       return (
         <>
-          <PajamaScreen />
+          <PajamaScreen festive={christmas} />
           <ChannelLogo game={channels[id].game!} />
         </>
       );

@@ -76,13 +76,73 @@ const PROPS: [string, number, number][] = [
     [`fort-chairs${s}`, 300, 190],
     [`fort-table${s}`, 270, 180],
   ]),
+  ["xmas-tree", 440, 500],
+  ["xmas-star", 80, 88],
+  ["cat-peek", 132, 104],
+  ["tree-gifts", 308, 100],
+  ["window-xmas", 470, 270],
+  ["window-xmas-front", 470, 270],
+  ["santa-flyby", 190, 86],
+  ["sideboard", 464, 190],
+  ["nativity", 134, 92],
+  ["poinsettia", 92, 106],
+  ["santa-snack", 136, 92],
+  ["santa-snack-done", 136, 92],
+  ["wreath", 132, 142],
+  ["xmas-clock", 104, 160],
+  ["clock-pendulum", 24, 44],
+  ["rug-xmas", 700, 320],
+  ["rocking-chair", 184, 236],
+  ["clay-filter", 104, 212],
+  ["floor-fan", 132, 268],
+  ["fan-blades", 100, 100],
+  ["fan-grill", 132, 132],
+  ["dining-table", 520, 244],
+  ["dining-chair", 104, 196],
+  ["feast-turkey", 196, 100],
+  ["feast-panettone", 116, 108],
+  ["feast-soda", 50, 122],
+  ["feast-fruit", 138, 136],
+  ["feast-toast", 128, 70],
+  ["feast-candle", 46, 96],
+  ["gift-big", 160, 140],
+  ["gift-tall", 124, 156],
+  ["gift-round", 156, 132],
+  ["gift-wide", 196, 124],
+  ["gift-bike", 224, 158],
+  ["gift-ball", 136, 140],
+  ["gift-bike-wheel", 74, 74],
+  ...(["rip1", "rip2"] as const).flatMap((s): [string, number, number][] => [
+    [`gift-big-${s}`, 160, 140],
+    [`gift-tall-${s}`, 124, 156],
+    [`gift-round-${s}`, 156, 132],
+    [`gift-wide-${s}`, 196, 124],
+    [`gift-bike-${s}`, 224, 158],
+    [`gift-ball-${s}`, 136, 140],
+  ]),
+  ["xmas-baubles", 528, 50],
+  ["feast-plates", 300, 36],
+  ["feast-toast-one", 56, 32],
+  ["garland", 320, 104],
+  ["garland-bow", 84, 76],
+  ["bow-gold", 96, 60],
+  ["bow-red", 96, 60],
   ["pillow", 104, 76],
   ["feather", 48, 22],
 ];
 
 const PROP_SIZE = new Map(PROPS.map(([key, w, h]) => [key, [w, h] as const]));
 const SHARED = ["pillow", "feather"];
-const PARTS: Record<string, string[]> = { tree: ["tree-trunk", "tree-crown"] };
+const PARTS: Record<string, string[]> = {
+  tree: ["tree-trunk", "tree-crown"],
+  "xmas-tree": ["xmas-tree", "xmas-star", "xmas-baubles", "cat-peek"],
+  "dining-table": ["dining-table", "feast-plates", "feast-toast-one"],
+  "gift-bike": ["gift-bike", "gift-bike-wheel"],
+  "xmas-clock": ["xmas-clock", "clock-pendulum"],
+  "window-xmas": ["window-xmas", "window-xmas-front"],
+  "floor-fan": ["floor-fan", "fan-blades", "fan-grill"],
+  "gift-big": ["gift-big", "bow-gold", "bow-red"],
+};
 
 function arenaArt(level: number) {
   const def = ARENAS[Phaser.Math.Clamp(level, 0, ARENAS.length - 1)];
@@ -97,14 +157,42 @@ function arenaArt(level: number) {
   return [...keys].filter((k) => PROP_SIZE.has(k));
 }
 
-export function loadArenaArt(scene: Phaser.Scene, level: number) {
-  const ctx = scene.registry.get("ctx") as GameHostContext;
-  localizeArt(scene, ctx.locale);
-  for (const key of arenaArt(level)) {
+function loadProps(scene: Phaser.Scene, keys: readonly string[]) {
+  localizeArt(scene, (scene.registry.get("ctx") as GameHostContext).locale);
+  for (const key of keys) {
     if (scene.textures.exists(key)) continue;
     const [width, height] = PROP_SIZE.get(key)!;
     scene.load.svg(key, `${BASE}${key}.svg`, { width: width * 1.25, height: height * 1.25 });
   }
+}
+
+export function loadGarland(scene: Phaser.Scene) {
+  loadProps(scene, ["garland", "garland-bow"]);
+}
+
+const LATE_MS = 4000;
+
+export function loadSpecialLater(scene: Phaser.Scene, level: number) {
+  const asked = (scene.registry.get("lateArt") as number | undefined) ?? -Infinity;
+  if (performance.now() - asked < LATE_MS) return;
+  scene.registry.set("lateArt", performance.now());
+  const gifts = ARENAS[level].props.filter((p) => p.gift).map((p) => p.key);
+  loadProps(scene, [...gifts.flatMap((key) => [`${key}-rip1`, `${key}-rip2`]), "santa-flyby", "santa-snack-done"]);
+  for (const kid of KIDS) {
+    for (const facing of [1, -1]) {
+      for (const pose of ["sleep", "hush"] as const) {
+        const t = kidTexture(kid, pose, facing);
+        if (!scene.textures.exists(t.key)) scene.load.svg(t.key, `${BASE}${t.key}.svg`, { width: t.w * KID_RES, height: t.h * KID_RES });
+      }
+    }
+  }
+  if (scene.load.list.size > 0) scene.load.start();
+}
+
+export function loadArenaArt(scene: Phaser.Scene, level: number) {
+  const ctx = scene.registry.get("ctx") as GameHostContext;
+  localizeArt(scene, ctx.locale);
+  loadProps(scene, arenaArt(level));
 }
 
 export class BootScene extends Phaser.Scene {

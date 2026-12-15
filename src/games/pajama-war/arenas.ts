@@ -22,6 +22,7 @@ export type PropDef = {
   depth?: number;
   glow?: { dx: number; dy: number; r: number; color: number; alpha?: number };
   fort?: number;
+  gift?: number;
 };
 
 export type ArenaDef = {
@@ -29,7 +30,7 @@ export type ArenaDef = {
   title: Localized<string>;
   goal: Localized<string>;
   feats: readonly [FeatId, FeatId];
-  theme: "bedroom" | "living" | "yard" | "attic";
+  theme: "bedroom" | "living" | "yard" | "attic" | "dining";
   wallBottom: number;
   bounds: { x0: number; y0: number; x1: number; y1: number };
   spawns: [number, number][];
@@ -41,8 +42,9 @@ export type ArenaDef = {
   cat?: [number, number, number][];
   cushions?: { key: string; x: number; y: number; angle: number }[];
   fireflies?: number;
-  mechanic?: "ricochet" | "special" | "fort";
+  mechanic?: "ricochet" | "special" | "fort" | "gift";
   call: CallSide;
+  special?: boolean;
   specialSpots?: [number, number][];
 };
 
@@ -233,4 +235,61 @@ export const ARENAS: ArenaDef[] = [
       [960, 1000, 0xfff3b0, -4],
     ],
   },
+  {
+    id: "christmas",
+    title: localized({ "pt-BR": "Ceia de Natal", en: "Christmas Dinner" }),
+    goal: localized({ "pt-BR": "Acerte um presente e ele desliza em cima de quem estiver na frente.", en: "Hit a gift and it slides right into whoever is in the way." }),
+    feats: ["gifts", "giftKo"],
+    theme: "dining",
+    call: "left",
+    special: true,
+    wallBottom: 350,
+    bounds: { x0: 130, y0: 440, x1: 1790, y1: 1020 },
+    spawns: [
+      [640, 975],
+      [300, 650],
+      [1640, 640],
+    ],
+    ai: 0.36,
+    rest: 2000,
+    mechanic: "gift",
+    lights: [],
+    props: [
+      { key: "xmas-clock", x: 250, y: 298, layer: "wall", react: "flap" },
+      { key: "window-xmas", x: 962, y: 342, layer: "wall", scale: 0.88, glow: { dx: 0, dy: -110, r: 300, color: 0x8fa8ff, alpha: 0.16 } },
+      { key: "wreath", x: 1480, y: 246, layer: "wall", scale: 0.74, react: "flap" },
+      { key: "rug-xmas", x: 520, y: 800, layer: "floor", scale: 0.92, origin: [0.5, 0.5] },
+      { key: "xmas-tree", x: 560, y: 480, layer: "sort", scale: 0.9, react: "rustle", block: { w: 250, h: 70, dy: 18 }, depth: 409.5 },
+      { key: "tree-gifts", x: 560, y: 498, layer: "sort", react: "bounce", depth: 409.8 },
+      { key: "sideboard", x: 1460, y: 480, layer: "sort", block: { w: 430, h: 52 }, depth: 409.5 },
+      { key: "nativity", x: 1340, y: 342, layer: "sort", react: "bounce", depth: 409.7 },
+      { key: "santa-snack", x: 1472, y: 344, layer: "sort", react: "bounce", depth: 409.7 },
+      { key: "poinsettia", x: 1596, y: 342, layer: "sort", react: "wobble", depth: 409.7 },
+      { key: "clay-filter", x: 1742, y: 500, layer: "sort", scale: 0.94, react: "wobble", block: { w: 84, h: 62 }, depth: 419.5 },
+      { key: "rocking-chair", x: 232, y: 566, layer: "sort", scale: 0.94, react: "wobble", block: { w: 150, h: 40 }, depth: 507.5 },
+      { key: "dining-chair", x: 906, y: 748, layer: "sort", scale: 0.94, react: "wobble", depth: 641.6 },
+      { key: "dining-chair", x: 1454, y: 748, layer: "sort", scale: 0.94, flip: true, react: "wobble", depth: 641.6 },
+      { key: "dining-table", x: 1180, y: 770, layer: "sort", scale: 0.92, block: { w: 610, h: 110 }, depth: 641.5 },
+      { key: "feast-soda", x: 1086, y: 618, layer: "sort", scale: 0.84, depth: 641.7 },
+      { key: "feast-candle", x: 1136, y: 612, layer: "sort", scale: 0.84, depth: 641.7 },
+      { key: "feast-fruit", x: 1270, y: 620, layer: "sort", scale: 0.84, depth: 641.7 },
+      { key: "feast-candle", x: 1350, y: 614, layer: "sort", scale: 0.84, depth: 641.7 },
+      { key: "feast-toast", x: 1040, y: 650, layer: "sort", scale: 0.84, depth: 641.8 },
+      { key: "feast-turkey", x: 1180, y: 654, layer: "sort", scale: 0.84, depth: 641.8 },
+      { key: "feast-panettone", x: 1330, y: 652, layer: "sort", scale: 0.84, depth: 641.8 },
+      { key: "floor-fan", x: 1748, y: 792, layer: "sort", scale: 0.92, react: "wobble", block: { w: 76, h: 26 }, depth: 747.5 },
+      { key: "gift-big", x: 420, y: 760, layer: "sort", block: { w: 148, h: 56, tall: true, dy: -4 }, gift: 0.92 },
+      { key: "gift-tall", x: 770, y: 640, layer: "sort", block: { w: 112, h: 52, tall: true, dy: -4 }, gift: 1 },
+      { key: "gift-ball", x: 660, y: 850, layer: "sort", block: { w: 110, h: 46, tall: true, dy: -2 }, gift: 1.2 },
+      { key: "gift-wide", x: 1080, y: 920, layer: "sort", block: { w: 182, h: 54, tall: true, dy: -4 }, gift: 0.88 },
+      { key: "gift-round", x: 1610, y: 900, layer: "sort", block: { w: 136, h: 54, tall: true, dy: -4 }, gift: 1.06 },
+      { key: "gift-bike", x: 270, y: 930, layer: "sort", block: { w: 190, h: 44, tall: true, dy: -4 }, gift: 1.28 },
+    ],
+    floorPillows: [
+      [760, 820, 0xffd2e6, -10],
+      [1400, 960, 0xe6ddff, 8],
+    ],
+  },
 ];
+
+export const CAMPAIGN = ARENAS.filter((arena) => !arena.special);

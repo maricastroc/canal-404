@@ -6,7 +6,9 @@ import { arenaBoxes, NavGrid, solidBoxes, type Box } from "../nav";
 import type { PajamaSfx } from "../sounds";
 import type { Fonts } from "../../kit/ui";
 import { Ambient } from "./ambient";
+import { GiftFloor } from "../gifts";
 import { FortView, makeFortTextures } from "./forts";
+import { GiftView, makeGiftTextures } from "./gifts";
 import { HEX } from "@/games/kit/colors";
 
 const RES = 1.25;
@@ -52,6 +54,20 @@ const SHADOWS: Record<string, Footprint> = {
   "fort-box": [94, 186, 182, 32],
   "fort-chairs": [150, 182, 302, 38],
   "fort-table": [135, 172, 276, 38],
+  "xmas-tree": [220, 492, 210, 44],
+  "tree-gifts": [154, 92, 320, 30],
+  sideboard: [232, 184, 450, 34],
+  "clay-filter": [52, 206, 104, 22],
+  "rocking-chair": [92, 222, 190, 34],
+  "dining-table": [260, 226, 500, 70],
+  "dining-chair": [55, 190, 92, 20],
+  "floor-fan": [66, 254, 110, 26],
+  "gift-big": [80, 128, 172, 40],
+  "gift-tall": [62, 144, 136, 36],
+  "gift-round": [78, 120, 150, 34],
+  "gift-wide": [98, 112, 208, 38],
+  "gift-bike": [112, 150, 206, 26],
+  "gift-ball": [68, 132, 96, 24],
 };
 
 const WALL_SHADE_DEPTH = 5.5;
@@ -63,6 +79,8 @@ const BACKDROPS: Record<string, { at: Footprint; alpha: number; on?: string }> =
   mattresses: { at: [260, 58, 590, 170], alpha: 0.32 },
   tv: { at: [150, 96, 340, 230], alpha: 0.3 },
   bookshelf: { at: [140, 120, 320, 290], alpha: 0.3 },
+  sideboard: { at: [232, 90, 520, 180], alpha: 0.3 },
+  "xmas-tree": { at: [236, 300, 470, 440], alpha: 0.22 },
 };
 
 const FLOWER_TINTS = [0xf3eee0, HEX.sunPale, 0xd9c8f5];
@@ -97,8 +115,12 @@ const THEMES: Record<ArenaDef["theme"], Theme> = {
   bedroom: { wall: [0x5b3f9c, 0x4a3286, 0x6e52b4], floor: [0xb8774a, 0x9a5f38, 0xcf9262], side: 0x3b2870, base: HEX.woodDeep, dots: HEX.sunPale },
   living: { wall: [0xc8704a, 0xa85a3c, 0xdc8a5c], floor: [0x8c5a3c, 0x734630, 0xa66c48], side: 0x8a4a34, base: HEX.woodDark, dots: 0xffd18a },
   yard: { wall: [0x1c2a52, 0x16213f, 0x24346a], floor: [0x3f6a3a, 0x335a30, 0x4f7d44], side: 0x16213f, base: 0x2b3d26, dots: 0xffffff },
+  dining: { wall: [0xe2b876, 0xc99a58, 0xefcb8e], floor: [0xa5603c, 0x8a4c2f, 0xad6842], side: 0xb08a52, base: 0x2f5a48, dots: 0x8a6a3a },
   attic: { wall: [0x56676b, 0x47575b, 0x647679], floor: [0x8d7862, 0x77644f, 0xa38d75], side: 0x3a464a, base: 0x3e3530, dots: 0xd9e4e6 },
 };
+
+const WAINSCOT = { top: 226, h: 102 };
+const TACO = { w: 64, h: 30, slant: 30 };
 
 export const FORT_STAGES = ["", "-sag", "-down"] as const;
 
@@ -143,6 +165,70 @@ function drawGrass(g: Phaser.GameObjects.Graphics, t: Theme) {
     g.lineBetween(x + 1, y, x + 1, y - 11);
     g.lineBetween(x + 2, y, x + 7, y - 7);
   }
+}
+
+type Draw = (key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void) => void;
+
+function drawDining(scene: Phaser.Scene, gfx: Draw) {
+  const t = THEMES.dining;
+  const v = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
+  gfx("wall-dining", 160, 160, (g) => {
+    g.fillStyle(t.wall[0], 1);
+    g.fillRect(0, 0, 160, 160);
+    g.fillStyle(t.wall[2], 0.55);
+    g.fillRect(0, 0, 40, 160);
+    g.fillRect(80, 0, 40, 160);
+    g.fillStyle(t.wall[1], 0.75);
+    for (const x of [39, 79, 119, 158]) g.fillRect(x, 0, 2, 160);
+    for (const [x, y] of [[60, 34], [140, 114]]) {
+      g.fillStyle(0x7f9a6a, 0.8);
+      g.fillEllipse(x - 7, y + 4, 13, 6);
+      g.fillEllipse(x + 7, y + 4, 13, 6);
+      g.fillStyle(0xb5533f, 0.85);
+      g.fillCircle(x - 3, y - 3, 3.4);
+      g.fillCircle(x + 3, y - 3, 3.4);
+      g.fillCircle(x, y + 2, 3.4);
+    }
+    g.fillStyle(t.dots, 0.4);
+    for (const [x, y] of [[20, 74], [100, 154], [20, 154], [100, 74]]) g.fillCircle(x, y, 2.6);
+  });
+  gfx("wain-dining", 120, WAINSCOT.h, (g) => {
+    g.fillStyle(t.base, 1);
+    g.fillRect(0, 0, 120, WAINSCOT.h);
+    g.fillStyle(0x24463a, 1);
+    g.fillRoundedRect(12, 14, 96, WAINSCOT.h - 24, 4);
+    g.fillStyle(0x3a6d57, 1);
+    g.fillRoundedRect(17, 19, 86, WAINSCOT.h - 34, 3);
+    g.lineStyle(3, 0x4f8a70, 1);
+    g.lineBetween(20, 21, 100, 21);
+    g.lineBetween(19, 22, 19, WAINSCOT.h - 18);
+    g.fillStyle(0x24463a, 0.45);
+    g.fillRect(86, 22, 17, WAINSCOT.h - 37);
+    g.fillStyle(0x1f3d32, 1);
+    g.fillRect(118.5, 0, 1.5, WAINSCOT.h);
+  });
+  gfx("floor-dining", TACO.w * 4, TACO.h * 4, (g) => {
+    const tones = [t.floor[0], t.floor[2], 0xa8633e, t.floor[0], 0xa05c39, 0xad6943];
+    for (let col = 0; col < 4; col += 1) {
+      for (let row = -3; row < 6; row += 1) {
+        const x = col * TACO.w;
+        const y = row * TACO.h;
+        const up = col % 2 === 0 ? TACO.slant : -TACO.slant;
+        const tone = tones[((((row + 8) % 4) * 5 + col * 3) % tones.length + tones.length) % tones.length];
+        const y0 = y + (up > 0 ? up : 0);
+        const y1 = y + (up > 0 ? 0 : -up);
+        const pts = [v(x, y0), v(x + TACO.w, y1), v(x + TACO.w, y1 + TACO.h), v(x, y0 + TACO.h)];
+        g.fillStyle(tone, 1);
+        g.fillPoints(pts, true);
+        g.lineStyle(1.8, t.floor[1], 0.6);
+        g.lineBetween(x, y0, x + TACO.w, y1);
+        g.lineStyle(1.4, 0xd8946a, 0.18);
+        g.lineBetween(x + 4, y0 + 3 - (up > 0 ? 1 : -1), x + TACO.w - 4, y1 + 3 + (up > 0 ? 1 : -1));
+      }
+      g.lineStyle(1.8, t.floor[1], 0.5);
+      g.lineBetween(col * TACO.w, 0, col * TACO.w, TACO.h * 4);
+    }
+  });
 }
 
 export function makeTextures(scene: Phaser.Scene) {
@@ -306,7 +392,9 @@ export function makeTextures(scene: Phaser.Scene) {
     g.fillCircle(8, 14, 4.6);
     g.fillTriangle(4, 12.5, 12, 12.5, 8, 3.5);
   });
+  if (!tex.exists("floor-dining")) drawDining(scene, gfx);
   for (const [name, t] of Object.entries(THEMES)) {
+    if (name === "dining") continue;
     gfx(`wall-${name}`, 160, 160, (g) => {
       g.fillStyle(t.wall[0], 1);
       g.fillRect(0, 0, 160, 160);
@@ -565,6 +653,8 @@ export class Room {
   readonly nav: NavGrid;
   readonly props: Prop[] = [];
   readonly forts: { box: Box; prop: Prop; view: FortView }[] = [];
+  readonly gifts: GiftFloor | null;
+  readonly giftViews: GiftView[] = [];
   readonly glows = new Map<Prop, Phaser.GameObjects.Image>();
   readonly ambient: Ambient;
   private lights: { bulbs: Phaser.GameObjects.Image[]; halos: Phaser.GameObjects.Image[]; cores: Phaser.GameObjects.Image[]; pts: { x: number; y: number }[]; cur: { x: number; y: number }[]; wire: Phaser.GameObjects.Graphics; kick: number; def: ArenaDef["lights"][number] }[] = [];
@@ -614,6 +704,11 @@ export class Room {
     this.solid = solidBoxes(this.boxes);
     for (const b of this.boxes) this.blocks.push({ ...b, prop: this.props[b.index] ?? null });
     for (const b of this.boxes) if (b.fort && this.props[b.index]) this.forts.push({ box: b, prop: this.props[b.index], view: new FortView(scene, this.props[b.index], b.fort, reduced) });
+    this.gifts = def.mechanic === "gift" ? new GiftFloor(this.solid, def.bounds) : null;
+    if (this.gifts) {
+      makeGiftTextures(scene);
+      for (const box of this.gifts.gifts) this.giftViews.push(new GiftView(scene, this.props[box.index], box, reduced));
+    }
     this.nav = new NavGrid(def.bounds, this.solid);
     for (const l of def.lights) this.makeLights(l);
     if (def.cat) this.cat = new Cat(scene, def.cat, reduced);
@@ -626,6 +721,10 @@ export class Room {
 
   blockOf(index: number) {
     return this.blocks.find((b) => b.index === index) ?? null;
+  }
+
+  giftView(box: Box) {
+    return this.giftViews.find((g) => g.box === box) ?? null;
   }
 
   springProps() {
@@ -726,6 +825,41 @@ export class Room {
     const shade = s.add.image(W / 2, wb + 10, "glow").setDisplaySize(W * 1.6, 120).setTint(HEX.plum950).setAlpha(0.35).setDepth(1.5);
     void shade;
     if (d.theme === "attic") this.drawRoof(sky);
+    if (d.theme === "dining") this.drawWainscot(side, inset);
+  }
+
+  private drawWainscot(side: Phaser.GameObjects.Graphics, inset: number) {
+    const s = this.scene;
+    const { top, h } = WAINSCOT;
+    const wb = this.def.wallBottom;
+    const v = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
+    s.add.tileSprite(inset, top, W - inset * 2, h, "wain-dining").setOrigin(0, 0).setDepth(1.2);
+    const rail = s.add.graphics().setDepth(1.3);
+    rail.fillStyle(HEX.ink, 1);
+    rail.fillRect(inset, top - 13, W - inset * 2, 16);
+    rail.fillStyle(0xf3e2bd, 1);
+    rail.fillRect(inset, top - 10, W - inset * 2, 10);
+    rail.fillStyle(0xffffff, 0.45);
+    rail.fillRect(inset, top - 10, W - inset * 2, 3);
+    rail.fillStyle(0xf3e2bd, 1);
+    rail.fillRect(0, wb - 19, W, 17);
+    rail.fillStyle(0xc9a674, 1);
+    rail.fillRect(0, wb - 8, W, 6);
+    const far = { top: top + 64, bottom: wb + 150 };
+    for (const right of [false, true]) {
+      const X = (x: number) => (right ? W - x : x);
+      side.fillStyle(0x24463a, 1);
+      side.fillPoints([v(X(0), far.top), v(X(inset), top), v(X(inset), wb), v(X(0), far.bottom)], true);
+      side.lineStyle(13, HEX.ink, 1);
+      side.lineBetween(X(0), far.top - 4, X(inset), top - 5);
+      side.lineStyle(8, 0xc9b48a, 1);
+      side.lineBetween(X(0), far.top - 4, X(inset), top - 5);
+      side.lineStyle(3, 0x1b362d, 1);
+      for (const k of [0.3, 0.68]) side.lineBetween(X(inset * k), far.top + (top - far.top) * k + 12, X(inset * k), far.bottom + (wb - far.bottom) * k - 12);
+      side.lineStyle(5, HEX.ink, 0.9);
+      side.lineBetween(X(inset), top - 12, X(inset), wb);
+      side.lineBetween(X(inset), wb, X(0), far.bottom);
+    }
   }
 
   private drawRoof(sky: number) {
@@ -801,6 +935,7 @@ export class Room {
   impact(x: number, y: number, power: number, sfx: (n: PajamaSfx, v?: number) => void) {
     this.cat?.scare(x, y, sfx);
     this.ambient.impact(x, y, power);
+    this.ambient.dining?.impact(x, y, power, sfx);
     const sofa = this.def.props.find((p) => p.key === "sofa");
     if (sofa && power >= 0.6 && Math.abs(x - sofa.x) < 260 && Math.abs(y - sofa.y) < 150 && Math.random() < 0.6) this.dropCushion(sfx);
     for (const p of this.props) {
@@ -857,8 +992,9 @@ export class Room {
       p.img.setAlpha(p.img.alpha + ((behind ? 0.42 : 1) - p.img.alpha) * Math.min(1, dt * 10));
     }
     this.cat?.update(t, dt, feet, sfx);
-    this.ambient.update(t, dt);
+    this.ambient.update(t, dt, feet, sfx);
     for (const f of this.forts) f.view.update(t);
+    for (const g of this.giftViews) g.update(t, dt);
     for (const fp of this.floorPillows) {
       for (const f of feet) {
         const dx = fp.img.x - f.x;

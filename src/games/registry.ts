@@ -10,7 +10,7 @@ export type HowToStep = { title: string; text: string };
 
 export type LevelSeason = { from: string; until: string };
 
-export type LevelMeta = { id: string; title: string; goal: string; season?: LevelSeason };
+export type LevelMeta = { id: string; title: string; goal: string; season?: LevelSeason; art?: string };
 
 export type GameMeta = {
   slug: string;
@@ -49,7 +49,7 @@ export type GameMeta = {
   copy?: { winTitle: string; winText: string; loseTitle: string; loseText: string };
 };
 
-type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "unlockOnFinish" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "touchRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason> };
+type GameBase = Pick<GameMeta, "category" | "status" | "accent" | "cast" | "levelWord" | "unlockOnFinish" | "resumable" | "orientation" | "leanPhoneHeader" | "phoneRestartInPause" | "touchRestartInPause" | "sidewaysRail" | "headerScore" | "album" | "soundFirst"> & { levelIds?: string[]; guestIds?: string[]; seasons?: Record<string, LevelSeason>; levelArt?: Record<string, string> };
 
 type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description" | "tags" | "production" | "objective" | "starRule" | "howToIntro" | "controls" | "howTo" | "tips" | "keyTips" | "touchTips" | "controlsSummary" | "copy"> & {
   levels?: { title: string; goal: string }[];
@@ -59,7 +59,7 @@ type GameText = Pick<GameMeta, "title" | "shortTitle" | "tagline" | "description
 const BASE = {
   "food-fight": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "mila"], orientation: "upright" },
   "downhill-derby": { category: "action", status: "available", accent: "tangerine", cast: ["deco", "lina", "bruno", "mila"], levelIds: ["arlindo", "feira", "antena", "arraia", "christmas"], seasons: { christmas: { from: "12-01", until: "01-06" } }, levelWord: "pista", unlockOnFinish: true, orientation: "any", touchRestartInPause: true },
-  "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic"], levelWord: "arena", orientation: "any", sidewaysRail: true },
+  "pajama-war": { category: "action", status: "available", accent: "bubblegum", cast: ["deco", "bruno", "mila"], levelIds: ["bedroom", "living", "yard", "attic", "christmas"], seasons: { christmas: { from: "12-01", until: "01-06" } }, levelArt: { christmas: "/assets/pajama-war/christmas-card.webp" }, levelWord: "arena", orientation: "any", sidewaysRail: true },
   "operation-recess": { category: "action", status: "available", accent: "sky", cast: ["bruno", "deco", "lina"], levelIds: ["corridor", "yard", "library", "office"], orientation: "any", sidewaysRail: true, album: true },
   "talent-show": {
     category: "music",
@@ -309,6 +309,7 @@ const TEXT = gameText({
         { title: "Sala de estar", goal: "Use o sofá e as poltronas para ricochetear." },
         { title: "Quintal", goal: "Pegue o travesseirão antes dos outros." },
         { title: "Sótão", goal: "As cabaninhas protegem, mas desabam." },
+        { title: "Ceia de Natal", goal: "Acerte um presente e ele desliza em cima de quem estiver na frente." },
       ],
       tips: [
         "O Déco é rápido. Fuja, respire e volte.",
@@ -323,6 +324,8 @@ const TEXT = gameText({
         "No quintal, a barraca e a árvore servem de escudo.",
         "No sótão, as cabaninhas desabam. Derrube a do outro e acerte enquanto ele tropeça.",
         "O travesseirão do quintal passa por cima de tudo e empurra quem estiver perto.",
+        "Na ceia, ficar atrás de um presente é furada: se acertarem nele, ele vem em cima de você.",
+        "Um presente em movimento tira um coração inteiro. A seta no chão mostra até onde ele vai.",
       ],
       keyTips: ["Segure espaço ou o botão do mouse para jogar sem parar.", "Sem mouse, o espaço mira sozinho no adversário mais perto."],
       touchTips: [
@@ -825,6 +828,7 @@ const TEXT = gameText({
         { title: "Living room", goal: "Use the sofa and armchairs to bounce your throws." },
         { title: "Backyard", goal: "Grab the giant pillow before the others do." },
         { title: "Attic", goal: "The blanket forts give cover, but they cave in." },
+        { title: "Christmas Dinner", goal: "Hit a gift and it slides right into whoever is in the way." },
       ],
       tips: [
         "Déco is fast. Run, catch your breath and come back.",
@@ -839,6 +843,8 @@ const TEXT = gameText({
         "In the backyard, the tent and the tree work as shields.",
         "In the attic, the forts cave in. Knock down someone's fort and hit them while they trip.",
         "The giant pillow in the backyard flies over everything and shoves anyone nearby.",
+        "At the Christmas dinner, don't stand behind a gift: if someone hits it, it slides right into you.",
+        "A sliding gift takes a whole heart. The arrows on the floor show how far it goes.",
       ],
       keyTips: ["Hold space or the mouse button to keep throwing.", "Without a mouse, space aims at the closest opponent on its own."],
       touchTips: [
@@ -1143,13 +1149,13 @@ const TEXT = gameText({
 });
 
 function build(locale: Locale): GameMeta[] {
-  return (Object.entries(BASE) as [GameSlug, GameBase][]).map(([slug, { levelIds, guestIds, seasons, ...base }]) => {
+  return (Object.entries(BASE) as [GameSlug, GameBase][]).map(([slug, { levelIds, guestIds, seasons, levelArt, ...base }]) => {
     const { levels, guests, ...text } = TEXT[locale][slug];
     return {
       slug,
       ...base,
       ...text,
-      ...(levelIds ? { levels: levelIds.map((id, i) => ({ id, title: levels?.[i]?.title ?? id, goal: levels?.[i]?.goal ?? "", ...(seasons?.[id] ? { season: seasons[id] } : {}) })) } : {}),
+      ...(levelIds ? { levels: levelIds.map((id, i) => ({ id, title: levels?.[i]?.title ?? id, goal: levels?.[i]?.goal ?? "", ...(seasons?.[id] ? { season: seasons[id] } : {}), ...(levelArt?.[id] ? { art: levelArt[id] } : {}) })) } : {}),
       ...(guestIds ? { guests: guestIds.map((id, i) => ({ id, name: guests?.[i]?.name ?? id, role: guests?.[i]?.role ?? "" })) } : {}),
     };
   });

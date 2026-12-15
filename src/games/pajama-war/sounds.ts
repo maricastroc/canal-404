@@ -180,6 +180,96 @@ export const PAJAMA_SFX = {
   trip: {
     layers: [{ kind: "tone", wave: "triangle", from: 700, to: 380, duration: 0.14, gain: 0.05, glide: "exp" }],
   },
+  jingle: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 2637, duration: 0.07, gain: 0.03 },
+      { kind: "tone", wave: "sine", from: 3136, duration: 0.07, delay: 0.06, gain: 0.03 },
+      { kind: "tone", wave: "sine", from: 2637, duration: 0.12, delay: 0.12, gain: 0.025 },
+      { kind: "noise", duration: 0.16, gain: 0.02, filter: { type: "highpass", from: 6000 } },
+    ],
+  },
+  sleigh: {
+    layers: [0, 1, 2, 3, 4, 5].flatMap((i) => [
+      { kind: "noise" as const, duration: 0.09, delay: i * 0.21, gain: 0.05, filter: { type: "bandpass" as const, from: 5600, q: 1.4 } },
+      { kind: "tone" as const, wave: "sine" as const, from: i % 2 ? 3136 : 2637, duration: 0.12, delay: i * 0.21, gain: 0.022 },
+      { kind: "noise" as const, duration: 0.06, delay: i * 0.21 + 0.1, gain: 0.025, filter: { type: "bandpass" as const, from: 6800, q: 1.6 } },
+    ]),
+  },
+  shush: {
+    layers: [{ kind: "noise", duration: 0.5, gain: 0.07, attack: 0.06, filter: { type: "bandpass", from: 4200, to: 3400, q: 0.9 } }],
+  },
+  switch: {
+    layers: [
+      { kind: "noise", duration: 0.03, gain: 0.12, filter: { type: "bandpass", from: 2400, q: 2 } },
+      { kind: "tone", wave: "square", from: 190, to: 120, duration: 0.05, gain: 0.05, filter: { type: "lowpass", frequency: 900 } },
+    ],
+  },
+  munch: {
+    layers: [
+      { kind: "noise", duration: 0.07, gain: 0.13, filter: { type: "bandpass", from: 1900, to: 800, q: 1.2 } },
+      { kind: "noise", duration: 0.09, delay: 0.1, gain: 0.1, filter: { type: "bandpass", from: 1500, to: 600, q: 1.2 } },
+    ],
+  },
+  gulp: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 210, to: 420, duration: 0.09, gain: 0.1, glide: "exp" },
+      { kind: "tone", wave: "sine", from: 190, to: 380, duration: 0.1, delay: 0.16, gain: 0.1, glide: "exp" },
+    ],
+  },
+  hoho: {
+    layers: [0, 0.2, 0.4].flatMap((delay, i) => [
+      { kind: "tone" as const, wave: "triangle" as const, from: 175 - i * 10, to: 125 - i * 8, duration: 0.16, delay, gain: 0.12, glide: "exp" as const, vibrato: { rate: 14, depth: 9 }, filter: { type: "lowpass" as const, frequency: 800 } },
+      { kind: "noise" as const, duration: 0.05, delay, gain: 0.03, filter: { type: "lowpass" as const, from: 900 } },
+    ]),
+  },
+  rattle: {
+    layers: [
+      { kind: "tone", wave: "triangle", from: 1760, to: 1700, duration: 0.035, gain: 0.035 },
+      { kind: "tone", wave: "triangle", from: 2217, to: 2150, duration: 0.03, delay: 0.05, gain: 0.03 },
+      { kind: "tone", wave: "triangle", from: 1865, to: 1800, duration: 0.03, delay: 0.11, gain: 0.026 },
+      { kind: "noise", duration: 0.06, gain: 0.03, filter: { type: "bandpass", from: 3800, q: 2 } },
+    ],
+  },
+  clink: {
+    layers: [
+      { kind: "tone", wave: "sine", from: 2093, duration: 0.05, gain: 0.03 },
+      { kind: "tone", wave: "sine", from: 2794, duration: 0.09, delay: 0.04, gain: 0.025 },
+    ],
+  },
+  rip: {
+    layers: [
+      { kind: "noise", duration: 0.08, gain: 0.07, filter: { type: "bandpass", from: 3400, to: 2200, q: 1.8 } },
+      { kind: "noise", duration: 0.14, delay: 0.07, gain: 0.06, filter: { type: "bandpass", from: 4200, to: 2000, q: 1.6 } },
+    ],
+  },
+  giftHit: {
+    layers: [
+      { kind: "noise", duration: 0.1, gain: 0.12, filter: { type: "bandpass", from: 2600, to: 900, q: 1.2 } },
+      { kind: "tone", wave: "triangle", from: 190, to: 100, duration: 0.12, gain: 0.1 },
+      { kind: "tone", wave: "sine", from: 2349, duration: 0.14, delay: 0.02, gain: 0.02 },
+    ],
+  },
+  slide: {
+    layers: [
+      { kind: "noise", duration: 0.62, gain: 0.06, attack: 0.03, filter: { type: "bandpass", from: 1500, to: 380, q: 1.3 } },
+      { kind: "tone", wave: "triangle", from: 150, to: 84, duration: 0.5, gain: 0.03 },
+    ],
+  },
+  giftBump: {
+    layers: [
+      { kind: "noise", duration: 0.09, gain: 0.1, filter: { type: "lowpass", from: 1100, to: 260 } },
+      { kind: "tone", wave: "triangle", from: 170, to: 92, duration: 0.11, gain: 0.1 },
+    ],
+  },
+  bowl: {
+    layers: [
+      { kind: "noise", duration: 0.2, gain: 0.2, filter: { type: "lowpass", from: 1500, to: 220 } },
+      { kind: "tone", wave: "sine", from: 230, to: 70, duration: 0.2, gain: 0.17 },
+      { kind: "tone", wave: "triangle", from: 520, to: 900, duration: 0.12, delay: 0.1, gain: 0.05 },
+      { kind: "tone", wave: "sine", from: 2637, duration: 0.1, delay: 0.16, gain: 0.03 },
+      { kind: "tone", wave: "sine", from: 3520, duration: 0.14, delay: 0.23, gain: 0.025 },
+    ],
+  },
   cavein: {
     layers: [
       { kind: "noise", duration: 0.5, gain: 0.14, attack: 0.04, filter: { type: "lowpass", from: 1800, to: 220 } },

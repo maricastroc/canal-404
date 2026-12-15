@@ -2,6 +2,8 @@ import * as Phaser from "phaser";
 import type { GameHostContext } from "@/games/types";
 import { COPY, type PajamaCopy } from "../copy";
 import { cartoonText, type Fonts } from "../../kit/ui";
+import type { PajamaSfx } from "../sounds";
+import { DiningLife } from "./dining";
 import type { Prop, Room } from "./room";
 import { CSS, HEX } from "@/games/kit/colors";
 
@@ -444,6 +446,7 @@ export class Ambient {
   private fan: { g: Phaser.GameObjects.Graphics; x: number; y: number; top: number; angle: number; speed: number } | null = null;
   private clock: { g: Phaser.GameObjects.Graphics; x: number; y: number; ringAt: number; ringUntil: number } | null = null;
   private tv: TvShow | null = null;
+  readonly dining: DiningLife | null = null;
   private screen: ScreenShow | null = null;
   private tent: { inner: Img; spill: Img[]; base: number[] } | null = null;
   private grill: { prop: Prop; ember: Img; puffAt: number } | null = null;
@@ -466,6 +469,7 @@ export class Ambient {
     const add = (x: number, y: number, w: number, h: number, tint: number, alpha: number, depth: number) => scene.add.image(x, y, "glow").setDisplaySize(w, h).setTint(tint).setAlpha(alpha).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth);
     for (const p of room.props) {
       const key = p.def.key;
+      if (key === "xmas-tree") this.sways.push({ prop: p, amp: 0.35, period: 1700, phase: 0.6, quietSince: 0, kind: "angle" });
       if (key === "tree") this.sways.push({ prop: p, amp: 0.85, period: 1900, phase: 0.4, quietSince: 0, kind: "angle" });
       if (key === "bush") this.sways.push({ prop: p, amp: 1.3, period: 1300, phase: p.def.x / 300, quietSince: 0, kind: "angle" });
       if (key === "tire-swing") {
@@ -523,6 +527,7 @@ export class Ambient {
         this.beamMotes.push({ img, x, y, vx: (hash(i + 180) - 0.5) * 8, vy: -4 - hash(i + 190) * 6, phase: i * 1.3 });
       }
     }
+    if (theme === "dining") this.dining = new DiningLife(scene, room, reduced);
     if (theme === "living") {
       const tv = room.props.find((p) => p.def.key === "tv");
       this.tv = new TvShow(scene, fonts, (tv?.img.depth ?? 525) + 0.3, reduced, COPY[(scene.registry.get("ctx") as GameHostContext).locale].tv, tv?.def.y ?? 525);
@@ -541,13 +546,14 @@ export class Ambient {
     }
   }
 
-  update(t: number, dt: number) {
+  update(t: number, dt: number, feet: readonly { x: number; y: number; vx: number; vy: number }[] = [], sfx?: (n: PajamaSfx, v?: number) => void) {
     this.time = t;
     this.swayProps(t);
     this.updateFlies(t, dt);
     this.updateFan(dt);
     this.updateClock(t);
     this.tv?.update(t);
+    this.dining?.update(t, dt, feet, sfx);
     this.screen?.update(t);
     this.updateNotes(t);
     this.updateLights(t);
