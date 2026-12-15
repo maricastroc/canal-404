@@ -77,15 +77,6 @@ export function bulb(g: Phaser.GameObjects.Graphics, x: number, y: number, color
   g.fillEllipse(x - r * 0.3, y - r * 0.15, r * 0.32, r * 0.55);
 }
 
-export function lightString(g: Phaser.GameObjects.Graphics, curve: Phaser.Curves.QuadraticBezier, count: number, offset: number, r = 7, glow = 0.3) {
-  g.lineStyle(3, HEX.ink, 0.85);
-  curve.draw(g, 24);
-  for (let k = 1; k < count; k += 1) {
-    const p = curve.getPoint(k / count);
-    bulb(g, p.x, p.y + r * 0.9, BULBS[(k + offset) % BULBS.length], r, glow);
-  }
-}
-
 function giftBox(g: Phaser.GameObjects.Graphics, x: number, bottom: number, w: number, h: number, body: number, ribbon: number) {
   const x0 = x - w / 2;
   const y0 = bottom - h;
@@ -561,6 +552,16 @@ export const HOUSE_TINT = 0xcdd3f0;
 export type Twinkle = { x: number; even: Phaser.GameObjects.Image; odd: Phaser.GameObjects.Image; phase: number };
 
 export const TWINKLES = new WeakMap<Phaser.Scene, Twinkle[]>();
+
+export type Blinker = { x: number; even: Phaser.GameObjects.Graphics[]; odd: Phaser.GameObjects.Graphics[] };
+
+export const BLINKERS = new WeakMap<Phaser.Scene, Blinker[]>();
+
+export const BLINK_HZ = 5;
+
+const STRING_BULBS = 11;
+const STRING_WIRE = 0x3fbf6a;
+const HALO_RINGS = [[3.6, 0.06], [3, 0.07], [2.4, 0.09], [1.8, 0.12], [1.3, 0.16]] as const;
 
 const WARM = [0xffd36b, 0xffe9a8, 0xffb85a] as const;
 const WHITE = [0xffffff, 0xeaf6ff, 0xfff6d8] as const;
@@ -1138,6 +1139,7 @@ export function dressChristmas(b: Builder, course: Course, copy: RaceCopy) {
     [set.santa - 470, set.santa + 160],
     [set.baubles.x0 - 360, set.baubles.x0 + 120],
     [set.float.x0 - 260, set.float.x1 + 360],
+    [set.garland - 380, set.garland + 380],
     [course.finish - PLAZA.before, course.finish + PLAZA.after],
   ];
   const sections = (key: string) => course.sections.find((s) => s.key === key)?.x ?? 0;
@@ -1191,24 +1193,57 @@ export function christmasObstacle(scene: Phaser.Scene, o: Obstacle): Phaser.Game
     return g;
   }
   if (o.kind === "line") {
-    for (const [px, top, h] of [[-254, -260 - STREET, 262 + STREET], [254, -260, 262]] as const) {
-      g.fillStyle(HEX.ink, 1);
-      g.fillRect(px - 9, top - 4, 18, h + 4);
-      g.fillStyle(0xd94a3f, 1);
-      g.fillRect(px - 5, top, 10, h);
-      g.fillStyle(0xffffff, 1);
-      for (let y = top + 8; y < top + h - 10; y += 28) g.fillPoints([v(px - 5, y), v(px + 5, y - 8), v(px + 5, y + 2), v(px - 5, y + 10)], true);
-      g.fillStyle(HEX.ink, 1);
-      g.fillCircle(px, top - 10, 14);
-      g.fillStyle(GOLD, 1);
-      g.fillCircle(px, top - 10, 10);
-    }
-    const rope = new Phaser.Curves.QuadraticBezier(v(-254, -250 - STREET), v(0, 10), v(254, -250));
-    lightString(g, rope, 12, 0, 9, 0.4);
-    return g;
+    g.destroy();
+    return blinkingString(scene, o);
   }
   g.destroy();
   return null;
+}
+
+function shade(color: number, k: number) {
+  return (Math.round(((color >> 16) & 255) * k) << 16) | (Math.round(((color >> 8) & 255) * k) << 8) | Math.round((color & 255) * k);
+}
+
+function blinkingString(scene: Phaser.Scene, o: Obstacle) {
+  const poles = scene.add.graphics();
+  for (const [px, top, h] of [[-254, -260 - STREET, 262 + STREET], [254, -260, 262]] as const) {
+    poles.fillStyle(HEX.ink, 1);
+    poles.fillRect(px - 9, top - 4, 18, h + 4);
+    poles.fillStyle(0xd94a3f, 1);
+    poles.fillRect(px - 5, top, 10, h);
+    poles.fillStyle(0xffffff, 1);
+    for (let y = top + 8; y < top + h - 10; y += 28) poles.fillPoints([v(px - 5, y), v(px + 5, y - 8), v(px + 5, y + 2), v(px - 5, y + 10)], true);
+    poles.fillStyle(HEX.ink, 1);
+    poles.fillCircle(px, top - 10, 14);
+    poles.fillStyle(GOLD, 1);
+    poles.fillCircle(px, top - 10, 10);
+  }
+  const rope = new Phaser.Curves.QuadraticBezier(v(-254, -250 - STREET), v(0, 10), v(254, -250));
+  const halos = [scene.add.graphics(), scene.add.graphics()];
+  const lit = [scene.add.graphics(), scene.add.graphics()];
+  const wire = scene.add.graphics();
+  for (const h of halos) h.setBlendMode(Phaser.BlendModes.ADD);
+  wire.lineStyle(9, HEX.ink, 1);
+  rope.draw(wire, 32);
+  wire.lineStyle(4, STRING_WIRE, 1);
+  rope.draw(wire, 32);
+  const r = 12;
+  for (let k = 1; k < STRING_BULBS; k += 1) {
+    const p = rope.getPoint(k / STRING_BULBS);
+    const y = p.y + r * 0.9;
+    const color = BULBS[k % BULBS.length];
+    const side = k % 2;
+    for (const [size, alpha] of HALO_RINGS) {
+      halos[side].fillStyle(color, alpha);
+      halos[side].fillCircle(p.x, y + 2, r * size);
+    }
+    bulb(wire, p.x, y, shade(color, 0.58), r, 0);
+    bulb(lit[side], p.x, y, color, r, 0);
+  }
+  const list = BLINKERS.get(scene) ?? [];
+  list.push({ x: o.x, even: [halos[0], lit[0]], odd: [halos[1], lit[1]] });
+  BLINKERS.set(scene, list);
+  return scene.add.container(0, 0, [poles, ...halos, wire, ...lit]);
 }
 
 
