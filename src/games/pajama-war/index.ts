@@ -92,6 +92,9 @@ function mount(ctx: GameHostContext): GameInstance {
     alt() {
       pick();
     },
+    settle() {
+      (game.scene.getScene("arena") as ArenaScene | null)?.settle();
+    },
     levelGoals() {
       const stats = loadStats();
       return ARENAS.map((arena) => challengeGoals(readChallenges(stats, arena.id, arena.feats), ctx.locale).goals);
