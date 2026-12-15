@@ -1181,7 +1181,7 @@ export function ResultPanel({
   const title = result.copy?.title ?? (result.won ? game.copy?.winTitle : game.copy?.loseTitle) ?? (result.won ? copy.win : copy.lose);
   const schedule = useSchedule();
   const finale = Boolean(result.won && result.level && result.level.index + 1 >= result.level.total && !mission);
-  const after = finale && !onSpecial ? schedule.next([game.slug]) : null;
+  const after = finale && !onSpecial && !onNext ? schedule.next([game.slug]) : null;
   const ahead = Boolean((onNext && !mission) || onSpecial || after);
   const nextAction: BarAction = { key: "next", label: fromStart ? copy.firstLevel(word) : copy.nextLevel(word), icon: <PlayIcon className="size-5 text-ink" />, tone: onNext && !mission ? "sun" : "cream", onClick: onNext };
   const resultActions: BarAction[] = [
