@@ -394,7 +394,10 @@ export class ArenaScene extends Phaser.Scene {
       else this.tweens.add({ targets: hint, alpha: 0, duration: 200, onComplete: () => hint.destroy() });
       return;
     }
-    hint.setPosition(p.x, Math.min(p.y + 62, H - 26));
+    const view = this.cameras.main.worldView;
+    const half = hint.displayWidth / 2 + 12;
+    const x = view.width > half * 2 ? Phaser.Math.Clamp(p.x, view.x + half, view.right - half) : view.centerX;
+    hint.setPosition(x, Math.min(p.y + 62, H - 26));
   }
 
   private stopWalk() {
