@@ -99,7 +99,7 @@ export function buildChristmas(layout = CHRISTMAS_LAYOUT): Course {
 
   section("garland");
   const c = b.x;
-  signs.push({ x: c + 250, key: "duck" });
+  signs.push({ x: c + 250, key: "lights" });
   const garland = c + 1050;
   obstacles.push(obstacle(garland, "line"));
   b.ease(400, 0.1).line(2300);

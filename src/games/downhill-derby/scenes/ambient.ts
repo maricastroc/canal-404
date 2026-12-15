@@ -7,7 +7,7 @@ import { heightAt, obstacleActive, type Obstacle } from "../sim/track";
 import { CastPlanner, type Extra } from "./cast";
 import { MIXER_X } from "./antena";
 import { CIDINHA, feiraVendors, plankRamp, type FeiraVendor } from "./feira";
-import { christmasCrowd, drawSanta, HOUSE_TINT, SANTA_ART, TWINKLES, type CrowdPerson } from "./christmas";
+import { BLINK_HZ, BLINKERS, christmasCrowd, drawSanta, HOUSE_TINT, SANTA_ART, TWINKLES, type CrowdPerson } from "./christmas";
 import { BAND_KEYS, bonfireSpots, CROWD_TINT, DANCER_KEYS, DECOR_TINT, festaPeople, FINISH_FANS, FIRE_ART, fireCast, type FireCast, KID_UNIT, PEOPLE_RES, stageSpot, standsSeats } from "./arraia";
 import { campinhoSpots, FIELD_KIDS, floodlight } from "./campinho";
 import { NEIGHBORS, SAMPLE_RES, type KiteSpot, type Resident, type SampleSpots } from "./sample";
@@ -163,6 +163,7 @@ export class Ambient {
       this.santa(track, track.set);
       this.snow(track, track.set);
       this.twinkle();
+      this.blink();
       for (const p of christmasCrowd(this.b, track)) {
         if (p.act === "walk") this.stroll(p.x, p.range, p.who, 2.4, 46, p.depth, HOUSE_TINT, p.lift);
         else this.lively(p);
@@ -780,6 +781,21 @@ export class Ambient {
       set(0);
     }
     TWINKLES.delete(s);
+  }
+
+  private blink() {
+    const s = this.b.scene;
+    for (const bl of BLINKERS.get(s) ?? []) {
+      const root = this.add(s.add.container(0, 0));
+      const set = (t: number) => {
+        const on = Math.floor(t * BLINK_HZ) % 2 === 0;
+        for (const g of bl.even) g.setVisible(on);
+        for (const g of bl.odd) g.setVisible(!on);
+      };
+      this.actors.push({ x: bl.x, root, reset: () => set(0), update: (_dt, t) => set(t) });
+      set(0);
+    }
+    BLINKERS.delete(s);
   }
 
   private snow(track: Course, set: ChristmasSet) {
