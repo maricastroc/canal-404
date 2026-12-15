@@ -390,6 +390,14 @@ export const RACE_COPY = localized<RaceCopy>({
           },
         },
         stands: { label: "Passar pela arquibancada sem pousar torto", how: "São 13 rampas seguidas. No ar, gire até a silhueta ficar verde." },
+        float: {
+          label: "Subir na carreta do Papai Noel",
+          how: {
+            keys: "Desça segurando ↓ até a rampa de presentes e aperte ESPAÇO bem na ponta.",
+            touch: "Desça segurando AGACHAR até a rampa de presentes e toque em PULAR bem na ponta.",
+            pad: "Desça segurando B até a rampa de presentes e aperte A bem na ponta.",
+          },
+        },
       },
       almostClean: "Faltou pouco: foi só 1 trombada!",
       allCarts: "Chegar em 1º com os 4 carrinhos",
@@ -683,6 +691,14 @@ export const RACE_COPY = localized<RaceCopy>({
           },
         },
         stands: { label: "Pass the bleachers with no crooked landings", how: "It's 13 ramps in a row. In the air, spin until the outline turns green." },
+        float: {
+          label: "Hop onto Santa's parade float",
+          how: {
+            keys: "Hold ↓ all the way to the gift ramp and press SPACE right at its tip.",
+            touch: "Hold CROUCH all the way to the gift ramp and tap JUMP right at its tip.",
+            pad: "Hold B all the way to the gift ramp and press A right at its tip.",
+          },
+        },
       },
       almostClean: "So close: just 1 bump!",
       allCarts: "Finish 1st with all 4 carts",
