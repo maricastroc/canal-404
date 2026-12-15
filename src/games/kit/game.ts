@@ -2,19 +2,30 @@ import * as Phaser from "phaser";
 
 const ART_BASE = process.env.ART_BASE ?? "";
 
+function withTimeout(_key: string, _type: string, loader: Phaser.Loader.LoaderPlugin, file: Phaser.Loader.File) {
+  if (file.xhrSettings && !file.xhrSettings.timeout) file.xhrSettings.timeout = loader.xhr.timeout;
+}
+
+function versioned(loader: Phaser.Loader.LoaderPlugin) {
+  for (const file of loader.list.getArray()) {
+    if (typeof file.url === "string" && file.url.startsWith("/assets/")) file.url = ART_BASE + file.url;
+  }
+}
+
 class ArtLoader extends Phaser.Plugins.ScenePlugin {
   boot() {
+    this.attach();
+    this.systems?.events.on(Phaser.Scenes.Events.START, this.attach, this);
+  }
+
+  private attach() {
     const load = this.scene?.load;
     if (!load) return;
-    load.on(Phaser.Loader.Events.ADD, (_key: string, _type: string, loader: Phaser.Loader.LoaderPlugin, file: Phaser.Loader.File) => {
-      if (file.xhrSettings && !file.xhrSettings.timeout) file.xhrSettings.timeout = loader.xhr.timeout;
-    });
+    load.off(Phaser.Loader.Events.ADD, withTimeout);
+    load.on(Phaser.Loader.Events.ADD, withTimeout);
     if (!ART_BASE) return;
-    load.on(Phaser.Loader.Events.START, () => {
-      for (const file of load.list.getArray()) {
-        if (typeof file.url === "string" && file.url.startsWith("/assets/")) file.url = ART_BASE + file.url;
-      }
-    });
+    load.off(Phaser.Loader.Events.START, versioned);
+    load.on(Phaser.Loader.Events.START, versioned);
   }
 }
 
