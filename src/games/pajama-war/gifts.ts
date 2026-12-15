@@ -6,6 +6,7 @@ export type GiftEvent = { kind: "strike"; box: Box; body: GiftBody; vx: number; 
 export type Slide = { x: number; y: number; length: number; body: GiftBody | null };
 
 const TRAIL_GAP = 24;
+const REST = 12;
 
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
@@ -30,6 +31,11 @@ function shift(box: Rect, dx: number, dy: number) {
   box.x1 += dx;
   box.y0 += dy;
   box.y1 += dy;
+}
+
+export function moveTo(box: Rect, at: Point) {
+  const c = giftCenter(box);
+  shift(box, at.x - c.x, at.y - c.y);
 }
 
 export function launchGift(box: Box, dx: number, dy: number, by: object, force = 1) {
@@ -85,7 +91,8 @@ export class GiftFloor {
     const speed = Math.hypot(gift.vx, gift.vy);
     const v = axis === "x" ? gift.vx : gift.vy;
     const other = hit === "edge" ? null : hit;
-    if (other?.gift) {
+    const pass = v * GIFT.pass;
+    if (other?.gift && Math.abs(pass) > REST) {
       const next = other.gift;
       if (!moving(other)) {
         next.trail.length = 0;
@@ -93,8 +100,8 @@ export class GiftFloor {
         next.vx = 0;
         next.vy = 0;
       }
-      if (axis === "x") next.vx = v * GIFT.pass;
-      else next.vy = v * GIFT.pass;
+      if (axis === "x") next.vx = pass;
+      else next.vy = pass;
       next.by = gift.by;
       next.spent = false;
       next.launches += 1;
@@ -122,7 +129,7 @@ export class GiftFloor {
       if (!last || Math.hypot(at.x - last.x, at.y - last.y) >= TRAIL_GAP) gift.trail.push(at);
       const now = Math.hypot(gift.vx, gift.vy);
       const next = now - GIFT.drag * dt;
-      if (next > 12) {
+      if (next > REST) {
         gift.vx *= next / now;
         gift.vy *= next / now;
         continue;
@@ -147,12 +154,13 @@ export class GiftFloor {
 
   retreat(box: Box, free: () => boolean) {
     const trail = box.gift!.trail;
+    const settled = giftCenter(box);
     while (trail.length) {
-      const at = trail.pop()!;
-      const c = giftCenter(box);
-      shift(box, at.x - c.x, at.y - c.y);
-      if (!this.blocked(box) && free()) return;
+      moveTo(box, trail.pop()!);
+      if (!this.blocked(box) && free()) return true;
     }
+    moveTo(box, settled);
+    return false;
   }
 
   predict(box: Box, dx: number, dy: number, bodies: readonly GiftBody[], by: object | null, reach = giftReach(box.gift!.power)): Slide {

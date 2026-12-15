@@ -5,9 +5,9 @@ import type { Locale } from "@/i18n/locales";
 import { getGameRecord } from "@/lib/progress/store";
 import { ARENAS, CAMPAIGN } from "../arenas";
 import { freshFeats, NEED, settleChallenges, type MatchFeats } from "../challenges";
-import { BODY, ESCALATE, FORT, GIFT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
+import { BODY, ESCALATE, FOOT, FORT, GIFT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
-import { giftReach, launchGift, moving, shove, type GiftEvent, type Slide } from "../gifts";
+import { giftCenter, giftReach, launchGift, moveTo, moving, shove, type GiftEvent, type Slide } from "../gifts";
 import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
@@ -51,6 +51,7 @@ const fmt = (ms: number) => {
 const HIDE_MS = 8000;
 const KO_FLIGHT = 640;
 const CAMP = { reach: 90, ms: 3600, gap: 0.3 };
+const PIN = { x: FOOT.rx + 12, y: FOOT.ry + 12 };
 const STEP_MAX_MS = 50;
 const FRAME_MAX_MS = 200;
 
@@ -1613,11 +1614,21 @@ export class ArenaScene extends Phaser.Scene {
 
   private settleGift(box: Box) {
     const nav = this.room.nav;
-    const free = () => {
+    const stuck = () => {
       nav.refresh();
-      return this.fighters.every((f) => !f.alive || nav.reachable(f.x, f.y));
+      return this.fighters.filter((f) => f.alive && !nav.reachable(f.x, f.y));
     };
-    if (!free()) this.room.gifts?.retreat(box, free);
+    const now = stuck();
+    const origin = box.gift?.trail[0];
+    if (!this.room.gifts || !origin || !now.length) return;
+    const settled = giftCenter(box);
+    moveTo(box, origin);
+    const before = stuck();
+    moveTo(box, settled);
+    const pinned = (f: Fighter) => f.x > box.x0 - PIN.x && f.x < box.x1 + PIN.x && f.y > box.y0 - PIN.y && f.y < box.y1 + PIN.y;
+    const trapped = (list: Fighter[]) => list.some((f) => pinned(f) || !before.includes(f));
+    if (trapped(now)) this.room.gifts.retreat(box, () => !trapped(stuck()));
+    nav.refresh();
   }
 
   private strike(t: number, box: Box, f: Fighter, vx: number, vy: number) {
