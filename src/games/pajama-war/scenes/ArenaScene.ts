@@ -294,6 +294,7 @@ export class ArenaScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.RESUME, this.onResume, this);
       this.events.off(Phaser.Scenes.Events.PAUSE, this.onPause, this);
       this.events.off(Phaser.Scenes.Events.DESTROY, silence);
+      this.game.events.off(Phaser.Core.Events.BLUR, this.releaseMouse, this);
       silence();
       this.uiCam = null;
     });
@@ -432,12 +433,18 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private onResume() {
+    this.mouseDown = false;
     this.hud?.release();
     this.music?.release();
   }
 
   private onPause() {
+    this.mouseDown = false;
     this.music?.hold();
+  }
+
+  private releaseMouse() {
+    this.mouseDown = false;
   }
 
   private applyFrame(frame: Frame) {
@@ -778,6 +785,11 @@ export class ArenaScene extends Phaser.Scene {
       if (p.wasTouch || (p.event as PointerEvent | undefined)?.pointerType === "touch") return;
       this.mouseDown = false;
     });
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, (p: Phaser.Input.Pointer) => {
+      if (p.wasTouch || (p.event as PointerEvent | undefined)?.pointerType === "touch") return;
+      this.mouseDown = false;
+    });
+    this.game.events.on(Phaser.Core.Events.BLUR, this.releaseMouse, this);
   }
 
   private sfx(name: PajamaSfx, volume = 1, throttle = 0, pitch = 1) {

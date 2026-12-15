@@ -17,6 +17,7 @@ const SCENES = ["arena", "select"] as const;
 function mount(ctx: GameHostContext): GameInstance {
   ctx.onProgress(0, "art");
   const frame = measureFrame(ctx.parent);
+  let held = false;
   const game = createGame({
     type: Phaser.AUTO,
     parent: ctx.parent,
@@ -39,20 +40,36 @@ function mount(ctx: GameHostContext): GameInstance {
         g.registry.set("kid", null);
         g.registry.set("forcedKid", false);
       },
-      postBoot: () => ctx.onProgress(0.05, "art"),
+      postBoot: (g) => {
+        for (const key of SCENES) {
+          g.scene.getScene(key).events.on(Phaser.Scenes.Events.CREATE, () => {
+            if (held) g.scene.pause(key);
+          });
+        }
+        ctx.onProgress(0.05, "art");
+      },
     },
   });
 
   const current = () => SCENES.find((key) => game.scene.isActive(key) || game.scene.isPaused(key)) ?? null;
 
+  const live = (key: string) => {
+    const status = game.scene.getScene(key)?.sys.settings.status ?? Phaser.Scenes.PENDING;
+    return status >= Phaser.Scenes.START && status <= Phaser.Scenes.SLEEPING;
+  };
+
   const open = (key: "arena" | "select", data?: object) => {
+    held = false;
     for (const k of SCENES) {
       if (game.scene.isPaused(k)) game.scene.resume(k);
-      if (k !== key && (game.scene.isActive(k) || game.scene.isSleeping(k))) game.scene.stop(k);
+      if (k !== key && live(k)) game.scene.stop(k);
     }
     const scene = game.scene.getScene(key);
     if (game.scene.isActive(key)) scene.scene.restart(data);
-    else game.scene.start(key, data);
+    else {
+      if (live(key)) game.scene.stop(key);
+      game.scene.start(key, data);
+    }
   };
 
   const fight = () => open("arena", { mode: "play" });
@@ -78,10 +95,12 @@ function mount(ctx: GameHostContext): GameInstance {
       else pick();
     },
     pause() {
+      held = true;
       const key = current();
       if (key && game.scene.isActive(key)) game.scene.pause(key);
     },
     resume() {
+      held = false;
       const key = current();
       if (key && game.scene.isPaused(key)) game.scene.resume(key);
     },
