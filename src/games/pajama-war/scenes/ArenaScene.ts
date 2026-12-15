@@ -2281,6 +2281,10 @@ export class ArenaScene extends Phaser.Scene {
     cam.zoomTo(z, 900, "Sine.easeInOut");
   }
 
+  settle() {
+    this.sendResult();
+  }
+
   private sendResult() {
     const result = this.pending;
     if (!result) return;
