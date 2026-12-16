@@ -407,7 +407,7 @@ export function BroadcastRoom() {
   const progress = useProgress();
   const returningVisitor = progress.visits > 1;
   const specialLevel = useCallback(
-    (game: GameMeta) => ((ad?.plain && game.slug === ad.game) || (!returningVisitor && game.slug === FIRST_VISIT_GAME) ? -1 : seasonalLevel(game.levels)),
+    (game: GameMeta) => ((ad?.game === game.slug ? ad.plain : !returningVisitor && game.slug === FIRST_VISIT_GAME) ? -1 : seasonalLevel(game.levels)),
     [ad, returningVisitor],
   );
   const { play, hover } = useSound();
