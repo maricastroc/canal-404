@@ -113,7 +113,7 @@ export function OnlineShell({ slug }: { slug: string }) {
       if (next.phase === "result" && prev?.phase !== "result") {
         onlineEvent({ name: "online_match_end", humans: players(prev ?? next) });
         const place = next.places.indexOf(me);
-        if (place >= 0) announce(text.announcePlace(place + 1), { fresh: true });
+        if (place >= 0 && !next.seats[me]?.waiting) announce(text.announcePlace(place + 1), { fresh: true });
       }
     });
     return () => {

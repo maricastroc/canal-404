@@ -225,13 +225,13 @@ export class Room {
     this.runner = null;
     this.phase = "result";
     this.startsAt = now + TIMING.resultMs;
-    for (const seat of this.seats) seat.waiting = false;
     this.broadcastRoom();
   }
 
   private toLobby() {
     this.phase = "lobby";
     this.startsAt = 0;
+    for (const seat of this.seats) seat.waiting = false;
     this.broadcastRoom();
   }
 

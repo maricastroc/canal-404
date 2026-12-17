@@ -84,6 +84,7 @@ export function InviteStrip({ url, gameTitle, compact = false, onCopied }: { url
 }
 
 function whoIs(room: RoomState, seat: number, index: number, copy: (typeof ONLINE_COPY)["pt-BR"]) {
+  if (room.seats[index].waiting) return index === seat ? copy.botForYou : copy.bot;
   if (index === seat) return copy.you;
   return room.seats[index].human ? copy.friend : copy.bot;
 }
@@ -232,7 +233,7 @@ export function RoundResultPanel({
         {room.places.map((index, place) => {
           const kid = room.seats[index]?.kid;
           return (
-            <li key={index} className={`flex items-center gap-3 rounded-xl border-[3px] border-ink px-3 py-1.5 ${index === seat ? "bg-mint" : "bg-cream"}`}>
+            <li key={index} className={`flex items-center gap-3 rounded-xl border-[3px] border-ink px-3 py-1.5 ${index === seat && !room.seats[index].waiting ? "bg-mint" : "bg-cream"}`}>
               <span className={`grid size-10 shrink-0 place-items-center rounded-full border-[3px] border-ink font-display text-lg text-ink ${place === 0 ? "bg-sun" : "bg-cream-2"}`}>{copy.place(place + 1)}</span>
               {kid ? <KidBust who={kid} face={place === 0 ? "happy" : "normal"} className="w-10 shrink-0" /> : null}
               <span className="min-w-0 flex-1">
