@@ -77,6 +77,10 @@ export const createCoreRunner: MatchFactory = (output) => {
       if (!f || present || !control) return;
       control.set(f, null, now);
     },
+    release(seat) {
+      const f = fighters[seat];
+      if (f && match) match.autopilot(f);
+    },
     tick(now) {
       if (!match || !control) return;
       const run = control;

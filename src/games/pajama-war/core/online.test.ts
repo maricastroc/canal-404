@@ -14,7 +14,7 @@ const SEATS: { kid: KidId; human: boolean }[] = [
   { kid: "bruno", human: false },
 ];
 
-function play(seed: number) {
+function setup(seed: number) {
   const world = new ArenaWorld(ARENAS[0]);
   const log: WireEvent[] = [];
   const fighters = SEATS.map((seat, i) => {
@@ -37,6 +37,11 @@ function play(seed: number) {
       if (wire) log.push(wire);
     },
   });
+  return { match, fighters, log };
+}
+
+function play(seed: number) {
+  const { match, fighters, log } = setup(seed);
   const control = new OnlineControl<WireFighter>();
   for (let frame = 0; frame < 60 * 240 && match.mode !== "over"; frame += 1) {
     const now = frame * (1000 / 60);
@@ -67,5 +72,19 @@ describe("online match on the shared core", () => {
     expect(end).toBeDefined();
     expect(log.some((e) => e.e === "windup")).toBe(true);
     expect(log.some((e) => e.e === "hurt")).toBe(true);
+  });
+
+  it("lets the game play the kid of someone who left", () => {
+    const { match, fighters } = setup(3);
+    const idle = () => ({ mx: 0, my: 0 });
+    for (let frame = 0; frame < 30; frame += 1) match.step(1 / 60, idle);
+    const [deco, mila] = fighters;
+    const from = { x: mila.x, y: mila.y };
+    match.autopilot(mila);
+    for (let frame = 0; frame < 180; frame += 1) match.step(1 / 60, idle);
+    expect(match.mode).toBe("play");
+    expect(Math.hypot(mila.x - from.x, mila.y - from.y)).toBeGreaterThan(20);
+    match.autopilot(deco);
+    expect(match.mode).toBe("over");
   });
 });

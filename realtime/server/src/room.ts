@@ -131,11 +131,13 @@ export class Room {
     const index = this.seatOf(peer);
     if (index < 0) return;
     this.release(index);
+    this.settle();
     this.broadcastRoom();
   }
 
   private release(index: number) {
     const seat = this.seats[index];
+    if (this.phase === "playing" && !seat.waiting) this.runner?.release(index);
     seat.human = false;
     seat.token = null;
     seat.peer = null;
@@ -143,7 +145,6 @@ export class Room {
     seat.waiting = false;
     seat.absentSince = 0;
     if (this.phase === "lobby") seat.kid = null;
-    this.runner?.presence(index, false, this.now());
     if (index === this.host) {
       const next = this.seats.findIndex((other) => other.human);
       if (next >= 0) this.host = next;
@@ -159,7 +160,10 @@ export class Room {
         changed = true;
       }
     });
-    if (changed) this.broadcastRoom();
+    if (changed) {
+      this.settle();
+      this.broadcastRoom();
+    }
     if (this.phase === "countdown" && now >= this.startsAt) this.begin(now);
     else if (this.phase === "playing") this.advance(now);
     else if (this.phase === "result" && now >= this.startsAt) {
@@ -228,10 +232,24 @@ export class Room {
     this.broadcastRoom();
   }
 
-  private toLobby() {
+  private settle() {
+    if (this.phase !== "countdown" && this.phase !== "playing") return;
+    if (this.seats.some((seat) => seat.human && !seat.waiting)) return;
+    this.runner = null;
+    this.reset();
+  }
+
+  private reset() {
     this.phase = "lobby";
     this.startsAt = 0;
-    for (const seat of this.seats) seat.waiting = false;
+    for (const seat of this.seats) {
+      seat.waiting = false;
+      if (!seat.human) seat.kid = null;
+    }
+  }
+
+  private toLobby() {
+    this.reset();
     this.broadcastRoom();
   }
 

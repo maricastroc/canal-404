@@ -115,6 +115,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
   readonly humans: F[];
   readonly rules: MatchRules;
   readonly brains = new Map<F, Brain>();
+  private readonly ai: number;
   readonly targets = new Map<F, F | null>();
   readonly spawner: SpecialSpawner | null;
   readonly attract: boolean;
@@ -155,6 +156,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     this.aiSpeed = 0.86 + def.ai * 0.1;
     this.aiGap = Math.round(760 - def.ai * 400);
     this.rules = options.rules ?? SOLO_RULES;
+    this.ai = options.ai;
     this.humans = fighters.filter((f) => f.isPlayer);
     this.player = this.humans.length === 1 ? this.humans[0] : null;
     this.spawner = !this.attract && def.specialSpots ? new SpecialSpawner(def.specialSpots) : null;
@@ -189,7 +191,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
       }
       let mx = 0;
       let my = 0;
-      if (f.isPlayer) {
+      if (f.isPlayer && !this.brains.has(f)) {
         if (this.mode === "play") {
           const input = control(f, t);
           mx = input.mx;
@@ -534,6 +536,12 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     this.emit({ type: "landed", owner, f });
   }
 
+  autopilot(f: F) {
+    if (!f.isPlayer || this.brains.has(f)) return;
+    this.brains.set(f, new Brain(f, this.ai, this.world, this.rng));
+    this.checkEnd();
+  }
+
   private onKo(f: F, by: F) {
     by.kos += 1;
     this.koOrder.push(f);
@@ -545,7 +553,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     if (this.mode !== "play") return;
     if (this.rules.end === "last-human") {
       const alive = this.fighters.filter((f) => f.alive);
-      if (alive.length > 1 && alive.some((f) => f.isPlayer)) return;
+      if (alive.length > 1 && alive.some((f) => f.isPlayer && !this.brains.has(f))) return;
       this.end(false, alive);
       return;
     }

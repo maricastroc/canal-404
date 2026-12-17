@@ -84,6 +84,7 @@ export class RoomClient implements OnlineSession {
     }
     document.addEventListener("visibilitychange", this.onVisibility);
     window.addEventListener("pageshow", this.onPageShow);
+    window.addEventListener("pagehide", this.onPageHide);
     window.addEventListener("online", this.onOnline);
     this.connect();
   }
@@ -98,6 +99,10 @@ export class RoomClient implements OnlineSession {
 
   get state() {
     return this.current;
+  }
+
+  get joined() {
+    return this.welcomed;
   }
 
   send(payload: unknown) {
@@ -151,6 +156,7 @@ export class RoomClient implements OnlineSession {
     this.stopped = true;
     document.removeEventListener("visibilitychange", this.onVisibility);
     window.removeEventListener("pageshow", this.onPageShow);
+    window.removeEventListener("pagehide", this.onPageHide);
     window.removeEventListener("online", this.onOnline);
     this.clearTimers();
     this.drop();
@@ -323,6 +329,11 @@ export class RoomClient implements OnlineSession {
     if (!event.persisted || !this.welcomed || this.stopped || this.failed) return;
     this.failures = 0;
     this.connect();
+  };
+
+  private readonly onPageHide = (event: PageTransitionEvent) => {
+    if (event.persisted || !this.welcomed || this.stopped) return;
+    this.leave();
   };
 
   private readonly onOnline = () => {

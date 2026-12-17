@@ -58,6 +58,7 @@ export class OnlineArenaScene extends StageScene {
   private local: { p: Pillow; at: number }[] = [];
   private shoved = new Set<Fighter>();
   private hpSynced = false;
+  private away = new Set<string>();
   private shout: { shout: string | null; color: string } = { shout: null, color: CSS.screen };
   private unsubscribe: (() => void)[] = [];
 
@@ -82,6 +83,7 @@ export class OnlineArenaScene extends StageScene {
     this.clockAt = { mt: 0, at: 0 };
     this.heatStage = 0;
     this.nets = new Map();
+    this.away = new Set();
     this.ghost = null;
     this.err = { x: 0, y: 0 };
     this.history = [];
@@ -180,7 +182,12 @@ export class OnlineArenaScene extends StageScene {
     if (!hud) return;
     state.seats.forEach((seat, i) => {
       const f = this.fighters[i];
-      if (f && seat.human) hud.setAway(f.kid, !seat.present);
+      if (!f) return;
+      const away = seat.human && !seat.present;
+      if (away === this.away.has(f.kid)) return;
+      hud.setAway(f.kid, away);
+      if (away) this.away.add(f.kid);
+      else this.away.delete(f.kid);
     });
   }
 

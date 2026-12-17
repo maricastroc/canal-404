@@ -38,7 +38,7 @@ class Bot {
   token: string | null = null;
   room = "";
   phase = "";
-  roomState = { round: 0, places: [] as number[], seats: [] as { present: boolean }[] };
+  roomState = { round: 0, host: 0, places: [] as number[], seats: [] as { present: boolean; human: boolean; kid: string | null }[] };
   snap: Snapshot | null = null;
   seq = 0;
   press = 0;
@@ -210,6 +210,25 @@ try {
     check("away and back", true);
     await until(() => a.phase === "result" && a.roomState.round === 2, 240000, "second round ends");
     check("second round ends", true);
+    await until(() => a.phase === "playing" && a.roomState.round === 3, 12000, "third round starts");
+    await sleep(1000);
+    back.send({ k: "leave" });
+    await until(() => a.roomState.seats[1].human === false, 3000, "leave seen");
+    check("leaving frees the seat at once", a.phase === "playing");
+    const row = () => a.snap?.f.find((r) => r[0] === KIDS.indexOf("mila"));
+    const from = row();
+    await sleep(2000);
+    const to = row();
+    report.leftKidMoved = from && to ? Math.round(Math.hypot(to[1] - from[1], to[2] - from[2])) : null;
+    check("the game plays the kid that left", Boolean(from && to && (from[6] !== 1 || Math.hypot(to[1] - from[1], to[2] - from[2]) > 20)));
+    a.send({ k: "leave" });
+    await sleep(400);
+    const c = new Bot("c", "bruno");
+    await c.connect({ k: "join", room: a.room, token: null });
+    await sleep(300);
+    check("an empty room goes back to the lobby", c.phase === "lobby");
+    check("the newcomer hosts with no kid picked", c.roomState.host === c.seat && c.roomState.seats[c.seat].kid === null);
+    c.close();
     back.close();
   }
   a.close();

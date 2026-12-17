@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { UsersIcon } from "@/components/art/Icons";
 import { GameHeader } from "@/components/game-shell/GameHeader";
 import { gameAudio, gameFonts, prefersReducedMotion, waitForFonts } from "@/components/game-shell/host";
@@ -53,6 +53,7 @@ export function OnlineShell({ slug }: { slug: string }) {
   const clientRef = useRef<RoomClient | null>(null);
   const roomRef = useRef<RoomState | null>(null);
   const seatRef = useRef(-1);
+  const closingRef = useRef(false);
   const remountsRef = useRef(0);
   const [target, setTarget] = useState<Target>(readTarget);
   const [generation, setGeneration] = useState(0);
@@ -75,6 +76,13 @@ export function OnlineShell({ slug }: { slug: string }) {
   const phase = room?.phase ?? null;
   const waiting = Boolean(mySeat?.waiting);
   const playing = phase === "playing" && !waiting;
+
+  useLayoutEffect(() => {
+    closingRef.current = false;
+    return () => {
+      closingRef.current = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (failure) onlineEvent({ name: "online_error", kind: failure });
@@ -104,7 +112,10 @@ export function OnlineShell({ slug }: { slug: string }) {
       const friends = (state: RoomState | null) => (state ? state.seats.filter((s, i) => i !== me && s.human).length : 0);
       if (prev && friends(next) > friends(prev)) announce(text.announceFriendIn);
       if (prev && friends(next) < friends(prev)) announce(text.announceFriendOut);
-      if (next.phase === "countdown" && prev?.phase !== "countdown") announce(text.announceCountdown(next.round), { fresh: true });
+      if (next.phase === "countdown" && prev?.phase !== "countdown") {
+        setShowHelp(false);
+        announce(text.announceCountdown(next.round), { fresh: true });
+      }
       const players = (state: RoomState) => state.seats.filter((s) => s.human && !s.waiting).length;
       if (next.phase === "playing" && prev?.phase !== "playing") {
         onlineEvent({ name: "online_match_start", humans: players(next) });
@@ -118,7 +129,8 @@ export function OnlineShell({ slug }: { slug: string }) {
     });
     return () => {
       offRoom();
-      client.dispose();
+      if (closingRef.current && client.joined) client.leave();
+      else client.dispose();
       if (clientRef.current === client) clientRef.current = null;
     };
   }, [target, generation, locale, slug, announce]);
@@ -288,7 +300,7 @@ export function OnlineShell({ slug }: { slug: string }) {
         game={game}
         rail={rail}
         onHelp={() => setShowHelp(true)}
-        helpDisabled={loading}
+        helpDisabled={loading || phase === "countdown" || playing}
         before={
           welcome && !rail ? (
             <p className="hidden shrink-0 items-center gap-1.5 rounded-lg border-[3px] border-ink bg-bubblegum px-2 py-0.5 font-display text-xs uppercase tracking-wide text-ink sm:flex">
