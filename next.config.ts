@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import type { NextConfig } from "next";
 
 const desktop = process.env.CANAL404_TARGET === "desktop";
+const homolog = process.env.CANAL404_TARGET === "homolog";
 const ASSETS = join(process.cwd(), "public", "assets");
 
 function artVersion() {
@@ -64,6 +65,7 @@ const nextConfig: NextConfig = {
     },
   },
   ...(desktop ? { output: "export", trailingSlash: true, distDir: ".next-desktop" } : webRouting),
+  ...(homolog ? { output: "standalone", distDir: ".next-homolog", outputFileTracingRoot: process.cwd() } : {}),
 };
 
 export default nextConfig;

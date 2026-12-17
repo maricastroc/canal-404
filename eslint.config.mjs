@@ -28,7 +28,7 @@ const eslintConfig = defineConfig([
       "no-restricted-globals": ["error", "window", "document", "localStorage", "sessionStorage", "navigator", "requestAnimationFrame"],
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "src/generated/**", ".next-desktop/**", "desktop/app/**", "desktop/release/**", "realtime/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "src/generated/**", ".next-desktop/**", ".next-homolog/**", "desktop/app/**", "desktop/release/**", "realtime/**"]),
 ]);
 
 export default eslintConfig;

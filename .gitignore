@@ -61,6 +61,8 @@ AGENTS.md
 
 # desktop app
 /.next-desktop/
+/.next-homolog/
+/realtime/homolog/.stage/
 /desktop/app/main.js
 /desktop/app/*.js
 /desktop/app/web/

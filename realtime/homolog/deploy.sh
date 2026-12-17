@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+host="${1:?usage: ./deploy.sh host domain}"
+domain="${2:?usage: ./deploy.sh host domain}"
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+origin="https://$domain"
+stage="$here/.stage"
+rm -rf "$stage"
+mkdir -p "$stage/server" "$stage/portal/app/.next-homolog"
+(cd "$root/realtime/server" && node build.mjs)
+cp -R "$root/realtime/server/dist" "$root/realtime/server/package.json" "$root/realtime/server/package-lock.json" "$root/realtime/server/Dockerfile" "$stage/server/"
+(cd "$root" && env -i PATH="$PATH" HOME="$HOME" CANAL404_TARGET=homolog NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_SITE_URL="$origin" NEXT_PUBLIC_ONLINE_WS_URL="wss://$domain/ws" NEXT_PUBLIC_UMAMI_WEBSITE_ID= npm run build)
+cp -R "$root/.next-homolog/standalone/." "$stage/portal/app/"
+cp -R "$root/.next-homolog/static" "$stage/portal/app/.next-homolog/static"
+cp -R "$root/public" "$stage/portal/app/public"
+cp "$here/portal.Dockerfile" "$stage/portal/Dockerfile"
+cp "$here/compose.yaml" "$here/Caddyfile" "$stage/"
+ssh "$host" 'for d in poc homolog; do if test -f "$d/compose.yaml"; then (cd "$d" && sudo docker compose down); fi; done'
+rsync -az --delete --exclude .env "$stage/" "$host:homolog/"
+ssh "$host" "cd homolog && printf 'DOMAIN=%s\nORIGIN=%s\nREGION=%s\n' '$domain' '$origin' '${REGION:-sao-paulo-lightsail}' > .env && sudo docker compose up -d --build"
+echo "$origin/play/pajama-war/online"
