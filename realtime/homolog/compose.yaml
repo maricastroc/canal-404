@@ -6,6 +6,10 @@ services:
       ALLOWED_ORIGINS: ${ORIGIN:?set ORIGIN}
       TRUST_PROXY: "1"
       REGION: ${REGION:-br}
+    networks:
+      edge:
+        aliases:
+          - homolog-match
   portal:
     build: ./portal
     restart: unless-stopped
@@ -15,25 +19,11 @@ services:
       HOSTNAME: 0.0.0.0
       NODE_OPTIONS: --max-old-space-size=192
       NEXT_TELEMETRY_DISABLED: "1"
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - match
-      - portal
-volumes:
-  caddy_data:
+    networks:
+      edge:
+        aliases:
+          - homolog-portal
+networks:
+  edge:
     external: true
-    name: poc_caddy_data
-  caddy_config:
-    external: true
-    name: poc_caddy_config
+    name: edge

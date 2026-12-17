@@ -6,20 +6,11 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS}
       TRUST_PROXY: "1"
       REGION: ${REGION:-br}
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - app
-volumes:
-  caddy_data:
-  caddy_config:
+    networks:
+      edge:
+        aliases:
+          - rooms
+networks:
+  edge:
+    external: true
+    name: edge

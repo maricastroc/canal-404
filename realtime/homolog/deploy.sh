@@ -15,8 +15,8 @@ cp -R "$root/.next-homolog/standalone/." "$stage/portal/app/"
 cp -R "$root/.next-homolog/static" "$stage/portal/app/.next-homolog/static"
 cp -R "$root/public" "$stage/portal/app/public"
 cp "$here/portal.Dockerfile" "$stage/portal/Dockerfile"
-cp "$here/compose.yaml" "$here/Caddyfile" "$stage/"
-ssh "$host" 'for d in poc homolog; do if test -f "$d/compose.yaml"; then (cd "$d" && sudo docker compose down); fi; done'
+cp "$here/compose.yaml" "$stage/"
+ssh "$host" 'sudo docker network inspect edge >/dev/null 2>&1 || sudo docker network create edge; if test -f homolog/compose.yaml; then (cd homolog && sudo docker compose down); fi'
 rsync -az --delete --exclude .env "$stage/" "$host:homolog/"
-ssh "$host" "cd homolog && printf 'DOMAIN=%s\nORIGIN=%s\nREGION=%s\n' '$domain' '$origin' '${REGION:-sao-paulo-lightsail}' > .env && sudo docker compose up -d --build"
+ssh "$host" "cd homolog && printf 'ORIGIN=%s\nREGION=%s\n' '$origin' '${REGION:-sao-paulo-lightsail}' > .env && sudo docker compose up -d --build"
 echo "$origin/play/pajama-war/online"
