@@ -344,7 +344,8 @@
   const observe = (s) => {
     const w = input.watch;
     const hud = s.hud;
-    if (s.walk && s.walk.goal) bump("walkGoalFrames");
+    const walkNav = s.walkCtl ? s.walkCtl.nav : s.walk;
+    if (walkNav && walkNav.goal) bump("walkGoalFrames");
     if (hud) {
       const goal = hud.touch.walk;
       if (goal && goal.seq !== w.walkSeq) {
