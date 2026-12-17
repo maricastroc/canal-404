@@ -1,8 +1,7 @@
 import * as Phaser from "phaser";
-import { FORT, HIT, HP, KID_INFO, KID_SCALE, PILLOW, STATS, type Dir, type KidId, type KidStats, type Pose } from "../config";
+import { KID_INFO, KID_SCALE, PILLOW, type Dir, type KidId, type Pose } from "../config";
+import { FighterCore, type FighterHooks } from "../core/fighter";
 import { PILLOW_ANCHORS } from "../kidArt";
-import { coast, drive, move } from "../motion";
-import { SPECIAL } from "../special";
 import { kidTexture } from "../sprites";
 import type { PajamaSfx } from "../sounds";
 import { KID_RES } from "./BootScene";
@@ -26,42 +25,15 @@ const TWIRL_VIEWS: { until: number; dir: Dir; side: number }[] = [
 ];
 const TWIRL_START = 0.2;
 
-export class Fighter {
+export class Fighter extends FighterCore {
   readonly sprite: Phaser.GameObjects.Image;
   readonly held: Phaser.GameObjects.Image;
   readonly shadow: Phaser.GameObjects.Image;
   readonly contact: Phaser.GameObjects.Image;
   readonly ring: Phaser.GameObjects.Graphics;
-  readonly stats: KidStats;
-  x: number;
-  y: number;
-  vx = 0;
-  vy = 0;
-  facing = 1;
-  hp = HP;
-  alive = true;
-  hits = 0;
-  throws = 0;
-  kos = 0;
-  hurtBy: Fighter | null = null;
-  lastHurtAt = -99999;
-  stunUntil = 0;
-  gloatUntil = 0;
-  tripSafeUntil = 0;
-  invulnUntil = 0;
-  readyAt = 0;
-  regenScale = 1;
-  rest = 0;
   depthFloor = -Infinity;
-  lastThrowAt = -99999;
-  koAt = 0;
-  special = false;
   tossed = false;
   private heldSpecial = false;
-  private windupUntil = 0;
-  private aim = 0;
-  private throwPoseUntil = 0;
-  private regenAt = 0;
   private pose: Pose = "idle-f";
   private texture = "";
   dir: Dir = "f";
@@ -69,25 +41,23 @@ export class Fighter {
   private runClock = 0;
   private lift = 0;
   private wasReady = true;
-  private locked: Pose | null = null;
   private squash = 1;
   private lean = 0;
   private prevVx = 0;
-  private windupMs: number = PILLOW.windup;
   private twirlAt = -99999;
+  private readonly hooks: FighterHooks;
 
   constructor(
     private scene: Phaser.Scene,
-    readonly kid: KidId,
-    readonly isPlayer: boolean,
+    kid: KidId,
+    isPlayer: boolean,
     x: number,
     y: number,
     private fx: FighterFx,
     private reduced: boolean,
   ) {
-    this.stats = STATS[kid];
-    this.x = x;
-    this.y = y;
+    super(kid, isPlayer, x, y);
+    this.hooks = { release: (angle) => this.onRelease(angle), regen: () => this.fx.regen(this) };
     this.shadow = scene.add.image(x, y, "blob").setDisplaySize(118, 34).setAlpha(0.52).setDepth(30);
     this.contact = scene.add.image(x, y, "shade").setDisplaySize(80, 20).setAlpha(0.66).setDepth(30.5);
     this.ring = scene.add.graphics().setDepth(31);
@@ -107,48 +77,27 @@ export class Fighter {
     g.strokeEllipse(0, 0, this.isPlayer ? 112 : 100, this.isPlayer ? 40 : 34);
   }
 
-  get windingUp() {
-    return this.windupUntil > 0;
-  }
-
-  get speed() {
-    return this.stats.speed;
-  }
-
   private get heldScale() {
     return (HELD / 1.25) * (this.special ? 1.42 : 1);
   }
 
-  canThrow(t: number) {
-    return this.alive && t >= this.readyAt && !this.windupUntil && t >= this.stunUntil && t >= this.gloatUntil;
-  }
-
   requestThrow(t: number, angle: number, windup: number = PILLOW.windup) {
-    if (!this.canThrow(t)) return false;
-    this.windupMs = windup;
-    this.windupUntil = t + windup;
-    this.aim = angle;
+    if (!super.requestThrow(t, angle, windup)) return false;
     const cx = Math.cos(angle);
     const sy = Math.sin(angle);
     if (Math.abs(cx) >= Math.abs(sy) * 0.85) this.throwDir = "s";
     else this.throwDir = sy > 0 ? "f" : "k";
-    if (Math.abs(cx) > 0.15) this.facing = cx > 0 ? 1 : -1;
     this.setPose(`windup-${this.throwDir}`);
     if (!this.reduced) this.scene.tweens.add({ targets: this.held, scale: { from: this.heldScale * 1.18, to: this.heldScale }, duration: windup, ease: "Quad.easeOut" });
     return true;
   }
 
-  cancelThrow() {
-    this.windupUntil = 0;
-  }
-
   steer(angle: number) {
     if (!this.windupUntil) return;
-    this.aim = angle;
+    super.steer(angle);
     const cx = Math.cos(angle);
     const sy = Math.sin(angle);
     const dir: Dir = Math.abs(cx) >= Math.abs(sy) * 0.85 ? "s" : sy > 0 ? "f" : "k";
-    if (Math.abs(cx) > 0.15) this.facing = cx > 0 ? 1 : -1;
     if (dir !== this.throwDir) {
       this.throwDir = dir;
       this.setPose(`windup-${dir}`);
@@ -157,12 +106,7 @@ export class Fighter {
 
   shove(t: number, dirX: number, dirY: number) {
     if (!this.alive) return;
-    const len = Math.hypot(dirX, dirY) || 1;
-    this.windupUntil = 0;
-    this.stunUntil = Math.max(this.stunUntil, t + SPECIAL.wave.stun);
-    this.vx = (dirX / len) * SPECIAL.wave.push;
-    this.vy = (dirY / len) * SPECIAL.wave.push * 0.7;
-    if (Math.abs(dirX) > 0.2) this.facing = dirX > 0 ? -1 : 1;
+    super.shove(t, dirX, dirY);
     this.setPose("hurt");
     if (!this.reduced) {
       this.scene.tweens.killTweensOf(this.sprite);
@@ -172,10 +116,7 @@ export class Fighter {
   }
 
   gloat(t: number, ms: number) {
-    if (!this.alive || this.locked || this.windupUntil || t < this.stunUntil || t < this.gloatUntil) return false;
-    this.gloatUntil = t + ms;
-    this.vx *= 0.3;
-    this.vy *= 0.3;
+    if (!super.gloat(t, ms)) return false;
     this.setPose("react");
     if (!this.reduced) {
       this.scene.tweens.killTweensOf(this);
@@ -188,21 +129,13 @@ export class Fighter {
 
   daze(t: number, ms: number) {
     if (!this.alive) return;
-    this.gloatUntil = 0;
-    this.stunUntil = Math.max(this.stunUntil, t + ms);
-    this.readyAt = Math.max(this.readyAt, t + this.stats.cooldown);
+    super.daze(t, ms);
     this.wasReady = false;
     this.held.setVisible(false);
   }
 
   trip(t: number, ms: number) {
-    if (!this.alive || t < this.tripSafeUntil || t < this.stunUntil) return false;
-    this.gloatUntil = 0;
-    this.tripSafeUntil = t + FORT.immune;
-    this.windupUntil = 0;
-    this.stunUntil = t + ms;
-    this.vx *= 0.2;
-    this.vy *= 0.2;
+    if (!super.trip(t, ms)) return false;
     this.setPose("hurt");
     if (!this.reduced) {
       const lurch = -this.facing * 16;
@@ -224,8 +157,7 @@ export class Fighter {
 
   bowl(t: number, ms: number) {
     if (!this.alive) return;
-    this.stunUntil = Math.max(this.stunUntil, t + ms);
-    this.invulnUntil = Math.max(this.invulnUntil, t + ms);
+    super.bowl(t, ms);
     this.held.setVisible(false);
     if (this.reduced) return;
     const spin = -this.facing;
@@ -246,19 +178,7 @@ export class Fighter {
   }
 
   hurt(t: number, dirX: number, dirY: number, by: Fighter | null, power = 1, damage = 1) {
-    if (!this.alive || t < this.invulnUntil) return false;
-    this.hp = Math.max(0, this.hp - damage);
-    this.gloatUntil = 0;
-    this.lastHurtAt = t;
-    this.regenAt = t + this.stats.regenDelay * this.regenScale;
-    this.hurtBy = by;
-    this.windupUntil = 0;
-    this.stunUntil = t + HIT.stun;
-    this.invulnUntil = t + (this.isPlayer ? HIT.invulnPlayer : HIT.invuln);
-    const len = Math.hypot(dirX, dirY) || 1;
-    this.vx = (dirX / len) * HIT.knock * power;
-    this.vy = (dirY / len) * HIT.knock * 0.7 * power;
-    if (Math.abs(dirX) > 0.2) this.facing = dirX > 0 ? -1 : 1;
+    if (!super.hurt(t, dirX, dirY, by, power, damage)) return false;
     this.setPose("hurt");
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.sprite.active && this.sprite.clearTint());
@@ -272,21 +192,15 @@ export class Fighter {
       this.scene.tweens.add({ targets: this, squash: 1, duration: 300, ease: "Elastic.easeOut", easeParams: [1.1, 0.4] });
       if (this.hp > 0) this.scene.tweens.add({ targets: this, lift: 16, duration: 110, yoyo: true, ease: "Quad.easeOut" });
     }
-    if (this.hp <= 0) this.knockOut(t, dirX);
+    if (this.hp <= 0) this.knockOut(dirX);
     return true;
   }
 
-  private knockOut(t: number, dirX: number) {
-    this.alive = false;
-    this.koAt = t;
-    this.special = false;
-    this.windupUntil = 0;
+  private knockOut(dirX: number) {
     this.locked = "hurt";
     this.held.setVisible(false);
     this.ring.setVisible(false);
     const dir = Math.sign(dirX) || -this.facing;
-    this.vx = 0;
-    this.vy = 0;
     const scene = this.scene;
     const land = () => {
       this.locked = "ko";
@@ -363,50 +277,34 @@ export class Fighter {
     this.lift = 0;
   }
 
+  private onRelease(angle: number) {
+    this.wasReady = false;
+    this.fx.release(this, angle);
+    this.fx.sfx("throw", this.isPlayer ? 0.9 : 0.55);
+    if (!this.reduced) {
+      this.scene.tweens.killTweensOf(this);
+      this.squash = 0.88;
+      this.scene.tweens.add({ targets: this, squash: 1, duration: 220, ease: "Back.easeOut" });
+    }
+  }
+
   update(t: number, dt: number, mx: number, my: number) {
     if (!this.alive) {
       this.held.setVisible(false);
       return;
     }
     if (this.locked) {
-      this.vx = 0;
-      this.vy = 0;
+      super.update(t, dt, mx, my);
       return;
     }
-    if (this.windupUntil && t >= this.windupUntil) {
-      this.windupUntil = 0;
-      this.readyAt = t + this.stats.cooldown;
-      this.throwPoseUntil = t + 170;
-      this.throws += 1;
-      this.lastThrowAt = t;
-      this.wasReady = false;
-      this.fx.release(this, this.aim);
-      this.fx.sfx("throw", this.isPlayer ? 0.9 : 0.55);
-      if (!this.reduced) {
-        this.scene.tweens.killTweensOf(this);
-        this.squash = 0.88;
-        this.scene.tweens.add({ targets: this, squash: 1, duration: 220, ease: "Back.easeOut" });
-      }
-    }
-    if (t >= this.stunUntil && t >= this.gloatUntil) {
-      const k = this.windupUntil ? 0.4 : t < this.throwPoseUntil ? 0.7 : 1;
-      drive(this, mx, my, this.speed * k, dt);
-      if (!this.windupUntil && t >= this.throwPoseUntil && Math.abs(this.vx) > 60) this.facing = this.vx > 0 ? 1 : -1;
-      if (Math.hypot(this.vx, this.vy) > 50) {
-        const ax = Math.abs(this.vx);
-        const ay = Math.abs(this.vy) / 0.86;
-        if (this.dir === "s") {
-          if (ay > ax * 1.35) this.dir = this.vy > 0 ? "f" : "k";
-        } else if (ax > ay * 1.35) this.dir = "s";
-        else this.dir = this.vy > 0 ? "f" : "k";
-      }
-    } else coast(this, dt);
-    move(this, dt);
-
-    if (this.hp < HP && this.regenScale > 0 && t - this.lastHurtAt > this.stats.regenDelay * this.regenScale && t - this.lastThrowAt >= this.rest && t >= this.regenAt) {
-      this.hp += 1;
-      this.regenAt = t + this.stats.regenEvery * this.regenScale;
-      this.fx.regen(this);
+    super.update(t, dt, mx, my, this.hooks);
+    if (t >= this.stunUntil && t >= this.gloatUntil && Math.hypot(this.vx, this.vy) > 50) {
+      const ax = Math.abs(this.vx);
+      const ay = Math.abs(this.vy) / 0.86;
+      if (this.dir === "s") {
+        if (ay > ax * 1.35) this.dir = this.vy > 0 ? "f" : "k";
+      } else if (ax > ay * 1.35) this.dir = "s";
+      else this.dir = this.vy > 0 ? "f" : "k";
     }
 
     const ready = t >= this.readyAt;
@@ -507,10 +405,6 @@ export class Fighter {
   hand() {
     const k = BASE * KID_RES;
     return { x: this.x + this.facing * 40 * k, y: this.y - 120 * k };
-  }
-
-  get top() {
-    return this.y - 200 * KID_SCALE;
   }
 
   destroy() {
