@@ -7,7 +7,7 @@ import type { PillowCore } from "./pillow";
 
 export type FighterRow = [k: number, x: number, y: number, vx: number, vy: number, hp: number, alive: 0 | 1, facing: number, windupUntil: number, stunUntil: number, gloatUntil: number, throwPoseUntil: number, invulnUntil: number, readyAt: number, aim: number, special: 0 | 1, koAt: number, windupMs: number];
 
-export type WireSnapshot = { s: 1; at: number; mt: number; heat: number; mode: string; f: FighterRow[]; ack: Record<number, number> };
+export type WireSnapshot = { s: 1; at: number; w: number; mt: number; heat: number; mode: string; f: FighterRow[]; ack: Record<number, number> };
 
 export type WireEvent =
   | { e: "windup"; k: number; at: number; angle: number; ms: number }
@@ -118,8 +118,8 @@ export function fighterRow(f: FighterCore): FighterRow {
   return [ki(f), r1(f.x), r1(f.y), r1(f.vx), r1(f.vy), f.hp, f.alive ? 1 : 0, f.facing, Math.round(f.windupUntil), Math.round(f.stunUntil), Math.round(f.gloatUntil), Math.round(f.throwPoseUntil), Math.round(f.invulnUntil), Math.round(f.readyAt), r3(f.aim), f.special ? 1 : 0, Math.round(f.koAt), f.windupMs];
 }
 
-export function snapshot<F extends FighterCore, P extends PillowCore>(match: Match<F, P>, ack: Record<number, number>): WireSnapshot {
-  return { s: 1, at: Math.round(match.t * 10) / 10, mt: Math.round(match.matchTime), heat: match.heatStage, mode: match.mode, f: match.fighters.map(fighterRow), ack };
+export function snapshot<F extends FighterCore, P extends PillowCore>(match: Match<F, P>, wall: number, ack: Record<number, number>): WireSnapshot {
+  return { s: 1, at: Math.round(match.t * 10) / 10, w: Math.round(wall * 10) / 10, mt: Math.round(match.matchTime), heat: match.heatStage, mode: match.mode, f: match.fighters.map(fighterRow), ack };
 }
 
 export function encodeEvent<F extends FighterCore, P extends PillowCore>(match: Match<F, P>, event: MatchEvent<F, P>): WireEvent | null {

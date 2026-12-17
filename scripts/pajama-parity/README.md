@@ -76,6 +76,16 @@ Against one server, opens `/play/<slug>` for Pijama and every other game, presse
 node scripts/pajama-parity/isolation.mts --url http://localhost:7821 --forbid "online|socket" --sentinel aim-reticle-ink,c404-online
 ```
 
+## online-bots.mts
+
+Starts the built match server (`realtime/server/dist/server.mjs`) on a local port, seats two bot players over real sockets and plays full rounds: autostart, snapshots and events, the end with places, the automatic rematch, a drop and reconnect with the same seat, and away/back. `--lag` and `--jitter` add an ordered delay to every message in both directions. Prints snapshot spacing, unacked inputs, bandwidth and event counts. Never touches the VM.
+
+```
+npm --prefix realtime/server run build
+node scripts/pajama-parity/online-bots.mts --rounds 2
+node scripts/pajama-parity/online-bots.mts --rounds 2 --lag 90 --jitter 40 --port 8792
+```
+
 ## Files
 
 - `driver.js`: injected into the page; captures the Phaser game, seeds randomness, fakes `Date.now`, steps frames, records hashes, and holds the keyboard, touch and mouse policies.

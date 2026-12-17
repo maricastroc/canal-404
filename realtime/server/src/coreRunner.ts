@@ -10,7 +10,7 @@ import type { MatchFactory } from "./match";
 
 export const ONLINE_LEVEL = 0;
 const TICK_MS = 1000 / 60;
-const SNAPSHOT_EVERY = 3;
+const SNAPSHOT_EVERY = 2;
 const MAX_STEPS = 8;
 
 const finite = (value: unknown, fallback = 0) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
@@ -59,7 +59,7 @@ export const createCoreRunner: MatchFactory = (output) => {
     fighters.forEach((f, seat) => {
       if (f.isPlayer) ack[seat] = control!.ack(f);
     });
-    output.broadcast(snapshot(match, ack));
+    output.broadcast(snapshot(match, last, ack));
   };
   return {
     start(seats, seed, now) {
