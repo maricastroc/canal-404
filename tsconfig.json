@@ -28,7 +28,9 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    ".next-homolog/types/**/*.ts",
+    ".next-homolog/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules", "desktop", "realtime"]
 }
