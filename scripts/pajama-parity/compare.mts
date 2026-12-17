@@ -8,6 +8,7 @@ type Recording = { tape: { name: string }; frames: number; finished: boolean; ru
 const HERE = dirname(fileURLToPath(import.meta.url));
 const [left = "baseline", right = "candidate"] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const strictVisual = process.argv.includes("--visual");
+const subset = process.argv.includes("--subset");
 
 async function load(dir: string) {
   const root = resolve(HERE, "out", dir);
@@ -42,6 +43,7 @@ async function main() {
     const x = a.get(name);
     const y = b.get(name);
     if (!x || !y) {
+      if (subset) continue;
       failed += 1;
       console.log(`MISSING ${name} (${x ? right : left})`);
       continue;

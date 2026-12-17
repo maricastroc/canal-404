@@ -240,6 +240,9 @@
     },
   };
 
+  parity.policies = POLICIES;
+  parity.applyKeys = applyKeys;
+
   const policyView = (s) => {
     const v = read(s);
     const me = v.player;
@@ -328,13 +331,18 @@
     const g = parity.game;
     const s = sceneOf();
     const out = { rules: [], visual: [], fulls: {} };
-    const chooser = POLICIES[policy];
+    const chooser = parity.policies[policy];
     Math.random = gameRandom;
     try {
     for (let i = 0; i < frames; i += 1) {
       if (parity.frame >= cap) break;
       const view = policyView(s);
-      applyKeys(view ? chooser(view, parity.frame) : []);
+      const picked = view ? chooser(view, parity.frame, s) : [];
+      if (Array.isArray(picked)) applyKeys(picked);
+      else {
+        applyKeys(picked.keys || []);
+        if (picked.act) picked.act(parity, s);
+      }
       parity.time += dt;
       clock.now += dt;
       g.step(parity.time, dt);
