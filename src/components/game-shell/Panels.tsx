@@ -528,7 +528,7 @@ type BarAction = {
 };
 
 const ONLINE_ACTION =
-  "max-sm:min-h-11 max-sm:px-2 max-sm:text-[15px] max-sm:[&_svg]:size-5 max-[380px]:gap-1 max-[380px]:text-sm max-[380px]:leading-tight max-[380px]:tracking-normal max-[380px]:[text-wrap:balance] max-[380px]:[&>svg]:hidden max-[380px]:[&_svg]:size-4";
+  "text-center max-sm:min-h-11 max-sm:px-2 max-sm:text-[15px] max-sm:leading-tight max-sm:[text-wrap:balance] max-sm:[&_svg]:size-5 max-[380px]:gap-1 max-[380px]:text-sm max-[380px]:tracking-normal max-[380px]:[&>svg]:hidden max-[380px]:[&_svg]:size-4";
 
 const LINK_ROW =
   "flex basis-full flex-wrap items-center gap-x-3 gap-y-1 max-sm:col-span-2 max-sm:justify-center max-sm:gap-x-2 max-sm:[&>*]:px-1 max-sm:[&>*]:text-[15px] max-sm:[&>*]:tracking-normal max-sm:[&_svg]:size-4";
