@@ -12,7 +12,7 @@ import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
 import { FLOOR_Y, Navigator, pointOnTrace, traceShot, type Box, type Point, type SteerOut } from "../nav";
-import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
+import type { PajamaSfx } from "../sounds";
 import { SPECIAL, type SpecialEvent } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
 import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
@@ -28,7 +28,7 @@ import { Room } from "./room";
 import { SpecialDrop } from "./special-drop";
 import { CSS, HEX } from "@/games/kit/colors";
 import { coarsePointer } from "@/games/kit/touch";
-import { PopWords } from "@/games/kit/fx";
+import { MatchEffects } from "../view/effects";
 
 type Mode = "attract" | "intro" | "play" | "over";
 type AimMark = "blockInk" | "block" | "lock" | "reticleInk" | "reticle";
@@ -53,7 +53,7 @@ const FRAME_MAX_MS = 200;
 
 export class ArenaScene extends Phaser.Scene {
   private ctx!: GameHostContext;
-  private words!: PopWords;
+  private effects!: MatchEffects;
   private locale!: Locale;
   private text!: PajamaCopy["arena"];
   private levelIndex = 0;
@@ -84,13 +84,10 @@ export class ArenaScene extends Phaser.Scene {
   private feats: MatchFeats = freshFeats();
   private guide!: Phaser.GameObjects.Graphics;
   private slideGuide: Phaser.GameObjects.Graphics | null = null;
-  private koStars: Phaser.GameObjects.Image[] = [];
   private aimMarks!: Record<AimMark, Phaser.GameObjects.Image>;
   private youTag: Phaser.GameObjects.Container | null = null;
-  private lastSound = new Map<string, number>();
   private lastOuch = 0;
   private drop: SpecialDrop | null = null;
-  private sweatAt = new Map<Fighter, number>();
   private trail: Point = { x: 0, y: 0 };
   private endAt = 0;
   private lastInputAt = -99999;
@@ -158,7 +155,6 @@ export class ArenaScene extends Phaser.Scene {
     this.startMode = data?.mode === "attract" ? "attract" : "intro";
     this.fighters = [];
     this.player = null;
-    this.koStars = [];
     this.hud = null;
     this.freezeUntil = 0;
     this.landShout = { shout: null, color: CSS.screen };
@@ -175,9 +171,7 @@ export class ArenaScene extends Phaser.Scene {
     this.lastUfa = -9999;
     this.lastQuase = -9999;
     this.youTag = null;
-    this.lastSound = new Map();
     this.drop = null;
-    this.sweatAt = new Map();
     this.endAt = 0;
     this.lastInputAt = -99999;
     this.breathTaught = false;
@@ -218,7 +212,16 @@ export class ArenaScene extends Phaser.Scene {
     this.locale = this.ctx.locale;
     this.text = COPY[this.locale].arena;
     const reduced = this.ctx.reducedMotion;
-    this.words = new PopWords(this, this.ctx.fonts.display, reduced, 1450);
+    this.effects = new MatchEffects(this, this.ctx, {
+      muted: () => this.attract,
+      frame: () => this.frame,
+      hasUi: () => Boolean(this.uiCam),
+      onHud: (draw) => {
+        this.buildingHud = true;
+        draw();
+        this.buildingHud = false;
+      },
+    });
     this.levelIndex = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, ARENAS.length - 1);
     const arena = ARENAS[this.levelIndex];
     this.rng = (this.registry.get("rng") as (() => number) | undefined) ?? (() => Math.random());
@@ -235,8 +238,8 @@ export class ArenaScene extends Phaser.Scene {
       const [x, y] = arena.spawns[i];
       const isPlayer = !this.attract && i === 0;
       const f = new Fighter(this, kid, isPlayer, x, y, {
-        sfx: (name, volume) => this.sfx(name, volume),
-        dust: (dx, dy, dir) => this.dust(dx, dy, dir),
+        sfx: (name, volume) => this.effects.sfx(name, volume),
+        dust: (dx, dy, dir) => this.effects.dust(dx, dy, dir),
       }, reduced);
       f.facing = x < W / 2 ? 1 : -1;
       const rest = Math.round(arena.rest * (isPlayer ? f.stats.rest : 1));
@@ -681,14 +684,14 @@ export class ArenaScene extends Phaser.Scene {
         this.mechanicDelay = 4000;
       }
     }
-    this.sfx("beep", 0.8);
+    this.effects.sfx("beep", 0.8);
     this.ctx.onEvent({ type: "announce", message: this.text.intro(arena.title[this.locale], p.kid) });
     this.time.delayedCall(950, () => {
       if (this.mode !== "intro") return;
       this.mode = "play";
       this.match!.engagedAt = this.t;
       hud.flash(this.text.go, CSS.sun, 380, { at: "start" });
-      this.sfx("go", 0.9);
+      this.effects.sfx("go", 0.9);
       this.music?.play("calm");
       this.showYou();
       this.introduceMechanic();
@@ -701,15 +704,15 @@ export class ArenaScene extends Phaser.Scene {
     if (arena.mechanic === "ricochet") {
       this.room.springProps().forEach((p, i) => {
         p.springHop(i * 90);
-        if (!this.ctx.reducedMotion) this.time.delayedCall(i * 90, () => this.word("BOING!", p.springs[0].x, p.springs[0].y - 60, CSS.sun, 30));
+        if (!this.ctx.reducedMotion) this.time.delayedCall(i * 90, () => this.effects.word("BOING!", p.springs[0].x, p.springs[0].y - 60, CSS.sun, 30));
       });
-      if (!this.ctx.reducedMotion) this.time.delayedCall(60, () => this.sfx("spring", 0.6));
+      if (!this.ctx.reducedMotion) this.time.delayedCall(60, () => this.effects.sfx("spring", 0.6));
     }
     if (arena.mechanic === "fort") {
-      this.room.forts.forEach(({ view }, i) => view.wiggle(i * 140, (n, v) => this.sfx(n, v, 90)));
+      this.room.forts.forEach(({ view }, i) => view.wiggle(i * 140, (n, v) => this.effects.sfx(n, v, 90)));
     }
     if (arena.mechanic === "gift") {
-      this.room.giftViews.forEach((view, i) => view.wiggle(i * 110, (n, v) => this.sfx(n, v, 90)));
+      this.room.giftViews.forEach((view, i) => view.wiggle(i * 110, (n, v) => this.effects.sfx(n, v, 90)));
     }
     if (!markHint(arena.mechanic)) return;
     const hint = this.text.hints[arena.mechanic];
@@ -800,89 +803,12 @@ export class ArenaScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.BLUR, this.releaseMouse, this);
   }
 
-  private sfx(name: PajamaSfx, volume = 1, throttle = 0, pitch = 1) {
-    if (this.attract) return;
-    if (throttle) {
-      const last = this.lastSound.get(name) ?? -9999;
-      if (this.time.now - last < throttle) return;
-      this.lastSound.set(name, this.time.now);
-    }
-    this.ctx.audio.play(PAJAMA_SFX[name], { volume: Phaser.Math.Clamp(volume, 0.05, 1.2), pitch });
-  }
-
-  private dust(x: number, y: number, dir: number) {
-    if (this.ctx.reducedMotion) return;
-    const img = this.add.image(x - dir * 16, y - 10, "dust").setDepth(y - 1).setScale(0.45).setAlpha(0.8);
-    this.tweens.add({ targets: img, x: img.x - dir * 40, y: img.y - 16, scale: 0.8, alpha: 0, duration: 360, onComplete: () => img.destroy() });
-  }
-
-  feathers(x: number, y: number, count: number, spread = 90) {
-    const n = this.ctx.reducedMotion ? Math.min(3, count) : count;
-    for (let i = 0; i < n; i += 1) {
-      const img = this.add.image(x, y, "feather").setDepth(1400).setScale(Phaser.Math.FloatBetween(0.55, 0.9)).setAngle(Phaser.Math.Between(0, 360));
-      const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
-      const d = Phaser.Math.FloatBetween(spread * 0.4, spread);
-      const tx = x + Math.cos(a) * d;
-      const ty = y + Math.sin(a) * d * 0.6;
-      if (this.ctx.reducedMotion) {
-        img.setPosition(tx, ty);
-        this.tweens.add({ targets: img, alpha: 0, duration: 500, onComplete: () => img.destroy() });
-        continue;
-      }
-      this.tweens.add({ targets: img, x: tx, y: ty - 30, duration: 260, ease: "Quad.easeOut" });
-      this.tweens.add({
-        targets: img,
-        y: ty + Phaser.Math.Between(40, 110),
-        x: tx + Phaser.Math.Between(-40, 40),
-        angle: img.angle + Phaser.Math.Between(-200, 200),
-        alpha: 0,
-        delay: 200,
-        duration: Phaser.Math.Between(420, 720),
-        ease: "Sine.easeInOut",
-        onComplete: () => img.destroy(),
-      });
-    }
-  }
-
-  private word(text: string, x: number, y: number, color: string, size = 46) {
-    this.words.word(text, x, y, color, size);
-  }
 
 
-  private impact(x: number, y: number, depth: number, strong: boolean) {
-    const g = this.add.graphics().setDepth(depth).setPosition(x, y);
-    const r = strong ? 46 : 34;
-    g.lineStyle(9, HEX.ink, 0.85);
-    g.strokeCircle(0, 0, r);
-    g.lineStyle(5, 0xffffff, 1);
-    g.strokeCircle(0, 0, r);
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * Math.PI * 2 + 0.2;
-      g.lineStyle(5, i % 2 ? HEX.sun : 0xffffff, 1);
-      g.lineBetween(Math.cos(a) * (r + 8), Math.sin(a) * (r + 8), Math.cos(a) * (r + 26), Math.sin(a) * (r + 26));
-    }
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(140, () => g.destroy());
-      return;
-    }
-    g.setScale(0.4);
-    this.tweens.add({ targets: g, scale: 1.15, alpha: 0, duration: 260, ease: "Quad.easeOut", onComplete: () => g.destroy() });
-  }
 
-  private heartPop(f: Fighter) {
-    const x = f.x + Phaser.Math.Between(-10, 10);
-    const y = f.top - 70;
-    const off = this.add.image(x, y, "icon-heart-off").setDepth(1460).setScale(1.1);
-    const on = this.add.image(x, y, "icon-heart-on").setDepth(1461).setScale(1.1);
-    on.setCrop(0, 0, on.width / 2, on.height);
-    const parts = [off, on];
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(600, () => parts.forEach((p) => p.destroy()));
-      return;
-    }
-    this.tweens.add({ targets: parts, y: y - 46, duration: 650, ease: "Quad.easeOut" });
-    this.tweens.add({ targets: parts, alpha: 0, delay: 380, duration: 270, onComplete: () => parts.forEach((p) => p.destroy()) });
-  }
+
+
+
 
   private onRegen(f: Fighter) {
     if (this.attract) return;
@@ -955,27 +881,15 @@ export class ArenaScene extends Phaser.Scene {
     if (this.winner) this.liftWinner(this.winner);
     this.trackOffscreen(t);
     if (this.drop && this.spawner?.spot) this.drop.update(t, this.matchTime - this.spawner.spawnedAt);
-    this.sweat(t);
+    this.effects.sweat(t, this.fighters, this.mode === "play");
   }
 
-  private sweat(t: number) {
-    if (this.ctx.reducedMotion || this.mode !== "play") return;
-    for (const f of this.fighters) {
-      if (!f.alive || f.hp > 2) continue;
-      const next = this.sweatAt.get(f) ?? 0;
-      if (t < next) continue;
-      this.sweatAt.set(f, t + 850);
-      const side = Math.random() < 0.5 ? -1 : 1;
-      const img = this.add.image(f.x + side * 34, f.top + 40, "drop").setDepth(f.y + 1).setAngle(side * 20).setScale(1.1);
-      this.tweens.add({ targets: img, x: img.x + side * 26, y: img.y + 34, alpha: 0, duration: 520, ease: "Quad.easeIn", onComplete: () => img.destroy() });
-    }
-  }
 
   private step(dt: number) {
     this.match!.step(dt, (f, t) => this.control(f, t));
     if (this.mode === "play") this.teachBreath(this.t);
     if (this.mode === "play" || this.mode === "intro" || (this.mode === "attract" && this.compact)) this.frameCamera(dt);
-    this.room.update(this.t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.sfx(n, v, 120));
+    this.room.update(this.t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.effects.sfx(n, v, 120));
   }
 
   private control(f: Fighter, t: number) {
@@ -1013,7 +927,7 @@ export class ArenaScene extends Phaser.Scene {
 
   private onMatch(event: MatchEvent<Fighter, Pillow>) {
     const match = this.match!;
-    const sfx = (n: PajamaSfx, v?: number) => this.sfx(n, v, 120);
+    const sfx = (n: PajamaSfx, v?: number) => this.effects.sfx(n, v, 120);
     switch (event.type) {
       case "clock":
         this.hud?.setTime(match.matchTime);
@@ -1022,29 +936,29 @@ export class ArenaScene extends Phaser.Scene {
         if (event.stage === 1) {
           const line = Phaser.Utils.Array.GetRandom(this.text.adult[this.levelIndex] ?? this.text.adult[0]) as string;
           this.hud?.voice(line, ARENAS[this.levelIndex].call, 1500);
-          this.sfx("call", 0.9);
+          this.effects.sfx("call", 0.9);
           this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
           this.time.delayedCall(450, () => {
-            if (match.laugh()) this.sfx("giggle", 0.7);
+            if (match.laugh()) this.effects.sfx("giggle", 0.7);
           });
           this.time.delayedCall(1100, () => {
             if (this.mode !== "play") return;
             this.hud?.flash(this.text.heat, CSS.tangerine, 1500, { sub: this.text.heatSub, at: "event" });
-            this.sfx("alarm", 0.8);
+            this.effects.sfx("alarm", 0.8);
             this.music?.play("heat");
             this.ctx.onEvent({ type: "announce", message: this.text.heatSay });
           });
         } else {
           this.hud?.flash(this.text.final, CSS.tomato, 1600, { sub: this.text.finalSub, at: "event" });
-          this.sfx("alarm", 1);
+          this.effects.sfx("alarm", 1);
           this.music?.play("final");
           this.ctx.onEvent({ type: "announce", message: this.text.finalSay });
         }
         return;
       case "truce": {
         const lines = this.text.hiding;
-        event.foes.forEach((f, i) => this.word(lines[i % lines.length], f.x, f.top - 40, CSS.tangerine, 34));
-        this.sfx("warn", 0.8);
+        event.foes.forEach((f, i) => this.effects.word(lines[i % lines.length], f.x, f.top - 40, CSS.tangerine, 34));
+        this.effects.sfx("warn", 0.8);
         this.ctx.onEvent({ type: "announce", message: this.text.truce });
         return;
       }
@@ -1059,13 +973,13 @@ export class ArenaScene extends Phaser.Scene {
         return;
       case "pillowDown": {
         const p = event.p;
-        this.feathers(p.x, p.y - 10, 3, 40);
-        this.sfx("plop", 0.35, 90);
+        this.effects.feathers(p.x, p.y - 10, 3, 40);
+        this.effects.sfx("plop", 0.35, 90);
         this.room.impact(p.x, p.y, 0.4, sfx);
         return;
       }
       case "shoved":
-        this.word(this.text.shoved, event.f.x, event.f.top - 20, CSS.paper, 30);
+        this.effects.word(this.text.shoved, event.f.x, event.f.top - 20, CSS.paper, 30);
         return;
       case "wave":
         this.waveVisual(event.x, event.y, event.victim, event.touchedPlayer);
@@ -1078,8 +992,8 @@ export class ArenaScene extends Phaser.Scene {
         return;
       case "blocked": {
         const p = event.p;
-        this.feathers(event.x, event.y - p.z, 6, 60);
-        this.sfx("thud", 0.6, 60);
+        this.effects.feathers(event.x, event.y - p.z, 6, 60);
+        this.effects.sfx("thud", 0.6, 60);
         this.room.blockOf(event.box.index)?.prop?.poke(0.9, Math.sign(p.vx) || 1, sfx);
         return;
       }
@@ -1088,28 +1002,28 @@ export class ArenaScene extends Phaser.Scene {
         return;
       case "ceiling": {
         const p = event.p;
-        this.feathers(p.x, p.y - p.z, 5, 50);
-        this.sfx("thud", 0.45, 60);
+        this.effects.feathers(p.x, p.y - p.z, 5, 50);
+        this.effects.sfx("thud", 0.45, 60);
         this.room.impact(p.x, p.y, 0.8, sfx);
         return;
       }
       case "fortHit": {
         const view = this.room.forts.find((f) => f.box === event.box)?.view;
         const owner = event.owner;
-        const hitSfx = (n: PajamaSfx, v?: number) => this.sfx(n, (v ?? 1) * (owner.isPlayer ? 1 : 0.7), 60);
+        const hitSfx = (n: PajamaSfx, v?: number) => this.effects.sfx(n, (v ?? 1) * (owner.isPlayer ? 1 : 0.7), 60);
         if (event.sag) view?.sag(event.dir, hitSfx);
         else view?.hit(event.dir, hitSfx);
         return;
       }
       case "caveIn":
-        this.room.forts.find((f) => f.box === event.box)?.view.collapse(event.dir, (n, v) => this.sfx(n, v));
-        this.word(this.text.caveIn, event.x, event.y - 170, CSS.sun, 44);
+        this.room.forts.find((f) => f.box === event.box)?.view.collapse(event.dir, (n, v) => this.effects.sfx(n, v));
+        this.effects.word(this.text.caveIn, event.x, event.y - 170, CSS.sun, 44);
         this.room.impact(event.x, event.y, 0.9, sfx);
         return;
       case "tripped": {
         const f = event.f;
-        this.word(this.text.tripped, f.x, f.top - 20, f.isPlayer ? CSS.paper : KID_INFO[f.kid].css, 32);
-        this.sfx("trip", f.isPlayer ? 0.9 : 0.5);
+        this.effects.word(this.text.tripped, f.x, f.top - 20, f.isPlayer ? CSS.paper : KID_INFO[f.kid].css, 32);
+        this.effects.sfx("trip", f.isPlayer ? 0.9 : 0.5);
         return;
       }
       case "caveInDone":
@@ -1120,24 +1034,24 @@ export class ArenaScene extends Phaser.Scene {
       case "giftLaunch": {
         const p = event.p;
         const loud = p.owner.isPlayer ? 1 : 0.65;
-        this.room.giftView(event.box)?.launch(Math.sign(p.vx) || 1, (n, v) => this.sfx(n, v, 60), loud);
+        this.room.giftView(event.box)?.launch(Math.sign(p.vx) || 1, (n, v) => this.effects.sfx(n, v, 60), loud);
         return;
       }
       case "giftBump": {
         const ev = event.event;
-        this.room.giftView(ev.box)?.bump(ev.speed, (n, v) => this.sfx(n, v, 70));
-        if (ev.other?.gift) this.room.giftView(ev.other)?.launch(Math.sign(ev.other.gift.vx) || 1, (n, v) => this.sfx(n, v, 70), 0.6, true);
+        this.room.giftView(ev.box)?.bump(ev.speed, (n, v) => this.effects.sfx(n, v, 70));
+        if (ev.other?.gift) this.room.giftView(ev.other)?.launch(Math.sign(ev.other.gift.vx) || 1, (n, v) => this.effects.sfx(n, v, 70), 0.6, true);
         else if (ev.other) {
           const prop = this.room.blockOf(ev.other.index)?.prop;
           const power = Math.min(1, ev.speed / GIFT.speed);
           const dir = Math.sign(ev.box.gift!.vx) || 1;
           prop?.poke(0.7 * power, dir, sfx);
-          if (prop) this.room.ambient.dining?.thump(prop.def.key, power, dir, (n, v) => this.sfx(n, v, 90));
+          if (prop) this.room.ambient.dining?.thump(prop.def.key, power, dir, (n, v) => this.effects.sfx(n, v, 90));
         }
         return;
       }
       case "giftBlocked":
-        this.room.giftView(event.box)?.bump(GIFT.speed * 0.4, (n, v) => this.sfx(n, v, 70));
+        this.room.giftView(event.box)?.bump(GIFT.speed * 0.4, (n, v) => this.effects.sfx(n, v, 70));
         return;
       case "giftStrike": {
         const { f, owner } = event;
@@ -1153,7 +1067,7 @@ export class ArenaScene extends Phaser.Scene {
         return;
       }
       case "giftStruck":
-        this.sfx("bowl", event.f.isPlayer || event.owner.isPlayer ? 1 : 0.6);
+        this.effects.sfx("bowl", event.f.isPlayer || event.owner.isPlayer ? 1 : 0.6);
         return;
       case "miss":
         this.missedVisual(event.p);
@@ -1184,11 +1098,11 @@ export class ArenaScene extends Phaser.Scene {
         return;
       }
       case "hitDone":
-        if (event.p.special) this.word(this.text.thump, event.f.x, event.f.top - 80, CSS.sun, 64);
+        if (event.p.special) this.effects.word(this.text.thump, event.f.x, event.f.top - 80, CSS.sun, 64);
         return;
       case "dazed":
-        this.dropPillow(event.f);
-        this.dazeStars(event.f, SPECIAL.daze);
+        this.effects.dropPillow(event.f);
+        this.effects.dazeStars(event.f, SPECIAL.daze);
         return;
       case "ko":
         this.koVisual(event.f);
@@ -1207,7 +1121,7 @@ export class ArenaScene extends Phaser.Scene {
     const oy = f.y + 6;
     if (special) {
       this.hud?.setSpecial(f.kid, false);
-      this.sfx("whoosh", f.isPlayer ? 0.9 : 0.6);
+      this.effects.sfx("whoosh", f.isPlayer ? 0.9 : 0.6);
     }
     if (this.attract) return;
     const g = this.add.graphics().setDepth(oy + 4);
@@ -1228,9 +1142,9 @@ export class ArenaScene extends Phaser.Scene {
 
   private waveVisual(x: number, y: number, victim: Fighter | null, touchedPlayer: boolean) {
     const { rx, ry } = SPECIAL.wave;
-    this.sfx("wave", touchedPlayer || victim?.isPlayer ? 1 : 0.6);
-    this.room.impact(x, y, 1.3, (n, v) => this.sfx(n, v, 120));
-    this.feathers(x, y - 30, this.ctx.reducedMotion ? 3 : 14, 170);
+    this.effects.sfx("wave", touchedPlayer || victim?.isPlayer ? 1 : 0.6);
+    this.room.impact(x, y, 1.3, (n, v) => this.effects.sfx(n, v, 120));
+    this.effects.feathers(x, y - 30, this.ctx.reducedMotion ? 3 : 14, 170);
     const g = this.add.graphics().setDepth(y + 2).setPosition(x, y);
     g.lineStyle(10, HEX.ink, 0.8);
     g.strokeEllipse(0, 0, rx * 2, ry * 2);
@@ -1250,13 +1164,13 @@ export class ArenaScene extends Phaser.Scene {
     if (ev.kind === "spawn") {
       const { x, y } = ev.at;
       this.drop?.vanish();
-      this.sfx("whoosh", 0.7);
+      this.effects.sfx("whoosh", 0.7);
       this.drop = new SpecialDrop(this, x, y, reduced, () => {
-        this.sfx("thud", 0.7);
-        this.feathers(x, y - 40, 8, 90);
-        this.dust(x - 30, y, -1);
-        this.dust(x + 30, y, 1);
-        this.word(this.text.giant, x, y - 150, CSS.sun, 40);
+        this.effects.sfx("thud", 0.7);
+        this.effects.feathers(x, y - 40, 8, 90);
+        this.effects.dust(x - 30, y, -1);
+        this.effects.dust(x + 30, y, 1);
+        this.effects.word(this.text.giant, x, y - 150, CSS.sun, 40);
       });
       this.ctx.onEvent({ type: "announce", message: this.text.giantDropped, transient: true });
       return;
@@ -1264,16 +1178,16 @@ export class ArenaScene extends Phaser.Scene {
     if (ev.kind === "expire") {
       this.drop?.vanish();
       this.drop = null;
-      this.sfx("plop", 0.5);
+      this.effects.sfx("plop", 0.5);
       return;
     }
     const f = ev.by as Fighter;
     if (f.isPlayer) this.feats.grabs += 1;
     this.drop?.grab(f.x, f.top + 40);
     this.drop = null;
-    this.sfx("powerup", f.isPlayer ? 0.9 : 0.55);
+    this.effects.sfx("powerup", f.isPlayer ? 0.9 : 0.55);
     this.hud?.setSpecial(f.kid, true);
-    this.word(f.isPlayer ? this.text.yours : this.text.grabbed, f.x, f.top - 30, f.isPlayer ? CSS.sun : KID_INFO[f.kid].css, 36);
+    this.effects.word(f.isPlayer ? this.text.yours : this.text.grabbed, f.x, f.top - 30, f.isPlayer ? CSS.sun : KID_INFO[f.kid].css, 36);
     this.ctx.onEvent({ type: "announce", message: f.isPlayer ? this.text.youGrabbed : this.text.kidGrabbed(KID_INFO[f.kid].name), transient: !f.isPlayer });
   }
 
@@ -1457,13 +1371,13 @@ export class ArenaScene extends Phaser.Scene {
   private onBounce(p: Pillow, blockIndex: number, x: number, y: number) {
     const blk = this.room.blockOf(blockIndex);
     const prop = blk?.prop ?? null;
-    prop?.boing((n, v) => this.sfx(n, v, 90), 1);
+    prop?.boing((n, v) => this.effects.sfx(n, v, 90), 1);
     if (prop?.def.key === "sofa") this.room.hopCushions();
-    this.feathers(x, y - p.z, 3, 40);
-    const last = this.lastSound.get("boing-word") ?? -9999;
+    this.effects.feathers(x, y - p.z, 3, 40);
+    const last = this.effects.lastSound.get("boing-word") ?? -9999;
     if ((p.owner.isPlayer || this.time.now - last > 900) && !this.attract && this.mode !== "over") {
-      this.lastSound.set("boing-word", this.time.now);
-      this.word("BOING!", x, y - p.z - 30, CSS.sun, p.owner.isPlayer ? 34 : 28);
+      this.effects.lastSound.set("boing-word", this.time.now);
+      this.effects.word("BOING!", x, y - p.z - 30, CSS.sun, p.owner.isPlayer ? 34 : 28);
     }
     const g = this.add.graphics().setDepth(y + 4).setPosition(x, y - p.z);
     for (let i = 0; i < 6; i += 1) {
@@ -1496,14 +1410,14 @@ export class ArenaScene extends Phaser.Scene {
     }
     if (p.nearPlayer && pl && pl.alive && now - this.lastUfa > 1400) {
       this.lastUfa = now;
-      this.word(this.text.phew, pl.x + 40, pl.top - 30, CSS.screen, 34);
+      this.effects.word(this.text.phew, pl.x + 40, pl.top - 30, CSS.screen, 34);
     } else if (p.nearFoe && p.nearFoe.alive && now - this.lastQuase > 1200) {
       this.lastQuase = now;
       const foe = p.nearFoe;
       if (now - this.lastTaunt > 5000 && Math.random() < 0.4) {
         this.lastTaunt = now;
-        this.word(Phaser.Utils.Array.GetRandom(this.text.taunts[foe.kid]) as string, foe.x, foe.top - 30, foe.isPlayer ? CSS.paper : KID_INFO[foe.kid].css, 32);
-      } else this.word(this.text.close, foe.x, foe.top - 30, CSS.paper, 32);
+        this.effects.word(Phaser.Utils.Array.GetRandom(this.text.taunts[foe.kid]) as string, foe.x, foe.top - 30, foe.isPlayer ? CSS.paper : KID_INFO[foe.kid].css, 32);
+      } else this.effects.word(this.text.close, foe.x, foe.top - 30, CSS.paper, 32);
     }
   }
 
@@ -1519,7 +1433,7 @@ export class ArenaScene extends Phaser.Scene {
       this.tweens.add({ targets: img, scale: 1, duration: 120, ease: "Back.easeOut" });
     }
     this.alerts.push({ f, img, until: t + windup + 60 });
-    this.sfx("warn", 0.7);
+    this.effects.sfx("warn", 0.7);
     this.ctx.onEvent({ type: "announce", message: this.text.incoming(KID_INFO[f.kid].name), transient: true });
   }
 
@@ -1530,29 +1444,29 @@ export class ArenaScene extends Phaser.Scene {
       this.damageTaken += damage;
       this.feats.dodges = 0;
     }
-    this.impact(x, y, f.y + 4, !f.alive);
-    this.heartPop(f);
+    this.effects.impact(x, y, f.y + 4, !f.alive);
+    this.effects.heartPop(f);
     if (f.isPlayer && this.hurtFlash) {
       this.tweens.killTweensOf(this.hurtFlash);
       this.hurtFlash.setAlpha(0.45);
       this.tweens.add({ targets: this.hurtFlash, alpha: 0, duration: 420, ease: "Quad.easeOut" });
     }
-    this.feathers(f.x, f.y - 120, f.alive ? 7 : ending ? 26 : 16, f.alive ? 80 : ending ? 190 : 140);
+    this.effects.feathers(f.x, f.y - 120, f.alive ? 7 : ending ? 26 : 16, f.alive ? 80 : ending ? 190 : 140);
     if (shout) {
-      this.word(shout, f.x, f.top - 20, color, f.alive ? 46 : 56);
+      this.effects.word(shout, f.x, f.top - 20, color, f.alive ? 46 : 56);
       if (owner.isPlayer) this.ctx.onEvent({ type: "announce", message: shout });
-    } else this.word(Phaser.Utils.Array.GetRandom(this.text.hitWords) as string, f.x + Phaser.Math.Between(-20, 20), f.top - 20, CSS.sun, f.alive ? 46 : 56);
-    this.sfx("hit", playerInvolved ? 0.95 : 0.55, 0, f.isPlayer ? 0.84 : Phaser.Math.FloatBetween(0.92, 1.1));
+    } else this.effects.word(Phaser.Utils.Array.GetRandom(this.text.hitWords) as string, f.x + Phaser.Math.Between(-20, 20), f.top - 20, CSS.sun, f.alive ? 46 : 56);
+    this.effects.sfx("hit", playerInvolved ? 0.95 : 0.55, 0, f.isPlayer ? 0.84 : Phaser.Math.FloatBetween(0.92, 1.1));
     if (f.isPlayer && this.time.now - this.lastOuch > 300) {
       this.lastOuch = this.time.now;
-      this.sfx("ouch", 0.8);
+      this.effects.sfx("ouch", 0.8);
     }
     if ((playerInvolved || ending) && !this.ctx.reducedMotion) {
       this.freezeUntil = this.time.now + (f.alive ? 45 : ending ? 260 : 90);
       if (ending) this.cameras.main.shake(220, 0.006);
       else if (f.isPlayer || !f.alive) this.cameras.main.shake(f.alive ? 90 : 120, f.alive ? 0.0035 : 0.004);
     }
-    this.room.impact(f.x, f.y, 0.7, (n, v) => this.sfx(n, v, 120));
+    this.room.impact(f.x, f.y, 0.7, (n, v) => this.effects.sfx(n, v, 120));
     if (!this.attract && owner.alive) this.hud?.cheerFace(owner.kid);
   }
 
@@ -1568,60 +1482,19 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private koVisual(f: Fighter) {
-    this.sfx("ko", 1);
-    this.word(this.text.knockout, f.x, f.top - 70, CSS.tomato, 60);
+    this.effects.sfx("ko", 1);
+    this.effects.word(this.text.knockout, f.x, f.top - 70, CSS.tomato, 60);
     this.time.delayedCall(650, () => {
-      this.feathers(f.x, f.y - 40, 12, 120);
-      this.orbitStars(f);
+      this.effects.feathers(f.x, f.y - 40, 12, 120);
+      this.effects.orbitStars(f);
     });
     const name = KID_INFO[f.kid].name;
     this.ctx.onEvent({ type: "announce", message: f.isPlayer ? this.text.youOut : this.text.kidOut(name) });
   }
 
 
-  private dropPillow(f: Fighter) {
-    const hand = f.hand();
-    const img = this.add.image(hand.x, hand.y - 20, "pillow").setScale(0.62 / 1.25).setTint(KID_INFO[f.kid].tint).setDepth(f.y + 1);
-    const x = hand.x - f.facing * 70;
-    const y = f.y - 8;
-    if (this.ctx.reducedMotion) {
-      img.setPosition(x, y).setAngle(f.facing * 80);
-      this.tweens.add({ targets: img, alpha: 0, delay: 500, duration: 300, onComplete: () => img.destroy() });
-      return;
-    }
-    this.tweens.add({ targets: img, x, y, angle: -f.facing * 220, duration: 380, ease: "Quad.easeIn", onComplete: () => {
-      img.setDepth(y + 1).setTint(0xb8aec8);
-      this.tweens.add({ targets: img, scaleY: img.scaleY * 0.7, duration: 120, yoyo: true });
-      this.tweens.add({ targets: img, alpha: 0, delay: 450, duration: 300, onComplete: () => img.destroy() });
-    } });
-  }
 
-  private dazeStars(f: Fighter, ms: number) {
-    if (this.ctx.reducedMotion) return;
-    const stars = [0, 1].map(() => this.add.image(f.x, f.top, "star").setScale(0.5).setDepth(1440));
-    const state = { a: 0 };
-    this.tweens.add({
-      targets: state,
-      a: Math.PI * 4,
-      duration: ms,
-      onUpdate: () => stars.forEach((s, i) => s.setPosition(f.x + Math.cos(state.a + i * Math.PI) * 42, f.top + 4 + Math.sin(state.a + i * Math.PI) * 11)),
-      onComplete: () => stars.forEach((s) => s.destroy()),
-    });
-  }
 
-  private orbitStars(f: Fighter) {
-    if (this.ctx.reducedMotion) return;
-    const stars = [0, 1, 2].map(() => this.add.image(f.x, f.y - 150, "star").setScale(0.55).setDepth(f.y + 1));
-    this.koStars.push(...stars);
-    const state = { a: 0 };
-    this.tweens.add({
-      targets: state,
-      a: Math.PI * 2,
-      duration: 1400,
-      repeat: -1,
-      onUpdate: () => stars.forEach((s, i) => s.active && s.setPosition(f.x - 6 + Math.cos(state.a + (i * Math.PI * 2) / 3) * 50, f.y - 160 + Math.sin(state.a + (i * Math.PI * 2) / 3) * 14)),
-    });
-  }
 
 
 
@@ -1645,27 +1518,27 @@ export class ArenaScene extends Phaser.Scene {
     this.drop?.vanish();
     this.drop = null;
     for (const f of this.fighters) if (f.special) this.hud?.setSpecial(f.kid, false);
-    this.fighters.filter((f) => !f.alive).forEach((f, i) => this.time.delayedCall(won ? 650 + i * 260 : 1250 + i * 260, () => this.plopOn(f)));
+    this.fighters.filter((f) => !f.alive).forEach((f, i) => this.time.delayedCall(won ? 650 + i * 260 : 1250 + i * 260, () => this.effects.plopOn(f)));
     this.time.delayedCall(won ? 300 : 900, () => {
       if (winner) {
         winner.cheer();
         hud.setCheer(winner.kid);
         if (!reduced) {
           if (!finale && !santa) this.celebrateCamera(winner);
-          this.confetti(winner.x, winner.y - 260);
+          this.effects.confetti(winner.x, winner.y - 260);
         }
       }
       if (won) {
         hud.flash(this.text.youWin, CSS.sun, 1900, { sub: winShout(this.levelIndex, this.locale), at: "end" });
-        this.starBurst();
-        this.sfx("win", 1);
-        this.time.delayedCall(350, () => this.sfx("cheer", 0.9));
+        this.effects.starBurst();
+        this.effects.sfx("win", 1);
+        this.time.delayedCall(350, () => this.effects.sfx("cheer", 0.9));
       } else if (winner) {
         hud.flash(this.text.kidWins(KID_INFO[winner.kid].name), CSS.paper, 1900, { sub: this.text.again, at: "end" });
-        this.sfx("lose", 1);
+        this.effects.sfx("lose", 1);
       } else {
         hud.flash(this.text.knockout, CSS.tomato, 1900, { sub: this.text.lost });
-        this.sfx("lose", 1);
+        this.effects.sfx("lose", 1);
       }
     });
     hud.hideTop();
@@ -1738,7 +1611,7 @@ export class ArenaScene extends Phaser.Scene {
     beat(FINALE.adult, () => {
       const line = this.text.finale.adult;
       this.hud?.voice(line, ARENAS[this.levelIndex].call, FINALE.adultHold);
-      this.sfx("call", 0.9);
+      this.effects.sfx("call", 0.9);
       this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
     });
     beat(FINALE.line, () => this.finaleLine(w, reply));
@@ -1761,14 +1634,14 @@ export class ArenaScene extends Phaser.Scene {
       });
     beat(SANTA.listen, () => {
       this.music?.quiet();
-      this.sfx("sleigh", 0.7);
+      this.effects.sfx("sleigh", 0.7);
       w.listen();
-      this.word("!", w.x, w.top - 30, CSS.tangerine, 62);
+      this.effects.word("!", w.x, w.top - 30, CSS.tangerine, 62);
     });
     beat(SANTA.look, () => this.lookAt(dining.sky.x, dining.sky.y, 560, SANTA_ZOOM.sky[this.frame.kind]));
     beat(SANTA.fly, () => {
       dining.fly();
-      this.sfx("sleigh", 1);
+      this.effects.sfx("sleigh", 1);
       this.ctx.onEvent({ type: "announce", message: this.text.santa.seen, transient: true });
     });
     beat(SANTA.line, () => {
@@ -1776,14 +1649,13 @@ export class ArenaScene extends Phaser.Scene {
       this.finaleLine(w, this.text.santa.kid[w.kid], SANTA.lineHold, "hush");
     });
     beat(SANTA.sleep, () => {
-      this.koStars.forEach((star) => star.destroy());
-      this.koStars = [];
+      this.effects.clearKoStars();
       for (const f of this.fighters) f.lieDown();
       this.music?.lullaby();
     });
     beat(SANTA.sleep + 260, () => this.fighters.forEach((f) => this.snore(f)));
     beat(SANTA.dark, () => {
-      this.sfx("switch", 0.9);
+      this.effects.sfx("switch", 0.9);
       dimTo(1, 160);
       this.lookAt(dining.snack.x, dining.snack.y, 640, SANTA_ZOOM.snack[this.frame.kind]);
     });
@@ -1792,19 +1664,19 @@ export class ArenaScene extends Phaser.Scene {
       [0, 1, 2].forEach((i) =>
         beat(i * SANTA.bite + 1, () => {
           const last = i === 2;
-          this.sfx(last ? "gulp" : "munch", 0.9);
-          this.word(last ? this.text.santa.gulp : this.text.santa.munch, x - 36 + i * 44, y - 34 - (i % 2) * 22, CSS.paper, 34);
+          this.effects.sfx(last ? "gulp" : "munch", 0.9);
+          this.effects.word(last ? this.text.santa.gulp : this.text.santa.munch, x - 36 + i * 44, y - 34 - (i % 2) * 22, CSS.paper, 34);
           dining.nibble(last);
         }),
       );
     });
     beat(SANTA.light, () => {
-      this.sfx("switch", 0.9);
+      this.effects.sfx("switch", 0.9);
       dimTo(0, 200);
       dining.sparkle();
     });
     beat(SANTA.voice, () => {
-      this.sfx("hoho", 0.9);
+      this.effects.sfx("hoho", 0.9);
       this.hud?.voice(this.text.santa.voice, this.frame.kind === "tall" ? "bottom" : "right", SANTA.voiceHold);
       this.ctx.onEvent({ type: "announce", message: this.text.santa.done });
     });
@@ -1895,7 +1767,7 @@ export class ArenaScene extends Phaser.Scene {
     const from = w.held.visible ? { x: w.held.x, y: w.held.y } : { x: w.x + w.facing * 40, y: w.top };
     const apex = { x: from.x, y: Math.max(view.top + 70 / view.zoom + 40, from.y - 280) };
     w.tossed = true;
-    this.sfx("whoosh", 0.8);
+    this.effects.sfx("whoosh", 0.8);
     if (this.ctx.reducedMotion) {
       this.featherRain(apex.x, apex.y, w.y);
       return;
@@ -1908,8 +1780,8 @@ export class ArenaScene extends Phaser.Scene {
       duration: 460,
       ease: "Quad.easeOut",
       onComplete: () => {
-        this.sfx("hit", 1);
-        this.word(this.text.hitWords[0], apex.x, apex.y - 70, CSS.sun, 44);
+        this.effects.sfx("hit", 1);
+        this.effects.word(this.text.hitWords[0], apex.x, apex.y - 70, CSS.sun, 44);
         this.tweens.add({ targets: pillow, scale: pillow.scale * 1.6, alpha: 0, duration: 140, onComplete: () => pillow.destroy() });
         this.featherRain(apex.x, apex.y, w.y);
       },
@@ -1954,7 +1826,7 @@ export class ArenaScene extends Phaser.Scene {
 
   private finaleLine(w: Fighter, line: string, hold = FINALE.lineHold, pose: "react" | "hush" = "react") {
     w.boast(pose);
-    this.sfx(pose === "hush" ? "shush" : "giggle", 0.6);
+    this.effects.sfx(pose === "hush" ? "shush" : "giggle", 0.6);
     const view = this.closeView(w);
     const f = this.frame;
     const k = (f.kind === "full" ? LINE_FONT.full : LINE_FONT.compact * f.unit) / BALLOON_FONT / view.zoom;
@@ -2035,64 +1907,6 @@ export class ArenaScene extends Phaser.Scene {
     this.sendResult();
   }
 
-  private plopOn(f: Fighter) {
-    const reduced = this.ctx.reducedMotion;
-    const x = f.x + 6;
-    const y = f.y - 46;
-    const img = this.add.image(x, reduced ? y : y - 420, "pillow").setScale(0.56).setTint(0xb8aec8).setDepth(f.y + 2).setAngle(-20);
-    const land = () => {
-      this.sfx("plop", 0.7);
-      this.feathers(x, y, 5, 50);
-      if (reduced) return;
-      img.setScale(0.7, 0.42);
-      this.tweens.add({ targets: img, scaleX: 0.58, scaleY: 0.5, duration: 260, ease: "Back.easeOut" });
-      this.tweens.add({ targets: f.sprite, angle: { from: -7, to: 7 }, duration: 110, yoyo: true, repeat: 3, onComplete: () => f.sprite.setAngle(0) });
-    };
-    if (reduced) {
-      land();
-      return;
-    }
-    this.tweens.add({ targets: img, y, angle: 12, duration: 340, ease: "Quad.easeIn", onComplete: land });
-  }
 
-  private starBurst() {
-    if (this.ctx.reducedMotion || !this.uiCam) return;
-    this.buildingHud = true;
-    const f = this.frame;
-    const u = f.kind === "full" ? 1 : f.unit / 2.4;
-    const cx = f.width / 2;
-    const cy = f.kind === "full" ? 175 : f.hud + 70 * f.unit;
-    for (let i = 0; i < 7; i += 1) {
-      const a = -Math.PI + (i / 6) * Math.PI;
-      const star = this.add.image(cx, cy, "star").setDepth(2009).setScale(0.4 * u);
-      this.tweens.add({
-        targets: star,
-        x: cx + Math.cos(a) * Phaser.Math.Between(330, 470) * Math.min(u, (f.width * 0.42) / 470),
-        y: cy + (Math.sin(a) * Phaser.Math.Between(110, 170) + 30) * u,
-        scale: Phaser.Math.FloatBetween(1, 1.5) * u,
-        angle: Phaser.Math.Between(-180, 180),
-        duration: 520,
-        ease: "Back.easeOut",
-      });
-      this.tweens.add({ targets: star, alpha: 0, delay: 1300, duration: 400, onComplete: () => star.destroy() });
-    }
-    this.buildingHud = false;
-  }
 
-  private confetti(x: number, y: number) {
-    const colors = [HEX.tomato, HEX.sun, HEX.mint, HEX.sky, HEX.bubblegum, 0x8a6fd6];
-    for (let i = 0; i < 40; i += 1) {
-      const c = this.add.image(x + Phaser.Math.Between(-60, 60), y, "confetti").setTint(colors[i % colors.length]).setDepth(1460).setAngle(Phaser.Math.Between(0, 180));
-      this.tweens.add({
-        targets: c,
-        x: c.x + Phaser.Math.Between(-420, 420),
-        y: y + Phaser.Math.Between(120, 420),
-        angle: c.angle + Phaser.Math.Between(180, 720),
-        alpha: { from: 1, to: 0 },
-        duration: Phaser.Math.Between(1200, 2000),
-        ease: "Quad.easeOut",
-      });
-    }
-    this.feathers(x, y + 120, 16, 220);
-  }
 }
