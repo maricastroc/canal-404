@@ -8,7 +8,7 @@ One Lightsail VM (`canal404-spike`, static IP 18.230.167.60, São Paulo) runs th
 | `~/rooms` | `realtime/server` | The official match server, reached by Caddy as `rooms:8080` at `rooms.marianacastro.dev` (`/ws` and `/health` only) |
 | `~/homolog` | `realtime/homolog` | A homolog match server and a standalone copy of the portal, at `18-230-167-60.sslip.io` |
 
-Each project restarts on its own, so a homolog deploy never touches the official match server.
+Each project restarts on its own, so a homolog deploy never touches the official match server. Container logs are capped at 3 files of 10 MB each, and the deploy scripts remove unused images after each build. A new log cap takes effect the next time that project is deployed.
 
 ## Deploy
 
@@ -23,5 +23,7 @@ realtime/edge/deploy.sh canal404-spike rooms.marianacastro.dev 18-230-167-60.ssl
 - `server/deploy.sh` builds the match server and starts it with `ALLOWED_ORIGINS` set to the production site.
 - `homolog/deploy.sh` builds the portal with `CANAL404_TARGET=homolog` and no database, secrets or analytics, then restarts only the homolog containers.
 - `edge/deploy.sh` copies the Caddyfile and reloads Caddy.
+
+Deploying `server` or `edge` drops the rooms in progress, so do it when `/health` shows no sockets.
 
 The portal shows online play only when `NEXT_PUBLIC_ONLINE_WS_URL` is set at build time (`wss://rooms.marianacastro.dev/ws` in production). Without it, the friends button is hidden and `/play/pajama-war/online` returns 404.
