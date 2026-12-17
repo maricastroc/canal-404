@@ -67,6 +67,7 @@ export class ArenaScene extends Phaser.Scene {
   private fighters: Fighter[] = [];
   private player: Fighter | null = null;
   private brains = new Map<Fighter, Brain>();
+  private rng: () => number = () => Math.random();
   private targets = new Map<Fighter, Fighter | null>();
   private pillows: Pillow[] = [];
   private engagedAt = 0;
@@ -223,6 +224,7 @@ export class ArenaScene extends Phaser.Scene {
     this.aiWindup = Math.round(130 + (1 - arena.ai) * 240);
     this.aiSpeed = 0.86 + arena.ai * 0.1;
     this.aiGap = Math.round(760 - arena.ai * 400);
+    this.rng = (this.registry.get("rng") as (() => number) | undefined) ?? (() => Math.random());
     this.frame = currentFrame(this);
     this.uiCam = this.cameras.add(0, 0, this.frame.width, this.frame.height).setName("ui");
     this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.route, this);
@@ -248,7 +250,7 @@ export class ArenaScene extends Phaser.Scene {
         f.facing = 1;
         this.player = f;
       } else {
-        this.brains.set(f, new Brain(f, this.attract ? 0.08 : arena.ai, this.room));
+        this.brains.set(f, new Brain(f, this.attract ? 0.08 : arena.ai, this.room, this.rng));
       }
       this.fighters.push(f);
     });
@@ -1800,7 +1802,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.room.impact(f.x, f.y, 0.7, (n, v) => this.sfx(n, v, 120));
     if (!this.attract && owner.alive) this.hud?.cheerFace(owner.kid);
-    if (!this.attract && this.mode === "play" && !owner.isPlayer && owner.alive && owner !== f && Math.random() < GLOAT.chance[owner.kid] + (f.alive ? 0 : 0.35)) owner.gloat(this.t, GLOAT.ms);
+    if (!this.attract && this.mode === "play" && !owner.isPlayer && owner.alive && owner !== f && this.rng() < GLOAT.chance[owner.kid] + (f.alive ? 0 : 0.35)) owner.gloat(this.t, GLOAT.ms);
     if (this.attract) {
       if (f.hp < 4) f.hp = HP;
       return;
