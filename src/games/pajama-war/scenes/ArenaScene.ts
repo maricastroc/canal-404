@@ -17,7 +17,8 @@ import { SPECIAL, SpecialSpawner } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
 import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
-import { Brain, type BrainView } from "./brain";
+import { Brain, type BrainView } from "../core/brain";
+import { ArenaWorld } from "../core/world";
 import { fortStage } from "./forts";
 import { Fighter } from "./fighter";
 import { currentFrame, watchFrame } from "./frame";
@@ -73,6 +74,7 @@ export class ArenaScene extends Phaser.Scene {
   private engagedAt = 0;
   private truce = false;
   private room!: Room;
+  private world!: ArenaWorld;
   private hud: PajamaHud | null = null;
   private uiCam: Phaser.Cameras.Scene2D.Camera | null = null;
   private buildingHud = false;
@@ -229,7 +231,8 @@ export class ArenaScene extends Phaser.Scene {
     this.uiCam = this.cameras.add(0, 0, this.frame.width, this.frame.height).setName("ui");
     this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.route, this);
     this.cameras.main.setBackgroundColor(CSS.ink);
-    this.room = new Room(this, arena, reduced, this.ctx.fonts);
+    this.world = new ArenaWorld(arena);
+    this.room = new Room(this, this.world, reduced, this.ctx.fonts);
     if (!this.attract && arena.specialSpots) this.spawner = new SpecialSpawner(arena.specialSpots);
 
     const chosen = (this.registry.get("kid") as KidId | null) ?? "deco";
@@ -250,7 +253,7 @@ export class ArenaScene extends Phaser.Scene {
         f.facing = 1;
         this.player = f;
       } else {
-        this.brains.set(f, new Brain(f, this.attract ? 0.08 : arena.ai, this.room, this.rng));
+        this.brains.set(f, new Brain(f, this.attract ? 0.08 : arena.ai, this.world, this.rng));
       }
       this.fighters.push(f);
     });
