@@ -28,7 +28,7 @@ export function MissionTeaser() {
       href="/mission"
       onPointerEnter={(e) => e.pointerType === "mouse" && hover()}
       onClick={() => play("click")}
-      className="press on-dark mx-auto mt-6 grid max-w-3xl -rotate-[0.6deg] grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-xl border-[3px] border-ink bg-plum-800 p-3 text-cream shadow-[var(--shadow-ink)] sm:flex sm:items-center sm:p-2 sm:pr-3"
+      className="press on-dark mx-auto grid max-w-3xl -rotate-[0.6deg] grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-xl border-[3px] border-ink bg-plum-800 p-3 text-cream shadow-[var(--shadow-ink)] sm:flex sm:items-center sm:p-2 sm:pr-3"
     >
       <span className="grid size-12 shrink-0 place-items-center rounded-lg border-[3px] border-ink bg-tomato text-ink">
         <MissionIcon className="size-7" />

@@ -6,7 +6,6 @@ import { pageMetadata } from "@/lib/site";
 import { playableIn } from "@/games/registry";
 import { Sparkle, Squiggle } from "@/components/art/Badges";
 import { GameCatalog } from "@/components/catalog/GameCatalog";
-import { MissionTeaser } from "@/components/missions/MissionTeaser";
 import { PageTitle, PaperPanel } from "@/components/ui/Primitives";
 
 const META = localized({
@@ -43,16 +42,15 @@ export default async function GamesPage() {
   const locale = await getLocale();
   const copy = COPY[locale];
   return (
-    <PaperPanel className="mx-auto max-w-6xl px-4 pb-10 pt-8 sm:px-8">
+    <PaperPanel className="mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-8">
       <Sparkle className="absolute -left-4 -top-5 w-12 rotate-12" />
       <Sparkle className="absolute -right-3 top-16 w-9" color="#63d6c1" />
       <PageTitle kicker={copy.kicker}>{copy.title}</PageTitle>
-      <Squiggle className="mx-auto mt-2 w-40" color="#ff8a3d" />
-      <p className="mx-auto mt-3 max-w-xl text-center text-lg leading-snug text-ink-soft">
+      <Squiggle className="mx-auto mt-1 w-32" color="#ff8a3d" />
+      <p className="mx-auto mt-2 max-w-xl text-center text-lg leading-snug text-ink-soft">
         {copy.intro(playableIn(locale).length)}
       </p>
-      <MissionTeaser />
-      <div className="mt-8">
+      <div className="mt-5">
         <GameCatalog />
       </div>
     </PaperPanel>

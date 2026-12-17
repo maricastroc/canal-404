@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "@/i18n/Link";
 import { GameCover } from "@/components/art/Covers";
 import { SolidStarIcon } from "@/components/art/Icons";
 import { Tag, type Tone } from "@/components/ui/Primitives";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { useLocale } from "@/i18n/client";
 import { localized } from "@/i18n/copy";
 import { useSound } from "@/lib/audio/hooks";
@@ -66,8 +66,8 @@ export function GameCard({ game, index }: { game: GameMeta; index: number }) {
   const tilt = index % 3 === 0 ? "-rotate-1" : index % 3 === 1 ? "rotate-1" : "-rotate-[0.5deg]";
 
   return (
-    <Link
-      href={`/games/${game.slug}`}
+    <IntentLink
+      href={available ? `/play/${game.slug}` : `/games/${game.slug}`}
       onPointerEnter={(e) => e.pointerType === "mouse" && hover()}
       onClick={() => play("click")}
       className={`group relative flex h-full flex-col border-[3px] border-ink bg-paper p-2.5 shadow-[var(--shadow-ink)] transition-transform duration-200 wobbly-sm hover:-translate-y-1.5 hover:rotate-0 hover:shadow-[var(--shadow-ink-lg)] focus-visible:rotate-0 ${tilt}`}
@@ -120,6 +120,6 @@ export function GameCard({ game, index }: { game: GameMeta; index: number }) {
           )}
         </div>
       </div>
-    </Link>
+    </IntentLink>
   );
 }
