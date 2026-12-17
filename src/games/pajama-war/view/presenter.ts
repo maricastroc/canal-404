@@ -212,7 +212,7 @@ export class MatchPresenter {
         return;
       }
       case "telegraph":
-        this.telegraph(event.f, match.t, match.aiWindup);
+        if (event.target === this.player) this.telegraph(event.f, match.t, match.aiWindup);
         return;
       case "throw":
         this.throwVisual(event.f, event.angle, event.special);
@@ -335,6 +335,11 @@ export class MatchPresenter {
         return;
       case "special":
         this.specialVisual(event.event);
+        return;
+      case "out":
+        return;
+      case "laugh":
+        if (event.laughed) this.effects.sfx("giggle", 0.7);
         return;
       case "end":
       case "hit":

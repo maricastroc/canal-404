@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/locales";
 import { getGameRecord } from "@/lib/progress/store";
 import { ARENAS, CAMPAIGN } from "../arenas";
 import { freshFeats, NEED, settleChallenges, type MatchFeats } from "../challenges";
-import { ESCALATE, H, HP, KID_INFO, KIDS, REST_PAUSE, SCORE, W, type KidId } from "../config";
+import { ESCALATE, H, HP, KID_INFO, KIDS, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, type PajamaCopy } from "../copy";
 import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
@@ -15,7 +15,7 @@ import { loadStats, markHint, saveStats } from "../storage";
 import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { assistAim, manualAim, pickedAim, pointerAim, type Aim } from "../core/aim";
-import { Match, type MatchEvent } from "../core/match";
+import { Match, prepareFighter, type MatchEvent } from "../core/match";
 import { AimGuide } from "../view/aim-guide";
 import { CameraRig } from "../view/camera";
 import { MatchPresenter } from "../view/presenter";
@@ -227,9 +227,7 @@ export class ArenaScene extends Phaser.Scene {
         sfx: (name, volume) => this.effects.sfx(name, volume),
         dust: (dx, dy, dir) => this.effects.dust(dx, dy, dir),
       }, reduced);
-      f.facing = x < W / 2 ? 1 : -1;
-      const rest = Math.round(arena.rest * (isPlayer ? f.stats.rest : 1));
-      f.rest = this.attract ? 0 : isPlayer ? Math.max(rest, f.stats.windup + f.stats.cooldown + REST_PAUSE) : rest;
+      prepareFighter(f, arena, this.attract);
       if (isPlayer) {
         f.facing = 1;
         this.player = f;

@@ -1,4 +1,5 @@
-import { BODY, ESCALATE, FOOT, FORT, GIFT, GLOAT, H, HP, PILLOW, W } from "../config";
+import type { ArenaDef } from "../arenas";
+import { BODY, ESCALATE, FOOT, FORT, GIFT, GLOAT, H, HP, PILLOW, REST_PAUSE, W } from "../config";
 import { giftCenter, launchGift, moveTo, shove, type GiftEvent } from "../gifts";
 import { firstTallHit, resolveBody, separateBodies, type Box } from "../nav";
 import { SPECIAL, SpecialSpawner, type SpecialEvent } from "../special";
@@ -9,6 +10,14 @@ import type { PillowCore } from "./pillow";
 import { fortStage, type ArenaWorld } from "./world";
 
 export type MatchMode = "attract" | "intro" | "play" | "over";
+
+export type MatchRules = { hurtbox: number; end: "solo" | "last-human"; laugh: "host" | "sim" };
+
+export const SOLO_RULES: MatchRules = { hurtbox: 1, end: "solo", laugh: "host" };
+
+export const ONLINE_RULES: MatchRules = { hurtbox: 0.9, end: "last-human", laugh: "sim" };
+
+export const LAUGH_DELAY = 450;
 
 export const HIDE_MS = 8000;
 export const KO_FLIGHT = 640;
@@ -21,7 +30,7 @@ export type MatchEvent<F extends FighterCore, P extends PillowCore> =
   | { type: "clock" }
   | { type: "heat"; stage: 1 | 2 }
   | { type: "truce"; foes: F[] }
-  | { type: "telegraph"; f: F }
+  | { type: "telegraph"; f: F; target: F }
   | { type: "throw"; f: F; p: P; special: boolean; angle: number }
   | { type: "regen"; f: F }
   | { type: "pillowDown"; p: P }
@@ -42,6 +51,7 @@ export type MatchEvent<F extends FighterCore, P extends PillowCore> =
   | { type: "giftStrike"; box: Box; f: F; owner: F; vx: number }
   | { type: "giftStruck"; f: F; owner: F }
   | { type: "miss"; p: P; final: boolean }
+  | { type: "out"; p: P }
   | { type: "hit"; p: P; f: F }
   | { type: "hitDone"; p: P; f: F }
   | { type: "land"; owner: F; f: F; source: LandSource<P>; damage: number; ending: boolean }
@@ -49,7 +59,14 @@ export type MatchEvent<F extends FighterCore, P extends PillowCore> =
   | { type: "dazed"; f: F }
   | { type: "ko"; f: F; by: F }
   | { type: "special"; event: NonNullable<SpecialEvent> }
-  | { type: "end"; won: boolean; others: F[] };
+  | { type: "end"; won: boolean; others: F[]; places: F[] }
+  | { type: "laugh"; laughed: boolean };
+
+export function prepareFighter(f: FighterCore, def: ArenaDef, attract: boolean) {
+  f.facing = f.x < W / 2 ? 1 : -1;
+  const rest = Math.round(def.rest * (f.isPlayer ? f.stats.rest : 1));
+  f.rest = attract ? 0 : f.isPlayer ? Math.max(rest, f.stats.windup + f.stats.cooldown + REST_PAUSE) : rest;
+}
 
 export type MatchControl<F> = (f: F, t: number) => { mx: number; my: number };
 
@@ -61,12 +78,15 @@ export type MatchOptions<F extends FighterCore, P extends PillowCore> = {
   ai: number;
   makePillow: (owner: F, x: number, y: number, angle: number, speedMul: number, special: boolean) => P;
   emit: (event: MatchEvent<F, P>) => void;
+  rules?: MatchRules;
 };
 
 export class Match<F extends FighterCore, P extends PillowCore> {
   readonly world: ArenaWorld;
   readonly fighters: F[];
   readonly player: F | null;
+  readonly humans: F[];
+  readonly rules: MatchRules;
   readonly brains = new Map<F, Brain>();
   readonly targets = new Map<F, F | null>();
   readonly spawner: SpecialSpawner | null;
@@ -79,14 +99,19 @@ export class Match<F extends FighterCore, P extends PillowCore> {
   t = 0;
   matchTime = 0;
   heatStage = 0;
-  playerSafeUntil = 0;
-  engagedAt = 0;
   truce = false;
   camp = { x: 0, y: 0, since: 0 };
+  readonly koOrder: F[] = [];
+  places: F[] = [];
+  private readonly safe = new Map<F, number>();
+  private readonly engaged = new Map<F, number>();
+  private laughAt = -1;
+  private nextPillowId = 1;
   private readonly rng: () => number;
   private readonly makePillow: MatchOptions<F, P>["makePillow"];
   private readonly emit: MatchOptions<F, P>["emit"];
   private readonly giftEvents: GiftEvent[] = [];
+  private readonly ids = new Map<P, number>();
   private readonly hooks = new Map<F, FighterHooks>();
 
   constructor(options: MatchOptions<F, P>) {
@@ -102,7 +127,9 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     this.aiWindup = Math.round(130 + (1 - def.ai) * 240);
     this.aiSpeed = 0.86 + def.ai * 0.1;
     this.aiGap = Math.round(760 - def.ai * 400);
-    this.player = fighters.find((f) => f.isPlayer) ?? null;
+    this.rules = options.rules ?? SOLO_RULES;
+    this.humans = fighters.filter((f) => f.isPlayer);
+    this.player = this.humans.length === 1 ? this.humans[0] : null;
     this.spawner = !this.attract && def.specialSpots ? new SpecialSpawner(def.specialSpots) : null;
     for (const f of fighters) {
       if (!f.isPlayer) this.brains.set(f, new Brain(f, options.ai, world, this.rng));
@@ -118,11 +145,16 @@ export class Match<F extends FighterCore, P extends PillowCore> {
       this.matchTime += dt * 1000;
       this.emit({ type: "clock" });
       this.escalate();
+      if (this.laughAt >= 0 && this.t >= this.laughAt) {
+        this.laughAt = -1;
+        this.emit({ type: "laugh", laughed: this.laugh() });
+      }
     }
     const heat = this.mode === "play" ? clamp((this.matchTime - ESCALATE.heat) / (ESCALATE.final - ESCALATE.heat), 0, 1) : 0;
     if (!active) return;
     const warm = this.mode === "play" ? clamp(this.matchTime / 15000, 0, 1) : 1;
-    const view: BrainView = { fighters: this.fighters, pillows: this.pillows, room: this.world, heat, warm, windup: this.attract ? PILLOW.windup : this.aiWindup, playerSafeUntil: this.playerSafeUntil, targets: this.targets as Map<FighterCore, FighterCore | null>, hider: this.watchHiding(t), special: this.spawner?.spot ?? null, camper: this.watchCamping(t) };
+    const safeAt = new Map(this.safe);
+    const view: BrainView = { fighters: this.fighters, pillows: this.pillows, room: this.world, heat, warm, windup: this.attract ? PILLOW.windup : this.aiWindup, safeUntil: (body) => safeAt.get(body as F) ?? 0, targets: this.targets as Map<FighterCore, FighterCore | null>, hider: this.watchHiding(t), special: this.spawner?.spot ?? null, camper: this.watchCamping(t) };
     for (const f of this.fighters) {
       if (!f.alive) {
         f.update(t, dt, 0, 0);
@@ -130,7 +162,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
       }
       let mx = 0;
       let my = 0;
-      if (f === this.player) {
+      if (f.isPlayer) {
         if (this.mode === "play") {
           const input = control(f, t);
           mx = input.mx;
@@ -142,9 +174,10 @@ export class Match<F extends FighterCore, P extends PillowCore> {
         mx = out.mx;
         my = out.my;
         const windup = (this.attract ? PILLOW.windup : this.aiWindup) + (f.special ? SPECIAL.windup : 0);
-        if (out.angle !== null && f.requestThrow(t, out.angle, windup) && out.target && out.target === this.player) {
-          this.playerSafeUntil = t + this.aiWindup + this.aiGap * (view.camper ? CAMP.gap : 1);
-          this.emit({ type: "telegraph", f });
+        const target = out.target as F | null;
+        if (out.angle !== null && f.requestThrow(t, out.angle, windup) && target && target.isPlayer) {
+          this.safe.set(target, t + this.aiWindup + this.aiGap * (view.camper ? CAMP.gap : 1));
+          this.emit({ type: "telegraph", f, target });
         }
       }
       f.update(t, dt, mx, my, this.hooks.get(f));
@@ -155,6 +188,26 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     for (const f of this.fighters) if (f.alive) this.resolve(f);
     this.updatePillows(t, dt);
     if (this.mode === "play") this.updateSpecial();
+  }
+
+  get playerSafeUntil() {
+    return this.player ? (this.safe.get(this.player) ?? 0) : 0;
+  }
+
+  get engagedAt() {
+    return this.player ? (this.engaged.get(this.player) ?? 0) : 0;
+  }
+
+  set engagedAt(t: number) {
+    for (const f of this.humans) this.engaged.set(f, t);
+  }
+
+  safeUntil(f: F) {
+    return this.safe.get(f) ?? 0;
+  }
+
+  pillowId(p: P) {
+    return this.ids.get(p) ?? 0;
   }
 
   laugh() {
@@ -173,6 +226,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     const oy = f.y + 6;
     const special = f.special;
     const p = this.makePillow(f, ox, oy, angle, f.isPlayer ? 1 : this.aiSpeed, special);
+    this.ids.set(p, this.nextPillowId++);
     this.pillows.push(p);
     if (special) {
       f.special = false;
@@ -185,6 +239,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     if (this.heatStage === 0 && this.matchTime >= ESCALATE.heat) {
       this.heatStage = 1;
       for (const f of this.fighters) f.regenScale = 1.7;
+      if (this.rules.laugh === "sim") this.laughAt = this.t + LAUGH_DELAY;
       this.emit({ type: "heat", stage: 1 });
     } else if (this.heatStage === 1 && this.matchTime >= ESCALATE.final) {
       this.heatStage = 2;
@@ -196,7 +251,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
   private watchHiding(t: number) {
     const p = this.player;
     const foes = this.fighters.filter((f) => f.alive && !f.isPlayer);
-    const hiding = this.mode === "play" && Boolean(p?.alive) && foes.length === 2 && t - this.engagedAt > HIDE_MS;
+    const hiding = this.mode === "play" && Boolean(p?.alive) && foes.length === 2 && t - (p ? (this.engaged.get(p) ?? 0) : 0) > HIDE_MS;
     if (hiding && !this.truce) this.emit({ type: "truce", foes });
     this.truce = hiding;
     return hiding ? p : null;
@@ -250,8 +305,9 @@ export class Match<F extends FighterCore, P extends PillowCore> {
       const hy = BODY.ry * (p.special ? SPECIAL.hit : 1);
       for (const f of this.mode === "over" ? [] : this.fighters) {
         if (!f.alive || f === p.owner || p.z < 8) continue;
-        const dx = (p.x - f.x) / hx;
-        const dy = (p.y - f.y) / hy;
+        const k = f.isPlayer ? this.rules.hurtbox : 1;
+        const dx = (p.x - f.x) / (hx * k);
+        const dy = (p.y - f.y) / (hy * k);
         const d2 = dx * dx + dy * dy;
         if (d2 > 1) {
           const relevant = f.isPlayer || p.owner.isPlayer;
@@ -309,19 +365,20 @@ export class Match<F extends FighterCore, P extends PillowCore> {
       if (p.x < 20 || p.x > W - 20 || p.y > H + 30) {
         this.missed(p, true);
         p.kill();
+        this.emit({ type: "out", p });
       }
     }
     this.pillows = this.pillows.filter((p) => p.alive);
   }
 
   private missed(p: P, final: boolean) {
-    if (p.owner.isPlayer && p.nearFoe) this.engagedAt = this.t;
+    if (p.owner.isPlayer && p.nearFoe) this.engaged.set(p.owner as F, this.t);
     this.emit({ type: "miss", p, final });
   }
 
   private hitGift(box: Box, p: P) {
     launchGift(box, p.vx, p.vy, p.owner, shove(p.owner.stats.pillow));
-    if (p.owner.isPlayer) this.engagedAt = this.t;
+    if (p.owner.isPlayer) this.engaged.set(p.owner as F, this.t);
     this.emit({ type: "giftLaunch", box, p });
   }
 
@@ -380,7 +437,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     f.bowl(t, GIFT.stun);
     this.emit({ type: "giftStrike", box, f, owner, vx });
     owner.hits += 1;
-    if (owner.isPlayer) this.engagedAt = this.t;
+    if (owner.isPlayer) this.engaged.set(owner, this.t);
     this.land(owner, f, { kind: "gift", box }, Math.min(GIFT.damage, before));
     this.emit({ type: "giftStruck", f, owner });
     if (!f.alive) this.onKo(f, owner);
@@ -391,7 +448,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     if (this.attract || fort.hp <= 0) return;
     const before = fortStage(fort);
     fort.hp -= 1;
-    if (p.owner.isPlayer) this.engagedAt = this.t;
+    if (p.owner.isPlayer) this.engaged.set(p.owner as F, this.t);
     const dir = Math.sign(p.vx) || 1;
     if (fort.hp <= 0) this.caveIn(box, dir, p.owner as F);
     else this.emit({ type: "fortHit", box, dir, owner: p.owner as F, sag: fortStage(fort) !== before });
@@ -425,7 +482,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
   private onHit(p: P, f: F) {
     const owner = p.owner as F;
     owner.hits += 1;
-    if (owner.isPlayer) this.engagedAt = this.t;
+    if (owner.isPlayer) this.engaged.set(owner, this.t);
     this.emit({ type: "hit", p, f });
     p.hitSomeone = true;
     this.land(owner, f, { kind: "pillow", p }, 1);
@@ -442,7 +499,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
   }
 
   private land(owner: F, f: F, source: LandSource<P>, damage: number) {
-    if (f.isPlayer) this.playerSafeUntil = Math.max(this.playerSafeUntil, this.t + 1000);
+    if (f.isPlayer) this.safe.set(f, Math.max(this.safe.get(f) ?? 0, this.t + 1000));
     const ending = !this.attract && this.mode === "play" && !f.alive && (f.isPlayer || this.fighters.every((o) => o === f || o.isPlayer || !o.alive));
     this.emit({ type: "land", owner, f, source, damage, ending });
     if (!this.attract && this.mode === "play" && !owner.isPlayer && owner.alive && owner !== f && this.rng() < GLOAT.chance[owner.kid] + (f.alive ? 0 : 0.35)) owner.gloat(this.t, GLOAT.ms);
@@ -455,12 +512,19 @@ export class Match<F extends FighterCore, P extends PillowCore> {
 
   private onKo(f: F, by: F) {
     by.kos += 1;
+    this.koOrder.push(f);
     this.emit({ type: "ko", f, by });
     this.checkEnd();
   }
 
   private checkEnd() {
     if (this.mode !== "play") return;
+    if (this.rules.end === "last-human") {
+      const alive = this.fighters.filter((f) => f.alive);
+      if (alive.length > 1 && alive.some((f) => f.isPlayer)) return;
+      this.end(false, alive);
+      return;
+    }
     const p = this.player!;
     const others = this.fighters.filter((f) => f !== p && f.alive);
     if (!p.alive) this.end(false, others);
@@ -474,6 +538,8 @@ export class Match<F extends FighterCore, P extends PillowCore> {
       f.vy = 0;
       f.cancelThrow();
     }
-    this.emit({ type: "end", won, others });
+    const alive = this.fighters.filter((f) => f.alive);
+    this.places = [...alive.sort((a, b) => b.hp - a.hp), ...[...this.koOrder].reverse()];
+    this.emit({ type: "end", won, others, places: this.places });
   }
 }

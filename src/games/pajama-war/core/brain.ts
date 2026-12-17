@@ -56,7 +56,7 @@ export type BrainView = {
   heat: number;
   warm: number;
   windup: number;
-  playerSafeUntil: number;
+  safeUntil: (body: BrainBody) => number;
   targets: Map<BrainBody, BrainBody | null>;
   hider: BrainBody | null;
   special: Point | null;
@@ -673,7 +673,7 @@ export class Brain {
     const rng = this.rng;
     const tg = this.target!;
     let victim: BrainBody | null = tg;
-    if (tg.isPlayer && t < v.playerSafeUntil) {
+    if (tg.isPlayer && t < v.safeUntil(tg)) {
       victim = v.hider ? null : (v.fighters.find((o) => o !== me && o.alive && !o.isPlayer && Math.hypot(o.x - me.x, o.y - me.y) < PILLOW.range * 0.8) ?? null);
     }
     if (!victim || this.retreating) {
