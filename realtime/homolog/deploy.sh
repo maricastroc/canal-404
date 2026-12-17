@@ -18,5 +18,5 @@ cp "$here/portal.Dockerfile" "$stage/portal/Dockerfile"
 cp "$here/compose.yaml" "$stage/"
 ssh "$host" 'sudo docker network inspect edge >/dev/null 2>&1 || sudo docker network create edge; if test -f homolog/compose.yaml; then (cd homolog && sudo docker compose down); fi'
 rsync -az --delete --exclude .env "$stage/" "$host:homolog/"
-ssh "$host" "cd homolog && printf 'ORIGIN=%s\nREGION=%s\n' '$origin' '${REGION:-sao-paulo-lightsail}' > .env && sudo docker compose up -d --build"
+ssh "$host" "cd homolog && printf 'ORIGIN=%s\nREGION=%s\n' '$origin' '${REGION:-sao-paulo-lightsail}' > .env && sudo docker compose up -d --build && sudo docker image prune -f >/dev/null && sudo docker builder prune -f --keep-storage 1gb >/dev/null"
 echo "$origin/play/pajama-war/online"
