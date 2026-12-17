@@ -81,18 +81,26 @@ export class Fighter extends FighterCore {
 
   requestThrow(t: number, angle: number, windup: number = PILLOW.windup) {
     if (!super.requestThrow(t, angle, windup)) return false;
+    this.playWindup(angle, windup);
+    return true;
+  }
+
+  playWindup(angle: number, windup: number) {
     const cx = Math.cos(angle);
     const sy = Math.sin(angle);
     if (Math.abs(cx) >= Math.abs(sy) * 0.85) this.throwDir = "s";
     else this.throwDir = sy > 0 ? "f" : "k";
     this.setPose(`windup-${this.throwDir}`);
     if (!this.reduced) this.scene.tweens.add({ targets: this.held, scale: { from: this.heldScale * 1.18, to: this.heldScale }, duration: windup, ease: "Quad.easeOut" });
-    return true;
   }
 
   steer(angle: number) {
     if (!this.windupUntil) return;
     super.steer(angle);
+    this.playSteer(angle);
+  }
+
+  playSteer(angle: number) {
     const cx = Math.cos(angle);
     const sy = Math.sin(angle);
     const dir: Dir = Math.abs(cx) >= Math.abs(sy) * 0.85 ? "s" : sy > 0 ? "f" : "k";
@@ -105,6 +113,10 @@ export class Fighter extends FighterCore {
   shove(t: number, dirX: number, dirY: number) {
     if (!this.alive) return;
     super.shove(t, dirX, dirY);
+    this.playShove();
+  }
+
+  playShove() {
     this.setPose("hurt");
     if (!this.reduced) {
       this.scene.tweens.killTweensOf(this.sprite);
@@ -115,6 +127,11 @@ export class Fighter extends FighterCore {
 
   gloat(t: number, ms: number) {
     if (!super.gloat(t, ms)) return false;
+    this.playGloat(ms);
+    return true;
+  }
+
+  playGloat(ms: number) {
     this.setPose("react");
     if (!this.reduced) {
       this.scene.tweens.killTweensOf(this);
@@ -122,18 +139,26 @@ export class Fighter extends FighterCore {
       const hop = REACT_HOP[this.kid];
       if (hop) this.scene.tweens.add({ targets: this, lift: hop, duration: ms * 0.25, yoyo: true, repeat: 1, ease: "Quad.easeOut" });
     }
-    return true;
   }
 
   daze(t: number, ms: number) {
     if (!this.alive) return;
     super.daze(t, ms);
+    this.playDaze();
+  }
+
+  playDaze() {
     this.wasReady = false;
     this.held.setVisible(false);
   }
 
   trip(t: number, ms: number) {
     if (!super.trip(t, ms)) return false;
+    this.playTrip(ms);
+    return true;
+  }
+
+  playTrip(ms: number) {
     this.setPose("hurt");
     if (!this.reduced) {
       const lurch = -this.facing * 16;
@@ -150,12 +175,15 @@ export class Fighter extends FighterCore {
       this.squash = 1.12;
       this.scene.tweens.add({ targets: this, squash: 1, lift: { from: 12, to: 0 }, duration: ms, ease: "Bounce.easeOut" });
     }
-    return true;
   }
 
   bowl(t: number, ms: number) {
     if (!this.alive) return;
     super.bowl(t, ms);
+    this.playBowl(ms);
+  }
+
+  playBowl(ms: number) {
     this.held.setVisible(false);
     if (this.reduced) return;
     const spin = -this.facing;
@@ -177,6 +205,11 @@ export class Fighter extends FighterCore {
 
   hurt(t: number, dirX: number, dirY: number, by: Fighter | null, power = 1, damage = 1) {
     if (!super.hurt(t, dirX, dirY, by, power, damage)) return false;
+    this.playHurt(t, dirX);
+    return true;
+  }
+
+  playHurt(t: number, dirX: number) {
     this.setPose("hurt");
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.sprite.active && this.sprite.clearTint());
@@ -191,7 +224,6 @@ export class Fighter extends FighterCore {
       if (this.hp > 0) this.scene.tweens.add({ targets: this, lift: 16, duration: 110, yoyo: true, ease: "Quad.easeOut" });
     }
     if (this.hp <= 0) this.knockOut(dirX);
-    return true;
   }
 
   private knockOut(dirX: number) {
@@ -278,6 +310,15 @@ export class Fighter extends FighterCore {
   private onRelease(angle: number) {
     this.wasReady = false;
     this.outer?.release?.(angle);
+    this.releaseTail();
+  }
+
+  playRelease() {
+    this.wasReady = false;
+    this.releaseTail();
+  }
+
+  private releaseTail() {
     this.fx.sfx("throw", this.isPlayer ? 0.9 : 0.55);
     if (!this.reduced) {
       this.scene.tweens.killTweensOf(this);
@@ -297,6 +338,19 @@ export class Fighter extends FighterCore {
     }
     this.outer = hooks;
     super.update(t, dt, mx, my, this.chain);
+    this.animate(t, dt);
+  }
+
+  present(t: number, dt: number) {
+    if (!this.alive) {
+      this.held.setVisible(false);
+      return;
+    }
+    if (this.locked) return;
+    this.animate(t, dt);
+  }
+
+  private animate(t: number, dt: number) {
     if (t >= this.stunUntil && t >= this.gloatUntil && Math.hypot(this.vx, this.vy) > 50) {
       const ax = Math.abs(this.vx);
       const ay = Math.abs(this.vy) / 0.86;

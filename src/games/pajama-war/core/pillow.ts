@@ -13,6 +13,7 @@ export class PillowCore {
   flying = true;
   dist = 0;
   nearPlayer = false;
+  nearHuman: FighterCore | null = null;
   nearFoe: FighterCore | null = null;
   hitSomeone = false;
   bounces = 0;
@@ -50,6 +51,7 @@ export class PillowCore {
     this.bounces += 1;
     this.range += BOUNCE.bonus;
     this.nearPlayer = false;
+    this.nearHuman = null;
     this.nearFoe = null;
   }
 

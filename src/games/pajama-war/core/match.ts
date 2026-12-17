@@ -37,7 +37,7 @@ export type MatchEvent<F extends FighterCore, P extends PillowCore> =
   | { type: "shoved"; f: F }
   | { type: "wave"; x: number; y: number; owner: F; victim: F | null; touchedPlayer: boolean }
   | { type: "specialLost"; f: F }
-  | { type: "bounce"; p: P; index: number; x: number; y: number }
+  | { type: "bounce"; p: P; index: number; x: number; y: number; side: number }
   | { type: "blocked"; p: P; box: Box; x: number; y: number }
   | { type: "blockedDone"; p: P; x: number; y: number }
   | { type: "ceiling"; p: P }
@@ -61,6 +61,33 @@ export type MatchEvent<F extends FighterCore, P extends PillowCore> =
   | { type: "special"; event: NonNullable<SpecialEvent> }
   | { type: "end"; won: boolean; others: F[]; places: F[] }
   | { type: "laugh"; laughed: boolean };
+
+export type PillowFate =
+  | { kind: "bounce"; box: Box; side: number; x: number; y: number }
+  | { kind: "blocked"; box: Box; x: number; y: number }
+  | { kind: "ceiling" }
+  | { kind: "out" };
+
+export function pillowFate(world: ArenaWorld, p: PillowCore, px: number, py: number): PillowFate | null {
+  if (!p.special) {
+    const blk = firstTallHit(world.boxes, px, py, p.x, p.y);
+    if (blk) {
+      const x = px + (p.x - px) * blk.t;
+      const y = py + (p.y - py) * blk.t;
+      if (blk.box.bouncy && p.bounces < 1) return { kind: "bounce", box: blk.box, side: blk.side, x, y };
+      return { kind: "blocked", box: blk.box, x, y };
+    }
+  }
+  if (p.y < world.def.bounds.y0 - 70) return { kind: "ceiling" };
+  if (p.x < 20 || p.x > W - 20 || p.y > H + 30) return { kind: "out" };
+  return null;
+}
+
+export const aiWindupFor = (ai: number) => Math.round(130 + (1 - ai) * 240);
+
+export function pillowOrigin(f: FighterCore, angle: number) {
+  return { x: f.x + Math.cos(angle) * 34, y: f.y + 6 };
+}
 
 export function prepareFighter(f: FighterCore, def: ArenaDef, attract: boolean) {
   f.facing = f.x < W / 2 ? 1 : -1;
@@ -124,7 +151,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
     this.makePillow = options.makePillow;
     this.emit = options.emit;
     const def = world.def;
-    this.aiWindup = Math.round(130 + (1 - def.ai) * 240);
+    this.aiWindup = aiWindupFor(def.ai);
     this.aiSpeed = 0.86 + def.ai * 0.1;
     this.aiGap = Math.round(760 - def.ai * 400);
     this.rules = options.rules ?? SOLO_RULES;
@@ -222,8 +249,7 @@ export class Match<F extends FighterCore, P extends PillowCore> {
   }
 
   private release(f: F, angle: number) {
-    const ox = f.x + Math.cos(angle) * 34;
-    const oy = f.y + 6;
+    const { x: ox, y: oy } = pillowOrigin(f, angle);
     const special = f.special;
     const p = this.makePillow(f, ox, oy, angle, f.isPlayer ? 1 : this.aiSpeed, special);
     this.ids.set(p, this.nextPillowId++);
@@ -314,11 +340,14 @@ export class Match<F extends FighterCore, P extends PillowCore> {
           const nx = (p.x - f.x) / (hx * 1.5);
           const ny = (p.y - f.y) / (hy * 2.8);
           if (relevant && nx * nx + ny * ny < 1) {
-            if (f.isPlayer) p.nearPlayer = true;
-            else p.nearFoe = f;
-          } else if (relevant && (f.isPlayer ? p.nearPlayer : p.nearFoe === f)) {
+            if (f.isPlayer) {
+              p.nearPlayer = true;
+              p.nearHuman = f;
+            } else p.nearFoe = f;
+          } else if (relevant && (f.isPlayer ? p.nearHuman === f : p.nearFoe === f)) {
             this.missed(p, false);
             p.nearPlayer = false;
+            p.nearHuman = null;
             p.nearFoe = null;
           }
           continue;
@@ -336,37 +365,32 @@ export class Match<F extends FighterCore, P extends PillowCore> {
         }
       }
       if (hit) continue;
-      if (!p.special) {
-        const blk = firstTallHit(this.world.boxes, px, py, p.x, p.y);
-        if (blk) {
-          const bx = px + (p.x - px) * blk.t;
-          const by = py + (p.y - py) * blk.t;
-          if (blk.box.bouncy && p.bounces < 1) {
-            p.bounce(blk.side, bx, by);
-            this.emit({ type: "bounce", p, index: blk.box.index, x: bx, y: by });
-            continue;
-          }
-          this.emit({ type: "blocked", p, box: blk.box, x: bx, y: by });
-          if (blk.box.fort) this.hitFort(blk.box, p);
-          if (blk.box.gift) this.hitGift(blk.box, p);
-          this.emit({ type: "blockedDone", p, x: bx, y: by });
-          p.stop(bx, by, p.z);
-          this.missed(p, true);
-          continue;
-        }
+      const fate = pillowFate(this.world, p, px, py);
+      if (!fate) continue;
+      if (fate.kind === "bounce") {
+        p.bounce(fate.side, fate.x, fate.y);
+        this.emit({ type: "bounce", p, index: fate.box.index, x: fate.x, y: fate.y, side: fate.side });
+        continue;
       }
-      if (p.y < arena.bounds.y0 - 70) {
+      if (fate.kind === "blocked") {
+        this.emit({ type: "blocked", p, box: fate.box, x: fate.x, y: fate.y });
+        if (fate.box.fort) this.hitFort(fate.box, p);
+        if (fate.box.gift) this.hitGift(fate.box, p);
+        this.emit({ type: "blockedDone", p, x: fate.x, y: fate.y });
+        p.stop(fate.x, fate.y, p.z);
+        this.missed(p, true);
+        continue;
+      }
+      if (fate.kind === "ceiling") {
         this.emit({ type: "ceiling", p });
         if (p.special && !this.attract) this.wave(p.x, arena.bounds.y0, p.owner as F, null);
         p.stop(p.x, p.y, p.z);
         this.missed(p, true);
         continue;
       }
-      if (p.x < 20 || p.x > W - 20 || p.y > H + 30) {
-        this.missed(p, true);
-        p.kill();
-        this.emit({ type: "out", p });
-      }
+      this.missed(p, true);
+      p.kill();
+      this.emit({ type: "out", p });
     }
     this.pillows = this.pillows.filter((p) => p.alive);
   }

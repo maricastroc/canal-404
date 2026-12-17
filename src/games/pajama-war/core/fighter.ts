@@ -49,6 +49,10 @@ export class FighterCore {
     this.y = y;
   }
 
+  static facingAway(dirX: number, facing: number) {
+    return Math.abs(dirX) > 0.2 ? (dirX > 0 ? -1 : 1) : facing;
+  }
+
   get windingUp() {
     return this.windupUntil > 0;
   }
@@ -67,12 +71,16 @@ export class FighterCore {
 
   requestThrow(t: number, angle: number, windup: number = PILLOW.windup) {
     if (!this.canThrow(t)) return false;
+    this.startWindup(t, angle, windup);
+    return true;
+  }
+
+  startWindup(t: number, angle: number, windup: number) {
     this.windupMs = windup;
     this.windupUntil = t + windup;
     this.aim = angle;
     const cx = Math.cos(angle);
     if (Math.abs(cx) > 0.15) this.facing = cx > 0 ? 1 : -1;
-    return true;
   }
 
   cancelThrow() {
@@ -93,15 +101,19 @@ export class FighterCore {
     this.stunUntil = Math.max(this.stunUntil, t + SPECIAL.wave.stun);
     this.vx = (dirX / len) * SPECIAL.wave.push;
     this.vy = (dirY / len) * SPECIAL.wave.push * 0.7;
-    if (Math.abs(dirX) > 0.2) this.facing = dirX > 0 ? -1 : 1;
+    this.facing = FighterCore.facingAway(dirX, this.facing);
   }
 
   gloat(t: number, ms: number) {
     if (!this.alive || this.locked || this.windupUntil || t < this.stunUntil || t < this.gloatUntil) return false;
+    this.startGloat(t, ms);
+    return true;
+  }
+
+  startGloat(t: number, ms: number) {
     this.gloatUntil = t + ms;
     this.vx *= 0.3;
     this.vy *= 0.3;
-    return true;
   }
 
   daze(t: number, ms: number) {
@@ -113,13 +125,17 @@ export class FighterCore {
 
   trip(t: number, ms: number) {
     if (!this.alive || t < this.tripSafeUntil || t < this.stunUntil) return false;
+    this.stumble(t, ms);
+    return true;
+  }
+
+  stumble(t: number, ms: number) {
     this.gloatUntil = 0;
     this.tripSafeUntil = t + FORT.immune;
     this.windupUntil = 0;
     this.stunUntil = t + ms;
     this.vx *= 0.2;
     this.vy *= 0.2;
-    return true;
   }
 
   bowl(t: number, ms: number) {
@@ -130,6 +146,11 @@ export class FighterCore {
 
   hurt(t: number, dirX: number, dirY: number, by: FighterCore | null, power = 1, damage = 1) {
     if (!this.alive || t < this.invulnUntil) return false;
+    this.takeHit(t, dirX, dirY, by, power, damage);
+    return true;
+  }
+
+  takeHit(t: number, dirX: number, dirY: number, by: FighterCore | null, power: number, damage: number) {
     this.hp = Math.max(0, this.hp - damage);
     this.gloatUntil = 0;
     this.lastHurtAt = t;
@@ -141,7 +162,7 @@ export class FighterCore {
     const len = Math.hypot(dirX, dirY) || 1;
     this.vx = (dirX / len) * HIT.knock * power;
     this.vy = (dirY / len) * HIT.knock * 0.7 * power;
-    if (Math.abs(dirX) > 0.2) this.facing = dirX > 0 ? -1 : 1;
+    this.facing = FighterCore.facingAway(dirX, this.facing);
     if (this.hp <= 0) {
       this.alive = false;
       this.koAt = t;
@@ -150,7 +171,23 @@ export class FighterCore {
       this.vx = 0;
       this.vy = 0;
     }
-    return true;
+  }
+
+  finishThrow(t: number) {
+    this.windupUntil = 0;
+    this.readyAt = t + this.stats.cooldown;
+    this.throwPoseUntil = t + 170;
+    this.throws += 1;
+    this.lastThrowAt = t;
+  }
+
+  moveBody(t: number, dt: number, mx: number, my: number) {
+    if (t >= this.stunUntil && t >= this.gloatUntil) {
+      const k = this.windupUntil ? 0.4 : t < this.throwPoseUntil ? 0.7 : 1;
+      drive(this, mx, my, this.speed * k, dt);
+      if (!this.windupUntil && t >= this.throwPoseUntil && Math.abs(this.vx) > 60) this.facing = this.vx > 0 ? 1 : -1;
+    } else coast(this, dt);
+    move(this, dt);
   }
 
   update(t: number, dt: number, mx: number, my: number, hooks?: FighterHooks) {
@@ -161,19 +198,10 @@ export class FighterCore {
       return;
     }
     if (this.windupUntil && t >= this.windupUntil) {
-      this.windupUntil = 0;
-      this.readyAt = t + this.stats.cooldown;
-      this.throwPoseUntil = t + 170;
-      this.throws += 1;
-      this.lastThrowAt = t;
+      this.finishThrow(t);
       hooks?.release?.(this.aim);
     }
-    if (t >= this.stunUntil && t >= this.gloatUntil) {
-      const k = this.windupUntil ? 0.4 : t < this.throwPoseUntil ? 0.7 : 1;
-      drive(this, mx, my, this.speed * k, dt);
-      if (!this.windupUntil && t >= this.throwPoseUntil && Math.abs(this.vx) > 60) this.facing = this.vx > 0 ? 1 : -1;
-    } else coast(this, dt);
-    move(this, dt);
+    this.moveBody(t, dt, mx, my);
     if (this.hp < HP && this.regenScale > 0 && t - this.lastHurtAt > this.stats.regenDelay * this.regenScale && t - this.lastThrowAt >= this.rest && t >= this.regenAt) {
       this.hp += 1;
       this.regenAt = t + this.stats.regenEvery * this.regenScale;
