@@ -243,6 +243,349 @@
   parity.policies = POLICIES;
   parity.applyKeys = applyKeys;
 
+  const freshWatch = () => ({ walkSeq: 0, pickedAt: null, winding: false, shot: false });
+  const input = { nextId: 0, touches: new Map(), mouse: { x: 0, y: 0, down: false, moved: false }, state: {}, stats: {}, watch: freshWatch() };
+
+  const pageAt = (gx, gy) => {
+    const scale = parity.game.scale;
+    return { x: scale.canvasBounds.x + gx / scale.displayScale.x, y: scale.canvasBounds.y + gy / scale.displayScale.y };
+  };
+
+  const screenAt = (s, wx, wy) => {
+    const cam = s.cameras.main;
+    const ox = cam.width * cam.originX;
+    const oy = cam.height * cam.originY;
+    return { x: cam.x + ox + (wx - cam.scrollX - ox) * cam.zoomX, y: cam.y + oy + (wy - cam.scrollY - oy) * cam.zoomY };
+  };
+
+  const eventInit = (at, extra) => ({ clientX: at.x - window.scrollX, clientY: at.y - window.scrollY, screenX: at.x, screenY: at.y, bubbles: true, cancelable: true, composed: true, view: window, ...extra });
+
+  const POINTER_OF = { touchstart: "pointerdown", touchmove: "pointermove", touchend: "pointerup" };
+
+  const sendTouch = (type, finger) => {
+    const canvas = parity.game.canvas;
+    const at = pageAt(finger.x, finger.y);
+    finger.touch = new Touch({ identifier: finger.id, target: canvas, clientX: at.x - window.scrollX, clientY: at.y - window.scrollY, pageX: at.x, pageY: at.y, screenX: at.x, screenY: at.y, radiusX: 11, radiusY: 11, force: type === "touchend" ? 0 : 0.5 });
+    const ending = type === "touchend";
+    canvas.dispatchEvent(new PointerEvent(POINTER_OF[type], eventInit(at, { pointerId: 2 + finger.id, pointerType: "touch", isPrimary: finger.primary, width: 22, height: 22, pressure: ending ? 0 : 0.5, button: type === "touchmove" ? -1 : 0, buttons: ending ? 0 : 1 })));
+    const touches = [...input.touches.values()].map((f) => f.touch);
+    canvas.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: [finger.touch], bubbles: true, cancelable: true, composed: true, view: window }));
+  };
+
+  const fingers = {
+    down(name, gx, gy) {
+      if (input.touches.has(name)) fingers.up(name);
+      input.nextId += 1;
+      const finger = { id: input.nextId, x: gx, y: gy, primary: input.touches.size === 0, touch: null };
+      input.touches.set(name, finger);
+      sendTouch("touchstart", finger);
+    },
+    move(name, gx, gy) {
+      const finger = input.touches.get(name);
+      if (!finger || (finger.x === gx && finger.y === gy)) return;
+      finger.x = gx;
+      finger.y = gy;
+      sendTouch("touchmove", finger);
+    },
+    up(name) {
+      const finger = input.touches.get(name);
+      if (!finger) return;
+      input.touches.delete(name);
+      sendTouch("touchend", finger);
+    },
+    held: (name) => input.touches.get(name) ?? null,
+  };
+
+  const sendMouse = (type) => {
+    const canvas = parity.game.canvas;
+    const m = input.mouse;
+    const at = pageAt(m.x, m.y);
+    const buttons = m.down ? 1 : 0;
+    canvas.dispatchEvent(new PointerEvent(`pointer${type}`, eventInit(at, { pointerId: 1, pointerType: "mouse", isPrimary: true, button: type === "move" ? -1 : 0, buttons })));
+    canvas.dispatchEvent(new MouseEvent(`mouse${type}`, eventInit(at, { button: 0, buttons })));
+    if (type === "up") canvas.dispatchEvent(new MouseEvent("click", eventInit(at, { button: 0, buttons: 0, detail: 1 })));
+  };
+
+  const mouse = {
+    move(gx, gy) {
+      const m = input.mouse;
+      if (m.moved && m.x === gx && m.y === gy) return;
+      m.x = gx;
+      m.y = gy;
+      m.moved = true;
+      sendMouse("move");
+    },
+    down() {
+      input.mouse.down = true;
+      sendMouse("down");
+    },
+    up() {
+      input.mouse.down = false;
+      sendMouse("up");
+    },
+  };
+
+  const reset = () => {
+    for (const name of [...input.touches.keys()]) fingers.up(name);
+    if (input.mouse.down) mouse.up();
+    input.state = {};
+    input.stats = {};
+    input.watch = freshWatch();
+  };
+
+  parity.input = { pageAt, screenAt, fingers, mouse, reset };
+
+  const bump = (key) => {
+    input.stats[key] = (input.stats[key] || 0) + 1;
+  };
+
+  const observe = (s) => {
+    const w = input.watch;
+    const hud = s.hud;
+    if (s.walk && s.walk.goal) bump("walkGoalFrames");
+    if (hud) {
+      const goal = hud.touch.walk;
+      if (goal && goal.seq !== w.walkSeq) {
+        w.walkSeq = goal.seq;
+        bump(goal.fresh ? "floorTaps" : "dragGoals");
+      }
+      if (hud.touch.active && (hud.touch.x || hud.touch.y)) bump("stickFrames");
+      if (hud.aiming) bump("aimDragFrames");
+      if (hud.touch.throwing) bump("holdFireFrames");
+    }
+    if (s.pickedAt !== w.pickedAt) {
+      if (w.pickedAt !== null && s.picked) bump("picks");
+      w.pickedAt = s.pickedAt;
+    }
+    if (s.aimMode === "mouse") bump("mouseAimFrames");
+    if (s.mouseDown) bump("mouseDownFrames");
+    const winding = Boolean(s.player && s.player.windupUntil);
+    if (winding && !w.winding) {
+      bump("throwRequests");
+      if (w.shot && hud && hud.touch.shot === null) bump("manualShots");
+      if (s.picked) bump("pickedThrows");
+    }
+    w.winding = winding;
+  };
+
+  const prime = (s) => {
+    input.watch.shot = Boolean(s.hud && s.hud.touch.shot !== null);
+  };
+
+  const situation = (s) => {
+    const me = s.player;
+    let foe = null;
+    let d = Infinity;
+    const foes = s.fighters.filter((f) => f !== me && f.alive);
+    for (const f of foes) {
+      const k = Math.hypot(f.x - me.x, f.y - me.y);
+      if (k < d) {
+        d = k;
+        foe = f;
+      }
+    }
+    return { me, foe, foes, d };
+  };
+
+  const fieldPoint = (s, wx, wy) => {
+    const f = s.frame;
+    const at = screenAt(s, wx, wy);
+    const pad = 28 * f.unit;
+    const top = f.kind === "full" ? pad : f.hud + pad;
+    const bottom = f.height - f.deck - pad;
+    return { x: Math.round(Math.min(f.width - pad, Math.max(pad, at.x))), y: Math.round(Math.min(bottom, Math.max(top, at.y))) };
+  };
+
+  const inField = (s, at) => {
+    const f = s.frame;
+    return at.x > 0 && at.x < f.width && at.y > f.hud + 8 && at.y < f.height - f.deck - 8;
+  };
+
+  const spot = (sit, frame, want, sway) => {
+    const { me, foe } = sit;
+    const base = Math.atan2(me.y - foe.y, me.x - foe.x);
+    const a = base + Math.sin(frame / 97) * sway;
+    return { x: foe.x + Math.cos(a) * want, y: foe.y + Math.sin(a) * want * 0.55 };
+  };
+
+  const angleTo = (me, x, y) => Math.atan2((y - me.y) / 0.86, x - me.x);
+
+  const BIASES = [0, 0.12, -0.12, 0.5, 0, -0.45];
+
+  const jogar = (s, sit, frame, drag) => {
+    const st = input.state;
+    const btn = s.hud.throwBtn;
+    const held = fingers.held("fire");
+    if (held) {
+      if (st.fireMode === "aim" && frame < st.fireUntil && sit.foe) {
+        const a = angleTo(sit.me, sit.foe.x, sit.foe.y) + st.bias;
+        const r = 30 * s.frame.unit;
+        fingers.move("fire", Math.round(st.fireX + Math.cos(a) * r), Math.round(st.fireY + Math.sin(a) * 0.86 * r));
+      }
+      if (frame >= st.fireUntil) fingers.up("fire");
+      return;
+    }
+    if (!sit.foe || frame < (st.nextFire ?? 0) || sit.d > 950 || s.hud.touch.shot !== null) return;
+    const soon = sit.me.readyAt - s.t < 120 && !sit.me.windupUntil;
+    const n = (st.fires ?? 0) + 1;
+    const mode = n % 6 === 0 ? "hold" : drag && n % 2 === 0 ? "aim" : "tap";
+    if (mode !== "hold" && !soon) return;
+    st.fires = n;
+    st.fireMode = mode;
+    st.fireX = Math.round(btn.x);
+    st.fireY = Math.round(btn.y);
+    st.bias = BIASES[Math.floor(n / 2) % BIASES.length];
+    st.fireUntil = frame + (mode === "hold" ? 90 : mode === "aim" ? 14 : 3);
+    st.nextFire = st.fireUntil + (mode === "hold" ? 24 : 8);
+    bump(mode === "hold" ? "jogarHolds" : mode === "aim" ? "jogarAimDrags" : "jogarTaps");
+    fingers.down("fire", st.fireX, st.fireY);
+  };
+
+  const touchAct = (s, frame, body) => {
+    observe(s);
+    if (s.hud && s.player && s.player.alive) body(situation(s));
+    prime(s);
+  };
+
+  const INPUT_POLICIES = {
+    tapWalk(view, frame, s) {
+      return {
+        keys: [],
+        act: () =>
+          touchAct(s, frame, (sit) => {
+            const st = input.state;
+            const walk = fingers.held("walk");
+            if (walk) {
+              if (st.walkMode === "drag" && frame < st.walkUntil && sit.foe) {
+                const goal = spot(sit, frame * 9, 470, 1.2);
+                const at = fieldPoint(s, goal.x, goal.y);
+                fingers.move("walk", at.x, at.y);
+              }
+              if (frame >= st.walkUntil) fingers.up("walk");
+            } else if (sit.foe && frame >= (st.nextWalk ?? 0)) {
+              const n = (st.walks ?? 0) + 1;
+              st.walks = n;
+              const drag = n % 5 === 0;
+              const goal = spot(sit, frame, drag ? 470 : 500, 0.7);
+              const at = fieldPoint(s, goal.x, goal.y);
+              st.walkMode = drag ? "drag" : "tap";
+              st.walkUntil = frame + (drag ? 48 : 3);
+              st.nextWalk = frame + (drag ? 70 : 42);
+              fingers.down("walk", at.x, at.y);
+            }
+            jogar(s, sit, frame, false);
+          }),
+      };
+    },
+    tapPick(view, frame, s) {
+      return {
+        keys: [],
+        act: () =>
+          touchAct(s, frame, (sit) => {
+            const st = input.state;
+            if (fingers.held("walk")) {
+              if (frame >= st.walkUntil) fingers.up("walk");
+            } else if (sit.foe && frame >= (st.nextWalk ?? 0)) {
+              const order = [...sit.foes].sort((a, b) => (a.kid < b.kid ? -1 : 1));
+              const target = order[(st.picks ?? 0) % order.length];
+              const body = screenAt(s, target.x, (target.y + target.top) / 2);
+              const near = Math.hypot(target.x - sit.me.x, target.y - sit.me.y) < 900;
+              const soon = sit.me.readyAt - s.t < 150 && !sit.me.windupUntil;
+              st.walkUntil = frame + 3;
+              if (near && soon && inField(s, body)) {
+                st.picks = (st.picks ?? 0) + 1;
+                st.nextWalk = frame + 30;
+                bump("foeTaps");
+                fingers.down("walk", Math.round(body.x), Math.round(body.y));
+              } else {
+                const goal = spot({ me: sit.me, foe: target }, frame, 520, 0.6);
+                const at = fieldPoint(s, goal.x, goal.y);
+                st.nextWalk = frame + 40;
+                fingers.down("walk", at.x, at.y);
+              }
+            }
+            if (fingers.held("fire") || frame % 240 >= 200) jogar(s, sit, frame, false);
+          }),
+      };
+    },
+    stickAim(view, frame, s) {
+      return {
+        keys: [],
+        act: () =>
+          touchAct(s, frame, (sit) => {
+            const hud = s.hud;
+            const rest = hud.stickRest;
+            let dir = null;
+            if (sit.foe) {
+              const goal = spot(sit, frame, 560, 0.8);
+              const dx = goal.x - sit.me.x;
+              const dy = goal.y - sit.me.y;
+              if (Math.hypot(dx, dy) > 70) dir = Math.round((Math.atan2(dy, dx) / (Math.PI * 2)) * 16);
+            }
+            const held = fingers.held("stick");
+            if (dir === null) {
+              if (held) fingers.up("stick");
+            } else {
+              if (!held) fingers.down("stick", Math.round(rest.x), Math.round(rest.y));
+              const finger = fingers.held("stick");
+              if (finger.dir !== dir) {
+                const a = (dir / 16) * Math.PI * 2;
+                const r = 60 * hud.stickScale;
+                finger.dir = dir;
+                fingers.move("stick", Math.round(rest.x + Math.cos(a) * r), Math.round(rest.y + Math.sin(a) * r));
+              }
+            }
+            jogar(s, sit, frame, true);
+          }),
+      };
+    },
+    mouseAim(view, frame, s) {
+      const keys = [];
+      const { foe, d } = nearestFoe(view);
+      if (foe) approach(view, foe, d, 520, keys);
+      if (foe && d <= 580 && !keys.includes("up") && !keys.includes("down")) keys.push(Math.floor(frame / 80) % 2 ? "up" : "down");
+      return {
+        keys,
+        act: () => {
+          observe(s);
+          const st = input.state;
+          const sit = situation(s);
+          if (sit.foe && sit.me && sit.me.alive) {
+            const clicks = st.clicks ?? 0;
+            const free = clicks % 5 === 4;
+            const wobble = Math.sin(frame / 23) * 30;
+            const wx = free ? sit.me.x + (sit.foe.x > sit.me.x ? -1 : 1) * 380 : sit.foe.x + wobble;
+            const wy = free ? sit.me.y - 160 : sit.foe.y - 100 + wobble * 0.5;
+            const at = fieldPoint(s, wx, wy);
+            if (frame % 2 === 0 || !input.mouse.moved) mouse.move(at.x, at.y);
+            if (input.mouse.down) {
+              if (frame >= st.releaseAt) mouse.up();
+            } else if (frame >= (st.nextClick ?? 0) && sit.d < 950) {
+              const soon = sit.me.readyAt - s.t < 120 && !sit.me.windupUntil;
+              const hold = (clicks + 1) % 7 === 0;
+              if (soon || hold) {
+                st.clicks = clicks + 1;
+                st.releaseAt = frame + (hold ? 80 : 3);
+                st.nextClick = st.releaseAt + 10;
+                bump(hold ? "mouseHolds" : "mouseClicks");
+                mouse.down();
+              }
+            }
+          }
+          prime(s);
+        },
+      };
+    },
+  };
+
+  Object.assign(POLICIES, INPUT_POLICIES);
+
+  parity.inputReport = () => {
+    const s = sceneOf();
+    const me = s && s.player;
+    return { ...input.stats, player: me ? { hits: me.hits, throws: me.throws, kos: me.kos, hp: me.hp, alive: me.alive } : null, layout: s ? s.frame.kind : null };
+  };
+
   const policyView = (s) => {
     const v = read(s);
     const me = v.player;

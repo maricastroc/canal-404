@@ -1,51 +1,11 @@
 import { chromium, type Browser } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
+import type * as Shared from "./tapes.mts";
+import type { Parity, Tape, ViewportName } from "./tapes.mts";
 
-type KidId = "deco" | "bruno" | "mila";
-type Policy = "aggressive" | "kiter" | "holder";
-type Tape = { name: string; level: number; kid: KidId; seed: number; policy: Policy };
-
-const ARENAS = ["bedroom", "living", "yard", "attic", "christmas"] as const;
-
-const RECIPES: { kid: KidId; policy: Policy; seed: number }[] = [
-  { kid: "deco", policy: "aggressive", seed: 11 },
-  { kid: "bruno", policy: "kiter", seed: 23 },
-  { kid: "mila", policy: "holder", seed: 37 },
-  { kid: "deco", policy: "kiter", seed: 41 },
-  { kid: "bruno", policy: "aggressive", seed: 53 },
-  { kid: "mila", policy: "aggressive", seed: 67 },
-];
-
-const TAPES: Tape[] = ARENAS.flatMap((arena, level) =>
-  RECIPES.map((recipe) => ({ name: `${arena}-${recipe.kid}-${recipe.policy}-${recipe.seed}`, level, ...recipe })),
-);
-
-type Chunk = { rules: string[]; visual: string[]; fulls: Record<string, unknown>; frame: number; finished: boolean };
-type Report = { events: unknown[]; result: unknown; frame: number };
-type Parity = {
-  ready: () => boolean;
-  begin: (options: { level: number; kid: string; seed: number; t0: number; ruleSeed: number | null }) => Promise<boolean>;
-  idleLoads: () => Promise<boolean>;
-  run: (options: { frames: number; policy: string; fullEvery: number; dt: number; cap: number }) => Chunk;
-  report: () => Report;
-  headless: () => void;
-  setRender: (on: boolean) => void;
-};
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const DRIVER = resolve(HERE, "driver.js");
-const START = /^Jogar( arena 1)?$/;
-const CAP = 60 * 240;
-const T0 = 1_000_000;
-const DT = 1000 / 60;
-
-function option(name: string, fallback: string) {
-  const at = process.argv.indexOf(`--${name}`);
-  return at >= 0 && process.argv[at + 1] ? process.argv[at + 1] : fallback;
-}
+const { BROWSER_ARGS, CAP, DRIVER, DT, HERE, START, T0, VIEWPORTS, option, selectTapes } = (await import(new URL("./tapes.mts", import.meta.url).href)) as typeof Shared;
 
 const url = option("url", "http://localhost:7801");
 const out = resolve(HERE, "out", option("out", "baseline"));
@@ -54,20 +14,14 @@ const workers = Number(option("workers", "3"));
 const verbose = process.argv.includes("--verbose");
 const render = process.argv.includes("--render");
 
-const VIEWPORTS = {
-  desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, hasTouch: false, isMobile: false },
-  wide: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: false, isMobile: false },
-  portrait: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
-  landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
-} as const;
-type ViewportName = keyof typeof VIEWPORTS;
 const SHOT_FRAMES = [40, 120, 600, 1500, 1890, 3390];
 
-const viewportName = option("viewport", "desktop") as ViewportName;
+const defaultViewport = option("viewport", "desktop") as ViewportName;
 const shots = process.argv.includes("--shots");
 const ruleRng = process.argv.includes("--rule-rng");
 
 async function runTape(browser: Browser, tape: Tape) {
+  const viewportName = tape.viewport ?? defaultViewport;
   const context = await browser.newContext({ ...VIEWPORTS[viewportName], locale: "pt-BR" });
   await context.addInitScript({ path: DRIVER });
   const page = await context.newPage();
@@ -125,7 +79,8 @@ async function runTape(browser: Browser, tape: Tape) {
       await page.screenshot({ path: resolve(shotDir, `${viewportName}-end.png`) });
     }
     const report = await page.evaluate(() => (window as unknown as { __parity: Parity }).__parity.report());
-    const record = { tape, viewport: viewportName, frames: rules.length, finished: Boolean(report.result), rules, visual, fulls, events: report.events, result: report.result, errors, ms: Date.now() - started };
+    const evidence = tape.viewport ? { input: await page.evaluate(() => (window as unknown as { __parity: Parity }).__parity.inputReport()) } : {};
+    const record = { tape, viewport: viewportName, frames: rules.length, finished: Boolean(report.result), rules, visual, fulls, events: report.events, result: report.result, errors, ms: Date.now() - started, ...evidence };
     await writeFile(resolve(out, `${tape.name}${suffix}.json.gz`), gzipSync(JSON.stringify(record)));
     return record;
   } finally {
@@ -133,17 +88,27 @@ async function runTape(browser: Browser, tape: Tape) {
   }
 }
 
+function evidenceLine(input: Record<string, unknown>) {
+  const player = input.player as { hits: number; throws: number; kos: number } | null;
+  const counts = Object.entries(input)
+    .filter(([, value]) => typeof value === "number")
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([key, value]) => `${key}=${value}`)
+    .join(" ");
+  return `${counts}${player ? ` hits=${player.hits} throws=${player.throws} kos=${player.kos}` : ""}`;
+}
+
 async function main() {
   await mkdir(out, { recursive: true });
-  const tapes = TAPES.filter((t) => !only || only.split(",").some((part) => t.name.includes(part)));
-  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--autoplay-policy=no-user-gesture-required"] });
+  const tapes = selectTapes(only);
+  const browser = await chromium.launch({ args: BROWSER_ARGS });
   const queue = [...tapes];
   const lines: string[] = [];
   const work = async () => {
     for (let tape = queue.shift(); tape; tape = queue.shift()) {
       try {
         const r = await runTape(browser, tape);
-        const line = `${tape.name}: ${r.frames} frames, ${r.finished ? "finished" : "capped"}, ${r.errors.length} page errors, ${(r.ms / 1000).toFixed(1)} s`;
+        const line = `${tape.name}: ${r.frames} frames, ${r.finished ? "finished" : "capped"}, ${r.errors.length} page errors, ${(r.ms / 1000).toFixed(1)} s${"input" in r ? ` | ${r.viewport} ${evidenceLine(r.input as Record<string, unknown>)}` : ""}`;
         lines.push(line);
         console.log(line);
       } catch (error) {
