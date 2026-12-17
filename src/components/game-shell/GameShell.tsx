@@ -156,7 +156,7 @@ function within<T>(work: Promise<T>, ms: number, message: string) {
   });
 }
 
-export function GameShell({ slug }: { slug: string }) {
+export function GameShell({ slug, onlineHref = null }: { slug: string; onlineHref?: string | null }) {
   const locale = useLocale();
   const copy = COPY[locale];
   const game = getGame(slug, locale)!;
@@ -928,6 +928,7 @@ export function GameShell({ slug }: { slug: string }) {
               onStartMission={startMission}
               onSkipMission={skipMission}
               missionNotice={missionNotice}
+              onlineHref={onlineHref}
             />
           )}
           {stage === "paused" && (

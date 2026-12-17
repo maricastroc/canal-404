@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { GameShell } from "@/components/game-shell/GameShell";
 import { getGame, PLAYABLE } from "@/games/registry";
 import { localized } from "@/i18n/copy";
+import { onlineHref } from "@/lib/online";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
 import { ogImage, pageMetadata } from "@/lib/site";
 
@@ -41,7 +42,7 @@ export default async function PlayPage({ params }: PageProps<"/[lang]/play/[slug
   if (!game || game.status !== "available") notFound();
   return (
     <main id="content">
-      <GameShell slug={slug} />
+      <GameShell slug={slug} onlineHref={onlineHref(slug)} />
     </main>
   );
 }
