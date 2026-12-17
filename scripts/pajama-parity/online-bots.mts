@@ -38,7 +38,7 @@ class Bot {
   token: string | null = null;
   room = "";
   phase = "";
-  roomState = { round: 0, host: 0, places: [] as number[], seats: [] as { present: boolean; human: boolean; kid: string | null }[] };
+  roomState = { round: 0, host: 0, places: [] as number[], seats: [] as { present: boolean; human: boolean; kid: string | null; ready: boolean }[] };
   snap: Snapshot | null = null;
   seq = 0;
   press = 0;
@@ -147,7 +147,7 @@ async function until(check: () => boolean, ms: number, label: string) {
   }
 }
 
-const server = spawn(process.execPath, [join(serverDir, "dist/server.mjs")], { env: { ...process.env, PORT: String(PORT), RESULT_MS: "2500", JOINS_PER_MINUTE: "100" }, stdio: ["ignore", "pipe", "pipe"] });
+const server = spawn(process.execPath, [join(serverDir, "dist/server.mjs")], { env: { ...process.env, PORT: String(PORT), JOINS_PER_MINUTE: "100" }, stdio: ["ignore", "pipe", "pipe"] });
 let serverLog = "";
 server.stdout.on("data", (d) => (serverLog += d));
 server.stderr.on("data", (d) => (serverLog += d));
@@ -187,8 +187,14 @@ try {
   check("throws and hits happened", (a.events.get("throw") ?? 0) > 5 && (a.events.get("hurt") ?? 0) > 0);
 
   if (ROUNDS > 1) {
-    await until(() => a.phase === "playing" && a.roomState.round === 2, 12000, "rematch starts");
-    check("rematch started on its own", true);
+    await sleep(1500);
+    check("the next round waits for everyone", a.phase === "result");
+    a.send({ k: "ready" });
+    await sleep(600);
+    check("one ready player is not enough", a.phase === "result" && a.roomState.seats[0].ready);
+    b.send({ k: "ready" });
+    await until(() => a.phase === "playing" && a.roomState.round === 2, 8000, "rematch starts");
+    check("rematch starts when both are ready", true);
     await sleep(3000);
     const before = b.welcomes;
     const token = b.token;
@@ -210,7 +216,10 @@ try {
     check("away and back", true);
     await until(() => a.phase === "result" && a.roomState.round === 2, 240000, "second round ends");
     check("second round ends", true);
-    await until(() => a.phase === "playing" && a.roomState.round === 3, 12000, "third round starts");
+    a.send({ k: "ready" });
+    a.send({ k: "start" });
+    await until(() => a.phase === "playing" && a.roomState.round === 3, 8000, "third round starts");
+    check("the host can start without waiting", true);
     await sleep(1000);
     back.send({ k: "leave" });
     await until(() => a.roomState.seats[1].human === false, 3000, "leave seen");

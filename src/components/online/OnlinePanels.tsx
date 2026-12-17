@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeftIcon, ChatIcon, CheckIcon, CopyIcon, LockIcon, PlayIcon, UsersIcon } from "@/components/art/Icons";
+import { ArrowLeftIcon, ChatIcon, CheckIcon, ChevronUpIcon, CopyIcon, LockIcon, PlayIcon, RestartIcon, UsersIcon } from "@/components/art/Icons";
 import { KidBust } from "@/components/characters/Heads";
 import { HowToPlay } from "@/components/game-shell/HowToPlay";
 import { OverlayFrame } from "@/components/game-shell/Panels";
@@ -139,6 +139,47 @@ function SeatSlot({ room, seat, index }: { room: RoomState; seat: number; index:
   );
 }
 
+function KidPicker({ room, seat, onPick }: { room: RoomState; seat: number; onPick: (kid: KidId) => void }) {
+  const copy = useCopy(ONLINE_COPY);
+  const locale = useLocale();
+  const mine = room.seats[seat]?.kid ?? null;
+  return (
+    <ul className="mt-1.5 grid grid-cols-3 gap-2 sm:gap-3">
+      {KIDS.map((kid) => {
+        const holder = room.seats.findIndex((s) => s.kid === kid);
+        const taken = holder >= 0 && holder !== seat && room.seats[holder].human;
+        const chosen = mine === kid;
+        const state = taken ? "taken" : chosen ? "chosen" : "open";
+        return (
+          <li key={kid}>
+            <button
+              type="button"
+              disabled={taken}
+              aria-pressed={chosen}
+              onClick={() => onPick(kid)}
+              className={`relative flex h-full w-full flex-col items-center rounded-xl border-[3px] border-ink px-1.5 pb-2 pt-2.5 text-center ${CARD[state]}`}
+            >
+              {state !== "open" ? (
+                <span className={`absolute -right-2 -top-2 grid size-7 place-items-center rounded-full border-[3px] border-ink ${chosen ? "bg-sun" : "bg-cream-2"}`} aria-hidden>
+                  {chosen ? <CheckIcon className="size-4" /> : <LockIcon className="size-3.5" />}
+                </span>
+              ) : null}
+              <KidBust who={kid} face={chosen ? "happy" : "normal"} className={`w-14 sm:w-16 ${taken ? "opacity-45 grayscale" : ""}`} />
+              <span className={`mt-1 font-display text-base uppercase leading-none sm:text-lg ${taken ? "text-ink-soft" : "text-ink"}`}>{KID_INFO[kid].name}</span>
+              <span className="text-xs font-semibold leading-tight text-ink-soft">{KID_INFO[kid].title[locale]}</span>
+              {state !== "open" ? (
+                <span className={`mt-1.5 rounded-md px-1.5 py-0.5 font-display text-[10px] uppercase leading-tight tracking-wide sm:text-[11px] sm:tracking-wider ${chosen ? "bg-ink text-cream" : "text-ink-soft"}`}>
+                  {chosen ? copy.yours : copy.taken}
+                </span>
+              ) : null}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function LobbyPanel({
   game,
   code,
@@ -161,12 +202,10 @@ export function LobbyPanel({
   onCopied: (message: string) => void;
 }) {
   const copy = useCopy(ONLINE_COPY);
-  const locale = useLocale();
   const startRef = useRef<HTMLButtonElement>(null);
   const isHost = room.host === seat;
   const people = room.seats.flatMap((s, index) => (s.human ? [index] : [])).sort((a, b) => Number(b === seat) - Number(a === seat));
   const open = Math.max(0, SEATS - people.length);
-  const mine = room.seats[seat]?.kid ?? null;
   useEffect(() => {
     const id = window.setTimeout(() => startRef.current?.focus({ preventScroll: true }), 60);
     return () => window.clearTimeout(id);
@@ -214,39 +253,7 @@ export function LobbyPanel({
         <h3 id="online-pick" className="font-display text-lg uppercase tracking-wide text-ink">
           {copy.pickTitle}
         </h3>
-        <ul className="mt-1.5 grid grid-cols-3 gap-2 sm:gap-3">
-          {KIDS.map((kid) => {
-            const holder = room.seats.findIndex((s) => s.kid === kid);
-            const taken = holder >= 0 && holder !== seat && room.seats[holder].human;
-            const chosen = mine === kid;
-            const state = taken ? "taken" : chosen ? "chosen" : "open";
-            return (
-              <li key={kid}>
-                <button
-                  type="button"
-                  disabled={taken}
-                  aria-pressed={chosen}
-                  onClick={() => onPick(kid)}
-                  className={`relative flex h-full w-full flex-col items-center rounded-xl border-[3px] border-ink px-1.5 pb-2 pt-2.5 text-center ${CARD[state]}`}
-                >
-                  {state !== "open" ? (
-                    <span className={`absolute -right-2 -top-2 grid size-7 place-items-center rounded-full border-[3px] border-ink ${chosen ? "bg-sun" : "bg-cream-2"}`} aria-hidden>
-                      {chosen ? <CheckIcon className="size-4" /> : <LockIcon className="size-3.5" />}
-                    </span>
-                  ) : null}
-                  <KidBust who={kid} face={chosen ? "happy" : "normal"} className={`w-14 sm:w-16 ${taken ? "opacity-45 grayscale" : ""}`} />
-                  <span className={`mt-1 font-display text-base uppercase leading-none sm:text-lg ${taken ? "text-ink-soft" : "text-ink"}`}>{KID_INFO[kid].name}</span>
-                  <span className="text-xs font-semibold leading-tight text-ink-soft">{KID_INFO[kid].title[locale]}</span>
-                  {state !== "open" ? (
-                    <span className={`mt-1.5 rounded-md px-1.5 py-0.5 font-display text-[10px] uppercase leading-tight tracking-wide sm:text-[11px] sm:tracking-wider ${chosen ? "bg-ink text-cream" : "text-ink-soft"}`}>
-                      {chosen ? copy.yours : copy.taken}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <KidPicker room={room} seat={seat} onPick={onPick} />
       </section>
 
       {isHost ? <p className={`mt-3 text-center sm:hidden ${HELPER}`}>{copy.startHint}</p> : null}
@@ -276,27 +283,44 @@ export function RoundResultPanel({
   game,
   room,
   seat,
-  seconds,
   inviteUrl,
+  onAgain,
+  onStart,
+  onPick,
   onLeave,
   onCopied,
 }: {
   game: GameMeta;
   room: RoomState;
   seat: number;
-  seconds: number;
   inviteUrl: string;
+  onAgain: () => void;
+  onStart: () => void;
+  onPick: (kid: KidId) => void;
   onLeave: () => void;
   onCopied: (message: string) => void;
 }) {
   const copy = useCopy(ONLINE_COPY);
-  const humans = room.seats.filter((s) => s.human).length;
+  const againRef = useRef<HTMLButtonElement>(null);
+  const [picking, setPicking] = useState(false);
+  const pickerId = useId();
+  const me = room.seats[seat];
+  const others = room.seats.filter((s, index) => index !== seat && s.human);
+  const ready = Boolean(me?.ready);
+  const friendReady = others.some((s) => s.ready);
+  const waitingOnFriend = ready && others.some((s) => !s.ready);
+  const isHost = room.host === seat;
+  useEffect(() => {
+    const id = window.setTimeout(() => againRef.current?.focus({ preventScroll: true }), 60);
+    return () => window.clearTimeout(id);
+  }, []);
+  const status = waitingOnFriend ? copy.waitFriend : friendReady && !ready ? copy.friendReady : null;
   return (
-    <OverlayFrame label={copy.resultLabel} className="max-w-xl p-5 sm:p-7">
+    <OverlayFrame label={copy.resultLabel} className="max-w-xl p-5 sm:p-7 sm:pt-6">
       <h2 className="font-display text-3xl uppercase leading-none tracking-wide text-ink sm:text-4xl">{copy.resultTitle(room.round)}</h2>
       <ol className="mt-4 space-y-2">
         {room.places.map((index, place) => {
-          const kid = room.seats[index]?.kid;
+          const kid = room.placed[place] ?? room.seats[index]?.kid;
           return (
             <li key={index} className={`flex items-center gap-3 rounded-xl border-[3px] border-ink px-3 py-1.5 ${index === seat && !room.seats[index].waiting ? "bg-mint" : "bg-cream"}`}>
               <span className={`grid size-10 shrink-0 place-items-center rounded-full border-[3px] border-ink font-display text-lg text-ink ${place === 0 ? "bg-sun" : "bg-cream-2"}`}>{copy.place(place + 1)}</span>
@@ -309,16 +333,49 @@ export function RoundResultPanel({
           );
         })}
       </ol>
-      <p role="status" className="mt-4 rounded-lg border-[3px] border-ink bg-plum-800 px-3 py-2 font-display uppercase tracking-wider text-sun">
-        {seconds > 0 ? copy.nextRound(seconds) : copy.nextRoundSoon}
-      </p>
-      {humans < 2 ? (
+      {status ? (
+        <p role="status" className="mt-4 rounded-lg border-[3px] border-ink bg-plum-800 px-3 py-2 font-display uppercase tracking-wider text-sun">
+          {status}
+        </p>
+      ) : others.length > 0 && !ready ? (
+        <p className={`mt-3 ${HELPER}`}>{copy.againHint}</p>
+      ) : null}
+      <div className="mt-4">
+        <button
+          type="button"
+          aria-expanded={picking}
+          aria-controls={pickerId}
+          onClick={() => setPicking((open) => !open)}
+          className="inline-flex items-center gap-1.5 rounded-md font-display text-base uppercase tracking-wide text-ink underline decoration-2 underline-offset-4 hover:text-ink-soft"
+        >
+          {copy.changeKid}
+          <ChevronUpIcon className={`size-4 transition-transform ${picking ? "" : "rotate-180"}`} />
+        </button>
+        <div id={pickerId} hidden={!picking}>
+          {picking ? <KidPicker room={room} seat={seat} onPick={onPick} /> : null}
+        </div>
+      </div>
+      {others.length === 0 ? (
         <div className="mt-4">
           <InviteStrip url={inviteUrl} gameTitle={game.title} compact onCopied={onCopied} />
         </div>
       ) : null}
       <div className={FOOTER}>
-        <div className="flex flex-1 justify-center sm:justify-end">
+        {ready ? (
+          <InkButton tone="mint" size="lg" disabled className="whitespace-nowrap max-sm:min-h-14 max-sm:w-full max-sm:px-4 max-sm:text-xl sm:px-6 disabled:opacity-100">
+            <CheckIcon className="size-7" /> {copy.readyDone}
+          </InkButton>
+        ) : (
+          <InkButton ref={againRef} tone="sun" size="lg" onClick={onAgain} className="whitespace-nowrap max-sm:min-h-14 max-sm:w-full max-sm:px-4 max-sm:text-xl sm:px-6">
+            <RestartIcon className="size-7" /> {me?.waiting ? copy.joinNext : copy.again}
+          </InkButton>
+        )}
+        {waitingOnFriend && isHost ? (
+          <InkButton tone="cream" size="md" onClick={onStart} className="whitespace-nowrap max-sm:w-full">
+            <PlayIcon className="size-5" /> {copy.startAnyway}
+          </InkButton>
+        ) : null}
+        <div className="flex flex-1 justify-center max-sm:w-full sm:justify-end">
           <SoloLink slug={game.slug} onLeave={onLeave} />
         </div>
       </div>

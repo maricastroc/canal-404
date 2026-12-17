@@ -6,17 +6,18 @@ import type { MatchFactory, MatchRunner } from "./match";
 
 export type Peer = { send(message: ServerMessage): void; close(code: number, reason: string): void };
 
-type Seat = { kid: KidId | null; human: boolean; token: string | null; peer: Peer | null; hidden: boolean; absentSince: number; waiting: boolean };
+type Seat = { kid: KidId | null; human: boolean; token: string | null; peer: Peer | null; hidden: boolean; absentSince: number; waiting: boolean; ready: boolean };
 
 export class Room {
   readonly createdAt: number;
   readonly expiresAt: number;
   private phase: RoomPhase = "lobby";
-  private readonly seats: Seat[] = KIDS.map(() => ({ kid: null, human: false, token: null, peer: null, hidden: false, absentSince: 0, waiting: false }));
+  private readonly seats: Seat[] = KIDS.map(() => ({ kid: null, human: false, token: null, peer: null, hidden: false, absentSince: 0, waiting: false, ready: false }));
   private host = 0;
   private round = 0;
   private startsAt = 0;
   private places: number[] = [];
+  private placed: (KidId | null)[] = [];
   private runner: MatchRunner | null = null;
   private emptySince: number;
 
@@ -50,7 +51,8 @@ export class Room {
     const seat = this.seats[index];
     seat.peer?.close(4001, "claimed");
     seat.human = true;
-    seat.waiting = this.phase === "playing";
+    seat.ready = false;
+    seat.waiting = this.phase === "playing" || this.phase === "result";
     if (seat.waiting) this.runner?.presence(index, false, now);
     if (!this.seats[this.host].human) this.host = index;
     this.attach(index, peer, randomBytes(16).toString("hex"), now);
@@ -67,6 +69,7 @@ export class Room {
     peer.send({ k: "welcome", room: this.code, seat: index, token, expiresAt: this.expiresAt });
     this.broadcastRoom();
     if (this.phase === "lobby") this.autoStart();
+    else if (this.phase === "result") this.again();
   }
 
   private seatOf(peer: Peer) {
@@ -92,8 +95,16 @@ export class Room {
   }
 
   start(peer: Peer) {
-    if (this.phase !== "lobby" || this.seatOf(peer) !== this.host) return;
+    if ((this.phase !== "lobby" && this.phase !== "result") || this.seatOf(peer) !== this.host) return;
     this.countdown();
+  }
+
+  ready(peer: Peer) {
+    const index = this.seatOf(peer);
+    if (index < 0 || this.phase !== "result" || this.seats[index].ready) return;
+    this.seats[index].ready = true;
+    this.broadcastRoom();
+    this.again();
   }
 
   away(peer: Peer, on: boolean) {
@@ -107,6 +118,7 @@ export class Room {
     if (!seat.waiting) this.runner?.presence(index, !on, now);
     this.broadcastRoom();
     if (!on && this.phase === "lobby") this.autoStart();
+    else if (!on && this.phase === "result") this.again();
   }
 
   input(peer: Peer, payload: unknown) {
@@ -133,6 +145,7 @@ export class Room {
     this.release(index);
     this.settle();
     this.broadcastRoom();
+    if (this.phase === "result") this.again();
   }
 
   private release(index: number) {
@@ -143,6 +156,7 @@ export class Room {
     seat.peer = null;
     seat.hidden = false;
     seat.waiting = false;
+    seat.ready = false;
     seat.absentSince = 0;
     if (this.phase === "lobby") seat.kid = null;
     if (index === this.host) {
@@ -163,13 +177,10 @@ export class Room {
     if (changed) {
       this.settle();
       this.broadcastRoom();
+      if (this.phase === "result") this.again();
     }
     if (this.phase === "countdown" && now >= this.startsAt) this.begin(now);
     else if (this.phase === "playing") this.advance(now);
-    else if (this.phase === "result" && now >= this.startsAt) {
-      if (this.seats.some((seat) => this.present(seat))) this.countdown();
-      else this.toLobby();
-    }
   }
 
   expired() {
@@ -186,6 +197,11 @@ export class Room {
     }
   }
 
+  private again() {
+    const humans = this.seats.filter((seat) => seat.human);
+    if (humans.length > 0 && humans.every((seat) => seat.ready && this.present(seat))) this.countdown();
+  }
+
   private autoStart() {
     const humans = this.seats.filter((seat) => seat.human);
     if (humans.length === HUMANS_PER_ROOM && humans.every((seat) => this.present(seat) && seat.kid)) this.countdown();
@@ -196,7 +212,10 @@ export class Room {
     this.phase = "countdown";
     this.round += 1;
     this.startsAt = now + TIMING.countdownMs;
-    for (const seat of this.seats) seat.waiting = false;
+    for (const seat of this.seats) {
+      seat.waiting = false;
+      seat.ready = false;
+    }
     const taken = new Set(this.seats.map((seat) => seat.kid).filter((kid) => kid !== null));
     const free = KIDS.filter((kid) => !taken.has(kid));
     for (const seat of this.seats) if (!seat.kid) seat.kid = free.shift() ?? null;
@@ -206,6 +225,7 @@ export class Room {
   private begin(now: number) {
     this.phase = "playing";
     this.places = [];
+    this.placed = [];
     this.runner = this.runners({
       broadcast: (payload) => this.broadcast({ k: "m", d: payload }),
       send: (index, payload) => this.seats[index]?.peer?.send({ k: "m", d: payload }),
@@ -226,14 +246,15 @@ export class Room {
     runner.tick(now);
     if (!runner.over()) return;
     this.places = runner.places();
+    this.placed = this.places.map((index) => this.seats[index]?.kid ?? null);
     this.runner = null;
     this.phase = "result";
-    this.startsAt = now + TIMING.resultMs;
+    this.startsAt = 0;
     this.broadcastRoom();
   }
 
   private settle() {
-    if (this.phase !== "countdown" && this.phase !== "playing") return;
+    if (this.phase === "lobby") return;
     if (this.seats.some((seat) => seat.human && !seat.waiting)) return;
     this.runner = null;
     this.reset();
@@ -244,24 +265,21 @@ export class Room {
     this.startsAt = 0;
     for (const seat of this.seats) {
       seat.waiting = false;
+      seat.ready = false;
       if (!seat.human) seat.kid = null;
     }
-  }
-
-  private toLobby() {
-    this.reset();
-    this.broadcastRoom();
   }
 
   private state(): RoomState {
     return {
       k: "room",
       phase: this.phase,
-      seats: this.seats.map((seat) => ({ kid: seat.kid, human: seat.human, present: this.present(seat), waiting: seat.waiting })),
+      seats: this.seats.map((seat) => ({ kid: seat.kid, human: seat.human, present: this.present(seat), waiting: seat.waiting, ready: seat.ready })),
       host: this.host,
       round: this.round,
       startsAt: Math.round(this.startsAt),
       places: this.places,
+      placed: this.placed,
     };
   }
 

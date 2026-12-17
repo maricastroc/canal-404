@@ -172,6 +172,9 @@ function connect(ws: WebSocket, ip: string) {
       case "start":
         room?.start(peer);
         return;
+      case "ready":
+        room?.ready(peer);
+        return;
       case "pick": {
         const kid = kidOf(typeof message.kid === "string" ? message.kid : null);
         if (kid) room?.pick(peer, kid);

@@ -113,6 +113,10 @@ export class RoomClient implements OnlineSession {
     this.write({ k: "start" });
   }
 
+  ready() {
+    this.write({ k: "ready" });
+  }
+
   pick(kid: KidId) {
     this.write({ k: "pick", kid });
   }

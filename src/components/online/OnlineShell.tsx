@@ -112,6 +112,8 @@ export function OnlineShell({ slug }: { slug: string }) {
       const friends = (state: RoomState | null) => (state ? state.seats.filter((s, i) => i !== me && s.human).length : 0);
       if (prev && friends(next) > friends(prev)) announce(text.announceFriendIn);
       if (prev && friends(next) < friends(prev)) announce(text.announceFriendOut);
+      const friendReady = (state: RoomState | null) => Boolean(state?.seats.some((s, i) => i !== me && s.human && s.ready));
+      if (next.phase === "result" && friendReady(next) && !friendReady(prev) && !next.seats[me]?.ready) announce(text.friendReady);
       if (next.phase === "countdown" && prev?.phase !== "countdown") {
         setShowHelp(false);
         announce(text.announceCountdown(next.round), { fresh: true });
@@ -213,7 +215,7 @@ export function OnlineShell({ slug }: { slug: string }) {
     };
   }, [joined, generation, mountKey, slug, locale, announce]);
 
-  const counting = phase === "countdown" || phase === "result";
+  const counting = phase === "countdown";
   const startsAt = room?.startsAt ?? 0;
   useEffect(() => {
     if (!counting) return;
@@ -280,6 +282,11 @@ export function OnlineShell({ slug }: { slug: string }) {
     clientRef.current?.start();
   }, [play]);
 
+  const playAgain = useCallback(() => {
+    play("confirm");
+    clientRef.current?.ready();
+  }, [play]);
+
   const failureActions = (kind: FailureKind): ErrorAction[] => {
     const solo: ErrorAction = { key: "solo", label: copy.solo, tone: "cream", href: `/play/${slug}`, onClick: leaveRoom };
     const create: ErrorAction = { key: "new", label: copy.newRoom, tone: kind === "invalid" || kind === "gone" || kind === "full" || kind === "lost" ? "sun" : "cream", onClick: createRoom };
@@ -335,7 +342,7 @@ export function OnlineShell({ slug }: { slug: string }) {
           {lobby && room && welcome ? (
             <LobbyPanel key="lobby" game={game} code={welcome.room} room={room} seat={seat} inviteUrl={inviteUrl} onPick={pick} onStart={startNow} onLeave={leaveRoom} onCopied={(message) => announce(message, { fresh: true })} />
           ) : null}
-          {result && room ? <RoundResultPanel key={`result-${room.round}`} game={game} room={room} seat={seat} seconds={seconds} inviteUrl={inviteUrl} onLeave={leaveRoom} onCopied={(message) => announce(message, { fresh: true })} /> : null}
+          {result && room ? <RoundResultPanel key={`result-${room.round}`} game={game} room={room} seat={seat} inviteUrl={inviteUrl} onAgain={playAgain} onStart={startNow} onPick={pick} onLeave={leaveRoom} onCopied={(message) => announce(message, { fresh: true })} /> : null}
           {failure ? <ErrorPanel key={`failure-${failure}`} title={copy.failures[failure].title} text={copy.failures[failure].text} actions={failureActions(failure)} /> : null}
           {showHelp && !failure ? <HelpPanel key="help" game={game} onClose={() => setShowHelp(false)} /> : null}
         </AnimatePresence>

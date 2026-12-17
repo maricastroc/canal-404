@@ -78,7 +78,7 @@ node scripts/pajama-parity/isolation.mts --url http://localhost:7821 --forbid "o
 
 ## online-bots.mts
 
-Starts the built match server (`realtime/server/dist/server.mjs`) on a local port, seats two bot players over real sockets and plays full rounds: autostart, snapshots and events, the end with places, the automatic rematch, a drop and reconnect with the same seat, away/back, and with `--rounds 2` a third round where one player leaves (the game plays that kid) and then the other (the empty room returns to the lobby). `--lag` and `--jitter` add an ordered delay to every message in both directions. Prints snapshot spacing, unacked inputs, bandwidth and event counts. Never touches the VM.
+Starts the built match server (`realtime/server/dist/server.mjs`) on a local port, seats two bot players over real sockets and plays full rounds: autostart, snapshots and events, the end with places, the rematch once both tap Play again (one is not enough), a drop and reconnect with the same seat, away/back, and with `--rounds 2` a third round started by the host without waiting, where one player leaves (the game plays that kid) and then the other (the empty room returns to the lobby). `--lag` and `--jitter` add an ordered delay to every message in both directions. Prints snapshot spacing, unacked inputs, bandwidth and event counts. Never touches the VM.
 
 ```
 npm --prefix realtime/server run build

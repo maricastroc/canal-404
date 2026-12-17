@@ -30,7 +30,6 @@ export const TIMING = {
   emptyRoomMs: number(env.EMPTY_ROOM_MS, 10 * 60000),
   maxRoomMs: number(env.MAX_ROOM_MS, 3 * 3600000),
   countdownMs: 3000,
-  resultMs: number(env.RESULT_MS, 6000),
 };
 
 export const HUMANS_PER_ROOM = 2;
