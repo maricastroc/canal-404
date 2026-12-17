@@ -5,22 +5,21 @@ import type { Locale } from "@/i18n/locales";
 import { getGameRecord } from "@/lib/progress/store";
 import { ARENAS, CAMPAIGN } from "../arenas";
 import { freshFeats, NEED, settleChallenges, type MatchFeats } from "../challenges";
-import { BODY, ESCALATE, FOOT, FORT, GIFT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
+import { ESCALATE, GIFT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
-import { giftCenter, giftReach, launchGift, moveTo, shove, type GiftEvent, type Slide } from "../gifts";
+import { giftReach, shove, type Slide } from "../gifts";
 import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
-import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBodies, traceShot, type Box, type Point, type SteerOut } from "../nav";
+import { FLOOR_Y, Navigator, pointOnTrace, traceShot, type Box, type Point, type SteerOut } from "../nav";
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
-import { SPECIAL, SpecialSpawner } from "../special";
+import { SPECIAL, type SpecialEvent } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
 import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
 import { assistAim, manualAim, pickedAim, pointerAim, type Aim } from "../core/aim";
-import { Brain, type BrainView } from "../core/brain";
+import { Match, type MatchEvent } from "../core/match";
 import { ArenaWorld } from "../core/world";
-import { fortStage } from "./forts";
 import { Fighter } from "./fighter";
 import { currentFrame, watchFrame } from "./frame";
 import { PajamaHud, type Offscreen } from "./hud";
@@ -49,10 +48,6 @@ const fmt = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-const HIDE_MS = 8000;
-const KO_FLIGHT = 640;
-const CAMP = { reach: 90, ms: 3600, gap: 0.3 };
-const PIN = { x: FOOT.rx + 12, y: FOOT.ry + 12 };
 const STEP_MAX_MS = 50;
 const FRAME_MAX_MS = 200;
 
@@ -62,17 +57,11 @@ export class ArenaScene extends Phaser.Scene {
   private locale!: Locale;
   private text!: PajamaCopy["arena"];
   private levelIndex = 0;
-  private mode: Mode = "attract";
-  private t = 0;
-  private matchTime = 0;
+  private startMode: Mode = "attract";
+  private match: Match<Fighter, Pillow> | null = null;
   private fighters: Fighter[] = [];
   private player: Fighter | null = null;
-  private brains = new Map<Fighter, Brain>();
   private rng: () => number = () => Math.random();
-  private targets = new Map<Fighter, Fighter | null>();
-  private pillows: Pillow[] = [];
-  private engagedAt = 0;
-  private truce = false;
   private room!: Room;
   private world!: ArenaWorld;
   private hud: PajamaHud | null = null;
@@ -87,27 +76,19 @@ export class ArenaScene extends Phaser.Scene {
   private lock: Fighter | null = null;
   private aimNow: Aim<Fighter> | null = null;
   private hurtFlash: Phaser.GameObjects.Image | null = null;
-  private playerSafeUntil = 0;
-  private aiWindup = 250;
-  private aiSpeed = 0.9;
-  private aiGap = 560;
   private alerts: { f: Fighter; img: Phaser.GameObjects.Text; until: number }[] = [];
   private lastUfa = -9999;
   private lastQuase = -9999;
   private freezeUntil = 0;
-  private heatStage = 0;
   private damageTaken = 0;
   private feats: MatchFeats = freshFeats();
   private guide!: Phaser.GameObjects.Graphics;
   private slideGuide: Phaser.GameObjects.Graphics | null = null;
-  private giftEvents: GiftEvent[] = [];
   private koStars: Phaser.GameObjects.Image[] = [];
-  private camp = { x: 0, y: 0, since: 0 };
   private aimMarks!: Record<AimMark, Phaser.GameObjects.Image>;
   private youTag: Phaser.GameObjects.Container | null = null;
   private lastSound = new Map<string, number>();
   private lastOuch = 0;
-  private spawner: SpecialSpawner | null = null;
   private drop: SpecialDrop | null = null;
   private sweatAt = new Map<Fighter, number>();
   private trail: Point = { x: 0, y: 0 };
@@ -117,6 +98,7 @@ export class ArenaScene extends Phaser.Scene {
   private pending: GameResult | null = null;
   private resultTimer: Phaser.Time.TimerEvent | null = null;
   private lastTaunt = -9999;
+  private landShout: { shout: string | null; color: string } = { shout: null, color: CSS.screen };
   private frame!: Frame;
   private vignette: Phaser.GameObjects.Image | null = null;
   private camAt = { x: 0, y: 0 };
@@ -146,22 +128,40 @@ export class ArenaScene extends Phaser.Scene {
     super("arena");
   }
 
+  private get mode(): Mode {
+    return this.match ? this.match.mode : this.startMode;
+  }
+
+  private set mode(value: Mode) {
+    if (this.match) this.match.mode = value;
+    else this.startMode = value;
+  }
+
+  private get t() {
+    return this.match ? this.match.t : 0;
+  }
+
+  private get matchTime() {
+    return this.match ? this.match.matchTime : 0;
+  }
+
+  private get pillows() {
+    return this.match ? this.match.pillows : [];
+  }
+
+  private get spawner() {
+    return this.match ? this.match.spawner : null;
+  }
+
   init(data: { mode?: Mode }) {
-    this.mode = data?.mode === "attract" ? "attract" : "intro";
-    this.t = 0;
-    this.matchTime = 0;
+    this.match = null;
+    this.startMode = data?.mode === "attract" ? "attract" : "intro";
     this.fighters = [];
     this.player = null;
-    this.brains = new Map();
-    this.targets = new Map();
-    this.pillows = [];
-    this.engagedAt = 0;
-    this.truce = false;
     this.koStars = [];
-    this.camp = { x: 0, y: 0, since: 0 };
     this.hud = null;
     this.freezeUntil = 0;
-    this.heatStage = 0;
+    this.landShout = { shout: null, color: CSS.screen };
     this.damageTaken = 0;
     this.feats = freshFeats();
     this.mouseAt = -99999;
@@ -171,13 +171,11 @@ export class ArenaScene extends Phaser.Scene {
     this.lock = null;
     this.aimNow = null;
     this.hurtFlash = null;
-    this.playerSafeUntil = 0;
     this.alerts = [];
     this.lastUfa = -9999;
     this.lastQuase = -9999;
     this.youTag = null;
     this.lastSound = new Map();
-    this.spawner = null;
     this.drop = null;
     this.sweatAt = new Map();
     this.endAt = 0;
@@ -223,9 +221,6 @@ export class ArenaScene extends Phaser.Scene {
     this.words = new PopWords(this, this.ctx.fonts.display, reduced, 1450);
     this.levelIndex = Phaser.Math.Clamp((this.registry.get("level") as number | undefined) ?? 0, 0, ARENAS.length - 1);
     const arena = ARENAS[this.levelIndex];
-    this.aiWindup = Math.round(130 + (1 - arena.ai) * 240);
-    this.aiSpeed = 0.86 + arena.ai * 0.1;
-    this.aiGap = Math.round(760 - arena.ai * 400);
     this.rng = (this.registry.get("rng") as (() => number) | undefined) ?? (() => Math.random());
     this.frame = currentFrame(this);
     this.uiCam = this.cameras.add(0, 0, this.frame.width, this.frame.height).setName("ui");
@@ -233,7 +228,6 @@ export class ArenaScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(CSS.ink);
     this.world = new ArenaWorld(arena);
     this.room = new Room(this, this.world, reduced, this.ctx.fonts);
-    if (!this.attract && arena.specialSpots) this.spawner = new SpecialSpawner(arena.specialSpots);
 
     const chosen = (this.registry.get("kid") as KidId | null) ?? "deco";
     const order: KidId[] = this.attract ? [...KIDS] : [chosen, ...KIDS.filter((k) => k !== chosen)];
@@ -243,8 +237,6 @@ export class ArenaScene extends Phaser.Scene {
       const f = new Fighter(this, kid, isPlayer, x, y, {
         sfx: (name, volume) => this.sfx(name, volume),
         dust: (dx, dy, dir) => this.dust(dx, dy, dir),
-        release: (who, angle) => this.release(who, angle),
-        regen: (who) => this.onRegen(who),
       }, reduced);
       f.facing = x < W / 2 ? 1 : -1;
       const rest = Math.round(arena.rest * (isPlayer ? f.stats.rest : 1));
@@ -252,10 +244,17 @@ export class ArenaScene extends Phaser.Scene {
       if (isPlayer) {
         f.facing = 1;
         this.player = f;
-      } else {
-        this.brains.set(f, new Brain(f, this.attract ? 0.08 : arena.ai, this.world, this.rng));
       }
       this.fighters.push(f);
+    });
+    this.match = new Match<Fighter, Pillow>({
+      world: this.world,
+      fighters: this.fighters,
+      mode: this.startMode,
+      rng: this.rng,
+      ai: this.attract ? 0.08 : arena.ai,
+      makePillow: (owner, x, y, angle, speedMul, special) => new Pillow(this, owner, x, y, angle, reduced, speedMul, special),
+      emit: (event) => this.onMatch(event),
     });
     if (this.player) {
       this.walk = new Navigator(this.room.nav);
@@ -687,7 +686,7 @@ export class ArenaScene extends Phaser.Scene {
     this.time.delayedCall(950, () => {
       if (this.mode !== "intro") return;
       this.mode = "play";
-      this.engagedAt = this.t;
+      this.match!.engagedAt = this.t;
       hud.flash(this.text.go, CSS.sun, 380, { at: "start" });
       this.sfx("go", 0.9);
       this.music?.play("calm");
@@ -723,7 +722,7 @@ export class ArenaScene extends Phaser.Scene {
 
   private teachBreath(t: number) {
     const p = this.player;
-    if (this.breathTaught || !p || !p.alive || this.heatStage >= 2 || this.matchTime < 9000 || p.hp >= HP - 1 || this.hud?.busy) return;
+    if (this.breathTaught || !p || !p.alive || this.match!.heatStage >= 2 || this.matchTime < 9000 || p.hp >= HP - 1 || this.hud?.busy) return;
     if (Math.abs(this.matchTime - ESCALATE.heat - 300) < 4000) return;
     if (t - p.lastHurtAt <= p.stats.regenDelay * p.regenScale || t - p.lastThrowAt >= p.rest) return;
     this.breathTaught = true;
@@ -849,33 +848,6 @@ export class ArenaScene extends Phaser.Scene {
     this.words.word(text, x, y, color, size);
   }
 
-  private release(f: Fighter, angle: number) {
-    const ox = f.x + Math.cos(angle) * 34;
-    const oy = f.y + 6;
-    const special = f.special;
-    this.pillows.push(new Pillow(this, f, ox, oy, angle, this.ctx.reducedMotion, f.isPlayer ? 1 : this.aiSpeed, special));
-    if (special) {
-      f.special = false;
-      this.spawner?.used(this.matchTime);
-      this.hud?.setSpecial(f.kid, false);
-      this.sfx("whoosh", f.isPlayer ? 0.9 : 0.6);
-    }
-    if (this.attract) return;
-    const g = this.add.graphics().setDepth(oy + 4);
-    const dx = Math.cos(angle);
-    const dy = Math.sin(angle) * 0.86;
-    const hx = ox + dx * 40;
-    const hy = oy - PILLOW.lift + dy * 40;
-    const px = -dy;
-    const py = dx;
-    g.lineStyle(5, HEX.paper, 0.9);
-    for (const off of [-22, 0, 22]) {
-      const sx = hx + px * off;
-      const sy = hy + py * off;
-      g.lineBetween(sx - dx * (off === 0 ? 56 : 36), sy - dy * (off === 0 ? 56 : 36), sx - dx * 8, sy - dy * 8);
-    }
-    this.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
-  }
 
   private impact(x: number, y: number, depth: number, strong: boolean) {
     const g = this.add.graphics().setDepth(depth).setPosition(x, y);
@@ -950,13 +922,7 @@ export class ArenaScene extends Phaser.Scene {
     return this.computeAim(p, lead).angle;
   }
 
-  private resolve(f: Fighter) {
-    resolveBody(f, ARENAS[this.levelIndex].bounds, this.room.solid);
-  }
 
-  private separate() {
-    separateBodies(this.fighters.filter((f) => f.alive));
-  }
 
   update(time: number, delta: number) {
     this.hud?.tick(this.time.now);
@@ -1006,83 +972,309 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private step(dt: number) {
-    const active = this.mode === "play" || this.mode === "attract" || this.mode === "over";
-    if (active) this.t += dt * 1000;
-    const t = this.t;
-    if (this.mode === "play") {
-      this.matchTime += dt * 1000;
-      this.hud?.setTime(this.matchTime);
-      this.escalate();
-    }
-    const heat = this.mode === "play" ? Phaser.Math.Clamp((this.matchTime - ESCALATE.heat) / (ESCALATE.final - ESCALATE.heat), 0, 1) : 0;
-
-    if (active) {
-      const warm = this.mode === "play" ? Phaser.Math.Clamp(this.matchTime / 15000, 0, 1) : 1;
-      const view: BrainView = { fighters: this.fighters, pillows: this.pillows, room: this.room, heat, warm, windup: this.attract ? PILLOW.windup : this.aiWindup, playerSafeUntil: this.playerSafeUntil, targets: this.targets, hider: this.watchHiding(t), special: this.spawner?.spot ?? null, camper: this.watchCamping(t) };
-      for (const f of this.fighters) {
-        if (!f.alive) {
-          f.update(t, dt, 0, 0);
-          continue;
-        }
-        let mx = 0;
-        let my = 0;
-        if (f === this.player) {
-          if (this.mode === "play") {
-            const k = this.keys;
-            mx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
-            my = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
-            const touch = this.hud?.touch;
-            if (touch && touch.active) {
-              mx = touch.x;
-              my = touch.y;
-            }
-            const walking = this.steerWalk(f, t, mx !== 0 || my !== 0 || Boolean(touch?.active));
-            if (walking) {
-              mx = walking.x;
-              my = walking.y;
-            }
-            if (this.tutorial && touch) this.learn((touch.active && Math.hypot(touch.x, touch.y) > 0.3) || walking !== null, false);
-            if (touch && touch.aim !== null && this.hud?.aiming) f.steer(manualAim(this.world, this.fighters, f, touch.aim).angle);
-            const shotWindow = touch?.shot != null ? 1100 : 180;
-            const tapped = this.time.now - (touch?.tapAt ?? -99999) < shotWindow;
-            const queued = this.time.now - this.throwQueued < 180 || tapped;
-            const wants = k.space.isDown || this.mouseDown || Boolean(touch?.throwing) || queued;
-            if (wants && f.canThrow(t)) {
-              const manual = touch && tapped && touch.shot !== null ? manualAim(this.world, this.fighters, f, touch.shot).angle : null;
-              f.requestThrow(t, manual ?? this.aimAngle(f, queued), f.stats.windup + (f.special ? SPECIAL.windup : 0));
-              if (this.tutorial) this.learn(false, true, manual !== null);
-              this.throwQueued = -99999;
-              if (touch) {
-                touch.tapAt = -99999;
-                touch.shot = null;
-              }
-            }
-          }
-        } else if (this.mode !== "over") {
-          const brain = this.brains.get(f)!;
-          const out = brain.think(t, view);
-          mx = out.mx;
-          my = out.my;
-          const windup = (this.attract ? PILLOW.windup : this.aiWindup) + (f.special ? SPECIAL.windup : 0);
-          if (out.angle !== null && f.requestThrow(t, out.angle, windup) && out.target && out.target === this.player) {
-            this.playerSafeUntil = t + this.aiWindup + this.aiGap * (view.camper ? CAMP.gap : 1);
-            this.telegraph(f, t);
-          }
-        }
-        f.update(t, dt, mx, my);
-        this.resolve(f);
-      }
-      this.updateGifts(t, dt);
-      this.separate();
-      for (const f of this.fighters) if (f.alive) this.resolve(f);
-      this.updatePillows(t, dt);
-      if (this.mode === "play") {
-        this.updateSpecial();
-        this.teachBreath(t);
-      }
-    }
+    this.match!.step(dt, (f, t) => this.control(f, t));
+    if (this.mode === "play") this.teachBreath(this.t);
     if (this.mode === "play" || this.mode === "intro" || (this.mode === "attract" && this.compact)) this.frameCamera(dt);
-    this.room.update(t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.sfx(n, v, 120));
+    this.room.update(this.t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.sfx(n, v, 120));
+  }
+
+  private control(f: Fighter, t: number) {
+    const k = this.keys;
+    let mx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
+    let my = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
+    const touch = this.hud?.touch;
+    if (touch && touch.active) {
+      mx = touch.x;
+      my = touch.y;
+    }
+    const walking = this.steerWalk(f, t, mx !== 0 || my !== 0 || Boolean(touch?.active));
+    if (walking) {
+      mx = walking.x;
+      my = walking.y;
+    }
+    if (this.tutorial && touch) this.learn((touch.active && Math.hypot(touch.x, touch.y) > 0.3) || walking !== null, false);
+    if (touch && touch.aim !== null && this.hud?.aiming) f.steer(manualAim(this.world, this.fighters, f, touch.aim).angle);
+    const shotWindow = touch?.shot != null ? 1100 : 180;
+    const tapped = this.time.now - (touch?.tapAt ?? -99999) < shotWindow;
+    const queued = this.time.now - this.throwQueued < 180 || tapped;
+    const wants = k.space.isDown || this.mouseDown || Boolean(touch?.throwing) || queued;
+    if (wants && f.canThrow(t)) {
+      const manual = touch && tapped && touch.shot !== null ? manualAim(this.world, this.fighters, f, touch.shot).angle : null;
+      f.requestThrow(t, manual ?? this.aimAngle(f, queued), f.stats.windup + (f.special ? SPECIAL.windup : 0));
+      if (this.tutorial) this.learn(false, true, manual !== null);
+      this.throwQueued = -99999;
+      if (touch) {
+        touch.tapAt = -99999;
+        touch.shot = null;
+      }
+    }
+    return { mx, my };
+  }
+
+  private onMatch(event: MatchEvent<Fighter, Pillow>) {
+    const match = this.match!;
+    const sfx = (n: PajamaSfx, v?: number) => this.sfx(n, v, 120);
+    switch (event.type) {
+      case "clock":
+        this.hud?.setTime(match.matchTime);
+        return;
+      case "heat":
+        if (event.stage === 1) {
+          const line = Phaser.Utils.Array.GetRandom(this.text.adult[this.levelIndex] ?? this.text.adult[0]) as string;
+          this.hud?.voice(line, ARENAS[this.levelIndex].call, 1500);
+          this.sfx("call", 0.9);
+          this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
+          this.time.delayedCall(450, () => {
+            if (match.laugh()) this.sfx("giggle", 0.7);
+          });
+          this.time.delayedCall(1100, () => {
+            if (this.mode !== "play") return;
+            this.hud?.flash(this.text.heat, CSS.tangerine, 1500, { sub: this.text.heatSub, at: "event" });
+            this.sfx("alarm", 0.8);
+            this.music?.play("heat");
+            this.ctx.onEvent({ type: "announce", message: this.text.heatSay });
+          });
+        } else {
+          this.hud?.flash(this.text.final, CSS.tomato, 1600, { sub: this.text.finalSub, at: "event" });
+          this.sfx("alarm", 1);
+          this.music?.play("final");
+          this.ctx.onEvent({ type: "announce", message: this.text.finalSay });
+        }
+        return;
+      case "truce": {
+        const lines = this.text.hiding;
+        event.foes.forEach((f, i) => this.word(lines[i % lines.length], f.x, f.top - 40, CSS.tangerine, 34));
+        this.sfx("warn", 0.8);
+        this.ctx.onEvent({ type: "announce", message: this.text.truce });
+        return;
+      }
+      case "telegraph":
+        this.telegraph(event.f, match.t, match.aiWindup);
+        return;
+      case "throw":
+        this.throwVisual(event.f, event.angle, event.special);
+        return;
+      case "regen":
+        this.onRegen(event.f);
+        return;
+      case "pillowDown": {
+        const p = event.p;
+        this.feathers(p.x, p.y - 10, 3, 40);
+        this.sfx("plop", 0.35, 90);
+        this.room.impact(p.x, p.y, 0.4, sfx);
+        return;
+      }
+      case "shoved":
+        this.word(this.text.shoved, event.f.x, event.f.top - 20, CSS.paper, 30);
+        return;
+      case "wave":
+        this.waveVisual(event.x, event.y, event.victim, event.touchedPlayer);
+        return;
+      case "specialLost":
+        this.hud?.setSpecial(event.f.kid, false);
+        return;
+      case "bounce":
+        this.onBounce(event.p, event.index, event.x, event.y);
+        return;
+      case "blocked": {
+        const p = event.p;
+        this.feathers(event.x, event.y - p.z, 6, 60);
+        this.sfx("thud", 0.6, 60);
+        this.room.blockOf(event.box.index)?.prop?.poke(0.9, Math.sign(p.vx) || 1, sfx);
+        return;
+      }
+      case "blockedDone":
+        this.room.impact(event.x, event.y, 0.7, sfx);
+        return;
+      case "ceiling": {
+        const p = event.p;
+        this.feathers(p.x, p.y - p.z, 5, 50);
+        this.sfx("thud", 0.45, 60);
+        this.room.impact(p.x, p.y, 0.8, sfx);
+        return;
+      }
+      case "fortHit": {
+        const view = this.room.forts.find((f) => f.box === event.box)?.view;
+        const owner = event.owner;
+        const hitSfx = (n: PajamaSfx, v?: number) => this.sfx(n, (v ?? 1) * (owner.isPlayer ? 1 : 0.7), 60);
+        if (event.sag) view?.sag(event.dir, hitSfx);
+        else view?.hit(event.dir, hitSfx);
+        return;
+      }
+      case "caveIn":
+        this.room.forts.find((f) => f.box === event.box)?.view.collapse(event.dir, (n, v) => this.sfx(n, v));
+        this.word(this.text.caveIn, event.x, event.y - 170, CSS.sun, 44);
+        this.room.impact(event.x, event.y, 0.9, sfx);
+        return;
+      case "tripped": {
+        const f = event.f;
+        this.word(this.text.tripped, f.x, f.top - 20, f.isPlayer ? CSS.paper : KID_INFO[f.kid].css, 32);
+        this.sfx("trip", f.isPlayer ? 0.9 : 0.5);
+        return;
+      }
+      case "caveInDone":
+        if (event.by.isPlayer && this.mode === "play" && event.tripped.some((f) => !f.isPlayer)) this.feats.caveIns += 1;
+        if (event.playerTripped && !this.ctx.reducedMotion) this.cameras.main.shake(110, 0.0035);
+        this.ctx.onEvent({ type: "announce", message: event.playerTripped ? this.text.youTripped : this.text.fortDown, transient: !event.playerTripped });
+        return;
+      case "giftLaunch": {
+        const p = event.p;
+        const loud = p.owner.isPlayer ? 1 : 0.65;
+        this.room.giftView(event.box)?.launch(Math.sign(p.vx) || 1, (n, v) => this.sfx(n, v, 60), loud);
+        return;
+      }
+      case "giftBump": {
+        const ev = event.event;
+        this.room.giftView(ev.box)?.bump(ev.speed, (n, v) => this.sfx(n, v, 70));
+        if (ev.other?.gift) this.room.giftView(ev.other)?.launch(Math.sign(ev.other.gift.vx) || 1, (n, v) => this.sfx(n, v, 70), 0.6, true);
+        else if (ev.other) {
+          const prop = this.room.blockOf(ev.other.index)?.prop;
+          const power = Math.min(1, ev.speed / GIFT.speed);
+          const dir = Math.sign(ev.box.gift!.vx) || 1;
+          prop?.poke(0.7 * power, dir, sfx);
+          if (prop) this.room.ambient.dining?.thump(prop.def.key, power, dir, (n, v) => this.sfx(n, v, 90));
+        }
+        return;
+      }
+      case "giftBlocked":
+        this.room.giftView(event.box)?.bump(GIFT.speed * 0.4, (n, v) => this.sfx(n, v, 70));
+        return;
+      case "giftStrike": {
+        const { f, owner } = event;
+        this.room.giftView(event.box)?.burst(Math.sign(event.vx) || 1);
+        if (owner.isPlayer && this.mode === "play") {
+          this.feats.gifts += 1;
+          this.feats.streak += 1;
+          this.feats.bestStreak = Math.max(this.feats.bestStreak, this.feats.streak);
+          if (!f.alive) this.feats.giftKos += 1;
+        }
+        const counting = owner.isPlayer && this.mode === "play" && ARENAS[this.levelIndex].feats.includes("gifts") && this.feats.gifts <= NEED.gifts;
+        this.landShout = { shout: counting ? this.text.giftCount(this.feats.gifts, NEED.gifts) : this.text.giftHit, color: CSS.sun };
+        return;
+      }
+      case "giftStruck":
+        this.sfx("bowl", event.f.isPlayer || event.owner.isPlayer ? 1 : 0.6);
+        return;
+      case "miss":
+        this.missedVisual(event.p);
+        if (event.final) this.landed(event.p);
+        return;
+      case "hit": {
+        const { p, f } = event;
+        const owner = p.owner;
+        if (owner.isPlayer && this.mode === "play") this.countHit(p, f);
+        const banked = owner.isPlayer && p.bounces > 0 && this.mode === "play";
+        const counting = banked && ARENAS[this.levelIndex].feats.includes("bank") && this.feats.banks <= NEED.banks;
+        this.landShout = { shout: banked ? (counting ? this.text.bankCount(this.feats.banks, NEED.banks) : this.text.bankHit) : null, color: CSS.screen };
+        return;
+      }
+      case "land": {
+        const { owner, f, source } = event;
+        const at = source.kind === "pillow" ? { x: source.p.img.x, y: source.p.img.y } : { x: f.x, y: f.y - 70 };
+        const { shout, color } = this.landShout;
+        this.landShout = { shout: null, color: CSS.screen };
+        this.landVisual(owner, f, at.x, at.y, shout, color, event.damage, event.ending);
+        return;
+      }
+      case "landed": {
+        const { owner, f } = event;
+        this.hud?.setHp(f.kid, f.hp, "hit");
+        if (f.isPlayer && f.alive) this.ctx.onEvent({ type: "announce", message: this.text.hit(this.text.hearts(f.hp)) });
+        if (owner.isPlayer) this.ctx.onEvent({ type: "score", score: owner.hits * SCORE.hit + owner.kos * SCORE.ko });
+        return;
+      }
+      case "hitDone":
+        if (event.p.special) this.word(this.text.thump, event.f.x, event.f.top - 80, CSS.sun, 64);
+        return;
+      case "dazed":
+        this.dropPillow(event.f);
+        this.dazeStars(event.f, SPECIAL.daze);
+        return;
+      case "ko":
+        this.koVisual(event.f);
+        return;
+      case "special":
+        this.specialVisual(event.event);
+        return;
+      case "end":
+        this.finish(event.won, event.others);
+        return;
+    }
+  }
+
+  private throwVisual(f: Fighter, angle: number, special: boolean) {
+    const ox = f.x + Math.cos(angle) * 34;
+    const oy = f.y + 6;
+    if (special) {
+      this.hud?.setSpecial(f.kid, false);
+      this.sfx("whoosh", f.isPlayer ? 0.9 : 0.6);
+    }
+    if (this.attract) return;
+    const g = this.add.graphics().setDepth(oy + 4);
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle) * 0.86;
+    const hx = ox + dx * 40;
+    const hy = oy - PILLOW.lift + dy * 40;
+    const px = -dy;
+    const py = dx;
+    g.lineStyle(5, HEX.paper, 0.9);
+    for (const off of [-22, 0, 22]) {
+      const sx = hx + px * off;
+      const sy = hy + py * off;
+      g.lineBetween(sx - dx * (off === 0 ? 56 : 36), sy - dy * (off === 0 ? 56 : 36), sx - dx * 8, sy - dy * 8);
+    }
+    this.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
+  }
+
+  private waveVisual(x: number, y: number, victim: Fighter | null, touchedPlayer: boolean) {
+    const { rx, ry } = SPECIAL.wave;
+    this.sfx("wave", touchedPlayer || victim?.isPlayer ? 1 : 0.6);
+    this.room.impact(x, y, 1.3, (n, v) => this.sfx(n, v, 120));
+    this.feathers(x, y - 30, this.ctx.reducedMotion ? 3 : 14, 170);
+    const g = this.add.graphics().setDepth(y + 2).setPosition(x, y);
+    g.lineStyle(10, HEX.ink, 0.8);
+    g.strokeEllipse(0, 0, rx * 2, ry * 2);
+    g.lineStyle(6, HEX.sun, 1);
+    g.strokeEllipse(0, 0, rx * 2, ry * 2);
+    if (this.ctx.reducedMotion) {
+      this.time.delayedCall(220, () => g.destroy());
+      return;
+    }
+    g.setScale(0.2);
+    this.tweens.add({ targets: g, scale: 1, alpha: 0, duration: 420, ease: "Quad.easeOut", onComplete: () => g.destroy() });
+    if (touchedPlayer) this.cameras.main.shake(140, 0.004);
+  }
+
+  private specialVisual(ev: NonNullable<SpecialEvent>) {
+    const reduced = this.ctx.reducedMotion;
+    if (ev.kind === "spawn") {
+      const { x, y } = ev.at;
+      this.drop?.vanish();
+      this.sfx("whoosh", 0.7);
+      this.drop = new SpecialDrop(this, x, y, reduced, () => {
+        this.sfx("thud", 0.7);
+        this.feathers(x, y - 40, 8, 90);
+        this.dust(x - 30, y, -1);
+        this.dust(x + 30, y, 1);
+        this.word(this.text.giant, x, y - 150, CSS.sun, 40);
+      });
+      this.ctx.onEvent({ type: "announce", message: this.text.giantDropped, transient: true });
+      return;
+    }
+    if (ev.kind === "expire") {
+      this.drop?.vanish();
+      this.drop = null;
+      this.sfx("plop", 0.5);
+      return;
+    }
+    const f = ev.by as Fighter;
+    if (f.isPlayer) this.feats.grabs += 1;
+    this.drop?.grab(f.x, f.top + 40);
+    this.drop = null;
+    this.sfx("powerup", f.isPlayer ? 0.9 : 0.55);
+    this.hud?.setSpecial(f.kid, true);
+    this.word(f.isPlayer ? this.text.yours : this.text.grabbed, f.x, f.top - 30, f.isPlayer ? CSS.sun : KID_INFO[f.kid].css, 36);
+    this.ctx.onEvent({ type: "announce", message: f.isPlayer ? this.text.youGrabbed : this.text.kidGrabbed(KID_INFO[f.kid].name), transient: !f.isPlayer });
   }
 
   private flightZ(d: number, range: number, special: boolean) {
@@ -1260,71 +1452,7 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  private updateSpecial() {
-    const spawner = this.spawner;
-    if (!spawner) return;
-    const ev = spawner.update(this.matchTime, this.fighters);
-    if (!ev) return;
-    const reduced = this.ctx.reducedMotion;
-    if (ev.kind === "spawn") {
-      const { x, y } = ev.at;
-      this.drop?.vanish();
-      this.sfx("whoosh", 0.7);
-      this.drop = new SpecialDrop(this, x, y, reduced, () => {
-        this.sfx("thud", 0.7);
-        this.feathers(x, y - 40, 8, 90);
-        this.dust(x - 30, y, -1);
-        this.dust(x + 30, y, 1);
-        this.word(this.text.giant, x, y - 150, CSS.sun, 40);
-      });
-      this.ctx.onEvent({ type: "announce", message: this.text.giantDropped, transient: true });
-      return;
-    }
-    if (ev.kind === "expire") {
-      this.drop?.vanish();
-      this.drop = null;
-      this.sfx("plop", 0.5);
-      return;
-    }
-    const f = ev.by as Fighter;
-    if (f.isPlayer) this.feats.grabs += 1;
-    this.drop?.grab(f.x, f.top + 40);
-    this.drop = null;
-    this.sfx("powerup", f.isPlayer ? 0.9 : 0.55);
-    this.hud?.setSpecial(f.kid, true);
-    this.word(f.isPlayer ? this.text.yours : this.text.grabbed, f.x, f.top - 30, f.isPlayer ? CSS.sun : KID_INFO[f.kid].css, 36);
-    this.ctx.onEvent({ type: "announce", message: f.isPlayer ? this.text.youGrabbed : this.text.kidGrabbed(KID_INFO[f.kid].name), transient: !f.isPlayer });
-  }
 
-  private wave(x: number, y: number, owner: Fighter, victim: Fighter | null) {
-    const t = this.t;
-    const { rx, ry } = SPECIAL.wave;
-    let touchedPlayer = owner.isPlayer;
-    for (const f of this.fighters) {
-      if (!f.alive || f === owner || f === victim) continue;
-      const dx = (f.x - x) / rx;
-      const dy = (f.y - y) / ry;
-      if (dx * dx + dy * dy > 1) continue;
-      f.shove(t, f.x - x || 1, f.y - y);
-      if (f.isPlayer) touchedPlayer = true;
-      this.word(this.text.shoved, f.x, f.top - 20, CSS.paper, 30);
-    }
-    this.sfx("wave", touchedPlayer || victim?.isPlayer ? 1 : 0.6);
-    this.room.impact(x, y, 1.3, (n, v) => this.sfx(n, v, 120));
-    this.feathers(x, y - 30, this.ctx.reducedMotion ? 3 : 14, 170);
-    const g = this.add.graphics().setDepth(y + 2).setPosition(x, y);
-    g.lineStyle(10, HEX.ink, 0.8);
-    g.strokeEllipse(0, 0, rx * 2, ry * 2);
-    g.lineStyle(6, HEX.sun, 1);
-    g.strokeEllipse(0, 0, rx * 2, ry * 2);
-    if (this.ctx.reducedMotion) {
-      this.time.delayedCall(220, () => g.destroy());
-      return;
-    }
-    g.setScale(0.2);
-    this.tweens.add({ targets: g, scale: 1, alpha: 0, duration: 420, ease: "Quad.easeOut", onComplete: () => g.destroy() });
-    if (touchedPlayer) this.cameras.main.shake(140, 0.004);
-  }
 
   private onBounce(p: Pillow, blockIndex: number, x: number, y: number) {
     const blk = this.room.blockOf(blockIndex);
@@ -1348,251 +1476,17 @@ export class ArenaScene extends Phaser.Scene {
     this.tweens.add({ targets: g, alpha: 0, scale: 1.3, duration: 240, onComplete: () => g.destroy() });
   }
 
-  private updatePillows(t: number, dt: number) {
-    const arena = ARENAS[this.levelIndex];
-    for (const p of this.pillows) {
-      if (!p.alive || !p.flying) continue;
-      const px = p.x;
-      const py = p.y;
-      p.update(dt);
-      if (!p.flying) {
-        this.feathers(p.x, p.y - 10, 3, 40);
-        this.sfx("plop", 0.35, 90);
-        this.room.impact(p.x, p.y, 0.4, (n, v) => this.sfx(n, v, 120));
-        if (p.special && !this.attract) this.wave(p.x, p.y, p.owner, null);
-        this.missed(p);
-        this.landed(p);
-        continue;
-      }
-      let hit = false;
-      const hx = BODY.rx * (p.special ? SPECIAL.hit : 1);
-      const hy = BODY.ry * (p.special ? SPECIAL.hit : 1);
-      for (const f of this.mode === "over" ? [] : this.fighters) {
-        if (!f.alive || f === p.owner || p.z < 8) continue;
-        const dx = (p.x - f.x) / hx;
-        const dy = (p.y - f.y) / hy;
-        const d2 = dx * dx + dy * dy;
-        if (d2 > 1) {
-          const relevant = f.isPlayer || p.owner.isPlayer;
-          const nx = (p.x - f.x) / (hx * 1.5);
-          const ny = (p.y - f.y) / (hy * 2.8);
-          if (relevant && nx * nx + ny * ny < 1) {
-            if (f.isPlayer) p.nearPlayer = true;
-            else p.nearFoe = f;
-          } else if (relevant && (f.isPlayer ? p.nearPlayer : p.nearFoe === f)) {
-            this.missed(p);
-            p.nearPlayer = false;
-            p.nearFoe = null;
-          }
-          continue;
-        }
-        if (t < f.invulnUntil) continue;
-        const held = f.special;
-        if (f.hurt(t, p.vx, p.vy, p.owner, p.special ? SPECIAL.knock : 1)) {
-          if (held && !f.alive) {
-            this.spawner?.lost(this.matchTime);
-            this.hud?.setSpecial(f.kid, false);
-          }
-          this.onHit(p, f);
-          hit = true;
-          break;
-        }
-      }
-      if (hit) continue;
-      if (!p.special) {
-        const blk = firstTallHit(this.room.boxes, px, py, p.x, p.y);
-        if (blk) {
-          const bx = px + (p.x - px) * blk.t;
-          const by = py + (p.y - py) * blk.t;
-          if (blk.box.bouncy && p.bounces < 1) {
-            p.bounce(blk.side, bx, by);
-            this.onBounce(p, blk.box.index, bx, by);
-            continue;
-          }
-          this.feathers(bx, by - p.z, 6, 60);
-          this.sfx("thud", 0.6, 60);
-          this.room.blockOf(blk.box.index)?.prop?.poke(0.9, Math.sign(p.vx) || 1, (n, v) => this.sfx(n, v, 120));
-          if (blk.box.fort) this.hitFort(blk.box, p);
-          if (blk.box.gift) this.hitGift(blk.box, p);
-          this.room.impact(bx, by, 0.7, (n, v) => this.sfx(n, v, 120));
-          p.stop(bx, by, p.z);
-          this.missed(p);
-          this.landed(p);
-          continue;
-        }
-      }
-      if (p.y < arena.bounds.y0 - 70) {
-        this.feathers(p.x, p.y - p.z, 5, 50);
-        this.sfx("thud", 0.45, 60);
-        this.room.impact(p.x, p.y, 0.8, (n, v) => this.sfx(n, v, 120));
-        if (p.special && !this.attract) this.wave(p.x, arena.bounds.y0, p.owner, null);
-        p.stop(p.x, p.y, p.z);
-        this.missed(p);
-        this.landed(p);
-        continue;
-      }
-      if (p.x < 20 || p.x > W - 20 || p.y > H + 30) {
-        this.missed(p);
-        this.landed(p);
-        p.kill();
-      }
-    }
-    this.pillows = this.pillows.filter((p) => p.alive);
-  }
 
-  private watchCamping(t: number) {
-    const p = this.player;
-    if (!this.room.gifts || !p?.alive || this.mode !== "play") return null;
-    if (Math.hypot(p.x - this.camp.x, p.y - this.camp.y) > CAMP.reach) this.camp = { x: p.x, y: p.y, since: t };
-    return t - this.camp.since > CAMP.ms ? p : null;
-  }
 
-  private watchHiding(t: number) {
-    const p = this.player;
-    const foes = this.fighters.filter((f) => f.alive && !f.isPlayer);
-    const hiding = this.mode === "play" && Boolean(p?.alive) && foes.length === 2 && t - this.engagedAt > HIDE_MS;
-    if (hiding && !this.truce) {
-      const lines = this.text.hiding;
-      foes.forEach((f, i) => this.word(lines[i % lines.length], f.x, f.top - 40, CSS.tangerine, 34));
-      this.sfx("warn", 0.8);
-      this.ctx.onEvent({ type: "announce", message: this.text.truce });
-    }
-    this.truce = hiding;
-    return hiding ? p : null;
-  }
 
-  private hitGift(box: Box, p: Pillow) {
-    launchGift(box, p.vx, p.vy, p.owner, shove(p.owner.stats.pillow));
-    if (p.owner.isPlayer) this.engagedAt = this.t;
-    const loud = p.owner.isPlayer ? 1 : 0.65;
-    this.room.giftView(box)?.launch(Math.sign(p.vx) || 1, (n, v) => this.sfx(n, v, 60), loud);
-  }
 
-  private clearFallen(t: number) {
-    for (const f of this.fighters) if (!f.alive && t - f.koAt > KO_FLIGHT) this.resolve(f);
-  }
 
-  private updateGifts(t: number, dt: number) {
-    const floor = this.room.gifts;
-    if (!floor) return;
-    this.clearFallen(t);
-    if (!floor.busy) return;
-    const events = this.giftEvents;
-    events.length = 0;
-    floor.step(dt, this.fighters, events);
-    for (const ev of events) {
-      const view = this.room.giftView(ev.box);
-      if (ev.kind === "strike") this.strike(t, ev.box, ev.body as Fighter, ev.vx, ev.vy);
-      else if (ev.kind === "bump") {
-        view?.bump(ev.speed, (n, v) => this.sfx(n, v, 70));
-        if (ev.other?.gift) this.room.giftView(ev.other)?.launch(Math.sign(ev.other.gift.vx) || 1, (n, v) => this.sfx(n, v, 70), 0.6, true);
-        else if (ev.other) {
-          const prop = this.room.blockOf(ev.other.index)?.prop;
-          const power = Math.min(1, ev.speed / GIFT.speed);
-          const dir = Math.sign(ev.box.gift!.vx) || 1;
-          prop?.poke(0.7 * power, dir, (n, v) => this.sfx(n, v, 120));
-          if (prop) this.room.ambient.dining?.thump(prop.def.key, power, dir, (n, v) => this.sfx(n, v, 90));
-        }
-      } else this.settleGift(ev.box);
-    }
-  }
 
-  private settleGift(box: Box) {
-    const nav = this.room.nav;
-    const stuck = () => {
-      nav.refresh();
-      return this.fighters.filter((f) => f.alive && !nav.reachable(f.x, f.y));
-    };
-    const now = stuck();
-    const origin = box.gift?.trail[0];
-    if (!this.room.gifts || !origin || !now.length) return;
-    const settled = giftCenter(box);
-    moveTo(box, origin);
-    const before = stuck();
-    moveTo(box, settled);
-    const pinned = (f: Fighter) => f.x > box.x0 - PIN.x && f.x < box.x1 + PIN.x && f.y > box.y0 - PIN.y && f.y < box.y1 + PIN.y;
-    const trapped = (list: Fighter[]) => list.some((f) => pinned(f) || !before.includes(f));
-    if (trapped(now)) this.room.gifts.retreat(box, () => !trapped(stuck()));
-    nav.refresh();
-  }
 
-  private strike(t: number, box: Box, f: Fighter, vx: number, vy: number) {
-    const gift = box.gift!;
-    const owner = gift.by as Fighter;
-    const before = f.hp;
-    const view = this.room.giftView(box);
-    if (this.mode === "over" || t < f.invulnUntil || !f.hurt(t, vx, vy, owner, GIFT.knock, GIFT.damage)) {
-      gift.vx *= 0.3;
-      gift.vy *= 0.3;
-      gift.spent = true;
-      view?.bump(GIFT.speed * 0.4, (n, v) => this.sfx(n, v, 70));
-      return;
-    }
-    gift.spent = true;
-    gift.vx *= 0.22;
-    gift.vy *= 0.22;
-    f.bowl(t, GIFT.stun);
-    view?.burst(Math.sign(vx) || 1);
-    owner.hits += 1;
-    if (owner.isPlayer) this.engagedAt = this.t;
-    if (owner.isPlayer && this.mode === "play") {
-      this.feats.gifts += 1;
-      this.feats.streak += 1;
-      this.feats.bestStreak = Math.max(this.feats.bestStreak, this.feats.streak);
-      if (!f.alive) this.feats.giftKos += 1;
-    }
-    const counting = owner.isPlayer && this.mode === "play" && ARENAS[this.levelIndex].feats.includes("gifts") && this.feats.gifts <= NEED.gifts;
-    this.land(owner, f, f.x, f.y - 70, counting ? this.text.giftCount(this.feats.gifts, NEED.gifts) : this.text.giftHit, CSS.sun, Math.min(GIFT.damage, before));
-    this.sfx("bowl", f.isPlayer || owner.isPlayer ? 1 : 0.6);
-    if (!f.alive) this.onKo(f, owner);
-  }
 
-  private hitFort(box: Box, p: Pillow) {
-    const fort = box.fort!;
-    if (this.attract || fort.hp <= 0) return;
-    const before = fortStage(fort);
-    fort.hp -= 1;
-    if (p.owner.isPlayer) this.engagedAt = this.t;
-    const view = this.room.forts.find((f) => f.box === box)?.view;
-    const dir = Math.sign(p.vx) || 1;
-    const sfx = (n: PajamaSfx, v?: number) => this.sfx(n, (v ?? 1) * (p.owner.isPlayer ? 1 : 0.7), 60);
-    if (fort.hp <= 0) this.caveIn(box, dir, p.owner);
-    else if (fortStage(fort) !== before) view?.sag(dir, sfx);
-    else view?.hit(dir, sfx);
-  }
 
-  private caveIn(box: Box, dir: number, by: Fighter) {
-    box.tall = false;
-    const cx = (box.x0 + box.x1) / 2;
-    const cy = box.y1;
-    this.room.forts.find((f) => f.box === box)?.view.collapse(dir, (n, v) => this.sfx(n, v));
-    this.word(this.text.caveIn, cx, cy - 170, CSS.sun, 44);
-    this.room.impact(cx, cy, 0.9, (n, v) => this.sfx(n, v, 120));
-    let playerTripped = false;
-    const tripped: Fighter[] = [];
-    for (const f of this.fighters) {
-      if (!f.alive) continue;
-      const dx = Math.max(box.x0 - f.x, 0, f.x - box.x1) / FORT.reachX;
-      const dy = Math.max(box.y0 - f.y, 0, f.y - box.y1) / FORT.reachY;
-      if (dx * dx + dy * dy > 1) continue;
-      if (!f.trip(this.t, FORT.trip)) continue;
-      tripped.push(f);
-      this.word(this.text.tripped, f.x, f.top - 20, f.isPlayer ? CSS.paper : KID_INFO[f.kid].css, 32);
-      this.sfx("trip", f.isPlayer ? 0.9 : 0.5);
-      if (f.isPlayer) playerTripped = true;
-    }
-    if (by.isPlayer && this.mode === "play" && tripped.some((f) => !f.isPlayer)) this.feats.caveIns += 1;
-    if (tripped.length && this.mode === "play") {
-      const near = (f: Fighter) => Math.hypot(f.x - cx, f.y - cy);
-      const laugher = this.fighters.filter((f) => f.alive && !f.isPlayer && !tripped.includes(f) && near(f) < GLOAT.reach).sort((a, b) => near(a) - near(b))[0];
-      laugher?.gloat(this.t, GLOAT.laugh);
-    }
-    if (playerTripped && !this.ctx.reducedMotion) this.cameras.main.shake(110, 0.0035);
-    this.ctx.onEvent({ type: "announce", message: playerTripped ? this.text.youTripped : this.text.fortDown, transient: !playerTripped });
-  }
 
-  private missed(p: Pillow) {
-    if (p.owner.isPlayer && p.nearFoe) this.engagedAt = this.t;
+  private missedVisual(p: Pillow) {
     if (p.hitSomeone || this.mode !== "play") return;
     const now = this.time.now;
     const pl = this.player;
@@ -1613,47 +1507,25 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+
   private landed(p: Pillow) {
     if (p.owner.isPlayer && !p.hitSomeone) this.feats.streak = 0;
   }
 
-  private telegraph(f: Fighter, t: number) {
+  private telegraph(f: Fighter, t: number, windup: number) {
     const img = cartoonText(this, f.x, f.top - 40, "!", { size: 58, color: CSS.tangerine, font: this.ctx.fonts.display, stroke: 0.24 }).setOrigin(0.5).setDepth(1455);
     if (!this.ctx.reducedMotion) {
       img.setScale(0.3);
       this.tweens.add({ targets: img, scale: 1, duration: 120, ease: "Back.easeOut" });
     }
-    this.alerts.push({ f, img, until: t + this.aiWindup + 60 });
+    this.alerts.push({ f, img, until: t + windup + 60 });
     this.sfx("warn", 0.7);
     this.ctx.onEvent({ type: "announce", message: this.text.incoming(KID_INFO[f.kid].name), transient: true });
   }
 
-  private onHit(p: Pillow, f: Fighter) {
-    const owner = p.owner;
-    owner.hits += 1;
-    if (owner.isPlayer) this.engagedAt = this.t;
-    if (owner.isPlayer && this.mode === "play") this.countHit(p, f);
-    p.hitSomeone = true;
-    const banked = owner.isPlayer && p.bounces > 0 && this.mode === "play";
-    const counting = banked && ARENAS[this.levelIndex].feats.includes("bank") && this.feats.banks <= NEED.banks;
-    this.land(owner, f, p.img.x, p.img.y, banked ? (counting ? this.text.bankCount(this.feats.banks, NEED.banks) : this.text.bankHit) : null);
-    p.stop(p.x, p.y, p.z, true);
-    if (p.special) {
-      this.word(this.text.thump, f.x, f.top - 80, CSS.sun, 64);
-      this.wave(f.x, f.y, owner, f);
-      if (f.alive && !this.attract) {
-        f.daze(this.t, SPECIAL.daze);
-        this.dropPillow(f);
-        this.dazeStars(f, SPECIAL.daze);
-      }
-    }
-    if (!this.attract && !f.alive) this.onKo(f, owner);
-  }
 
-  private land(owner: Fighter, f: Fighter, x: number, y: number, shout: string | null, color: string = CSS.screen, damage = 1) {
-    if (f.isPlayer) this.playerSafeUntil = Math.max(this.playerSafeUntil, this.t + 1000);
+  private landVisual(owner: Fighter, f: Fighter, x: number, y: number, shout: string | null, color: string, damage: number, ending: boolean) {
     const playerInvolved = f.isPlayer || owner.isPlayer;
-    const ending = !this.attract && this.mode === "play" && !f.alive && (f.isPlayer || this.fighters.every((o) => o === f || o.isPlayer || !o.alive));
     if (f.isPlayer) {
       this.damageTaken += damage;
       this.feats.dodges = 0;
@@ -1682,15 +1554,8 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.room.impact(f.x, f.y, 0.7, (n, v) => this.sfx(n, v, 120));
     if (!this.attract && owner.alive) this.hud?.cheerFace(owner.kid);
-    if (!this.attract && this.mode === "play" && !owner.isPlayer && owner.alive && owner !== f && this.rng() < GLOAT.chance[owner.kid] + (f.alive ? 0 : 0.35)) owner.gloat(this.t, GLOAT.ms);
-    if (this.attract) {
-      if (f.hp < 4) f.hp = HP;
-      return;
-    }
-    this.hud?.setHp(f.kid, f.hp, "hit");
-    if (f.isPlayer && f.alive) this.ctx.onEvent({ type: "announce", message: this.text.hit(this.text.hearts(f.hp)) });
-    if (owner.isPlayer) this.ctx.onEvent({ type: "score", score: owner.hits * SCORE.hit + owner.kos * SCORE.ko });
   }
+
 
   private countHit(p: Pillow, f: Fighter) {
     const m = this.feats;
@@ -1702,8 +1567,7 @@ export class ArenaScene extends Phaser.Scene {
     if (p.special) m.giantKos += 1;
   }
 
-  private onKo(f: Fighter, by: Fighter) {
-    by.kos += 1;
+  private koVisual(f: Fighter) {
     this.sfx("ko", 1);
     this.word(this.text.knockout, f.x, f.top - 70, CSS.tomato, 60);
     this.time.delayedCall(650, () => {
@@ -1712,8 +1576,8 @@ export class ArenaScene extends Phaser.Scene {
     });
     const name = KID_INFO[f.kid].name;
     this.ctx.onEvent({ type: "announce", message: f.isPlayer ? this.text.youOut : this.text.kidOut(name) });
-    this.checkEnd();
   }
+
 
   private dropPillow(f: Fighter) {
     const hand = f.hand();
@@ -1759,58 +1623,15 @@ export class ArenaScene extends Phaser.Scene {
     });
   }
 
-  private escalate() {
-    if (this.heatStage === 0 && this.matchTime >= ESCALATE.heat) {
-      this.heatStage = 1;
-      for (const f of this.fighters) f.regenScale = 1.7;
-      const line = Phaser.Utils.Array.GetRandom(this.text.adult[this.levelIndex] ?? this.text.adult[0]) as string;
-      this.hud?.voice(line, ARENAS[this.levelIndex].call, 1500);
-      this.sfx("call", 0.9);
-      this.ctx.onEvent({ type: "announce", message: this.text.adultSay(line), transient: true });
-      this.time.delayedCall(450, () => {
-        if (this.mode !== "play") return;
-        let laughed = false;
-        for (const f of this.fighters) if (!f.isPlayer && f.alive && f.gloat(this.t, GLOAT.laugh)) laughed = true;
-        if (laughed) this.sfx("giggle", 0.7);
-      });
-      this.time.delayedCall(1100, () => {
-        if (this.mode !== "play") return;
-        this.hud?.flash(this.text.heat, CSS.tangerine, 1500, { sub: this.text.heatSub, at: "event" });
-        this.sfx("alarm", 0.8);
-        this.music?.play("heat");
-        this.ctx.onEvent({ type: "announce", message: this.text.heatSay });
-      });
-    } else if (this.heatStage === 1 && this.matchTime >= ESCALATE.final) {
-      this.heatStage = 2;
-      for (const f of this.fighters) f.regenScale = 0;
-      this.hud?.flash(this.text.final, CSS.tomato, 1600, { sub: this.text.finalSub, at: "event" });
-      this.sfx("alarm", 1);
-      this.music?.play("final");
-      this.ctx.onEvent({ type: "announce", message: this.text.finalSay });
-    }
-  }
 
-  private checkEnd() {
-    if (this.mode !== "play") return;
-    const p = this.player!;
-    const others = this.fighters.filter((f) => f !== p && f.alive);
-    if (!p.alive) this.finish(false, others);
-    else if (others.length === 0) this.finish(true, []);
-  }
 
   private finish(won: boolean, others: Fighter[]) {
-    this.mode = "over";
     this.mouseDown = false;
     const hud = this.hud!;
     const p = this.player!;
     hud.hideControls();
     this.input.setDefaultCursor("default");
     const reduced = this.ctx.reducedMotion;
-    for (const f of this.fighters) {
-      f.vx = 0;
-      f.vy = 0;
-      f.cancelThrow();
-    }
     this.music?.quiet();
     const arena = ARENAS[this.levelIndex];
     const finale = won && this.levelIndex === CAMPAIGN.length - 1;

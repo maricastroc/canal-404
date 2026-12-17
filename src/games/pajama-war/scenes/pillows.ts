@@ -95,7 +95,8 @@ export class Pillow extends PillowCore {
     this.ghosts = [];
   }
 
-  stop(x: number, y: number, z: number, squish = false) {
+  stop(x: number, y: number, z: number) {
+    const squish = this.hitSomeone;
     super.stop(x, y, z);
     this.shadow.setVisible(false);
     this.clearTrail();

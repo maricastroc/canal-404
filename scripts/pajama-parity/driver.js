@@ -108,22 +108,24 @@
 
   const pick = (source, keys) => {
     const out = {};
-    for (const key of keys) out[key] = plain(source[key], 1);
+    for (const key of keys) out[key] = plain(source.match ? field(source, key) : source[key], 1);
     return out;
   };
 
   const sceneOf = () => parity.game && parity.game.scene.getScene("arena");
 
+  const field = (s, key) => (s[key] !== undefined || !s.match ? s[key] : s.match[key]);
+
   const read = (s) => ({
     fighters: s.fighters,
-    pillows: s.pillows,
+    pillows: field(s, "pillows"),
     player: s.player,
     mode: s.mode,
     boxes: s.room ? s.room.boxes : [],
     gifts: s.room ? s.room.gifts : null,
-    spawner: s.spawner,
-    brains: s.brains,
-    targets: s.targets,
+    spawner: field(s, "spawner"),
+    brains: field(s, "brains"),
+    targets: field(s, "targets"),
   });
 
   const rulesState = (s) => {

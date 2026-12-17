@@ -1,6 +1,6 @@
 import type { ArenaDef } from "../arenas";
 import { GiftFloor } from "../gifts";
-import { arenaBoxes, NavGrid, solidBoxes, type Box } from "../nav";
+import { arenaBoxes, NavGrid, solidBoxes, type Box, type Fort } from "../nav";
 
 export class ArenaWorld {
   readonly boxes: Box[];
@@ -14,4 +14,8 @@ export class ArenaWorld {
     this.gifts = def.mechanic === "gift" ? new GiftFloor(this.solid, def.bounds) : null;
     this.nav = new NavGrid(def.bounds, this.solid);
   }
+}
+
+export function fortStage(f: Fort) {
+  return f.hp <= 0 ? 2 : f.hp <= f.max / 2 ? 1 : 0;
 }

@@ -10,8 +10,6 @@ import { HEX } from "@/games/kit/colors";
 export type FighterFx = {
   sfx: (name: PajamaSfx, volume?: number) => void;
   dust: (x: number, y: number, dir: number) => void;
-  release: (f: Fighter, angle: number) => void;
-  regen: (f: Fighter) => void;
 };
 
 const BASE = KID_SCALE / KID_RES;
@@ -45,7 +43,8 @@ export class Fighter extends FighterCore {
   private lean = 0;
   private prevVx = 0;
   private twirlAt = -99999;
-  private readonly hooks: FighterHooks;
+  private outer: FighterHooks | undefined = undefined;
+  private readonly chain: FighterHooks = { release: (angle) => this.onRelease(angle), regen: () => this.outer?.regen?.() };
 
   constructor(
     private scene: Phaser.Scene,
@@ -57,7 +56,6 @@ export class Fighter extends FighterCore {
     private reduced: boolean,
   ) {
     super(kid, isPlayer, x, y);
-    this.hooks = { release: (angle) => this.onRelease(angle), regen: () => this.fx.regen(this) };
     this.shadow = scene.add.image(x, y, "blob").setDisplaySize(118, 34).setAlpha(0.52).setDepth(30);
     this.contact = scene.add.image(x, y, "shade").setDisplaySize(80, 20).setAlpha(0.66).setDepth(30.5);
     this.ring = scene.add.graphics().setDepth(31);
@@ -279,7 +277,7 @@ export class Fighter extends FighterCore {
 
   private onRelease(angle: number) {
     this.wasReady = false;
-    this.fx.release(this, angle);
+    this.outer?.release?.(angle);
     this.fx.sfx("throw", this.isPlayer ? 0.9 : 0.55);
     if (!this.reduced) {
       this.scene.tweens.killTweensOf(this);
@@ -288,7 +286,7 @@ export class Fighter extends FighterCore {
     }
   }
 
-  update(t: number, dt: number, mx: number, my: number) {
+  update(t: number, dt: number, mx: number, my: number, hooks?: FighterHooks) {
     if (!this.alive) {
       this.held.setVisible(false);
       return;
@@ -297,7 +295,8 @@ export class Fighter extends FighterCore {
       super.update(t, dt, mx, my);
       return;
     }
-    super.update(t, dt, mx, my, this.hooks);
+    this.outer = hooks;
+    super.update(t, dt, mx, my, this.chain);
     if (t >= this.stunUntil && t >= this.gloatUntil && Math.hypot(this.vx, this.vy) > 50) {
       const ax = Math.abs(this.vx);
       const ay = Math.abs(this.vy) / 0.86;
