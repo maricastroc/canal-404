@@ -68,8 +68,7 @@ export class Room {
     if (!seat.waiting) this.runner?.presence(index, true, now);
     peer.send({ k: "welcome", room: this.code, seat: index, token, expiresAt: this.expiresAt });
     this.broadcastRoom();
-    if (this.phase === "lobby") this.autoStart();
-    else if (this.phase === "result") this.again();
+    if (this.phase === "result") this.again();
   }
 
   private seatOf(peer: Peer) {
@@ -91,7 +90,6 @@ export class Room {
     }
     this.seats[index].kid = kid;
     this.broadcastRoom();
-    if (this.phase === "lobby") this.autoStart();
   }
 
   start(peer: Peer) {
@@ -117,8 +115,7 @@ export class Room {
     seat.absentSince = on ? now : 0;
     if (!seat.waiting) this.runner?.presence(index, !on, now);
     this.broadcastRoom();
-    if (!on && this.phase === "lobby") this.autoStart();
-    else if (!on && this.phase === "result") this.again();
+    if (!on && this.phase === "result") this.again();
   }
 
   input(peer: Peer, payload: unknown) {
@@ -200,11 +197,6 @@ export class Room {
   private again() {
     const humans = this.seats.filter((seat) => seat.human);
     if (humans.length > 0 && humans.every((seat) => seat.ready && this.present(seat))) this.countdown();
-  }
-
-  private autoStart() {
-    const humans = this.seats.filter((seat) => seat.human);
-    if (humans.length === HUMANS_PER_ROOM && humans.every((seat) => this.present(seat) && seat.kid)) this.countdown();
   }
 
   private countdown() {

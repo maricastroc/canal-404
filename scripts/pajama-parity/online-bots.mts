@@ -167,6 +167,9 @@ try {
   b.send({ k: "pick", kid: "mila" });
   a.drive();
   b.drive();
+  await sleep(1000);
+  check("picking alone does not start the match", a.phase === "lobby");
+  a.send({ k: "start" });
   const startedAt = performance.now();
   await until(() => a.phase === "playing", 8000, "first round starts");
   report.countdownMs = Math.round(performance.now() - startedAt);

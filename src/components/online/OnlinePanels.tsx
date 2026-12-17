@@ -206,6 +206,8 @@ export function LobbyPanel({
   const isHost = room.host === seat;
   const people = room.seats.flatMap((s, index) => (s.human ? [index] : [])).sort((a, b) => Number(b === seat) - Number(a === seat));
   const open = Math.max(0, SEATS - people.length);
+  const unpicked = people.filter((index) => !room.seats[index].kid);
+  const startHint = unpicked.includes(seat) ? copy.autoPickYou : unpicked.length > 0 ? copy.autoPickFriend : copy.startHint;
   useEffect(() => {
     const id = window.setTimeout(() => startRef.current?.focus({ preventScroll: true }), 60);
     return () => window.clearTimeout(id);
@@ -250,13 +252,16 @@ export function LobbyPanel({
       </section>
 
       <section aria-labelledby="online-pick" className="mt-4">
-        <h3 id="online-pick" className="font-display text-lg uppercase tracking-wide text-ink">
-          {copy.pickTitle}
-        </h3>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 id="online-pick" className="font-display text-lg uppercase tracking-wide text-ink">
+            {copy.pickTitle}
+          </h3>
+          <p className={HELPER}>{copy.pickHint}</p>
+        </div>
         <KidPicker room={room} seat={seat} onPick={onPick} />
       </section>
 
-      {isHost ? <p className={`mt-3 text-center sm:hidden ${HELPER}`}>{copy.startHint}</p> : null}
+      {isHost ? <p className={`mt-3 text-center sm:hidden ${HELPER}`}>{startHint}</p> : null}
 
       <div className={FOOTER}>
         {isHost ? (
@@ -264,7 +269,7 @@ export function LobbyPanel({
             <InkButton ref={startRef} tone="sun" size="lg" onClick={onStart} className="whitespace-nowrap max-sm:min-h-14 max-sm:w-full max-sm:px-4 max-sm:text-xl sm:px-6">
               <PlayIcon className="size-7" /> {copy.start}
             </InkButton>
-            <p className={`min-w-0 flex-1 basis-44 max-sm:hidden ${HELPER}`}>{copy.startHint}</p>
+            <p className={`min-w-0 flex-1 basis-44 max-sm:hidden ${HELPER}`}>{startHint}</p>
           </>
         ) : (
           <p role="status" className={`min-w-0 flex-1 basis-44 max-sm:text-center ${HELPER}`}>
