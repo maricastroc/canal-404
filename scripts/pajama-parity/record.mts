@@ -41,7 +41,10 @@ async function runTape(browser: Browser, tape: Tape) {
     await page.evaluate(() => (window as unknown as { __parity: Parity }).__parity.idleLoads());
     if (!render) await page.evaluate(() => (window as unknown as { __parity: Parity }).__parity.headless());
     if (verbose) console.log(`  ${tape.name}: arena created`);
-    if (shots) await mkdir(shotDir, { recursive: true });
+    if (shots) {
+      await mkdir(shotDir, { recursive: true });
+      await intro.waitFor({ state: "hidden", timeout: 15_000 }).catch(() => {});
+    }
     const rules: string[] = [];
     const visual: string[] = [];
     const fulls: Record<string, unknown> = {};
