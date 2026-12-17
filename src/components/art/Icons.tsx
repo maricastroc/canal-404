@@ -30,6 +30,7 @@ import {
   LayoutGrid,
   Lock,
   Menu,
+  MessageCircle,
   Music,
   Music2,
   Pause,
@@ -129,6 +130,7 @@ export const Music2Icon = make(Music2);
 export const HeartIcon = make(Heart, true);
 export const SolidStarIcon = make(Star, true);
 export const PennantIcon = make(FlagTriangleRight);
+export const ChatIcon = make(MessageCircle);
 
 export function RatingStar({ className, on = true }: IconProps & { on?: boolean }) {
   return (

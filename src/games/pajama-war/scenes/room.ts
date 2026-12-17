@@ -2,11 +2,12 @@ import * as Phaser from "phaser";
 import { H, W } from "../config";
 import { LIP, WALL_EXT } from "../layout";
 import type { ArenaDef, PropDef, React } from "../arenas";
-import { arenaBoxes, NavGrid, solidBoxes, type Box } from "../nav";
+import type { NavGrid, Box } from "../nav";
+import type { ArenaWorld } from "../core/world";
 import type { PajamaSfx } from "../sounds";
 import type { Fonts } from "../../kit/ui";
 import { Ambient } from "./ambient";
-import { GiftFloor } from "../gifts";
+import type { GiftFloor } from "../gifts";
 import { FortView, makeFortTextures } from "./forts";
 import { GiftView, makeGiftTextures } from "./gifts";
 import { HEX } from "@/games/kit/colors";
@@ -665,12 +666,16 @@ export class Room {
   private ceiling: Phaser.GameObjects.Graphics | null = null;
   private skyGlow: Phaser.GameObjects.Image | null = null;
 
+  readonly def: ArenaDef;
+
   constructor(
     private scene: Phaser.Scene,
-    readonly def: ArenaDef,
+    world: ArenaWorld,
     private reduced: boolean,
     fonts: Fonts,
   ) {
+    const def = world.def;
+    this.def = def;
     makeTextures(scene);
     makeFortTextures(scene);
     this.theme = THEMES[def.theme];
@@ -700,16 +705,16 @@ export class Room {
       const img = scene.add.image(x, y, "pillow").setScale(0.6 / RES, 0.42 / RES).setTint(muted).setAlpha(0.92).setAngle(angle).setDepth(24 + y / 1000);
       this.floorPillows.push({ img, x, y });
     }
-    this.boxes = arenaBoxes(def);
-    this.solid = solidBoxes(this.boxes);
+    this.boxes = world.boxes;
+    this.solid = world.solid;
     for (const b of this.boxes) this.blocks.push({ ...b, prop: this.props[b.index] ?? null });
     for (const b of this.boxes) if (b.fort && this.props[b.index]) this.forts.push({ box: b, prop: this.props[b.index], view: new FortView(scene, this.props[b.index], b.fort, reduced) });
-    this.gifts = def.mechanic === "gift" ? new GiftFloor(this.solid, def.bounds) : null;
+    this.gifts = world.gifts;
     if (this.gifts) {
       makeGiftTextures(scene);
       for (const box of this.gifts.gifts) this.giftViews.push(new GiftView(scene, this.props[box.index], box, reduced));
     }
-    this.nav = new NavGrid(def.bounds, this.solid);
+    this.nav = world.nav;
     for (const l of def.lights) this.makeLights(l);
     if (def.cat) this.cat = new Cat(scene, def.cat, reduced);
     const sofa = def.props.find((p) => p.key === "sofa");

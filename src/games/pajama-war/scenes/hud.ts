@@ -475,6 +475,32 @@ export class PajamaHud {
     }
   }
 
+  setAway(kid: KidId, on: boolean) {
+    const p = this.portraits.get(kid);
+    if (p) p.root.setAlpha(on ? 0.5 : p.hp > 0 ? 1 : 0.85);
+  }
+
+  resetPortrait(kid: KidId) {
+    const p = this.portraits.get(kid);
+    if (!p) return;
+    this.scene.tweens.killTweensOf(p.out);
+    p.out.setVisible(false).setScale(1);
+    p.root.setAlpha(1);
+    p.faceUntil = 0;
+    this.setHp(kid, HP);
+    this.restFace(p);
+  }
+
+  showControls() {
+    this.controlsOn = true;
+    this.refreshControls();
+  }
+
+  showTop() {
+    this.scene.tweens.killTweensOf(this.top);
+    this.top.setAlpha(1);
+  }
+
   setCheer(kid: KidId) {
     const p = this.portraits.get(kid);
     if (!p) return;

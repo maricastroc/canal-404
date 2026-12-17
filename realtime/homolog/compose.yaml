@@ -1,0 +1,29 @@
+services:
+  match:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      ALLOWED_ORIGINS: ${ORIGIN:?set ORIGIN}
+      TRUST_PROXY: "1"
+      REGION: ${REGION:-br}
+    networks:
+      edge:
+        aliases:
+          - homolog-match
+  portal:
+    build: ./portal
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      NODE_OPTIONS: --max-old-space-size=192
+      NEXT_TELEMETRY_DISABLED: "1"
+    networks:
+      edge:
+        aliases:
+          - homolog-portal
+networks:
+  edge:
+    external: true
+    name: edge

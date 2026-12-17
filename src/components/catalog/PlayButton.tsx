@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PlayIcon } from "@/components/art/Icons";
+import { PlayIcon, UsersIcon } from "@/components/art/Icons";
 import { inkStyle } from "@/components/ui/Primitives";
 import { IntentLink } from "@/components/ui/IntentLink";
 
-export function PlayButton({ href, label }: { href: string; label: string }) {
+export function PlayButton({ href, label, friends }: { href: string; label: string; friends?: { href: string; label: string } }) {
   const anchor = useRef<HTMLDivElement>(null);
   const [docked, setDocked] = useState(false);
 
@@ -19,11 +19,22 @@ export function PlayButton({ href, label }: { href: string; label: string }) {
 
   return (
     <>
-      <div ref={anchor} className="flex self-stretch sm:self-start">
-        <IntentLink href={href} className={inkStyle("sun", "lg", "flex-1 sm:flex-initial")}>
-          <PlayIcon className="size-7 text-ink" /> {label}
-        </IntentLink>
-      </div>
+      {friends ? (
+        <div ref={anchor} className="grid gap-3 self-stretch sm:self-start">
+          <IntentLink href={href} className={inkStyle("sun", "lg", "w-full")}>
+            <PlayIcon className="size-7 text-ink" /> {label}
+          </IntentLink>
+          <IntentLink href={friends.href} className={inkStyle("cream", "lg", "w-full max-sm:px-4 max-sm:text-xl max-[400px]:text-lg")}>
+            <UsersIcon className="size-7 text-ink" /> {friends.label}
+          </IntentLink>
+        </div>
+      ) : (
+        <div ref={anchor} className="flex self-stretch sm:self-start">
+          <IntentLink href={href} className={inkStyle("sun", "lg", "flex-1 sm:flex-initial")}>
+            <PlayIcon className="size-7 text-ink" /> {label}
+          </IntentLink>
+        </div>
+      )}
       <div
         aria-hidden={!docked}
         inert={!docked}

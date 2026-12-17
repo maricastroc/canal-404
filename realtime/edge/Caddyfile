@@ -1,0 +1,31 @@
+{$ROOMS_DOMAIN} {
+	header X-Robots-Tag "noindex, nofollow"
+	handle /ws {
+		reverse_proxy rooms:8080
+	}
+	handle /health {
+		reverse_proxy rooms:8080
+	}
+	handle {
+		respond 404
+	}
+}
+
+{$HOMOLOG_DOMAIN} {
+	encode gzip
+	header X-Robots-Tag "noindex, nofollow"
+	handle /ws {
+		reverse_proxy homolog-match:8080
+	}
+	handle /health {
+		reverse_proxy homolog-match:8080
+	}
+	handle /robots.txt {
+		respond `User-agent: *
+Disallow: /
+` 200
+	}
+	handle {
+		reverse_proxy homolog-portal:3000
+	}
+}

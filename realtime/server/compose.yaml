@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS}
+      TRUST_PROXY: "1"
+      REGION: ${REGION:-br}
+    networks:
+      edge:
+        aliases:
+          - rooms
+networks:
+  edge:
+    external: true
+    name: edge

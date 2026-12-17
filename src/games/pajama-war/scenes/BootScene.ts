@@ -236,6 +236,8 @@ export class BootScene extends Phaser.Scene {
   create() {
     const ctx = this.registry.get("ctx") as GameHostContext;
     ctx.onProgress(1, "scene");
-    this.scene.start("arena", { mode: "attract" });
+    const next = (this.registry.get("boot") as { key: string; data?: object } | undefined) ?? { key: "arena", data: { mode: "attract" } };
+    this.registry.set("booted", true);
+    this.scene.start(next.key, next.data);
   }
 }

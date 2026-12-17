@@ -1,0 +1,27 @@
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ROOMS_DOMAIN: ${ROOMS_DOMAIN:?set ROOMS_DOMAIN}
+      HOMOLOG_DOMAIN: ${HOMOLOG_DOMAIN:?set HOMOLOG_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+networks:
+  edge:
+    external: true
+    name: edge
+volumes:
+  caddy_data:
+    external: true
+    name: poc_caddy_data
+  caddy_config:
+    external: true
+    name: poc_caddy_config

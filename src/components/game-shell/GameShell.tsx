@@ -2,10 +2,8 @@
 
 import { AnimatePresence } from "motion/react";
 import dynamic from "next/dynamic";
-import Link from "@/i18n/Link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeftIcon, MissionIcon, PauseIcon, PhoneIcon, QuestionIcon, RestartIcon } from "@/components/art/Icons";
-import { SoundToggle } from "@/components/layout/SoundToggle";
+import { MissionIcon, PauseIcon, PhoneIcon, RestartIcon } from "@/components/art/Icons";
 import { getAudio } from "@/lib/audio/engine";
 import { usePressSound, useSound } from "@/lib/audio/hooks";
 import { isNarrowScreen, useTouchScreen } from "@/lib/device";
@@ -38,7 +36,9 @@ import { computeLevelProgress } from "./levelProgress";
 import { LoadingScreen, pickTip } from "./LoadingScreen";
 import { useAnnouncer } from "./useAnnouncer";
 import type { BoardState } from "./BoardLine";
-import { HeaderToast, useHeaderToast } from "./HeaderToast";
+import { GameHeader } from "./GameHeader";
+import { gameAudio, gameFonts, prefersReducedMotion, waitForFonts } from "./host";
+import { useSidewaysRail } from "./useSidewaysRail";
 import { ErrorPanel, IntroPanel, PausePanel, ResultPanel } from "./Panels";
 import { RecessAlbumButton } from "@/components/catalog/RecessAlbumButton";
 import { loadCast } from "@/components/art/GameCast";
@@ -69,10 +69,8 @@ const COPY = localized({
     levelPrefix: (word: LevelWord, n: number, title: string) => `${word[0].toUpperCase() + word.slice(1)} ${n}, ${title}: `,
     announceWin: (prefix: string, score: number, stars: number, best: boolean) => `${prefix}vitória! ${countOf(score, ["ponto", "pontos"], "pt-BR")}, ${countOf(stars, ["estrela", "estrelas"], "pt-BR")}.${best ? " Melhor resultado!" : ""}`,
     announceLose: (prefix: string, score: number) => `${prefix}fim de jogo. ${countOf(score, ["ponto", "pontos"], "pt-BR")}.`,
-    back: "Voltar",
     mission: (title: string) => `Missão: ${title}`,
     points: (score: number) => `${formatNumber(score, "pt-BR")} pts`,
-    howTo: "Como jogar",
     album: "Álbum de figurinhas",
     restart: "Recomeçar partida",
     resume: "Continuar",
@@ -98,10 +96,8 @@ const COPY = localized({
     levelPrefix: (word: LevelWord, n: number, title: string) => `${LEVEL[word].Word} ${n}, ${title}: `,
     announceWin: (prefix: string, score: number, stars: number, best: boolean) => `${prefix}You win! ${countOf(score, ["point", "points"], "en")}, ${countOf(stars, ["star", "stars"], "en")}.${best ? " Best result!" : ""}`,
     announceLose: (prefix: string, score: number) => `${prefix}Game over. ${countOf(score, ["point", "points"], "en")}.`,
-    back: "Back",
     mission: (title: string) => `Mission: ${title}`,
     points: (score: number) => `${formatNumber(score, "en")} pts`,
-    howTo: "How to play",
     album: "Sticker album",
     restart: "Restart game",
     resume: "Resume",
@@ -115,20 +111,6 @@ const COPY = localized({
 type PendingRun = { ticket: Promise<TicketGrant | null> | null; result: GameResult; level: string | null };
 
 const noopSubscribe = () => () => {};
-
-const PHONE_SIDEWAYS = "(orientation: landscape) and (pointer: coarse) and (max-height: 500px)";
-
-function subscribeSideways(onChange: () => void) {
-  const media = window.matchMedia(PHONE_SIDEWAYS);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function phoneSideways() {
-  return window.matchMedia(PHONE_SIDEWAYS).matches;
-}
-
-const never = () => false;
 
 function missionParam() {
   const day = new URLSearchParams(window.location.search).get("mission");
@@ -148,12 +130,6 @@ function submitLabel(outcome: SubmitOutcome) {
   return outcome.kind;
 }
 
-function cssFont(variable: string, fallback: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
-  return value ? `${value}, ${fallback}` : fallback;
-}
-
-const FONT_WAIT_MS = 4000;
 const CODE_WAIT_MS = 45000;
 const STALL_MS = 15000;
 const MAX_REMOUNTS = 2;
@@ -162,17 +138,6 @@ const RESOURCE_ENTRIES = 800;
 function downloadedKb(since: number) {
   const entries = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
   return entries.reduce((total, entry) => total + (entry.startTime >= since ? (entry.transferSize ?? 0) : 0), 0) / 1024;
-}
-
-function settleWithin(work: Promise<unknown>, ms: number) {
-  return new Promise<void>((resolve) => {
-    const timer = window.setTimeout(resolve, ms);
-    const done = () => {
-      window.clearTimeout(timer);
-      resolve();
-    };
-    work.then(done, done);
-  });
 }
 
 function within<T>(work: Promise<T>, ms: number, message: string) {
@@ -191,7 +156,7 @@ function within<T>(work: Promise<T>, ms: number, message: string) {
   });
 }
 
-export function GameShell({ slug }: { slug: string }) {
+export function GameShell({ slug, onlineHref = null }: { slug: string; onlineHref?: string | null }) {
   const locale = useLocale();
   const copy = COPY[locale];
   const game = getGame(slug, locale)!;
@@ -233,9 +198,8 @@ export function GameShell({ slug }: { slug: string }) {
   const requestedMission = useSyncExternalStore(noopSubscribe, missionParam, () => "");
   const linkedLevel = useSyncExternalStore(noopSubscribe, levelParam, () => "");
   const upright = game.orientation === "upright";
-  const sideways = useSyncExternalStore(upright ? subscribeSideways : noopSubscribe, upright ? phoneSideways : never, never);
-  const railGame = Boolean(game.sidewaysRail);
-  const rail = useSyncExternalStore(railGame ? subscribeSideways : noopSubscribe, railGame ? phoneSideways : never, never);
+  const sideways = useSidewaysRail(upright);
+  const rail = useSidewaysRail(Boolean(game.sidewaysRail));
   const [skippedMission, setSkippedMission] = useState(false);
   const missionWanted = Boolean(requestedMission) && !skippedMission;
   const missionFeed = useMissionToday(missionWanted);
@@ -270,7 +234,6 @@ export function GameShell({ slug }: { slug: string }) {
   const hydrated = useHydrated();
   const [tipSeed] = useState(() => Math.floor(Math.random() * 1000));
   const touchScreen = useTouchScreen();
-  const headerToast = useHeaderToast();
   const deviceTips = touchScreen ? game.touchTips : game.keyTips;
   const tip = pickTip(hydrated ? tipSeed : 0, game.tips && deviceTips ? [...game.tips, ...deviceTips] : game.tips, locale);
   const levelRecords = progressState.games[slug]?.levels;
@@ -361,7 +324,7 @@ export function GameShell({ slug }: { slug: string }) {
     let cancelled = false;
     let instance: GameInstance | null = null;
     const startedAt = performance.now();
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = prefersReducedMotion();
     const record = getGameRecord(slug);
     const app = inAppBrowser(navigator.userAgent) ?? "none";
     let phase: LoadPhase = "fonts";
@@ -439,23 +402,8 @@ export function GameShell({ slug }: { slug: string }) {
 
     const run = async () => {
       try {
-        const fonts = {
-          display: cssFont("--font-luckiest", "Arial Black, sans-serif"),
-          body: cssFont("--font-baloo", "Trebuchet MS, sans-serif"),
-          hand: cssFont("--font-patrick", "Comic Sans MS, sans-serif"),
-          round: cssFont("--font-fredoka", "Trebuchet MS, sans-serif"),
-        };
-        await settleWithin(
-          document.fonts.ready.then(() =>
-            Promise.all([
-              document.fonts.load(`48px ${fonts.display}`),
-              document.fonts.load(`700 24px ${fonts.body}`),
-              document.fonts.load(`600 32px ${fonts.round}`),
-              document.fonts.load(`700 32px ${fonts.round}`),
-            ]),
-          ),
-          FONT_WAIT_MS,
-        );
+        const fonts = gameFonts();
+        await waitForFonts(fonts);
         phase = "code";
         if (cancelled) return;
         setHighScore(record.highScore);
@@ -478,7 +426,7 @@ export function GameShell({ slug }: { slug: string }) {
           fonts,
           reducedMotion: Boolean(reduced),
           highScore: record.highScore,
-          audio: { play: (recipe, options) => getAudio().play(recipe, options) },
+          audio: gameAudio,
           onProgress: (value, stageName) => {
             if (stageName === "scene") phase = "scene";
             reached = Math.max(reached, Math.min(0.95, mapStage(value, stageName)));
@@ -883,86 +831,67 @@ export function GameShell({ slug }: { slug: string }) {
 
   return (
     <div data-game-shell onFocus={afterFocus} {...pressSound} className={`on-dark flex h-dvh overflow-clip bg-plum-900 ${rail ? "flex-row" : "flex-col"}`} style={{ backgroundImage: "var(--dots-dark)", backgroundSize: "18px 18px" }}>
-      <header className={`${rail ? "flex w-auto shrink-0 flex-col items-center gap-2 overflow-y-auto border-r-[3px] border-ink bg-plum-800 py-2 pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] [&>*]:!ml-0" : "flex h-14 shrink-0 items-center gap-1.5 border-b-[3px] border-ink bg-plum-800 safe-inline [--pad-inline:0.5rem] max-[359px]:gap-1 max-[359px]:[--pad-inline:0.375rem] sm:gap-3 sm:[--pad-inline:1rem]"} [&_.press]:relative [&_.press]:after:absolute [&_.press]:after:-inset-[5px] [&_.press]:after:content-['']`}>
-        <Link
-          href={`/games/${slug}`}
-          onClick={() => play("back")}
-          className={`press flex min-h-10 items-center gap-1.5 rounded-lg border-[3px] border-ink bg-cream font-display text-sm uppercase tracking-wide text-ink shadow-[var(--shadow-ink-sm)] ${rail ? "size-10 shrink-0 justify-center px-0" : "px-2.5"}`}
-        >
-          <ArrowLeftIcon className="size-4" />
-          <span className={rail ? "sr-only" : "max-sm:sr-only"}>{copy.back}</span>
-        </Link>
-        <div className={rail ? "hidden" : "relative min-w-0 flex-1 self-stretch sm:flex-initial sm:self-auto"}>
-          <p className={`line-clamp-2 flex h-full items-center font-display text-[15px] uppercase leading-[1.05] text-sun max-[359px]:text-[13px] sm:line-clamp-1 sm:block sm:h-auto sm:text-2xl sm:leading-normal sm:tracking-wide ${headerToast ? "max-lg:invisible" : ""}`}>
-            {game.shortTitle ? (
-              <>
-                <span className="max-[419px]:hidden">{game.title}</span>
-                <span className="hidden max-[419px]:inline max-[339px]:hidden">{game.shortTitle}</span>
-              </>
-            ) : (
-              game.title
+      <GameHeader
+        game={game}
+        rail={rail}
+        onHelp={() => {
+          if (stage === "playing") pause();
+          setShowAlbum(false);
+          setShowHelp(true);
+        }}
+        helpDisabled={!canControl}
+        before={
+          <>
+            {missionRun && canControl ? (
+              <p className="hidden min-w-0 items-center gap-1.5 rounded-lg border-[3px] border-ink bg-lime px-2 py-0.5 font-display text-xs uppercase tracking-wide text-ink md:flex">
+                <MissionIcon className="size-4" />
+                <span className="truncate">{copy.mission(missionText(missionRun, locale).title)}</span>
+              </p>
+            ) : null}
+            {game.headerScore ? (
+              <p className="ml-auto hidden shrink-0 whitespace-nowrap rounded-lg border-[3px] border-ink bg-plum-950 px-3 py-0.5 font-display text-sm tabular-nums text-cream sm:block" aria-hidden>
+                {copy.points(score)}
+              </p>
+            ) : null}
+            {game.album ? (
+              <RecessAlbumButton
+                disabled={!canControl}
+                compact={rail}
+                className="ml-auto"
+                onOpen={() => {
+                  if (stage === "playing") pause();
+                  setShowHelp(false);
+                  setShowAlbum(true);
+                }}
+              />
+            ) : null}
+          </>
+        }
+        after={
+          <>
+            {game.resumable ? null : (
+              <button
+                type="button"
+                onClick={restart}
+                disabled={!canControl}
+                aria-label={copy.restart}
+                className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-mint shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.leanPhoneHeader || game.phoneRestartInPause ? "max-sm:hidden" : ""} ${game.phoneRestartInPause && rail ? "hidden" : ""} ${game.touchRestartInPause ? "pointer-coarse:hidden" : ""}`}
+              >
+                <RestartIcon className="size-6" />
+              </button>
             )}
-          </p>
-          <HeaderToast />
-        </div>
-        {missionRun && canControl ? (
-          <p className="hidden min-w-0 items-center gap-1.5 rounded-lg border-[3px] border-ink bg-lime px-2 py-0.5 font-display text-xs uppercase tracking-wide text-ink md:flex">
-            <MissionIcon className="size-4" />
-            <span className="truncate">{copy.mission(missionText(missionRun, locale).title)}</span>
-          </p>
-        ) : null}
-        {game.headerScore ? (
-          <p className="ml-auto hidden shrink-0 whitespace-nowrap rounded-lg border-[3px] border-ink bg-plum-950 px-3 py-0.5 font-display text-sm tabular-nums text-cream sm:block" aria-hidden>
-            {copy.points(score)}
-          </p>
-        ) : null}
-        {game.album ? (
-          <RecessAlbumButton
-            disabled={!canControl}
-            compact={rail}
-            className="ml-auto"
-            onOpen={() => {
-              if (stage === "playing") pause();
-              setShowHelp(false);
-              setShowAlbum(true);
-            }}
-          />
-        ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            if (stage === "playing") pause();
-            setShowAlbum(false);
-            setShowHelp(true);
-          }}
-          disabled={!canControl}
-          aria-label={copy.howTo}
-          className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-cream shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.album ? "" : game.headerScore ? "ml-auto sm:ml-0" : "ml-auto"} ${game.leanPhoneHeader ? "max-sm:hidden" : ""}`}
-        >
-          <QuestionIcon className="size-6" />
-        </button>
-        {game.resumable ? null : (
-          <button
-            type="button"
-            onClick={restart}
-            disabled={!canControl}
-            aria-label={copy.restart}
-            className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-mint shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.leanPhoneHeader || game.phoneRestartInPause ? "max-sm:hidden" : ""} ${game.phoneRestartInPause && rail ? "hidden" : ""} ${game.touchRestartInPause ? "pointer-coarse:hidden" : ""}`}
-          >
-            <RestartIcon className="size-6" />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={stage === "paused" ? resume : pause}
-          disabled={!canControl}
-          aria-label={stage === "paused" ? copy.resume : copy.pause}
-          className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-sun text-ink shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.leanPhoneHeader ? "max-sm:ml-auto" : ""}`}
-        >
-          <PauseIcon className="size-6" />
-        </button>
-        <SoundToggle compact square />
-      </header>
+            <button
+              type="button"
+              onClick={stage === "paused" ? resume : pause}
+              disabled={!canControl}
+              aria-label={stage === "paused" ? copy.resume : copy.pause}
+              className={`press grid size-10 place-items-center rounded-lg border-[3px] border-ink bg-sun text-ink shadow-[var(--shadow-ink-sm)] disabled:opacity-40 ${game.leanPhoneHeader ? "max-sm:ml-auto" : ""}`}
+            >
+              <PauseIcon className="size-6" />
+            </button>
+          </>
+        }
+      />
 
       <div className="relative min-h-0 min-w-0 flex-1">
         <div
@@ -999,6 +928,7 @@ export function GameShell({ slug }: { slug: string }) {
               onStartMission={startMission}
               onSkipMission={skipMission}
               missionNotice={missionNotice}
+              onlineHref={onlineHref}
             />
           )}
           {stage === "paused" && (

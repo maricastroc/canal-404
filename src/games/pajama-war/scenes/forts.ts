@@ -1,3 +1,4 @@
+import { fortStage } from "../core/world";
 import * as Phaser from "phaser";
 import type { Fort } from "../nav";
 import type { PajamaSfx } from "../sounds";
@@ -25,10 +26,6 @@ const BITS: Record<Material, string[]> = {
   cardboard: ["chip"],
   brooms: ["straw", "fiber"],
 };
-
-export function fortStage(f: Fort) {
-  return f.hp <= 0 ? 2 : f.hp <= f.max / 2 ? 1 : 0;
-}
 
 export function makeFortTextures(scene: Phaser.Scene) {
   const gfx = (key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void) => {
