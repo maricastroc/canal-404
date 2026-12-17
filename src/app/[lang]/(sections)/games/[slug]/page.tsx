@@ -21,6 +21,7 @@ import { localized } from "@/i18n/copy";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
 import { isGameSlug } from "@/lib/competition/boards";
 import { CHARACTERS } from "@/lib/characters";
+import { onlineHref } from "@/lib/online";
 import { ogImage, pageMetadata } from "@/lib/site";
 import { campaignLevels } from "@/lib/seasons";
 
@@ -32,6 +33,8 @@ const COPY = localized({
     back: "Voltar ao catálogo",
     soon: "Em breve",
     play: "Jogar",
+    playSolo: "Jogar sozinho",
+    playFriends: "Jogar com amigos",
     diary: "Diário de produção",
     howTo: "Como jogar",
     controls: "Controles",
@@ -49,6 +52,8 @@ const COPY = localized({
     back: "Back to the catalog",
     soon: "Coming soon",
     play: "Play",
+    playSolo: "Play solo",
+    playFriends: "Play with friends",
     diary: "Production diary",
     howTo: "How to play",
     controls: "Controls",
@@ -104,6 +109,7 @@ export default async function GamePage({ params }: PageProps<"/[lang]/games/[slu
   const keyControls = controls.filter((c) => c.on === "keys");
   const touchControls = controls.filter((c) => c.on === "touch");
   const splitControls = keyControls.length > 0 && touchControls.length > 0;
+  const online = available ? onlineHref(game.slug) : null;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -153,7 +159,7 @@ export default async function GamePage({ params }: PageProps<"/[lang]/games/[slu
             </div>
             {available ? (
               <div className="mt-5 flex flex-col gap-4 max-sm:order-1 max-sm:mt-4 sm:mt-6">
-                <PlayButton href={`/play/${game.slug}`} label={copy.play} />
+                {online ? <PlayButton href={`/play/${game.slug}`} label={copy.playSolo} friends={{ href: online, label: copy.playFriends }} /> : <PlayButton href={`/play/${game.slug}`} label={copy.play} />}
                 <GameStats slug={game.slug} levels={game.levels ? campaignLevels(game.levels) : undefined} levelWord={game.levelWord} />
                 {isGameSlug(game.slug) ? <ChampionTicker slug={game.slug} levelWord={game.levelWord} /> : null}
               </div>

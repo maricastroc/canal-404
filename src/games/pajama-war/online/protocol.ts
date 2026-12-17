@@ -12,7 +12,7 @@ export function parseRoomCode(raw: string | null | undefined) {
 
 export type RoomPhase = "lobby" | "countdown" | "playing" | "result";
 
-export type SeatState = { kid: KidId | null; human: boolean; present: boolean };
+export type SeatState = { kid: KidId | null; human: boolean; present: boolean; waiting: boolean };
 
 export type RoomState = { k: "room"; phase: RoomPhase; seats: SeatState[]; host: number; round: number; startsAt: number; places: number[] };
 
@@ -20,6 +20,7 @@ export type ClientMessage =
   | { k: "create"; token: string | null }
   | { k: "join"; room: string; token: string | null }
   | { k: "start" }
+  | { k: "pick"; kid: KidId }
   | { k: "away"; on: boolean }
   | { k: "leave" }
   | { k: "ping"; t: number }

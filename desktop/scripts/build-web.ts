@@ -8,6 +8,6 @@ if (fingerprints.status !== 0) process.exit(fingerprints.status ?? 1);
 const result = spawnSync("npx", ["next", "build"], {
   stdio: "inherit",
   shell: process.platform === "win32",
-  env: { ...process.env, CANAL404_TARGET: "desktop", NEXT_PUBLIC_UMAMI_ID: "" },
+  env: { ...process.env, CANAL404_TARGET: "desktop", NEXT_PUBLIC_UMAMI_ID: "", NEXT_PUBLIC_ONLINE_WS_URL: "" },
 });
 process.exit(result.status ?? 1);

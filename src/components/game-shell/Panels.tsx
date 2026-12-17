@@ -13,7 +13,8 @@ import { CheckIcon, ControllerIcon, GiftIcon, LevelsIcon, LockIcon, PennantIcon,
 import { useSchedule } from "@/components/catalog/useSchedule";
 import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
-import { InkButton, InkLink } from "@/components/ui/Primitives";
+import { InkButton, InkLink, inkStyle, type Tone } from "@/components/ui/Primitives";
+import { IntentLink } from "@/components/ui/IntentLink";
 import type { GameMeta } from "@/games/registry";
 import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, ResultFact, StageGuide, ResultGoal, ResultStanding } from "@/games/types";
 import { useCopy, useLocale } from "@/i18n/client";
@@ -88,6 +89,7 @@ const COPY = localized({
     playLevel: (word: LevelWord, n: number) => `Jogar ${word} ${n}`,
     playSpecial: "Jogar especial",
     play: "Jogar",
+    playOnline: "Jogar com amigos",
     showLevels: (word: LevelWord) => `Ver ${word}s`,
     hideHelp: "Esconder instruções",
     record: (value: string) => `Recorde: ${value}`,
@@ -171,6 +173,7 @@ const COPY = localized({
     playLevel: (word: LevelWord, n: number) => `Play ${LEVEL[word]} ${n}`,
     playSpecial: "Play special",
     play: "Play",
+    playOnline: "Play with friends",
     showLevels: (word: LevelWord) => `See ${LEVEL[word]}s`,
     hideHelp: "Hide instructions",
     record: (value: string) => `Record: ${value}`,
@@ -521,7 +524,11 @@ type BarAction = {
   className?: string;
   expanded?: boolean;
   controls?: string;
+  intent?: boolean;
 };
+
+const ONLINE_ACTION =
+  "text-center max-sm:min-h-11 max-sm:px-2 max-sm:text-[15px] max-sm:leading-tight max-sm:[text-wrap:balance] max-sm:[&_svg]:size-5 max-[380px]:gap-1 max-[380px]:text-sm max-[380px]:tracking-normal max-[380px]:[&>svg]:hidden max-[380px]:[&_svg]:size-4";
 
 const LINK_ROW =
   "flex basis-full flex-wrap items-center gap-x-3 gap-y-1 max-sm:col-span-2 max-sm:justify-center max-sm:gap-x-2 max-sm:[&>*]:px-1 max-sm:[&>*]:text-[15px] max-sm:[&>*]:tracking-normal max-sm:[&_svg]:size-4";
@@ -535,7 +542,11 @@ function ActionBar({ actions, links = [], note, className, loose = false }: { ac
   const extra = narrow ? actions.slice(2) : [];
   const tail = [
     ...extra.map((a) =>
-      a.href ? (
+      a.href && a.intent ? (
+        <IntentLink key={a.key} href={a.href} className={TERTIARY}>
+          {a.icon} {a.label}
+        </IntentLink>
+      ) : a.href ? (
         <Link key={a.key} href={a.href} className={TERTIARY}>
           {a.icon} {a.label}
         </Link>
@@ -562,7 +573,11 @@ function ActionBar({ actions, links = [], note, className, loose = false }: { ac
             {a.label}
           </>
         );
-        return a.href ? (
+        return a.href && a.intent ? (
+          <IntentLink key={a.key} href={a.href} className={inkStyle(a.tone, a.size, cls)}>
+            {body}
+          </IntentLink>
+        ) : a.href ? (
           <InkLink key={a.key} href={a.href} tone={a.tone} size={a.size} className={cls}>
             {body}
           </InkLink>
@@ -649,6 +664,7 @@ export function IntroPanel({
   missionNotice = null,
   onStartMission,
   onSkipMission,
+  onlineHref = null,
 }: {
   game: GameMeta;
   highScore: number;
@@ -667,6 +683,7 @@ export function IntroPanel({
   missionNotice?: string | null;
   onStartMission?: () => void;
   onSkipMission?: () => void;
+  onlineHref?: string | null;
 }) {
   const playRef = useAutoFocus<HTMLButtonElement>();
   const hasMission = Boolean(mission);
@@ -739,6 +756,7 @@ export function IntroPanel({
           : [{ key: "play", label: copy.startAdventure, icon: playIcon, tone: "sun", size: "lg", onClick: onNew, buttonRef: playRef }, helpAction]
         : [
             { key: "play", label: leveled ? (levels?.special[suggested] ? copy.playSpecial : copy.playLevel(word, suggested + 1)) : copy.play, icon: playIcon, tone: "sun", size: "lg", onClick: () => onPlay(leveled ? suggested : undefined), buttonRef: playRef },
+            ...(onlineHref ? [{ key: "online", label: copy.playOnline, icon: <UsersIcon className="size-5" />, tone: "cream" as const, href: onlineHref, intent: true, className: ONLINE_ACTION }] : []),
             ...(howFirst ? [] : [helpAction]),
           ];
   const help = (
@@ -1481,25 +1499,44 @@ function Goals({ goals, label, done, fresh }: { goals: ResultGoal[]; label: stri
   );
 }
 
-export function ErrorPanel({ onRetry }: { onRetry: () => void }) {
+export type ErrorAction = { key: string; label: string; tone: Tone; onClick?: () => void; href?: string };
+
+export function ErrorPanel({ onRetry, title, text, actions }: { onRetry?: () => void; title?: string; text?: string; actions?: ErrorAction[] }) {
   const ref = useAutoFocus<HTMLButtonElement>();
   const copy = useCopy(COPY);
+  const first = actions?.findIndex((action) => !action.href) ?? -1;
   return (
-    <OverlayFrame label={copy.errorLabel} className="max-w-xl p-6">
+    <OverlayFrame label={title ?? copy.errorLabel} className="max-w-xl p-6">
       <div className="flex items-center gap-4">
         <Mascot404 expression="static" className="w-24 shrink-0" />
         <div>
-          <h2 className="font-display text-3xl uppercase text-ink">{copy.lost}</h2>
-          <p className="font-hand text-xl text-ink-soft">{copy.lostText}</p>
+          <h2 className="font-display text-3xl uppercase text-ink">{title ?? copy.lost}</h2>
+          <p className="font-hand text-xl text-ink-soft">{text ?? copy.lostText}</p>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-3">
-        <InkButton ref={ref} tone="sun" onClick={onRetry}>
-          {copy.retry}
-        </InkButton>
-        <InkLink href="/games" tone="cream">
-          {copy.backToCatalog}
-        </InkLink>
+        {actions ? (
+          actions.map((action, i) =>
+            action.href ? (
+              <IntentLink key={action.key} href={action.href} onClick={action.onClick} className={inkStyle(action.tone)}>
+                {action.label}
+              </IntentLink>
+            ) : (
+              <InkButton key={action.key} ref={i === first ? ref : undefined} tone={action.tone} onClick={action.onClick}>
+                {action.label}
+              </InkButton>
+            ),
+          )
+        ) : (
+          <>
+            <InkButton ref={ref} tone="sun" onClick={onRetry}>
+              {copy.retry}
+            </InkButton>
+            <InkLink href="/games" tone="cream">
+              {copy.backToCatalog}
+            </InkLink>
+          </>
+        )}
       </div>
     </OverlayFrame>
   );
