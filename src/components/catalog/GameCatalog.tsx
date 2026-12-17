@@ -7,6 +7,7 @@ import { localized } from "@/i18n/copy";
 import { countOf } from "@/i18n/format";
 import { useSound } from "@/lib/audio/hooks";
 import { CATEGORY_LABELS, gamesIn, type GameCategory } from "@/games/registry";
+import { MissionTeaser } from "@/components/missions/MissionTeaser";
 import { GameCard } from "./GameCard";
 
 const COPY = localized({
@@ -15,6 +16,9 @@ const COPY = localized({
 });
 
 type Filter = "all" | GameCategory;
+
+const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
+const MISSION_AFTER = 3;
 
 const FILTER_TONES: Record<Filter, string> = {
   all: "bg-sun",
@@ -64,20 +68,29 @@ export function GameCatalog() {
       <p className="sr-only" aria-live="polite">
         {countOf(visible.length, copy.found, locale)}
       </p>
-      <ul className="mt-8 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid grid-flow-row-dense grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout" initial={false}>
-          {visible.map((game, index) => (
-            <motion.li
-              key={game.slug}
-              layout
-              initial={{ opacity: 0, scale: 0.9, rotate: -3 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            >
-              <GameCard game={game} index={index} />
-            </motion.li>
-          ))}
+          {visible.flatMap((game, index) => {
+            const card = (
+              <motion.li
+                key={game.slug}
+                layout
+                initial={{ opacity: 0, scale: 0.9, rotate: -3 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={SPRING}
+              >
+                <GameCard game={game} index={index} />
+              </motion.li>
+            );
+            if (filter !== "all" || index !== MISSION_AFTER - 1) return [card];
+            return [
+              card,
+              <motion.li key="mission" layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={SPRING} className="col-span-full empty:hidden">
+                <MissionTeaser />
+              </motion.li>,
+            ];
+          })}
         </AnimatePresence>
       </ul>
     </div>

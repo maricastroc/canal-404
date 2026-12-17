@@ -54,7 +54,7 @@ export function PageTitle({
           {kicker}
         </p>
       )}
-      <h1 className="font-display text-[clamp(2.2rem,6vw,4.4rem)] uppercase leading-[0.95] tracking-wide text-ink [text-shadow:3px_4px_0_var(--color-cream-3)]">
+      <h1 className="font-display text-[clamp(2rem,5vw,3.4rem)] uppercase leading-[0.95] tracking-wide text-ink [text-shadow:3px_4px_0_var(--color-cream-3)]">
         {children}
       </h1>
     </div>
