@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ARENAS } from "../arenas";
 import type { KidId } from "../config";
 import { Match, ONLINE_RULES, prepareFighter } from "./match";
-import { OnlineControl, type Intent } from "./online";
+import { OnlineControl } from "./online";
 import { PillowCore } from "./pillow";
 import { seeded } from "./rng";
 import { encodeEvent, WireFighter, type WireEvent } from "./wire";
@@ -37,14 +37,15 @@ function play(seed: number) {
       if (wire) log.push(wire);
     },
   });
-  const control = new OnlineControl(match);
+  const control = new OnlineControl<WireFighter>();
   for (let frame = 0; frame < 60 * 240 && match.mode !== "over"; frame += 1) {
     const now = frame * (1000 / 60);
     fighters.forEach((f, i) => {
       if (!f.isPlayer) return;
       const foe = fighters.find((o) => o !== f && o.alive);
-      const intent: Intent = { seq: frame, mx: foe ? Math.sign(foe.x - f.x) * 0.6 : 0, my: Math.sin(frame / (40 + i * 7)), hold: frame % (50 + i * 11) < 8, press: Math.floor(frame / 90), tap: 0, shot: null, aim: { kind: "assist", lock: null }, steer: null, lag: 60 };
-      control.set(f, intent, now);
+      const aim = foe ? Math.atan2(foe.y - f.y, foe.x - f.x) : 0;
+      const step = { seq: frame, mx: foe ? Math.sign(foe.x - f.x) * 0.6 : 0, my: Math.sin(frame / (40 + i * 7)), press: Math.floor(frame / (50 + i * 11)), aim, steer: null };
+      control.set(f, { steps: [step], lag: 60 }, now);
     });
     match.step(1 / 60, (f, t) => control.control(f, t, now));
   }

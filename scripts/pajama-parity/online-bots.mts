@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const serverDir = join(here, "../../realtime/server");
 const require = createRequire(join(serverDir, "package.json"));
-const WebSocket = require("ws");
+type Socket = { readyState: number; send(text: string): void; close(): void; on(event: string, listener: (...args: never[]) => void): void };
+const WebSocket = require("ws") as { new (url: string, options: object): Socket; OPEN: number };
 
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i += 2) args.set(process.argv[i].replace(/^--/, ""), process.argv[i + 1]);
@@ -32,12 +33,12 @@ function ordered() {
 }
 
 class Bot {
-  ws: any = null;
+  ws: Socket | null = null;
   seat = -1;
   token: string | null = null;
   room = "";
   phase = "";
-  roomState: any = null;
+  roomState = { round: 0, places: [] as number[], seats: [] as { present: boolean }[] };
   snap: Snapshot | null = null;
   seq = 0;
   press = 0;
@@ -46,7 +47,7 @@ class Bot {
   snapGaps: number[] = [];
   lastSnapAt = 0;
   events = new Map<string, number>();
-  ends: any[] = [];
+  ends: unknown[] = [];
   welcomes = 0;
   acks: number[] = [];
   timer: NodeJS.Timeout | null = null;
@@ -97,7 +98,8 @@ class Bot {
     });
   }
 
-  onMatch(d: any) {
+  onMatch(raw: unknown) {
+    const d = raw as Snapshot & { t?: string; e: { e: string }[] };
     if (d.s === 1) {
       const now = performance.now();
       if (this.lastSnapAt) this.snapGaps.push(now - this.lastSnapAt);
@@ -125,7 +127,8 @@ class Bot {
       if (this.seq % 45 === 0) this.press += 1;
       const my = foe ? Math.max(-1, Math.min(1, (foe[2] - me[2]) / 80)) : 0;
       const mx = foe ? Math.sign(foe[1] - me[1]) * (Math.abs(foe[1] - me[1]) > 520 ? 0.7 : -0.2) : 0;
-      this.send({ k: "m", d: { t: "in", seq: this.seq, mx, my, hold: false, press: this.press, tap: 0, shot: null, aim: { kind: "assist", lock: null }, steer: null, lag: LAG } });
+      const aim = foe ? Math.atan2(foe[2] - me[2], foe[1] - me[1]) : 0;
+      this.send({ k: "m", d: { t: "in", s0: this.seq, st: [[mx, my, this.press, aim, null]], lag: LAG } });
     }, 1000 / 60);
   }
 

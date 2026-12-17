@@ -1,94 +1,112 @@
-import { KIDS, type KidId } from "../config";
+import type { KidId } from "../config";
+import { KIDS } from "../config";
 import { SPECIAL } from "../special";
-import { assistAim, manualAim, pickedAim, pointerAim, type Aim } from "./aim";
 import type { FighterCore } from "./fighter";
-import type { Match } from "./match";
 import { clamp } from "./math";
-import type { PillowCore } from "./pillow";
 
-export const ONLINE_INPUT = { pressWindow: 180, shotWindow: 1100, absorbMax: 110, absorbFloor: 20, staleMs: 400 };
+export const ONLINE_LEVEL = 0;
 
-export type AimIntent = { kind: "assist"; lock: KidId | null } | { kind: "manual"; angle: number } | { kind: "point"; x: number; y: number } | { kind: "pick"; kid: KidId };
+export const ONLINE_STEP = 1000 / 60;
 
-export type Intent = { seq: number; mx: number; my: number; hold: boolean; press: number; tap: number; shot: number | null; aim: AimIntent; steer: number | null; lag: number };
+export const ONLINE_INPUT = { pressWindow: 180, absorbMax: 110, absorbFloor: 20, staleMs: 400, buffer: 2, slack: 3, window: 60, queueMax: 60, stepsMax: 30 };
 
-type Held = { intent: Intent; at: number; press: number; pressAt: number; tap: number; tapAt: number };
+export type InputStep = { seq: number; mx: number; my: number; press: number; aim: number; steer: number | null };
+
+export type Intent = { steps: InputStep[]; lag: number };
+
+type Held = { queue: InputStep[]; newest: number; last: InputStep | null; at: number; lag: number; press: number; pressAt: number; filling: boolean; low: number; ticks: number };
 
 export function windupFor(f: FighterCore, lag: number) {
   const absorb = clamp(lag, 0, Math.min(ONLINE_INPUT.absorbMax, f.stats.windup - ONLINE_INPUT.absorbFloor));
   return f.stats.windup - absorb + (f.special ? SPECIAL.windup : 0);
 }
 
-export class OnlineControl<F extends FighterCore, P extends PillowCore> {
+export class OnlineControl<F extends FighterCore> {
   private held = new Map<F, Held>();
-
-  constructor(private match: Match<F, P>) {}
 
   set(f: F, intent: Intent | null, now: number) {
     if (!intent) {
       this.held.delete(f);
       return;
     }
-    const prev = this.held.get(f);
-    this.held.set(f, {
-      intent,
-      at: now,
-      press: prev?.press ?? intent.press,
-      pressAt: prev?.pressAt ?? -99999,
-      tap: prev?.tap ?? intent.tap,
-      tapAt: prev?.tapAt ?? -99999,
-    });
+    const steps = intent.steps;
+    if (!steps.length) return;
+    let h = this.held.get(f);
+    if (!h) {
+      h = { queue: [], newest: -1, last: null, at: now, lag: intent.lag, press: steps[0].press, pressAt: -99999, filling: true, low: Infinity, ticks: 0 };
+      this.held.set(f, h);
+    }
+    for (const step of steps) {
+      if (step.seq <= h.newest) continue;
+      h.queue.push(step);
+      h.newest = step.seq;
+    }
+    if (h.queue.length > ONLINE_INPUT.queueMax) h.queue.splice(0, h.queue.length - ONLINE_INPUT.queueMax);
+    h.at = now;
+    h.lag = intent.lag;
   }
 
   ack(f: F) {
-    return this.held.get(f)?.intent.seq ?? 0;
+    return this.held.get(f)?.last?.seq ?? 0;
   }
 
-  private kid(kid: KidId | null) {
-    return kid ? (this.match.fighters.find((f) => f.kid === kid) ?? null) : null;
-  }
-
-  private aimFor(f: F, aim: AimIntent, lead: boolean): Aim<F> {
-    const { world, fighters } = this.match;
-    if (aim.kind === "manual") return manualAim(world, fighters, f, aim.angle);
-    if (aim.kind === "pick") {
-      const picked = this.kid(aim.kid);
-      const found = picked && picked.alive && picked !== f ? pickedAim(f, picked, lead) : null;
-      if (found) return found;
+  private take(h: Held) {
+    if (h.filling) {
+      if (h.queue.length < ONLINE_INPUT.buffer) return h.last;
+      h.filling = false;
     }
-    if (aim.kind === "point") return pointerAim(world, fighters, f, aim.x, aim.y, lead);
-    const held = this.held.get(f)?.intent;
-    const lock = aim.kind === "assist" ? this.kid(aim.lock) : null;
-    return assistAim(fighters, f, held?.mx ?? 0, held?.my ?? 0, lock && lock !== f ? lock : null, lead);
+    if (!h.queue.length) {
+      h.filling = true;
+      return h.last;
+    }
+    h.low = Math.min(h.low, h.queue.length);
+    h.ticks += 1;
+    if (h.ticks >= ONLINE_INPUT.window) {
+      if (h.low > ONLINE_INPUT.buffer + ONLINE_INPUT.slack) h.queue.shift();
+      h.low = Infinity;
+      h.ticks = 0;
+    }
+    return h.queue.shift() ?? h.last;
   }
 
   control = (f: F, t: number, now: number) => {
     const h = this.held.get(f);
     if (!h || now - h.at > ONLINE_INPUT.staleMs) return { mx: 0, my: 0 };
-    const intent = h.intent;
-    if (intent.press !== h.press) {
-      h.press = intent.press;
+    const step = this.take(h);
+    if (!step) return { mx: 0, my: 0 };
+    h.last = step;
+    if (step.press !== h.press) {
+      h.press = step.press;
       h.pressAt = t;
     }
-    if (intent.tap !== h.tap) {
-      h.tap = intent.tap;
-      h.tapAt = t;
-    }
-    const mx = clamp(intent.mx, -1, 1);
-    const my = clamp(intent.my, -1, 1);
-    if (intent.steer !== null) f.steer(manualAim(this.match.world, this.match.fighters, f, intent.steer).angle);
-    const shotWindow = intent.shot !== null ? ONLINE_INPUT.shotWindow : ONLINE_INPUT.pressWindow;
-    const tapped = t - h.tapAt < shotWindow;
-    const queued = t - h.pressAt < ONLINE_INPUT.pressWindow || tapped;
-    const wants = intent.hold || queued;
-    if (wants && f.canThrow(t)) {
-      const manual = tapped && intent.shot !== null ? manualAim(this.match.world, this.match.fighters, f, intent.shot).angle : null;
-      f.requestThrow(t, manual ?? this.aimFor(f, intent.aim, queued).angle, windupFor(f, intent.lag));
+    if (step.steer !== null) f.steer(step.steer);
+    if (t - h.pressAt < ONLINE_INPUT.pressWindow && f.canThrow(t)) {
+      f.requestThrow(t, step.aim, windupFor(f, h.lag));
       h.pressAt = -99999;
-      h.tapAt = -99999;
     }
-    return { mx, my };
+    return { mx: clamp(step.mx, -1, 1), my: clamp(step.my, -1, 1) };
   };
+}
+
+export type WireIntent = { t: "in"; s0: number; st: [mx: number, my: number, press: number, aim: number, steer: number | null][]; lag: number };
+
+export function packIntent(steps: InputStep[], lag: number): WireIntent {
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  return { t: "in", s0: steps[0]?.seq ?? 0, st: steps.map((s) => [r(s.mx), r(s.my), s.press, r(s.aim), s.steer === null ? null : r(s.steer)]), lag: Math.round(lag) };
+}
+
+export function readIntent(payload: unknown): Intent | null {
+  const p = (payload ?? {}) as Partial<WireIntent>;
+  const finite = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+  if (p.t !== "in" || !Array.isArray(p.st) || p.st.length > ONLINE_INPUT.stepsMax) return null;
+  const s0 = Math.max(0, Math.floor(finite(p.s0)));
+  const steps: InputStep[] = [];
+  p.st.forEach((row, i) => {
+    if (!Array.isArray(row)) return;
+    const [mx, my, press, aim, steer] = row;
+    steps.push({ seq: s0 + i, mx: clamp(finite(mx), -1, 1), my: clamp(finite(my), -1, 1), press: Math.floor(finite(press)), aim: finite(aim), steer: typeof steer === "number" && Number.isFinite(steer) ? steer : null });
+  });
+  return { steps, lag: clamp(finite(p.lag), 0, 400) };
 }
 
 export const kidIndex = (kid: KidId) => KIDS.indexOf(kid);
