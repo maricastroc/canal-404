@@ -312,7 +312,7 @@ export class OnlineArenaScene extends StageScene {
     if (this.phase === "play") this.presenter.apply({ type: "clock" });
     this.driveMe(t, dt);
     this.driveOthers(dt);
-    this.flyPillows(t, dt);
+    this.flyPillows(dt);
     this.expireLocal();
     if (this.phase === "play" || this.phase === "intro") this.cam.frameCamera(dt);
     this.room.update(t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.effects.sfx(n, v, 120));
@@ -468,8 +468,7 @@ export class OnlineArenaScene extends StageScene {
     this.settled.add(p);
   }
 
-  private flyPillows(t: number, dt: number) {
-    void t;
+  private flyPillows(dt: number) {
     for (const p of this.flying) {
       if (!p.alive || !p.flying) continue;
       const px = p.x;
