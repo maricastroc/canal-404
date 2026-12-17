@@ -7,16 +7,17 @@ import { ARENAS, CAMPAIGN } from "../arenas";
 import { freshFeats, NEED, settleChallenges, type MatchFeats } from "../challenges";
 import { BODY, ESCALATE, FOOT, FORT, GIFT, GLOAT, H, HP, KID_INFO, KIDS, PILLOW, REST_PAUSE, SCORE, W, type KidId } from "../config";
 import { challengeGoals, COPY, resultCopy, winShout, type PajamaCopy } from "../copy";
-import { giftCenter, giftReach, launchGift, moveTo, moving, shove, type GiftEvent, type Slide } from "../gifts";
+import { giftCenter, giftReach, launchGift, moveTo, shove, type GiftEvent, type Slide } from "../gifts";
 import { PajamaMusic } from "../music";
 import { matchScore } from "../score";
 import { HEAD_MIN, LIP, WALL_EXT, type Frame } from "../layout";
-import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBodies, traceReaches, traceShot, type Box, type Point, type SteerOut } from "../nav";
+import { firstTallHit, FLOOR_Y, Navigator, pointOnTrace, resolveBody, separateBodies, traceShot, type Box, type Point, type SteerOut } from "../nav";
 import { PAJAMA_SFX, type PajamaSfx } from "../sounds";
 import { SPECIAL, SpecialSpawner } from "../special";
 import { loadStats, markHint, saveStats } from "../storage";
 import { BALLOON_FONT, cartoonText, speechBalloon } from "../../kit/ui";
 import { eachKeyOnce } from "../../kit/keys";
+import { assistAim, manualAim, pickedAim, pointerAim, type Aim } from "../core/aim";
 import { Brain, type BrainView } from "../core/brain";
 import { ArenaWorld } from "../core/world";
 import { fortStage } from "./forts";
@@ -31,7 +32,6 @@ import { coarsePointer } from "@/games/kit/touch";
 import { PopWords } from "@/games/kit/fx";
 
 type Mode = "attract" | "intro" | "play" | "over";
-type Aim = { angle: number; target: Fighter | null; x: number; y: number; free: boolean };
 type AimMark = "blockInk" | "block" | "lock" | "reticleInk" | "reticle";
 
 const TOUCH_UI = coarsePointer();
@@ -85,7 +85,7 @@ export class ArenaScene extends Phaser.Scene {
   private throwQueued = -99999;
   private aimMode: "mouse" | "assist" = "assist";
   private lock: Fighter | null = null;
-  private aimNow: Aim | null = null;
+  private aimNow: Aim<Fighter> | null = null;
   private hurtFlash: Phaser.GameObjects.Image | null = null;
   private playerSafeUntil = 0;
   private aiWindup = 250;
@@ -920,157 +920,34 @@ export class ArenaScene extends Phaser.Scene {
     this.tweens.add({ targets: img, y: img.y - 50, alpha: 0, duration: 700, ease: "Quad.easeOut", onComplete: () => img.destroy() });
   }
 
-  private angleTo(p: Fighter, x: number, y: number) {
-    return Math.atan2((y - p.y) / 0.86, x - p.x);
-  }
-
-  private led(p: Fighter, o: Fighter) {
-    const k = (Math.hypot(o.x - p.x, o.y - p.y) / (PILLOW.speed * p.stats.pillow)) * 0.55;
-    return { x: o.x + o.vx * k, y: o.y + o.vy * k };
-  }
-
-  private bankAim(p: Fighter, angle: number): Aim | null {
-    if (p.special) return null;
-    const ox = p.x + Math.cos(angle) * 34;
-    const oy = p.y + 6;
-    const trace = traceShot(ox, oy, angle, this.room.boxes, ARENAS[this.levelIndex].bounds, { range: PILLOW.range });
-    const bounce = trace.bounce;
-    if (!bounce) return null;
-    let best: Fighter | null = null;
-    let bestD = Infinity;
-    for (const o of this.fighters) {
-      if (o === p || !o.alive || !traceReaches(trace, o.x, o.y, BODY.rx, BODY.ry, bounce.at)) continue;
-      const d = Math.hypot(o.x - bounce.x, o.y - bounce.y);
-      if (d < bestD) {
-        bestD = d;
-        best = o;
-      }
-    }
-    if (!best) return null;
-    const reach = PILLOW.range * 0.92;
-    return { angle, target: best, x: ox + Math.cos(angle) * reach, y: oy + Math.sin(angle) * reach * FLOOR_Y, free: false };
-  }
-
-  private giftAim(p: Fighter, angle: number): Aim | null {
-    const floor = this.room.gifts;
-    if (!floor) return null;
-    const ox = p.x + Math.cos(angle) * 34;
-    const oy = p.y + 6;
-    const trace = traceShot(ox, oy, angle, this.room.boxes, ARENAS[this.levelIndex].bounds, { range: PILLOW.range });
-    if (!trace.box?.gift || moving(trace.box)) return null;
-    const foe = floor.predict(trace.box, Math.cos(angle), Math.sin(angle) * FLOOR_Y, this.fighters, p, giftReach(trace.box.gift!.power * shove(p.stats.pillow))).body as Fighter | null;
-    if (!foe) return null;
-    const direct = traceShot(p.x, oy, this.angleTo(p, foe.x, foe.y), this.room.boxes, ARENAS[this.levelIndex].bounds, { range: Math.hypot(foe.x - p.x, foe.y - p.y) });
-    if (direct.end !== "block") return null;
-    const reach = PILLOW.range * 0.92;
-    return { angle, target: foe, x: ox + Math.cos(angle) * reach, y: oy + Math.sin(angle) * reach * FLOOR_Y, free: false };
-  }
-
-  private manualAim(p: Fighter, angle: number): Aim {
-    const bank = this.bankAim(p, angle) ?? this.giftAim(p, angle);
-    if (bank) return bank;
-    let best: Fighter | null = null;
-    let bestDiff = 0.2;
-    for (const o of this.fighters) {
-      if (o === p || !o.alive || Math.hypot(o.x - p.x, o.y - p.y) > PILLOW.range * 1.02) continue;
-      const diff = Math.abs(Phaser.Math.Angle.Wrap(this.angleTo(p, o.x, o.y) - angle));
-      if (diff < bestDiff) {
-        bestDiff = diff;
-        best = o;
-      }
-    }
-    if (best) {
-      const q = this.led(p, best);
-      return { angle: this.angleTo(p, q.x, q.y), target: best, x: best.x, y: best.y, free: false };
-    }
-    const reach = PILLOW.range * 0.92;
-    return { angle, target: null, x: p.x + Math.cos(angle) * reach, y: p.y + Math.sin(angle) * reach * 0.86, free: true };
-  }
-
   private holdingThrow() {
     return this.keys.space.isDown || this.mouseDown || Boolean(this.hud?.touch.throwing);
   }
 
-  private computeAim(p: Fighter, lead = true): Aim {
-    const touchAim = this.hud?.touch.aim;
-    if (touchAim !== null && touchAim !== undefined) return this.manualAim(p, touchAim);
-    const picked = this.picked;
-    if (picked && !picked.alive) this.picked = null;
-    else if (picked && Math.hypot(picked.x - p.x, picked.y - p.y) < PILLOW.range * 1.05) {
-      const q = lead ? this.led(p, picked) : picked;
-      return { angle: this.angleTo(p, q.x, q.y), target: picked, x: picked.x, y: picked.y, free: false };
-    }
-    if (this.aimMode === "mouse") {
-      const gx = this.aim.x;
-      const gy = this.aim.y + PILLOW.lift;
-      const raw = this.angleTo(p, gx, gy);
-      const bank = this.bankAim(p, raw) ?? this.giftAim(p, raw);
-      if (bank) return bank;
-      let best: Fighter | null = null;
-      let bestScore = Infinity;
-      for (const o of this.fighters) {
-        if (o === p || !o.alive || Math.hypot(o.x - p.x, o.y - p.y) > PILLOW.range * 1.02) continue;
-        const cursor = Math.hypot(this.aim.x - o.x, this.aim.y - (o.y - 100));
-        const diff = Math.abs(Phaser.Math.Angle.Wrap(this.angleTo(p, o.x, o.y) - raw));
-        if (cursor > 130 && diff > 0.2) continue;
-        const score = cursor + diff * 400;
-        if (score < bestScore) {
-          bestScore = score;
-          best = o;
-        }
-      }
-      if (best) {
-        const q = lead ? this.led(p, best) : best;
-        return { angle: this.angleTo(p, q.x, q.y), target: best, x: best.x, y: best.y, free: false };
-      }
-      return { angle: raw, target: null, x: gx, y: gy, free: true };
-    }
-    const found = this.assistTarget(p);
-    let target = found.best;
-    const keep = this.lock && this.lock.alive && Math.hypot(this.lock.x - p.x, this.lock.y - p.y) < PILLOW.range * 1.05 ? this.lock : null;
-    if (keep && target && keep !== target && (found.scores.get(keep) ?? Infinity) < found.score * 1.3) target = keep;
-    if (target) {
-      const q = lead ? this.led(p, target) : target;
-      return { angle: this.angleTo(p, q.x, q.y), target, x: target.x, y: target.y, free: false };
-    }
+  private aimInput() {
     const k = this.keys;
     const tx = this.hud?.touch;
     const mx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) + (tx?.x ?? 0) + this.walkDir.x;
     const my = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) + (tx?.y ?? 0) + this.walkDir.y;
-    const angle = mx || my ? Math.atan2(my, mx) : p.facing > 0 ? 0 : Math.PI;
-    return { angle, target: null, x: p.x + Math.cos(angle) * 400, y: p.y + Math.sin(angle) * 400 * 0.86, free: true };
+    return { mx, my };
+  }
+
+  private computeAim(p: Fighter, lead = true): Aim<Fighter> {
+    const touchAim = this.hud?.touch.aim;
+    if (touchAim !== null && touchAim !== undefined) return manualAim(this.world, this.fighters, p, touchAim);
+    const picked = this.picked;
+    if (picked && !picked.alive) this.picked = null;
+    else if (picked) {
+      const aim = pickedAim(p, picked, lead);
+      if (aim) return aim;
+    }
+    if (this.aimMode === "mouse") return pointerAim(this.world, this.fighters, p, this.aim.x, this.aim.y, lead);
+    const { mx, my } = this.aimInput();
+    return assistAim(this.fighters, p, mx, my, this.lock, lead);
   }
 
   private aimAngle(p: Fighter, lead = true) {
     return this.computeAim(p, lead).angle;
-  }
-
-  private assistTarget(p: Fighter) {
-    let best: Fighter | null = null;
-    let bestScore = Infinity;
-    const scores = new Map<Fighter, number>();
-    const k = this.keys;
-    const tx = this.hud?.touch;
-    let fx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) + (tx?.x ?? 0) + this.walkDir.x;
-    let fy = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) + (tx?.y ?? 0) + this.walkDir.y;
-    if (!fx && !fy) {
-      fx = p.facing;
-      fy = 0;
-    }
-    const fa = Math.atan2(fy, fx);
-    for (const o of this.fighters) {
-      if (o === p || !o.alive) continue;
-      const d = Math.hypot(o.x - p.x, o.y - p.y);
-      if (d > PILLOW.range * 1.05) continue;
-      const diff = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(o.y - p.y, o.x - p.x) - fa));
-      const score = d * (1 + diff * 0.55) * (d > PILLOW.range * 0.85 ? 1.6 : 1);
-      scores.set(o, score);
-      if (score < bestScore) {
-        bestScore = score;
-        best = o;
-      }
-    }
-    return { best, score: bestScore, scores };
   }
 
   private resolve(f: Fighter) {
@@ -1165,13 +1042,13 @@ export class ArenaScene extends Phaser.Scene {
               my = walking.y;
             }
             if (this.tutorial && touch) this.learn((touch.active && Math.hypot(touch.x, touch.y) > 0.3) || walking !== null, false);
-            if (touch && touch.aim !== null && this.hud?.aiming) f.steer(this.manualAim(f, touch.aim).angle);
+            if (touch && touch.aim !== null && this.hud?.aiming) f.steer(manualAim(this.world, this.fighters, f, touch.aim).angle);
             const shotWindow = touch?.shot != null ? 1100 : 180;
             const tapped = this.time.now - (touch?.tapAt ?? -99999) < shotWindow;
             const queued = this.time.now - this.throwQueued < 180 || tapped;
             const wants = k.space.isDown || this.mouseDown || Boolean(touch?.throwing) || queued;
             if (wants && f.canThrow(t)) {
-              const manual = touch && tapped && touch.shot !== null ? this.manualAim(f, touch.shot).angle : null;
+              const manual = touch && tapped && touch.shot !== null ? manualAim(this.world, this.fighters, f, touch.shot).angle : null;
               f.requestThrow(t, manual ?? this.aimAngle(f, queued), f.stats.windup + (f.special ? SPECIAL.windup : 0));
               if (this.tutorial) this.learn(false, true, manual !== null);
               this.throwQueued = -99999;
