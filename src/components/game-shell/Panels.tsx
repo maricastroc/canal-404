@@ -13,7 +13,8 @@ import { CheckIcon, ControllerIcon, GiftIcon, LevelsIcon, LockIcon, PennantIcon,
 import { useSchedule } from "@/components/catalog/useSchedule";
 import { KidBust } from "@/components/characters/Heads";
 import { Mascot404 } from "@/components/mascot/Mascot404";
-import { InkButton, InkLink } from "@/components/ui/Primitives";
+import { InkButton, InkLink, inkStyle, type Tone } from "@/components/ui/Primitives";
+import { IntentLink } from "@/components/ui/IntentLink";
 import type { GameMeta } from "@/games/registry";
 import type { GameResult, IntroChallenges, IntroMilestone, IntroProgress, LevelGoal, LevelKeepsake, ResultFact, StageGuide, ResultGoal, ResultStanding } from "@/games/types";
 import { useCopy, useLocale } from "@/i18n/client";
@@ -1481,25 +1482,44 @@ function Goals({ goals, label, done, fresh }: { goals: ResultGoal[]; label: stri
   );
 }
 
-export function ErrorPanel({ onRetry }: { onRetry: () => void }) {
+export type ErrorAction = { key: string; label: string; tone: Tone; onClick?: () => void; href?: string };
+
+export function ErrorPanel({ onRetry, title, text, actions }: { onRetry?: () => void; title?: string; text?: string; actions?: ErrorAction[] }) {
   const ref = useAutoFocus<HTMLButtonElement>();
   const copy = useCopy(COPY);
+  const first = actions?.findIndex((action) => !action.href) ?? -1;
   return (
-    <OverlayFrame label={copy.errorLabel} className="max-w-xl p-6">
+    <OverlayFrame label={title ?? copy.errorLabel} className="max-w-xl p-6">
       <div className="flex items-center gap-4">
         <Mascot404 expression="static" className="w-24 shrink-0" />
         <div>
-          <h2 className="font-display text-3xl uppercase text-ink">{copy.lost}</h2>
-          <p className="font-hand text-xl text-ink-soft">{copy.lostText}</p>
+          <h2 className="font-display text-3xl uppercase text-ink">{title ?? copy.lost}</h2>
+          <p className="font-hand text-xl text-ink-soft">{text ?? copy.lostText}</p>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-3">
-        <InkButton ref={ref} tone="sun" onClick={onRetry}>
-          {copy.retry}
-        </InkButton>
-        <InkLink href="/games" tone="cream">
-          {copy.backToCatalog}
-        </InkLink>
+        {actions ? (
+          actions.map((action, i) =>
+            action.href ? (
+              <IntentLink key={action.key} href={action.href} onClick={action.onClick} className={inkStyle(action.tone)}>
+                {action.label}
+              </IntentLink>
+            ) : (
+              <InkButton key={action.key} ref={i === first ? ref : undefined} tone={action.tone} onClick={action.onClick}>
+                {action.label}
+              </InkButton>
+            ),
+          )
+        ) : (
+          <>
+            <InkButton ref={ref} tone="sun" onClick={onRetry}>
+              {copy.retry}
+            </InkButton>
+            <InkLink href="/games" tone="cream">
+              {copy.backToCatalog}
+            </InkLink>
+          </>
+        )}
       </div>
     </OverlayFrame>
   );
