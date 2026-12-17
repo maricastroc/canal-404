@@ -6,7 +6,7 @@ import { kidOf } from "@/games/pajama-war/config";
 import { parseRoomCode, ROOM_ALPHABET, type ClientMessage, type ServerMessage } from "@/games/pajama-war/online/protocol";
 import { ALLOWED_ORIGINS, LIMITS, PORT, TIMING, TRUST_PROXY } from "./config";
 import { Room, type Peer } from "./room";
-import { createTemporaryRunner } from "./temporaryRunner";
+import { createCoreRunner } from "./coreRunner";
 
 const started = performance.now();
 const now = () => performance.now() - started;
@@ -145,7 +145,7 @@ function connect(ws: WebSocket, ip: string) {
           return;
         }
         const code = newCode();
-        const created = new Room(code, now, createTemporaryRunner);
+        const created = new Room(code, now, createCoreRunner);
         rooms.set(code, created);
         enter(created, null);
         return;
