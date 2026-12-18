@@ -411,20 +411,10 @@ function ControlRoom({ load, onRetry, names }: { load: Load; onRetry: () => void
               </button>
               <Monitor label="PVW 1" load={load} blink={0}>
                 <p className="font-display text-[clamp(0.62rem,1.1vw,0.8rem)] uppercase tracking-[0.16em] text-sky">{copy.matches}</p>
-                <div className="flex items-end gap-1.5 min-[380px]:gap-3">
-                  <p className="text-center">
-                    <span className="block font-display text-[1.4rem] leading-none text-cream min-[380px]:text-[1.6rem] sm:text-[clamp(1.6rem,3.2vw,2.4rem)]">
-                      <Count value={audience?.totals.starts ?? null} />
-                    </span>
-                    <span className="whitespace-nowrap text-[0.55rem] font-semibold text-cream-2 min-[380px]:text-[clamp(0.58rem,0.9vw,0.72rem)]">{copy.started}</span>
-                  </p>
-                  <p className="text-center">
-                    <span className="block font-display text-[1.4rem] leading-none text-mint min-[380px]:text-[1.6rem] sm:text-[clamp(1.6rem,3.2vw,2.4rem)]">
-                      <Count value={audience?.totals.finishes ?? null} />
-                    </span>
-                    <span className="whitespace-nowrap text-[0.55rem] font-semibold text-cream-2 min-[380px]:text-[clamp(0.58rem,0.9vw,0.72rem)]">{copy.finished}</span>
-                  </p>
-                </div>
+                <p className="font-display text-[1.9rem] leading-[0.95] text-mint min-[380px]:text-[2.2rem] sm:text-[clamp(2.2rem,4.6vw,3.4rem)]">
+                  <Count value={audience?.totals.finishes ?? null} />
+                </p>
+                <p className="text-[clamp(0.62rem,1vw,0.78rem)] font-semibold leading-tight text-cream-2">{copy.finished}</p>
               </Monitor>
             </div>
             <Monitor label="PVW 2" load={load} blink={1.7}>
