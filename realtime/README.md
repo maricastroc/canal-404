@@ -27,3 +27,7 @@ realtime/edge/deploy.sh canal404-spike rooms.marianacastro.dev 18-230-167-60.ssl
 Deploying `server` or `edge` drops the rooms in progress, so do it when `/health` shows no sockets.
 
 The portal shows online play only when `NEXT_PUBLIC_ONLINE_WS_URL` is set at build time (`wss://rooms.marianacastro.dev/ws` in production). Without it, the friends button is hidden and `/play/pajama-war/online` returns 404.
+
+## Limits
+
+The match server caps what one IP address can hold at a time: 8 open connections (`MAX_SOCKETS_PER_IP`) and 6 rooms it created that are still alive (`MAX_ROOMS_PER_IP`). Past either cap the player sees the server-busy message, the same one shown when the whole server is full (`MAX_SOCKETS`, 600, and `MAX_ROOMS`, 200). Rooms are also limited to 20 joins or creations per IP per minute (`JOINS_PER_MINUTE`). Each value can be changed with its environment variable in the project's `compose.yaml`.

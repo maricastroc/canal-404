@@ -12,6 +12,8 @@ const started = performance.now();
 const now = () => performance.now() - started;
 const rooms = new Map<string, Room>();
 const joins = new Map<string, { tokens: number; at: number }>();
+const sockets = new Map<string, number>();
+const owners = new Map<string, string>();
 const TOKEN = /^[0-9a-f]{32}$/;
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -40,6 +42,18 @@ function takeJoin(ip: string) {
   if (bucket.tokens < 1) return false;
   bucket.tokens -= 1;
   return true;
+}
+
+function roomsOf(ip: string) {
+  let count = 0;
+  for (const owner of owners.values()) if (owner === ip) count += 1;
+  return count;
+}
+
+function releaseSocket(ip: string) {
+  const left = (sockets.get(ip) ?? 1) - 1;
+  if (left > 0) sockets.set(ip, left);
+  else sockets.delete(ip);
 }
 
 function newCode() {
@@ -92,10 +106,12 @@ function connect(ws: WebSocket, ip: string) {
     peer.send(message);
     ws.close(code, reason);
   };
-  if (wss.clients.size > LIMITS.sockets) {
+  if (wss.clients.size > LIMITS.sockets || (sockets.get(ip) ?? 0) >= LIMITS.socketsPerIp) {
     refuseWith({ k: "busy" }, 1013, "busy");
     return;
   }
+  sockets.set(ip, (sockets.get(ip) ?? 0) + 1);
+  ws.once("close", () => releaseSocket(ip));
   const beat = setInterval(() => {
     if (!alive) {
       ws.terminate();
@@ -140,13 +156,14 @@ function connect(ws: WebSocket, ip: string) {
         return;
       case "create": {
         if (room) return;
-        if (!takeJoin(ip) || rooms.size >= LIMITS.rooms) {
+        if (!takeJoin(ip) || rooms.size >= LIMITS.rooms || roomsOf(ip) >= LIMITS.roomsPerIp) {
           refuseWith({ k: "busy" }, 1013, "busy");
           return;
         }
         const code = newCode();
         const created = new Room(code, now, createCoreRunner);
         rooms.set(code, created);
+        owners.set(code, ip);
         enter(created, null);
         return;
       }
@@ -211,6 +228,7 @@ setInterval(() => {
     if (room.expired()) {
       room.close();
       rooms.delete(code);
+      owners.delete(code);
     }
   }
 }, TIMING.tickMs);
