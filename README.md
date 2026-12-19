@@ -21,7 +21,7 @@ The code, file names and ids are in English. The portal and every game are in Br
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/portal-characters.webp" alt="Character select with the channel cast"></td>
-    <td width="50%"><img src="docs/screenshots/portal-extras.webp" alt="Extras page with posters, music, achievements and secrets"></td>
+    <td width="50%"><img src="docs/screenshots/portal-extras.webp" alt="Extras page with posters, soundtracks, achievements, secrets and the board membership card"></td>
   </tr>
   <tr>
     <td align="center">Characters (<code>/characters</code>)</td>
@@ -319,3 +319,7 @@ Each song is one step grid in `song/`: the voices use the radio tracks' note not
 ### VoiceOver session
 
 On 2026-11-14 the Laboratório was played in production with VoiceOver on (macOS 26.6.2, Chrome 157): from the catalog to the tutorial, then from the home page through level 2 and back, winning both levels on the first try. Page changes, the intro dialog, the stage and its keys, piece placement, each attempt and the victory dialog were all read. One problem showed up: the level opening was announced just before focus moved to the stage, and VoiceOver dropped it. Announcements made right before a focus move are now repeated once focus lands, and a second run confirmed the opening is spoken. [docs/voiceover-session.md](docs/voiceover-session.md) has the transcripts of what VoiceOver said, what worked, the fix and what the session didn't cover.
+
+## License
+
+All rights reserved. The code, art, characters, music and text are public to read, but they may not be copied, modified or redistributed without permission. Third-party dependencies and fonts keep their own licenses. See [LICENSE](LICENSE).

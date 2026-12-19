@@ -17,6 +17,8 @@ export const ALLOWED_ORIGINS = (env.ALLOWED_ORIGINS ?? "")
 export const LIMITS = {
   rooms: number(env.MAX_ROOMS, 200),
   sockets: number(env.MAX_SOCKETS, 600),
+  socketsPerIp: number(env.MAX_SOCKETS_PER_IP, 8),
+  roomsPerIp: number(env.MAX_ROOMS_PER_IP, 6),
   payload: 2048,
   messagesPerSecond: 90,
   joinsPerMinute: number(env.JOINS_PER_MINUTE, 20),
