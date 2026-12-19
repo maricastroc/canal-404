@@ -11,7 +11,7 @@ import { useAnnouncer } from "@/components/game-shell/useAnnouncer";
 import { useSidewaysRail } from "@/components/game-shell/useSidewaysRail";
 import { ONLINE_LOADERS } from "@/games/online-loaders";
 import type { KidId } from "@/games/pajama-war/config";
-import { parseRoomCode, type OnlineGameInstance, type RoomState } from "@/games/pajama-war/online/protocol";
+import { HUMANS_PER_ROOM, parseRoomCode, type OnlineGameInstance, type RoomState } from "@/games/pajama-war/online/protocol";
 import { getGame } from "@/games/registry";
 import type { LoadStage } from "@/games/types";
 import { useLocale } from "@/i18n/client";
@@ -112,8 +112,8 @@ export function OnlineShell({ slug }: { slug: string }) {
       const friends = (state: RoomState | null) => (state ? state.seats.filter((s, i) => i !== me && s.human).length : 0);
       if (prev && friends(next) > friends(prev)) announce(text.announceFriendIn);
       if (prev && friends(next) < friends(prev)) announce(text.announceFriendOut);
-      const friendReady = (state: RoomState | null) => Boolean(state?.seats.some((s, i) => i !== me && s.human && s.ready));
-      if (next.phase === "result" && friendReady(next) && !friendReady(prev) && !next.seats[me]?.ready) announce(text.friendReady);
+      const readyFriends = (state: RoomState | null) => (state ? state.seats.filter((s, i) => i !== me && s.human && s.ready).length : 0);
+      if (next.phase === "result" && readyFriends(next) > readyFriends(prev) && !next.seats[me]?.ready) announce(text.friendReady(readyFriends(next), friends(next)));
       if (next.phase === "countdown" && prev?.phase !== "countdown") {
         setShowHelp(false);
         announce(text.announceCountdown(next.round), { fresh: true });
@@ -313,7 +313,7 @@ export function OnlineShell({ slug }: { slug: string }) {
             <p className="hidden shrink-0 items-center gap-1.5 rounded-lg border-[3px] border-ink bg-bubblegum px-2 py-0.5 font-display text-xs uppercase tracking-wide text-ink sm:flex">
               <UsersIcon className="size-4" />
               <span>
-                {copy.roomChip(welcome.room)} · {humans}/2
+                {copy.roomChip(welcome.room)} · {humans}/{HUMANS_PER_ROOM}
               </span>
             </p>
           ) : null

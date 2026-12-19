@@ -4,6 +4,7 @@ import type { KidId } from "../config";
 export const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const ROOM_CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 export const SEAT_KEY_PREFIX = "c404-online:pajama-war:";
+export const HUMANS_PER_ROOM = 3;
 
 export function parseRoomCode(raw: string | null | undefined) {
   const code = (raw ?? "").trim().toUpperCase();

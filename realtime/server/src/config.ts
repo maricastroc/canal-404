@@ -34,4 +34,4 @@ export const TIMING = {
   countdownMs: 3000,
 };
 
-export const HUMANS_PER_ROOM = 2;
+export { HUMANS_PER_ROOM } from "@/games/pajama-war/online/protocol";

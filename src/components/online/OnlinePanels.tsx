@@ -9,7 +9,7 @@ import { Mascot404 } from "@/components/mascot/Mascot404";
 import { IntentLink } from "@/components/ui/IntentLink";
 import { InkButton, inkStyle, Tag } from "@/components/ui/Primitives";
 import { KID_INFO, KIDS, type KidId } from "@/games/pajama-war/config";
-import type { RoomState } from "@/games/pajama-war/online/protocol";
+import { HUMANS_PER_ROOM, type RoomState } from "@/games/pajama-war/online/protocol";
 import type { GameMeta } from "@/games/registry";
 import { useCopy, useLocale } from "@/i18n/client";
 import { ONLINE_COPY } from "./copy";
@@ -21,8 +21,6 @@ const QUIET_LINK =
   "relative inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 font-display text-base uppercase tracking-wide text-ink-soft underline decoration-2 underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:text-ink";
 
 const HELPER = "text-sm font-semibold leading-snug text-ink-soft";
-
-const SEATS = 2;
 
 const CARD = {
   open: "press bg-cream shadow-[var(--shadow-ink-sm)]",
@@ -39,7 +37,7 @@ export function SoloLink({ slug, onLeave }: { slug: string; onLeave: () => void 
   );
 }
 
-export function InviteStrip({ url, gameTitle, compact = false, onCopied }: { url: string; gameTitle: string; compact?: boolean; onCopied: (message: string) => void }) {
+export function InviteStrip({ url, gameTitle, open = 2, compact = false, onCopied }: { url: string; gameTitle: string; open?: number; compact?: boolean; onCopied: (message: string) => void }) {
   const copy = useCopy(ONLINE_COPY);
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
@@ -74,7 +72,7 @@ export function InviteStrip({ url, gameTitle, compact = false, onCopied }: { url
             <p className="flex items-center gap-2 font-display text-base uppercase leading-tight tracking-wide text-ink">
               <UsersIcon className="size-5 shrink-0" /> {copy.inviteTitle}
             </p>
-            <p className={`mt-0.5 ${HELPER}`}>{copy.inviteText}</p>
+            <p className={`mt-0.5 ${HELPER}`}>{copy.inviteText(open)}</p>
           </div>
         )}
         <div className="grid w-full grid-cols-1 gap-2 min-[460px]:grid-cols-2 sm:flex sm:w-auto">
@@ -166,12 +164,13 @@ function KidPicker({ room, seat, onPick }: { room: RoomState; seat: number; onPi
               ) : null}
               <KidBust who={kid} face={chosen ? "happy" : "normal"} className={`w-14 sm:w-16 ${taken ? "opacity-45 grayscale" : ""}`} />
               <span className={`mt-1 font-display text-base uppercase leading-none sm:text-lg ${taken ? "text-ink-soft" : "text-ink"}`}>{KID_INFO[kid].name}</span>
-              <span className="text-xs font-semibold leading-tight text-ink-soft">{KID_INFO[kid].title[locale]}</span>
-              {state !== "open" ? (
-                <span className={`mt-1.5 rounded-md px-1.5 py-0.5 font-display text-[10px] uppercase leading-tight tracking-wide sm:text-[11px] sm:tracking-wider ${chosen ? "bg-ink text-cream" : "text-ink-soft"}`}>
+              {state === "open" ? (
+                <span className="text-xs font-semibold leading-tight text-ink-soft">{KID_INFO[kid].title[locale]}</span>
+              ) : (
+                <span className={`mt-0.5 rounded-md px-1.5 py-px font-display text-[10px] uppercase leading-tight tracking-wide sm:text-[11px] sm:tracking-wider ${chosen ? "bg-ink text-cream" : "text-ink-soft"}`}>
                   {chosen ? copy.yours : copy.taken}
                 </span>
-              ) : null}
+              )}
             </button>
           </li>
         );
@@ -205,7 +204,7 @@ export function LobbyPanel({
   const startRef = useRef<HTMLButtonElement>(null);
   const isHost = room.host === seat;
   const people = room.seats.flatMap((s, index) => (s.human ? [index] : [])).sort((a, b) => Number(b === seat) - Number(a === seat));
-  const open = Math.max(0, SEATS - people.length);
+  const open = Math.max(0, HUMANS_PER_ROOM - people.length);
   const unpicked = people.filter((index) => !room.seats[index].kid);
   const startHint = unpicked.includes(seat) ? copy.autoPickYou : unpicked.length > 0 ? copy.autoPickFriend : copy.startHint;
   useEffect(() => {
@@ -227,7 +226,7 @@ export function LobbyPanel({
 
       {open > 0 ? (
         <div className="mt-4">
-          <InviteStrip url={inviteUrl} gameTitle={game.title} onCopied={onCopied} />
+          <InviteStrip url={inviteUrl} gameTitle={game.title} open={open} onCopied={onCopied} />
         </div>
       ) : null}
 
@@ -238,7 +237,7 @@ export function LobbyPanel({
           </h3>
           <p className="font-display text-sm uppercase tracking-wide text-ink-soft">{copy.humans(people.length)}</p>
         </div>
-        <ul className="mt-1.5 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-1.5 grid gap-2 sm:grid-cols-3">
           {people.map((index) => (
             <SeatSlot key={index} room={room} seat={seat} index={index} />
           ))}
@@ -312,14 +311,16 @@ export function RoundResultPanel({
   const me = room.seats[seat];
   const others = room.seats.filter((s, index) => index !== seat && s.human);
   const ready = Boolean(me?.ready);
-  const friendReady = others.some((s) => s.ready);
-  const waitingOnFriend = ready && others.some((s) => !s.ready);
+  const othersReady = others.filter((s) => s.ready).length;
+  const friendReady = othersReady > 0;
+  const waitingOnFriend = ready && othersReady < others.length;
+  const roomLeft = room.seats.filter((s) => s.human).length < HUMANS_PER_ROOM;
   const isHost = room.host === seat;
   useEffect(() => {
     const id = window.setTimeout(() => againRef.current?.focus({ preventScroll: true }), 60);
     return () => window.clearTimeout(id);
   }, []);
-  const status = waitingOnFriend ? copy.waitFriend : friendReady && !ready ? copy.friendReady : null;
+  const status = waitingOnFriend ? copy.waitFriend(others.length - othersReady) : friendReady && !ready ? copy.friendReady(othersReady, others.length) : null;
   return (
     <OverlayFrame label={copy.resultLabel} className="max-w-xl p-5 sm:p-7 sm:pt-6">
       <h2 className="font-display text-3xl uppercase leading-none tracking-wide text-ink sm:text-4xl">{copy.resultTitle(room.round)}</h2>
@@ -343,7 +344,7 @@ export function RoundResultPanel({
           {status}
         </p>
       ) : others.length > 0 && !ready ? (
-        <p className={`mt-3 ${HELPER}`}>{copy.againHint}</p>
+        <p className={`mt-3 ${HELPER}`}>{copy.againHint(others.length + 1)}</p>
       ) : null}
       <div className="mt-4">
         <button
@@ -360,7 +361,7 @@ export function RoundResultPanel({
           {picking ? <KidPicker room={room} seat={seat} onPick={onPick} /> : null}
         </div>
       </div>
-      {others.length === 0 ? (
+      {roomLeft ? (
         <div className="mt-4">
           <InviteStrip url={inviteUrl} gameTitle={game.title} compact onCopied={onCopied} />
         </div>
