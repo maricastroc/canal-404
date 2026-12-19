@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { CSS } from "@/games/kit/colors";
 import { ARENAS } from "../arenas";
-import { KIDS } from "../config";
+import { KID_INFO, KIDS } from "../config";
 import { manualAim } from "../core/aim";
 import { FighterCore } from "../core/fighter";
 import { aiWindupFor, pillowFate, pillowOrigin, prepareFighter, type MatchEvent, type MatchMode } from "../core/match";
@@ -25,6 +25,7 @@ const SNAP_PX = 160;
 const AHEAD_MAX = 0.15;
 const CATCH_UP_MAX = 0.25;
 const CLOCK_SNAP = 250;
+const WATCH = { holdMs: 1500, cardMs: 700, cardFor: 1900, stayMs: 600000 };
 
 type Net = { x: number; y: number; vx: number; vy: number; at: number };
 type Pending = { at: number; confirmed: boolean; releasedAt: number };
@@ -60,6 +61,8 @@ export class OnlineArenaScene extends StageScene {
   private hpSynced = false;
   private away = new Set<string>();
   private shout: { shout: string | null; color: string } = { shout: null, color: CSS.screen };
+  private watching = false;
+  private camHold = false;
   private unsubscribe: (() => void)[] = [];
 
   constructor() {
@@ -102,6 +105,8 @@ export class OnlineArenaScene extends StageScene {
     this.shoved = new Set();
     this.hpSynced = false;
     this.shout = { shout: null, color: CSS.screen };
+    this.watching = false;
+    this.camHold = false;
     this.unsubscribe = [];
   }
 
@@ -321,7 +326,7 @@ export class OnlineArenaScene extends StageScene {
     this.driveOthers(dt);
     this.flyPillows(dt);
     this.expireLocal();
-    if (this.phase === "play" || this.phase === "intro") this.cam.frameCamera(dt);
+    if ((this.phase === "play" || this.phase === "intro") && !this.camHold) this.cam.frameCamera(dt);
     this.room.update(t, dt, this.fighters.filter((f) => f.alive), (n, v) => this.effects.sfx(n, v, 120));
     for (const f of this.fighters) f.present(this.clockOf(f, t), dt);
     this.presentFrame(t);
@@ -816,7 +821,10 @@ export class OnlineArenaScene extends StageScene {
         const f = this.fighterAt(ev.k);
         const by = this.fighterAt(ev.by);
         if (f && by) this.apply({ type: "ko", f, by });
-        if (f && f === this.player) this.hud?.hideControls();
+        if (f && f === this.player) {
+          this.hud?.hideControls();
+          this.startWatching();
+        }
         return;
       }
       case "special": {
@@ -859,6 +867,23 @@ export class OnlineArenaScene extends StageScene {
     this.apply({ type: "throw", f, p, special: ev.special === 1, angle: ev.angle });
     f.playRelease();
     this.catchUp(p);
+  }
+
+  private startWatching() {
+    const hud = this.hud;
+    if (!hud || this.watching) return;
+    this.watching = true;
+    this.camHold = true;
+    this.time.delayedCall(WATCH.holdMs, () => (this.camHold = false));
+    this.time.delayedCall(WATCH.cardMs, () => {
+      if (this.phase === "play") hud.flash(this.text.knockout, CSS.tomato, WATCH.cardFor, { sub: this.text.lost });
+    });
+    this.time.delayedCall(WATCH.cardMs + WATCH.cardFor + 200, () => {
+      const names = this.fighters.filter((f) => f.alive).map((f) => KID_INFO[f.kid].name);
+      if (this.phase !== "play" || names.length < 2) return;
+      hud.hint({ title: this.text.watch, body: this.text.watchFight(names) }, WATCH.stayMs);
+      this.ctx.onEvent({ type: "announce", message: this.text.watchSay(names) });
+    });
   }
 
   private finish() {
