@@ -21,7 +21,7 @@ The code, file names and ids are in English. The portal and every game are in Br
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/portal-characters.webp" alt="Character select with the channel cast"></td>
-    <td width="50%"><img src="docs/screenshots/portal-extras.webp" alt="Extras page with posters, music, achievements and secrets"></td>
+    <td width="50%"><img src="docs/screenshots/portal-extras.webp" alt="Extras page with posters, soundtracks, achievements, secrets and the board membership card"></td>
   </tr>
   <tr>
     <td align="center">Characters (<code>/characters</code>)</td>
